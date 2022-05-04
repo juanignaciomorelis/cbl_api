@@ -2,6 +2,9 @@
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\LoginController;
+use App\Http\Controllers\RegisterController;
+use App\Http\Controllers\UserController;
 
 /*
 |--------------------------------------------------------------------------
@@ -17,3 +20,14 @@ use Illuminate\Support\Facades\Route;
 Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
     return $request->user();
 });
+
+/*Ejemplo rutas apuntando a un mismo controlador, agrupadas bajo un mismo prefijo, 
+  a estas rutas se accederia de la siguiente manera: /api/login, /api/login/password_recovery
+*/
+Route::controller(LoginController::class)->prefix('login')->group(function() {
+        Route::post('/', 'login');
+        Route::post('/password_recovery', 'passwordRecovery');    
+});
+
+Route::post('/register', [RegisterController::class, 'register']);
+Route::post('/change_password', [UserController::class, 'changePassword']);
