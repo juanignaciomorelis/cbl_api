@@ -2,43 +2,42 @@
 
 namespace App\Models;
 
-use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
-use Laravel\Sanctum\HasApiTokens;
+use Illuminate\Database\Eloquent\Model;
 
-class User extends Authenticatable
+class User extends Model
 {
-    use HasApiTokens, HasFactory, Notifiable;
+    use HasFactory;
+
 
     /**
-     * The attributes that are mass assignable.
-     *
-     * @var array<int, string>
+     * Database connection type.
+     * @var string.
      */
-    protected $fillable = [
-        'name',
-        'email',
-        'password',
-    ];
+    protected $connection = 'sqlsrv';
 
     /**
-     * The attributes that should be hidden for serialization.
-     *
-     * @var array<int, string>
+     * Table name.
+     * @var string.
      */
-    protected $hidden = [
-        'password',
-        'remember_token',
-    ];
+    protected $table = 'Usuarios';
 
     /**
-     * The attributes that should be cast.
-     *
-     * @var array<string, string>
+     * Table primary key.
+     * @var string.
      */
-    protected $casts = [
-        'email_verified_at' => 'datetime',
-    ];
+    protected $primaryKey = 'IDUsuario';
+
+    /**
+     * Table primary key autoincrementing?.
+     * @var bool.
+     */
+    public $incrementing = true;
+
+    /**
+     * Primary key type.
+     * @var bool.
+     */
+    protected $keyType = 'int';
+
 }
