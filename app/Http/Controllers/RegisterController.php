@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\DB;
 
 class RegisterController extends Controller
 {
+    private string $pais;
+
     public function register(Request $request)
     {
         $validate = $this->validation($request);
@@ -17,7 +19,9 @@ class RegisterController extends Controller
             return response()->json($validate,400);
         }
 
-        if($this->mailRegistered($request->input('email')), $request->input('country'))
+        $this->pais = $request->input('country');
+
+        if($this->mailRegistered($request->input('email')))
         {
             return response()->json('An account with that email, already exists.', 400);
         }
@@ -29,9 +33,7 @@ class RegisterController extends Controller
 
 
     public function validation(Request $request)
-    {
-        
-        
+    {   
         if(is_null($request->input('meet_us_by')))
         {
             return ['status'=> false,'code'=>'meet_us_by_empty_error','message'=> 'Meet us by field is required'];
@@ -77,7 +79,7 @@ class RegisterController extends Controller
 
     public function mailRegistered(string $email)
     {   
-        $db_country = ($request->input('country') == 'ar') ? 'sqlsrv' : $request->input('country');
+        $db_country = ($this->pais == 'ar') ? 'sqlsrv' : $this->pais;
         return Usuario::on($db_country)->where('Email', $email)->first() ? true : false;
     }
 
@@ -85,7 +87,7 @@ class RegisterController extends Controller
     public function createUser(Request $request)
     {   
         //sqlsrv == por defecto == Argentina.
-        $db_country = ($request->input('country') == 'ar') ? 'sqlsrv' : $request->input('country');
+        $db_country = ($this->pais == 'ar') ? 'sqlsrv' : $this->pais;
 
         try {
             Usuario::on($db_country)->create([
