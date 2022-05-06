@@ -17,7 +17,7 @@ class RegisterController extends Controller
             return response()->json($validate,400);
         }
 
-        if($this->mailRegistered($request->input('email')))
+        if($this->mailRegistered($request->input('email')), $request->input('country'))
         {
             return response()->json('An account with that email, already exists.', 400);
         }
@@ -76,8 +76,9 @@ class RegisterController extends Controller
 
 
     public function mailRegistered(string $email)
-    {
-        return Usuario::where('Email', $email)->first() ? true : false;
+    {   
+        $db_country = ($request->input('country') == 'ar') ? 'sqlsrv' : $request->input('country');
+        return Usuario::on($db_country)->where('Email', $email)->first() ? true : false;
     }
 
 
