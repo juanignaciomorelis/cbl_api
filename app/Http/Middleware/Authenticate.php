@@ -2,20 +2,38 @@
 
 namespace App\Http\Middleware;
 
+use Closure;
 use Illuminate\Auth\Middleware\Authenticate as Middleware;
+use App\Http\Services\JwtService;
 
 class Authenticate extends Middleware
 {
     /**
-     * Get the path the user should be redirected to when they are not authenticated.
+     * Handle an incoming request.
      *
      * @param  \Illuminate\Http\Request  $request
-     * @return string|null
+     * @param  \Closure  $next
+     * @param  string[]  ...$guards
+     * @return mixed
+     *
+     * @throws \Illuminate\Auth\AuthenticationException
      */
-    protected function redirectTo($request)
+    public function handle($request, Closure $next, ...$guards)
     {
-        if (! $request->expectsJson()) {
-            return route('login');
+        $jwt = $request->header('Authorization');
+
+        $userId = $this->mockJwtService()->decode($jwt);
+
+        //falta validar validez
+        if (empty($jwt)) {
+            return response(null,401);
         }
+
+        $next($request);
+    }
+
+    private function mockJwtService()
+    {
+        return new JwtService();
     }
 }
