@@ -23,12 +23,17 @@ class RegisterController extends Controller
 
         if($this->mailRegistered($request->input('email')))
         {
-            return response()->json('An account with that email, already exists.', 400);
+            return response()->json(['code'=>'email_exists','message'=>'An account with that email, already exists.'], 400);
         }
 
-        $user_created = $this->createUser($request) ? 200 : 400;
+        $user_created = $this->createUser($request);
+        if($user_created)
+            return response()->json(['id'=>$user_created], 200);
 
-        return response()->json([], $user_created);
+
+        return response()->json([], 400);
+        
+
     }
 
 
@@ -92,10 +97,10 @@ class RegisterController extends Controller
     public function createUser(Request $request)
     {   
         //sqlsrv == por defecto == Argentina.
-        $db_country = ($this->pais == 'ar') ? 'sqlsrv' : $this->pais;
+        $db_country = (strtolower($this->pais) == 'ar') ? 'sqlsrv' : 'sqlsrv'; //TODO validar con los paises existentes
 
         try {
-            Usuario::on($db_country)->create([
+           $user = Usuario::on($db_country)->create([
                 'Pais'        => $request->input('country'),
                 'RazonSocial' => $request->input('name'),
                 'Email'       => $request->input('email'),
@@ -150,6 +155,6 @@ class RegisterController extends Controller
             return false;
         }
 
-        return true;
+        return $user->IDUsuario;
     }
 }
