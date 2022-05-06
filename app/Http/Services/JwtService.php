@@ -8,7 +8,7 @@ use Firebase\JWT\JWT;
 
 class JwtService
 {
-    const ABS_KEYS_PATH = "/var/www/cbl_api/tmp_security/";
+    const ABS_KEYS_PATH = __DIR__."/../../../tmp_security/";
     const PUBLIC_KEY = "jwtRS512.key.pub";
     const PRIVATE_KEY = "jwtRS512.key";
     const ALGORITHM = "RS256";
