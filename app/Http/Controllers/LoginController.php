@@ -5,8 +5,13 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\Usuario;
+use App\Repositories\Redis\RedisRepository;
 use App\Http\Services\JwtService;
 
+
+/*
+    ACA IRÍA LA LOGICA DE SSO...SI LA HUBIESEMOS TRABAJADO EN EL BACK.
+*/
 class LoginController extends Controller
 {
 
@@ -48,9 +53,16 @@ class LoginController extends Controller
         return response($password, 200);
     }
 
+    private function mockJwtService()
+    {
+        return new JwtService();
+    }
 
+    
     public function example()
     {
+
+        //var_dump(RedisRepository::verifyCode(111, 111));
         $jwtService = new JwtService;
         var_dump("result:");
         var_dump($jwtService->generate(27));
@@ -58,9 +70,6 @@ class LoginController extends Controller
         return json_encode("");
     }
 
-    private function mockJwtService()
-    {
-        return new JwtService();
-    }
+
 
 }
