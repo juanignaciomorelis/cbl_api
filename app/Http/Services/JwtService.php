@@ -5,6 +5,7 @@ namespace App\Http\Services;
 use Illuminate\Support\Facades\DB;
 use App\Models\Usuario;
 use Firebase\JWT\JWT;
+use Firebase\JWT\Key;
 
 class JwtService
 {
@@ -35,7 +36,7 @@ class JwtService
      * Allows to decode JWT token.
      *
      * @param  string $jwt
-     * @return int $userId
+     * @return object|null $data
      */
     public function decode(string $jwt)
     {
@@ -43,9 +44,13 @@ class JwtService
 
         $publicKey = file_get_contents(self::ABS_KEYS_PATH . self::PUBLIC_KEY);
 
-        $decoded = JWT::decode($jwt, $publicKey, [self::ALGORITHM]);
+        try {
+            $decoded = JWT::decode($jwt, new Key($publicKey, self::ALGORITHM));
+        } catch (\Exception $e) {
+            return null;
+        }
 
-        return $decoded["data"]["userId"];
+        return $decoded->data;
     }
 
     private function generatePayload(Usuario $user)

@@ -61,12 +61,6 @@ class LoginController extends Controller
     
     public function example()
     {
-
-        //var_dump(RedisRepository::verifyCode(111, 111));
-        $jwtService = new JwtService;
-        var_dump("result:");
-        var_dump($jwtService->generate(27));
-
         return json_encode("");
     }
 
