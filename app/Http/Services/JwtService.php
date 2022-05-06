@@ -9,8 +9,8 @@ use Firebase\JWT\JWT;
 class JwtService
 {
     const ABS_KEYS_PATH = __DIR__."/../../../tmp_security/";
-    const PUBLIC_KEY = "jwtRS512.key.pub";
-    const PRIVATE_KEY = "jwtRS512.key";
+    const PUBLIC_KEY = "jwtRS256.key.pub";
+    const PRIVATE_KEY = "jwtRS256.key";
     const ALGORITHM = "RS256";
     const IIS = "https://contabilium.com";
     
