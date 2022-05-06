@@ -28,7 +28,7 @@ class RegisterController extends Controller
 
         $user_created = $this->createUser($request);
         if($user_created)
-            return response()->json(['id'=>$user_created], 200);
+            return response()->json(['id'=>$user_created], 201);
 
 
         return response()->json([], 400);
