@@ -71,7 +71,7 @@ class RegisterController extends Controller
         {
              return ['status'=> false,'code'=>'password_empty_error','message'=> 'password field is required'];
         } else {
-            $regex = '/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,100}$/';
+            $regex = '/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[a-zA-Z]).{8,100}$/';
             if(!preg_match($regex, $request->input('password'))) {
                 return ['status'=> false,'code'=>'password_wrong_policy','message'=> 'The password must contain at least 8 characters. At least one number.'];
             }
