@@ -89,7 +89,7 @@ class RegisterController extends Controller
 
     public function mailRegistered(string $email)
     {   
-        $db_country = ($this->pais == 'ar') ? 'sqlsrv' : $this->pais;
+        $db_country = (strtolower($this->pais) == 'ar') ? 'sqlsrv' : 'sqlsrv'; //TODO validar con los paises existentes
         return Usuario::on($db_country)->where('Email', $email)->first() ? true : false;
     }
 
