@@ -93,6 +93,39 @@ return [
             // 'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
         ],
 
+
+        //BASE DE DATOS PARA CHILE
+        'cl' => [
+            'driver' => 'sqlsrv',
+            'url' => env('DATABASE_URL_CL'),
+            'host' => env('DB_HOST_CL', 'localhost'),
+            'port' => env('DB_PORT_CL', '1433'),
+            'database' => env('DB_DATABASE_CL', 'forge'),
+            'username' => env('DB_USERNAME_CL', 'forge'),
+            'password' => env('DB_PASSWORD_CL', ''),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            // 'encrypt' => env('DB_ENCRYPT', 'yes'),
+            // 'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
+        ],
+
+        //BASE DE DATOS PARA URUGUAY
+        'uy' => [
+            'driver' => 'sqlsrv',
+            'url' => env('DATABASE_URL_UY'),
+            'host' => env('DB_HOST_UY', 'localhost'),
+            'port' => env('DB_PORT_UY', '1433'),
+            'database' => env('DB_DATABASE_UY', 'forge'),
+            'username' => env('DB_USERNAME_UY', 'forge'),
+            'password' => env('DB_PASSWORD_UY', ''),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'prefix_indexes' => true,
+            // 'encrypt' => env('DB_ENCRYPT', 'yes'),
+            // 'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
+        ],
+
     ],
 
     /*

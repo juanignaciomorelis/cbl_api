@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use App\Models\Usuario;
+use Illuminate\Support\Facades\DB;
 
 class RegisterController extends Controller
 {
@@ -81,9 +82,12 @@ class RegisterController extends Controller
 
 
     public function createUser(Request $request)
-    {
+    {   
+        //sqlsrv == por defecto == Argentina.
+        $db_country = ($request->input('country') == 'ar') ? 'sqlsrv' : $request->input('country');
+
         try {
-            Usuario::create([
+            Usuario::on($db_country)->create([
                 'Pais'        => $request->input('country'),
                 'RazonSocial' => $request->input('name'),
                 'Email'       => $request->input('email'),
