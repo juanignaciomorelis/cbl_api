@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\Usuario;
+use App\Http\Services\JwtService;
 
 class LoginController extends Controller
 {
@@ -20,7 +21,11 @@ class LoginController extends Controller
         //Ejemplo de obtención de value del request
         $email = $request->input("email");
 
-        return response($email, 200);
+        $user = Usuario::where('IDUsuario', 27)->first();
+
+        $jwt = $this->mockJwtService()->generate($user);
+
+        return response(json_encode(["jwt" => $jwt]), 200);
     }
     
 
@@ -41,9 +46,16 @@ class LoginController extends Controller
 
     public function example()
     {
-        $user = Usuario::take(1)->get()->first()->usuario_idp;
+        $jwtService = new JwtService;
+        var_dump("result:");
+        var_dump($jwtService->generate(27));
 
-        return json_encode($user);
+        return json_encode("");
+    }
+
+    private function mockJwtService()
+    {
+        return new JwtService();
     }
 
 }

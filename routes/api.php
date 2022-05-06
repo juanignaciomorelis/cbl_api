@@ -34,7 +34,7 @@ Route::controller(LoginController::class)->prefix('login')->group(function() {
 /*
     Ruta de ejemplo para probar el funcionamiento del ORM (chequear metodo en el controlador).
 */
-Route::get('/example', [LoginController::class, 'example']);
+Route::get('/example', [LoginController::class, 'example'])->middleware(["auth"]);
 
 Route::post('/register', [RegisterController::class, 'register']);
 Route::post('/change_password', [UserController::class, 'changePassword']);
