@@ -5,7 +5,12 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\Usuario;
+use App\Repositories\Redis\RedisRepository;
 
+
+/*
+    ACA IRÍA LA LOGICA DE SSO...SI LA HUBIESEMOS TRABAJADO EN EL BACK.
+*/
 class LoginController extends Controller
 {
 
@@ -41,9 +46,7 @@ class LoginController extends Controller
 
     public function example()
     {
-        $user = Usuario::take(1)->get()->first()->usuario_idp;
-
-        return json_encode($user);
+        var_dump(RedisRepository::verifyCode(111, 111));
     }
 
 }

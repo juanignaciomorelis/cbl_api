@@ -153,21 +153,33 @@ return [
     */
 
     'redis' => [
+        'client' => env('REDIS_CLIENT', 'predis'),
 
-        'client' => env('REDIS_CLIENT', 'phpredis'),
-
-        'options' => [
-            'cluster' => env('REDIS_CLUSTER', 'redis'),
-            'prefix' => env('REDIS_PREFIX', Str::slug(env('APP_NAME', 'laravel'), '_').'_database_'),
+        #Redis Argentina
+        'default' => [
+            'host' => env('REDIS_HOST', '127.0.0.1'),
+            'username' => env('REDIS_USERNAME', ''),
+            'password' => env('REDIS_PASSWORD', ''),
+            'port'     => env('REDIS_PORT', '6379'),
+            'database' => env('REDIS_DB', '0'),
         ],
 
+        #Redis Chile
         'default' => [
-            'url' => env('REDIS_URL'),
-            'host' => env('REDIS_HOST', '127.0.0.1'),
-            'username' => env('REDIS_USERNAME'),
-            'password' => env('REDIS_PASSWORD'),
-            'port' => env('REDIS_PORT', '6379'),
-            'database' => env('REDIS_DB', '0'),
+            'host' => env('REDIS_HOST_CL', '127.0.0.1'),
+            'username' => env('REDIS_USERNAME_CL', ''),
+            'password' => env('REDIS_PASSWORD_CL', ''),
+            'port'     => env('REDIS_PORT_CL', '6379'),
+            'database' => env('REDIS_DB_CL', '0'),
+        ],
+
+        #Redis Uruguay
+        'default' => [
+            'host' => env('REDIS_HOST_UY', '127.0.0.1'),
+            'username' => env('REDIS_USERNAME_UY', ''),
+            'password' => env('REDIS_PASSWORD_UY', ''),
+            'port'     => env('REDIS_PORT_UY', '6379'),
+            'database' => env('REDIS_DB_UY', '0'),
         ],
 
         'cache' => [
