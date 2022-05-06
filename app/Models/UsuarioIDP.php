@@ -17,6 +17,13 @@ class UsuarioIDP extends Model
     protected $connection = 'sqlsrv';
 
     /**
+     * No timestamps (updated_at, created_at)
+     * @var bool
+     */
+    public $timestamps = false;
+
+
+    /**
      * Table name.
      * @var string.
      */

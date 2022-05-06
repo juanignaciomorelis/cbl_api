@@ -22,6 +22,13 @@ class Usuario extends Model
      */
     protected $table = 'Usuarios';
 
+
+    /**
+     * No timestamps (updated_at, created_at)
+     * @var bool
+     */
+    public $timestamps = false;
+
     /**
      * Table primary key.
      * @var string.
@@ -44,7 +51,7 @@ class Usuario extends Model
      * Fields massive assign.
      * @var array.  
      */
-    protected $fillable = [
+    /*protected $fillable = [
         'RazonSocial',
         'Personeria',
         'Email',
@@ -52,7 +59,13 @@ class Usuario extends Model
         'CUIT',
         'Telefono',
         'Celular'
-    ];
+    ];*/
+
+
+    /**
+     * @var array.
+     */
+    protected $guarded = [];
 
 
     public function usuario_idp()
