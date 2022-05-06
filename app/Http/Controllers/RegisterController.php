@@ -23,12 +23,17 @@ class RegisterController extends Controller
 
         if($this->mailRegistered($request->input('email')))
         {
-            return response()->json('An account with that email, already exists.', 400);
+            return response()->json(['code'=>'email_exists','message'=>'An account with that email, already exists.'], 400);
         }
 
-        $user_created = $this->createUser($request) ? 200 : 400;
+        $user_created = $this->createUser($request);
+        if($user_created)
+            return response()->json(['id'=>$user_created], 201);
 
-        return response()->json([], $user_created);
+
+        return response()->json([], 400);
+        
+
     }
 
 
@@ -54,6 +59,11 @@ class RegisterController extends Controller
         if(is_null($request->input('email')))
         {
              return ['status'=> false,'code'=>'email_empty_error','message'=> 'email field is required'];
+        }else
+        {
+            if(!filter_var($request->input('email'),FILTER_VALIDATE_EMAIL)){
+                return ['status'=> false,'code'=>'email_invalid_error','message'=> 'email field must be a valid email'];
+            }
         }
 
 
@@ -61,7 +71,7 @@ class RegisterController extends Controller
         {
              return ['status'=> false,'code'=>'password_empty_error','message'=> 'password field is required'];
         } else {
-            $regex = '/^(?=.*[A-Za-z])(?=.*\d)[A-Za-z\d]{8,}$/';
+            $regex = '/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[a-zA-Z]).{8,100}$/';
             if(!preg_match($regex, $request->input('password'))) {
                 return ['status'=> false,'code'=>'password_wrong_policy','message'=> 'The password must contain at least 8 characters. At least one number.'];
             }
@@ -73,9 +83,12 @@ class RegisterController extends Controller
              return ['status'=> false,'code'=>'phone_empty_error','message'=> 'Phone field is required'];
         }
 
-        if(is_null($request->input('terms_accepted')))
+        if(is_null($request->input('terms_accepted')) )
         {
              return ['status'=> false,'code'=>'terms_accepted_empty_error','message'=> 'Terms Accepted field is required'];
+        }elseif(!is_bool($request->input('terms_accepted')))
+        {
+             return ['status'=> false,'code'=>'terms_accepted_boolean_error','message'=> 'Terms Accepted field must be a boolean type'];
         }
 
         return ['status'=>true];
@@ -84,7 +97,7 @@ class RegisterController extends Controller
 
     public function mailRegistered(string $email)
     {   
-        $db_country = ($this->pais == 'ar') ? 'sqlsrv' : $this->pais;
+        $db_country = (strtolower($this->pais) == 'ar') ? 'sqlsrv' : 'sqlsrv'; //TODO validar con los paises existentes
         return Usuario::on($db_country)->where('Email', $email)->first() ? true : false;
     }
 
@@ -92,10 +105,10 @@ class RegisterController extends Controller
     public function createUser(Request $request)
     {   
         //sqlsrv == por defecto == Argentina.
-        $db_country = ($this->pais == 'ar') ? 'sqlsrv' : $this->pais;
+        $db_country = (strtolower($this->pais) == 'ar') ? 'sqlsrv' : 'sqlsrv'; //TODO validar con los paises existentes
 
         try {
-            Usuario::on($db_country)->create([
+           $user = Usuario::on($db_country)->create([
                 'Pais'        => $request->input('country'),
                 'RazonSocial' => $request->input('name'),
                 'Email'       => $request->input('email'),
@@ -150,6 +163,6 @@ class RegisterController extends Controller
             return false;
         }
 
-        return true;
+        return $user->IDUsuario;
     }
 }

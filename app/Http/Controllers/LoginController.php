@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\Usuario;
 use App\Repositories\Redis\RedisRepository;
+use App\Http\Services\JwtService;
 
 
 /*
@@ -25,7 +26,11 @@ class LoginController extends Controller
         //Ejemplo de obtención de value del request
         $email = $request->input("email");
 
-        return response($email, 200);
+        $user = Usuario::where('IDUsuario', 27)->first();
+
+        $jwt = $this->mockJwtService()->generate($user);
+
+        return response(json_encode(["jwt" => $jwt]), 200);
     }
     
 
@@ -43,10 +48,23 @@ class LoginController extends Controller
         return response($password, 200);
     }
 
+    private function mockJwtService()
+    {
+        return new JwtService();
+    }
 
+    
     public function example()
     {
-        var_dump(RedisRepository::verifyCode(111, 111));
+
+        //var_dump(RedisRepository::verifyCode(111, 111));
+        $jwtService = new JwtService;
+        var_dump("result:");
+        var_dump($jwtService->generate(27));
+
+        return json_encode("");
     }
+
+
 
 }
