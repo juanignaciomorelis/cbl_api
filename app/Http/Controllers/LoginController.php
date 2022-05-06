@@ -18,10 +18,15 @@ class LoginController extends Controller
      */
     public function login(Request $request)
     {   
-        //Ejemplo de obtención de value del request
-        $email = $request->input("email");
+        $email = $request->input('email');
+        $password = $request->input("password");
 
-        $user = Usuario::where('IDUsuario', 27)->first();
+        $user = Usuario::where('Email', $email)->where("Pwd", $password)->first();
+
+        if (!$user) {
+            $message = ['code'=>'login_credentials','message'=>'Incorrect email or password.'];
+            return response()->json($message, 400);
+        }
 
         $jwt = $this->mockJwtService()->generate($user);
 
