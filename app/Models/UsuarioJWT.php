@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use app\Models\Usuario;
 
 class UsuarioJWT extends Model
 {
@@ -42,4 +43,10 @@ class UsuarioJWT extends Model
         'Jwt',
         'ExpireIn'
     ];
+
+
+    public function usuario()
+    {
+        return $this->belongsTo(Usuario::Class, 'IDUsuario', 'IDUsuario');
+    }
 }

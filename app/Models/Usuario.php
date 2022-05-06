@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+
 class Usuario extends Model
 {
     use HasFactory;
@@ -53,4 +54,15 @@ class Usuario extends Model
         'Celular'
     ];
 
+
+    public function usuario_idp()
+    {
+        return $this->hasOne(UsuarioIDP::class, 'IDUsuario', 'IDUsuario');
+    }
+
+
+    public function usuario_jwt()
+    {
+        return $this->hasOne(UsuarioJWT::class, 'IDUsuario', 'IDUsuario');
+    }
 }

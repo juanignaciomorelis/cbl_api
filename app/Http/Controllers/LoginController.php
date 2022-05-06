@@ -41,8 +41,8 @@ class LoginController extends Controller
 
     public function example()
     {
-        $user = Usuario::take(1)->get();
-            
+        $user = Usuario::take(1)->get()->first()->usuario_idp;
+
         return json_encode($user);
     }
 

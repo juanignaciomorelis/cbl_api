@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use app\Models\Usuario;
 
 class UsuarioIDP extends Model
 {
@@ -48,4 +49,10 @@ class UsuarioIDP extends Model
         'RedirectUrl',
         'GranType'
     ];
+
+
+    public function usuario()
+    {
+        return $this->belongsTo(Usuario::Class, 'IDUsuario', 'IDUsuario');
+    }
 }
