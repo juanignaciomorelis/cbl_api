@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
-use App\Models\User;
+use App\Models\Usuario;
 
 class LoginController extends Controller
 {
@@ -41,8 +41,8 @@ class LoginController extends Controller
 
     public function example()
     {
-        $user = User::take(1)->get();
-        
+        $user = Usuario::take(1)->get();
+            
         return json_encode($user);
     }
 

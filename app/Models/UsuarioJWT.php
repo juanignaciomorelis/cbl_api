@@ -5,10 +5,9 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class User extends Model
+class UsuarioJWT extends Model
 {
     use HasFactory;
-
 
     /**
      * Database connection type.
@@ -20,7 +19,7 @@ class User extends Model
      * Table name.
      * @var string.
      */
-    protected $table = 'Usuarios';
+    protected $table = 'UsuariosJwt';
 
     /**
      * Table primary key.
@@ -35,9 +34,12 @@ class User extends Model
     public $incrementing = true;
 
     /**
-     * Primary key type.
-     * @var bool.
+     * Fields massive assign.
+     * @var array.  
      */
-    protected $keyType = 'int';
-
+    protected $fillable = [
+        'IDUsuario',
+        'Jwt',
+        'ExpireIn'
+    ];
 }
