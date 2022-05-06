@@ -11,8 +11,9 @@ class RegisterController extends Controller
     {
         $validate = $this->validation($request);
 
-        if($validate !== true) {
-            return response()->json($validate[1], $validate[2]);
+        if($validate['status']===false) {
+            unset($validate['status']);
+            return response()->json($validate,400);
         }
 
         if($this->mailRegistered($request->input('email')))
@@ -35,53 +36,48 @@ class RegisterController extends Controller
 
     public function validation(Request $request)
     {
+        
+        
         if(is_null($request->input('meet_us_by')))
         {
-             return [false, 'required: ¿How did you meet us?', 400];
+            return ['status'=> false,'code'=>'meet_us_by_empty_error','message'=> 'Meet us by field is required'];
         }
 
         if(is_null($request->input('country')))
         {
-             return [false, 'required: Country', 400];
+            return  ['status'=> false,'code'=>'country_empty_error','message'=> 'Country field is required'];
         }
 
 
         if(is_null($request->input('name')))
         {
-             return [false, 'required: name', 400];
+             return ['status'=> false,'code'=>'name_empty_error','message'=> 'Name field is required'];
         }
 
 
         if(is_null($request->input('email')))
         {
-             return [false, 'required: email', 400];
+             return ['status'=> false,'code'=>'email_empty_error','message'=> 'email field is required'];
         }
 
 
         if(is_null($request->input('password')))
         {
-             return [false, 'required: password', 400];
+             return ['status'=> false,'code'=>'password_empty_error','message'=> 'Country field is required'];
         }
 
         
         if(is_null($request->input('phone')))
         {
-             return [false, 'required: phone', 400];
+             return ['status'=> false,'code'=>'phone_empty_error','message'=> 'Phone field is required'];
         }
-
-
-        if(is_null($request->input('promotion_code')))
-        {
-             return [false, 'required: promotion_code', 400];
-        }
-
 
         if(is_null($request->input('terms_accepted')))
         {
-             return [false, 'required: terms_accepted', 400];
+             return ['status'=> false,'code'=>'terms_accepted_empty_error','message'=> 'Terms Accepted field is required'];
         }
 
-        return true;
+        return ['status'=>true];
     }
 
 
