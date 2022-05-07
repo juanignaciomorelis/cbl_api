@@ -2,6 +2,7 @@
 namespace App\Http\Services;
 
 use App\Repositories\Redis\CodeValidationRedis;
+use Illuminate\Support\Facades\Redis;
 
 class ValidationCodeService
 {
@@ -45,13 +46,15 @@ class ValidationCodeService
     public function validateCode($code)
     {
         $vCode = $this->getCodeValidationRedisObject();
+        $validate = $vCode->validateUserCode($code);
 
-        if (!$vCode->validateUserCode($code)) {
+        if (!$validate) {
             return response()->json(['code'=>'code_invalid','message'=>'The user code is invalid.'], 400);
         }
 
-        return response()->json([], 200);
+        return $validate;
     }
+
 
     /**
      * Mocks CodeValidationRedis Object

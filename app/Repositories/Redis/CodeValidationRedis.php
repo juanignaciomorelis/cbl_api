@@ -111,26 +111,13 @@ class CodeValidationRedis
      */
     public function validateUserCode($userCode)
     {
-        return $this->getCodeValue($this->getCode()) == $userCode;
-    }
-
-    /**
-     * Search validation code code by user id
-     *
-     * @param string $code
-     *
-     * @return string|null
-     */
-    public function getCodeValue($code)
-    {
-        $vCode = json_decode($code, true);
-
-        if (is_null($vCode)) {
-            return null;
+        if($this->getCode() != $userCode) {
+            return false;
         }
 
-        return $vCode['code'];
+        return self::PREFIX_VALIDATION_CODE . $this->user_id;
     }
+
 
     /**
      * Creates an string code with only digits
