@@ -28,10 +28,10 @@ class UserController extends Controller
     {
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
-        $db_country = (strtolower($this->pais) == 'ar') ? 'sqlsrv' : 'sqlsrv'; //TODO validar con los paises existentes
+        $db_country = (strtolower($jwt_decode->country) == 'ar') ? 'sqlsrv' : 'sqlsrv'; //TODO validar con los paises existentes
 
         //obtener pais del usuario
-        $user = Usuario::on(self::COUNTRY_CODE[$jwt_decode->country])->where('IDUsuario', $jwt_decode->userId)->first();
+        $user = Usuario::on($db_country)->where('IDUsuario', $jwt_decode->userId)->first();
 
         return $user->update([
             'Email' => $request->email
