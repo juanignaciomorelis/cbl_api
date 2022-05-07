@@ -22,10 +22,9 @@ class Authenticate extends Middleware
     {
         $jwt = $request->header('Authorization');
 
-        $userId = $this->mockJwtService()->decode($jwt);
+        $decoded = $this->mockJwtService()->decode($jwt);
 
-        //falta validar validez
-        if (empty($jwt)) {
+        if (empty($decoded)) {
             return response(null,401);
         }
 
