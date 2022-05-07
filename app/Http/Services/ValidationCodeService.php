@@ -55,6 +55,19 @@ class ValidationCodeService
         return $validate;
     }
 
+    /**
+     * Allows to delete code
+     *
+     * @param $code
+     *
+     * @return void
+     */
+    public function deleteCode($key) : void
+    {
+        $vCode = $this->getCodeValidationRedisObject();
+        $vCode->deleteUserCode($key);
+    }
+
 
     /**
      * Mocks CodeValidationRedis Object

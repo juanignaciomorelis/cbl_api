@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\DB;
 use App\Models\Usuario;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
+use App\Repositories\Redis\JwtRedis;
 
 class JwtService
 {
@@ -14,6 +15,7 @@ class JwtService
     const PRIVATE_KEY = "jwtRS256.key";
     const ALGORITHM = "RS256";
     const IIS = "https://contabilium.com";
+    const TTL_JWT = 72000; //20 hours
     
     /**
      * Allows to generate JWT token.
@@ -40,7 +42,7 @@ class JwtService
      */
     public function decode(string $jwt)
     {
-        $jwt = str_replace("Bearer ", "", $jwt);
+        $jwt = $this->clearJwt($jwt);
 
         $publicKey = file_get_contents(self::ABS_KEYS_PATH . self::PUBLIC_KEY);
 
@@ -53,6 +55,48 @@ class JwtService
         return $decoded->data;
     }
 
+    /**
+     * Allows to save JWT token in redis.
+     *
+     * @param  string $jwt
+     * @param  Usuario $user Object
+     * @return void
+     */
+    public function saveJwtRedis(string $jwt, Usuario $user) : void
+    {
+        $jwtRedisObj = $this->mockJwtRedis($user->IDUsuario, $user->Pais);
+        $jwtRedisObj->storeJwt($jwt);
+    }
+
+    /**
+     * Allows to delete JWT token from redis.
+     *
+     * @param  int $userId
+     * @param  string $country
+     * @return void
+     */
+    public function deleteJwtRedisByUSer(int $userId, string $country) : void
+    {
+        $jwtRedisObj = $this->mockJwtRedis($userId, $country)->deleteJwt();
+    }
+
+    /**
+     * Allows to verify if jwt exist in redis.
+     *
+     * @param  string $jwt
+     * @param  object $jwtDecoded
+     * @return bool
+     */
+    public function existJwtRedis(string $jwt, $jwtDecoded) : bool
+    {
+        return $this->mockJwtRedis($jwtDecoded->userId, $jwtDecoded->country)->existJwt($jwt);
+    }
+
+    public function clearJwt(string $jwt)
+    {
+        return trim(str_replace("Bearer", "", $jwt));
+    }
+
     private function generatePayload(Usuario $user)
     {
         return [
@@ -60,11 +104,17 @@ class JwtService
                 'userId' => $user->IDUsuario,
                 'email' => $user->Email,
                 'country' => $user->Pais,
-                'verified' => false,
-                'verification_ttl' => 123456
+                'verified' => false, //de donde lo saco?
+                'verification_ttl' => 123456 //de donde lo saco?
             ],
             "iss" => self::IIS,
-            "iat" => 1531498466
+            "iat" => time(),
+            "exp" => (time() + self::TTL_JWT)
         ];
+    }
+
+    private function mockJwtRedis(int $userId, string $userCountry)
+    {
+        return new JwtRedis($userId, $userCountry);
     }
 }

@@ -5,10 +5,8 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\Usuario;
-use App\Repositories\Redis\RedisRepository;
 use App\Http\Services\JwtService;
 use App\Http\Services\ValidationCodeService;
-use Illuminate\Support\Facades\Redis;
 
 
 /*
@@ -16,14 +14,12 @@ use Illuminate\Support\Facades\Redis;
 */
 class LoginController extends Controller
 {
-
+    //deberia estar en otro lugar
     const COUNTRY_CODE = [
         'Argentina' => 'ar',
         'Uruguay'   => 'uy',
         'Chile'     => 'cl'
     ];
-    const PREFIX_JWT = "jwt_";
-    const TTL_JWT = 72000; //20 hours
 
     /**
      * User login.
@@ -43,14 +39,12 @@ class LoginController extends Controller
             return response()->json($message, 400);
         }
 
-        $jwt = $this->mockJwtService()->generate($user);
+        $jwtServiceObj = $this->mockJwtService();
+        $jwt = $jwtServiceObj->generate($user);
+        $jwtServiceObj->saveJwtRedis($jwt, $user);
 
-        $redisClient = Redis::connection(self::COUNTRY_CODE[$user->Pais]);
-        $redisClient->set(
-            self::PREFIX_JWT . $user->IDUsuario,
-            $jwt
-        );
-        $redisClient->expire(self::PREFIX_JWT . $user->IDUsuario, self::TTL_JWT);
+        $validationCodeServiceObj = $this->mockValidationCodeService($user->IDUsuario, $user->Pais);
+        $validationCodeServiceObj->generateEmailVerificationCode();
 
         return response(json_encode(["jwt" => $jwt]), 200);
     }
@@ -107,11 +101,11 @@ class LoginController extends Controller
 
         $user_id = $jwt_decode->userId;
 
-        $validation_service = new ValidationCodeService($user_id, $user_country);
+        $validation_service = new ValidationCodeService($user_id, $jwt_decode->country);
         $validate_code = $validation_service->validateCode($user_code);
         
         if($validate_code){
-            Redis::connection($user_country)->del($validate_code);
+            $validation_service->deleteCode($validate_code);
         }
 
         return response()->json([], 200);
@@ -127,10 +121,11 @@ class LoginController extends Controller
     {   
         $jwt = $request->header('Authorization');
 
-        $decoded = $this->mockJwtService()->decode($jwt);
+        $jwtServiceObj = $this->mockJwtService();
 
-        $redisClient = Redis::connection(self::COUNTRY_CODE[$decoded->country]);
-        $redisClient->del(self::PREFIX_JWT . $decoded->userId);
+        $decoded = $jwtServiceObj->decode($jwt);
+
+        $jwtServiceObj->deleteJwtRedisByUSer($decoded->userId, $decoded->country);
 
         return response(null, 200);
     }
@@ -141,5 +136,8 @@ class LoginController extends Controller
         return new JwtService();
     }
 
-
+    private function mockValidationCodeService(int $userId, string $country)
+    {
+        return new ValidationCodeService($userId, $country);
+    }
 }

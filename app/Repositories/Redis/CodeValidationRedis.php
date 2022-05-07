@@ -58,6 +58,13 @@ class CodeValidationRedis
      */
     const COUNT_ELEMENT = 'count';
 
+    //claramente debe haber clase herencia, me da paja ahora
+    const COUNTRY_CODE = [
+        'Argentina' => 'ar',
+        'Uruguay'   => 'uy',
+        'Chile'     => 'cl'
+    ];
+
     /**
      * User id
      *
@@ -65,12 +72,17 @@ class CodeValidationRedis
      */
     protected $user_id;
 
-    protected $user_country;
+    /**
+     * Redis Client
+     *
+     * @var Redis
+     */
+    protected $redisClient = null;
 
-    public function __construct(int $user_id, string $user_country)
+    public function __construct(int $userId, string $userCountry)
     {
-        $this->user_id      = $user_id;
-        $this->user_country = $user_country;
+        $this->user_id = $userId;
+        $this->redisClient = Redis::connection(self::COUNTRY_CODE[$userCountry]);
     }
 
     /**
@@ -81,13 +93,12 @@ class CodeValidationRedis
     public function assignEmailVerificationCode()
     {
         $code = self::generateCode();
-        $this->redis->getMaster()->set(
-            self::PREFIX_VALIDATION_CODE . $this->user,
-            json_encode(["code" => $code])
-        );
-        $this->getMaster()->expire(self::PREFIX_VALIDATION_CODE . $this->user, self::TTL_EMAIL_VALIDATION_CODE);
+        $key = self::PREFIX_VALIDATION_CODE . $this->user_id;
 
-        return $this->getAuthCode();
+        $this->redisClient->set($key, json_encode(["code" => $code]));
+        $this->redisClient->expire($key, self::TTL_EMAIL_VALIDATION_CODE);
+
+        return $this->getCode();
     }
 
     /**
@@ -97,8 +108,8 @@ class CodeValidationRedis
      */
     public function getCode()
     {
-        return Redis::connection($this->user_country)->exists(self::PREFIX_VALIDATION_CODE . $this->user_id) ?
-            Redis::connection($this->user_country)->get(self::PREFIX_VALIDATION_CODE . $this->user_id) :
+        return $this->redisClient->exists(self::PREFIX_VALIDATION_CODE . $this->user_id) ?
+            $this->redisClient->get(self::PREFIX_VALIDATION_CODE . $this->user_id) :
             null;
     }
 
@@ -116,6 +127,18 @@ class CodeValidationRedis
         }
 
         return self::PREFIX_VALIDATION_CODE . $this->user_id;
+    }
+
+    /**
+     * delete user code
+     *
+     * @param $userCode
+     *
+     * @return void
+     */
+    public function deleteUserCode($key)
+    {
+        $this->redisClient->del($key);
     }
 
 

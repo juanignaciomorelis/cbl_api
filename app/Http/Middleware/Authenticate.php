@@ -21,10 +21,13 @@ class Authenticate extends Middleware
     public function handle($request, Closure $next, ...$guards)
     {
         $jwt = $request->header('Authorization');
+        
+        $jwtServiceObj = $this->mockJwtService();
 
-        $decoded = $this->mockJwtService()->decode($jwt);
-
-        if (empty($decoded)) {
+        $jwt = $jwtServiceObj->clearJwt($jwt);
+        $decoded = $jwtServiceObj->decode($jwt);
+        
+        if (empty($decoded) || !$jwtServiceObj->existJwtRedis($jwt, $decoded)) {
             return response(null,401);
         }
 
