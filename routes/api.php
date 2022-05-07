@@ -37,6 +37,7 @@ Route::controller(LoginController::class)->prefix('login')->group(function() {
 */
 
 Route::get('/example', [LoginController::class, 'example'])->middleware(["auth"]);
+Route::post('/logout', [LoginController::class, 'logout'])->middleware(["auth"]);
 
 
 Route::post('/register', [RegisterController::class, 'register']);

@@ -8,6 +8,7 @@ use App\Models\Usuario;
 use App\Repositories\Redis\RedisRepository;
 use App\Http\Services\JwtService;
 use App\Http\Services\ValidationCodeService;
+use Illuminate\Support\Facades\Redis;
 
 
 /*
@@ -21,7 +22,8 @@ class LoginController extends Controller
         'Uruguay'   => 'uy',
         'Chile'     => 'cl'
     ];
-
+    const PREFIX_JWT = "jwt_";
+    const TTL_JWT = 72000; //20 hours
 
     /**
      * User login.
@@ -43,10 +45,16 @@ class LoginController extends Controller
 
         $jwt = $this->mockJwtService()->generate($user);
 
+        $redisClient = Redis::connection(self::COUNTRY_CODE[$user->Pais]);
+        $redisClient->set(
+            self::PREFIX_JWT . $user->IDUsuario,
+            $jwt
+        );
+        $redisClient->expire(self::PREFIX_JWT . $user->IDUsuario, self::TTL_JWT);
+
         return response(json_encode(["jwt" => $jwt]), 200);
     }
     
-
     /**
      * Recovery user password.
      *
@@ -105,6 +113,24 @@ class LoginController extends Controller
         $validate_code = $validation_service->validateCode($user_code);
         
         return $validate_code;
+    }
+
+    /**
+     * User logout.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function logout(Request $request)
+    {   
+        $jwt = $request->header('Authorization');
+
+        $decoded = $this->mockJwtService()->decode($jwt);
+
+        $redisClient = Redis::connection(self::COUNTRY_CODE[$decoded->country]);
+        $redisClient->del(self::PREFIX_JWT . $decoded->userId);
+
+        return response(null, 200);
     }
 
 
