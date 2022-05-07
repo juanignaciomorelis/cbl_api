@@ -2,12 +2,16 @@
 
 namespace App\Repositories\Redis;
 
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Redis;
+
+
 class CodeValidationRedis
 {
     /**
      * @var string Prefix for token codes.
      */
-    const PREFIX_VALIDATION_CODE = 'validation_code_';
+    const PREFIX_VALIDATION_CODE = 'user_id_';
 
     /**
      * @var string Prefix for verification code fails counter.
@@ -59,11 +63,14 @@ class CodeValidationRedis
      *
      * @var int
      */
-    protected $user = 0;
+    protected $user_id;
 
-    public function __construct(int $userId)
+    protected $user_country;
+
+    public function __construct(int $user_id, string $user_country)
     {
-        $this->user = $userId;
+        $this->user_id      = $user_id;
+        $this->user_country = $user_country;
     }
 
     /**
@@ -90,8 +97,8 @@ class CodeValidationRedis
      */
     public function getCode()
     {
-        return $this->redis->getSlave()->exists(self::PREFIX_VALIDATION_CODE . $this->user) ?
-            $this->redis->getSlave()->get(self::PREFIX_VALIDATION_CODE . $this->user) :
+        return Redis::connection($this->user_country)->exists(self::PREFIX_VALIDATION_CODE . $this->user_id) ?
+            Redis::connection($this->user_country)->get(self::PREFIX_VALIDATION_CODE . $this->user_id) :
             null;
     }
 

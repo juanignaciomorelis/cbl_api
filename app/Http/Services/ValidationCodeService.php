@@ -1,6 +1,7 @@
 <?php
-
 namespace App\Http\Services;
+
+use App\Repositories\Redis\CodeValidationRedis;
 
 class ValidationCodeService
 {
@@ -15,11 +16,13 @@ class ValidationCodeService
     const FAILS_LIMIT = 3;
 
 
-    protected $user = null;
+    protected int $user_id;
+    protected string $user_country;
 
-    public function __construct(Usuario $user)
+    public function __construct(int $user_id, string $user_country)
     {
-        $this->user = $user;
+        $this->user_id = $user_id;
+        $this->user_country = $user_country;
     }
 
     /**
@@ -27,7 +30,7 @@ class ValidationCodeService
      */
     public function generateEmailVerificationCode()
     {
-        $vCode = $this->getCodeValidationRedisObject($this->user->getId());
+        $vCode = $this->getCodeValidationRedisObject($this->user_id);
         $vCode->assignEmailVerificationCode();
     }
 
@@ -41,18 +44,13 @@ class ValidationCodeService
      */
     public function validateCode($code)
     {
-        $vCode = $this->getCodeValidationRedisObject($this->user->getId());
+        $vCode = $this->getCodeValidationRedisObject();
 
         if (!$vCode->validateUserCode($code)) {
-            //$vCode->incrementFailsCounter();
-            //if ($vCode->getFailsCounter() > self::FAILS_LIMIT) {
-                //$vCode->resetUser();
-                //falta excepcion por 
-            //}
+            return response()->json(['code'=>'code_invalid','message'=>'The user code is invalid.'], 400);
         }
 
-        //$vCode->setEmailValidated();
-        //$vCode->setCompleted();
+        return response()->json([], 200);
     }
 
     /**
@@ -62,9 +60,9 @@ class ValidationCodeService
      *
      * @return CodeValidationRedis
      */
-    private function getCodeValidationRedisObject($userId)
+    private function getCodeValidationRedisObject()
     {
-        return new CodeValidationRedis($userId);
+        return new CodeValidationRedis($this->user_id, $this->user_country);
     }
 
 }

@@ -10,6 +10,12 @@ class RegisterController extends Controller
 {
     private string $pais;
 
+    /**
+     * User login.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
     public function register(Request $request)
     {
         $validate = $this->validation($request);
@@ -36,7 +42,12 @@ class RegisterController extends Controller
 
     }
 
-
+    /**
+     * User login.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array ['status' => (bool), 'code' => (string), 'message' => (string)]
+     */
     public function validation(Request $request)
     {   
         if(is_null($request->input('meet_us_by')))
@@ -95,6 +106,12 @@ class RegisterController extends Controller
     }
 
 
+    /**
+     * Email registered.
+     *
+     * @param  string  $email
+     * @return bool $exists
+     */
     public function mailRegistered(string $email)
     {   
         $db_country = (strtolower($this->pais) == 'ar') ? 'sqlsrv' : 'sqlsrv'; //TODO validar con los paises existentes
@@ -102,6 +119,12 @@ class RegisterController extends Controller
     }
 
 
+    /**
+     * Create User in DataBase
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return int $IDUsuario
+     */
     public function createUser(Request $request)
     {   
         //sqlsrv == por defecto == Argentina.

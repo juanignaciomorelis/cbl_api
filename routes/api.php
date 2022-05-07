@@ -27,7 +27,8 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 */
 Route::controller(LoginController::class)->prefix('login')->group(function() {
         Route::post('/', 'login');
-        Route::post('/password_recovery', 'passwordRecovery');    
+        Route::post('/validate_code', 'validateCode');
+        Route::post('/password_recovery', 'passwordRecovery');
 });
 
 

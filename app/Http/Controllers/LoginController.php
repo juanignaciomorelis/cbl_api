@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use App\Models\Usuario;
 use App\Repositories\Redis\RedisRepository;
 use App\Http\Services\JwtService;
+use App\Http\Services\ValidationCodeService;
 
 
 /*
@@ -14,6 +15,13 @@ use App\Http\Services\JwtService;
 */
 class LoginController extends Controller
 {
+
+    const COUNTRY_CODE = [
+        'Argentina' => 'ar',
+        'Uruguay'   => 'uy',
+        'Chile'     => 'cl'
+    ];
+
 
     /**
      * User login.
@@ -48,12 +56,59 @@ class LoginController extends Controller
         return response($password, 200);
     }
 
+
+    /**
+     * Validate Code
+     * 
+     * @param \Illuminate\Http\Request $request
+     * @return \Illuminate\Http\Response 
+     */
+    public function validateCode(Request $request)
+    {
+        $jwt  = $request->header('Authorization');
+
+        if(is_null($request->input('code')))
+        {
+            return response()->json(['code'=>'code_missing','message'=>'The code parameter is missing.'], 400);
+        } else {
+            if(!is_numeric($request->input('code')))
+            {
+                return response()->json(['code'=>'code_format','message'=>'The code parameter must be numeric.'], 400);
+            }
+            if(strlen($request->input('code')) != 6) {
+                return response()->json(['code'=>'code_len','message'=>'The code len must be 6.'], 400);
+            }
+        }
+
+        $jwt_user_id = 3385;
+        $user_code = $request->input('code');
+
+        $jwt_service = $this->mockJwtService();
+        //$jwt_decode  = $jwt_service->decode($jwt);
+        $jwt_decode = ['country' => 'Chile', 'userId' => 3385];
+
+        if(!isset(self::COUNTRY_CODE[$jwt_decode['country']]))
+        {
+            return response()->json(['code'=>'country_invalid','message'=>'Invalid country.'], 400);
+        }
+
+        $user_country = self::COUNTRY_CODE[$jwt_decode['country']];
+
+        $user_id = $jwt_decode["userId"];
+
+        $validation_service = new ValidationCodeService($user_id, $user_country);
+        $validate_code = $validation_service->validateCode($user_code);
+        
+        return $validate_code;
+    }
+
+
     private function mockJwtService()
     {
         return new JwtService();
     }
 
-    
+
     public function example()
     {
 

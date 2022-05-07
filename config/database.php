@@ -165,7 +165,7 @@ return [
         ],
 
         #Redis Chile
-        'default' => [
+        'cl' => [
             'host' => env('REDIS_HOST_CL', '127.0.0.1'),
             'username' => env('REDIS_USERNAME_CL', ''),
             'password' => env('REDIS_PASSWORD_CL', ''),
@@ -174,7 +174,7 @@ return [
         ],
 
         #Redis Uruguay
-        'default' => [
+        'uy' => [
             'host' => env('REDIS_HOST_UY', '127.0.0.1'),
             'username' => env('REDIS_USERNAME_UY', ''),
             'password' => env('REDIS_PASSWORD_UY', ''),
