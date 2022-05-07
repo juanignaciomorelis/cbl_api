@@ -85,8 +85,7 @@ class LoginController extends Controller
                 return response()->json(['code'=>'code_len','message'=>'The code len must be 6.'], 400);
             }
         }
-
-        $jwt_user_id = 3385;
+        
         $user_code = $request->input('code');
 
         $jwt_service = $this->mockJwtService();
