@@ -156,7 +156,7 @@ return [
         'client' => env('REDIS_CLIENT', 'predis'),
 
         #Redis Argentina
-        'default' => [
+        'ar' => [
             'host' => env('REDIS_HOST', '127.0.0.1'),
             'username' => env('REDIS_USERNAME', ''),
             'password' => env('REDIS_PASSWORD', ''),

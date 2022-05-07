@@ -8,6 +8,7 @@ use App\Models\Usuario;
 use App\Repositories\Redis\RedisRepository;
 use App\Http\Services\JwtService;
 use App\Http\Services\ValidationCodeService;
+use Illuminate\Support\Facades\Redis;
 
 
 /*
@@ -89,22 +90,25 @@ class LoginController extends Controller
         $user_code = $request->input('code');
 
         $jwt_service = $this->mockJwtService();
-        //$jwt_decode  = $jwt_service->decode($jwt);
-        $jwt_decode = ['country' => 'Chile', 'userId' => 3385];
+        $jwt_decode  = $jwt_service->decode($jwt);
 
-        if(!isset(self::COUNTRY_CODE[$jwt_decode['country']]))
+        if(!isset(self::COUNTRY_CODE[$jwt_decode->country]))
         {
             return response()->json(['code'=>'country_invalid','message'=>'Invalid country.'], 400);
         }
 
-        $user_country = self::COUNTRY_CODE[$jwt_decode['country']];
+        $user_country = self::COUNTRY_CODE[$jwt_decode->country];
 
-        $user_id = $jwt_decode["userId"];
+        $user_id = $jwt_decode->userId;
 
         $validation_service = new ValidationCodeService($user_id, $user_country);
         $validate_code = $validation_service->validateCode($user_code);
         
-        return $validate_code;
+        if($validate_code){
+            Redis::connection($user_country)->del($validate_code);
+        }
+
+        return response()->json([], 200);
     }
 
 
@@ -112,13 +116,6 @@ class LoginController extends Controller
     {
         return new JwtService();
     }
-
-
-    public function example()
-    {
-        return json_encode("");
-    }
-
 
 
 }

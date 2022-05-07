@@ -111,7 +111,11 @@ class CodeValidationRedis
      */
     public function validateUserCode($userCode)
     {
-        return $this->getCode() == $userCode;
+        if($this->getCode() != $userCode) {
+            return false;
+        }
+
+        return self::PREFIX_VALIDATION_CODE . $this->user_id;
     }
 
 
