@@ -32,7 +32,7 @@ class ValidationCodeService
     public function generateEmailVerificationCode()
     {
         $vCode = $this->getCodeValidationRedisObject($this->user_id);
-        $vCode->assignEmailVerificationCode();
+        return $vCode->assignEmailVerificationCode();
     }
 
     /**
