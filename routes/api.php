@@ -29,8 +29,7 @@ Route::post('/register', [RegisterController::class, 'register']);
 Route::controller(UserController::class)->prefix('profile')->group(function() {
         Route::post('/modify_email', 'modifyEmail');
         Route::post('/change_password', [UserController::class, 'changePassword']);
-
-})->middleware(['auth']);
+});
 
 
 Route::controller(LoginController::class)->prefix('login')->group(function() {
