@@ -44,9 +44,9 @@ class LoginController extends Controller
         $jwtServiceObj->saveJwtRedis($jwt, $user);
 
         $validationCodeServiceObj = $this->mockValidationCodeService($user->IDUsuario, $user->Pais);
-        $validationCodeServiceObj->generateEmailVerificationCode();
+        $code = $validationCodeServiceObj->generateEmailVerificationCode();
 
-        return response(json_encode(["jwt" => $jwt]), 200);
+        return response()->json(["jwt" => $jwt, "tmp_code_verification_email" => $code]);
     }
     
     /**

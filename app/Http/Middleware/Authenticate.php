@@ -21,6 +21,10 @@ class Authenticate extends Middleware
     public function handle($request, Closure $next, ...$guards)
     {
         $jwt = $request->header('Authorization');
+
+        if (empty($jwt)) {
+            return response(null,401);
+        }
         
         $jwtServiceObj = $this->mockJwtService();
 
