@@ -3,6 +3,8 @@ namespace App\Http\Services;
 
 use App\Repositories\Redis\CodeValidationRedis;
 use Illuminate\Support\Facades\Redis;
+use App\Models\Usuario;
+use \SendGrid\Mail\Mail;
 
 class ValidationCodeService
 {
@@ -68,6 +70,23 @@ class ValidationCodeService
         $vCode->deleteUserCode($key);
     }
 
+    public function sendConfirmationEmail(Usuario $user, string $code)
+    {
+        $sendgrid = new \SendGrid(getenv('SENDGRID_API_KEY'));
+        //$email    = new \SendGrid\Email();
+
+        $from = new \SendGrid\Email(null, "artur.shavrin@contabilium.com");
+        $subject = "Hello World from the SendGrid PHP Library";
+        $to = new \SendGrid\Email(null, "artur.shavrin@contabilium.com");
+        $content = new \SendGrid\Content("text/plain", "some text here");
+        $mail = new \SendGrid\Mail($from, $subject, $to, $content);
+
+        $request_body = $mail;
+        $response = $sendgrid->client->mail()->send()->post($request_body);
+        echo $response->statusCode();
+        echo $response->body();
+
+    }
 
     /**
      * Mocks CodeValidationRedis Object

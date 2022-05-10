@@ -46,6 +46,8 @@ class LoginController extends Controller
         $validationCodeServiceObj = $this->mockValidationCodeService($user->IDUsuario, $user->Pais);
         $code = $validationCodeServiceObj->generateEmailVerificationCode();
 
+        $validationCodeServiceObj->sendConfirmationEmail($user, "123456");
+
         return response()->json(["jwt" => $jwt, "tmp_code_verification_email" => $code]);
     }
     
