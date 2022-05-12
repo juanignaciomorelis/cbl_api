@@ -73,19 +73,20 @@ class ValidationCodeService
     public function sendConfirmationEmail(Usuario $user, string $code)
     {
         $sendgrid = new \SendGrid(getenv('SENDGRID_API_KEY'));
-        //$email    = new \SendGrid\Email();
+
+        $template = file_get_contents(__DIR__ . "/../../../resources/emailTemplates/codeVerificationTemplate.html");
+        $template = str_replace("{verificationCode}", $code, $template);
 
         $from = new \SendGrid\Email(null, "artur.shavrin@contabilium.com");
-        $subject = "Hello World from the SendGrid PHP Library";
-        $to = new \SendGrid\Email(null, "artur.shavrin@contabilium.com");
-        $content = new \SendGrid\Content("text/plain", "some text here");
+        $subject = "Su codigo de verificacion es: " . $code . " . Contabilium";
+        $to = new \SendGrid\Email(null, $user->Email);
+        $content = new \SendGrid\Content("text/html", $template);
         $mail = new \SendGrid\Mail($from, $subject, $to, $content);
 
         $request_body = $mail;
         $response = $sendgrid->client->mail()->send()->post($request_body);
-        echo $response->statusCode();
-        echo $response->body();
-
+        //echo $response->statusCode();
+        //echo $response->body();
     }
 
     /**
