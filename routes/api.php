@@ -23,8 +23,11 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 });
 */
 
-Route::post('/register', [RegisterController::class, 'register']);
 
+Route::controller(RegisterController::class)->prefix('register')->group(function() {
+        Route::post('/', 'register');
+        Route::post('/get_validation_code', 'getValidationCode');
+});
 
 Route::controller(UserController::class)->middleware(['auth'])->prefix('profile')->group(function() {
         Route::post('/modify_email', 'modifyEmail');

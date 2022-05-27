@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Models\Usuario;
 use Illuminate\Support\Facades\DB;
+use App\Repositories\Redis\CodeValidationRedis; //el spacename de esta clase no es el correcto.
+
 
 class RegisterController extends Controller
 {
@@ -121,6 +123,36 @@ class RegisterController extends Controller
     {   
         $db_country = (strtolower($this->pais) == 'ar') ? 'sqlsrv' : 'sqlsrv'; //TODO validar con los paises existentes
         return Usuario::on($db_country)->where('Email', $email)->first() ? true : false;
+    }
+
+
+    /**
+     * Returns random code (six-digits)
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function getValidationCode(Request $request)
+    {   
+        if(is_null($request->input('id'))) {
+            return  ['status'=> 400, 'code'=>'user_id','message'=> 'The user id is mandatory.'];
+        }
+
+        if(is_null($request->input('country'))) {
+            return  ['status'=> 400,'code'=>'country_code','message'=> 'The country is mandatory.'];
+        } else {
+            $countries = explode(',', $_ENV['COUNTRIES']);
+            if(!in_array($request->input('country'), $countries)) {
+                return  ['status'=> 400,'code'=>'country_invalid','message'=> 'The country: ' . $request->input('country') . ' is not valid.'];
+            }
+        }
+
+        $user_id = $request->input('id');
+        $country = $request->input('country');
+
+        $code_validation = new CodeValidationRedis($user_id, $country);
+
+        return $code_validation->assignEmailVerificationCode();
     }
 
 

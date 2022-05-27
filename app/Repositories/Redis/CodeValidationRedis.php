@@ -11,7 +11,7 @@ class CodeValidationRedis
     /**
      * @var string Prefix for token codes.
      */
-    const PREFIX_VALIDATION_CODE = 'user_id_';
+    const PREFIX_VALIDATION_CODE = 'user_id_code_';
 
     /**
      * @var string Prefix for verification code fails counter.
@@ -36,7 +36,7 @@ class CodeValidationRedis
     /**
      * @var string TTL for email validation code keys.
      */
-    const TTL_EMAIL_VALIDATION_CODE = '180'; // 3 mins
+    const TTL_EMAIL_VALIDATION_CODE = '1440'; // 24 hs.
 
     /**
      * @var string TTL for validation code fail keys.
@@ -58,7 +58,7 @@ class CodeValidationRedis
      */
     const COUNT_ELEMENT = 'count';
 
-    //claramente debe haber clase herencia, me da paja ahora
+    //claramente debe haber clase herencia, me da paja ahora. (Podriamos meter una clase enum (php 8))
     const COUNTRY_CODE = [
         'Argentina' => 'ar',
         'Uruguay'   => 'uy',
@@ -82,7 +82,7 @@ class CodeValidationRedis
     public function __construct(int $userId, string $userCountry)
     {
         $this->user_id = $userId;
-        $this->redisClient = Redis::connection(self::COUNTRY_CODE[$userCountry]);
+        $this->redisClient = Redis::connection($userCountry);
     }
 
     /**
