@@ -11,7 +11,7 @@ class RegisterController extends Controller
     private string $pais;
 
     /**
-     * User login.
+     * User Register.
      *
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\Response
@@ -43,8 +43,8 @@ class RegisterController extends Controller
     }
 
     /**
-     * User login.
-     *
+     * Register Fields Validation.
+     * TODO: Esto deberiamos meterlo en una clase Request.
      * @param  \Illuminate\Http\Request  $request
      * @return array ['status' => (bool), 'code' => (string), 'message' => (string)]
      */
@@ -58,6 +58,11 @@ class RegisterController extends Controller
         if(is_null($request->input('country')))
         {
             return  ['status'=> false,'code'=>'country_empty_error','message'=> 'Country field is required'];
+        } else {
+            $countries = explode(',',$_ENV['COUNTRIES']);
+            if(!in_array($request->input('country'), $countries)) {
+                return ['status' => false, 'code' => 'country_error', 'message' => 'Country: ' . $request->input('country') . ' is not valid.'];
+            }
         }
 
 

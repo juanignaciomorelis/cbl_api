@@ -8,12 +8,6 @@ use App\Models\Usuario;
 
 class UserController extends Controller
 {
-    const COUNTRY_CODE = [
-        'Argentina' => 'ar',
-        'Uruguay'   => 'uy',
-        'Chile'     => 'cl'
-    ];
-
 
     public function changePassword()
     {
@@ -29,7 +23,7 @@ class UserController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $db_country = (strtolower($jwt_decode->country) == 'ar') ? 'sqlsrv' : 'sqlsrv'; //TODO validar con los paises
+        $db_country = (strtolower($jwt_decode->country) == 'ar') ? 'sqlsrv' : $jwt_decode->country;
 
         try {
             $user = Usuario::on($db_country)->where('IDUsuario', $jwt_decode->userId)->first();

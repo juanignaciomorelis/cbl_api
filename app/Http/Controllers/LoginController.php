@@ -16,9 +16,9 @@ class LoginController extends Controller
 {
     //deberia estar en otro lugar
     const COUNTRY_CODE = [
-        'Argentina' => 'ar',
-        'Uruguay'   => 'uy',
-        'Chile'     => 'cl'
+        'ar' => 'Argentina',
+        'uy' => 'Uruguay',
+        'cl' => 'Chile'
     ];
 
     /**
