@@ -46,6 +46,12 @@ class LoginController extends Controller
         $validationCodeServiceObj = $this->mockValidationCodeService($user->IDUsuario, $user->Pais);
         $code = $validationCodeServiceObj->generateEmailVerificationCode();
 
+        if (is_null($code)) {
+
+            $message = ['code'=>'code_no_generated','message'=>'You must to send a new verification code.'];
+            return response()->json($message, 400);
+        }
+
         $validationCodeServiceObj->sendConfirmationEmail($user, (json_decode($code))->code);
 
         return response()->json(["jwt" => $jwt]);
@@ -99,17 +105,18 @@ class LoginController extends Controller
             return response()->json(['code'=>'country_invalid','message'=>'Invalid country.'], 400);
         }
 
-        $user_country = self::COUNTRY_CODE[$jwt_decode->country];
+        $user_country = $jwt_decode->country;
 
         $user_id = $jwt_decode->userId;
 
         $validation_service = new ValidationCodeService($user_id, $jwt_decode->country);
         $validate_code = $validation_service->validateCode($user_code);
-        
-        if($validate_code){
-            $validation_service->deleteCode($validate_code);
+
+        if($validate_code === false){
+            return response()->json(['code'=>'code_invalid','message'=>'The user code is invalid.'], 400);
         }
 
+        $validation_service->deleteCode($validate_code);
         return response()->json([], 200);
     }
 

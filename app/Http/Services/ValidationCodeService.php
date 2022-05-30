@@ -50,10 +50,6 @@ class ValidationCodeService
         $vCode = $this->getCodeValidationRedisObject();
         $validate = $vCode->validateUserCode($code);
 
-        if (!$validate) {
-            return response()->json(['code'=>'code_invalid','message'=>'The user code is invalid.'], 400);
-        }
-
         return $validate;
     }
 
