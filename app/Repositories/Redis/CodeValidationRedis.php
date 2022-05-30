@@ -122,7 +122,7 @@ class CodeValidationRedis
      */
     public function validateUserCode($userCode)
     {
-        if($this->getCode() != $userCode) {
+        if(is_null($this->getCode()) || json_decode($this->getCode())->code != $userCode) {
             return false;
         }
 

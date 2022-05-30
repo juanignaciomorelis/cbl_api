@@ -9,9 +9,9 @@ use App\Http\Services\JwtService;
 class JwtRedis
 {
     const COUNTRY_CODE = [
-        'Argentina' => 'ar',
-        'Uruguay'   => 'uy',
-        'Chile'     => 'cl'
+        'ar' => 'ar',
+        'uy'   => 'uy',
+        'cl'     => 'cl'
     ];
     const PREFIX_JWT = "jwt_";
 
@@ -40,7 +40,7 @@ class JwtRedis
     {
         $this->userId = $userId;
         $this->key = self::PREFIX_JWT . $userId;
-        $this->redisClient = Redis::connection(self::COUNTRY_CODE[$userCountry]);
+        $this->redisClient = Redis::connection($userCountry);
     }
 
     public function storeJwt(string $jwt) : void
