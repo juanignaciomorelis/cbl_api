@@ -6,6 +6,8 @@ use Illuminate\Http\Request;
 use App\Models\Usuario;
 use Illuminate\Support\Facades\DB;
 use App\Repositories\Redis\CodeValidationRedis; //el spacename de esta clase no es el correcto.
+use App\Http\Services\JwtService;
+use App\Http\Services\ValidationCodeService;
 
 
 class RegisterController extends Controller
@@ -34,13 +36,25 @@ class RegisterController extends Controller
             return response()->json(['code'=>'email_exists','message'=>'An account with that email, already exists.'], 400);
         }
 
-        $user_created = $this->createUser($request);
-        if($user_created)
-            return response()->json(['id'=>$user_created], 201);
+        $id_user = $this->createUser($request);
 
+        if(!$id_user)
+        {
+            return response()->json([], 400);
+        }
 
-        return response()->json([], 400);
-        
+        $validationCodeServiceObj = $this->mockValidationCodeService($id_user, $this->pais);
+        $code = $validationCodeServiceObj->generateEmailVerificationCode();
+    
+        if (is_null($code))
+        {
+            $message = ['code'=>'code_no_generated','message'=>'You must to send a new verification code.'];
+            return response()->json($message, 400);
+        }
+    
+        $validationCodeServiceObj->sendConfirmationEmail($request->input('email'), (json_decode($code))->code);
+
+        return response()->json(['id'=>$id_user], 201);
 
     }
 
@@ -224,5 +238,16 @@ class RegisterController extends Controller
         }
 
         return $user->IDUsuario;
+    }
+
+
+    private function mockJwtService()
+    {
+        return new JwtService();
+    }
+
+    private function mockValidationCodeService(int $userId, string $country)
+    {
+        return new ValidationCodeService($userId, $country);
     }
 }

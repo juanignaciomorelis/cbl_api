@@ -47,20 +47,6 @@ class Usuario extends Model
      */
     protected $keyType = 'int';
 
-    /**
-     * Fields massive assign.
-     * @var array.  
-     */
-    /*protected $fillable = [
-        'RazonSocial',
-        'Personeria',
-        'Email',
-        'Pwd',
-        'CUIT',
-        'Telefono',
-        'Celular'
-    ];*/
-
 
     /**
      * @var array.
