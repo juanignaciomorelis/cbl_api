@@ -139,7 +139,7 @@ class PasswordController extends Controller
 
     private function getRecoveryUrl(int $user_id, string $email, string $secret)
     {
-        return $_ENV['APP_URL'] . 'changepass?user_id=' . $user_id . '&email=' . urlencode($email) . '&secret='.$secret;
+        return $_ENV['APP_URL'] . 'checklink?user_id=' . $user_id . '&email=' . urlencode($email) . '&secret='.$secret;
     }
 
 
