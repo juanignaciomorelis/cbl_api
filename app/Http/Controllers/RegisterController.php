@@ -48,7 +48,7 @@ class RegisterController extends Controller
     
         if (is_null($code))
         {
-            $message = ['code'=>'code_no_generated','message'=>'You must to send a new verification code.'];
+            $message = ['status'=> false, 'code'=>'code_no_generated','message'=>'You must to send a new verification code.'];
             return response()->json($message, 400);
         }
     
