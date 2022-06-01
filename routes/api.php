@@ -43,6 +43,7 @@ Route::controller(LoginController::class)->prefix('login')->group(function() {
 
 Route::controller(PasswordController::class)->prefix('password')->group(function() {
         Route::post('/recovery', 'sendPasswordRecoveryEmail');
+        Route::post('/recovery/change', 'setNewPassword');
 });
 
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth']);

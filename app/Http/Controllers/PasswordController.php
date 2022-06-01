@@ -38,7 +38,77 @@ class PasswordController extends Controller
         $this->mockRecoveryPasswordService($email, $url_recovery, $user);
         
         return response()->json([], 200);
+    }
 
+
+    public function setNewPassword(Request $request)
+    {
+        $validate = $this->validateRequest($request);
+
+        if(!$validate['status'])
+        {
+            return response()->json(['code' => 'missing_fields', 'message' => $validate['message']]);
+        }
+
+        $redis_recovery_pw = new RecoveryPasswordRedis($request->input('user_id'), $request->input('country'), $request->input('secret'));
+
+        $verify_secret = $redis_recovery_pw->verifySecret();
+
+        if(!$verify_secret) 
+        {
+            return response()->json(['code' => 'secret_invalid', 'message' => 'Invalid secret for user: ' . $request->input('user_id')], 400);
+        }
+
+        $country = ($request->input('country') == 'ar' ? 'sqlsrv' : $request->input('country'));
+
+        $user = Usuario::on($country)->where('IDUsuario', $request->input('user_id'))->first();
+
+        if(!$user)
+        {
+            return response()->json(['code' => 'user_invalid', 'message' => 'Non existent user: ' . $request->input('user_id')], 400);
+
+        }
+
+        $user->update(['Pwd' => $request->input('password')]);
+        $redis_recovery_pw->deleteSecret();
+
+        return response()->json([], 200);
+    }
+
+
+    private function validateRequest(Request $request)
+    {
+        if(is_null($request->input('user_id')))
+        {
+            return ['status' => false, 'message' => 'Field user_id is missing'];
+        }
+
+        if(is_null($request->input('email')))
+        {
+            return ['status' => false, 'message' => 'Field email is missing'];
+        }
+
+        if(is_null($request->input('country')))
+        {
+            return ['status' => false, 'message' => 'Field country is missing'];
+        }
+
+        if(is_null($request->input('secret')))
+        {
+            return ['status' => false, 'message' => 'Field secret is missing'];
+        }
+
+        if(is_null($request->input('password')))
+        {
+            return ['status' => false, 'message' => 'Field password is missing']; 
+        } else {
+            $regex = '/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[a-zA-Z]).{8,100}$/';
+            if(!preg_match($regex, $request->input('password'))) {
+                return ['status'=> false,'message'=> 'The password must contain at least 8 characters. At least one number. At least an upper letter. At least lower letter'];
+            }
+        }
+
+        return ['status' => true, 'field' => null];
     }
 
 
