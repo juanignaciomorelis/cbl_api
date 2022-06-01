@@ -47,7 +47,7 @@ class PasswordController extends Controller
 
         if(!$validate['status'])
         {
-            return response()->json(['code' => 'missing_fields', 'message' => $validate['message']]);
+            return response()->json(['code' => 'missing_fields', 'message' => $validate['message']], 400);
         }
 
         $redis_recovery_pw = new RecoveryPasswordRedis($request->input('user_id'), $request->input('country'), $request->input('secret'));
