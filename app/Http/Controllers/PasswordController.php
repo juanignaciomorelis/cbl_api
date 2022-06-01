@@ -33,7 +33,7 @@ class PasswordController extends Controller
         $redis_recovery_pw = new RecoveryPasswordRedis($user->IDUsuario, $user->Pais, $secret);
         $redis_recovery_pw->saveSecret();
 
-        $url_recovery = $this->getRecoveryUrl($secret);
+        $url_recovery = $this->getRecoveryUrl($user->IDUsuario, $secret);
 
         $this->mockRecoveryPasswordService($email, $url_recovery, $user);
         
@@ -112,9 +112,9 @@ class PasswordController extends Controller
     }
 
 
-    private function getRecoveryUrl(string $secret)
+    private function getRecoveryUrl(int $user_id, string $secret)
     {
-        return $_ENV['APP_URL'] . 'recovery?secret='.$secret;
+        return $_ENV['APP_URL'] . 'recovery?user_id=' . $user_id . '&secret='.$secret;
     }
 
 
