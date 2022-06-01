@@ -37,14 +37,14 @@ class PasswordController extends Controller
 
         $this->mockRecoveryPasswordService($email, $url_recovery, $user);
         
-        return response()->json([$url_recovery], 200);
+        return response()->json([], 200);
 
     }
 
 
     private function getRecoveryUrl(string $secret)
     {
-        return $_ENV['APP_URL'] . 'recovery?token='.$secret;
+        return $_ENV['APP_URL'] . 'recovery?secret='.$secret;
     }
 
 
