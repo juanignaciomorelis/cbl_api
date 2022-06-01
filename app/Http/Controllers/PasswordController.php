@@ -78,6 +78,14 @@ class PasswordController extends Controller
 
     public function checkSecret(request $request)
     {
+        if(
+            is_null($request->input('user_id')) ||
+            is_null($request->input('secret')) ||
+            is_null($request->input('country'))
+        ) {
+            return response()->json(['status' => 'error', 'code' => 'missing_fields', 'message' => 'One or more fields are missing (user_id, secret, country)'], 400);
+        }
+
         $user_id = $request->input('user_id');
         $secret  = $request->input('secret');
         $country = $request->input('country');
