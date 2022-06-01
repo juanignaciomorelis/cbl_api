@@ -47,7 +47,7 @@ class PasswordController extends Controller
 
         if(!$validate['status'])
         {
-            return response()->json(['code' => 'missing_fields', 'message' => $validate['message']], 400);
+            return response()->json(['status' => 'success', 'code' => 'missing_fields', 'message' => $validate['message']], 400);
         }
 
         $redis_recovery_pw = new RecoveryPasswordRedis($request->input('user_id'), $request->input('country'), $request->input('secret'));
@@ -56,7 +56,7 @@ class PasswordController extends Controller
 
         if(!$verify_secret) 
         {
-            return response()->json(['code' => 'secret_invalid', 'message' => 'Invalid secret for user: ' . $request->input('user_id')], 400);
+            return response()->json(['status' => 'success', 'code' => 'secret_invalid', 'message' => 'Invalid secret for user: ' . $request->input('user_id')], 400);
         }
 
         $country = ($request->input('country') == 'ar' ? 'sqlsrv' : $request->input('country'));
@@ -65,7 +65,7 @@ class PasswordController extends Controller
 
         if(!$user)
         {
-            return response()->json(['code' => 'user_invalid', 'message' => 'Non existent user: ' . $request->input('user_id')], 400);
+            return response()->json(['status' => 'success', 'code' => 'user_invalid', 'message' => 'Non existent user: ' . $request->input('user_id')], 400);
 
         }
 
@@ -73,6 +73,23 @@ class PasswordController extends Controller
         $redis_recovery_pw->deleteSecret();
 
         return response()->json([], 200);
+    }
+
+
+    public function checkSecret(request $request)
+    {
+        $user_id = $request->input('user_id');
+        $secret  = $request->input('secret');
+        $country = $request->input('country');
+
+        $recovery_password_redis = new RecoveryPasswordRedis($user_id, $country, $secret);
+        $verify = $recovery_password_redis->verifySecret();
+
+        if(!$verify) {
+            return response()->json(['status' => 'error', 'code' => 'secret_invalid', 'message' => 'Invalid secret for user: ' . $user_id], 400);
+        }
+
+        return response()->json(['status' => 'success', 'code' => 'secret_valid', 'message' => 'Valid secret for user: ' . $user_id], 200);
     }
 
 
