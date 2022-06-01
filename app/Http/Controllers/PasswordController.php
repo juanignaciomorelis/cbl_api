@@ -65,14 +65,14 @@ class PasswordController extends Controller
 
         if(!$user)
         {
-            return response()->json(['status' => 'success', 'code' => 'user_invalid', 'message' => 'Non existent user: ' . $request->input('user_id')], 400);
+            return response()->json(['status' => 'error', 'code' => 'user_invalid', 'message' => 'Non existent user: ' . $request->input('user_id')], 400);
 
         }
 
         $user->update(['Pwd' => $request->input('password')]);
         $redis_recovery_pw->deleteSecret();
 
-        return response()->json([], 200);
+        return response()->json(['status' => 'success', 'code' => 'password_changed', 'message' => 'Password has been changed'], 200);
     }
 
 
