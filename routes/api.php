@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\UserController;
+use App\Http\Controllers\PasswordController;
 
 /*
 |--------------------------------------------------------------------------
@@ -38,7 +39,10 @@ Route::controller(UserController::class)->middleware(['auth'])->prefix('profile'
 Route::controller(LoginController::class)->prefix('login')->group(function() {
         Route::post('/', 'login');
         Route::post('/validate_code', 'validateCode');
-        Route::post('/password_recovery', 'passwordRecovery');
+});
+
+Route::controller(PasswordController::class)->prefix('password')->group(function() {
+        Route::post('/recovery', 'sendPasswordRecoveryEmail');
 });
 
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth']);

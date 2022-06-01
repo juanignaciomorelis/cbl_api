@@ -58,20 +58,6 @@ class LoginController extends Controller
         return response()->json(["jwt" => $jwt]);
     }
     
-    /**
-     * Recovery user password.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
-    public function passwordRecovery(Request $request)
-    {
-        //Ejemplo de obtención de value del request
-        $password = $request->input("password");
-
-        return response($password, 200);
-    }
-
 
     /**
      * Validate Code
