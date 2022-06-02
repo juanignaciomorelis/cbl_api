@@ -69,16 +69,20 @@ class LoginController extends Controller
     {
         $jwt  = $request->header('Authorization');
 
+        if(is_null($jwt)){
+            return response()->json(['status' => 'error', 'code'=>'jwt_missing','message'=>'Missing JWT.'], 400);
+        }
+
         if(is_null($request->input('code')))
         {
-            return response()->json(['code'=>'code_missing','message'=>'The code parameter is missing.'], 400);
+            return response()->json(['status' => 'error', 'code'=>'code_missing','message'=>'The code parameter is missing.'], 400);
         } else {
             if(!is_numeric($request->input('code')))
             {
-                return response()->json(['code'=>'code_format','message'=>'The code parameter must be numeric.'], 400);
+                return response()->json(['status' => 'error', 'code'=>'code_format','message'=>'The code parameter must be numeric.'], 400);
             }
             if(strlen($request->input('code')) != 6) {
-                return response()->json(['code'=>'code_len','message'=>'The code len must be 6.'], 400);
+                return response()->json(['status' => 'error', 'code'=>'code_len','message'=>'The code len must be 6.'], 400);
             }
         }
         
@@ -89,7 +93,7 @@ class LoginController extends Controller
 
         if(!isset(self::COUNTRY_CODE[$jwt_decode->country]))
         {
-            return response()->json(['code'=>'country_invalid','message'=>'Invalid country.'], 400);
+            return response()->json(['status' => 'error', 'code'=>'country_invalid','message'=>'Invalid country.'], 400);
         }
 
         $user_country = $jwt_decode->country;
@@ -100,7 +104,7 @@ class LoginController extends Controller
         $validate_code = $validation_service->validateCode($user_code);
 
         if($validate_code === false){
-            return response()->json(['code'=>'code_invalid','message'=>'The user code is invalid.'], 400);
+            return response()->json(['status' => 'error', 'code'=>'code_invalid','message'=>'The user code is invalid.'], 400);
         }
 
         $validation_service->deleteCode($validate_code);
