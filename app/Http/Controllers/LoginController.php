@@ -35,25 +35,13 @@ class LoginController extends Controller
         $user = Usuario::where('Email', $email)->where("Pwd", $password)->first();
 
         if (!$user) {
-            $message = ['code'=>'login_credentials','message'=>'Incorrect email or password.'];
+            $message = ['status' => 'error', 'code'=>'login_credentials','message'=>'Incorrect email or password.'];
             return response()->json($message, 400);
         }
 
         $jwtServiceObj = $this->mockJwtService();
         $jwt = $jwtServiceObj->generate($user);
         $jwtServiceObj->saveJwtRedis($jwt, $user);
-
-        /*$validationCodeServiceObj = $this->mockValidationCodeService($user->IDUsuario, $user->Pais);
-        $code = $validationCodeServiceObj->generateEmailVerificationCode();
-
-        if (is_null($code)) {
-
-            $message = ['code'=>'code_no_generated','message'=>'You must to send a new verification code.'];
-            return response()->json($message, 400);
-        }
-
-        $validationCodeServiceObj->sendConfirmationEmail($user, (json_decode($code))->code);
-        */
 
         return response()->json(["jwt" => $jwt]);
     }
