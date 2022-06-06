@@ -232,7 +232,7 @@ class RegisterController extends Controller
                 'UsaDivNegocio' => 0,
                 'EsCustom' => 0,
                 'PermitirPedidos' => 0,
-                'ExpiracionVerificacion' => date('Y-m-d H:i:s', strtotime('+24 hour', date('Y-m-d H:i:s')))
+                'ExpiracionVerificacion' => strtotime('+24 hour', date('Y-m-d H:i:s'))
             ]);
         } catch(\Exception $e) {
             return false;
