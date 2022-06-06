@@ -113,7 +113,7 @@ class JwtService
             ],
             "iss" => self::IIS,
             "iat" => time(),
-            "exp" => $expJwt
+            "exp" => $user->ExpiracionVerificacion
         ];
     }
 
