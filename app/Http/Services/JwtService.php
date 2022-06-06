@@ -99,10 +99,10 @@ class JwtService
 
     private function generatePayload(Usuario $user)
     {
-        $expJwt = $user->ExpiracionVerificacion;
+        $expJwt = (time() + self::TTL_JWT);
 
-        if (is_null($user->EmailVerificado) && $user->ExpiracionVerificacion < $expJwt) {
-            $expJwt = is_null($user->ExpiracionVerificacion) ? null : strtotime($user->ExpiracionVerificacion);
+        if (is_null($user->EmailVerificado) && strtotime($user->ExpiracionVerificacion) < $expJwt) {
+            $expJwt = strtotime($user->ExpiracionVerificacion);
         }
         
         return [
@@ -111,11 +111,12 @@ class JwtService
                 'email'     => $user->Email,
                 'country'   => $user->Pais,
                 'verified'  => is_null($user->EmailVerificado) ? false : true,
-                'verification_ttl' => strtotime($expJwt) - time()
+                //'verification_ttl' => strtotime($expJwt) - time()
+                'verification_exp' => strtotime($user->ExpiracionVerificacion)
             ],
             "iss" => self::IIS,
             "iat" => time(),
-            "exp" => $user->ExpiracionVerificacion
+            "exp" => $expJwt
         ];
     }
 
