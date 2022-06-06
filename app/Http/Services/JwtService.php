@@ -99,6 +99,8 @@ class JwtService
 
     private function generatePayload(Usuario $user)
     {
+        $expJwt = $user->ExpiracionVerificacion;
+        
         if (is_null($user->EmailVerificado) && $user->ExpiracionVerificacion < $expJwt) {
             $expJwt = is_null($user->ExpiracionVerificacion) ? null : strtotime($user->ExpiracionVerificacion);
         }
