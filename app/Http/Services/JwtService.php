@@ -111,7 +111,6 @@ class JwtService
                 'email'     => $user->Email,
                 'country'   => $user->Pais,
                 'verified'  => is_null($user->EmailVerificado) ? false : true,
-                //'verification_ttl' => strtotime($expJwt) - time()
                 'verification_exp' => strtotime($user->ExpiracionVerificacion)
             ],
             "iss" => self::IIS,
