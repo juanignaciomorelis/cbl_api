@@ -110,7 +110,8 @@ class LoginController extends Controller
         }
 
         $validation_service->deleteCode($validate_code);
-        return response()->json([], 200);
+
+        return response()->json(['status' => 'success'], 200);
     }
 
     /**
