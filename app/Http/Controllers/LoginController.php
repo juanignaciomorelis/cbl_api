@@ -7,6 +7,7 @@ use Illuminate\Support\Facades\DB;
 use App\Models\Usuario;
 use App\Http\Services\JwtService;
 use App\Http\Services\ValidationCodeService;
+use App\Http\Services\RequestLogService;
 
 
 /*
@@ -21,6 +22,15 @@ class LoginController extends Controller
         'cl' => 'Chile'
     ];
 
+
+    private RequestLogService $request_log; 
+
+    public function __construct()
+    {
+        $this->request_log = new RequestLogService('LoginController');
+    }
+
+
     /**
      * User login.
      *
@@ -29,6 +39,8 @@ class LoginController extends Controller
      */
     public function login(Request $request)
     {   
+        $this->request_log->log('/login', $request);
+
         $email = $request->input('email');
         $password = $request->input("password");
 
@@ -55,6 +67,8 @@ class LoginController extends Controller
      */
     public function validateCode(Request $request)
     {
+        $this->request_log->log('/validate_code', $request);
+
         $jwt  = $request->header('Authorization');
 
         if(is_null($jwt)){

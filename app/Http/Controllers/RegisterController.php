@@ -8,11 +8,18 @@ use Illuminate\Support\Facades\DB;
 use App\Repositories\Redis\CodeValidationRedis; //el spacename de esta clase no es el correcto.
 use App\Http\Services\JwtService;
 use App\Http\Services\ValidationCodeService;
+use App\Http\Services\RequestLogService;
 
 
 class RegisterController extends Controller
 {
     private string $pais;
+    private RequestLogService $request_log; 
+
+    public function __construct()
+    {
+        $this->request_log = new RequestLogService('RegisterController');
+    }
 
     /**
      * User Register.
@@ -22,6 +29,9 @@ class RegisterController extends Controller
      */
     public function register(Request $request)
     {
+
+        $this->request_log->log('/register', $request);
+
         $validate = $this->validation($request);
 
         if($validate['status']===false) {
@@ -148,6 +158,7 @@ class RegisterController extends Controller
      */
     public function getValidationCode(Request $request)
     {   
+        $this->request_log->log('/get_validation_code', $request);
         if(is_null($request->input('id'))) {
             return  ['status'=> 400, 'code'=>'user_id','message'=> 'The user id is mandatory.'];
         }
