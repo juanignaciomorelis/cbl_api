@@ -18,6 +18,6 @@ Route::get('/', function () {
     return view('welcome');
 });
 
-Route::controller(RequestAdminController::class)->prefix('requestctl')->group(function() {
+/*Route::controller(RequestAdminController::class)->prefix('requestctl')->group(function() {
         Route::get('/', 'dashboard');
-});
+});*/
