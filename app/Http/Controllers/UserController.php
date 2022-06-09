@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Http\Services\JwtService;
 use App\Models\Usuario;
+use App\Http\Services\ValidationCodeService;
 
 class UserController extends Controller
 {
@@ -28,17 +29,34 @@ class UserController extends Controller
         try {
             $user = Usuario::on($db_country)->where('IDUsuario', $jwt_decode->userId)->first();
             $user->update([  'Email' => $request->email ]);
-
-            return response()->json([], 200);
         } catch (\Exception $e) {
             return response()->json(['code'=>'email_modify_fails','message'=>'Error modifying email: ' . $e], 400);
-        }        
+        }
+
+        $validationCodeServiceObj = $this->mockValidationCodeService($id_user, $jwt_decode->pais);
+        $code = $validationCodeServiceObj->generateEmailVerificationCode();
+    
+        if (is_null($code))
+        {
+            $message = ['status'=> false, 'code'=>'code_no_generated','message'=>'You must to send a new verification code.'];
+            return response()->json($message, 400);
+        }
+    
+        $validationCodeServiceObj->sendConfirmationEmail($request->input('email'), (json_decode($code))->code);
+
+
+        return response()->json([], 200);
     }
 
 
      private function mockJwtService()
     {
         return new JwtService();
+    }
+
+     private function mockValidationCodeService(int $userId, string $country)
+    {
+        return new ValidationCodeService($userId, $country);
     }
     
 }
