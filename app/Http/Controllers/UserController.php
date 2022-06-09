@@ -33,7 +33,7 @@ class UserController extends Controller
             return response()->json(['code'=>'email_modify_fails','message'=>'Error modifying email: ' . $e], 400);
         }
 
-        $validationCodeServiceObj = $this->mockValidationCodeService($id_user, $jwt_decode->pais);
+        $validationCodeServiceObj = $this->mockValidationCodeService($jwt_decode->userId, $jwt_decode->pais);
         $code = $validationCodeServiceObj->generateEmailVerificationCode();
     
         if (is_null($code))
