@@ -29,7 +29,6 @@ class RegisterController extends Controller
      */
     public function register(Request $request)
     {
-
         $this->request_log->log('/register', $request);
 
         $validate = $this->validation($request);
@@ -145,7 +144,7 @@ class RegisterController extends Controller
      */
     public function mailRegistered(string $email)
     {   
-        $db_country = (strtolower($this->pais) == 'ar') ? 'sqlsrv' : 'sqlsrv'; //TODO validar con los paises existentes
+        $db_country = (strtolower($this->pais) == 'ar') ? 'sqlsrv' : $this->pais; //TODO validar con los paises existentes
         return Usuario::on($db_country)->where('Email', $email)->first() ? true : false;
     }
 
@@ -190,7 +189,7 @@ class RegisterController extends Controller
     public function createUser(Request $request)
     {   
         //sqlsrv == por defecto == Argentina.
-        $db_country = (strtolower($this->pais) == 'ar') ? 'sqlsrv' : 'sqlsrv'; //TODO validar con los paises existentes
+        $db_country = (strtolower($this->pais) == 'ar') ? 'sqlsrv' : $this->pais; //TODO validar con los paises existentes
 
         try {
            $user = Usuario::on($db_country)->create([
