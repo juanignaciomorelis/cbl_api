@@ -62,9 +62,9 @@ class JwtService
      * @param  Usuario $user Object
      * @return void
      */
-    public function saveJwtRedis(string $jwt, Usuario $user) : void
+    public function saveJwtRedis(string $jwt, Usuario $user, string $country) : void
     {
-        $jwtRedisObj = $this->mockJwtRedis($user->IDUsuario, $user->Pais);
+        $jwtRedisObj = $this->mockJwtRedis($user->IDUsuario, $country);
         $jwtRedisObj->storeJwt($jwt);
     }
 

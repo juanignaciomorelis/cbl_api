@@ -42,7 +42,8 @@ class LoginController extends Controller
         $email = $request->input('email');
         $password = $request->input("password");
 
-        $user = Usuario::on($request->input('country'))->where('Email', $email)->where("Pwd", $password)->first();
+        $db_country = ($request->input('country') == 'ar') ? 'sqlsrv' : $request->input('country');
+        $user = Usuario::on($db_country)->where('Email', $email)->where("Pwd", $password)->first();
 
         if (!$user) {
             $message = ['status' => 'error', 'code'=>'login_credentials','message'=>'Incorrect email or password.'];
@@ -51,7 +52,7 @@ class LoginController extends Controller
 
         $jwtServiceObj = $this->mockJwtService();
         $jwt = $jwtServiceObj->generate($user);
-        $jwtServiceObj->saveJwtRedis($jwt, $user);
+        $jwtServiceObj->saveJwtRedis($jwt, $user, $request->input('country'));
 
         return response()->json(["jwt" => $jwt]);
     }
