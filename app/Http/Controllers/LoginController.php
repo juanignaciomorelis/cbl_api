@@ -42,8 +42,7 @@ class LoginController extends Controller
         $email = $request->input('email');
         $password = $request->input("password");
 
-        $country_db = ($request->input('country') == 'ar' ? 'sqlsrv' : $request->input('country'));
-        $user = Usuario::on($country_db)->where('Email', $email)->where("Pwd", $password)->first();
+        $user = Usuario::on($request->input('country'))->where('Email', $email)->where("Pwd", $password)->first();
 
         if (!$user) {
             $message = ['status' => 'error', 'code'=>'login_credentials','message'=>'Incorrect email or password.'];
