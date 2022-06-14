@@ -6,8 +6,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use App\Models\Usuario;
 use App\Http\Services\JwtService;
+use App\Http\Services\ValidateCountryService;
 use App\Http\Services\ValidationCodeService;
-use App\Http\Services\RequestLogService;
 
 
 /*
@@ -15,21 +15,11 @@ use App\Http\Services\RequestLogService;
 */
 class LoginController extends Controller
 {
-    //deberia estar en otro lugar
-    const COUNTRY_CODE = [
-        'ar' => 'Argentina',
-        'uy' => 'Uruguay',
-        'cl' => 'Chile'
-    ];
-
-
-    private RequestLogService $request_log; 
 
     public function __construct()
     {
-        $this->request_log = new RequestLogService('LoginController');
-    }
 
+    }
 
     /**
      * User login.
@@ -39,12 +29,21 @@ class LoginController extends Controller
      */
     public function login(Request $request)
     {   
-        $this->request_log->log('/login', $request);
+        if(is_null($request->input('country')))
+        {
+            return response()->json('\'country\' parameter is required.', 400);
+        }
+
+        if(!ValidateCountryService::validate($request->input('country')))
+        {
+            return response()->json('Country no valid or missing.', 400);
+        }
 
         $email = $request->input('email');
         $password = $request->input("password");
 
-        $user = Usuario::where('Email', $email)->where("Pwd", $password)->first();
+        $country_db = ($request->input('country') == 'ar' ? 'sqlsrv' : $request->input('country'));
+        $user = Usuario::on($country_db)->where('Email', $email)->where("Pwd", $password)->first();
 
         if (!$user) {
             $message = ['status' => 'error', 'code'=>'login_credentials','message'=>'Incorrect email or password.'];
@@ -67,8 +66,6 @@ class LoginController extends Controller
      */
     public function validateCode(Request $request)
     {
-        $this->request_log->log('/validate_code', $request);
-
         $jwt  = $request->header('Authorization');
 
         if(is_null($jwt)){
@@ -93,7 +90,7 @@ class LoginController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($jwt);
 
-        if(!isset(self::COUNTRY_CODE[$jwt_decode->country]))
+        if(!ValidateCountryService::validate($jwt_decode->country))
         {
             return response()->json(['status' => 'error', 'code'=>'country_invalid','message'=>'Invalid country.'], 400);
         }
