@@ -99,7 +99,7 @@ class LoginController extends Controller
         if($validate_code === false){
             return response()->json(['status' => 'error', 'code'=>'code_invalid','message'=>'The user code is invalid.'], 400);
         } else {
-            Usuario::on($user_country)->update(['EmailVerificado' => true]);
+            Usuario::on($user_country)->where(['IDUsuario' => $user_id])->update(['EmailVerificado' => true]);
         }
 
         $validation_service->deleteCode($validate_code);
