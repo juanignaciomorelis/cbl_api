@@ -16,7 +16,8 @@ class JwtService
     const ALGORITHM = "RS256";
     const IIS = "https://contabilium.com";
     const TTL_JWT = 72000; //20 hours
-    
+
+
     /**
      * Allows to generate JWT token.
      *
@@ -101,7 +102,7 @@ class JwtService
     {
         $expJwt = (time() + self::TTL_JWT);
 
-        if (is_null($user->EmailVerificado) && strtotime($user->ExpiracionVerificacion) < $expJwt) {
+        if ((is_null($user->EmailVerificado) || $user->EmailVerificado) && strtotime($user->ExpiracionVerificacion) < $expJwt) {
             $expJwt = strtotime($user->ExpiracionVerificacion);
         }
         
