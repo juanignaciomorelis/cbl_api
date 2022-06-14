@@ -8,11 +8,7 @@ use App\Http\Services\JwtService;
 
 class JwtRedis
 {
-    const COUNTRY_CODE = [
-        'ar' => 'ar',
-        'uy'   => 'uy',
-        'cl'     => 'cl'
-    ];
+
     const PREFIX_JWT = "jwt_";
 
     /**

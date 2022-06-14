@@ -58,13 +58,6 @@ class CodeValidationRedis
      */
     const COUNT_ELEMENT = 'count';
 
-    //claramente debe haber clase herencia, me da paja ahora. (Podriamos meter una clase enum (php 8))
-    const COUNTRY_CODE = [
-        'Argentina' => 'ar',
-        'Uruguay'   => 'uy',
-        'Chile'     => 'cl'
-    ];
-
     /**
      * User id
      *
