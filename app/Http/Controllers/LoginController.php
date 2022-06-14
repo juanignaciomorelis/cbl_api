@@ -29,14 +29,9 @@ class LoginController extends Controller
      */
     public function login(Request $request)
     {   
-        if(is_null($request->input('country')))
-        {
-            return response()->json('\'country\' parameter is required.', 400);
-        }
-
-        if(!ValidateCountryService::validate($request->input('country')))
-        {
-            return response()->json('Country no valid or missing.', 400);
+        $requestValid = $this->validateRequest($request);
+        if(!$requestValid['status']) {
+            return response()->json($requestValid['message'], 400);
         }
 
         $email = $request->input('email');
@@ -127,6 +122,33 @@ class LoginController extends Controller
         $jwtServiceObj->deleteJwtRedisByUSer($decoded->userId, $decoded->country);
 
         return response(null, 200);
+    }
+
+
+    public function validateRequest(Request $request)
+    {
+        if(is_null($request->input('country')))
+        {
+            return ['status' => false, 'message' => '\'country\' parameter is required.'];
+        } else {
+            if(!ValidateCountryService::validate($request->input('country')))
+            {
+                return ['status' => false, 'message' => 'Country no valid or missing.'];
+            }
+        }
+
+        if(is_null($request->input('email')))
+        {
+            return ['status' => false, 'message' => '\'email\' parameter is required.'];
+        }
+
+        if(is_null($request->input('password')))
+        {
+            return ['status' => false, 'message' => '\'password\' parameter is required.'];
+        }
+        
+
+        return ['status' => true, 'message' => ''];
     }
 
 
