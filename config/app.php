@@ -213,5 +213,5 @@ return [
     ])->toArray(),
 
 
-    'countries' => env('COUNTRIES', ['Argentina', 'Chile', 'Uruguay'])
+    'countries' => ['Argentina', 'Chile', 'Uruguay']
 ];

@@ -7,14 +7,10 @@ class ValidateCountryService
 
     public static function validate(string $country)
     {
-    	if(isset($_ENV['COUNTRIES']) && !is_null($_ENV['COUNTRIES']))
-    	{
-    		$countries = explode(',', $_ENV['COUNTRIES']);
-    		if(in_array($country, $countries)) {
-    			return true;
-    		} else {
-    			return false;
-    		}
+    	$countries = config('app.countries');
+
+    	if(in_array($country, $countries)) {
+    		return true;
     	} else {
     		return false;
     	}

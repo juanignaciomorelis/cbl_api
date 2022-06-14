@@ -162,8 +162,7 @@ class RegisterController extends Controller
         if(is_null($request->input('country'))) {
             return  ['status'=> 400,'code'=>'country_code','message'=> 'The country is mandatory.'];
         } else {
-            $countries = explode(',', $_ENV['COUNTRIES']);
-            if(!in_array($request->input('country'), $countries)) {
+            if(!in_array($request->input('country'), config('app.countries'))) {
                 return  ['status'=> 400,'code'=>'country_invalid','message'=> 'The country: ' . $request->input('country') . ' is not valid.'];
             }
         }
