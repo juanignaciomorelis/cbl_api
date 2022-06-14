@@ -18,9 +18,8 @@ class PasswordController extends Controller
     public function sendPasswordRecoveryEmail(Request $request)
     {
         $email   = $request->input("email");
-        $country = $request->input("country") == 'ar' ? 'sqlsrv' : $request->input('country');
-        
-        $user = Usuario::on($country)->where('Email', $email)->first();
+
+        $user = Usuario::on($request->input("country"))->where('Email', $email)->first();
 
         //Exista o no exista el usuario, respondemos con 200.
         if(!$user)
@@ -59,9 +58,7 @@ class PasswordController extends Controller
             return response()->json(['status' => 'success', 'code' => 'secret_invalid', 'message' => 'Invalid secret for user: ' . $request->input('user_id')], 400);
         }
 
-        $country = ($request->input('country') == 'ar' ? 'sqlsrv' : $request->input('country'));
-
-        $user = Usuario::on($country)->where('IDUsuario', $request->input('user_id'))->first();
+        $user = Usuario::on($request->input('country'))->where('IDUsuario', $request->input('user_id'))->first();
 
         if(!$user)
         {

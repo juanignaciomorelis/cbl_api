@@ -212,4 +212,6 @@ return [
         // 'ExampleClass' => App\Example\ExampleClass::class,
     ])->toArray(),
 
+
+    'countries' => env('COUNTRIES', ['Argentina', 'Chile', 'Uruguay'])
 ];

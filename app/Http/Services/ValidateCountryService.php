@@ -5,13 +5,6 @@ namespace App\Http\Services;
 class ValidateCountryService
 {
 
-	const COUNTRY_CODE = [
-        'ar' => 'Argentina',
-        'uy' => 'Uruguay',
-        'cl' => 'Chile'
-    ];
-
-
     public static function validate(string $country)
     {
     	if(isset($_ENV['COUNTRIES']) && !is_null($_ENV['COUNTRIES']))
