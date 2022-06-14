@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\DB;
 use App\Repositories\Redis\CodeValidationRedis; //el spacename de esta clase no es el correcto.
 use App\Http\Services\JwtService;
 use App\Http\Services\ValidationCodeService;
+use App\Http\Services\ValidateCountryService;
 use App\Http\Services\RequestLogService;
 
 
@@ -38,9 +39,7 @@ class RegisterController extends Controller
             return response()->json($validate,400);
         }
 
-        $this->pais = $request->input('country');
-
-        if($this->mailRegistered($request->input('email')))
+        if($this->mailRegistered($request->input('email'), $request->input('country')))
         {
             return response()->json(['code'=>'email_exists','message'=>'An account with that email, already exists.'], 400);
         }
@@ -49,10 +48,10 @@ class RegisterController extends Controller
 
         if(!$id_user)
         {
-            return response()->json([], 400);
+            return response()->json(['code'=>'database_error','message'=>'Error creating user in database'], 400);
         }
 
-        $validationCodeServiceObj = $this->mockValidationCodeService($id_user, $this->pais);
+        $validationCodeServiceObj = $this->mockValidationCodeService($id_user, $request->input('country'));
         $code = $validationCodeServiceObj->generateEmailVerificationCode();
     
         if (is_null($code))
@@ -84,8 +83,7 @@ class RegisterController extends Controller
         {
             return  ['status'=> false,'code'=>'country_empty_error','message'=> 'Country field is required'];
         } else {
-            $countries = explode(',',$_ENV['COUNTRIES']);
-            if(!in_array($request->input('country'), $countries)) {
+            if(!ValidateCountryService::validate($request->input('country'))) {
                 return ['status' => false, 'code' => 'country_error', 'message' => 'Country: ' . $request->input('country') . ' is not valid.'];
             }
         }
@@ -142,9 +140,8 @@ class RegisterController extends Controller
      * @param  string  $email
      * @return bool $exists
      */
-    public function mailRegistered(string $email)
+    public function mailRegistered(string $email, string $db_country)
     {   
-        $db_country = (strtolower($this->pais) == 'ar') ? 'sqlsrv' : $this->pais; //TODO validar con los paises existentes
         return Usuario::on($db_country)->where('Email', $email)->first() ? true : false;
     }
 
@@ -188,11 +185,8 @@ class RegisterController extends Controller
      */
     public function createUser(Request $request)
     {   
-        //sqlsrv == por defecto == Argentina.
-        $db_country = (strtolower($this->pais) == 'ar') ? 'sqlsrv' : $this->pais; //TODO validar con los paises existentes
-
         try {
-           $user = Usuario::on($db_country)->create([
+           $user = Usuario::on($request->input('country'))->create([
                 'Pais'        => $request->input('country'),
                 'RazonSocial' => $request->input('name'),
                 'Email'       => $request->input('email'),
