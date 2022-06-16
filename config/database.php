@@ -94,7 +94,7 @@ return [
         ],
 
 
-        'Argentina' => [
+        'ar' => [
             'driver' => 'sqlsrv',
             'url' => env('DATABASE_URL'),
             'host' => env('DB_HOST', 'localhost'),
@@ -111,7 +111,7 @@ return [
 
 
         //BASE DE DATOS PARA CHILE
-        'Chile' => [
+        'cl' => [
             'driver' => 'sqlsrv',
             'url' => env('DATABASE_URL_CL'),
             'host' => env('DB_HOST_CL', 'localhost'),
@@ -127,7 +127,7 @@ return [
         ],
 
         //BASE DE DATOS PARA URUGUAY
-        'Uruguay' => [
+        'uy' => [
             'driver' => 'sqlsrv',
             'url' => env('DATABASE_URL_UY'),
             'host' => env('DB_HOST_UY', 'localhost'),
@@ -172,7 +172,7 @@ return [
         'client' => env('REDIS_CLIENT', 'predis'),
 
         #Redis Argentina
-        'Argentina' => [
+        'ar' => [
             'host' => env('REDIS_HOST', '127.0.0.1'),
             'username' => env('REDIS_USERNAME', ''),
             'password' => env('REDIS_PASSWORD', ''),
@@ -181,7 +181,7 @@ return [
         ],
 
         #Redis Chile
-        'Chile' => [
+        'cl' => [
             'host' => env('REDIS_HOST_CL', '127.0.0.1'),
             'username' => env('REDIS_USERNAME_CL', ''),
             'password' => env('REDIS_PASSWORD_CL', ''),
@@ -190,7 +190,7 @@ return [
         ],
 
         #Redis Uruguay
-        'Uruguay' => [
+        'uy' => [
             'host' => env('REDIS_HOST_UY', '127.0.0.1'),
             'username' => env('REDIS_USERNAME_UY', ''),
             'password' => env('REDIS_PASSWORD_UY', ''),
