@@ -213,5 +213,5 @@ return [
     ])->toArray(),
 
 
-    'countries' => ['Argentina', 'Chile', 'Uruguay']
+    'countries' => ['ar', 'cl', 'uy']
 ];
