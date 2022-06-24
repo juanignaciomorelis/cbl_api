@@ -97,6 +97,8 @@ class RegisterController extends Controller
         }
     
         $validationCodeServiceObj->sendConfirmationEmail($user->Email, (json_decode($code))->code);
+
+        return response()->json([], 200);
     }
 
 
