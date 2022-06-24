@@ -7,6 +7,7 @@ use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\RequestAdminController;
+use App\Http\Controllers\FillableController;
 
 /*
 |--------------------------------------------------------------------------
@@ -35,6 +36,10 @@ Route::controller(RegisterController::class)->prefix('register')->group(function
 Route::controller(UserController::class)->middleware(['auth'])->prefix('profile')->group(function() {
         Route::post('/modify_email', 'modifyEmail');
         Route::post('/change_password', [UserController::class, 'changePassword']);
+});
+
+Route::controller(FillableController::class)->prefix('fillable')->group(function() {
+        Route::get('/meet_us_by', 'getMeetUsByOptions');
 });
 
 
