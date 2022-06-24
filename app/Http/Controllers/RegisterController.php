@@ -80,12 +80,12 @@ class RegisterController extends Controller
 
         if(!$user)
         {
-            return response()->json(['status' => 'error', 'code'=>'email_invalid','message'=>'Email not registered'], 401);
+            return response()->json(['status' => 'error', 'code'=>'email_invalid','message'=>'Email not registered'], 404);
         }
 
         if($user->EmailVerificado)
         {
-            return response()->json(['status' => 'error', 'code'=>'email_verified','message'=>'Previously verified email'], 401);
+            return response()->json(['status' => 'error', 'code'=>'email_verified','message'=>'Previously verified email'], 400);
         }
 
         $validationCodeServiceObj = $this->mockValidationCodeService($jwt_decode->userId, $jwt_decode->country);
