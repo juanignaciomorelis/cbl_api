@@ -113,6 +113,11 @@ class RegisterController extends Controller
         if(is_null($request->input('meet_us_by')))
         {
             return ['status'=> false,'code'=>'meet_us_by_empty_error','message'=> 'Meet us by field is required'];
+        } else {
+            if(!in_array($request->input('meet_us_by'), config('fillable.meet_us_by')))
+            {
+                return ['status'=> false,'code'=>'meet_us_by_invalid','message'=> 'Invalid value for meet us by.'];
+            }
         }
 
         if(is_null($request->input('country')))
