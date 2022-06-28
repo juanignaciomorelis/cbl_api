@@ -17,6 +17,15 @@ class PasswordController extends Controller
      */
     public function sendPasswordRecoveryEmail(Request $request)
     {
+        if(is_null($request->input("email")))
+        {
+            return response()->json(['status' => false, 'code' => 'parameter_missing', 'message' => '\'email\' parameter is missing.'], 200);
+        }
+
+        if(!in_array($request->input('country'), config('app.countries'))) {
+            return ['status' => false, 'code' => 'country_invalid', 'message' => 'Invalid country.'];
+        }
+
         $email   = $request->input("email");
 
         $user = Usuario::on($request->input("country"))->where('Email', $email)->first();
@@ -83,9 +92,14 @@ class PasswordController extends Controller
             return response()->json(['status' => false, 'code' => 'missing_fields', 'message' => 'One or more fields are missing (user_id, secret, country)'], 400);
         }
 
+        $country = $request->input('country');
+        if(!in_array($request->input('country'), config('app.countries'))) {
+            return ['status' => false, 'code' => 'country_invalid', 'message' => 'Invalid country.'];
+        }
+
         $user_id = $request->input('user_id');
         $secret  = $request->input('secret');
-        $country = $request->input('country');
+        
 
         $recovery_password_redis = new RecoveryPasswordRedis($user_id, $country, $secret);
         $verify = $recovery_password_redis->verifySecret();
@@ -100,12 +114,12 @@ class PasswordController extends Controller
 
     private function validateRequest(Request $request)
     {
-        if(is_null($request->input('user_id')))
+        if(is_null($request->input('user_id')) || !is_numeric($request->input('user_id')))
         {
             return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Field user_id is missing'];
         }
 
-        if(is_null($request->input('email')))
+        if(is_null($request->input('email')) || !is_string($request->input('email')))
         {
             return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Field email is missing'];
         }
@@ -113,6 +127,10 @@ class PasswordController extends Controller
         if(is_null($request->input('country')))
         {
             return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Field country is missing'];
+        } else {
+            if(!in_array($request->input('country'), config('app.countries'))) {
+                return ['status' => false, 'code' => 'country_invalid', 'message' => 'Invalid country.'];
+            }
         }
 
         if(is_null($request->input('secret')))

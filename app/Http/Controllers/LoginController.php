@@ -63,6 +63,14 @@ class LoginController extends Controller
     {
         $jwt  = $request->header('Authorization');
 
+        $jwt_service = $this->mockJwtService();
+        $jwt_decode  = $jwt_service->decode($jwt);
+        
+        if(is_null($jwt_decode) || !isset($jwt_decode->userId) || !isset($jwt_decode->country))
+        {
+            return response()->json(['status' => false, 'code'=>'jwt_invalid','message'=>'Invalid jwt.'], 401);
+        }
+
         if(is_null($jwt)){
             return response()->json(['status' => false, 'code'=>'jwt_missing','message'=>'Missing JWT.'], 400);
         }
@@ -81,9 +89,6 @@ class LoginController extends Controller
         }
         
         $user_code = $request->input('code');
-
-        $jwt_service = $this->mockJwtService();
-        $jwt_decode  = $jwt_service->decode($jwt);
 
         if(!ValidateCountryService::validate($jwt_decode->country))
         {
