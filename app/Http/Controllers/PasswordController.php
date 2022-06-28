@@ -46,7 +46,7 @@ class PasswordController extends Controller
 
         if(!$validate['status'])
         {
-            return response()->json(['status' => 'success', 'code' => 'missing_fields', 'message' => $validate['message']], 400);
+            return response()->json(['status' => true, 'code' => 'missing_fields', 'message' => $validate['message']], 400);
         }
 
         $redis_recovery_pw = new RecoveryPasswordRedis($request->input('user_id'), $request->input('country'), $request->input('secret'));
@@ -55,21 +55,21 @@ class PasswordController extends Controller
 
         if(!$verify_secret) 
         {
-            return response()->json(['status' => 'success', 'code' => 'secret_invalid', 'message' => 'Invalid secret for user: ' . $request->input('user_id')], 400);
+            return response()->json(['status' => true, 'code' => 'secret_invalid', 'message' => 'Invalid secret for user: ' . $request->input('user_id')], 400);
         }
 
         $user = Usuario::on($request->input('country'))->where('IDUsuario', $request->input('user_id'))->first();
 
         if(!$user)
         {
-            return response()->json(['status' => 'error', 'code' => 'user_invalid', 'message' => 'Non existent user: ' . $request->input('user_id')], 400);
+            return response()->json(['status' => false, 'code' => 'user_invalid', 'message' => 'Non existent user: ' . $request->input('user_id')], 400);
 
         }
 
         $user->update(['Pwd' => $request->input('password')]);
         $redis_recovery_pw->deleteSecret();
 
-        return response()->json(['status' => 'success', 'code' => 'password_changed', 'message' => 'Password has been changed'], 200);
+        return response()->json(['status' => true, 'code' => 'password_changed', 'message' => 'Password has been changed'], 200);
     }
 
 
@@ -80,7 +80,7 @@ class PasswordController extends Controller
             is_null($request->input('secret')) ||
             is_null($request->input('country'))
         ) {
-            return response()->json(['status' => 'error', 'code' => 'missing_fields', 'message' => 'One or more fields are missing (user_id, secret, country)'], 400);
+            return response()->json(['status' => false, 'code' => 'missing_fields', 'message' => 'One or more fields are missing (user_id, secret, country)'], 400);
         }
 
         $user_id = $request->input('user_id');
@@ -91,10 +91,10 @@ class PasswordController extends Controller
         $verify = $recovery_password_redis->verifySecret();
 
         if(!$verify) {
-            return response()->json(['status' => 'error', 'code' => 'secret_invalid', 'message' => 'Invalid secret for user: ' . $user_id], 400);
+            return response()->json(['status' => false, 'code' => 'secret_invalid', 'message' => 'Invalid secret for user: ' . $user_id], 400);
         }
 
-        return response()->json(['status' => 'success', 'code' => 'secret_valid', 'message' => 'Valid secret for user: ' . $user_id], 200);
+        return response()->json(['status' => true, 'code' => 'secret_valid', 'message' => 'Valid secret for user: ' . $user_id], 200);
     }
 
 
@@ -102,31 +102,31 @@ class PasswordController extends Controller
     {
         if(is_null($request->input('user_id')))
         {
-            return ['status' => false, 'message' => 'Field user_id is missing'];
+            return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Field user_id is missing'];
         }
 
         if(is_null($request->input('email')))
         {
-            return ['status' => false, 'message' => 'Field email is missing'];
+            return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Field email is missing'];
         }
 
         if(is_null($request->input('country')))
         {
-            return ['status' => false, 'message' => 'Field country is missing'];
+            return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Field country is missing'];
         }
 
         if(is_null($request->input('secret')))
         {
-            return ['status' => false, 'message' => 'Field secret is missing'];
+            return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Field secret is missing'];
         }
 
         if(is_null($request->input('password')))
         {
-            return ['status' => false, 'message' => 'Field password is missing']; 
+            return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Field password is missing']; 
         } else {
             $regex = '/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[a-zA-Z]).{8,100}$/';
             if(!preg_match($regex, $request->input('password'))) {
-                return ['status'=> false,'message'=> 'The password must contain at least 8 characters. At least one number. At least an upper letter. At least lower letter'];
+                return ['status'=> false, 'code' => 'password_politic', 'message'=> 'The password must contain at least 8 characters. At least one number. At least an upper letter. At least lower letter'];
             }
         }
 
