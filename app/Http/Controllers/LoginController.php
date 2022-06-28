@@ -31,7 +31,7 @@ class LoginController extends Controller
     {   
         $requestValid = $this->validateRequest($request);
         if(!$requestValid['status']) {
-            return response()->json($requestValid['message'], 400);
+            return response()->json($requestValid, 400);
         }
 
         $email = $request->input('email');
@@ -40,7 +40,7 @@ class LoginController extends Controller
         $user = Usuario::on($request->input('country'))->where('Email', $email)->where("Pwd", $password)->first();
 
         if (!$user) {
-            $message = ['status' => 'error', 'code'=>'login_credentials','message'=>'Incorrect email or password.'];
+            $message = ['status' => false, 'code'=>'login_credentials','message'=>'Incorrect email or password.'];
             return response()->json($message, 400);
         }
 
@@ -63,19 +63,19 @@ class LoginController extends Controller
         $jwt  = $request->header('Authorization');
 
         if(is_null($jwt)){
-            return response()->json(['status' => 'error', 'code'=>'jwt_missing','message'=>'Missing JWT.'], 400);
+            return response()->json(['status' => false, 'code'=>'jwt_missing','message'=>'Missing JWT.'], 400);
         }
 
         if(is_null($request->input('code')))
         {
-            return response()->json(['status' => 'error', 'code'=>'code_missing','message'=>'The code parameter is missing.'], 400);
+            return response()->json(['status' => false, 'code'=>'code_missing','message'=>'The code parameter is missing.'], 400);
         } else {
             if(!is_numeric($request->input('code')))
             {
-                return response()->json(['status' => 'error', 'code'=>'code_format','message'=>'The code parameter must be numeric.'], 400);
+                return response()->json(['status' => false, 'code'=>'code_format','message'=>'The code parameter must be numeric.'], 400);
             }
             if(strlen($request->input('code')) != 6) {
-                return response()->json(['status' => 'error', 'code'=>'code_len','message'=>'The code len must be 6.'], 400);
+                return response()->json(['status' => false, 'code'=>'code_len','message'=>'The code len must be 6.'], 400);
             }
         }
         
@@ -86,7 +86,7 @@ class LoginController extends Controller
 
         if(!ValidateCountryService::validate($jwt_decode->country))
         {
-            return response()->json(['status' => 'error', 'code'=>'country_invalid','message'=>'Invalid country.'], 400);
+            return response()->json(['status' => false, 'code'=>'country_invalid','message'=>'Invalid country.'], 400);
         }
 
         $user_country = $jwt_decode->country;
@@ -97,14 +97,14 @@ class LoginController extends Controller
         $validate_code = $validation_service->validateCode($user_code);
 
         if($validate_code === false){
-            return response()->json(['status' => 'error', 'code'=>'code_invalid','message'=>'The user code is invalid.'], 400);
+            return response()->json(['status' => false, 'code'=>'code_invalid','message'=>'The user code is invalid.'], 400);
         } else {
             Usuario::on($user_country)->where(['IDUsuario' => $user_id])->update(['EmailVerificado' => true]);
         }
 
         $validation_service->deleteCode($validate_code);
 
-        return response()->json(['status' => 'success'], 200);
+        return response()->json(['status' => true], 200);
     }
 
     /**
@@ -131,26 +131,26 @@ class LoginController extends Controller
     {
         if(is_null($request->input('country')))
         {
-            return ['status' => false, 'message' => '\'country\' parameter is required.'];
+            return ['status' => false, 'code' => 'missing_parameter', 'message' => '\'country\' parameter is required.'];
         } else {
             if(!ValidateCountryService::validate($request->input('country')))
             {
-                return ['status' => false, 'message' => 'Country no valid or missing.'];
+                return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Country no valid or missing.'];
             }
         }
 
         if(is_null($request->input('email')))
         {
-            return ['status' => false, 'message' => '\'email\' parameter is required.'];
+            return ['status' => false, 'code' => 'missing_parameter', 'message' => '\'email\' parameter is required.'];
         }
 
         if(is_null($request->input('password')))
         {
-            return ['status' => false, 'message' => '\'password\' parameter is required.'];
+            return ['status' => false, 'code' => 'missing_parameter', 'message' => '\'password\' parameter is required.'];
         }
         
 
-        return ['status' => true, 'message' => ''];
+        return ['status' => true, 'code'=> 'request_valid', 'message' => ''];
     }
 
 

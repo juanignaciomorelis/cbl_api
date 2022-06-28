@@ -46,7 +46,7 @@ class PasswordController extends Controller
 
         if(!$validate['status'])
         {
-            return response()->json(['status' => 'success', 'code' => 'missing_fields', 'message' => $validate['message']], 400);
+            return response()->json(['status' => true, 'code' => 'missing_fields', 'message' => $validate['message']], 400);
         }
 
         $redis_recovery_pw = new RecoveryPasswordRedis($request->input('user_id'), $request->input('country'), $request->input('secret'));
@@ -55,21 +55,21 @@ class PasswordController extends Controller
 
         if(!$verify_secret) 
         {
-            return response()->json(['status' => 'success', 'code' => 'secret_invalid', 'message' => 'Invalid secret for user: ' . $request->input('user_id')], 400);
+            return response()->json(['status' => true, 'code' => 'secret_invalid', 'message' => 'Invalid secret for user: ' . $request->input('user_id')], 400);
         }
 
         $user = Usuario::on($request->input('country'))->where('IDUsuario', $request->input('user_id'))->first();
 
         if(!$user)
         {
-            return response()->json(['status' => 'error', 'code' => 'user_invalid', 'message' => 'Non existent user: ' . $request->input('user_id')], 400);
+            return response()->json(['status' => false, 'code' => 'user_invalid', 'message' => 'Non existent user: ' . $request->input('user_id')], 400);
 
         }
 
         $user->update(['Pwd' => $request->input('password')]);
         $redis_recovery_pw->deleteSecret();
 
-        return response()->json(['status' => 'success', 'code' => 'password_changed', 'message' => 'Password has been changed'], 200);
+        return response()->json(['status' => true, 'code' => 'password_changed', 'message' => 'Password has been changed'], 200);
     }
 
 
@@ -80,7 +80,7 @@ class PasswordController extends Controller
             is_null($request->input('secret')) ||
             is_null($request->input('country'))
         ) {
-            return response()->json(['status' => 'error', 'code' => 'missing_fields', 'message' => 'One or more fields are missing (user_id, secret, country)'], 400);
+            return response()->json(['status' => false, 'code' => 'missing_fields', 'message' => 'One or more fields are missing (user_id, secret, country)'], 400);
         }
 
         $user_id = $request->input('user_id');
@@ -91,10 +91,10 @@ class PasswordController extends Controller
         $verify = $recovery_password_redis->verifySecret();
 
         if(!$verify) {
-            return response()->json(['status' => 'error', 'code' => 'secret_invalid', 'message' => 'Invalid secret for user: ' . $user_id], 400);
+            return response()->json(['status' => false, 'code' => 'secret_invalid', 'message' => 'Invalid secret for user: ' . $user_id], 400);
         }
 
-        return response()->json(['status' => 'success', 'code' => 'secret_valid', 'message' => 'Valid secret for user: ' . $user_id], 200);
+        return response()->json(['status' => true, 'code' => 'secret_valid', 'message' => 'Valid secret for user: ' . $user_id], 200);
     }
 
 
