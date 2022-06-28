@@ -24,6 +24,11 @@ class UserController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
+        if(is_null($jwt_decode) || !isset($jwt_decode->userId) || !isset($jwt_decode->country))
+        {
+            return response()->json(['status' => false, 'code'=>'jwt_invalid','message'=>'Invalid jwt.'], 401);
+        }
+        
         try {
             $user = Usuario::on($jwt_decode->country)->where('IDUsuario', $jwt_decode->userId)->first();
             $user->update([  'Email' => $request->email ]);

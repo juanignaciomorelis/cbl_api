@@ -198,12 +198,12 @@ class RegisterController extends Controller
     public function getValidationCode(Request $request)
     {   
         $this->request_log->log('/get_validation_code', $request);
-        if(is_null($request->input('id'))) {
-            return  ['status'=> 400, 'code'=>'user_id','message'=> 'The user id is mandatory.'];
+        if(is_null($request->input('id')) || !is_numeric($request->input('id'))) {
+            return  ['status'=> 400, 'code'=>'user_id','message'=> 'The user id is mandatory and must be int.'];
         }
 
-        if(is_null($request->input('country'))) {
-            return  ['status'=> 400,'code'=>'country_code','message'=> 'The country is mandatory.'];
+        if(is_null($request->input('country')) || !is_string($request->input('country'))) {
+            return  ['status'=> 400,'code'=>'country_code','message'=> 'The country is mandatory and must be string.'];
         } else {
             if(!in_array($request->input('country'), config('app.countries'))) {
                 return  ['status'=> 400,'code'=>'country_invalid','message'=> 'The country: ' . $request->input('country') . ' is not valid.'];
