@@ -20,6 +20,11 @@ class PasswordController extends Controller
         if(is_null($request->input("email")))
         {
             return response()->json(['status' => false, 'code' => 'parameter_missing', 'message' => '\'email\' parameter is missing.'], 200);
+        } else {
+            if(!filter_var($request->email, FILTER_VALIDATE_EMAIL))
+            {
+                return response()->json(['status' => false, 'code'=>'email_format','message'=>'Invalid email format.'], 400);
+            }
         }
 
         if(!in_array($request->input('country'), config('app.countries'))) {
