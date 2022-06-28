@@ -35,7 +35,7 @@ class Authenticate extends Middleware
             return response(null,401);
         }
 
-        $next($request);
+        return $next($request);
     }
 
     private function mockJwtService()

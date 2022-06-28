@@ -12,23 +12,20 @@ class UserController extends Controller
 
     public function changePassword()
     {
-
+        
     }
 
-
-    /*
-        $user_id se saca por el jwt
-    */
     public function modifyEmail(Request $request)
-    {
+    {   
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
-
+        
         if(!filter_var($request->email, FILTER_VALIDATE_EMAIL))
         {
             return response()->json(['status' => false, 'code'=>'email_format','message'=>'Invalid email format.'], 400);
         }
 
+        
         if(is_null($jwt_decode) || !isset($jwt_decode->userId) || !isset($jwt_decode->country))
         {
             return response()->json(['status' => false, 'code'=>'jwt_invalid','message'=>'Invalid jwt.'], 401);
