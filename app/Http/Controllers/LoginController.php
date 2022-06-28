@@ -104,7 +104,7 @@ class LoginController extends Controller
 
         $validation_service->deleteCode($validate_code);
 
-        return response()->json(['status' => true], 200);
+        return response()->json(['status' => false, 'code' => '', 'message' => ''], 200);
     }
 
     /**
@@ -123,7 +123,7 @@ class LoginController extends Controller
 
         $jwtServiceObj->deleteJwtRedisByUSer($decoded->userId, $decoded->country);
 
-        return response(null, 200);
+        return response(['status' => true, 'code' => 'logout', 'message' => 'Success Logout'], 200);
     }
 
 
@@ -131,26 +131,26 @@ class LoginController extends Controller
     {
         if(is_null($request->input('country')))
         {
-            return ['status' => false, 'code' => 'missing_parameter', 'message' => '\'country\' parameter is required.'];
+            return ['status' => false, 'code' => 'parameter_missing', 'message' => '\'country\' parameter is required.'];
         } else {
             if(!ValidateCountryService::validate($request->input('country')))
             {
-                return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Country no valid or missing.'];
+                return ['status' => false, 'code' => 'parameter_missing', 'message' => 'Country no valid or missing.'];
             }
         }
 
         if(is_null($request->input('email')))
         {
-            return ['status' => false, 'code' => 'missing_parameter', 'message' => '\'email\' parameter is required.'];
+            return ['status' => false, 'code' => 'parameter_missing', 'message' => '\'email\' parameter is required.'];
         }
 
         if(is_null($request->input('password')))
         {
-            return ['status' => false, 'code' => 'missing_parameter', 'message' => '\'password\' parameter is required.'];
+            return ['status' => false, 'code' => 'parameter_missing', 'message' => '\'password\' parameter is required.'];
         }
         
 
-        return ['status' => true, 'code'=> 'request_valid', 'message' => ''];
+        return ['status' => true, 'code' => 'parameter_missing', 'message' => ''];
     }
 
 

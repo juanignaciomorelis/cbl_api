@@ -41,14 +41,14 @@ class RegisterController extends Controller
 
         if($this->mailRegistered($request->input('email'), $request->input('country')))
         {
-            return response()->json(['code'=>'email_exists','message'=>'An account with that email, already exists.'], 400);
+            return response()->json(['status' => false, 'code'=>'email_exists','message'=>'An account with that email, already exists.'], 400);
         }
 
         $id_user = $this->createUser($request);
 
         if(!$id_user)
         {
-            return response()->json(['code'=>'database_error','message'=>'Error creating user in database'], 400);
+            return response()->json(['status' => false, 'code'=>'database_error','message'=>'Error creating user in database'], 400);
         }
 
         $validationCodeServiceObj = $this->mockValidationCodeService($id_user, $request->input('country'));

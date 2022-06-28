@@ -102,31 +102,31 @@ class PasswordController extends Controller
     {
         if(is_null($request->input('user_id')))
         {
-            return ['status' => false, 'message' => 'Field user_id is missing'];
+            return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Field user_id is missing'];
         }
 
         if(is_null($request->input('email')))
         {
-            return ['status' => false, 'message' => 'Field email is missing'];
+            return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Field email is missing'];
         }
 
         if(is_null($request->input('country')))
         {
-            return ['status' => false, 'message' => 'Field country is missing'];
+            return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Field country is missing'];
         }
 
         if(is_null($request->input('secret')))
         {
-            return ['status' => false, 'message' => 'Field secret is missing'];
+            return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Field secret is missing'];
         }
 
         if(is_null($request->input('password')))
         {
-            return ['status' => false, 'message' => 'Field password is missing']; 
+            return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Field password is missing']; 
         } else {
             $regex = '/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[a-zA-Z]).{8,100}$/';
             if(!preg_match($regex, $request->input('password'))) {
-                return ['status'=> false,'message'=> 'The password must contain at least 8 characters. At least one number. At least an upper letter. At least lower letter'];
+                return ['status'=> false, 'code' => 'password_politic', 'message'=> 'The password must contain at least 8 characters. At least one number. At least an upper letter. At least lower letter'];
             }
         }
 
