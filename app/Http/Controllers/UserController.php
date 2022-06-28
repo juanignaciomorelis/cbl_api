@@ -28,7 +28,7 @@ class UserController extends Controller
             $user = Usuario::on($jwt_decode->country)->where('IDUsuario', $jwt_decode->userId)->first();
             $user->update([  'Email' => $request->email ]);
         } catch (\Exception $e) {
-            return response()->json(['code'=>'email_modify_fails','message'=>'Error modifying email: ' . $e], 400);
+            return response()->json(['status' => false, 'code' => 'email_modify_fails', 'message' => 'Error modifying email: ' . $e], 400);
         }
 
         $validationCodeServiceObj = $this->mockValidationCodeService($jwt_decode->userId, $jwt_decode->country);
