@@ -116,17 +116,22 @@ class PasswordController extends Controller
     {
         if(is_null($request->input('user_id')) || !is_numeric($request->input('user_id')))
         {
-            return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Field user_id is missing'];
+            return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Field user_id is missing.'];
         }
 
         if(is_null($request->input('email')) || !is_string($request->input('email')))
         {
-            return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Field email is missing'];
+            return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Field email is missing.'];
+        } else {
+            if(!filter_var($request->input('email'), FILTER_VALIDATE_EMAIL))
+            {
+                return ['status' => false, 'code' => 'email_format', 'message' => 'Invalid mail format.'];
+            }
         }
 
         if(is_null($request->input('country')))
         {
-            return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Field country is missing'];
+            return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Field country is missing.'];
         } else {
             if(!in_array($request->input('country'), config('app.countries'))) {
                 return ['status' => false, 'code' => 'country_invalid', 'message' => 'Invalid country.'];
@@ -135,12 +140,12 @@ class PasswordController extends Controller
 
         if(is_null($request->input('secret')))
         {
-            return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Field secret is missing'];
+            return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Field secret is missing.'];
         }
 
         if(is_null($request->input('password')))
         {
-            return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Field password is missing']; 
+            return ['status' => false, 'code' => 'missing_parameter', 'message' => 'Field password is missing.']; 
         } else {
             $regex = '/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[a-zA-Z]).{8,100}$/';
             if(!preg_match($regex, $request->input('password'))) {

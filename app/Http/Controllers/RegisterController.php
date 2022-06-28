@@ -131,24 +131,24 @@ class RegisterController extends Controller
 
         if(is_null($request->input('name')))
         {
-             return ['status'=> false,'code'=>'name_empty_error','message'=> 'Name field is required'];
+             return ['status'=> false,'code'=>'name_empty_error','message'=> 'Name field is required.'];
         }
 
 
         if(is_null($request->input('email')))
         {
-             return ['status'=> false,'code'=>'email_empty_error','message'=> 'email field is required'];
+             return ['status'=> false,'code'=>'email_empty_error','message'=> 'email field is required.'];
         }else
         {
             if(!filter_var($request->input('email'),FILTER_VALIDATE_EMAIL)){
-                return ['status'=> false,'code'=>'email_invalid_error','message'=> 'email field must be a valid email'];
+                return ['status'=> false,'code'=>'email_format','message'=> 'Invalid email format.'];
             }
         }
 
 
         if(is_null($request->input('password')))
         {
-             return ['status'=> false,'code'=>'password_empty_error','message'=> 'password field is required'];
+             return ['status'=> false,'code'=>'password_empty_error','message'=> 'password field is required.'];
         } else {
             if(strlen($request->input('password')) < 0 || strlen($request->input('password')) > 255){
                 return ['status'=> false, 'code'=>'password_length', 'message'=> 'Max length exceeded.'];
@@ -199,14 +199,14 @@ class RegisterController extends Controller
     {   
         $this->request_log->log('/get_validation_code', $request);
         if(is_null($request->input('id')) || !is_numeric($request->input('id'))) {
-            return  ['status'=> 400, 'code'=>'user_id','message'=> 'The user id is mandatory and must be int.'];
+            return  ['status'=> false, 'code'=>'user_id','message'=> 'The user id is mandatory and must be int.'];
         }
 
         if(is_null($request->input('country')) || !is_string($request->input('country'))) {
-            return  ['status'=> 400,'code'=>'country_code','message'=> 'The country is mandatory and must be string.'];
+            return  ['status'=> false,'code'=>'country_code','message'=> 'The country is mandatory and must be string.'];
         } else {
             if(!in_array($request->input('country'), config('app.countries'))) {
-                return  ['status'=> 400,'code'=>'country_invalid','message'=> 'The country: ' . $request->input('country') . ' is not valid.'];
+                return  ['status'=> false,'code'=>'country_invalid','message'=> 'The country: ' . $request->input('country') . ' is not valid.'];
             }
         }
 
