@@ -32,6 +32,10 @@ class UserController extends Controller
         }
         
         try {
+            $exists = $this->emailExists($request->email,$jwt_decode->country);
+            if($exists) {
+                return response()->json(['status' => false, 'code' => 'email_exists', 'message' => 'Email duplicated.'], 400);
+            } 
             $user = Usuario::on($jwt_decode->country)->where('IDUsuario', $jwt_decode->userId)->first();
             $user->update([  'Email' => $request->email ]);
         } catch (\Exception $e) {
@@ -54,7 +58,15 @@ class UserController extends Controller
     }
 
 
-     private function mockJwtService()
+    private function emailExists(string $email, string $country)
+    {
+        $user = Usuario::on($country)->where('Email', $email)->first();
+
+        return $user ? true : false;
+    }
+
+
+    private function mockJwtService()
     {
         return new JwtService();
     }
