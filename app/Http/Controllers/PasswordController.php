@@ -28,7 +28,7 @@ class PasswordController extends Controller
         }
 
         if(!in_array($request->input('country'), config('app.countries'))) {
-            return ['status' => false, 'code' => 'country_invalid', 'message' => 'Invalid country.'];
+            return response()->json(['status' => false, 'code'=>'country_invalid','message'=>'Invalid country.'], 400);
         }
 
         $email   = $request->input("email");
