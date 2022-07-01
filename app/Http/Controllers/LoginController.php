@@ -35,9 +35,11 @@ class LoginController extends Controller
         }
 
         $email = $request->input('email');
-        $password = $request->input("password");
-        
-        $user = Usuario::on($request->input('country'))->where('Email', $email)->where("Pwd", $password)->first();
+
+        $password = $request->input('password');
+	$country = config('countries.name')[$request->input('country')];
+
+        $user = Usuario::on($request->input('country'))->where('Email', $email)->where("Pwd", $password)->where("Pais", $country)->first();
 
         if (!$user) {
             $message = ['status' => false, 'code'=>'login_credentials','message'=>'Incorrect email or password.'];
@@ -158,6 +160,18 @@ class LoginController extends Controller
         return ['status' => true, 'code' => 'parameter_missing', 'message' => ''];
     }
 
+    /**
+     * example.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function example(Request $request)
+    {
+        var_dump($request->header());
+
+        return response(null, 200);
+    }
 
     private function mockJwtService()
     {
