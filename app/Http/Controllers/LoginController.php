@@ -36,7 +36,7 @@ class LoginController extends Controller
 
         $email = $request->input('email');
         $password = $request->input("password");
-
+        
         $user = Usuario::on($request->input('country'))->where('Email', $email)->where("Pwd", $password)->first();
 
         if (!$user) {
