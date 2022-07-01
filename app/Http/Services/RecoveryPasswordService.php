@@ -20,7 +20,7 @@ class RecoveryPasswordService
         $template = str_replace("{recoveryurl}", $recovery_url, $template);
         $template = str_replace("{razonsocial}", $user->RazonSocial, $template);
 
-        $from = new \SendGrid\Email(null, "gaston.gentile@contabilium.com");
+        $from = new \SendGrid\Email(null, "no-reply@contabilium.com");
 
         $subject = "[Contabilium] Recuperación de clave";
         $to = new \SendGrid\Email(null, $email);
