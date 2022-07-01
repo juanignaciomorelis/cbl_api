@@ -35,8 +35,9 @@ class LoginController extends Controller
         }
 
         $email = $request->input('email');
+
         $password = $request->input('password');
-	$country = $request->input('country');
+	$country = config('countries.name')[$request->input('country')];
 
         $user = Usuario::on($request->input('country'))->where('Email', $email)->where("Pwd", $password)->where("Pais", $country)->first();
 

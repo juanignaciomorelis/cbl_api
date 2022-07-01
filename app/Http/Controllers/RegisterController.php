@@ -75,7 +75,8 @@ class RegisterController extends Controller
             return response()->json(['status' => false, 'code'=>'jwt_invalid','message'=>'Invalid jwt.'], 401);
         }
 
-        $user = Usuario::on($jwt_decode->country)->where('IDUsuario', $jwt_decode->userId)->where('Pais', $jwt_decode->country)->first();
+        $country = config('countries.name')[$jwt_decode->country];
+        $user = Usuario::on($jwt_decode->country)->where('IDUsuario', $jwt_decode->userId)->where('Pais', $country)->first();
 
         if(!$user)
         {
@@ -227,9 +228,10 @@ class RegisterController extends Controller
      */
     public function createUser(Request $request)
     {   
+        $country = config('countries.name')[$request->input('country')];
         try {
            $user = Usuario::on($request->input('country'))->create([
-                'Pais'        => $request->input('country'),
+                'Pais'        => $country,
                 'RazonSocial' => $request->input('name'),
                 'Email'       => $request->input('email'),
                 'Pwd'         => $request->input('password'),
