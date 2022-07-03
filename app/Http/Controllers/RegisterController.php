@@ -119,13 +119,12 @@ class RegisterController extends Controller
                 return ['status'=> false,'code'=>'meet_us_by_invalid','message'=> 'Invalid value for meet us by.'];
             }
         }
-
+        
         if(is_null($request->input('country')))
         {
             return  ['status'=> false,'code'=>'country_empty_error','message'=> 'Country field is required'];
         } else {
-            $country = config('countries.name')[$request->input('country')];
-            if(!ValidateCountryService::validate($country)) {
+            if(!ValidateCountryService::validate($request->input('country'))) {
                 return ['status' => false, 'code' => 'country_error', 'message' => 'Country: ' . $request->input('country') . ' is not valid.'];
             }
         }
