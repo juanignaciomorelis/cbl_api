@@ -76,7 +76,9 @@ class RegisterController extends Controller
         }
 
         $country = config('countries.name_reverse')[$jwt_decode->country];
-        $user = Usuario::on($jwt_decode->country)->where('IDUsuario', $jwt_decode->userId)->where('Pais', $country)->first();
+        
+        $user = Usuario::on($country)->where('IDUsuario', $jwt_decode->userId)->where('Pais', $jwt_decode->country)->first();
+
 
         if(!$user)
         {
