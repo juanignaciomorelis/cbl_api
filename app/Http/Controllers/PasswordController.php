@@ -43,7 +43,7 @@ class PasswordController extends Controller
         
         $secret  = $this->generateSecret($user->IDUsuario);
 
-        $redis_recovery_pw = new RecoveryPasswordRedis($user->IDUsuario, $user->Pais, $secret);
+        $redis_recovery_pw = new RecoveryPasswordRedis($user->IDUsuario, $request->input('country'), $secret);
         $redis_recovery_pw->saveSecret();
 
         $url_recovery = $this->getRecoveryUrl($user->IDUsuario, $user->Email, $secret);
