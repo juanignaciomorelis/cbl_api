@@ -91,8 +91,7 @@ class LoginController extends Controller
         
         $user_code = $request->input('code');
 
-        $userCountry = !in_array($jwt_decode->country, ['ar', 'cl', 'uy']) ? config('countries.name_reverse')[$jwt_decode->country] : $jwt_decode->country;
-        if(!ValidateCountryService::validate($userCountry))
+        if(!ValidateCountryService::validate($jwt_decode->country))
         {
             return response()->json(['status' => false, 'code'=>'country_invalid','message'=>'Invalid country.'], 400);
         }
@@ -101,14 +100,13 @@ class LoginController extends Controller
 
         $user_id = $jwt_decode->userId;
 
-        $validation_service = new ValidationCodeService($user_id, $userCountry);
+        $validation_service = new ValidationCodeService($user_id, $jwt_decode->country);
         $validate_code = $validation_service->validateCode($user_code);
 
         if($validate_code === false){
             return response()->json(['status' => false, 'code'=>'code_invalid','message'=>'The user code is invalid.'], 400);
         } else {
-            $user_country = $jwt_decode->country;
-            Usuario::on($user_country)->where(['IDUsuario' => $user_id])->update(['EmailVerificado' => true]);
+            Usuario::on($jwt_decode->country)->where(['IDUsuario' => $user_id])->update(['EmailVerificado' => true]);
         }
 
         $validation_service->deleteCode($validate_code);
@@ -130,8 +128,7 @@ class LoginController extends Controller
 
         $decoded = $jwtServiceObj->decode($jwt);
 
-        $userCountry = !in_array($decoded->country, ['ar', 'cl', 'uy']) ? config('countries.name_reverse')[$decoded->country] : $decoded->country;
-        $jwtServiceObj->deleteJwtRedisByUSer($decoded->userId, $userCountry);
+        $jwtServiceObj->deleteJwtRedisByUSer($decoded->userId, $decoded->country);
 
         return response(['status' => true, 'code' => 'logout', 'message' => 'Success Logout'], 200);
     }

@@ -75,9 +75,8 @@ class RegisterController extends Controller
             return response()->json(['status' => false, 'code'=>'jwt_invalid','message'=>'Invalid jwt.'], 401);
         }
 
-        $country = config('countries.name_reverse')[$jwt_decode->country];
-        
-        $user = Usuario::on($country)->where('IDUsuario', $jwt_decode->userId)->where('Pais', $jwt_decode->country)->first();
+        $country = config('countries.name')[$jwt_decode->country];
+        $user = Usuario::on($jwt_decode->country)->where('IDUsuario', $jwt_decode->userId)->where('Pais', $country)->first();
 
 
         if(!$user)

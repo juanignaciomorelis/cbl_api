@@ -106,12 +106,11 @@ class JwtService
             $expJwt = strtotime($user->ExpiracionVerificacion);
         }
         
-        
         return [
             'data' => [
                 'userId'    => $user->IDUsuario,
                 'email'     => $user->Email,
-                'country'   => $user->Pais,
+                'country'   => config('countries.name_reverse')[$user->Pais],
                 'verified'  => is_null($user->EmailVerificado) ? false : true,
                 'verification_exp' => strtotime($user->ExpiracionVerificacion)
             ],

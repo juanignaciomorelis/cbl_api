@@ -75,7 +75,6 @@ class CodeValidationRedis
     public function __construct(int $userId, string $userCountry)
     {
         $this->user_id = $userId;
-        $userCountry = !in_array($userCountry, ['ar', 'cl', 'uy']) ? config('countries.name_reverse')[$userCountry] : $userCountry;
         $this->redisClient = Redis::connection($userCountry);
     }
 
