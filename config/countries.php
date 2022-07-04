@@ -10,4 +10,10 @@ return [
         'cl' => 'Chile'
 	],
 
+	'name_reverse' => [
+		'Argentina' => 'ar',
+        'Uruguay' 	=> 'uy',
+        'Chile' 	=> 'cl'
+	],
+
 ];
