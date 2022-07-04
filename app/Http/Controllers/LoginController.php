@@ -37,7 +37,7 @@ class LoginController extends Controller
         $email = $request->input('email');
 
         $password = $request->input('password');
-	$country = config('countries.name')[$request->input('country')];
+	    $country = config('countries.name')[$request->input('country')];
 
         $user = Usuario::on($request->input('country'))->where('Email', $email)->where("Pwd", $password)->where("Pais", $country)->first();
 
@@ -91,21 +91,23 @@ class LoginController extends Controller
         
         $user_code = $request->input('code');
 
-        if(!ValidateCountryService::validate($jwt_decode->country))
+        $userCountry = !in_array($jwt_decode->country, ['ar', 'cl', 'uy']) ? config('countries.name_reverse')[$jwt_decode->country] : $jwt_decode->country;
+        if(!ValidateCountryService::validate($userCountry))
         {
             return response()->json(['status' => false, 'code'=>'country_invalid','message'=>'Invalid country.'], 400);
         }
 
-        $user_country = $jwt_decode->country;
+        
 
         $user_id = $jwt_decode->userId;
 
-        $validation_service = new ValidationCodeService($user_id, $jwt_decode->country);
+        $validation_service = new ValidationCodeService($user_id, $userCountry);
         $validate_code = $validation_service->validateCode($user_code);
 
         if($validate_code === false){
             return response()->json(['status' => false, 'code'=>'code_invalid','message'=>'The user code is invalid.'], 400);
         } else {
+            $user_country = $jwt_decode->country;
             Usuario::on($user_country)->where(['IDUsuario' => $user_id])->update(['EmailVerificado' => true]);
         }
 
@@ -128,7 +130,8 @@ class LoginController extends Controller
 
         $decoded = $jwtServiceObj->decode($jwt);
 
-        $jwtServiceObj->deleteJwtRedisByUSer($decoded->userId, $decoded->country);
+        $userCountry = !in_array($decoded->country, ['ar', 'cl', 'uy']) ? config('countries.name_reverse')[$decoded->country] : $decoded->country;
+        $jwtServiceObj->deleteJwtRedisByUSer($decoded->userId, $userCountry);
 
         return response(['status' => true, 'code' => 'logout', 'message' => 'Success Logout'], 200);
     }
