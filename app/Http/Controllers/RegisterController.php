@@ -330,7 +330,7 @@ class RegisterController extends Controller
                 return $user;
             });
         } catch(\Exception $e) {
-            return $e->getMessage();
+            return false;
         }
 
         return $user->IDUsuario;
