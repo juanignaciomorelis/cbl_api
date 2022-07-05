@@ -14,6 +14,7 @@ use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mssql\PuntosDeVentaRepository;
 use App\Repositories\Mssql\BancosRepository;
 use App\Repositories\Mssql\MonedasRepository;
+use App\Repositories\Mssql\CajasRepository;
 
 class RegisterController extends Controller
 {
@@ -47,8 +48,6 @@ class RegisterController extends Controller
         }
 
         $id_user = $this->createUser($request);
-        
-        return $id_user;
 
         if(!$id_user)
         {
@@ -246,7 +245,7 @@ class RegisterController extends Controller
         }
 
         try {
-            $user = DB::transaction(function() use($request, $country, $provincia_id, $city_id) {
+            $user = DB::transaction(function() use($request, $country, $provincia_id, $city_id, $plan_end_date, $jurisdiccion_id) {
                 $user = Usuario::on($request->input('country'))->create([
                     'Pais'         => $country,
                     'RazonSocial'  => $request->input('name'),
@@ -276,8 +275,8 @@ class RegisterController extends Controller
                     'UsaProd'          => 0,
                     'IDProvincia'      => $provincia_id, // Qué se manda por defecto en el registro original?
                     'IDCiudad'         => $city_id, //SIN IDENTIFICAR (tal cual esta en la v1 .net)
-                    'IDJurisdiccion'   => $provincia_id,
-                    'FechaFinPlan'     => date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 10 days')),
+                    'IDJurisdiccion'   => $jurisdiccion_id,
+                    'FechaFinPlan'     => $plan_end_date,
                     'UsaFechaFinPlan'  => 1,
                     'CantidadEmpresas' => 1,
                     'EsAgentePercepcionIVA' => 0,
@@ -319,6 +318,9 @@ class RegisterController extends Controller
                 $banco = new BancosRepository($user->IDUsuario, $request->input('country'));
                 $banco->create($moneda->IDMoneda, 'default');
                 $banco->create($moneda->IDMoneda, 'mercadopago');
+
+                $banco = new CajasRepository($user->IDUsuario, $request->input('country'));
+                $banco->create($moneda->IDMoneda);
 
                 return $user;
             });

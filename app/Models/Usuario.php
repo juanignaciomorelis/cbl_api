@@ -8,6 +8,7 @@ use App\Models\PlanesPagos;
 use App\Models\PuntosDeVenta;
 use App\Models\Bancos;
 use App\Models\Monedas;
+use App\Models\Cajas;
 
 
 class Usuario extends Model
@@ -91,5 +92,11 @@ class Usuario extends Model
     public function monedas()
     {
         return $this->hasMany(Monedas::class, 'IDUsuario', 'IDUsuario');
+    }
+
+
+    public function cajas()
+    {
+        return $this->hasMany(Cajas::class, 'IDUsuario', 'IDUsuario');
     }
 }
