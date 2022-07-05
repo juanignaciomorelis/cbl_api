@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\PlanesPagos;
 
 
 class Usuario extends Model
@@ -54,14 +55,20 @@ class Usuario extends Model
     protected $guarded = [];
 
 
-    public function usuario_idp()
+    public function idp()
     {
         return $this->hasOne(UsuarioIDP::class, 'IDUsuario', 'IDUsuario');
     }
 
 
-    public function usuario_jwt()
+    public function jwt()
     {
         return $this->hasOne(UsuarioJWT::class, 'IDUsuario', 'IDUsuario');
+    }
+
+
+    public function planesPagos()
+    {
+        return $this->hasMany(PlanesPagos::class, 'IDUsuario', 'IDUsuario');
     }
 }

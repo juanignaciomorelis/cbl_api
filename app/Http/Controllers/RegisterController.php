@@ -10,6 +10,7 @@ use App\Http\Services\JwtService;
 use App\Http\Services\ValidationCodeService;
 use App\Http\Services\ValidateCountryService;
 use App\Http\Services\RequestLogService;
+use App\Repositories\Mssql\PlanesPagosRepository;
 
 
 class RegisterController extends Controller
@@ -44,7 +45,7 @@ class RegisterController extends Controller
         }
 
         $id_user = $this->createUser($request);
-
+        
         if(!$id_user)
         {
             return response()->json(['status' => false, 'code'=>'database_error','message'=>'Error creating user in database'], 400);
@@ -241,65 +242,72 @@ class RegisterController extends Controller
         }
 
         try {
-           $user = Usuario::on($request->input('country'))->create([
-                'Pais'         => $country,
-                'RazonSocial'  => $request->input('name'),
-                'Email'        => $request->input('email'),
-                'CondicionIva' => 'MO',
-                'Pwd'         => $request->input('password'),
-                'Telefono'    => !is_null($request->input('phone')) ? $request->input('phone') : '',
-                'InfoComoNosConociste' => $request->input('meet_us_by'),
-                'CodigoPromo' => $request->input('promotion_code'),
-                'AceptaTerminos' => $request->input('terms_accepted'),
-                'FechaAlta'  => date('Y-m-d H:i:s'),
-                'Personeria' => !is_null($request->input('personeria')) ? $request->input('personeria') : '', //F por defecto?
-                'FechaUltLogin' => date('Y-m-d H:i:s'),
-                'CUIT'          => '',
-                'CondicionIva'  => '',
-                'Domicilio'     => '',
-                'CodigoPostal'  => '',
-                'EmailAlertas'   => $request->input('email'),
-                'Theme'  => "default",
-                'IDPlan' => 4, // 1 (individual) por defecto?
-                'Activo' => 1,
-                'TieneFacturaElectronica' => 0,
-                'TemplateFc'       => "default",
-                'CorreoPortal'     => '',
-                'PortalClientes'   => '',
-                'SetupRealizado'   => 0,
-                'UsaProd'          => 0,
-                'IDProvincia'      => $provincia_id, // Qué se manda por defecto en el registro original?
-                'IDCiudad'         => $city_id, //SIN IDENTIFICAR (tal cual esta en la v1 .net)
-                'IDJurisdiccion'   => $provincia_id,
-                'FechaFinPlan'     => date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 10 days')),
-                'UsaFechaFinPlan'  => 1,
-                'CantidadEmpresas' => 1,
-                'EsAgentePercepcionIVA' => 0,
-                'EsAgentePercepcionIIBB' => 0,
-                'EsAgenteRetencion' => 0,
-                'ExentoIIBB' => 0,
-                'UsaPrecioFinalConIVA' => 0,
-                'CantidadDecimales' => 2,
-                'EstaBloqueado' => '',
-                'CantIntentos'  => '',
-                'EnvioAutomaticoComprobante' => 0,
-                'EnvioAutomaticoRecibo' => 0,
-                'UsaPlanCorporativo'    => '',
-                'EsContador'            => 0,
-                'UsaPlanCorporativo'    => 0,
-                'PorcentajeDescuento'   => 0,
-                'MostrarBonificacionFc' => 1,
-                'IDRedondeo' => 1,
-                'MostrarProductosEnRemito' => 0,
-                'EmailFrom'=> 0,
-                'VenderSinStock' => 1,
-                'EmailStock' => '',
-                'TieneDebitoAutomatico' => 0,
-                'UsaDivNegocio' => 0,
-                'EsCustom' => 0,
-                'PermitirPedidos' => 0,
-                'ExpiracionVerificacion' => date('Y-m-d H:i:s', strtotime('+24 hour', strtotime(date('Y-m-d H:i:s'))))
-            ]);
+            $user = DB::transaction(function() use($request, $country, $provincia_id, $city_id) {
+                $user = Usuario::on($request->input('country'))->create([
+                    'Pais'         => $country,
+                    'RazonSocial'  => $request->input('name'),
+                    'Email'        => $request->input('email'),
+                    'CondicionIva' => 'MO',
+                    'Pwd'         => $request->input('password'),
+                    'Telefono'    => !is_null($request->input('phone')) ? $request->input('phone') : '',
+                    'InfoComoNosConociste' => $request->input('meet_us_by'),
+                    'CodigoPromo' => $request->input('promotion_code'),
+                    'AceptaTerminos' => $request->input('terms_accepted'),
+                    'FechaAlta'  => date('Y-m-d H:i:s'),
+                    'Personeria' => !is_null($request->input('personeria')) ? $request->input('personeria') : '', //F por defecto?
+                    'FechaUltLogin' => date('Y-m-d H:i:s'),
+                    'CUIT'          => '',
+                    'CondicionIva'  => '',
+                    'Domicilio'     => '',
+                    'CodigoPostal'  => '',
+                    'EmailAlertas'   => $request->input('email'),
+                    'Theme'  => "default",
+                    'IDPlan' => 4, // 1 (individual) por defecto?
+                    'Activo' => 1,
+                    'TieneFacturaElectronica' => 0,
+                    'TemplateFc'       => "default",
+                    'CorreoPortal'     => '',
+                    'PortalClientes'   => '',
+                    'SetupRealizado'   => 0,
+                    'UsaProd'          => 0,
+                    'IDProvincia'      => $provincia_id, // Qué se manda por defecto en el registro original?
+                    'IDCiudad'         => $city_id, //SIN IDENTIFICAR (tal cual esta en la v1 .net)
+                    'IDJurisdiccion'   => $provincia_id,
+                    'FechaFinPlan'     => date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 10 days')),
+                    'UsaFechaFinPlan'  => 1,
+                    'CantidadEmpresas' => 1,
+                    'EsAgentePercepcionIVA' => 0,
+                    'EsAgentePercepcionIIBB' => 0,
+                    'EsAgenteRetencion' => 0,
+                    'ExentoIIBB' => 0,
+                    'UsaPrecioFinalConIVA' => 0,
+                    'CantidadDecimales' => 2,
+                    'EstaBloqueado' => '',
+                    'CantIntentos'  => '',
+                    'EnvioAutomaticoComprobante' => 0,
+                    'EnvioAutomaticoRecibo' => 0,
+                    'UsaPlanCorporativo'    => '',
+                    'EsContador'            => 0,
+                    'UsaPlanCorporativo'    => 0,
+                    'PorcentajeDescuento'   => 0,
+                    'MostrarBonificacionFc' => 1,
+                    'IDRedondeo' => 1,
+                    'MostrarProductosEnRemito' => 0,
+                    'EmailFrom'=> 0,
+                    'VenderSinStock' => 1,
+                    'EmailStock' => '',
+                    'TieneDebitoAutomatico' => 0,
+                    'UsaDivNegocio' => 0,
+                    'EsCustom' => 0,
+                    'PermitirPedidos' => 0,
+                    'ExpiracionVerificacion' => date('Y-m-d H:i:s', strtotime('+24 hour', strtotime(date('Y-m-d H:i:s'))))
+                ]);
+
+                $plan_pago = new PlanesPagosRepository($user->IDUsuario, $request->input('country'));
+                $plan_pago->create();
+
+                return $user;
+            });
         } catch(\Exception $e) {
             return false;
         }
