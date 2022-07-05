@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\PlanesPagos;
+use App\Models\PuntosDeVenta;
 
 
 class Usuario extends Model
@@ -70,5 +71,11 @@ class Usuario extends Model
     public function planesPagos()
     {
         return $this->hasMany(PlanesPagos::class, 'IDUsuario', 'IDUsuario');
+    }
+    
+
+    public function puntosDeVenta()
+    {
+        return $this->hasMany(PuntosDeVenta::class, 'IDUsuario', 'IDUsuario');
     }
 }

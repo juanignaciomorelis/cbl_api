@@ -11,7 +11,7 @@ use App\Http\Services\ValidationCodeService;
 use App\Http\Services\ValidateCountryService;
 use App\Http\Services\RequestLogService;
 use App\Repositories\Mssql\PlanesPagosRepository;
-
+use App\Repositories\Mssql\PuntosDeVentaRepository;
 
 class RegisterController extends Controller
 {
@@ -45,6 +45,8 @@ class RegisterController extends Controller
         }
 
         $id_user = $this->createUser($request);
+        
+        return $id_user;
         
         if(!$id_user)
         {
@@ -306,10 +308,13 @@ class RegisterController extends Controller
                 $plan_pago = new PlanesPagosRepository($user->IDUsuario, $request->input('country'));
                 $plan_pago->create();
 
+                $plan_pago = new PuntosDeVentaRepository($user->IDUsuario, $request->input('country'));
+                $plan_pago->create();
+
                 return $user;
             });
         } catch(\Exception $e) {
-            return false;
+            return $e->getMessage();
         }
 
         return $user->IDUsuario;

@@ -1,0 +1,33 @@
+<?php
+
+namespace App\Repositories\Mssql;
+
+use Illuminate\Support\Facades\DB;
+use App\Models\PuntosDeVenta;
+
+class PuntosDeVentaRepository
+{   
+    private int $user_id;
+    private string $country;
+
+    public function __construct(int $user_id, $country)
+    {
+        $this->user_id = $user_id;
+        $this->country = $country;
+    }
+
+    public function create() : PuntosDeVenta
+    {
+        $now = date('Y-m-d H:i:s');
+
+        return PuntosDeVenta::on($this->country)->create([
+            'IDUsuario' => $this->user_id,
+            'Punto' => 1,
+            'FechaAlta' => $now,
+            'PorDefecto' => true,
+            'PorDefectoIntegraciones' => true
+        ]);
+        
+    }
+
+}

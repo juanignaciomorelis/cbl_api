@@ -56,6 +56,6 @@ class PlanesPagos extends Model
 
     public function usuario()
     {
-        return $this->belongsTo(UsuarioIDP::class, 'IDUsuario', 'IDUsuario');
+        return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
     }
 }
