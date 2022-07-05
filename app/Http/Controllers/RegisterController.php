@@ -314,8 +314,12 @@ class RegisterController extends Controller
                 $plan_pago->create();
 
                 $moneda = new MonedasRepository($user->IDUsuario, $request->input('country'));
-                $moneda->create();
-                
+                $moneda = $moneda->create();
+
+                $banco = new BancosRepository($user->IDUsuario, $request->input('country'));
+                $banco->create($moneda->IDMoneda, 'default');
+                $banco->create($moneda->IDMoneda, 'mercadopago');
+
                 return $user;
             });
         } catch(\Exception $e) {

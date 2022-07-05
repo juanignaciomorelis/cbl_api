@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\PlanesPagos;
 use App\Models\PuntosDeVenta;
+use App\Models\Bancos;
+use App\Models\Monedas;
 
 
 class Usuario extends Model
@@ -77,5 +79,17 @@ class Usuario extends Model
     public function puntosDeVenta()
     {
         return $this->hasMany(PuntosDeVenta::class, 'IDUsuario', 'IDUsuario');
+    }
+
+
+    public function bancos()
+    {
+        return $this->hasMany(Bancos::class, 'IDUsuario', 'IDUsuario');
+    }
+
+
+    public function monedas()
+    {
+        return $this->hasMany(Monedas::class, 'IDUsuario', 'IDUsuario');
     }
 }
