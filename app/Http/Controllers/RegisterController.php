@@ -12,6 +12,8 @@ use App\Http\Services\ValidateCountryService;
 use App\Http\Services\RequestLogService;
 use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mssql\PuntosDeVentaRepository;
+use App\Repositories\Mssql\BancosRepository;
+use App\Repositories\Mssql\MonedasRepository;
 
 class RegisterController extends Controller
 {
@@ -47,7 +49,7 @@ class RegisterController extends Controller
         $id_user = $this->createUser($request);
         
         return $id_user;
-        
+
         if(!$id_user)
         {
             return response()->json(['status' => false, 'code'=>'database_error','message'=>'Error creating user in database'], 400);
@@ -311,6 +313,9 @@ class RegisterController extends Controller
                 $plan_pago = new PuntosDeVentaRepository($user->IDUsuario, $request->input('country'));
                 $plan_pago->create();
 
+                $moneda = new MonedasRepository($user->IDUsuario, $request->input('country'));
+                $moneda->create();
+                
                 return $user;
             });
         } catch(\Exception $e) {
