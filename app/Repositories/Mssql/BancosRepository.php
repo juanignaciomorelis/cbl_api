@@ -20,7 +20,7 @@ class BancosRepository
     {
         $now = date('Y-m-d H:i:s');
 
-        $tipo_id = 'default' ? 78 : 80; //80 = mercadopago
+        $tipo_id = $tipo == 'default' ? 78 : 80; //80 = mercadopago
 
         return Bancos::on($this->country)->create([
             'IDUsuario' => $this->user_id,

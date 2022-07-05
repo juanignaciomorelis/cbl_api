@@ -15,6 +15,7 @@ use App\Repositories\Mssql\PuntosDeVentaRepository;
 use App\Repositories\Mssql\BancosRepository;
 use App\Repositories\Mssql\MonedasRepository;
 use App\Repositories\Mssql\CajasRepository;
+use App\Repositories\Mssql\InventariosRepository;
 
 class RegisterController extends Controller
 {
@@ -238,6 +239,7 @@ class RegisterController extends Controller
         $provincia_id = is_null($request->input('provincia')) ? 2 : $request->input('provincia');
         $city_id = is_null($request->input('city')) ? 5003 : $request->input('city');
         $jurisdiccion_id = $provincia_id;
+        $telefono = !is_null($request->input('phone')) ? $request->input('phone') : '';
         
         $plan_end_date =  date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 10 days'));
         if($request->input('promotion_code') == 'santander') {
@@ -245,14 +247,14 @@ class RegisterController extends Controller
         }
 
         try {
-            $user = DB::transaction(function() use($request, $country, $provincia_id, $city_id, $plan_end_date, $jurisdiccion_id) {
+            $user = DB::transaction(function() use($request, $country, $provincia_id, $city_id, $plan_end_date, $jurisdiccion_id, $telefono) {
                 $user = Usuario::on($request->input('country'))->create([
                     'Pais'         => $country,
                     'RazonSocial'  => $request->input('name'),
                     'Email'        => $request->input('email'),
                     'CondicionIva' => 'MO',
                     'Pwd'         => $request->input('password'),
-                    'Telefono'    => !is_null($request->input('phone')) ? $request->input('phone') : '',
+                    'Telefono'    => $telefono,
                     'InfoComoNosConociste' => $request->input('meet_us_by'),
                     'CodigoPromo' => $request->input('promotion_code'),
                     'AceptaTerminos' => $request->input('terms_accepted'),
@@ -309,9 +311,9 @@ class RegisterController extends Controller
                 $plan_pago = new PlanesPagosRepository($user->IDUsuario, $request->input('country'));
                 $plan_pago->create();
 
-                $plan_pago = new PuntosDeVentaRepository($user->IDUsuario, $request->input('country'));
-                $plan_pago->create();
-
+                $punto_venta = new PuntosDeVentaRepository($user->IDUsuario, $request->input('country'));
+                $punto_venta = $punto_venta->create();
+   
                 $moneda = new MonedasRepository($user->IDUsuario, $request->input('country'));
                 $moneda = $moneda->create();
 
@@ -321,6 +323,9 @@ class RegisterController extends Controller
 
                 $banco = new CajasRepository($user->IDUsuario, $request->input('country'));
                 $banco->create($moneda->IDMoneda);
+
+                $inventario = new InventariosRepository($user->IDUsuario, $punto_venta->IDPuntoVenta, $request->input('country'));
+                $inventario->create($provincia_id, $city_id, $telefono);
 
                 return $user;
             });
