@@ -230,49 +230,66 @@ class RegisterController extends Controller
     public function createUser(Request $request)
     {   
         $country = config('countries.name')[$request->input('country')];
+        
+        $provincia_id = is_null($request->input('provincia')) ? 2 : $request->input('provincia');
+        $city_id = is_null($request->input('city')) ? 5003 : $request->input('city');
+        $jurisdiccion_id = $provincia_id;
+        
+        $plan_end_date =  date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 10 days'));
+        if($request->input('promotion_code') == 'santander') {
+            $plan_end_date =  date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 30 days'));
+        }
+
         try {
            $user = Usuario::on($request->input('country'))->create([
-                'Pais'        => $country,
-                'RazonSocial' => $request->input('name'),
-                'Email'       => $request->input('email'),
+                'Pais'         => $country,
+                'RazonSocial'  => $request->input('name'),
+                'Email'        => $request->input('email'),
+                'CondicionIva' => 'MO',
                 'Pwd'         => $request->input('password'),
-                'Telefono'    => $request->input('phone'),
+                'Telefono'    => !is_null($request->input('phone')) ? $request->input('phone') : '',
                 'InfoComoNosConociste' => $request->input('meet_us_by'),
                 'CodigoPromo' => $request->input('promotion_code'),
                 'AceptaTerminos' => $request->input('terms_accepted'),
                 'FechaAlta'  => date('Y-m-d H:i:s'),
-                'Personeria' => 'F', //F por defecto?
-                //Aca vienen los campos Falopa que se rellenan vacios
-                'FechaUltLogin' => '',
-                'Cuit'          => '',
+                'Personeria' => !is_null($request->input('personeria')) ? $request->input('personeria') : '', //F por defecto?
+                'FechaUltLogin' => date('Y-m-d H:i:s'),
+                'CUIT'          => '',
                 'CondicionIva'  => '',
                 'Domicilio'     => '',
                 'CodigoPostal'  => '',
                 'EmailAlertas'   => $request->input('email'),
-                'Theme'  => '',
-                'IDPlan' => 1, // 1 (individual) por defecto?
-                'Activo' => '',
+                'Theme'  => "default",
+                'IDPlan' => 4, // 1 (individual) por defecto?
+                'Activo' => 1,
                 'TieneFacturaElectronica' => 0,
-                'TemplateFc'       => '',
+                'TemplateFc'       => "default",
                 'CorreoPortal'     => '',
                 'PortalClientes'   => '',
-                'SetupRealizado'   => '',
-                'UsaProd'          => '',
-                'IDProvincia'      => 2, // Qué se manda por defecto en el registro original?
-                'IDCiudad'         => 27866, // Qué se manda por defecto en el registro original?
-                'FechaFinPlan'     => '',
-                'UsaFechaFinPlan'  => '',
-                'CantidadEmpresas' => '',
-                'UsaPrecioFinalConIVA' => '',
+                'SetupRealizado'   => 0,
+                'UsaProd'          => 0,
+                'IDProvincia'      => $provincia_id, // Qué se manda por defecto en el registro original?
+                'IDCiudad'         => $city_id, //SIN IDENTIFICAR (tal cual esta en la v1 .net)
+                'IDJurisdiccion'   => $provincia_id,
+                'FechaFinPlan'     => date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 10 days')),
+                'UsaFechaFinPlan'  => 1,
+                'CantidadEmpresas' => 1,
+                'EsAgentePercepcionIVA' => 0,
+                'EsAgentePercepcionIIBB' => 0,
+                'EsAgenteRetencion' => 0,
+                'ExentoIIBB' => 0,
+                'UsaPrecioFinalConIVA' => 0,
+                'CantidadDecimales' => 2,
                 'EstaBloqueado' => '',
                 'CantIntentos'  => '',
-                'EnvioAutomaticoComprobante' => '',
-                'EnvioAutomaticoRecibo' => '',
+                'EnvioAutomaticoComprobante' => 0,
+                'EnvioAutomaticoRecibo' => 0,
                 'UsaPlanCorporativo'    => '',
                 'EsContador'            => 0,
                 'UsaPlanCorporativo'    => 0,
                 'PorcentajeDescuento'   => 0,
-                'MostrarBonificacionFc' => 0,
+                'MostrarBonificacionFc' => 1,
+                'IDRedondeo' => 1,
                 'MostrarProductosEnRemito' => 0,
                 'EmailFrom'=> 0,
                 'VenderSinStock' => 1,
