@@ -177,7 +177,7 @@ class PasswordController extends Controller
     }
 
 
-    private function mockRecoveryPasswordService(string $email, string $recovery_url, Usuario $user)
+    private function mockRecoveryPasswordService(string $email, string $recovery_url, $user)
     {
         $recovery_service = new RecoveryPasswordService;
         $recovery_service->sendRecoveryPasswordEmail($email, $recovery_url, $user);

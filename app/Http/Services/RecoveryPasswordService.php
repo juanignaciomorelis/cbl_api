@@ -11,7 +11,7 @@ use \SendGrid\Mail\Mail;
 class RecoveryPasswordService 
 {
 
-	public function sendRecoveryPasswordEmail(string $email, string $recovery_url, Usuario $user)
+	public function sendRecoveryPasswordEmail(string $email, string $recovery_url, $user)
     {
         $sendgrid = new \SendGrid(getenv('SENDGRID_API_KEY'));
 

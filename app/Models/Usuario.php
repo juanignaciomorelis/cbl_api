@@ -9,6 +9,7 @@ use App\Models\PuntosDeVenta;
 use App\Models\Bancos;
 use App\Models\Monedas;
 use App\Models\Cajas;
+use App\Models\UsuariosAdicionales;
 
 
 class Usuario extends Model
@@ -98,5 +99,10 @@ class Usuario extends Model
     public function cajas()
     {
         return $this->hasMany(Cajas::class, 'IDUsuario', 'IDUsuario');
+    }
+
+    public function usuariosAdicionales()
+    {
+        return $this->hasMany(UsuariosAdicionales::class, 'IDUsuario', 'IDUsuario');
     }
 }

@@ -21,10 +21,10 @@ class JwtService
     /**
      * Allows to generate JWT token.
      *
-     * @param  Usuario $user
+     * @param  mixed $user
      * @return mixed //string
      */
-    public function generate(Usuario $user)
+    public function generate($user)
     {
         $payload = $this->generatePayload($user);
 
@@ -60,10 +60,10 @@ class JwtService
      * Allows to save JWT token in redis.
      *
      * @param  string $jwt
-     * @param  Usuario $user Object
+     * @param  mixed $user Object
      * @return void
      */
-    public function saveJwtRedis(string $jwt, Usuario $user, string $country) : void
+    public function saveJwtRedis(string $jwt, $user, string $country) : void
     {
         $jwtRedisObj = $this->mockJwtRedis($user->IDUsuario, $country);
         $jwtRedisObj->storeJwt($jwt);
@@ -98,7 +98,7 @@ class JwtService
         return trim(str_replace("Bearer", "", $jwt));
     }
 
-    private function generatePayload(Usuario $user)
+    private function generatePayload($user)
     {
         $expJwt = (time() + self::TTL_JWT);
 
