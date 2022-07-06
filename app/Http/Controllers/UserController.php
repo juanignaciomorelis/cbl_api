@@ -39,7 +39,7 @@ class UserController extends Controller
                 return response()->json(['status' => false, 'code' => 'email_exists', 'message' => 'Email duplicated.'], 400);
             } 
             
-            $user = $user_service->getUserByIdEmail($jwt_decode->userId, $jwt_decode->country, $request->email);
+            $user = $user_service->getUserById($jwt_decode->userId, $jwt_decode->country);
             if(!$user) {
                 return response()->json(['status' => false, 'code' => 'email_modify_fails', 'message' => 'Error modifying email.'], 400);
             }
