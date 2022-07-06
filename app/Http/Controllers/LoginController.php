@@ -8,7 +8,7 @@ use App\Models\Usuario;
 use App\Http\Services\JwtService;
 use App\Http\Services\ValidateCountryService;
 use App\Http\Services\ValidationCodeService;
-use App\Models\UsuariosAdicionales;
+use App\Http\Services\UserService;
 
 
 /*
@@ -40,28 +40,13 @@ class LoginController extends Controller
         $password = $request->input('password');
 	    $country = config('countries.name')[$request->input('country')];
 
-        $user = Usuario::on($request->input('country'))->where('Email', $email)->where("Pwd", $password)->where("Pais", $country)->first();
-
 
         $message = ['status' => false, 'code'=>'login_credentials','message'=>'Incorrect email or password.'];
-        //Si el usuario chequeo si existe en UsuariosAdicionales.
-        if(!$user){
-            $user = UsuariosAdicionales::on($request->input('country'))->where('Email', $email)->where("Pwd", $password)->first();
-            if(!$user) {
-                return response()->json($message, 400);
-            } else {
-                $parent_user = Usuario::on($request->input('country'))->where('IDUsuario', $user->IDUsuario)->where("Pais", $country)->first();
-                if(!$parent_user)
-                {
-                    return response()->json($message, 400);
-                }
-            }
-            //El usuarioadicional no tiene campo Pais, se lo agrego.
-            $user->Pais = $country;
-        }
+
+        $user_service = new UserService();
+        $user = $user_service->userExists($request, $country, $email, $password);
 
         if (!$user) {
-            
             return response()->json($message, 400);
         }
 

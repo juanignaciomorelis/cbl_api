@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Http\Services\JwtService;
 use App\Models\Usuario;
 use App\Http\Services\ValidationCodeService;
+use App\Http\Services\UserService;
 
 class UserController extends Controller
 {
@@ -19,7 +20,8 @@ class UserController extends Controller
     {   
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
-        
+        $user_service = new UserService();
+
         if(!filter_var($request->email, FILTER_VALIDATE_EMAIL))
         {
             return response()->json(['status' => false, 'code'=>'email_format','message'=>'Invalid email format.'], 400);
@@ -32,11 +34,12 @@ class UserController extends Controller
         }
         
         try {
-            $exists = $this->emailExists($request->email,$jwt_decode->country);
+            $exists = $user_service->mailExists($request->email, $jwt_decode->country);
             if($exists) {
                 return response()->json(['status' => false, 'code' => 'email_exists', 'message' => 'Email duplicated.'], 400);
             } 
-            $user = Usuario::on($jwt_decode->country)->where('IDUsuario', $jwt_decode->userId)->first();
+            
+            $user = $user_service->getUserByIdEmail($jwt_decode->userId, $jwt_decode->country, $request->email);
             $user->update([  'Email' => $request->email ]);
         } catch (\Exception $e) {
             return response()->json(['status' => false, 'code' => 'email_modify_fails', 'message' => 'Error modifying email: ' . $e], 400);

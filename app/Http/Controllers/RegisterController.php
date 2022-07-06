@@ -17,6 +17,7 @@ use App\Repositories\Mssql\MonedasRepository;
 use App\Repositories\Mssql\CajasRepository;
 use App\Repositories\Mssql\InventariosRepository;
 use App\Models\UsuariosAdicionales;
+use App\Http\Services\UserService;
 
 class RegisterController extends Controller
 {
@@ -36,6 +37,7 @@ class RegisterController extends Controller
      */
     public function register(Request $request)
     {
+        $user_service = new UserService();
         $this->request_log->log('/register', $request);
 
         $validate = $this->validation($request);
@@ -44,7 +46,7 @@ class RegisterController extends Controller
             return response()->json($validate,400);
         }
 
-        if($this->mailRegistered($request->input('email'), $request->input('country')))
+        if($user_service->mailExists($request->input('email'), $request->input('country')))
         {
             return response()->json(['status' => false, 'code'=>'email_exists','message'=>'An account with that email, already exists.'], 400);
         }

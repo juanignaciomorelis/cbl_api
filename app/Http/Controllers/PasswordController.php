@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Models\Usuario;
 use App\Repositories\Redis\RecoveryPasswordRedis;
 use App\Http\Services\RecoveryPasswordService;
+use App\Http\Services\UserService;
 
 class PasswordController extends Controller
 {
@@ -32,10 +33,10 @@ class PasswordController extends Controller
         }
 
         $email   = $request->input("email");
+        $user_service = new UserService;
 
-        $user = Usuario::on($request->input("country"))->where('Email', $email)->first();
+        $user = $user_service->getUserByEmail($email, $request->input('country'));
 
-        //Exista o no exista el usuario, respondemos con 200.
         if(!$user)
         {
             return response()->json([], 200);
@@ -72,7 +73,8 @@ class PasswordController extends Controller
             return response()->json(['status' => true, 'code' => 'secret_invalid', 'message' => 'Invalid secret for user: ' . $request->input('user_id')], 400);
         }
 
-        $user = Usuario::on($request->input('country'))->where('IDUsuario', $request->input('user_id'))->first();
+        $user_service = new UserService;
+        $user = $user_service->getUserById($request->input('user_id'), $request->input('country'));
 
         if(!$user)
         {
