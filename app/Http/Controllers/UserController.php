@@ -40,6 +40,9 @@ class UserController extends Controller
             } 
             
             $user = $user_service->getUserByIdEmail($jwt_decode->userId, $jwt_decode->country, $request->email);
+            if(!$user) {
+                return response()->json(['status' => false, 'code' => 'email_modify_fails', 'message' => 'Error modifying email.'], 400);
+            }
             $user->update([  'Email' => $request->email ]);
         } catch (\Exception $e) {
             return response()->json(['status' => false, 'code' => 'email_modify_fails', 'message' => 'Error modifying email: ' . $e], 400);
