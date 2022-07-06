@@ -16,6 +16,7 @@ use App\Repositories\Mssql\BancosRepository;
 use App\Repositories\Mssql\MonedasRepository;
 use App\Repositories\Mssql\CajasRepository;
 use App\Repositories\Mssql\InventariosRepository;
+use App\Repositories\Mssql\CategoriasRepository;
 
 class RegisterController extends Controller
 {
@@ -241,7 +242,7 @@ class RegisterController extends Controller
         $jurisdiccion_id = $provincia_id;
         $telefono = !is_null($request->input('phone')) ? $request->input('phone') : '';
         
-        $plan_end_date =  date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 10 days'));
+        $plan_end_date =  date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 8 days'));
         if($request->input('promotion_code') == 'santander') {
             $plan_end_date =  date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 30 days'));
         }
@@ -327,10 +328,13 @@ class RegisterController extends Controller
                 $inventario = new InventariosRepository($user->IDUsuario, $punto_venta->IDPuntoVenta, $request->input('country'));
                 $inventario->create($provincia_id, $city_id, $telefono);
 
+                $categorias = new CategoriasRepository($user->IDUsuario,$request->input('country'));
+                $categorias->createDefaultCategories();
+
                 return $user;
             });
         } catch(\Exception $e) {
-            return false;
+            return $e->getMessage();
         }
 
         return $user->IDUsuario;
