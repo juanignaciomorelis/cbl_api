@@ -27,10 +27,8 @@ class UserService
     }
 
 
-    public function getUserByIdEmail(int $user_id, string $country, $email)
-    {   
-        $database_country = config('countries.name_reverse')[$country];
-        
+    public function getUserByIdEmail(int $user_id, string $database_country, $email)
+    {           
         $user = Usuario::on($database_country)->where('IDUsuario', $user_id)->where('Email', $email)->first();
 
         if(!$user){
