@@ -29,7 +29,7 @@ class UserService
 
     public function getUserByIdEmail(int $user_id, string $country, $email)
     {   
-        $database_country = config('config.name_reverse')[$country];
+        $database_country = config('countries.name_reverse')[$country];
         
         $user = Usuario::on($database_country)->where('IDUsuario', $user_id)->where('Email', $email)->first();
 
