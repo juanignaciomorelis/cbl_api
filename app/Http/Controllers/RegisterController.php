@@ -16,6 +16,7 @@ use App\Repositories\Mssql\BancosRepository;
 use App\Repositories\Mssql\MonedasRepository;
 use App\Repositories\Mssql\CajasRepository;
 use App\Repositories\Mssql\InventariosRepository;
+use App\Models\UsuariosAdicionales;
 
 class RegisterController extends Controller
 {
@@ -192,7 +193,13 @@ class RegisterController extends Controller
      */
     public function mailRegistered(string $email, string $db_country)
     {   
-        return Usuario::on($db_country)->where('Email', $email)->first() ? true : false;
+        $user = Usuario::on($db_country)->where('Email', $email)->first();
+
+        if(!$user){
+            $user = UsuariosAdicionales::on($db_country)->where('Email', $email)->first();
+        }
+
+        return $user ? true : false;
     }
 
 
