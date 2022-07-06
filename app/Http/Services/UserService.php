@@ -36,17 +36,14 @@ class UserService
 
         if(!$user){
             $user = UsuariosAdicionales::on($database_country)->where('IDUsuario', $user_id)->where('Email', $email)->first();
-            if(!$user) {
-                return false;
-            } else {
+            if($user) {
                 $parent_user = Usuario::on($database_country)->where('IDUsuario', $user->IDUsuario)->where("Pais", $country)->first();
                 if(!$parent_user)
                 {
                     return false;
                 }
+                $user->Pais = $country;
             }
-            //El usuarioadicional no tiene campo Pais, se lo agrego.
-            $user->Pais = $country;
         }
 
         return $user;
