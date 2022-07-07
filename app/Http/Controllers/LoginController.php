@@ -47,8 +47,8 @@ class LoginController extends Controller
         }
 
         $jwtServiceObj = $this->mockJwtService();
-        $jwt = $jwtServiceObj->generate($user);
-        $jwtServiceObj->saveJwtRedis($jwt, $user, $request->input('country'));
+        list($jwt, $payload) = $jwtServiceObj->generate($user);
+        $jwtServiceObj->saveJwtRedis($jwt, $user, $payload, $request->input('country'));
 
         return response()->json(["jwt" => $jwt]);
     }
@@ -160,18 +160,16 @@ class LoginController extends Controller
         return ['status' => true, 'code' => 'parameter_missing', 'message' => ''];
     }
 
-    /**
-     * example.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
-    public function example(Request $request)
-    {
-        var_dump($request->header());
-
-        return response(null, 200);
-    }
+    // /**
+    //  * example.
+    //  *
+    //  * @param  \Illuminate\Http\Request  $request
+    //  * @return \Illuminate\Http\Response
+    //  */
+    // public function example(Request $request)
+    // {
+    //     return response(null, 200);
+    // }
 
     private function mockJwtService()
     {
