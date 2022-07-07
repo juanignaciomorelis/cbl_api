@@ -111,7 +111,7 @@ class JwtService
                 'userId'    => $user->IDUsuario,
                 'email'     => $user->Email,
                 'country'   => config('countries.name_reverse')[$user->Pais],
-                'verified'  => is_null($user->EmailVerificado) ? false : true,
+                'verified'  => $user->EmailVerificado ? false : true,
                 'verification_exp' => strtotime($user->ExpiracionVerificacion)
             ],
             "iss" => self::IIS,
