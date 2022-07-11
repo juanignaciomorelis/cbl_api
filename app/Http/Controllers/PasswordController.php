@@ -80,7 +80,7 @@ class PasswordController extends Controller
 
         }
 
-        $user->update(['Pwd' => $request->input('password')]);
+        $user->update(['Pwd' => $request->input('password'), 'CantIntentos' => 0, 'EstaBloqueado' => 0]);
         $redis_recovery_pw->deleteSecret();
 
         return response()->json(['code' => 'password_changed', 'message' => 'Password has been changed'], 200);
