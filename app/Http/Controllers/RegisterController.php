@@ -40,20 +40,20 @@ class RegisterController extends Controller
 
         $validate = $this->validation($request);
 
-        if($validate['status']===false) {
+        if(isset($validate['code'])) {
             return response()->json($validate,400);
         }
 
         if($this->mailRegistered($request->input('email'), $request->input('country')))
         {
-            return response()->json(['status' => false, 'code'=>'email_exists','message'=>'An account with that email, already exists.'], 400);
+            return response()->json(['code'=>'email_exists','message'=>'An account with that email, already exists.'], 400);
         }
 
         $id_user = $this->createUser($request);
 
         if(!$id_user)
         {
-            return response()->json(['status' => false, 'code'=>'database_error','message'=>'Error creating user in database'], 400);
+            return response()->json(['code'=>'database_error','message'=>'Error creating user in database'], 400);
         }
 
         $validationCodeServiceObj = $this->mockValidationCodeService($id_user, $request->input('country'));
@@ -61,13 +61,13 @@ class RegisterController extends Controller
     
         if (is_null($code))
         {
-            $message = ['status'=> false, 'code'=>'code_no_generated','message'=>'You must to send a new verification code.'];
+            $message = [ 'code'=>'code_no_generated','message'=>'You must to send a new verification code.'];
             return response()->json($message, 400);
         }
     
         $validationCodeServiceObj->sendConfirmationEmail($request->input('email'), (json_decode($code))->code);
 
-        return response()->json(['status' => true, 'code' => 'user_created', 'message' => 'User created.', 'id'=>$id_user], 201);
+        return response()->json(['code' => 'user_created', 'message' => 'User created.', 'id'=>$id_user], 201);
     }
 
 
@@ -78,7 +78,7 @@ class RegisterController extends Controller
 
         if(is_null($jwt_decode) || !isset($jwt_decode->userId) || !isset($jwt_decode->country))
         {
-            return response()->json(['status' => false, 'code'=>'jwt_invalid','message'=>'Invalid jwt.'], 401);
+            return response()->json(['code'=>'jwt_invalid','message'=>'Invalid jwt.'], 401);
         }
 
         $country = config('countries.name')[$jwt_decode->country];
@@ -87,12 +87,12 @@ class RegisterController extends Controller
 
         if(!$user)
         {
-            return response()->json(['status' => false, 'code'=>'email_invalid','message'=>'Email not registered'], 404);
+            return response()->json(['code'=>'email_invalid','message'=>'Email not registered'], 404);
         }
 
         if($user->EmailVerificado)
         {
-            return response()->json(['status' => false, 'code'=>'email_verified','message'=>'Previously verified email'], 400);
+            return response()->json(['code'=>'email_verified','message'=>'Previously verified email'], 400);
         }
 
         $validationCodeServiceObj = $this->mockValidationCodeService($jwt_decode->userId, $jwt_decode->country);
@@ -100,7 +100,7 @@ class RegisterController extends Controller
     
         if (is_null($code))
         {
-            return response()->json(['status'=> 'error', 'code'=>'code_no_generated','message'=>'You must to send a new verification code.'], 400);
+            return response()->json(['code'=>'code_no_generated','message'=>'You must to send a new verification code.'], 400);
         }
     
         $validationCodeServiceObj->sendConfirmationEmail($user->Email, (json_decode($code))->code);
@@ -113,75 +113,75 @@ class RegisterController extends Controller
      * Register Fields Validation.
      * TODO: Esto deberiamos meterlo en una clase Request.
      * @param  \Illuminate\Http\Request  $request
-     * @return array ['status' => (bool), 'code' => (string), 'message' => (string)]
+     * @return array ['code' => (string), 'message' => (string)]
      */
     public function validation(Request $request)
     {   
         if(is_null($request->input('meet_us_by')))
         {
-            return ['status'=> false,'code'=>'meet_us_by_empty_error','message'=> 'Meet us by field is required'];
+            return ['code'=>'meet_us_by_empty_error','message'=> 'Meet us by field is required'];
         } else {
             if(!in_array($request->input('meet_us_by'), config('fillable.meet_us_by')))
             {
-                return ['status'=> false,'code'=>'meet_us_by_invalid','message'=> 'Invalid value for meet us by.'];
+                return ['code'=>'meet_us_by_invalid','message'=> 'Invalid value for meet us by.'];
             }
         }
         
         if(is_null($request->input('country')))
         {
-            return  ['status'=> false,'code'=>'country_empty_error','message'=> 'Country field is required'];
+            return  ['code'=>'country_empty_error','message'=> 'Country field is required'];
         } else {
             if(!ValidateCountryService::validate($request->input('country'))) {
-                return ['status' => false, 'code' => 'country_error', 'message' => 'Country: ' . $request->input('country') . ' is not valid.'];
+                return ['code' => 'country_error', 'message' => 'Country: ' . $request->input('country') . ' is not valid.'];
             }
         }
 
 
         if(is_null($request->input('name')))
         {
-             return ['status'=> false,'code'=>'name_empty_error','message'=> 'Name field is required.'];
+             return ['code'=>'name_empty_error','message'=> 'Name field is required.'];
         }
 
 
         if(is_null($request->input('email')))
         {
-             return ['status'=> false,'code'=>'email_empty_error','message'=> 'email field is required.'];
+             return ['code'=>'email_empty_error','message'=> 'email field is required.'];
         }else
         {
             if(!filter_var($request->input('email'),FILTER_VALIDATE_EMAIL)){
-                return ['status'=> false,'code'=>'email_format','message'=> 'Invalid email format.'];
+                return ['code'=>'email_format','message'=> 'Invalid email format.'];
             }
         }
 
 
         if(is_null($request->input('password')))
         {
-             return ['status'=> false,'code'=>'password_empty_error','message'=> 'password field is required.'];
+             return ['code'=>'password_empty_error','message'=> 'password field is required.'];
         } else {
             if(strlen($request->input('password')) < 0 || strlen($request->input('password')) > 255){
-                return ['status'=> false, 'code'=>'password_length', 'message'=> 'Max length exceeded.'];
+                return [ 'code'=>'password_length', 'message'=> 'Max length exceeded.'];
             }
             $regex = '/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[a-zA-Z]).{8,100}$/';
             if(!preg_match($regex, $request->input('password'))) {
-                return ['status'=> false,'code'=>'password_wrong_policy','message'=> 'The password must contain at least 8 characters. At least one number. At least an upper letter. At least lower letter'];
+                return ['code'=>'password_wrong_policy','message'=> 'The password must contain at least 8 characters. At least one number. At least an upper letter. At least lower letter'];
             }
         }
 
         
         if(is_null($request->input('phone')))
         {
-             return ['status'=> false,'code'=>'phone_empty_error','message'=> 'Phone field is required'];
+             return ['code'=>'phone_empty_error','message'=> 'Phone field is required'];
         }
 
         if(is_null($request->input('terms_accepted')) )
         {
-             return ['status'=> false,'code'=>'terms_accepted_empty_error','message'=> 'Terms Accepted field is required'];
+             return ['code'=>'terms_accepted_empty_error','message'=> 'Terms Accepted field is required'];
         }elseif(!is_bool($request->input('terms_accepted')))
         {
-             return ['status'=> false,'code'=>'terms_accepted_boolean_error','message'=> 'Terms Accepted field must be a boolean type'];
+             return ['code'=>'terms_accepted_boolean_error','message'=> 'Terms Accepted field must be a boolean type'];
         }
 
-        return ['status'=>true];
+        return [];
     }
 
 
@@ -207,14 +207,14 @@ class RegisterController extends Controller
     {   
         $this->request_log->log('/get_validation_code', $request);
         if(is_null($request->input('id')) || !is_numeric($request->input('id'))) {
-            return  ['status'=> false, 'code'=>'user_id','message'=> 'The user id is mandatory and must be int.'];
+            return  [ 'code'=>'user_id','message'=> 'The user id is mandatory and must be int.'];
         }
 
         if(is_null($request->input('country')) || !is_string($request->input('country'))) {
-            return  ['status'=> false,'code'=>'country_code','message'=> 'The country is mandatory and must be string.'];
+            return  ['code'=>'country_code','message'=> 'The country is mandatory and must be string.'];
         } else {
             if(!in_array($request->input('country'), config('app.countries'))) {
-                return  ['status'=> false,'code'=>'country_invalid','message'=> 'The country: ' . $request->input('country') . ' is not valid.'];
+                return  ['code'=>'country_invalid','message'=> 'The country: ' . $request->input('country') . ' is not valid.'];
             }
         }
 
