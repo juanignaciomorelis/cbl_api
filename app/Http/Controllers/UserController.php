@@ -22,24 +22,24 @@ class UserController extends Controller
         
         if(!filter_var($request->email, FILTER_VALIDATE_EMAIL))
         {
-            return response()->json(['status' => false, 'code'=>'email_format','message'=>'Invalid email format.'], 400);
+            return response()->json(['code'=>'email_format','message'=>'Invalid email format.'], 400);
         }
 
         
         if(is_null($jwt_decode) || !isset($jwt_decode->userId) || !isset($jwt_decode->country))
         {
-            return response()->json(['status' => false, 'code'=>'jwt_invalid','message'=>'Invalid jwt.'], 401);
+            return response()->json(['code'=>'jwt_invalid','message'=>'Invalid jwt.'], 401);
         }
         
         try {
             $exists = $this->emailExists($request->email,$jwt_decode->country);
             if($exists) {
-                return response()->json(['status' => false, 'code' => 'email_exists', 'message' => 'Email duplicated.'], 400);
+                return response()->json(['code' => 'email_exists', 'message' => 'Email duplicated.'], 400);
             } 
             $user = Usuario::on($jwt_decode->country)->where('IDUsuario', $jwt_decode->userId)->first();
             $user->update([  'Email' => $request->email ]);
         } catch (\Exception $e) {
-            return response()->json(['status' => false, 'code' => 'email_modify_fails', 'message' => 'Error modifying email: ' . $e], 400);
+            return response()->json(['code' => 'email_modify_fails', 'message' => 'Error modifying email: ' . $e], 400);
         }
 
         $validationCodeServiceObj = $this->mockValidationCodeService($jwt_decode->userId, $jwt_decode->country);
@@ -47,7 +47,7 @@ class UserController extends Controller
     
         if (is_null($code))
         {
-            $message = ['status'=> false, 'code'=>'code_no_generated','message'=>'You must to send a new verification code.'];
+            $message = ['code'=>'code_no_generated','message'=>'You must to send a new verification code.'];
             return response()->json($message, 400);
         }
     
