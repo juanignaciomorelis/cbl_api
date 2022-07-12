@@ -33,6 +33,13 @@ class RecoveryPasswordRedis
         $this->redis_client->expire($this->key, SELF::TTL_RECOVERY_PASSWORD);
 	}
 
+	public function getSecret()
+	{
+		if ($this->redis_client->exists($this->key)){
+            $this->secret = $this->redis_client->get($this->key);
+        }
+		return $this->secret;
+	}
 
 	public function verifySecret()
 	{
