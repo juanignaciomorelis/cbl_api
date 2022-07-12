@@ -46,8 +46,8 @@ class PasswordController extends Controller
         $redis_recovery_pw = new RecoveryPasswordRedis($user->IDUsuario, $request->input('country'), $secret);
         $redis_recovery_pw->saveSecret();
 
-        $url_recovery = $this->getRecoveryUrl($user->IDUsuario, $user->Email, $secret);
-
+        $url_recovery = $this->getRecoveryUrl($user->IDUsuario, $request->input('country'), $user->Email, $secret);
+        
         $this->mockRecoveryPasswordService($email, $url_recovery, $user);
         
         return response()->json([], 200);
@@ -77,7 +77,10 @@ class PasswordController extends Controller
         if(!$user)
         {
             return response()->json(['code' => 'user_invalid', 'message' => 'Non existent user: ' . $request->input('user_id')], 400);
+        }
 
+        if ((string)$user->Pwd === (string)$request->input('password')) {
+            return response()->json(['code' => 'password_politic', 'message' => 'The password must be different from the old one'], 400);
         }
 
         $user->update(['Pwd' => $request->input('password'), 'CantIntentos' => 0, 'EstaBloqueado' => 0]);
@@ -105,7 +108,6 @@ class PasswordController extends Controller
         $user_id = $request->input('user_id');
         $secret  = $request->input('secret');
         
-
         $recovery_password_redis = new RecoveryPasswordRedis($user_id, $country, $secret);
         $verify = $recovery_password_redis->verifySecret();
 
@@ -116,6 +118,45 @@ class PasswordController extends Controller
         return response()->json(['code' => 'secret_valid', 'message' => 'Valid secret for user: ' . $user_id], 200);
     }
 
+    /**
+     * Development environment endpoint allow to get secret by user id
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function getSecret(Request $request)
+    {
+        if ($_ENV['APP_ENV'] !== "local") {
+            return response(null, 404);
+        }
+
+        if(is_null($request->input('user_id')) || !is_numeric($request->input('user_id')))
+        {
+            $message = ['code' => 'missing_parameter', 'message' => 'Field user_id is missing.'];
+            return response()->json($message, 400);
+        }
+
+        if(is_null($request->input('country')))
+        {
+            $message = ['code' => 'missing_parameter', 'message' => 'Field country is missing.'];
+            return response()->json($message, 400);
+        } else {
+            if(!in_array($request->input('country'), config('app.countries'))) {
+                $message = ['code' => 'country_invalid', 'message' => 'Invalid country.'];
+                return response()->json($message, 400);
+            }
+        }
+
+        $redis_recovery_pw = new RecoveryPasswordRedis($request->input('user_id'), $request->input('country'), "");
+
+        $secret = $redis_recovery_pw->getSecret();
+
+        if (empty($secret)) {
+            return response(null, 404);
+        }
+
+        return response()->json(["secret" => $secret], 200);
+    }
 
     private function validateRequest(Request $request)
     {
@@ -162,9 +203,17 @@ class PasswordController extends Controller
     }
 
 
-    private function getRecoveryUrl(int $user_id, string $email, string $secret)
+    private function getRecoveryUrl(int $user_id, string $country, string $email, string $secret)
     {
-        return $_ENV['RECOVERY_LINK'] . 'checklink?user_id=' . $user_id . '&email=' . urlencode($email) . '&secret='.$secret;
+
+        return "https://" .
+                $_ENV[strtoupper($country).'_DOMAIN'] . 
+                $_ENV["LOGIN_V2_ROUTE"] . 
+                '/checklink?user_id=' . 
+                $user_id . 
+                '&email=' . 
+                urlencode($email) . 
+                '&secret='.$secret;
     }
 
 

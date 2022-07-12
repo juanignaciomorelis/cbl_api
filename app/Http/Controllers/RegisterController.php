@@ -205,6 +205,10 @@ class RegisterController extends Controller
      */
     public function getValidationCode(Request $request)
     {   
+        if ($_ENV['APP_ENV'] !== "local") {
+            return response(null, 404);
+        }
+
         $this->request_log->log('/get_validation_code', $request);
         if(is_null($request->input('id')) || !is_numeric($request->input('id'))) {
             return  [ 'code'=>'user_id','message'=> 'The user id is mandatory and must be int.'];
@@ -223,7 +227,13 @@ class RegisterController extends Controller
 
         $code_validation = new CodeValidationRedis($user_id, $country);
 
-        return $code_validation->assignEmailVerificationCode();
+        $code = $code_validation->getCode();
+
+        if (empty($code)) {
+            return response(null, 404);
+        }
+
+        return response($code);
     }
 
 
