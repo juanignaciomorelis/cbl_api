@@ -21,8 +21,8 @@ class JwtService
     /**
      * Allows to generate JWT token.
      *
-     * @param  mixed $user
-     * @return mixed //string
+     * @param  Usuario $user
+     * @return array
      */
     public function generate($user)
     {
@@ -32,7 +32,7 @@ class JwtService
 
         $token = JWT::encode($payload, $privateKey, self::ALGORITHM);
 
-        return $token;
+        return [$token, $payload];
     }
 
     /**
@@ -60,13 +60,16 @@ class JwtService
      * Allows to save JWT token in redis.
      *
      * @param  string $jwt
-     * @param  mixed $user Object
+     * @param  Usuario $user Object
+     * @param  array $payload JWT payload
+     * @param  string $country
      * @return void
      */
-    public function saveJwtRedis(string $jwt, $user, string $country) : void
+    public function saveJwtRedis(string $jwt, Usuario $user, array $payload, string $country) : void
     {
+        $ttl = $payload["exp"] - time();
         $jwtRedisObj = $this->mockJwtRedis($user->IDUsuario, $country);
-        $jwtRedisObj->storeJwt($jwt);
+        $jwtRedisObj->storeJwt($jwt, $ttl);
     }
 
     /**
@@ -100,23 +103,25 @@ class JwtService
 
     private function generatePayload($user)
     {
-        $expJwt = (time() + self::TTL_JWT);
+        $jwtExp = (time() + self::TTL_JWT);
+        $emailVerified = (is_null($user->EmailVerificado) || $user->EmailVerificado == 1) ? true : false;
+        $verificationExp = is_null($user->ExpiracionVerificacion) ? null : strtotime($user->ExpiracionVerificacion);
 
-        if ((is_null($user->EmailVerificado) || !$user->EmailVerificado) && strtotime($user->ExpiracionVerificacion) < $expJwt) {
-            $expJwt = strtotime($user->ExpiracionVerificacion);
+        if ($emailVerified === false && !is_null($verificationExp) && time() < $verificationExp && $verificationExp < $jwtExp) {
+            $jwtExp = $verificationExp;
         }
-        
+
         return [
             'data' => [
                 'userId'    => $user->IDUsuario,
                 'email'     => $user->Email,
                 'country'   => config('countries.name_reverse')[$user->Pais],
-                'verified'  => is_null($user->EmailVerificado) ? false : true,
-                'verification_exp' => strtotime($user->ExpiracionVerificacion)
+                'verified'  => $emailVerified,
+                'verification_exp' => $verificationExp
             ],
             "iss" => self::IIS,
             "iat" => time(),
-            "exp" => $expJwt
+            "exp" => $jwtExp
         ];
     }
 

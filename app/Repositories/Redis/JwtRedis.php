@@ -39,15 +39,15 @@ class JwtRedis
         $this->redisClient = Redis::connection($userCountry);
     }
 
-    public function storeJwt(string $jwt) : void
+    public function storeJwt(string $jwt, int $ttl = JwtService::TTL_JWT) : void
     {
         $this->deleteJwt();
 
         $this->redisClient->set($this->key, $jwt);
-        $this->redisClient->expire($this->key, JwtService::TTL_JWT);
+        $this->redisClient->expire($this->key, $ttl);
         //inverse key
         $this->redisClient->set(self::PREFIX_JWT . $jwt, $this->userId);
-        $this->redisClient->expire(self::PREFIX_JWT . $jwt, JwtService::TTL_JWT);
+        $this->redisClient->expire(self::PREFIX_JWT . $jwt, $ttl);
     }
 
     public function existJwt(string $jwt) : bool

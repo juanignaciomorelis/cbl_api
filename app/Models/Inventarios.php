@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\PuntosDeVenta;
+use App\Models\Usuario;
 
 class Inventarios extends Model
 {
@@ -55,6 +56,11 @@ class Inventarios extends Model
 
 
     public function usuario()
+    {
+        return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
+    }
+
+    public function puntoDeVenta()
     {
         return $this->belongsTo(PuntosDeVenta::class, 'IDPuntoVenta', 'IDPuntoVenta');
     }

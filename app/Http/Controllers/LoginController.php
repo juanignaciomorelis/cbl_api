@@ -31,7 +31,7 @@ class LoginController extends Controller
     public function login(Request $request)
     {   
         $requestValid = $this->validateRequest($request);
-        if(!$requestValid['status']) {
+        if(isset($requestValid['code'])) {
             return response()->json($requestValid, 400);
         }
 
@@ -39,7 +39,6 @@ class LoginController extends Controller
 
         $password = $request->input('password');
 	    $country = config('countries.name')[$request->input('country')];
-
 
         $message = ['status' => false, 'code'=>'login_credentials','message'=>'Incorrect email or password.'];
 
@@ -50,9 +49,32 @@ class LoginController extends Controller
             return response()->json($message, 400);
         }
 
+        if ($user->EstaBloqueado) {
+            $message = ['code'=>'blocked_user','message'=>'User blocked for security purposes.'];
+            return response()->json($message, 400);
+        }
+
+        if ((string)$user->Pwd !== (string)$password) {
+            $cantIntentos = (int)$user->CantIntentos + 1;
+
+            Usuario::on($request->input('country'))->where(['IDUsuario' => $user->IDUsuario])->update(['CantIntentos' => $cantIntentos]);
+            if ($cantIntentos === 3) {
+                Usuario::on($request->input('country'))->where(['IDUsuario' => $user->IDUsuario])->update(['EstaBloqueado' => 1]);
+                $message = ['code'=>'blocked_user','message'=>'User blocked for security purposes.'];
+            } else {
+                $message = ['code'=>'login_credentials','message'=>'Incorrect email or password.'];
+            }
+
+            return response()->json($message, 400);
+        }
+
+        if ($user->CantIntentos > 0) {
+            Usuario::on($request->input('country'))->where(['IDUsuario' => $user->IDUsuario])->update(['CantIntentos' => 0]);
+        }
+
         $jwtServiceObj = $this->mockJwtService();
-        $jwt = $jwtServiceObj->generate($user);
-        $jwtServiceObj->saveJwtRedis($jwt, $user, $request->input('country'));
+        list($jwt, $payload) = $jwtServiceObj->generate($user);
+        $jwtServiceObj->saveJwtRedis($jwt, $user, $payload, $request->input('country'));
 
         return response()->json(["jwt" => $jwt]);
     }
@@ -73,23 +95,23 @@ class LoginController extends Controller
         
         if(is_null($jwt_decode) || !isset($jwt_decode->userId) || !isset($jwt_decode->country))
         {
-            return response()->json(['status' => false, 'code'=>'jwt_invalid','message'=>'Invalid jwt.'], 401);
+            return response()->json(['code'=>'jwt_invalid','message'=>'Invalid jwt.'], 401);
         }
 
         if(is_null($jwt)){
-            return response()->json(['status' => false, 'code'=>'jwt_missing','message'=>'Missing JWT.'], 400);
+            return response()->json(['code'=>'jwt_missing','message'=>'Missing JWT.'], 400);
         }
 
         if(is_null($request->input('code')))
         {
-            return response()->json(['status' => false, 'code'=>'code_missing','message'=>'The code parameter is missing.'], 400);
+            return response()->json(['code'=>'code_missing','message'=>'The code parameter is missing.'], 400);
         } else {
             if(!is_numeric($request->input('code')))
             {
-                return response()->json(['status' => false, 'code'=>'code_format','message'=>'The code parameter must be numeric.'], 400);
+                return response()->json(['code'=>'code_format','message'=>'The code parameter must be numeric.'], 400);
             }
             if(strlen($request->input('code')) != 6) {
-                return response()->json(['status' => false, 'code'=>'code_len','message'=>'The code len must be 6.'], 400);
+                return response()->json(['code'=>'code_len','message'=>'The code len must be 6.'], 400);
             }
         }
         
@@ -97,7 +119,7 @@ class LoginController extends Controller
 
         if(!ValidateCountryService::validate($jwt_decode->country))
         {
-            return response()->json(['status' => false, 'code'=>'country_invalid','message'=>'Invalid country.'], 400);
+            return response()->json(['code'=>'country_invalid','message'=>'Invalid country.'], 400);
         }
 
         
@@ -108,14 +130,14 @@ class LoginController extends Controller
         $validate_code = $validation_service->validateCode($user_code);
 
         if($validate_code === false){
-            return response()->json(['status' => false, 'code'=>'code_invalid','message'=>'The user code is invalid.'], 400);
+            return response()->json(['code'=>'code_invalid','message'=>'The user code is invalid.'], 400);
         } else {
             Usuario::on($jwt_decode->country)->where(['IDUsuario' => $user_id])->update(['EmailVerificado' => true]);
         }
 
         $validation_service->deleteCode($validate_code);
 
-        return response()->json(['status' => false, 'code' => '', 'message' => ''], 200);
+        return response()->json(['code' => '', 'message' => ''], 200);
     }
 
     /**
@@ -134,7 +156,7 @@ class LoginController extends Controller
 
         $jwtServiceObj->deleteJwtRedisByUSer($decoded->userId, $decoded->country);
 
-        return response(['status' => true, 'code' => 'logout', 'message' => 'Success Logout'], 200);
+        return response(['code' => 'logout', 'message' => 'Success Logout'], 200);
     }
 
 
@@ -142,40 +164,38 @@ class LoginController extends Controller
     {
         if(is_null($request->input('country')))
         {
-            return ['status' => false, 'code' => 'parameter_missing', 'message' => '\'country\' parameter is required.'];
+            return ['code' => 'parameter_missing', 'message' => '\'country\' parameter is required.'];
         } else {
             if(!ValidateCountryService::validate($request->input('country')))
             {
-                return ['status' => false, 'code' => 'parameter_missing', 'message' => 'Country no valid or missing.'];
+                return ['code' => 'parameter_missing', 'message' => 'Country no valid or missing.'];
             }
         }
 
         if(is_null($request->input('email')))
         {
-            return ['status' => false, 'code' => 'parameter_missing', 'message' => '\'email\' parameter is required.'];
+            return ['code' => 'parameter_missing', 'message' => '\'email\' parameter is required.'];
         }
 
         if(is_null($request->input('password')))
         {
-            return ['status' => false, 'code' => 'parameter_missing', 'message' => '\'password\' parameter is required.'];
+            return ['code' => 'parameter_missing', 'message' => '\'password\' parameter is required.'];
         }
         
 
-        return ['status' => true, 'code' => 'parameter_missing', 'message' => ''];
+        return [];
     }
 
-    /**
-     * example.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
-    public function example(Request $request)
-    {
-        var_dump($request->header());
-
-        return response(null, 200);
-    }
+    // /**
+    //  * example.
+    //  *
+    //  * @param  \Illuminate\Http\Request  $request
+    //  * @return \Illuminate\Http\Response
+    //  */
+    // public function example(Request $request)
+    // {
+    //     return response(null, 200);
+    // }
 
     private function mockJwtService()
     {
