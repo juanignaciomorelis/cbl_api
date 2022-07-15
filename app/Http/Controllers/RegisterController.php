@@ -143,6 +143,11 @@ class RegisterController extends Controller
         if(is_null($request->input('name')))
         {
              return ['code'=>'name_empty_error','message'=> 'Name field is required.'];
+        } else {
+            if(strlen($request->input('name')) > 255)
+            {
+                return ['code' => 'name_len', 'message' => 'Name max len exceed.'];
+            }
         }
 
 
