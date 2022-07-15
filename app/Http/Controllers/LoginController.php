@@ -43,8 +43,9 @@ class LoginController extends Controller
         $message = ['status' => false, 'code'=>'login_credentials','message'=>'Incorrect email or password.'];
 
         $user_service = new UserService();
+        
         $user = $user_service->userExists($request, $country, $email, $password);
-
+        
         if (!$user) {
             return response()->json($message, 400);
         }

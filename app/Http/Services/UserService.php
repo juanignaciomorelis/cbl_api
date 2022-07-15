@@ -70,10 +70,10 @@ class UserService
 
     public function userExists($request, $country, $email, $password)
     {
-        $user = Usuario::on($request->input('country'))->where('Email', $email)->where("Pwd", $password)->where("Pais", $country)->first();
+        $user = Usuario::on($request->input('country'))->where('Email', $email)->where("Pais", $country)->first();
 
     	if(!$user){
-            $user = UsuariosAdicionales::on($request->input('country'))->where('Email', $email)->where("Pwd", $password)->first();
+            $user = UsuariosAdicionales::on($request->input('country'))->where('Email', $email)->first();
             if(!$user) {
                 return false;
             } else {
