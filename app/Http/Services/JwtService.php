@@ -4,6 +4,7 @@ namespace App\Http\Services;
 
 use Illuminate\Support\Facades\DB;
 use App\Models\Usuario;
+use App\Models\UsuariosAdicionales;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use App\Repositories\Redis\JwtRedis;
@@ -21,7 +22,7 @@ class JwtService
     /**
      * Allows to generate JWT token.
      *
-     * @param  Usuario $user
+     * @param  Usuario|UsuariosAdicionales $user
      * @return array
      */
     public function generate($user)
@@ -60,12 +61,12 @@ class JwtService
      * Allows to save JWT token in redis.
      *
      * @param  string $jwt
-     * @param  Usuario $user Object
+     * @param  Usuario|UsuarioAdicional $user Object 
      * @param  array $payload JWT payload
      * @param  string $country
      * @return void
      */
-    public function saveJwtRedis(string $jwt, Usuario $user, array $payload, string $country) : void
+    public function saveJwtRedis(string $jwt, $user, array $payload, string $country) : void
     {
         $ttl = $payload["exp"] - time();
         $jwtRedisObj = $this->mockJwtRedis($user->IDUsuario, $country);
