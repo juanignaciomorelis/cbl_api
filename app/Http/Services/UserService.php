@@ -68,7 +68,7 @@ class UserService
     }
 
 
-    public function userExists($request, $country, $email, $password)
+    public function userExists($request, $country, $email)
     {
         $user = Usuario::on($request->input('country'))->where('Email', $email)->where("Pais", $country)->first();
 
