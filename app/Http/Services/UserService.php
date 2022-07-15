@@ -83,8 +83,6 @@ class UserService
                     return false;
                 }
             }
-            //El usuarioadicional no tiene campo Pais, se lo agrego.
-            $user->Pais = $country;
         }
 
         return $user;

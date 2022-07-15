@@ -55,12 +55,13 @@ class LoginController extends Controller
             return response()->json($message, 400);
         }
 
+        
         if ((string)$user->Pwd !== (string)$password) {
             $cantIntentos = (int)$user->CantIntentos + 1;
 
-            Usuario::on($request->input('country'))->where(['IDUsuario' => $user->IDUsuario])->update(['CantIntentos' => $cantIntentos]);
+            $user->update(['CantIntentos' => $cantIntentos]);
             if ($cantIntentos === 3) {
-                Usuario::on($request->input('country'))->where(['IDUsuario' => $user->IDUsuario])->update(['EstaBloqueado' => 1]);
+                $user->update(['EstaBloqueado' => 1]);
                 $message = ['code'=>'blocked_user','message'=>'User blocked for security purposes.'];
             } else {
                 $message = ['code'=>'login_credentials','message'=>'Incorrect email or password.'];
@@ -70,7 +71,12 @@ class LoginController extends Controller
         }
 
         if ($user->CantIntentos > 0) {
-            Usuario::on($request->input('country'))->where(['IDUsuario' => $user->IDUsuario])->update(['CantIntentos' => 0]);
+            $user->update(['CantIntentos' => 0]);
+        }
+
+        //La tabla UsuariosAdicionales no tiene campo pais, asi que se lo agrego al modelo.
+        if(!isset($user->Pais)) {
+            $user->Pais = $request->input('country');
         }
 
         $jwtServiceObj = $this->mockJwtService();
