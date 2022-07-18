@@ -170,9 +170,11 @@ class LoginController extends Controller
         {
             $jwtServiceObj = $this->mockJwtService();
             $user_id = $jwtServiceObj->returnUserId($request->input('country'), $jwt);
-        
-            $body = $body == null ? null : ["id" => (int) $user_id];
-            $httpCode = $httpCode == 401 ? 401 : 200;
+            
+            if($user_id) {
+                $body =  ["id" => (int) $user_id];
+                $httpCode = 200;
+            } 
         }
         
 
