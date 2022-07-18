@@ -57,7 +57,7 @@ class JwtRedis
 
     public function getJwtUserId(string $jwt)
     {
-        return $this->redisClient->get('jwt_'.$jwt);
+        return $this->redisClient->get(self::PREFIX_JWT . $jwt);
     }
 
     public function deleteJwt() : void
