@@ -76,7 +76,8 @@ class LoginController extends Controller
 
         //La tabla UsuariosAdicionales no tiene campo pais, asi que se lo agrego al modelo.
         if(!isset($user->Pais)) {
-            $user->Pais = $request->input('country');
+            $user_country = config('countries.name')[$request->input('country')];
+            $user->Pais = $user_country;
         }
 
         $jwtServiceObj = $this->mockJwtService();
