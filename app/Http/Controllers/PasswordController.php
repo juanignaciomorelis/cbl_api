@@ -74,7 +74,7 @@ class PasswordController extends Controller
         }
 
         $user_service = new UserService;
-        $user = $user_service->getUserById($request->input('user_id'), $request->input('country'));
+        $user = $user_service->getUserByEmail($request->input('email'), $request->input('country'));
 
         if(!$user)
         {
