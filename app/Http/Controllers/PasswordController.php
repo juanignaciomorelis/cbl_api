@@ -85,6 +85,12 @@ class PasswordController extends Controller
             return response()->json(['code' => 'password_politic', 'message' => 'The password must be different from the old one'], 400);
         }
 
+        //Los usuarios adicionales no tienen campo Pais, por lo tanto lo saco para que el update no falle.
+        if(isset($user->Pais))
+        {
+            unset($user->Pais);
+        }
+        
         $user->update(['Pwd' => $request->input('password'), 'CantIntentos' => 0, 'EstaBloqueado' => 0]);
         $redis_recovery_pw->deleteSecret();
 
