@@ -162,8 +162,9 @@ class LoginController extends Controller
         $body = null;
         $httpCode = 401;
 
-        if( !is_null($jwt) &&
-            preg_match($regex, $jwt)
+        if( !is_null($jwt)
+            && strlen($jwt) <= 9000
+            && preg_match($regex, $jwt)
             && !is_null($request->input('country'))
             && in_array($request->input('country'), config('app.countries'))
         )
