@@ -165,23 +165,21 @@ class LoginController extends Controller
         {
             $body = null;
             $httpCode = 401;
-            return response()->json(null, 401);
         }
 
         $country = $request->input('country');
 
         if( is_null($country) || !in_array($country, config('app.countries')) )
         {
-            $body = ['code'=>'country_invalid','message'=>'Invalid country.'];
+            $body = null;
             $httpCode = 401;
         }
 
         $jwtServiceObj = $this->mockJwtService();
         $user_id = $jwtServiceObj->returnUserId($country, $jwt);
         
-        $body = ["id" => (int) $user_id];
-        $httpCode = 200;
-
+        $body = $body == null ? null : ["id" => (int) $user_id];
+        $httpCode = $httpCode == 401 ? 401 : 200;
 
         return response()->json($body, $httpCode);
     }
