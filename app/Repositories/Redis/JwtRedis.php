@@ -32,10 +32,10 @@ class JwtRedis
      */
     protected $redisClient = null;
 
-    public function __construct(int $userId, string $userCountry)
+    public function __construct(string $userCountry, $userId = null)
     {
         $this->userId = $userId;
-        $this->key = self::PREFIX_JWT . $userId;
+        $this->key = $userId ? self::PREFIX_JWT . $userId : '';
         $this->redisClient = Redis::connection($userCountry);
     }
 
@@ -53,6 +53,11 @@ class JwtRedis
     public function existJwt(string $jwt) : bool
     {
         return $this->redisClient->exists(self::PREFIX_JWT . $jwt);
+    }
+
+    public function getJwtUserId(string $jwt)
+    {
+        return $this->redisClient->get('jwt_'.$jwt);
     }
 
     public function deleteJwt() : void

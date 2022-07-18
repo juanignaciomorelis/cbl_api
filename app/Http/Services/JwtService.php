@@ -58,6 +58,20 @@ class JwtService
     }
 
     /**
+     * Return jwt user id, if exists.
+     *
+     * @param  string $country
+     * @param  string $jwt
+     * @return int|null $data
+     */
+    public function returnUserId(string $country, string $jwt)
+    {
+        $mockJwtRedis = $this->mockJwtRedis($country);
+        
+        return $mockJwtRedis->getJwtUserId($jwt);
+    }
+
+    /**
      * Allows to save JWT token in redis.
      *
      * @param  string $jwt
@@ -69,7 +83,7 @@ class JwtService
     public function saveJwtRedis(string $jwt, $user, array $payload, string $country) : void
     {
         $ttl = $payload["exp"] - time();
-        $jwtRedisObj = $this->mockJwtRedis($user->IDUsuario, $country);
+        $jwtRedisObj = $this->mockJwtRedis($country, $user->IDUsuario);
         $jwtRedisObj->storeJwt($jwt, $ttl);
     }
 
@@ -82,7 +96,7 @@ class JwtService
      */
     public function deleteJwtRedisByUSer(int $userId, string $country) : void
     {
-        $jwtRedisObj = $this->mockJwtRedis($userId, $country)->deleteJwt();
+        $jwtRedisObj = $this->mockJwtRedis($country, $userId)->deleteJwt();
     }
 
     /**
@@ -94,7 +108,7 @@ class JwtService
      */
     public function existJwtRedis(string $jwt, $jwtDecoded) : bool
     {
-        return $this->mockJwtRedis($jwtDecoded->userId, $jwtDecoded->country)->existJwt($jwt);
+        return $this->mockJwtRedis($jwtDecoded->country, $jwtDecoded->userId)->existJwt($jwt);
     }
 
     public function clearJwt(string $jwt)
@@ -126,8 +140,8 @@ class JwtService
         ];
     }
 
-    private function mockJwtRedis(int $userId, string $userCountry)
+    private function mockJwtRedis(string $userCountry, $userId = null)
     {
-        return new JwtRedis($userId, $userCountry);
+        return new JwtRedis($userCountry, $userId);
     }
 }

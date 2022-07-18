@@ -149,6 +149,44 @@ class LoginController extends Controller
     }
 
     /**
+     * Allows validate if jwt is valid.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function validateJwt(Request $request)
+    {
+        $regex = '/^[A-Za-z0-9-_=]+\.[A-Za-z0-9-_=]+\.?[A-Za-z0-9-_.+\=]*$/';
+        $jwt = str_replace(' ', '', str_replace('Bearer', '', $request->header('Authorization')));
+
+        if( is_null($jwt) ||
+            !preg_match($regex, $jwt)
+        )
+        {
+            $body = null;
+            $httpCode = 401;
+            return response()->json(null, 401);
+        }
+
+        $country = $request->input('country');
+
+        if( is_null($country) || !in_array($country, config('app.countries')) )
+        {
+            $body = ['code'=>'country_invalid','message'=>'Invalid country.'];
+            $httpCode = 401;
+        }
+
+        $jwtServiceObj = $this->mockJwtService();
+        $user_id = $jwtServiceObj->returnUserId($country, $jwt);
+        
+        $body = ["id" => (int) $user_id];
+        $httpCode = 200;
+
+
+        return response()->json($body, $httpCode);
+    }
+
+    /**
      * User logout.
      *
      * @param  \Illuminate\Http\Request  $request

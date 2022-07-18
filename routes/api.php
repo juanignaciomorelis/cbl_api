@@ -48,6 +48,7 @@ Route::controller(FillableController::class)->prefix('fillable')->group(function
 Route::controller(LoginController::class)->prefix('login')->group(function() {
         Route::post('/', 'login');
         Route::post('/validate_code', 'validateCode');
+        Route::post('/validate_jwt', 'validateJwt');
 });
 
 Route::controller(PasswordController::class)->prefix('password')->group(function() {
