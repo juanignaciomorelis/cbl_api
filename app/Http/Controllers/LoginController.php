@@ -196,7 +196,7 @@ class LoginController extends Controller
 
         $decoded = $jwtServiceObj->decode($jwt);
 
-        $jwtServiceObj->deleteJwtRedisByUSer($decoded->userId, $decoded->country);
+        $jwtServiceObj->deleteJwtRedisByUSer($jwt, $decoded->country);
 
         return response(['code' => 'logout', 'message' => 'Success Logout'], 200);
     }
