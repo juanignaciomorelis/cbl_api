@@ -63,6 +63,21 @@ class UserController extends Controller
         return response()->json([], 200);
     }
 
+    /**
+     * Allows validate if jwt is valid.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function validateJwt(Request $request)
+    {   
+        $jwt = $request->header('Authorization');
+
+        $decoded = $this->mockJwtService()->decode($jwt);
+
+        return response()->json(['userId' => $decoded->userId], 200);
+    }
+
 
     private function emailExists(string $email, string $country)
     {
