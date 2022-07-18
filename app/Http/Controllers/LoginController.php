@@ -159,27 +159,22 @@ class LoginController extends Controller
         $regex = '/^[A-Za-z0-9-_=]+\.[A-Za-z0-9-_=]+\.?[A-Za-z0-9-_.+\=]*$/';
         $jwt = str_replace(' ', '', str_replace('Bearer', '', $request->header('Authorization')));
 
-        if( is_null($jwt) ||
-            !preg_match($regex, $jwt)
+        $body = null;
+        $httpCode = 401;
+
+        if( !is_null($jwt) &&
+            preg_match($regex, $jwt)
+            && !is_null($request->input('country'))
+            && in_array($request->input('country'), config('app.countries'))
         )
         {
-            $body = null;
-            $httpCode = 401;
-        }
-
-        $country = $request->input('country');
-
-        if( is_null($country) || !in_array($country, config('app.countries')) )
-        {
-            $body = null;
-            $httpCode = 401;
-        }
-
-        $jwtServiceObj = $this->mockJwtService();
-        $user_id = $jwtServiceObj->returnUserId($country, $jwt);
+            $jwtServiceObj = $this->mockJwtService();
+            $user_id = $jwtServiceObj->returnUserId($request->input('country'), $jwt);
         
-        $body = $body == null ? null : ["id" => (int) $user_id];
-        $httpCode = $httpCode == 401 ? 401 : 200;
+            $body = $body == null ? null : ["id" => (int) $user_id];
+            $httpCode = $httpCode == 401 ? 401 : 200;
+        }
+        
 
         return response()->json($body, $httpCode);
     }
