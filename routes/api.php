@@ -37,6 +37,7 @@ Route::controller(RegisterController::class)->prefix('register')->group(function
 Route::controller(UserController::class)->middleware(['auth'])->prefix('profile')->group(function() {
         Route::post('/modify_email', 'modifyEmail');
         Route::post('/change_password', 'changePassword');
+        Route::post('/validate_jwt', 'validateJwt');
 });
 
 Route::controller(FillableController::class)->prefix('fillable')->group(function() {
