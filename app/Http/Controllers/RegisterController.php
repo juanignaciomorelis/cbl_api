@@ -183,7 +183,7 @@ class RegisterController extends Controller
         } else {
             $phone_country = $request->input('country');
 
-            if(!preg_match(config('countries.phone_regex')[$phone_country], $request->input('phone'))) {
+            if(!preg_match(config('countries.phone_regex')[$phone_country], $request->input('phone')) || strlen($request->input('phone')) > 21) {
                 return ['code'=>'phone_invalid_format','message'=> 'Invalid phone number.'];
             }
         }
