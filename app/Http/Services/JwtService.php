@@ -120,7 +120,7 @@ class JwtService
     {
         $jwtExp = (time() + self::TTL_JWT);
 
-        if(!$user->esAdicional) {
+        if(!$user->esAdicional || is_null($user->usuarioconfirmacion)) {
             $emailVerified = (is_null($user->usuarioconfirmacion->Confirmacion) || $user->usuarioconfirmacion->Confirmacion == 1) ? true : false;
             $verificationExp = is_null($user->usuarioconfirmacion->FechaExpiracionVerificacion) ? null : strtotime($user->usuarioconfirmacion->FechaExpiracionVerificacion);
         } else {
