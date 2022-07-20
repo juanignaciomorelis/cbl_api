@@ -9,6 +9,7 @@ use App\Http\Services\JwtService;
 use App\Http\Services\ValidateCountryService;
 use App\Http\Services\ValidationCodeService;
 use App\Http\Services\UserService;
+use App\Models\UsuariosConfirmacion;
 
 
 /*
@@ -131,16 +132,23 @@ class LoginController extends Controller
         }
 
         
-
+        //TODO: TENER EN CUENTA USUARIOS ADICIONALES, ES NECESARIA LA CONFIRMACIÓN?
         $user_id = $jwt_decode->userId;
 
         $validation_service = new ValidationCodeService($user_id, $jwt_decode->country);
         $validate_code = $validation_service->validateCode($user_code);
 
-        if($validate_code === false){
+        $usuario_confirmacion = UsuariosConfirmacion::on($jwt_decode->country)->where(['IDUsuario' => $user_id])->first();
+
+        if($validate_code === false)
+        {    
+            $intentos = $usuario_confirmacion->Intentos + 1;
+
+            $usuario_confirmacion->update(['Intentos' => $intentos]);
+            
             return response()->json(['code'=>'code_invalid','message'=>'The user code is invalid.'], 400);
         } else {
-            Usuario::on($jwt_decode->country)->where(['IDUsuario' => $user_id])->update(['EmailVerificado' => true]);
+            $usuario_confirmacion->update(['Confirmacion' => 1, 'FechaConfirmacion' => date('Y-m-d H:i:s')]);
         }
 
         $validation_service->deleteCode($validate_code);

@@ -19,6 +19,7 @@ use App\Repositories\Mssql\InventariosRepository;
 use App\Models\UsuariosAdicionales;
 use App\Http\Services\UserService;
 use App\Repositories\Mssql\CategoriasRepository;
+use App\Repositories\Mssql\UsuariosConfirmacionRepository;
 
 class RegisterController extends Controller
 {
@@ -70,6 +71,9 @@ class RegisterController extends Controller
     
         $validationCodeServiceObj->sendConfirmationEmail($request->input('email'), (json_decode($code))->code);
 
+        $usuario_confirmacion = new UsuariosConfirmacionRepository($id_user, $request->input('country'));
+        $usuario_confirmacion->create();
+
         return response()->json(['code' => 'user_created', 'message' => 'User created.', 'id'=>$id_user], 201);
     }
 
@@ -84,6 +88,7 @@ class RegisterController extends Controller
             return response()->json(['code'=>'jwt_invalid','message'=>'Invalid jwt.'], 401);
         }
 
+        //TODO: Debemos tener en cuenta usuarios adicionales?
         $country = config('countries.name')[$jwt_decode->country];
         $user = Usuario::on($jwt_decode->country)->where('IDUsuario', $jwt_decode->userId)->where('Pais', $country)->first();
 
@@ -93,7 +98,7 @@ class RegisterController extends Controller
             return response()->json(['code'=>'email_invalid','message'=>'Email not registered'], 404);
         }
 
-        if($user->EmailVerificado)
+        if($user->usuarioconfirmacion->Confirmacion)
         {
             return response()->json(['code'=>'email_verified','message'=>'Previously verified email'], 400);
         }
@@ -300,7 +305,6 @@ class RegisterController extends Controller
                     'Telefono'    => $telefono,
                     'InfoComoNosConociste' => $request->input('meet_us_by'),
                     'CodigoPromo' => $request->input('promotion_code'),
-                    'AceptaTerminos' => $request->input('terms_accepted'),
                     'FechaAlta'  => date('Y-m-d H:i:s'),
                     'Personeria' => !is_null($request->input('personeria')) ? $request->input('personeria') : '', //F por defecto?
                     'FechaUltLogin' => date('Y-m-d H:i:s'),
@@ -347,8 +351,7 @@ class RegisterController extends Controller
                     'TieneDebitoAutomatico' => 0,
                     'UsaDivNegocio' => 0,
                     'EsCustom' => 0,
-                    'PermitirPedidos' => 0,
-                    'ExpiracionVerificacion' => date('Y-m-d H:i:s', strtotime('+24 hour', strtotime(date('Y-m-d H:i:s'))))
+                    'PermitirPedidos' => 0
                 ]);
 
                 $plan_pago = new PlanesPagosRepository($user->IDUsuario, $request->input('country'));

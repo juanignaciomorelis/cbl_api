@@ -10,6 +10,7 @@ use App\Models\Bancos;
 use App\Models\Monedas;
 use App\Models\Cajas;
 use App\Models\UsuariosAdicionales;
+use App\Models\UsuariosConfirmacion;
 
 
 class Usuario extends Model
@@ -71,6 +72,10 @@ class Usuario extends Model
         return $this->hasOne(UsuarioJWT::class, 'IDUsuario', 'IDUsuario');
     }
 
+    public function usuarioconfirmacion()
+    {
+        return $this->hasOne(UsuariosConfirmacion::class, 'IDUsuario', 'IDUsuario');
+    }
 
     public function planesPagos()
     {
