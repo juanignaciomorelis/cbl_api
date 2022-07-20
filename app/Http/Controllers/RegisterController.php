@@ -162,14 +162,15 @@ class RegisterController extends Controller
         }
 
 
-        if(is_null($request->input('password')))
+        if(is_null($request->input('password')) || $request->input('password') == '')
         {
-             return ['code'=>'password_empty_error','message'=> 'password field is required.'];
+             return ['code'=>'password_empty_error','message'=> 'Password field is required.'];
         } else {
-            if(strlen($request->input('password')) < 0 || strlen($request->input('password')) > 255){
-                return [ 'code'=>'password_length', 'message'=> 'Max length exceeded.'];
+            $password_len = strlen($request->input('password'));
+            if($password_len < 8 || $password_len > 255){
+                return [ 'code'=>'password_length', 'message'=> 'Password must be bewtween 8 and 255 characters.'];
             }
-            $regex = '/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[a-zA-Z]).{8,100}$/';
+            $regex = '/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[a-zA-Z]).{8,255}$/';
             if(!preg_match($regex, $request->input('password'))) {
                 return ['code'=>'password_wrong_policy','message'=> 'The password must contain at least 8 characters. At least one number. At least an upper letter. At least lower letter'];
             }
