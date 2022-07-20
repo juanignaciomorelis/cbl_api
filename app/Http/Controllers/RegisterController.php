@@ -42,7 +42,7 @@ class RegisterController extends Controller
         $this->request_log->log('/register', $request);
 
         $validate = $this->validation($request);
-
+        
         if(isset($validate['code'])) {
             return response()->json($validate,400);
         }
@@ -168,7 +168,7 @@ class RegisterController extends Controller
         } else {
             $password_len = strlen($request->input('password'));
             if($password_len < 8 || $password_len > 255){
-                return [ 'code'=>'password_length', 'message'=> 'Password must be bewtween 8 and 255 characters.'];
+                return [ 'code'=>'password_length', 'message'=> 'Password must be between 8 and 255 characters.'];
             }
             $regex = '/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[a-zA-Z]).{8,255}$/';
             if(!preg_match($regex, $request->input('password'))) {
@@ -177,17 +177,34 @@ class RegisterController extends Controller
         }
 
         
-        if(is_null($request->input('phone')))
+        if(is_null($request->input('phone')) || ($request->input('phone') == ''))
         {
-             return ['code'=>'phone_empty_error','message'=> 'Phone field is required'];
+            return ['code'=>'phone_empty_error','message'=> 'Phone field is required'];
+        } else {
+            $phone_country = $request->input('country');
+
+            if(!preg_match(config('countries.phone_regex')[$phone_country], $request->input('phone'))) {
+                return ['code'=>'phone_invalid_format','message'=> 'Invalid phone number.'];
+            }
         }
 
-        if(is_null($request->input('terms_accepted')) )
+        if(is_null($request->input('terms_accepted')) || $request->input('terms_accepted') == '')
         {
-             return ['code'=>'terms_accepted_empty_error','message'=> 'Terms Accepted field is required'];
+            return ['code'=>'terms_accepted_empty_error','message'=> 'Terms Accepted field is required'];
         }elseif(!is_bool($request->input('terms_accepted')))
         {
-             return ['code'=>'terms_accepted_boolean_error','message'=> 'Terms Accepted field must be a boolean type'];
+            return ['code'=>'terms_accepted_boolean_error','message'=> 'Terms Accepted field must be a boolean type'];
+        }
+
+        if(
+            !is_null($request->input('promotion_code')) 
+            && $request->input('promotion_code') != '')
+
+        {
+            if(!is_string($request->input('promotion_code')) && $request->input('promotion_code') > 255)
+            {
+                return ['code'=>'promotion_code_error','message'=> 'Invalid promotion_code format.'];
+            }
         }
 
         return [];
