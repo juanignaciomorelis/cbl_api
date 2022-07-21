@@ -98,7 +98,7 @@ class RegisterController extends Controller
                 $user = Usuario::on($jwt_decode->country)->where('IDUsuario', $jwt_decode->userId)->where('Pais', $country)->first();
 
                 if($user) {
-                    if($user->usuarioconfirmacion->Confirmacion || is_null($user->usuarioconfirmacion))
+                    if(is_null($user->usuarioconfirmacion) || $user->usuarioconfirmacion->Confirmacion)
                     {
                         $body = ['code'=>'email_verified','message'=>'Previously verified email'];
                         $http_code = 400;
