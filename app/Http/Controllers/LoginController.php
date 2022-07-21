@@ -219,7 +219,7 @@ class LoginController extends Controller
         {
             return ['code' => 'parameter_missing', 'message' => '\'country\' parameter is required.'];
         } else {
-            if(!ValidateCountryService::validate($request->input('country')))
+            if(!ValidateCountryService::validate(str_replace(' ', '', $request->input('country'))))
             {
                 return ['code' => 'parameter_missing', 'message' => 'Country no valid or missing.'];
             }
