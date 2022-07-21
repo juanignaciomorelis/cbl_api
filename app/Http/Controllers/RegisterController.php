@@ -81,39 +81,51 @@ class RegisterController extends Controller
     public function sendActivationCode(Request $request)
     {
         $jwt_service = $this->mockJwtService();
-        $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        if(is_null($jwt_decode) || !isset($jwt_decode->userId) || !isset($jwt_decode->country))
+        $body = [];
+        $http_code = 200;
+
+        if(is_null($request->header('Authorization')))
         {
-            return response()->json(['code'=>'jwt_invalid','message'=>'Invalid jwt.'], 401);
+            $body = ['code'=>'jwt_invalid','message'=>'Invalid jwt'];
+            $http_code = 401;
+        } else {
+            $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
+
+            if(!is_null($jwt_decode) && isset($jwt_decode->userId) && isset($jwt_decode->country))
+            {
+                $country = config('countries.name')[$jwt_decode->country];
+                $user = Usuario::on($jwt_decode->country)->where('IDUsuario', $jwt_decode->userId)->where('Pais', $country)->first();
+
+                if($user) {
+                    if($user->usuarioconfirmacion->Confirmacion)
+                    {
+                        $body = ['code'=>'email_verified','message'=>'Previously verified email'];
+                        $http_code = 400;
+                    } else {
+                        $validationCodeServiceObj = $this->mockValidationCodeService($jwt_decode->userId, $jwt_decode->country);
+                        $code = $validationCodeServiceObj->generateEmailVerificationCode();
+                    
+                        if (!is_null($code)){
+                            $validationCodeServiceObj->sendConfirmationEmail($user->Email, (json_decode($code))->code);
+                            $http_code = 200;
+                        } else {
+                            $body = ['code'=>'code_no_generated','message'=>'You must to send a new verification code.'];
+                            $http_code = 400;
+                        }
+                    }
+                    
+                } else {
+                    $body = ['code'=>'email_invalid','message'=>'Email not registered'];
+                    $http_code = 404;
+                }
+            } else {
+                $body = ['code'=>'jwt_invalid','message'=>'Invalid jwt.'];
+                $http_code = 401;
+            }
         }
-
-        //TODO: Debemos tener en cuenta usuarios adicionales?
-        $country = config('countries.name')[$jwt_decode->country];
-        $user = Usuario::on($jwt_decode->country)->where('IDUsuario', $jwt_decode->userId)->where('Pais', $country)->first();
-
-
-        if(!$user)
-        {
-            return response()->json(['code'=>'email_invalid','message'=>'Email not registered'], 404);
-        }
-
-        if($user->usuarioconfirmacion->Confirmacion)
-        {
-            return response()->json(['code'=>'email_verified','message'=>'Previously verified email'], 400);
-        }
-
-        $validationCodeServiceObj = $this->mockValidationCodeService($jwt_decode->userId, $jwt_decode->country);
-        $code = $validationCodeServiceObj->generateEmailVerificationCode();
-    
-        if (is_null($code))
-        {
-            return response()->json(['code'=>'code_no_generated','message'=>'You must to send a new verification code.'], 400);
-        }
-    
-        $validationCodeServiceObj->sendConfirmationEmail($user->Email, (json_decode($code))->code);
-
-        return response()->json([], 200);
+        
+        return response()->json($body, $http_code);
     }
 
 
