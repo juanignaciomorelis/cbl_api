@@ -171,7 +171,7 @@ class RegisterController extends Controller
                 return [ 'code'=>'password_length', 'message'=> 'Password must be between 8 and 255 characters.'];
             }
             $regex = '/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[a-zA-Z]).{8,255}$/';
-            if(!preg_match($regex, $request->input('password'))) {
+            if(!preg_match($regex, $request->input('password'))  || strpos($request->input('password'), '+') != false) {
                 return ['code'=>'password_wrong_policy','message'=> 'The password must contain at least 8 characters. At least one number. At least an upper letter. At least lower letter'];
             }
         }
