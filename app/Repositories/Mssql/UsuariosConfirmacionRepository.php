@@ -26,7 +26,6 @@ class UsuariosConfirmacionRepository
             'Confirmacion'                => 0,
             'FechaConfirmacion'           => null,
             'FechaEnvio'                  => $now,
-            'FechaExpiracionVerificacion' => date('Y-m-d H:i:s', strtotime('+24 hour', strtotime($now))),
             'Intentos'                    => 0,
             'Token'                       => null,
         ]);
