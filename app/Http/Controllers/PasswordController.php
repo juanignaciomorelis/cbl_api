@@ -59,42 +59,51 @@ class PasswordController extends Controller
     {
         $validate = $this->validateRequest($request);
 
-        if(isset($validate['code']))
+        if(!isset($validate['code']))
         {
-            return response()->json($validate, 400);
-        }
+            $redis_recovery_pw = new RecoveryPasswordRedis($request->input('user_id'), $request->input('country'), $request->input('secret'));
 
-        $redis_recovery_pw = new RecoveryPasswordRedis($request->input('user_id'), $request->input('country'), $request->input('secret'));
-
-        $verify_secret = $redis_recovery_pw->verifySecret();
-
-        if(!$verify_secret) 
-        {
-            return response()->json(['code' => 'secret_invalid', 'message' => 'Invalid secret for user: ' . $request->input('user_id')], 400);
-        }
-
-        $user_service = new UserService;
-        $user = $user_service->getUserByEmail($request->input('email'), $request->input('country'));
-
-        if(!$user)
-        {
-            return response()->json(['code' => 'user_invalid', 'message' => 'Non existent user: ' . $request->input('user_id')], 400);
-        }
-
-        if ((string)$user->Pwd === (string)$request->input('password')) {
-            return response()->json(['code' => 'password_politic', 'message' => 'The password must be different from the old one'], 400);
-        }
-
-        //Los usuarios adicionales no tienen campo Pais, por lo tanto lo saco para que el update no falle.
-        if(isset($user->Pais))
-        {
-            unset($user->Pais);
-        }
+            $verify_secret = $redis_recovery_pw->verifySecret();
+    
+            if($verify_secret) 
+            {
+                $user_service = new UserService;
+                $user = $user_service->getUserByEmail($request->input('email'), $request->input('country'));
         
-        $user->update(['Pwd' => $request->input('password'), 'CantIntentos' => 0, 'EstaBloqueado' => 0]);
-        $redis_recovery_pw->deleteSecret();
+                if($user)
+                {
+                    if ((string)$user->Pwd !== (string)$request->input('password')) {
+                        //Los usuarios adicionales no tienen campo Pais, por lo tanto lo saco para que el update no falle.
+                        if(isset($user->Pais))
+                        {
+                            unset($user->Pais);
+                        }
+                        $user->update(['Pwd' => $request->input('password'), 'CantIntentos' => 0, 'EstaBloqueado' => 0]);
+                        $redis_recovery_pw->deleteSecret();
+            
+                        $body = ['code' => 'password_changed', 'message' => 'Password has been changed'];
+                        $http_code = 200;
+                        
+                    } else {
+                        $body = ['code' => 'password_politic', 'message' => 'The password must be different from the old one'];
+                        $http_code = 400;
+                    }
+                    
+                } else {
+                    $body = ['code' => 'user_invalid', 'message' => 'Non existent user: ' . $request->input('user_id')];
+                    $http_code = 400;
+                }
+        
+            } else {
+                $body = ['code' => 'secret_invalid', 'message' => 'Invalid secret for user: ' . $request->input('user_id')];
+                $http_code = 400;
+            }
+        } else {
+            $body = $validate;
+            $http_code = 400;
+        }
 
-        return response()->json(['code' => 'password_changed', 'message' => 'Password has been changed'], 200);
+        return response()->json($body, $http_code);
     }
 
 
