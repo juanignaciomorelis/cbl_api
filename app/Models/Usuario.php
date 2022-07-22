@@ -11,6 +11,7 @@ use App\Models\Monedas;
 use App\Models\Cajas;
 use App\Models\UsuariosAdicionales;
 use App\Models\UsuariosConfirmacion;
+use App\Models\CondicionesVenta;
 
 
 class Usuario extends Model
@@ -109,5 +110,10 @@ class Usuario extends Model
     public function usuariosAdicionales()
     {
         return $this->hasMany(UsuariosAdicionales::class, 'IDUsuario', 'IDUsuario');
+    }
+
+    public function condicionesventa()
+    {
+        return $this->hasMany(CondicionesVenta::class, 'IDUsuario', 'IDUsuario');
     }
 }

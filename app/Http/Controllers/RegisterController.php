@@ -20,6 +20,7 @@ use App\Models\UsuariosAdicionales;
 use App\Http\Services\UserService;
 use App\Repositories\Mssql\CategoriasRepository;
 use App\Repositories\Mssql\UsuariosConfirmacionRepository;
+use App\Repositories\Mssql\CondicionesVentaRepository;
 
 class RegisterController extends Controller
 {
@@ -380,14 +381,18 @@ class RegisterController extends Controller
                 $banco->create($moneda->IDMoneda, 'default');
                 $banco->create($moneda->IDMoneda, 'mercadopago');
 
-                $banco = new CajasRepository($user->IDUsuario, $request->input('country'));
-                $banco->create($moneda->IDMoneda);
+                $caja = new CajasRepository($user->IDUsuario, $request->input('country'));
+                $caja = $caja->create($moneda->IDMoneda);
 
                 $inventario = new InventariosRepository($user->IDUsuario, $punto_venta->IDPuntoVenta, $request->input('country'));
                 $inventario->create($provincia_id, $city_id, $telefono);
 
                 $categorias = new CategoriasRepository($user->IDUsuario,$request->input('country'));
                 $categorias->createDefaultCategories();
+
+                $condiciones_venta = new CondicionesVentaRepository($user->IDUsuario,$request->input('country'));
+                $condiciones_venta->createDefault($caja->IDCaja);
+
 
                 return $user;
             });
