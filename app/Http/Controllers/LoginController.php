@@ -51,6 +51,9 @@ class LoginController extends Controller
             return response()->json($message, 400);
         }
 
+        $user_tipo = isset($user->Tipo) ? $user->Tipo : 'A';
+        $user_padre = isset($user->IDUsuarioAdicional) ? $user->IDUsuario : null;
+
         if ($user->EstaBloqueado) {
             $message = ['code'=>'blocked_user','message'=>'User blocked for security purposes.'];
             return response()->json($message, 400);
@@ -69,6 +72,19 @@ class LoginController extends Controller
             }
 
             return response()->json($message, 400);
+        } else if ( (string) $user->Pwd == (string) $password && $user_tipo == 'T' )
+        {
+            $user->update(['EstaBloqueado' => 1]);
+            return response()->json(['code'=>'blocked_user','message'=>'User blocked for security purposes.'], 400);
+        }
+
+        if($user_padre)
+        {
+            $user_padre = Usuario::on($request->input('country'))->where('IDUsuario', $user_padre)->where('Pais', $country)->first();
+            if(!$user_padre->Activo)
+            {
+                return response()->json(['code'=>'login_credentials','message'=>'Incorrect email or password.'], 400);
+            }
         }
 
         if ($user->CantIntentos > 0) {
