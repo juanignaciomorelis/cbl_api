@@ -102,16 +102,16 @@ class LoginController extends Controller
     {
         $jwt  = $request->header('Authorization');
 
+        if(is_null($jwt)){
+            return response()->json(['code'=>'jwt_missing','message'=>'Missing JWT.'], 400);
+        }
+        
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($jwt);
         
         if(is_null($jwt_decode) || !isset($jwt_decode->userId) || !isset($jwt_decode->country))
         {
             return response()->json(['code'=>'jwt_invalid','message'=>'Invalid jwt.'], 401);
-        }
-
-        if(is_null($jwt)){
-            return response()->json(['code'=>'jwt_missing','message'=>'Missing JWT.'], 400);
         }
 
         if(is_null($request->input('code')))
@@ -156,7 +156,7 @@ class LoginController extends Controller
 
         $validation_service->deleteCode($validate_code);
 
-        return response()->json(['code' => '', 'message' => ''], 200);
+        return response()->json(null, 200);
     }
 
     /**
