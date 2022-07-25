@@ -8,6 +8,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\RequestAdminController;
 use App\Http\Controllers\FillableController;
+use App\Http\Controllers\DashboardController;
 
 /*
 |--------------------------------------------------------------------------
@@ -56,6 +57,11 @@ Route::controller(PasswordController::class)->prefix('password')->group(function
         Route::post('/recovery/change', 'setNewPassword');
         Route::post('/recovery/check_secret', 'checkSecret');
         Route::get('/recovery/secret', 'getSecret');
+});
+
+// Dashboard
+Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
+        Route::get('/facturasPendientes', 'getFacturasPendientes');
 });
 
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth']);
