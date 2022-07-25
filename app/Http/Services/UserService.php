@@ -88,11 +88,34 @@ class UserService
         return $user;
     }
 
+    public function mailValidated(string $user_id, string $country_db)
+    {   
+        $country = config('countries.name');
+        
+        $user = Usuario::on($country_db)->where('IDUsuario', $user_id)->where("Pais", $country)->first();
+        
+    	if(!$user){
+            $user = UsuariosAdicionales::on($country_db)->where('IDUsuarioAdicional', $user_id)->first();
+            if(!$user) {
+                return false;
+            } else {
+                $parent_user = Usuario::on($country_db)->where('IDUsuario', $user_id)->where("Pais", $country)->first();
+                if(!$parent_user)
+                {
+                    return false;
+                }
+            }
+        }
+
+        return isset($user->usuarioconfirmacion) ? $user->usuarioconfirmacion->Confirmacion : true;
+    }
+
+
     public function mailExists(string $email, string $db_country)
     {   
         if(!in_array($db_country, config('app.countries')))
         {
-            $db_country = config('config.name_reverse')[$db_country];
+            $db_country = config('countries.name_reverse')[$db_country];
         }
         
         $user = Usuario::on($db_country)->where('Email', $email)->first();
