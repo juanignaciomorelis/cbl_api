@@ -109,20 +109,20 @@ class RegisterController extends Controller
                             $code = $validationCodeServiceObj->generateEmailVerificationCode();
                         
                             if (!is_null($code)){
+                                $actual_attemps = $user->usuarioconfirmacion->Intentos;
+                                $confirmation_send_date = $user->usuarioconfirmacion->FechaEnvio;
+
+                                $user->usuarioconfirmacion->update([
+                                    'FechaEnvio' => date('Y-m-d H:i:s'),
+                                    'Intentos' => (is_null($confirmation_send_date)) ? 0 : $actual_attemps + 1
+                                ]);
+                                
                                 $validationCodeServiceObj->sendConfirmationEmail($user->Email, (json_decode($code))->code);
                                 $http_code = 200;
                             } else {
                                 $body = ['code'=>'code_no_generated','message'=>'You must to send a new verification code.'];
                                 $http_code = 400;
                             }
-
-                            $actual_attemps = $user->usuarioconfirmacion->Intentos;
-                            $confirmation_send_date = $user->usuarioconfirmacion->FechaEnvio;
-
-                            $user->usuarioconfirmacion->update([
-                                'FechaEnvio' => date('Y-m-d H:i:s'),
-                                'Intentos' => (is_null($confirmation_send_date)) ? 0 : $actual_attemps + 1
-                            ]);
                         } else {
                             $body = ['code'=>'attemps_exceed','message'=>'Max attemps exceed.'];
                             $http_code = 404;
