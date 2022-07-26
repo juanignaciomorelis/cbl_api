@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Services\EmailService;
 use Illuminate\Http\Request;
 use App\Models\Usuario;
 use Illuminate\Support\Facades\DB;
@@ -116,7 +117,7 @@ class RegisterController extends Controller
                                     'FechaEnvio' => date('Y-m-d H:i:s'),
                                     'Intentos' => (is_null($confirmation_send_date)) ? 0 : $actual_attemps + 1
                                 ]);
-                                
+
                                 $validationCodeServiceObj->sendConfirmationEmail($user->Email, (json_decode($code))->code);
                                 $http_code = 200;
                             } else {
@@ -189,6 +190,13 @@ class RegisterController extends Controller
         {
             if(!filter_var($request->input('email'),FILTER_VALIDATE_EMAIL)){
                 return ['code'=>'email_format','message'=> 'Invalid email format.'];
+            }
+
+            $email_service = new EmailService($request->input('email'));
+
+            if(!$email_service->isValid())
+            {
+                return ['code'=>'email_invalid','message'=> 'Invalid email.'];
             }
         }
 
