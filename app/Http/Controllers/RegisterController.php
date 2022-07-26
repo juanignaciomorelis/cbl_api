@@ -117,9 +117,11 @@ class RegisterController extends Controller
                             }
 
                             $actual_attemps = $user->usuarioconfirmacion->Intentos;
+                            $confirmation_send_date = $user->usuarioconfirmacion->FechaEnvio;
+
                             $user->usuarioconfirmacion->update([
                                 'FechaEnvio' => date('Y-m-d H:i:s'),
-                                'Intentos' => $actual_attemps + 1
+                                'Intentos' => (is_null($confirmation_send_date)) ? 0 : $actual_attemps + 1
                             ]);
                         } else {
                             $body = ['code'=>'attemps_exceed','message'=>'Max attemps exceed.'];
