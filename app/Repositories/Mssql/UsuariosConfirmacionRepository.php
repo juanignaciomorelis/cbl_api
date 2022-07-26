@@ -18,14 +18,12 @@ class UsuariosConfirmacionRepository
 
     public function create() : UsuariosConfirmacion
     {
-        $now = date('Y-m-d H:i:s');
-
         return UsuariosConfirmacion::on($this->country)->create([
             'IDUsuario'                   => $this->user_id,
             'IDUsuarioAdicional'          => null,
             'Confirmacion'                => 0,
             'FechaConfirmacion'           => null,
-            'FechaEnvio'                  => $now,
+            'FechaEnvio'                  => null,
             'Intentos'                    => 0,
             'Token'                       => null,
         ]);

@@ -128,4 +128,31 @@ class UserService
     }
 
 
+    public function validateDailyAttemps($user)
+    {
+
+        $user_confirmation = $user->usuarioconfirmacion;
+        $confirmation_send_date = $user->usuarioconfirmacion->FechaEnvio;
+        $attemps = $user->usuarioconfirmacion->Intentos;
+
+        if (strtotime($confirmation_send_date) > strtotime(-$_ENV['TOKEN_VALIDITY_TIME'] . ' hours', strtotime(date('Y-m-d H:i:s'))))
+        {
+            if ((int) $attemps < $_ENV['RETRIES_CONFIRMATION'])
+            {
+                $validation = true;
+            }
+            else
+            {
+                $validation = false;
+            }
+        } else {
+            $user_confirmation->update(['Intentos' => 0]);
+            $validation = true;
+        }
+
+
+        return $validation;
+    }
+
+
 }
