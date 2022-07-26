@@ -135,7 +135,7 @@ class UserService
         $confirmation_send_date = $user->usuarioconfirmacion->FechaEnvio;
         $attemps = $user->usuarioconfirmacion->Intentos;
 
-        if (strtotime($confirmation_send_date) > strtotime(-$_ENV['TOKEN_VALIDITY_TIME'] . ' hours', strtotime(date('Y-m-d H:i:s'))))
+        if (strtotime($confirmation_send_date) > strtotime(-$_ENV['EMAIL_CODE_VALIDITY_TIME'] . ' hours', strtotime(date('Y-m-d H:i:s'))))
         {
             if ((int) $attemps < $_ENV['RETRIES_CONFIRMATION'])
             {
