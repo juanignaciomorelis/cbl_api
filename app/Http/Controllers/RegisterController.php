@@ -22,6 +22,7 @@ use App\Http\Services\UserService;
 use App\Repositories\Mssql\CategoriasRepository;
 use App\Repositories\Mssql\UsuariosConfirmacionRepository;
 use App\Repositories\Mssql\CondicionesVentaRepository;
+use App\Http\Services\ActivityService;
 
 class RegisterController extends Controller
 {
@@ -159,6 +160,17 @@ class RegisterController extends Controller
             if(!in_array($request->input('meet_us_by'), config('fillable.meet_us_by')))
             {
                 return ['code'=>'meet_us_by_invalid','message'=> 'Invalid value for meet us by.'];
+            }
+        }
+
+        if(is_null($request->activity))
+        {
+            return ['code'=>'activity_empty_error','message'=> 'Activity field is required'];
+        } else {
+            $activity_service = new ActivityService();
+            if(!$activity_service->is_valid($request->activity))
+            {
+                return ['code' => 'activity_error', 'message' => 'Activity: ' . $request->activity . ' is not valid.']; 
             }
         }
         

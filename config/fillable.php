@@ -13,4 +13,12 @@ return [
         'Otro'
 	],
 
+    'activities' => [
+		'Vendo productos',
+        'Vendo servicios',
+        'Vendo productos y servicios',
+        'Soy contador',
+        'Otro'
+	],
+
 ];
