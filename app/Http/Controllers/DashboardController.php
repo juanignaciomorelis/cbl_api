@@ -8,15 +8,15 @@ use App\Http\Services\DashboardService;
 
 class DashboardController extends Controller
 {
-    public function getFacturasPendientes(Request $request)
+    public function getPendingBills(Request $request)
     {
         $dashboard_service = new DashboardService();
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $facturasPendientes = $dashboard_service->getFacturasPendientes($jwt_decode->userId, $jwt_decode->country);
+        $pendingBills = $dashboard_service->getPendingBills($jwt_decode->userId, $jwt_decode->country);
 
-        return $facturasPendientes;
+        return $pendingBills;
     }
 
     private function mockJwtService()

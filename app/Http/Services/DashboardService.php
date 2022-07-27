@@ -2,25 +2,18 @@
 
 namespace App\Http\Services;
 
-use App\Models\Compras;
+use App\Repositories\Mssql\ComprasRepository;
 
 class DashboardService
 {
-    public function getFacturasPendientes(int $user_id, string $db_country)
+    public function getPendingBills(int $user_id, string $db_country)
     {   
-        $results = Compras::on($db_country)->with('persona')->where([
-            ['IDUsuario', '=', $user_id], 
-            ['Saldo', '>', 0], 
-            ['Tipo', '!=', 'NCA'], 
-            ['Tipo', '!=', 'NCB'], 
-            ['Tipo', '!=', 'NCC'], 
-            ['Tipo', '!=', 'NCM'], 
-            ['Tipo', '!=', 'NCE'], 
-            ['Tipo', '!=', 'NCT']]);
+        $compras_repository = new ComprasRepository($user_id, $db_country);
+        $results = $compras_repository->getPendingBillsBuilder();
 
-        $facturasPendientes = new \stdClass();
-        $facturasPendientes->Items = array();
-        $facturasPendientes->TotalItems = $results->count();
+        $pendingBills = new \stdClass();
+        $pendingBills->Items = array();
+        $pendingBills->TotalItems = $results->count();
 
         foreach ($results->orderBy('Fecha','DESC')->take(5)->get() as $factura) {
             $data = new \stdClass();
@@ -29,9 +22,9 @@ class DashboardService
             $data->RazonSocial = strtoupper($factura->persona->NombreFantansia == "" ? $factura->persona->RazonSocial : $factura->persona->NombreFantansia);
             $data->Numero = "{$factura->Tipo} {$factura->NroFactura}";
             $data->ImporteTotalNeto = strval(number_format($factura->Saldo, 2, ",", "."));
-            array_push($facturasPendientes->Items, $data);
+            array_push($pendingBills->Items, $data);
         }
 
-        return $facturasPendientes;
+        return $pendingBills;
     }
 }
