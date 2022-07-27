@@ -61,7 +61,7 @@ Route::controller(PasswordController::class)->prefix('password')->group(function
 
 // Dashboard
 Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
-        Route::get('/facturasPendientes', 'getFacturasPendientes');
+        Route::get('/get_pending_bills', 'getPendingBills');
 });
 
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth']);
