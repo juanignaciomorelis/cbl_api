@@ -59,7 +59,7 @@ class RegisterController extends Controller
         }
 
         $id_user = $this->createUser($request);
-
+        var_dump($id_user);
         if(!$id_user || !is_numeric($id_user))
         {
             return response()->json(['code'=>'database_error','message'=>'Error creating user in database'], 400);
@@ -436,17 +436,17 @@ class RegisterController extends Controller
                 if($es_contador)
                 {
                     DB::connection($request->country)->statement('exec ConfigurarPlanCorporativo ' . $user->IDUsuario);
-                }
 
-                $bancos = $user->bancos;
-                $banco_plan_cuenta_service = new BancoPlanDeCuentaService();
-                foreach($bancos as $banco)
-                {
-                    $banco_plan_cuenta_service->createDefaultCorporativo($banco);
+                    $bancos = $user->bancos;
+                    $banco_plan_cuenta_service = new BancoPlanDeCuentaService();
+                    foreach($bancos as $banco)
+                    {
+                        $banco_plan_cuenta_service->createDefaultCorporativo($banco);
+                    }
+    
+                    $caja_plan_cuenta_service = new CajaPlanDeCuentaService();
+                    $caja_plan_cuenta_service->createDefaultCorporativo($caja);
                 }
-
-                $caja_plan_cuenta_service = new CajaPlanDeCuentaService();
-                $caja_plan_cuenta_service->createDefaultCorporativo($caja);
 
                 return $user;
             });

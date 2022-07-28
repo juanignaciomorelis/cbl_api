@@ -28,18 +28,18 @@ class BancosRepository
         foreach($tipos as $tipo => $tipo_id){
             Bancos::on($this->country)->create([
                 'IDUsuario' => $this->user_id,
-                'NroCuenta' => "",
+                'NroCuenta' => '',
                 'Activo' => 1,
                 'FechaAlta' => $now,
                 'SaldoInicial' => 0,
                 'IDBancoBase' => $tipo_id, //default
-                'Ejecutivo' => '',
-                'Direccion' => '',
-                'Telefono' => '',
-                'Email' => '',
-                'Observaciones' => '',
+                'Ejecutivo' => null,
+                'Direccion' => null,
+                'Telefono' => null,
+                'Email' => null,
+                'Observaciones' => null,
                 'Tipo' => "B",
-                'TipoTarjeta' => '',
+                'TipoTarjeta' => null,
                 'IDMoneda' => $moneda_id,
                 'SaldoActual' => 0,
             ]);

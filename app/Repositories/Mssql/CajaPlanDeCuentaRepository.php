@@ -4,7 +4,7 @@ namespace App\Repositories\Mssql;
 
 use Illuminate\Support\Facades\DB;
 use App\Models\Cajas;
-use App\Models\PlanDeCuenta;
+use App\Models\CajaPlanDeCuenta;
 
 class CajaPlanDeCuentaRepository
 {   
@@ -17,9 +17,9 @@ class CajaPlanDeCuentaRepository
         $this->country = $country;
     }
 
-    public function create($caja_id, $plan_cuenta_id) : PlanDeCuenta
+    public function create($caja_id, $plan_cuenta_id) : CajaPlanDeCuenta
     {
-        return PlanDeCuenta::on($this->country)->create([
+        return CajaPlanDeCuenta::on($this->country)->create([
             'IDCaja' => $caja_id,
             'IDPlanDeCuenta' => $plan_cuenta_id,
             'IDUsuario' => $this->user_id

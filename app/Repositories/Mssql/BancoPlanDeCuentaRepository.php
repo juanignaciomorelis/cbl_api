@@ -17,11 +17,13 @@ class BancoPlanDeCuentaRepository
         $this->country = $country;
     }
 
-    public function create() : BancoPlanDeCuenta
+    public function create($banco_id, $plan_cuenta_id) : BancoPlanDeCuenta
     {
-        $banco_plan_de_cuenta = new BancoPlanDeCuenta();
-        
-        return $banco_plan_de_cuenta;
+        return BancoPlanDeCuenta::on($this->country)->create([
+            'IDBanco' => $banco_id,
+            'IDPlanDeCuenta' => $plan_cuenta_id,
+            'IDUsuario' => $this->user_id
+        ]);
     }
 
 }

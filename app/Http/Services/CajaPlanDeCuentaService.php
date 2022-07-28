@@ -6,6 +6,7 @@ use App\Models\Cajas;
 use App\Repositories\Mssql\PlanDeCuentaRepository;
 use App\Models\PlanDeCuenta;
 use App\Repositories\Mssql\CajaPlanDeCuentaRepository;
+use Illuminate\Support\Facades\DB;
 
 class CajaPlanDeCuentaService
 {
@@ -17,23 +18,23 @@ class CajaPlanDeCuentaService
 
         $country_db = config('countries.name_reverse')[$user->Pais];
 
-        if($caja_plan_cuenta)
+        if(!$caja_plan_cuenta)
         {
             $configuracion_plan = $user->configuracionplandecuentas;
 
             if($configuracion_plan)
             {
-                $plan_padre = $user->planesdecuenta->where('IDPlanDeCuenta', $configuracion_plan->IDCtaBancos)->first();
+                $plan_padre = PlanDeCuenta::on($country_db)->where('IDPlanDeCuenta', $configuracion_plan->IDCtaBancos)->first();
 
                 if($plan_padre)
                 {
                     $max_codigo = DB::connection($country_db)->select('EXEC ObtenerMaxCodigoPCxIDPadre ' . $user->IDUsuario . ', ' . $plan_padre->IDPlanDeCuenta);
                     
-                    if($max_codigo->Puntos)
+                    if($max_codigo[0]->Puntos)
                     {
-                        $codigo = $plan_padre->Codigo . '.' . $max_codigo->Numero + 1;
+                        $codigo = $plan_padre->Codigo . '.' . $max_codigo[0]->Numero + 1;
                     } else {
-                        $codigo = $max_codigo->Numero + 1;
+                        $codigo = $max_codigo[0]->Numero + 1;
                     }
                     
                     $plan_cuenta = PlanDeCuenta::on($country_db)->where('IDUsuario', $user->IDUsuario)->where('Nombre', $caja->Nombre)->first();

@@ -119,7 +119,7 @@ class Usuario extends Model
 
     public function configuracionplandecuentas()
     {
-        return $this->hasMany(ConfiguracionPlanDeCuenta::class, 'IDUsuario', 'IDUsuario');
+        return $this->hasOne(ConfiguracionPlanDeCuenta::class, 'IDUsuario', 'IDUsuario');
     }
 
     public function planesdecuenta()
