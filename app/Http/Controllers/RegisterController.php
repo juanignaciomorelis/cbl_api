@@ -199,13 +199,14 @@ class RegisterController extends Controller
         if(is_null($request->input('phone')) || ($request->input('phone') == ''))
         {
             return ['code'=>'phone_empty_error','message'=> 'Phone field is required'];
-        } else {
+        }
+        /*else {
             $phone_country = $request->input('country');
 
             if(!preg_match(config('countries.phone_regex')[$phone_country], $request->input('phone')) || strlen($request->input('phone')) > 21) {
                 return ['code'=>'phone_invalid_format','message'=> 'Invalid phone number.'];
             }
-        }
+        }*/
 
         if(is_null($request->input('terms_accepted')) || $request->input('terms_accepted') == '')
         {
