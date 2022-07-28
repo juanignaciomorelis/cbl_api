@@ -324,7 +324,6 @@ class RegisterController extends Controller
                     'Personeria' => !is_null($request->input('personeria')) ? $request->input('personeria') : '', //F por defecto?
                     'FechaUltLogin' => date('Y-m-d H:i:s'),
                     'CUIT'          => '',
-                    'CondicionIva'  => '',
                     'Domicilio'     => '',
                     'CodigoPostal'  => '',
                     'EmailAlertas'   => $request->input('email'),
