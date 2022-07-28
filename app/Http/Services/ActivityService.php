@@ -10,6 +10,11 @@ class ActivityService
         return in_array($activity, config('fillable.activities'));
     }
 
+    public function es_contador(string $activity)
+    {   
+        return $activity == 'Soy contador';
+    }
+
 
 
 }
