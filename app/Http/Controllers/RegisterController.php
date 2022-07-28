@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Services\EmailService;
 use Illuminate\Http\Request;
 use App\Models\Usuario;
 use Illuminate\Support\Facades\DB;
@@ -61,17 +62,6 @@ class RegisterController extends Controller
             return response()->json(['code'=>'database_error','message'=>'Error creating user in database'], 400);
         }
 
-        $validationCodeServiceObj = $this->mockValidationCodeService($id_user, $request->input('country'));
-        $code = $validationCodeServiceObj->generateEmailVerificationCode();
-    
-        if (is_null($code))
-        {
-            $message = [ 'code'=>'code_no_generated','message'=>'You must to send a new verification code.'];
-            return response()->json($message, 400);
-        }
-    
-        $validationCodeServiceObj->sendConfirmationEmail($request->input('email'), (json_decode($code))->code);
-
         $usuario_confirmacion = new UsuariosConfirmacionRepository($id_user, $request->input('country'));
         $usuario_confirmacion->create();
 
@@ -96,24 +86,49 @@ class RegisterController extends Controller
             if(!is_null($jwt_decode) && isset($jwt_decode->userId) && isset($jwt_decode->country))
             {
                 $country = config('countries.name')[$jwt_decode->country];
-                $user = Usuario::on($jwt_decode->country)->where('IDUsuario', $jwt_decode->userId)->where('Pais', $country)->first();
+
+                $user = Usuario::on($jwt_decode->country)->where('Email', $jwt_decode->email)->where('Pais', $country)->first();
+
+                if(!$user)
+                {
+                    $user = UsuariosAdicionales::on($jwt_decode->country)->where('Email', $jwt_decode->email)->first();
+                }
 
                 if($user) {
+                    //El usuario no figura no esta registrado en usuarioconfirmacion (hay casos pasados en los que sucede)
                     if(is_null($user->usuarioconfirmacion) || $user->usuarioconfirmacion->Confirmacion)
                     {
                         $body = ['code'=>'email_verified','message'=>'Previously verified email'];
                         $http_code = 400;
                     } else {
-                        $validationCodeServiceObj = $this->mockValidationCodeService($jwt_decode->userId, $jwt_decode->country);
-                        $code = $validationCodeServiceObj->generateEmailVerificationCode();
-                    
-                        if (!is_null($code)){
-                            $validationCodeServiceObj->sendConfirmationEmail($user->Email, (json_decode($code))->code);
-                            $http_code = 200;
+                        $user_service = new UserService();
+                        $confirmation_attemps = $user_service->validateDailyAttemps($user);
+
+                        if($confirmation_attemps)
+                        {
+                            $validationCodeServiceObj = $this->mockValidationCodeService($jwt_decode->userId, $jwt_decode->country);
+                            $code = $validationCodeServiceObj->generateEmailVerificationCode();
+                        
+                            if (!is_null($code)){
+                                $actual_attemps = $user->usuarioconfirmacion->Intentos;
+                                $confirmation_send_date = $user->usuarioconfirmacion->FechaEnvio;
+
+                                $user->usuarioconfirmacion->update([
+                                    'FechaEnvio' => date('Y-m-d H:i:s'),
+                                    'Intentos' => (is_null($confirmation_send_date)) ? 0 : $actual_attemps + 1
+                                ]);
+
+                                $validationCodeServiceObj->sendConfirmationEmail($user->Email, (json_decode($code))->code);
+                                $http_code = 200;
+                            } else {
+                                $body = ['code'=>'code_no_generated','message'=>'You must to send a new verification code.'];
+                                $http_code = 400;
+                            }
                         } else {
-                            $body = ['code'=>'code_no_generated','message'=>'You must to send a new verification code.'];
-                            $http_code = 400;
+                            $body = ['code'=>'attemps_exceed','message'=>'Max attemps exceed.'];
+                            $http_code = 404;
                         }
+
                     }
                 } else {
                     $body = ['code'=>'email_invalid','message'=>'Email not registered'];
@@ -175,6 +190,13 @@ class RegisterController extends Controller
         {
             if(!filter_var($request->input('email'),FILTER_VALIDATE_EMAIL)){
                 return ['code'=>'email_format','message'=> 'Invalid email format.'];
+            }
+
+            $email_service = new EmailService($request->input('email'));
+
+            if(!$email_service->isValid())
+            {
+                return ['code'=>'email_invalid','message'=> 'Invalid email.'];
             }
         }
 
