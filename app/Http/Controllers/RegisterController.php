@@ -59,7 +59,7 @@ class RegisterController extends Controller
         }
 
         $id_user = $this->createUser($request);
-        var_dump($id_user);
+
         if(!$id_user || !is_numeric($id_user))
         {
             return response()->json(['code'=>'database_error','message'=>'Error creating user in database'], 400);
