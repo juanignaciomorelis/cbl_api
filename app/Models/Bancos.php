@@ -58,4 +58,14 @@ class Bancos extends Model
     {
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
     }
+
+    public function bancoplandecuenta()
+    {
+        return $this->hasOne(BancoPlanDeCuenta::class, 'IDBanco', 'IDBanco');
+    }
+
+    public function bancobase()
+    {
+        return $this->hasOne(BancoBase::class, 'IDBancoBase', 'IDBancoBase');
+    }
 }

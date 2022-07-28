@@ -16,30 +16,35 @@ class BancosRepository
         $this->country = $country;
     }
 
-    public function create(int $moneda_id, string $tipo) : Bancos
+    public function create()
+    {
+    }
+
+    public function createInitial($moneda_id)
     {
         $now = date('Y-m-d H:i:s');
+        $tipos = ['default' => 78, 'mercadopago' => 80];
 
-        $tipo_id = $tipo == 'default' ? 78 : 80; //80 = mercadopago
+        foreach($tipos as $tipo => $tipo_id){
+            Bancos::on($this->country)->create([
+                'IDUsuario' => $this->user_id,
+                'NroCuenta' => '',
+                'Activo' => 1,
+                'FechaAlta' => $now,
+                'SaldoInicial' => 0,
+                'IDBancoBase' => $tipo_id, //default
+                'Ejecutivo' => null,
+                'Direccion' => null,
+                'Telefono' => null,
+                'Email' => null,
+                'Observaciones' => null,
+                'Tipo' => "B",
+                'TipoTarjeta' => null,
+                'IDMoneda' => $moneda_id,
+                'SaldoActual' => 0,
+            ]);
+        }
 
-        return Bancos::on($this->country)->create([
-            'IDUsuario' => $this->user_id,
-            'NroCuenta' => "",
-            'Activo' => 1,
-            'FechaAlta' => $now,
-            'SaldoInicial' => 0,
-            'IDBancoBase' => $tipo_id, //default
-            'Ejecutivo' => '',
-            'Direccion' => '',
-            'Telefono' => '',
-            'Email' => '',
-            'Observaciones' => '',
-            'Tipo' => "B",
-            'TipoTarjeta' => '',
-            'IDMoneda' => $moneda_id,
-            'SaldoActual' => 0,
-        ]);
-        
     }
 
 }

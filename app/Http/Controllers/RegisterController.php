@@ -22,6 +22,9 @@ use App\Http\Services\UserService;
 use App\Repositories\Mssql\CategoriasRepository;
 use App\Repositories\Mssql\UsuariosConfirmacionRepository;
 use App\Repositories\Mssql\CondicionesVentaRepository;
+use App\Http\Services\ActivityService;
+use App\Http\Services\BancoPlanDeCuentaService;
+use App\Http\Services\CajaPlanDeCuentaService;
 
 class RegisterController extends Controller
 {
@@ -159,6 +162,17 @@ class RegisterController extends Controller
             if(!in_array($request->input('meet_us_by'), config('fillable.meet_us_by')))
             {
                 return ['code'=>'meet_us_by_invalid','message'=> 'Invalid value for meet us by.'];
+            }
+        }
+
+        if(is_null($request->activity))
+        {
+            return ['code'=>'activity_empty_error','message'=> 'Activity field is required'];
+        } else {
+            $activity_service = new ActivityService();
+            if(!$activity_service->is_valid($request->activity))
+            {
+                return ['code' => 'activity_error', 'message' => 'Activity: ' . $request->activity . ' is not valid.']; 
             }
         }
         
@@ -326,13 +340,18 @@ class RegisterController extends Controller
         $jurisdiccion_id = $provincia_id;
         $telefono = !is_null($request->input('phone')) ? $request->input('phone') : '';
         
+        $activity_service = new ActivityService();
+
+        $es_contador = $activity_service->es_contador($request->activity) ? 1 : 0;
+        $usa_plan_corporativo = ($es_contador) ? 1 : 0;
+
         $plan_end_date =  date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 8 days'));
         if($request->input('promotion_code') == 'santander') {
             $plan_end_date =  date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 30 days'));
         }
 
         try {
-            $user = DB::transaction(function() use($request, $country, $provincia_id, $city_id, $plan_end_date, $jurisdiccion_id, $telefono) {
+            $user = DB::transaction(function() use($request, $country, $provincia_id, $city_id, $plan_end_date, $jurisdiccion_id, $telefono, $usa_plan_corporativo, $es_contador) {
                 $user = Usuario::on($request->input('country'))->create([
                     'Pais'         => $country,
                     'RazonSocial'  => $request->input('name'),
@@ -376,7 +395,7 @@ class RegisterController extends Controller
                     'EnvioAutomaticoRecibo' => 0,
                     'UsaPlanCorporativo'    => '',
                     'EsContador'            => 0,
-                    'UsaPlanCorporativo'    => 0,
+                    'UsaPlanCorporativo'    => $usa_plan_corporativo,
                     'PorcentajeDescuento'   => 0,
                     'MostrarBonificacionFc' => 1,
                     'IDRedondeo' => 1,
@@ -400,8 +419,7 @@ class RegisterController extends Controller
                 $moneda = $moneda->create();
 
                 $banco = new BancosRepository($user->IDUsuario, $request->input('country'));
-                $banco->create($moneda->IDMoneda, 'default');
-                $banco->create($moneda->IDMoneda, 'mercadopago');
+                $banco->createInitial($moneda->IDMoneda);
 
                 $caja = new CajasRepository($user->IDUsuario, $request->input('country'));
                 $caja = $caja->create($moneda->IDMoneda);
@@ -415,6 +433,20 @@ class RegisterController extends Controller
                 $condiciones_venta = new CondicionesVentaRepository($user->IDUsuario,$request->input('country'));
                 $condiciones_venta->createDefault($caja->IDCaja);
 
+                if($es_contador)
+                {
+                    DB::connection($request->country)->statement('exec ConfigurarPlanCorporativo ' . $user->IDUsuario);
+
+                    $bancos = $user->bancos;
+                    $banco_plan_cuenta_service = new BancoPlanDeCuentaService();
+                    foreach($bancos as $banco)
+                    {
+                        $banco_plan_cuenta_service->createDefaultCorporativo($banco);
+                    }
+    
+                    $caja_plan_cuenta_service = new CajaPlanDeCuentaService();
+                    $caja_plan_cuenta_service->createDefaultCorporativo($caja);
+                }
 
                 return $user;
             });
