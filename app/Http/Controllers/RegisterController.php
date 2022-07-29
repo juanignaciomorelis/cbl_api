@@ -448,6 +448,8 @@ class RegisterController extends Controller
                     $caja_plan_cuenta_service->createDefaultCorporativo($caja);
                 }
 
+                DB::connection($request->country)->statement('exec Dashboard_InicializarDashboards ' . $user->IDUsuario);
+
                 return $user;
             });
         } catch(\Exception $e) {
