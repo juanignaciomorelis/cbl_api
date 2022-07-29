@@ -2,8 +2,6 @@
 
 namespace App\Repositories\Mssql;
 
-use Illuminate\Support\Facades\DB;
-use App\Models\Cajas;
 use App\Models\CajaPlanDeCuenta;
 
 class CajaPlanDeCuentaRepository

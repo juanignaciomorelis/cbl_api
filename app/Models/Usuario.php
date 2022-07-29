@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use App\Models\PlanesPagos;
 use App\Models\PuntosDeVenta;
 use App\Models\Monedas;
-use App\Models\Cajas;
+use App\Models\Caja;
 use App\Models\UsuariosAdicionales;
 use App\Models\UsuariosConfirmacion;
 use App\Models\CondicionesVenta;
@@ -103,7 +103,7 @@ class Usuario extends Model
 
     public function cajas()
     {
-        return $this->hasMany(Cajas::class, 'IDUsuario', 'IDUsuario');
+        return $this->hasMany(Caja::class, 'IDUsuario', 'IDUsuario');
     }
 
     public function usuariosAdicionales()

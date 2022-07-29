@@ -2,7 +2,7 @@
 
 namespace App\Http\Services;
 
-use App\Models\Cajas;
+use App\Models\Caja;
 use App\Repositories\Mssql\PlanDeCuentaRepository;
 use App\Models\PlanDeCuenta;
 use App\Repositories\Mssql\CajaPlanDeCuentaRepository;
@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 class CajaPlanDeCuentaService
 {
 
-    public function createDefaultCorporativo(Cajas $caja)
+    public function createDefaultCorporativo(Caja $caja)
     {
         $caja_plan_cuenta = $caja->cajaplandecuenta;
         $user = $caja->usuario;
