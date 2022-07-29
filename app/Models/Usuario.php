@@ -126,4 +126,9 @@ class Usuario extends Model
     {
         return $this->hasMany(PlanDeCuenta::class, 'IDUsuario', 'IDUsuario');
     }
+
+    public function rubros()
+    {
+        return $this->hasMany(Rubro::class, 'IDUsuario', 'IDUsuario');
+    }
 }

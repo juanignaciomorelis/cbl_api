@@ -25,6 +25,7 @@ use App\Repositories\Mssql\CondicionesVentaRepository;
 use App\Http\Services\ActivityService;
 use App\Http\Services\BancoPlanDeCuentaService;
 use App\Http\Services\CajaPlanDeCuentaService;
+use App\Http\Services\RubroService;
 
 class RegisterController extends Controller
 {
@@ -449,6 +450,8 @@ class RegisterController extends Controller
                 }
 
                 DB::connection($request->country)->statement('exec Dashboard_InicializarDashboards ' . $user->IDUsuario);
+                $rubro_service = new RubroService($request->country, $user->IDUsuario);
+                $rubro_service->createInitial();
 
                 return $user;
             });
