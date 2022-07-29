@@ -18,8 +18,13 @@ use App\Repositories\Mssql\CondicionesVentaRepository;
 class UserService
 {
 
-    public function create(Request $request): Usuario
+    public function create(Request $request)
     {
+        if($this->mailExists($request->email, $request->country))
+        {
+            return ['code'=>'email_exists','message'=>'An account with that email, already exists.'];
+        }
+
         $country = config('countries.name')[$request->input('country')];
         
         $provincia_id = is_null($request->input('provincia')) ? 2 : $request->input('provincia');
@@ -142,7 +147,7 @@ class UserService
                 return $user;
             });
         } catch(\Exception $e) {
-            return $e->getMessage();
+            return ['code'=>'database_error','message'=> 'Error creating user in database'];
         }
 
         return $user;

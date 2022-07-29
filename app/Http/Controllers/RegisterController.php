@@ -32,17 +32,11 @@ class RegisterController extends Controller
         }
 
         $user_service = new UserService();
-
-        if($user_service->mailExists($request->input('email'), $request->input('country')))
-        {
-            return response()->json(['code'=>'email_exists','message'=>'An account with that email, already exists.'], 400);
-        }
-
         $user_create = $user_service->create($request);
 
         if(!isset($user_create->IDUsuario))
         {
-            return response()->json(['code'=>'database_error','message'=>'Error creating user in database'], 400);
+            return response()->json($user_create, 400);
         }
 
         $usuario_confirmacion = new UsuariosConfirmacionRepository($user_create->IDUsuario, $request->input('country'));
