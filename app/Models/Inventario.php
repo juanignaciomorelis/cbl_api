@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use App\Models\PuntosDeVenta;
 use App\Models\Usuario;
 
-class Inventarios extends Model
+class Inventario extends Model
 {
     use HasFactory;
 

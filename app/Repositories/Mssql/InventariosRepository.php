@@ -2,8 +2,7 @@
 
 namespace App\Repositories\Mssql;
 
-use Illuminate\Support\Facades\DB;
-use App\Models\Inventarios;
+use App\Models\Inventario;
 
 class InventariosRepository
 {   
@@ -18,11 +17,11 @@ class InventariosRepository
         $this->country = $country;
     }
 
-    public function create(int $provincia_id, int $ciudad_id, string $telefono) : Inventarios
+    public function create(int $provincia_id, int $ciudad_id, string $telefono) : Inventario
     {
         $now = date('Y-m-d H:i:s');
 
-        return Inventarios::on($this->country)->create([
+        return Inventario::on($this->country)->create([
             'IDUsuario' => $this->user_id,
             'IDPuntoVenta' => $this->puntoventa_id,
             'FechaAlta'    => $now,
