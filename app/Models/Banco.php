@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Usuario;
 
-class Bancos extends Model
+class Banco extends Model
 {
     use HasFactory;
 

@@ -2,8 +2,6 @@
 
 namespace App\Repositories\Mssql;
 
-use Illuminate\Support\Facades\DB;
-use App\Models\Bancos;
 use App\Models\BancoPlanDeCuenta;
 
 class BancoPlanDeCuentaRepository

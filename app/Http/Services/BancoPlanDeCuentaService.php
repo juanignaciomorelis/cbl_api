@@ -2,7 +2,7 @@
 
 namespace App\Http\Services;
 
-use App\Models\Bancos;
+use App\Models\Banco;
 use App\Models\PlanDeCuenta;
 use App\Repositories\Mssql\BancoPlanDeCuentaRepository;
 use App\Repositories\Mssql\PlanDeCuentaRepository;
@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 class BancoPlanDeCuentaService
 {
 
-    public function createDefaultCorporativo(Bancos $banco)
+    public function createDefaultCorporativo(Banco $banco)
     {
         $banco_plan_actual = $banco->bancoplandecuenta;
 

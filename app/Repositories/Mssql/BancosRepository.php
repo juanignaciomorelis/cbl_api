@@ -2,8 +2,7 @@
 
 namespace App\Repositories\Mssql;
 
-use Illuminate\Support\Facades\DB;
-use App\Models\Bancos;
+use App\Models\Banco;
 
 class BancosRepository
 {   
@@ -26,7 +25,7 @@ class BancosRepository
         $tipos = ['default' => 78, 'mercadopago' => 80];
 
         foreach($tipos as $tipo => $tipo_id){
-            Bancos::on($this->country)->create([
+            Banco::on($this->country)->create([
                 'IDUsuario' => $this->user_id,
                 'NroCuenta' => '',
                 'Activo' => 1,

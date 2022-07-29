@@ -6,7 +6,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\PlanesPagos;
 use App\Models\PuntosDeVenta;
-use App\Models\Bancos;
 use App\Models\Monedas;
 use App\Models\Cajas;
 use App\Models\UsuariosAdicionales;
@@ -92,7 +91,7 @@ class Usuario extends Model
 
     public function bancos()
     {
-        return $this->hasMany(Bancos::class, 'IDUsuario', 'IDUsuario');
+        return $this->hasMany(Banco::class, 'IDUsuario', 'IDUsuario');
     }
 
 

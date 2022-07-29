@@ -59,6 +59,6 @@ class CajaPlanDeCuenta extends Model
 
     public function caja()
     {
-        return $this->belongsTo(Bancos::class, 'IDCaja', 'IDCaja');
+        return $this->belongsTo(Banco::class, 'IDCaja', 'IDCaja');
     }
 }

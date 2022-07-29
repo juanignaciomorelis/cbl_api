@@ -59,6 +59,6 @@ class BancoPlanDeCuenta extends Model
 
     public function banco()
     {
-        return $this->belongsTo(Bancos::class, 'IDBanco', 'IDBanco');
+        return $this->belongsTo(Banco::class, 'IDBanco', 'IDBanco');
     }
 }
