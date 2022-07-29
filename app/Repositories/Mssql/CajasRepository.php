@@ -2,8 +2,7 @@
 
 namespace App\Repositories\Mssql;
 
-use Illuminate\Support\Facades\DB;
-use App\Models\Cajas;
+use App\Models\Caja;
 
 class CajasRepository
 {   
@@ -16,9 +15,9 @@ class CajasRepository
         $this->country = $country;
     }
 
-    public function create(int $id_moneda) : Cajas
+    public function create(int $id_moneda) : Caja
     {
-        return Cajas::on($this->country)->create([
+        return Caja::on($this->country)->create([
             'IDUsuario' => $this->user_id,
             'Nombre' => 'Caja en pesos',
             'IDMoneda' => $id_moneda

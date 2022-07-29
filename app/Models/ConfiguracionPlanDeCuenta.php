@@ -5,11 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class Cajas extends Model
+class ConfiguracionPlanDeCuenta extends Model
 {
     use HasFactory;
 
-    /**
+        /**
      * Database connection type.
      * @var string.
      */
@@ -19,7 +19,7 @@ class Cajas extends Model
      * Table name.
      * @var string.
      */
-    protected $table = 'Cajas';
+    protected $table = 'ConfiguracionPlanDeCuenta';
 
 
     /**
@@ -32,7 +32,7 @@ class Cajas extends Model
      * Table primary key.
      * @var string.
      */
-    protected $primaryKey = 'IDCaja';
+    protected $primaryKey = 'IDConfiguracionPlanDeCuenta';
 
     /**
      * Table primary key autoincrementing?.

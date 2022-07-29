@@ -5,33 +5,16 @@ namespace App\Http\Controllers;
 use App\Http\Services\EmailService;
 use Illuminate\Http\Request;
 use App\Models\Usuario;
-use Illuminate\Support\Facades\DB;
-use App\Repositories\Redis\CodeValidationRedis; //el spacename de esta clase no es el correcto.
+use App\Repositories\Redis\CodeValidationRedis;
 use App\Http\Services\JwtService;
 use App\Http\Services\ValidationCodeService;
 use App\Http\Services\ValidateCountryService;
-use App\Http\Services\RequestLogService;
-use App\Repositories\Mssql\PlanesPagosRepository;
-use App\Repositories\Mssql\PuntosDeVentaRepository;
-use App\Repositories\Mssql\BancosRepository;
-use App\Repositories\Mssql\MonedasRepository;
-use App\Repositories\Mssql\CajasRepository;
-use App\Repositories\Mssql\InventariosRepository;
 use App\Models\UsuariosAdicionales;
 use App\Http\Services\UserService;
-use App\Repositories\Mssql\CategoriasRepository;
-use App\Repositories\Mssql\UsuariosConfirmacionRepository;
-use App\Repositories\Mssql\CondicionesVentaRepository;
+use App\Http\Services\ActivityService;
 
 class RegisterController extends Controller
 {
-    private string $pais;
-    private RequestLogService $request_log; 
-
-    public function __construct()
-    {
-        $this->request_log = new RequestLogService('RegisterController');
-    }
 
     /**
      * User Register.
@@ -41,31 +24,21 @@ class RegisterController extends Controller
      */
     public function register(Request $request)
     {
-        $user_service = new UserService();
-        $this->request_log->log('/register', $request);
-
         $validate = $this->validation($request);
         
         if(isset($validate['code'])) {
             return response()->json($validate,400);
         }
 
-        if($user_service->mailExists($request->input('email'), $request->input('country')))
+        $user_service = new UserService();
+        $user_create = $user_service->create($request);
+
+        if(!isset($user_create->IDUsuario))
         {
-            return response()->json(['code'=>'email_exists','message'=>'An account with that email, already exists.'], 400);
+            return response()->json($user_create, 400);
         }
 
-        $id_user = $this->createUser($request);
-
-        if(!$id_user || !is_numeric($id_user))
-        {
-            return response()->json(['code'=>'database_error','message'=>'Error creating user in database'], 400);
-        }
-
-        $usuario_confirmacion = new UsuariosConfirmacionRepository($id_user, $request->input('country'));
-        $usuario_confirmacion->create();
-
-        return response()->json(['code' => 'user_created', 'message' => 'User created.', 'id'=>$id_user], 201);
+        return response()->json(['code' => 'user_created', 'message' => 'User created.', 'id'=>$user_create->IDUsuario], 201);
     }
 
 
@@ -159,6 +132,17 @@ class RegisterController extends Controller
             if(!in_array($request->input('meet_us_by'), config('fillable.meet_us_by')))
             {
                 return ['code'=>'meet_us_by_invalid','message'=> 'Invalid value for meet us by.'];
+            }
+        }
+
+        if(is_null($request->activity))
+        {
+            return ['code'=>'activity_empty_error','message'=> 'Activity field is required'];
+        } else {
+            $activity_service = new ActivityService();
+            if(!$activity_service->is_valid($request->activity))
+            {
+                return ['code' => 'activity_error', 'message' => 'Activity: ' . $request->activity . ' is not valid.']; 
             }
         }
         
@@ -283,7 +267,6 @@ class RegisterController extends Controller
             return response(null, 404);
         }
 
-        $this->request_log->log('/get_validation_code', $request);
         if(is_null($request->input('id')) || !is_numeric($request->input('id'))) {
             return  [ 'code'=>'user_id','message'=> 'The user id is mandatory and must be int.'];
         }
@@ -308,121 +291,6 @@ class RegisterController extends Controller
         }
 
         return response($code);
-    }
-
-
-    /**
-     * Create User in DataBase
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return int $IDUsuario
-     */
-    public function createUser(Request $request)
-    {   
-        $country = config('countries.name')[$request->input('country')];
-        
-        $provincia_id = is_null($request->input('provincia')) ? 2 : $request->input('provincia');
-        $city_id = is_null($request->input('city')) ? 5003 : $request->input('city');
-        $jurisdiccion_id = $provincia_id;
-        $telefono = !is_null($request->input('phone')) ? $request->input('phone') : '';
-        
-        $plan_end_date =  date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 8 days'));
-        if($request->input('promotion_code') == 'santander') {
-            $plan_end_date =  date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 30 days'));
-        }
-
-        try {
-            $user = DB::transaction(function() use($request, $country, $provincia_id, $city_id, $plan_end_date, $jurisdiccion_id, $telefono) {
-                $user = Usuario::on($request->input('country'))->create([
-                    'Pais'         => $country,
-                    'RazonSocial'  => $request->input('name'),
-                    'Email'        => $request->input('email'),
-                    'CondicionIva' => 'MO',
-                    'Pwd'         => $request->input('password'),
-                    'Telefono'    => $telefono,
-                    'InfoComoNosConociste' => $request->input('meet_us_by'),
-                    'CodigoPromo' => $request->input('promotion_code'),
-                    'FechaAlta'  => date('Y-m-d H:i:s'),
-                    'Personeria' => !is_null($request->input('personeria')) ? $request->input('personeria') : '', //F por defecto?
-                    'FechaUltLogin' => date('Y-m-d H:i:s'),
-                    'CUIT'          => '',
-                    'Domicilio'     => '',
-                    'CodigoPostal'  => '',
-                    'EmailAlertas'   => $request->input('email'),
-                    'Theme'  => "default",
-                    'IDPlan' => 4, // 1 (individual) por defecto?
-                    'Activo' => 1,
-                    'TieneFacturaElectronica' => 0,
-                    'TemplateFc'       => "default",
-                    'CorreoPortal'     => '',
-                    'PortalClientes'   => '',
-                    'SetupRealizado'   => 0,
-                    'UsaProd'          => 0,
-                    'IDProvincia'      => $provincia_id, // Qué se manda por defecto en el registro original?
-                    'IDCiudad'         => $city_id, //SIN IDENTIFICAR (tal cual esta en la v1 .net)
-                    'IDJurisdiccion'   => $jurisdiccion_id,
-                    'FechaFinPlan'     => $plan_end_date,
-                    'UsaFechaFinPlan'  => 1,
-                    'CantidadEmpresas' => 1,
-                    'EsAgentePercepcionIVA' => 0,
-                    'EsAgentePercepcionIIBB' => 0,
-                    'EsAgenteRetencion' => 0,
-                    'ExentoIIBB' => 0,
-                    'UsaPrecioFinalConIVA' => 0,
-                    'CantidadDecimales' => 2,
-                    'EstaBloqueado' => '',
-                    'CantIntentos'  => '',
-                    'EnvioAutomaticoComprobante' => 0,
-                    'EnvioAutomaticoRecibo' => 0,
-                    'UsaPlanCorporativo'    => '',
-                    'EsContador'            => 0,
-                    'UsaPlanCorporativo'    => 0,
-                    'PorcentajeDescuento'   => 0,
-                    'MostrarBonificacionFc' => 1,
-                    'IDRedondeo' => 1,
-                    'MostrarProductosEnRemito' => 0,
-                    'EmailFrom'=> 0,
-                    'VenderSinStock' => 1,
-                    'EmailStock' => '',
-                    'TieneDebitoAutomatico' => 0,
-                    'UsaDivNegocio' => 0,
-                    'EsCustom' => 0,
-                    'PermitirPedidos' => 0
-                ]);
-
-                $plan_pago = new PlanesPagosRepository($user->IDUsuario, $request->input('country'));
-                $plan_pago->create();
-
-                $punto_venta = new PuntosDeVentaRepository($user->IDUsuario, $request->input('country'));
-                $punto_venta = $punto_venta->create();
-   
-                $moneda = new MonedasRepository($user->IDUsuario, $request->input('country'));
-                $moneda = $moneda->create();
-
-                $banco = new BancosRepository($user->IDUsuario, $request->input('country'));
-                $banco->create($moneda->IDMoneda, 'default');
-                $banco->create($moneda->IDMoneda, 'mercadopago');
-
-                $caja = new CajasRepository($user->IDUsuario, $request->input('country'));
-                $caja = $caja->create($moneda->IDMoneda);
-
-                $inventario = new InventariosRepository($user->IDUsuario, $punto_venta->IDPuntoVenta, $request->input('country'));
-                $inventario->create($provincia_id, $city_id, $telefono);
-
-                $categorias = new CategoriasRepository($user->IDUsuario,$request->input('country'));
-                $categorias->createDefaultCategories();
-
-                $condiciones_venta = new CondicionesVentaRepository($user->IDUsuario,$request->input('country'));
-                $condiciones_venta->createDefault($caja->IDCaja);
-
-
-                return $user;
-            });
-        } catch(\Exception $e) {
-            return $e->getMessage();
-        }
-
-        return $user->IDUsuario;
     }
 
 

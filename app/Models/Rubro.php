@@ -5,11 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class Categorias extends Model
+class Rubro extends Model
 {
     use HasFactory;
 
-    /**
+        /**
      * Database connection type.
      * @var string.
      */
@@ -19,7 +19,7 @@ class Categorias extends Model
      * Table name.
      * @var string.
      */
-    protected $table = 'Categorias';
+    protected $table = 'Rubros';
 
 
     /**
@@ -32,7 +32,7 @@ class Categorias extends Model
      * Table primary key.
      * @var string.
      */
-    protected $primaryKey = 'IDCategoria';
+    protected $primaryKey = 'IDRubro';
 
     /**
      * Table primary key autoincrementing?.
@@ -52,8 +52,9 @@ class Categorias extends Model
      */
     protected $guarded = [];
 
+
     public function usuario()
     {
-        return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
+        return $this->belongsTo(UsuarioIDP::class, 'IDUsuario', 'IDUsuario');
     }
 }

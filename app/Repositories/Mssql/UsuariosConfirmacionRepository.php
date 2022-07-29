@@ -16,7 +16,7 @@ class UsuariosConfirmacionRepository
         $this->country = $country;
     }
 
-    public function create() : UsuariosConfirmacion
+    public function createInitial() : UsuariosConfirmacion
     {
         return UsuariosConfirmacion::on($this->country)->create([
             'IDUsuario'                   => $this->user_id,
