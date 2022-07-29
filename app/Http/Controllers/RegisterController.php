@@ -126,7 +126,7 @@ class RegisterController extends Controller
                             }
                         } else {
                             $body = ['code'=>'attemps_exceed','message'=>'Max attemps exceed.'];
-                            $http_code = 404;
+                            $http_code = 400;
                         }
 
                     }
