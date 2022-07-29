@@ -11,7 +11,6 @@ use App\Http\Services\ValidationCodeService;
 use App\Http\Services\ValidateCountryService;
 use App\Models\UsuariosAdicionales;
 use App\Http\Services\UserService;
-use App\Repositories\Mssql\UsuariosConfirmacionRepository;
 use App\Http\Services\ActivityService;
 
 class RegisterController extends Controller
