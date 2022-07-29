@@ -40,17 +40,15 @@ class RegisterController extends Controller
 
         $user_create = $user_service->create($request);
 
-        $id_user = $user_create->IDUsuario;
-
-        if(!$id_user || !is_numeric($id_user))
+        if(!isset($user_create->IDUsuario))
         {
             return response()->json(['code'=>'database_error','message'=>'Error creating user in database'], 400);
         }
 
-        $usuario_confirmacion = new UsuariosConfirmacionRepository($id_user, $request->input('country'));
+        $usuario_confirmacion = new UsuariosConfirmacionRepository($user_create->IDUsuario, $request->input('country'));
         $usuario_confirmacion->createInitial();
 
-        return response()->json(['code' => 'user_created', 'message' => 'User created.', 'id'=>$id_user], 201);
+        return response()->json(['code' => 'user_created', 'message' => 'User created.', 'id'=>$user_create->IDUsuario], 201);
     }
 
 
