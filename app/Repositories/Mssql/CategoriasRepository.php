@@ -2,8 +2,7 @@
 
 namespace App\Repositories\Mssql;
 
-use Illuminate\Support\Facades\DB;
-use App\Models\Categorias;
+use App\Models\Categoria;
 
 class CategoriasRepository
 {   
@@ -16,9 +15,9 @@ class CategoriasRepository
         $this->country = $country;
     }
 
-    public function create(int $user_id, string $name, int $level, $parent_id) : Categorias
+    public function create(int $user_id, string $name, int $level, $parent_id) : Categoria
     {
-        return Categorias::on($this->country)->create([
+        return Categoria::on($this->country)->create([
             'IDUsuario' => $user_id,
             'Nombre'    => $name,
             'Nivel'     => $level,
@@ -30,7 +29,7 @@ class CategoriasRepository
 
     public function createDefaultCategories() : void
     {
-        $category_parent =  Categorias::on($this->country)->create([
+        $category_parent =  Categoria::on($this->country)->create([
             'IDUsuario' => $this->user_id,
             'Nombre'    => 'General',
             'Nivel'     => 1,
@@ -40,7 +39,7 @@ class CategoriasRepository
         
         $categorias_child = ['General', 'Honorarios', 'Gastos varios', 'Nafta', 'Equipamiento'];
         foreach($categorias_child as $categoria_child) {
-            Categorias::on($this->country)->create([
+            Categoria::on($this->country)->create([
                 'IDUsuario' => $this->user_id,
                 'Nombre'    => $categoria_child,
                 'Nivel'     => 2,
