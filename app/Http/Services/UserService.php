@@ -2,12 +2,151 @@
 
 namespace App\Http\Services;
 
+use Illuminate\Support\Facades\DB;
 use App\Models\Usuario;
 use App\Models\UsuariosAdicionales;
-
+use Illuminate\Http\Request;
+use App\Repositories\Mssql\PlanesPagosRepository;
+use App\Repositories\Mssql\PuntosDeVentaRepository;
+use App\Repositories\Mssql\MonedasRepository;
+use App\Repositories\Mssql\BancosRepository;
+use App\Repositories\Mssql\CajasRepository;
+use App\Repositories\Mssql\InventariosRepository;
+use App\Repositories\Mssql\CategoriasRepository;
+use App\Repositories\Mssql\CondicionesVentaRepository;
 
 class UserService
 {
+
+    public function create(Request $request): Usuario
+    {
+        $country = config('countries.name')[$request->input('country')];
+        
+        $provincia_id = is_null($request->input('provincia')) ? 2 : $request->input('provincia');
+        $city_id = is_null($request->input('city')) ? 5003 : $request->input('city');
+        $jurisdiccion_id = $provincia_id;
+        $telefono = !is_null($request->input('phone')) ? $request->input('phone') : '';
+        
+        $activity_service = new ActivityService();
+
+        $es_contador = $activity_service->es_contador($request->activity) ? 1 : 0;
+        $usa_plan_corporativo = ($es_contador) ? 1 : 0;
+
+        $plan_end_date =  date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 8 days'));
+        if($request->input('promotion_code') == 'santander') {
+            $plan_end_date =  date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 30 days'));
+        }
+
+        try {
+            $user = DB::transaction(function() use($request, $country, $provincia_id, $city_id, $plan_end_date, $jurisdiccion_id, $telefono, $usa_plan_corporativo, $es_contador) {
+                $user = Usuario::on($request->input('country'))->create([
+                    'Pais'         => $country,
+                    'RazonSocial'  => $request->input('name'),
+                    'Email'        => $request->input('email'),
+                    'CondicionIva' => 'MO',
+                    'Pwd'         => $request->input('password'),
+                    'Telefono'    => $telefono,
+                    'InfoComoNosConociste' => $request->input('meet_us_by'),
+                    'CodigoPromo' => $request->input('promotion_code'),
+                    'FechaAlta'  => date('Y-m-d H:i:s'),
+                    'Personeria' => !is_null($request->input('personeria')) ? $request->input('personeria') : '', //F por defecto?
+                    'FechaUltLogin' => date('Y-m-d H:i:s'),
+                    'CUIT'          => '',
+                    'Domicilio'     => '',
+                    'CodigoPostal'  => '',
+                    'EmailAlertas'   => $request->input('email'),
+                    'Theme'  => "default",
+                    'IDPlan' => 4, // 1 (individual) por defecto?
+                    'Activo' => 1,
+                    'TieneFacturaElectronica' => 0,
+                    'TemplateFc'       => "default",
+                    'CorreoPortal'     => '',
+                    'PortalClientes'   => '',
+                    'SetupRealizado'   => 0,
+                    'UsaProd'          => 0,
+                    'IDProvincia'      => $provincia_id, // Qué se manda por defecto en el registro original?
+                    'IDCiudad'         => $city_id, //SIN IDENTIFICAR (tal cual esta en la v1 .net)
+                    'IDJurisdiccion'   => $jurisdiccion_id,
+                    'FechaFinPlan'     => $plan_end_date,
+                    'UsaFechaFinPlan'  => 1,
+                    'CantidadEmpresas' => 1,
+                    'EsAgentePercepcionIVA' => 0,
+                    'EsAgentePercepcionIIBB' => 0,
+                    'EsAgenteRetencion' => 0,
+                    'ExentoIIBB' => 0,
+                    'UsaPrecioFinalConIVA' => 0,
+                    'CantidadDecimales' => 2,
+                    'EstaBloqueado' => '',
+                    'CantIntentos'  => '',
+                    'EnvioAutomaticoComprobante' => 0,
+                    'EnvioAutomaticoRecibo' => 0,
+                    'UsaPlanCorporativo'    => '',
+                    'EsContador'            => 0,
+                    'UsaPlanCorporativo'    => $usa_plan_corporativo,
+                    'PorcentajeDescuento'   => 0,
+                    'MostrarBonificacionFc' => 1,
+                    'IDRedondeo' => 1,
+                    'MostrarProductosEnRemito' => 0,
+                    'EmailFrom'=> 0,
+                    'VenderSinStock' => 1,
+                    'EmailStock' => '',
+                    'TieneDebitoAutomatico' => 0,
+                    'UsaDivNegocio' => 0,
+                    'EsCustom' => 0,
+                    'PermitirPedidos' => 0
+                ]);
+
+                $plan_pago = new PlanesPagosRepository($user->IDUsuario, $request->input('country'));
+                $plan_pago->create();
+
+                $punto_venta = new PuntosDeVentaRepository($user->IDUsuario, $request->input('country'));
+                $punto_venta = $punto_venta->create();
+   
+                $moneda = new MonedasRepository($user->IDUsuario, $request->input('country'));
+                $moneda = $moneda->create();
+
+                $banco = new BancosRepository($user->IDUsuario, $request->input('country'));
+                $banco->createInitial($moneda->IDMoneda);
+
+                $caja = new CajasRepository($user->IDUsuario, $request->input('country'));
+                $caja = $caja->create($moneda->IDMoneda);
+
+                $inventario = new InventariosRepository($user->IDUsuario, $punto_venta->IDPuntoVenta, $request->input('country'));
+                $inventario->create($provincia_id, $city_id, $telefono);
+
+                $categorias = new CategoriasRepository($user->IDUsuario,$request->input('country'));
+                $categorias->createDefaultCategories();
+
+                $condiciones_venta = new CondicionesVentaRepository($user->IDUsuario,$request->input('country'));
+                $condiciones_venta->createDefault($caja->IDCaja);
+
+                if($es_contador)
+                {
+                    DB::connection($request->country)->statement('exec ConfigurarPlanCorporativo ' . $user->IDUsuario);
+
+                    $bancos = $user->bancos;
+                    $banco_plan_cuenta_service = new BancoPlanDeCuentaService();
+                    foreach($bancos as $banco)
+                    {
+                        $banco_plan_cuenta_service->createDefaultCorporativo($banco);
+                    }
+    
+                    $caja_plan_cuenta_service = new CajaPlanDeCuentaService();
+                    $caja_plan_cuenta_service->createDefaultCorporativo($caja);
+                }
+
+                DB::connection($request->country)->statement('exec Dashboard_InicializarDashboards ' . $user->IDUsuario);
+                $rubro_service = new RubroService($request->country, $user->IDUsuario);
+                $rubro_service->createInitial();
+
+                return $user;
+            });
+        } catch(\Exception $e) {
+            return $e->getMessage();
+        }
+
+        return $user;
+    }
 
     public function getUserById(int $user_id, string $db_country)
     {   
