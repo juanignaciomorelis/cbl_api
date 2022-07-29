@@ -14,6 +14,7 @@ use App\Repositories\Mssql\CajasRepository;
 use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\CategoriasRepository;
 use App\Repositories\Mssql\CondicionesVentaRepository;
+use App\Repositories\Mssql\UsuariosConfirmacionRepository;
 
 class UserService
 {
@@ -143,6 +144,9 @@ class UserService
                 DB::connection($request->country)->statement('exec Dashboard_InicializarDashboards ' . $user->IDUsuario);
                 $rubro_service = new RubroService($request->country, $user->IDUsuario);
                 $rubro_service->createInitial();
+
+                $usuario_confirmacion = new UsuariosConfirmacionRepository($user->IDUsuario, $request->country);
+                $usuario_confirmacion->createInitial();
 
                 return $user;
             });

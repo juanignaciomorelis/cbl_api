@@ -39,9 +39,6 @@ class RegisterController extends Controller
             return response()->json($user_create, 400);
         }
 
-        $usuario_confirmacion = new UsuariosConfirmacionRepository($user_create->IDUsuario, $request->input('country'));
-        $usuario_confirmacion->createInitial();
-
         return response()->json(['code' => 'user_created', 'message' => 'User created.', 'id'=>$user_create->IDUsuario], 201);
     }
 
