@@ -193,8 +193,17 @@ class UserService
 
                 if($privado && $request->promotion_code == 'BILYT.TREGGO')
                 {
-                    $persona_service = new PersonaService($request->country, $user->IDUsuario);
-                    $persona_service->createBilytTreggo();
+                    if($request->promotion_code == 'BILYT_TREGGO')
+                    {
+                        $persona_service = new PersonaService($request->country, $user->IDUsuario);
+                        $persona_service->createBilytTreggo();    
+                    }
+
+                    $email_service = new EmailService($_ENV['EMAIL_SUPPORT']);
+                    $subject = "Habilitar FE " . $request->cuit . " ID #" . $user->IDUsuario . " " . $request->promotion_code;
+                    $message = 'Nueva alta reseller. Habilitar FE';
+                    $email_service->sendNewResellerNotification($subject, $message);
+                    
                 }
 
                 return $user;
