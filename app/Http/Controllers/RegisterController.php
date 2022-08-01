@@ -75,8 +75,8 @@ class RegisterController extends Controller
         }
 
         $user_service = new UserService();
-        $user_create = $user_service->create($request);
-
+        $user_create = $user_service->create($request, true);
+        
         if(!isset($user_create->IDUsuario))
         {
             return response()->json($user_create, 400);

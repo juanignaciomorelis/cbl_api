@@ -130,4 +130,9 @@ class Usuario extends Model
     {
         return $this->hasMany(Rubro::class, 'IDUsuario', 'IDUsuario');
     }
+
+    public function personas()
+    {
+        return $this->hasMany(Persona::class, 'IDUsuario', 'IDUsuario');
+    }
 }
