@@ -33,6 +33,11 @@ class RegisterController extends Controller
             return response()->json($validate,400);
         }
 
+        if(isset($request->discount))
+        {
+            return response()->json(['code'=>'discount_invalid','message'=> 'Can\'t set discount.'], 400);
+        }
+
         $user_service = new UserService();
         $user_create = $user_service->create($request);
 
@@ -61,6 +66,11 @@ class RegisterController extends Controller
         if(!isset($request->cuit))
         {
             return response()->json(['code'=>'cuit_empty_error','message'=> 'CUIT field is required.'], 400);
+        }
+
+        if(isset($request->discount))
+        {
+            return response()->json(['code'=>'discount_invalid','message'=> 'Can\'t set discount.'], 400);
         }
 
         if(!isset($request->punto) || (isset($request->punto) && !is_numeric($request->punto)))
@@ -104,6 +114,79 @@ class RegisterController extends Controller
         return response()->json(['code' => 'user_created', 'message' => 'User created.', 'id'=>$user_create->IDUsuario], 201);
     }
 
+
+    /**
+     * User Register Santander
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function registerSantander(Request $request)
+    {
+        if(isset($request->discount))
+        {
+            $validate = $this->validation($request);
+        
+            if(isset($validate['code'])) {
+                $body = $validate;
+                $http_code = 400;
+            }
+
+            $user_service = new UserService();
+            $user_create = $user_service->create($request);
+            
+            if(isset($user_create->IDUsuario))
+            {
+                $body = ['code' => 'user_created', 'message' => 'User created.', 'id'=>$user_create->IDUsuario];
+                $http_code = 201;
+            } else {
+                $body = $user_create;
+                $http_code = 400;
+            }
+        } else {
+            $body = ['code'=>'discount_empty_error','message'=> 'Discount field is required.'];
+            $http_code = 400;
+        }
+
+        return response()->json($body, $http_code);
+    }
+
+    /**
+     * User Register Descuento
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function registerDescuento(Request $request)
+    {
+        if(isset($request->discount))
+        {
+            $validate = $this->validation($request);
+        
+            if(isset($validate['code'])) {
+                $body = $validate;
+                $http_code = 400;
+            }
+
+            $user_service = new UserService();
+            $user_create = $user_service->create($request);
+            
+            if(isset($user_create->IDUsuario))
+            {
+                $body = ['code' => 'user_created', 'message' => 'User created.', 'id'=>$user_create->IDUsuario];
+                $http_code = 201;
+            } else {
+                $body = $user_create;
+                $http_code = 400;
+            }
+        } else {
+            $body = ['code'=>'discount_empty_error','message'=> 'Discount field is required.'];
+            $http_code = 400;
+        }
+
+        return response()->json($body, $http_code);
+    }
+    
 
     public function sendActivationCode(Request $request)
     {

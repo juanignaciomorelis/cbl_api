@@ -30,6 +30,8 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 Route::controller(RegisterController::class)->prefix('register')->group(function() {
         Route::post('/', 'register');
         Route::post('/private', 'registerPrivate');
+        Route::post('/santander', 'registerSantander');
+        Route::post('/discount', 'registerSantander');
         Route::post('/get_validation_code', 'getValidationCode');
         Route::post('/send_activation_code', 'sendActivationCode');
 });

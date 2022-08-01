@@ -82,11 +82,13 @@ class UserService
         if($request->input('promotion_code') == 'santander') {
             $plan_end_date =  date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 30 days'));
         }
-
+        
+        $discount = (isset($request->discount)) ? $request->discount : 0;
+        
         try {
             $user = DB::transaction(function() use(
                 $request, $country, $provincia_id, $city_id, $plan_end_date, $jurisdiccion_id, $telefono, $usa_plan_corporativo, $es_contador, $debito_automatico, $usa_prod,
-                $factura_electronica, $plan_id, $privado
+                $factura_electronica, $plan_id, $privado, $discount
             ) {
                 $user = Usuario::on($request->input('country'))->create([
                     'Pais'         => $country,
@@ -132,7 +134,7 @@ class UserService
                     'UsaPlanCorporativo'    => '',
                     'EsContador'            => 0,
                     'UsaPlanCorporativo'    => $usa_plan_corporativo,
-                    'PorcentajeDescuento'   => 0,
+                    'PorcentajeDescuento'   => $discount,
                     'MostrarBonificacionFc' => 1,
                     'IDRedondeo' => 1,
                     'MostrarProductosEnRemito' => 0,
