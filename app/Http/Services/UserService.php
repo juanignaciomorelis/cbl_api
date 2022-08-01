@@ -193,7 +193,7 @@ class UserService
 
                 if($privado && $request->promotion_code == 'BILYT.TREGGO')
                 {
-                    if($request->promotion_code == 'BILYT_TREGGO')
+                    if($request->promotion_code == 'BILYT.TREGGO')
                     {
                         $persona_service = new PersonaService($request->country, $user->IDUsuario);
                         $persona_service->createBilytTreggo();    
