@@ -19,7 +19,7 @@ use App\Repositories\Mssql\UsuariosConfirmacionRepository;
 class UserService
 {
 
-    public function create(Request $request)
+    public function create(Request $request, string $type = 'individuo')
     {
         if($this->mailExists($request->email, $request->country))
         {
@@ -104,9 +104,9 @@ class UserService
 
                 $plan_pago = new PlanesPagosRepository($user->IDUsuario, $request->input('country'));
                 $plan_pago->create();
-
+                
                 $punto_venta = new PuntosDeVentaRepository($user->IDUsuario, $request->input('country'));
-                $punto_venta = $punto_venta->create();
+                $punto_venta = $punto_venta->createDefault();
    
                 $moneda = new MonedasRepository($user->IDUsuario, $request->input('country'));
                 $moneda = $moneda->create();

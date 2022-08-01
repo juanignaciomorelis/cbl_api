@@ -12,6 +12,9 @@ use App\Http\Services\ValidateCountryService;
 use App\Models\UsuariosAdicionales;
 use App\Http\Services\UserService;
 use App\Http\Services\ActivityService;
+use App\Http\Services\PuntoDeVentaService;
+use App\Models\PuntosDeVenta;
+use App\Repositories\Mssql\PuntosDeVentaRepository;
 
 class RegisterController extends Controller
 {
@@ -36,6 +39,66 @@ class RegisterController extends Controller
         if(!isset($user_create->IDUsuario))
         {
             return response()->json($user_create, 400);
+        }
+
+        return response()->json(['code' => 'user_created', 'message' => 'User created.', 'id'=>$user_create->IDUsuario], 201);
+    }
+
+
+    /**
+     * User Register Private
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function registerPrivate(Request $request)
+    {
+        $request->merge([
+            'meet_us_by' => 'Recomendación',
+            'activity'   => 'Vendo productos y servicios'
+        ]);
+
+        if(!isset($request->cuit))
+        {
+            return response()->json(['code'=>'cuit_empty_error','message'=> 'CUIT field is required.'], 400);
+        }
+
+        if(!isset($request->punto) || (isset($request->punto) && !is_numeric($request->punto)))
+        {
+            return response()->json(['code'=>'punto_empty_error','message'=> 'Punto field is missing or invalid.'], 400);
+        }
+
+        $validate = $this->validation($request);
+        
+        if(isset($validate['code'])) {
+            return response()->json($validate,400);
+        }
+
+        $user_service = new UserService();
+        $user_create = $user_service->create($request);
+
+        if(!isset($user_create->IDUsuario))
+        {
+            return response()->json($user_create, 400);
+        }
+
+        if($request->punto > 1)
+        {
+            $punto_service = new PuntoDeVentaService($request->country, $user_create->IDUsuario);
+            $punto_service->createFromRegister($request->punto);
+        }
+
+        if($request->promotion_code == 'BILYT.TREGGO')
+        {
+            $user_create->update([
+                'InfoCantEmpleados' => '1-9 empleados',
+                'InfoSector' => 'Gastronomía'
+            ]);
+        } else {
+            $user_create->update([
+                'InfoCantEmpleados' => '1-9 empleados',
+                'InfoSector' => 'Otro'
+            ]);
         }
 
         return response()->json(['code' => 'user_created', 'message' => 'User created.', 'id'=>$user_create->IDUsuario], 201);
@@ -129,7 +192,7 @@ class RegisterController extends Controller
         {
             return ['code'=>'meet_us_by_empty_error','message'=> 'Meet us by field is required'];
         } else {
-            if(!in_array($request->input('meet_us_by'), config('fillable.meet_us_by')))
+            if(!in_array($request->meet_us_by, config('fillable.meet_us_by')))
             {
                 return ['code'=>'meet_us_by_invalid','message'=> 'Invalid value for meet us by.'];
             }
