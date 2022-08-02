@@ -2,7 +2,6 @@
 
 namespace App\Repositories\Mssql;
 
-use Illuminate\Support\Facades\DB;
 use App\Models\PuntosDeVenta;
 
 class PuntosDeVentaRepository

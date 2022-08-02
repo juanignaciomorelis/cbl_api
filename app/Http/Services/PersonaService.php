@@ -2,16 +2,11 @@
 
 namespace App\Http\Services;
 
-use Illuminate\Support\Facades\DB;
-use App\Models\Usuario;
-use App\Models\UsuariosAdicionales;
 use Illuminate\Http\Request;
 use App\Repositories\Mssql\PersonaRepository;
 
 class PersonaService
 {
-
-    private $country_db;
     private $user_id;
     private PersonaRepository $persona_repository;
 

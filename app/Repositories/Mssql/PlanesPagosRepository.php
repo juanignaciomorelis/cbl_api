@@ -2,9 +2,7 @@
 
 namespace App\Repositories\Mssql;
 
-use Illuminate\Support\Facades\DB;
 use App\Models\PlanesPagos;
-use App\Models\Usuario;
 
 class PlanesPagosRepository
 {   

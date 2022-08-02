@@ -13,8 +13,6 @@ use App\Models\UsuariosAdicionales;
 use App\Http\Services\UserService;
 use App\Http\Services\ActivityService;
 use App\Http\Services\PuntoDeVentaService;
-use App\Models\PuntosDeVenta;
-use App\Repositories\Mssql\PuntosDeVentaRepository;
 
 class RegisterController extends Controller
 {
