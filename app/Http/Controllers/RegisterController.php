@@ -29,24 +29,30 @@ class RegisterController extends Controller
     {
         $validate = $this->validation($request);
         
-        if(isset($validate['code'])) {
-            return response()->json($validate,400);
+        if(!isset($validate['code'])) {
+            if(!isset($request->discount))
+            {
+                $user_service = new UserService();
+                $user_create = $user_service->create($request);
+    
+                if(isset($user_create->IDUsuario))
+                {
+                    $body = ['code' => 'user_created', 'message' => 'User created.', 'id'=>$user_create->IDUsuario];
+                    $http_code =  201;
+                } else {
+                    $body = $user_create; 
+                    $http_code = 400;
+                }
+            } else {
+                $body = ['code'=>'discount_invalid','message'=> 'Can\'t set discount.'];
+                $http_code = 400;
+            }
+        } else {
+            $body = $validate;
+            $http_code = 400;
         }
 
-        if(isset($request->discount))
-        {
-            return response()->json(['code'=>'discount_invalid','message'=> 'Can\'t set discount.'], 400);
-        }
-
-        $user_service = new UserService();
-        $user_create = $user_service->create($request);
-
-        if(!isset($user_create->IDUsuario))
-        {
-            return response()->json($user_create, 400);
-        }
-
-        return response()->json(['code' => 'user_created', 'message' => 'User created.', 'id'=>$user_create->IDUsuario], 201);
+        return response()->json($body, $http_code);
     }
 
 
