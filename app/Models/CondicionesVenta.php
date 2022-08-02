@@ -4,10 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\PuntosDeVenta;
-use App\Models\Usuario;
 
-class Inventarios extends Model
+class CondicionesVenta extends Model
 {
     use HasFactory;
 
@@ -21,7 +19,7 @@ class Inventarios extends Model
      * Table name.
      * @var string.
      */
-    protected $table = 'Inventarios';
+    protected $table = 'CondicionesVentas';
 
 
     /**
@@ -34,7 +32,7 @@ class Inventarios extends Model
      * Table primary key.
      * @var string.
      */
-    protected $primaryKey = 'IDInventario';
+    protected $primaryKey = 'IDCondicionVenta';
 
     /**
      * Table primary key autoincrementing?.
@@ -54,14 +52,8 @@ class Inventarios extends Model
      */
     protected $guarded = [];
 
-
     public function usuario()
     {
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
-    }
-
-    public function puntoDeVenta()
-    {
-        return $this->belongsTo(PuntosDeVenta::class, 'IDPuntoVenta', 'IDPuntoVenta');
     }
 }

@@ -9,6 +9,7 @@ use App\Http\Services\JwtService;
 use App\Http\Services\ValidateCountryService;
 use App\Http\Services\ValidationCodeService;
 use App\Http\Services\UserService;
+use App\Models\UsuariosConfirmacion;
 
 
 /*
@@ -50,6 +51,9 @@ class LoginController extends Controller
             return response()->json($message, 400);
         }
 
+        $user_tipo = isset($user->Tipo) ? $user->Tipo : 'A';
+        $user_padre = isset($user->IDUsuarioAdicional) ? $user->IDUsuario : null;
+
         if ($user->EstaBloqueado) {
             $message = ['code'=>'blocked_user','message'=>'User blocked for security purposes.'];
             return response()->json($message, 400);
@@ -68,16 +72,32 @@ class LoginController extends Controller
             }
 
             return response()->json($message, 400);
+        } else if ( (string) $user->Pwd == (string) $password && $user_tipo == 'T' )
+        {
+            $user->update(['EstaBloqueado' => 1]);
+            return response()->json(['code'=>'blocked_user','message'=>'User blocked for security purposes.'], 400);
+        }
+
+        if($user_padre)
+        {
+            $user_padre = Usuario::on($request->input('country'))->where('IDUsuario', $user_padre)->where('Pais', $country)->first();
+            if(!$user_padre->Activo)
+            {
+                return response()->json(['code'=>'login_credentials','message'=>'Incorrect email or password.'], 400);
+            }
         }
 
         if ($user->CantIntentos > 0) {
             $user->update(['CantIntentos' => 0]);
         }
 
+        $user->esAdicional = false;
+        
         //La tabla UsuariosAdicionales no tiene campo pais, asi que se lo agrego al modelo.
         if(!isset($user->Pais)) {
             $user_country = config('countries.name')[$request->input('country')];
             $user->Pais = $user_country;
+            $user->esAdicional = true;
         }
 
         $jwtServiceObj = $this->mockJwtService();
@@ -98,16 +118,16 @@ class LoginController extends Controller
     {
         $jwt  = $request->header('Authorization');
 
+        if(is_null($jwt)){
+            return response()->json(['code'=>'jwt_missing','message'=>'Missing JWT.'], 400);
+        }
+        
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($jwt);
         
         if(is_null($jwt_decode) || !isset($jwt_decode->userId) || !isset($jwt_decode->country))
         {
             return response()->json(['code'=>'jwt_invalid','message'=>'Invalid jwt.'], 401);
-        }
-
-        if(is_null($jwt)){
-            return response()->json(['code'=>'jwt_missing','message'=>'Missing JWT.'], 400);
         }
 
         if(is_null($request->input('code')))
@@ -131,21 +151,28 @@ class LoginController extends Controller
         }
 
         
-
+        //TODO: TENER EN CUENTA USUARIOS ADICIONALES, ES NECESARIA LA CONFIRMACIÓN?
         $user_id = $jwt_decode->userId;
 
         $validation_service = new ValidationCodeService($user_id, $jwt_decode->country);
         $validate_code = $validation_service->validateCode($user_code);
 
-        if($validate_code === false){
+        $usuario_confirmacion = UsuariosConfirmacion::on($jwt_decode->country)->where(['IDUsuario' => $user_id])->first();
+
+        if($validate_code === false)
+        {    
+            $intentos = $usuario_confirmacion->Intentos + 1;
+
+            $usuario_confirmacion->update(['Intentos' => $intentos]);
+            
             return response()->json(['code'=>'code_invalid','message'=>'The user code is invalid.'], 400);
         } else {
-            Usuario::on($jwt_decode->country)->where(['IDUsuario' => $user_id])->update(['EmailVerificado' => true]);
+            $usuario_confirmacion->update(['Confirmacion' => 1, 'FechaConfirmacion' => date('Y-m-d H:i:s')]);
         }
 
         $validation_service->deleteCode($validate_code);
 
-        return response()->json(['code' => '', 'message' => ''], 200);
+        return response()->json(null, 200);
     }
 
     /**
@@ -208,7 +235,7 @@ class LoginController extends Controller
         {
             return ['code' => 'parameter_missing', 'message' => '\'country\' parameter is required.'];
         } else {
-            if(!ValidateCountryService::validate($request->input('country')))
+            if(!ValidateCountryService::validate(str_replace(' ', '', $request->input('country'))))
             {
                 return ['code' => 'parameter_missing', 'message' => 'Country no valid or missing.'];
             }

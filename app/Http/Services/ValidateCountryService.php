@@ -9,11 +9,7 @@ class ValidateCountryService
     {
     	$countries = config('app.countries');
 
-    	if(in_array($country, $countries)) {
-    		return true;
-    	} else {
-    		return false;
-    	}
+    	return in_array($country, $countries);
     }
 
 }

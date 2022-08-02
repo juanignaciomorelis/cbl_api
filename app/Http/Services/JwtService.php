@@ -119,9 +119,15 @@ class JwtService
     private function generatePayload($user)
     {
         $jwtExp = (time() + self::TTL_JWT);
-        $emailVerified = (is_null($user->EmailVerificado) || $user->EmailVerificado == 1) ? true : false;
-        $verificationExp = is_null($user->ExpiracionVerificacion) ? null : strtotime($user->ExpiracionVerificacion);
 
+        $verificationExp =  strtotime(date('Y-m-d H:i:s', strtotime('+24 hour', strtotime($user->FechaAlta))));
+
+        if(!$user->esAdicional && !is_null($user->usuarioconfirmacion)) {
+            $emailVerified = (is_null($user->usuarioconfirmacion->Confirmacion) || $user->usuarioconfirmacion->Confirmacion == 1) ? true : false;
+        } else {
+            $emailVerified = true;
+        }
+        
         if ($emailVerified === false && !is_null($verificationExp) && time() < $verificationExp && $verificationExp < $jwtExp) {
             $jwtExp = $verificationExp;
         }

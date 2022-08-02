@@ -4,9 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Usuario;
 
-class Bancos extends Model
+class BancoBase extends Model
 {
     use HasFactory;
 
@@ -20,7 +19,7 @@ class Bancos extends Model
      * Table name.
      * @var string.
      */
-    protected $table = 'Bancos';
+    protected $table = 'BancosBase';
 
 
     /**
@@ -33,7 +32,7 @@ class Bancos extends Model
      * Table primary key.
      * @var string.
      */
-    protected $primaryKey = 'IDBanco';
+    protected $primaryKey = 'IDBancoBase';
 
     /**
      * Table primary key autoincrementing?.
@@ -54,8 +53,8 @@ class Bancos extends Model
     protected $guarded = [];
 
 
-    public function usuario()
+    public function bancos()
     {
-        return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
+        return $this->belongsTo(Bancos::class, 'IDBancoBase', 'IDBancoBase');
     }
 }
