@@ -55,7 +55,6 @@ class RegisterController extends Controller
         return response()->json($body, $http_code);
     }
 
-
     /**
      * User Register Private
      *
@@ -129,7 +128,6 @@ class RegisterController extends Controller
 
         return response()->json($body, $http_code);
     }
-
 
     /**
      * User Register Santander
@@ -278,7 +276,6 @@ class RegisterController extends Controller
         return response()->json($body, $http_code);
     }
 
-
     /**
      * Register Fields Validation.
      * TODO: Esto deberiamos meterlo en una clase Request.
@@ -398,7 +395,6 @@ class RegisterController extends Controller
         return [];
     }
 
-
     /**
      * Email registered.
      *
@@ -415,7 +411,6 @@ class RegisterController extends Controller
 
         return $user ? true : false;
     }
-
 
     /**
      * Returns random code (six-digits)
@@ -454,7 +449,6 @@ class RegisterController extends Controller
 
         return response($code);
     }
-
 
     private function mockJwtService()
     {

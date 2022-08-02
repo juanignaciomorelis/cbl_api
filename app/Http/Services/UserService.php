@@ -51,7 +51,7 @@ class UserService
             $factura_electronica = 1;
         }
         
-        $plan_id = 4;
+        $plan_id = 6;
 
         if($privado) {
             $plan_end_date = date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 30 years'));
