@@ -29,7 +29,7 @@ class PuntosDeVentaRepository
         ]);
     }
 
-    public function createDefault() : PuntosDeVenta
+    public function createInitial() : PuntosDeVenta
     {
         $now = date('Y-m-d H:i:s');
 

@@ -148,10 +148,10 @@ class UserService
                 ]);
 
                 $plan_pago = new PlanesPagosRepository($user->IDUsuario, $request->input('country'));
-                $plan_pago->create();
+                $plan_pago->createInitial();
                 
                 $punto_venta = new PuntosDeVentaRepository($user->IDUsuario, $request->input('country'));
-                $punto_venta = $punto_venta->createDefault();
+                $punto_venta = $punto_venta->createInitial();
    
                 $moneda = new MonedasRepository($user->IDUsuario, $request->input('country'));
                 $moneda = $moneda->create();
@@ -166,10 +166,10 @@ class UserService
                 $inventario->create($provincia_id, $city_id, $telefono);
 
                 $categorias = new CategoriasRepository($user->IDUsuario,$request->input('country'));
-                $categorias->createDefaultCategories();
+                $categorias->createInitial();
 
                 $condiciones_venta = new CondicionesVentaRepository($user->IDUsuario,$request->input('country'));
-                $condiciones_venta->createDefault($caja->IDCaja);
+                $condiciones_venta->createInitial($caja->IDCaja);
 
                 if($es_contador)
                 {

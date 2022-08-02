@@ -27,7 +27,7 @@ class CategoriasRepository
     }
 
 
-    public function createDefaultCategories() : void
+    public function createInitial() : void
     {
         $category_parent =  Categoria::on($this->country)->create([
             'IDUsuario' => $this->user_id,
