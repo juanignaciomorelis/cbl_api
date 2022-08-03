@@ -2,10 +2,7 @@
 
 namespace App\Http\Services;
 
-use App\Repositories\Redis\CodeValidationRedis;
-use Illuminate\Support\Facades\Redis;
 use App\Models\RequestAdminLog;
-use \SendGrid\Mail\Mail;
 use Illuminate\Http\Request;
 
 

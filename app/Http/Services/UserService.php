@@ -19,7 +19,7 @@ use App\Repositories\Mssql\UsuariosConfirmacionRepository;
 class UserService
 {
 
-    public function create(Request $request)
+    public function create(Request $request, $privado = false)
     {
         if($this->mailExists($request->email, $request->country))
         {
@@ -35,16 +35,61 @@ class UserService
         
         $activity_service = new ActivityService();
 
+        $debito_automatico = ($privado) ? 1 : 0;
+
         $es_contador = $activity_service->es_contador($request->activity) ? 1 : 0;
         $usa_plan_corporativo = ($es_contador) ? 1 : 0;
 
         $plan_end_date =  date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 8 days'));
+
+        $usa_prod = 0;
+        $factura_electronica = 0;
+        
+        if($privado && $request->promotion_code == 'BILYT.TREGGO')
+        {
+            $usa_prod = 1;
+            $factura_electronica = 1;
+        }
+        
+        $plan_id = 6;
+
+        if($privado) {
+            $plan_end_date = date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 30 years'));
+
+            switch ($request->promotion_code)
+            {
+                case "RTAPI":
+                    $plan_id = 2;
+                    break;
+                case "BILYT.TREGGO":
+                case "PDSAPI":
+                case "POPAPI":
+                case "PDSAPP":
+                case "POPAPP":
+                    $plan_id = 3;
+                    break;
+                case "PDSPRO":
+                case "POPPRO":
+                    $plan_id = 4;
+                    break;
+                case "PDSFULL":
+                case "POPFULL":
+                    $plan_id = 5;
+                    break;
+            }
+        }
+
         if($request->input('promotion_code') == 'santander') {
             $plan_end_date =  date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 30 days'));
         }
-
+        
+        $discount = (isset($request->discount)) ? $request->discount : 0;
+        
         try {
-            $user = DB::transaction(function() use($request, $country, $provincia_id, $city_id, $plan_end_date, $jurisdiccion_id, $telefono, $usa_plan_corporativo, $es_contador) {
+            $user = DB::transaction(function() use(
+                $request, $country, $provincia_id, $city_id, $plan_end_date, $jurisdiccion_id, $telefono, $usa_plan_corporativo, $es_contador, $debito_automatico, $usa_prod,
+                $factura_electronica, $plan_id, $privado, $discount
+            ) {
                 $user = Usuario::on($request->input('country'))->create([
                     'Pais'         => $country,
                     'RazonSocial'  => $request->input('name'),
@@ -62,14 +107,14 @@ class UserService
                     'CodigoPostal'  => '',
                     'EmailAlertas'   => $request->input('email'),
                     'Theme'  => "default",
-                    'IDPlan' => 4, // 1 (individual) por defecto?
+                    'IDPlan' => $plan_id,
                     'Activo' => 1,
-                    'TieneFacturaElectronica' => 0,
+                    'TieneFacturaElectronica' => $factura_electronica,
                     'TemplateFc'       => "default",
                     'CorreoPortal'     => '',
                     'PortalClientes'   => '',
                     'SetupRealizado'   => 0,
-                    'UsaProd'          => 0,
+                    'UsaProd'          => $usa_prod,
                     'IDProvincia'      => $provincia_id, // Qué se manda por defecto en el registro original?
                     'IDCiudad'         => $city_id, //SIN IDENTIFICAR (tal cual esta en la v1 .net)
                     'IDJurisdiccion'   => $jurisdiccion_id,
@@ -89,24 +134,24 @@ class UserService
                     'UsaPlanCorporativo'    => '',
                     'EsContador'            => 0,
                     'UsaPlanCorporativo'    => $usa_plan_corporativo,
-                    'PorcentajeDescuento'   => 0,
+                    'PorcentajeDescuento'   => $discount,
                     'MostrarBonificacionFc' => 1,
                     'IDRedondeo' => 1,
                     'MostrarProductosEnRemito' => 0,
                     'EmailFrom'=> 0,
                     'VenderSinStock' => 1,
                     'EmailStock' => '',
-                    'TieneDebitoAutomatico' => 0,
+                    'TieneDebitoAutomatico' => $debito_automatico,
                     'UsaDivNegocio' => 0,
                     'EsCustom' => 0,
                     'PermitirPedidos' => 0
                 ]);
 
                 $plan_pago = new PlanesPagosRepository($user->IDUsuario, $request->input('country'));
-                $plan_pago->create();
-
+                $plan_pago->createInitial();
+                
                 $punto_venta = new PuntosDeVentaRepository($user->IDUsuario, $request->input('country'));
-                $punto_venta = $punto_venta->create();
+                $punto_venta = $punto_venta->createInitial();
    
                 $moneda = new MonedasRepository($user->IDUsuario, $request->input('country'));
                 $moneda = $moneda->create();
@@ -121,10 +166,10 @@ class UserService
                 $inventario->create($provincia_id, $city_id, $telefono);
 
                 $categorias = new CategoriasRepository($user->IDUsuario,$request->input('country'));
-                $categorias->createDefaultCategories();
+                $categorias->createInitial();
 
                 $condiciones_venta = new CondicionesVentaRepository($user->IDUsuario,$request->input('country'));
-                $condiciones_venta->createDefault($caja->IDCaja);
+                $condiciones_venta->createInitial($caja->IDCaja);
 
                 if($es_contador)
                 {
@@ -147,6 +192,21 @@ class UserService
 
                 $usuario_confirmacion = new UsuariosConfirmacionRepository($user->IDUsuario, $request->country);
                 $usuario_confirmacion->createInitial();
+
+                if($privado && $request->promotion_code == 'BILYT.TREGGO')
+                {
+                    if($request->promotion_code == 'BILYT.TREGGO')
+                    {
+                        $persona_service = new PersonaService($request->country, $user->IDUsuario);
+                        $persona_service->createBilytTreggo();    
+                    }
+
+                    $email_service = new EmailService($_ENV['EMAIL_SUPPORT']);
+                    $subject = "Habilitar FE " . $request->cuit . " ID #" . $user->IDUsuario . " " . $request->promotion_code;
+                    $message = 'Nueva alta reseller. Habilitar FE';
+                    $email_service->sendNewResellerNotification($subject, $message);
+                    
+                }
 
                 return $user;
             });

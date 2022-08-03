@@ -7,10 +7,11 @@ return [
 	'meet_us_by' => [
 		'Google',
         'Amigos',
-        'Recomendacion',
+        'Recomendación',
         'Redes sociales',
         'Evento',
-        'Otro'
+        'Otro',
+        ''
 	],
 
     'activities' => [

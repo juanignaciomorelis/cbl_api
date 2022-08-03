@@ -12,12 +12,6 @@ class Inventario extends Model
     use HasFactory;
 
     /**
-     * Database connection type.
-     * @var string.
-     */
-    protected $connection = 'sqlsrv';
-
-    /**
      * Table name.
      * @var string.
      */

@@ -11,12 +11,6 @@ class UsuarioJWT extends Model
     use HasFactory;
 
     /**
-     * Database connection type.
-     * @var string.
-     */
-    protected $connection = 'sqlsrv';
-
-    /**
      * No timestamps (updated_at, created_at)
      * @var bool
      */
@@ -53,6 +47,6 @@ class UsuarioJWT extends Model
 
     public function usuario()
     {
-        return $this->belongsTo(Usuario::Class, 'IDUsuario', 'IDUsuario');
+        return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
     }
 }

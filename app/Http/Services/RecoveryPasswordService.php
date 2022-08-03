@@ -2,12 +2,6 @@
 
 namespace App\Http\Services;
 
-use App\Repositories\Redis\CodeValidationRedis;
-use Illuminate\Support\Facades\Redis;
-use App\Models\Usuario;
-use \SendGrid\Mail\Mail;
-
-
 class RecoveryPasswordService 
 {
 

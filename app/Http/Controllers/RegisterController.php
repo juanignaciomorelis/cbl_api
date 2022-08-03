@@ -12,6 +12,7 @@ use App\Http\Services\ValidateCountryService;
 use App\Models\UsuariosAdicionales;
 use App\Http\Services\UserService;
 use App\Http\Services\ActivityService;
+use App\Http\Services\PuntoDeVentaService;
 
 class RegisterController extends Controller
 {
@@ -26,21 +27,178 @@ class RegisterController extends Controller
     {
         $validate = $this->validation($request);
         
-        if(isset($validate['code'])) {
-            return response()->json($validate,400);
+        if(!isset($validate['code'])) {
+            if(!isset($request->discount))
+            {
+                $user_service = new UserService();
+                $user_create = $user_service->create($request);
+    
+                if(isset($user_create->IDUsuario))
+                {
+                    $body = ['code' => 'user_created', 'message' => 'User created.', 'id'=>$user_create->IDUsuario];
+                    $http_code =  201;
+                } else {
+                    $body = $user_create; 
+                    $http_code = 400;
+                }
+            } else {
+                $body = ['code'=>'discount_invalid','message'=> 'Can\'t set discount.'];
+                $http_code = 400;
+            }
+        } else {
+            $body = $validate;
+            $http_code = 400;
         }
 
-        $user_service = new UserService();
-        $user_create = $user_service->create($request);
-
-        if(!isset($user_create->IDUsuario))
-        {
-            return response()->json($user_create, 400);
-        }
-
-        return response()->json(['code' => 'user_created', 'message' => 'User created.', 'id'=>$user_create->IDUsuario], 201);
+        return response()->json($body, $http_code);
     }
 
+    /**
+     * User Register Private
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function registerPrivate(Request $request)
+    {
+        $request->merge([
+            'meet_us_by' => 'Recomendación',
+            'activity'   => 'Vendo productos y servicios'
+        ]);
+
+        if(isset($request->cuit))
+        {
+            if(!isset($request->discount))
+            {
+                    
+                if(isset($request->punto) || (isset($request->punto) && is_numeric($request->punto)))
+                {
+                    $validate = $this->validation($request);
+                
+                    if(!isset($validate['code'])) {
+                        $user_service = new UserService();
+                        $user_create = $user_service->create($request, true);
+                        
+                        if(isset($user_create->IDUsuario))
+                        {
+                            if($request->punto > 1)
+                            {
+                                $punto_service = new PuntoDeVentaService($request->country, $user_create->IDUsuario);
+                                $punto_service->createFromRegister($request->punto);
+                            }
+            
+                            if($request->promotion_code == 'BILYT.TREGGO')
+                            {
+                                $user_create->update([
+                                    'InfoCantEmpleados' => '1-9 empleados',
+                                    'InfoSector' => 'Gastronomía'
+                                ]);
+                            } else {
+                                $user_create->update([
+                                    'InfoCantEmpleados' => '1-9 empleados',
+                                    'InfoSector' => 'Otro'
+                                ]);
+                            }
+                            $body = ['code' => 'user_created', 'message' => 'User created.', 'id'=>$user_create->IDUsuario];
+                            $http_code = 201;
+                        } else {
+                            $body = $user_create;
+                            $http_code = 400;
+                        }
+                    } else {
+                        $body = $validate;
+                        $http_code = 400;
+                    }
+    
+                } else {
+                    $body = ['code'=>'punto_empty_error','message'=> 'Punto field is missing or invalid.'];
+                    $http_code = 400;
+                }
+
+            } else {
+                $body = ['code'=>'discount_invalid','message'=> 'Can\'t set discount.'];
+                $http_code = 400;
+            }
+        } else {
+            $body = ['code'=>'cuit_empty_error','message'=> 'CUIT field is required.'];
+            $http_code =  400;
+        }
+
+        return response()->json($body, $http_code);
+    }
+
+    /**
+     * User Register Santander
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function registerSantander(Request $request)
+    {
+        if(isset($request->discount))
+        {
+            $validate = $this->validation($request);
+        
+            if(isset($validate['code'])) {
+                $body = $validate;
+                $http_code = 400;
+            }
+
+            $user_service = new UserService();
+            $user_create = $user_service->create($request);
+            
+            if(isset($user_create->IDUsuario))
+            {
+                $body = ['code' => 'user_created', 'message' => 'User created.', 'id'=>$user_create->IDUsuario];
+                $http_code = 201;
+            } else {
+                $body = $user_create;
+                $http_code = 400;
+            }
+        } else {
+            $body = ['code'=>'discount_empty_error','message'=> 'Discount field is required.'];
+            $http_code = 400;
+        }
+
+        return response()->json($body, $http_code);
+    }
+
+    /**
+     * User Register Descuento
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function registerDescuento(Request $request)
+    {
+        if(isset($request->discount))
+        {
+            $validate = $this->validation($request);
+        
+            if(isset($validate['code'])) {
+                $body = $validate;
+                $http_code = 400;
+            }
+
+            $user_service = new UserService();
+            $user_create = $user_service->create($request);
+            
+            if(isset($user_create->IDUsuario))
+            {
+                $body = ['code' => 'user_created', 'message' => 'User created.', 'id'=>$user_create->IDUsuario];
+                $http_code = 201;
+            } else {
+                $body = $user_create;
+                $http_code = 400;
+            }
+        } else {
+            $body = ['code'=>'discount_empty_error','message'=> 'Discount field is required.'];
+            $http_code = 400;
+        }
+
+        return response()->json($body, $http_code);
+    }
+    
 
     public function sendActivationCode(Request $request)
     {
@@ -116,7 +274,6 @@ class RegisterController extends Controller
         return response()->json($body, $http_code);
     }
 
-
     /**
      * Register Fields Validation.
      * TODO: Esto deberiamos meterlo en una clase Request.
@@ -129,7 +286,7 @@ class RegisterController extends Controller
         {
             return ['code'=>'meet_us_by_empty_error','message'=> 'Meet us by field is required'];
         } else {
-            if(!in_array($request->input('meet_us_by'), config('fillable.meet_us_by')))
+            if(!in_array($request->meet_us_by, config('fillable.meet_us_by')))
             {
                 return ['code'=>'meet_us_by_invalid','message'=> 'Invalid value for meet us by.'];
             }
@@ -236,7 +393,6 @@ class RegisterController extends Controller
         return [];
     }
 
-
     /**
      * Email registered.
      *
@@ -253,7 +409,6 @@ class RegisterController extends Controller
 
         return $user ? true : false;
     }
-
 
     /**
      * Returns random code (six-digits)
@@ -292,7 +447,6 @@ class RegisterController extends Controller
 
         return response($code);
     }
-
 
     private function mockJwtService()
     {

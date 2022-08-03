@@ -2,7 +2,6 @@
 
 namespace App\Repositories\Mssql;
 
-use Illuminate\Support\Facades\DB;
 use App\Models\PuntosDeVenta;
 
 class PuntosDeVentaRepository
@@ -16,7 +15,20 @@ class PuntosDeVentaRepository
         $this->country = $country;
     }
 
-    public function create() : PuntosDeVenta
+    public function createFromRegister($punto)
+    {
+        $now = date('Y-m-d H:i:s');
+
+        return PuntosDeVenta::on($this->country)->create([
+            'IDUsuario' => $this->user_id,
+            'Punto' => $punto,
+            'FechaAlta' => $now,
+            'PorDefecto' => true,
+            'PorDefectoIntegraciones' => true
+        ]);
+    }
+
+    public function createInitial() : PuntosDeVenta
     {
         $now = date('Y-m-d H:i:s');
 
@@ -28,6 +40,11 @@ class PuntosDeVentaRepository
             'PorDefectoIntegraciones' => true
         ]);
         
+    }
+
+    public function getPunto($punto)
+    {
+        return PuntosDeVenta::on($this->country)->where('IDUsuario', $this->user_id)->where('Punto', $punto)->first();
     }
 
 }

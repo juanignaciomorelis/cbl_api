@@ -3,7 +3,6 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\PlanDeCuenta;
-use Illuminate\Support\Facades\DB;
 
 
 class PlanDeCuentaRepository

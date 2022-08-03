@@ -2,9 +2,7 @@
 
 namespace App\Repositories\Mssql;
 
-use Illuminate\Support\Facades\DB;
 use App\Models\PlanesPagos;
-use App\Models\Usuario;
 
 class PlanesPagosRepository
 {   
@@ -17,7 +15,7 @@ class PlanesPagosRepository
         $this->country = $country;
     }
 
-    public function create() : PlanesPagos
+    public function createInitial() : PlanesPagos
     {
         $now = date('Y-m-d H:i:s');
 
