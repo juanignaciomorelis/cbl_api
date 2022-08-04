@@ -66,9 +66,8 @@ class JwtService
      */
     public function returnUserId(string $country, string $jwt)
     {
-        $mockJwtRedis = $this->mockJwtRedis($country);
-        
-        return $mockJwtRedis->getJwtUserId($jwt);
+        $jwt = $this->clearJwt($jwt);
+        return $this->mockJwtRedis($country)->getJwtUserId($jwt);
     }
 
     /**
@@ -96,6 +95,7 @@ class JwtService
      */
     public function deleteJwtRedisByUSer(string $jwt, string $country) : void
     {
+        $jwt = $this->clearJwt($jwt);
         $jwtRedisObj = $this->mockJwtRedis($country)->deleteJwt($jwt);
     }
 
@@ -108,6 +108,7 @@ class JwtService
      */
     public function existJwtRedis(string $jwt, $jwtDecoded) : bool
     {
+        $jwt = $this->clearJwt($jwt);
         return $this->mockJwtRedis($jwtDecoded->country)->existJwt($jwt);
     }
 
