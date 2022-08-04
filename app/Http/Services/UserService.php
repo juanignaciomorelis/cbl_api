@@ -32,6 +32,8 @@ class UserService
         $city_id = is_null($request->input('city')) ? 5003 : $request->input('city');
         $jurisdiccion_id = $provincia_id;
         $telefono = !is_null($request->input('phone')) ? $request->input('phone') : '';
+
+        $activity = $request->activity;
         
         $activity_service = new ActivityService();
 
@@ -88,7 +90,7 @@ class UserService
         try {
             $user = DB::transaction(function() use(
                 $request, $country, $provincia_id, $city_id, $plan_end_date, $jurisdiccion_id, $telefono, $usa_plan_corporativo, $es_contador, $debito_automatico, $usa_prod,
-                $factura_electronica, $plan_id, $privado, $discount
+                $factura_electronica, $plan_id, $privado, $discount, $activity
             ) {
                 $user = Usuario::on($request->input('country'))->create([
                     'Pais'         => $country,
@@ -109,6 +111,7 @@ class UserService
                     'Theme'  => "default",
                     'IDPlan' => $plan_id,
                     'Activo' => 1,
+                    'Actividad' => $activity,
                     'TieneFacturaElectronica' => $factura_electronica,
                     'TemplateFc'       => "default",
                     'CorreoPortal'     => '',
