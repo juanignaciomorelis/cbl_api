@@ -17,7 +17,7 @@ class RecoveryPasswordService
         
         $from = new \SendGrid\Email(null, "no-reply@contabilium.com");
 
-        $subject = "[Contabilium] Recuperación de clave";
+        $subject = "[Contabilium] Recuperación de contraseña";
         $to = new \SendGrid\Email(null, $email);
         $content = new \SendGrid\Content("text/html", $template);
         $mail = new \SendGrid\Mail($from, $subject, $to, $content);
