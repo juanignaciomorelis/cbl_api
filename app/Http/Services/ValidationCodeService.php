@@ -69,6 +69,7 @@ class ValidationCodeService
 
         $template = file_get_contents(__DIR__ . "/../../../resources/emailTemplates/codeVerificationTemplate.blade.php");
         $template = str_replace("{verificationCode}", $code, $template);
+        $template = str_replace("{currentYear}", date('Y'), $template);
 
         $from = new \SendGrid\Email(null, "no-reply@contabilium.com");
         $subject = "Su codigo de verificacion es: " . $code . " . Contabilium";

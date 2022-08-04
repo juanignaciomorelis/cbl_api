@@ -62,7 +62,7 @@
           </tr>
           <tr>
             <td style="padding:0 0 36px 0;color:#153643;">
-              <p style="margin:10px 0 0 0;font-size:14px;line-height:24px;font-family:Arial,sans-serif;text-align: center; color: #bbb;">CopyRight {{ now()->year }}.</p>
+              <p style="margin:10px 0 0 0;font-size:14px;line-height:24px;font-family:Arial,sans-serif;text-align: center; color: #bbb;">CopyRight {currentYear}.</p>
               <p style="margin:0;font-size:14px;line-height:24px;font-family:Arial,sans-serif;text-align: center; color: #bbb">Todos los derechos reservados.</p>
             </td>
         </tr>

@@ -13,7 +13,8 @@ class RecoveryPasswordService
 
         $template = str_replace("{recoveryurl}", $recovery_url, $template);
         $template = str_replace("{razonsocial}", $user->RazonSocial, $template);
-
+        $template = str_replace("{currentYear}", date('Y'), $template);
+        
         $from = new \SendGrid\Email(null, "no-reply@contabilium.com");
 
         $subject = "[Contabilium] Recuperación de clave";
