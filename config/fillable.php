@@ -10,7 +10,8 @@ return [
         'Recomendacion',
         'Redes sociales',
         'Evento',
-        'Otro'
+        'Otro',
+        ''
 	],
 
     'activities' => [

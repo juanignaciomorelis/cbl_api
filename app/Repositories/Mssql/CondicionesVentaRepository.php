@@ -2,7 +2,6 @@
 
 namespace App\Repositories\Mssql;
 
-use Illuminate\Support\Facades\DB;
 use App\Models\CondicionesVenta;
 
 
@@ -17,7 +16,7 @@ class CondicionesVentaRepository
         $this->country = $country;
     }
 
-    public function createDefault(int $caja_id): void
+    public function createInitial(int $caja_id): void
     {
 
         $condiciones = [

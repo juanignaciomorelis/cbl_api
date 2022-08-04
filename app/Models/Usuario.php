@@ -18,12 +18,6 @@ class Usuario extends Model
     use HasFactory;
 
     /**
-     * Database connection type.
-     * @var string.
-     */
-    protected $connection = 'sqlsrv';
-
-    /**
      * Table name.
      * @var string.
      */
@@ -129,5 +123,10 @@ class Usuario extends Model
     public function rubros()
     {
         return $this->hasMany(Rubro::class, 'IDUsuario', 'IDUsuario');
+    }
+
+    public function personas()
+    {
+        return $this->hasMany(Persona::class, 'IDUsuario', 'IDUsuario');
     }
 }

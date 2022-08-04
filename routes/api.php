@@ -1,12 +1,10 @@
 <?php
 
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\PasswordController;
-use App\Http\Controllers\RequestAdminController;
 use App\Http\Controllers\FillableController;
 
 /*
@@ -29,6 +27,9 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 
 Route::controller(RegisterController::class)->prefix('register')->group(function() {
         Route::post('/', 'register');
+        Route::post('/private', 'registerPrivate');
+        Route::post('/santander', 'registerSantander');
+        Route::post('/discount', 'registerSantander');
         Route::post('/get_validation_code', 'getValidationCode');
         Route::post('/send_activation_code', 'sendActivationCode');
 });

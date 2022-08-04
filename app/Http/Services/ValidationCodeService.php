@@ -2,9 +2,6 @@
 namespace App\Http\Services;
 
 use App\Repositories\Redis\CodeValidationRedis;
-use Illuminate\Support\Facades\Redis;
-use App\Models\Usuario;
-use \SendGrid\Mail\Mail;
 
 class ValidationCodeService
 {
@@ -70,8 +67,9 @@ class ValidationCodeService
     {
         $sendgrid = new \SendGrid(getenv('SENDGRID_API_KEY'));
 
-        $template = file_get_contents(__DIR__ . "/../../../resources/emailTemplates/codeVerificationTemplate.html");
+        $template = file_get_contents(__DIR__ . "/../../../resources/emailTemplates/codeVerificationTemplate.blade.php");
         $template = str_replace("{verificationCode}", $code, $template);
+        $template = str_replace("{currentYear}", date('Y'), $template);
 
         $from = new \SendGrid\Email(null, "no-reply@contabilium.com");
         $subject = "Su codigo de verificacion es: " . $code . " . Contabilium";

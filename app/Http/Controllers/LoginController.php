@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
 use App\Models\Usuario;
 use App\Http\Services\JwtService;
 use App\Http\Services\ValidateCountryService;
@@ -45,7 +44,7 @@ class LoginController extends Controller
 
         $user_service = new UserService();
 
-        $user = $user_service->userExists($request, $country, $email);
+        $user = $user_service->userExists($request->country, $email);
         
         if (!$user) {
             return response()->json($message, 400);
