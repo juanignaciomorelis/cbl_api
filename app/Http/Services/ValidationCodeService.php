@@ -67,7 +67,7 @@ class ValidationCodeService
     {
         $sendgrid = new \SendGrid(getenv('SENDGRID_API_KEY'));
 
-        $template = file_get_contents(__DIR__ . "/../../../resources/emailTemplates/codeVerificationTemplate.html");
+        $template = file_get_contents(__DIR__ . "/../../../resources/emailTemplates/codeVerificationTemplate.blade.php");
         $template = str_replace("{verificationCode}", $code, $template);
 
         $from = new \SendGrid\Email(null, "no-reply@contabilium.com");
