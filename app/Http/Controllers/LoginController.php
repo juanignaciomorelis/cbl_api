@@ -44,7 +44,7 @@ class LoginController extends Controller
 
         $user_service = new UserService();
 
-        $user = $user_service->userExists($request, $country, $email);
+        $user = $user_service->userExists($request->country, $email);
         
         if (!$user) {
             return response()->json($message, 400);

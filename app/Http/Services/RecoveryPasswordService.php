@@ -9,11 +9,12 @@ class RecoveryPasswordService
     {
         $sendgrid = new \SendGrid(getenv('SENDGRID_API_KEY'));
 
-        $template = file_get_contents(__DIR__ . "/../../../resources/emailTemplates/passwordRecovery.html");
+        $template = file_get_contents(__DIR__ . "/../../../resources/emailTemplates/passwordRecovery.blade.php");
 
         $template = str_replace("{recoveryurl}", $recovery_url, $template);
         $template = str_replace("{razonsocial}", $user->RazonSocial, $template);
-
+        $template = str_replace("{currentYear}", date('Y'), $template);
+        
         $from = new \SendGrid\Email(null, "no-reply@contabilium.com");
 
         $subject = "[Contabilium] Recuperación de clave";

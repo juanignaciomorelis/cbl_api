@@ -33,15 +33,25 @@
               <table role="presentation" style="width:100%;border-collapse:collapse;border:0;border-spacing:0;">
                 <tr>
                   <td style="padding:0px;color:#153643;">
+                    <h1 style="font-size:24px;margin:0 0 20px 0;font-family:Arial,sans-serif;">
+                      ¡Hola {razonsocial}!
+                    </h1>
+                    <p style="margin:0 0 12px 0;font-size:16px;line-height:24px;font-family:Arial,sans-serif;">
+                      Recibimos tu solicitud para realizar un cambio de contraseña: <br> 
+                      Hacé <a href="{recoveryurl}">click acá</a> para continuar.
+                      <br> 
+                      Si el link no funciona, copiá y pegá el siguiente link en tu navegador: 
+                    </p>
                   </td>
                 </tr>
                 <tr>
                     <td style="padding:0 0 12px 0;color:#153643;">
-                        <p style="font-size:24px;margin:0;font-family:Arial,sans-serif;background-color: #eee;text-align: center;padding: 25px 0;"><a>{message}</a></p>
+                        <p style="font-size:24px;margin:0;font-family:Arial,sans-serif;background-color: #eee;text-align: center;padding: 25px 0;"><a href="{recoveryurl}">{recoveryurl}</a></p>
                     </td>
                 </tr>
                 <tr>
                     <td style="padding:0 0 36px 0;color:#153643;">
+                      <p style="margin:0 0 12px 0;font-size:16px;line-height:24px;font-family:Arial,sans-serif;"></p>
                       <br>
                       <p style="margin:0px;font-size:16px;line-height:24px;font-family:Arial,sans-serif;">Saludos,</p>
                       <p style="margin:0;font-size:16px;line-height:24px;font-family:Arial,sans-serif;">Equipo de Contabilium.</p>
@@ -52,7 +62,7 @@
           </tr>
           <tr>
             <td style="padding:0 0 36px 0;color:#153643;">
-              <p style="margin:10px 0 0 0;font-size:14px;line-height:24px;font-family:Arial,sans-serif;text-align: center; color: #bbb;">Copiright 2022.</p>
+              <p style="margin:10px 0 0 0;font-size:14px;line-height:24px;font-family:Arial,sans-serif;text-align: center; color: #bbb;">CopyRight {currentYear}.</p>
               <p style="margin:0;font-size:14px;line-height:24px;font-family:Arial,sans-serif;text-align: center; color: #bbb">Todos los derechos reservados.</p>
             </td>
         </tr>

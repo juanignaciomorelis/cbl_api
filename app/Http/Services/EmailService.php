@@ -28,9 +28,10 @@ class EmailService
     {
         $sendgrid = new \SendGrid(getenv('SENDGRID_API_KEY'));
 
-        $template = file_get_contents(__DIR__ . "/../../../resources/emailTemplates/NewReseller.html");
+        $template = file_get_contents(__DIR__ . "/../../../resources/emailTemplates/NewReseller.blade.php");
 
         $template = str_replace("{message}", $message, $template);
+        $template = str_replace("{currentYear}", date('Y'), $template);
 
         $emails_from = [$_ENV['EMAIL_SUPPORT'], $_ENV['EMAIL_SUPPORT_2']];
         
