@@ -279,16 +279,18 @@ class UserService
     }
 
 
-    public function userExists($request, $country, $email)
+    public function userExists($country_sigla, $email)
     {
-        $user = Usuario::on($request->input('country'))->where('Email', $email)->where("Pais", $country)->first();
+        $country = config('countries.name')[$country_sigla];
+        
+        $user = Usuario::on($country_sigla)->where('Email', $email)->where("Pais", $country)->first();
 
     	if(!$user){
-            $user = UsuariosAdicionales::on($request->input('country'))->where('Email', $email)->first();
+            $user = UsuariosAdicionales::on($country_sigla)->where('Email', $email)->first();
             if(!$user) {
                 return false;
             } else {
-                $parent_user = Usuario::on($request->input('country'))->where('IDUsuario', $user->IDUsuario)->where("Pais", $country)->first();
+                $parent_user = Usuario::on($country_sigla)->where('IDUsuario', $user->IDUsuario)->where("Pais", $country)->first();
                 if(!$parent_user)
                 {
                     return false;
