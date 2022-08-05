@@ -56,7 +56,7 @@ Route::controller(LoginController::class)->middleware(['auth'])->prefix('login')
         Route::post('/refresh_jwt', 'refreshJwt');
 });
 
-//Route::post('/validate_code', [LoginController::class, 'validateCode'])->middleware(['auth']);
+Route::post('/validate_code', [LoginController::class, 'validateCode'])->middleware(['auth']);
 
 Route::controller(PasswordController::class)->prefix('password')->group(function() {
         Route::post('/recovery', 'sendPasswordRecoveryEmail');
