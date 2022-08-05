@@ -15,6 +15,7 @@ use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\CategoriasRepository;
 use App\Repositories\Mssql\CondicionesVentaRepository;
 use App\Repositories\Mssql\UsuariosConfirmacionRepository;
+use Illuminate\Support\Str;
 
 class UserService
 {
@@ -124,6 +125,7 @@ class UserService
                     'FechaFinPlan'     => $plan_end_date,
                     'UsaFechaFinPlan'  => 1,
                     'CantidadEmpresas' => 1,
+                    'ApiKey' => str_replace('-', '', Str::uuid()),
                     'EsAgentePercepcionIVA' => 0,
                     'EsAgentePercepcionIIBB' => 0,
                     'EsAgenteRetencion' => 0,
