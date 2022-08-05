@@ -48,9 +48,15 @@ Route::controller(FillableController::class)->prefix('fillable')->group(function
 
 Route::controller(LoginController::class)->prefix('login')->group(function() {
         Route::post('/', 'login');
-        Route::post('/validate_code', 'validateCode');
         Route::post('/validate_jwt', 'validateJwt');
 });
+
+Route::controller(LoginController::class)->middleware(['auth'])->prefix('login')->group(function() {
+        Route::post('/validate_jwt', 'validateJwt');
+        Route::post('/refresh_jwt', 'refreshJwt');
+});
+
+//Route::post('/validate_code', [LoginController::class, 'validateCode'])->middleware(['auth']);
 
 Route::controller(PasswordController::class)->prefix('password')->group(function() {
         Route::post('/recovery', 'sendPasswordRecoveryEmail');

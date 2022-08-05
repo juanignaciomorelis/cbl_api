@@ -42,7 +42,7 @@ class LoginController extends Controller
 
         $message = ['status' => false, 'code'=>'login_credentials','message'=>'Incorrect email or password.'];
 
-        $user_service = new UserService();
+        $user_service = $this->mockUserService();
 
         $user = $user_service->userExists($request->country, $email);
         
@@ -116,10 +116,6 @@ class LoginController extends Controller
     public function validateCode(Request $request)
     {
         $jwt  = $request->header('Authorization');
-
-        if(is_null($jwt)){
-            return response()->json(['code'=>'jwt_missing','message'=>'Missing JWT.'], 400);
-        }
         
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($jwt);
@@ -209,6 +205,30 @@ class LoginController extends Controller
     }
 
     /**
+     * Allows to refresh jwt.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return \Illuminate\Http\Response
+     */
+    public function refreshJwt(Request $request)
+    {
+        $jwt = $request->header('Authorization');
+
+        $jwtServiceObj = $this->mockJwtService();
+
+        $decoded = $jwtServiceObj->decode($jwt);
+
+        $jwtServiceObj->deleteJwtRedisByUSer($jwt, $decoded->country);
+
+        $user = $this->mockUserService()->userExists($decoded->country, $decoded->email);
+
+        list($jwt, $payload) = $jwtServiceObj->generate($user);
+        $jwtServiceObj->saveJwtRedis($jwt, $user, $payload, $decoded->country);
+
+        return response()->json(["jwt" => $jwt]);
+    }
+
+    /**
      * User logout.
      *
      * @param  \Illuminate\Http\Request  $request
@@ -222,7 +242,7 @@ class LoginController extends Controller
 
         $decoded = $jwtServiceObj->decode($jwt);
 
-        $jwtServiceObj->deleteJwtRedisByUSer($decoded->userId, $decoded->country);
+        $jwtServiceObj->deleteJwtRedisByUSer($jwt, $decoded->country);
 
         return response(['code' => 'logout', 'message' => 'Success Logout'], 200);
     }
@@ -273,5 +293,10 @@ class LoginController extends Controller
     private function mockValidationCodeService(int $userId, string $country)
     {
         return new ValidationCodeService($userId, $country);
+    }
+
+    private function mockUserService()
+    {
+        return new UserService();
     }
 }
