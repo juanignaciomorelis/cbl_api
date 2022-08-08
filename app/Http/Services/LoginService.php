@@ -1,0 +1,125 @@
+<?php
+
+namespace App\Http\Services;
+
+use Illuminate\Http\Request;
+use App\Models\Usuario;
+use App\Http\Services\UserService;
+
+class LoginService
+{
+
+    private Request $request;
+
+    public function __construct(Request $request)
+    {
+        $this->request = $request;
+    }
+
+    public function login()
+    {
+        $validation = $this->validateRequest();
+        $http_code = 200;
+
+        if(!isset($validation['code'])) {
+            $userService = new UserService;
+            $user = $userService->getUserView($this->request->country, $this->request->email);
+
+            if($user) {
+                if(!$userService->isBlocked($user))
+                {
+                    $type = isset($user->Tipo) ? $user->Tipo : 'A';
+                    $is_child = ($user->IDUsuarioPadre) ? true : false;
+
+                    if($user->Pwd == $this->request->password)
+                    {
+                        if( $type != 'T')
+                        {
+                            if($is_child) {
+                                $user_parent = $userService->getParent($this->request->country, $user);
+                                if(!$user_parent->Activo)
+                                {
+                                    $userService->setLoginAttemps($this->request->country, $user, 1);
+                                    if($userService->getLoginAttemps($this->request->country, $user) == 3){
+                                        $userService->block($this->request->country, $user);
+                                        $http_code = 400;
+                                        $body = ['code'=>'blocked_user','message'=>'User blocked for security purposes.'];
+                                    } else {
+                                        $body = ['code'=>'login_credentials','message'=>'Incorrect email or password.'];
+                                        $http_code = 400;
+                                    }
+                                }
+                            }
+                        } else {
+                            $user->update(['EstaBloqueado' => 1]);
+                            $http_code = 400;
+                            $body = ['code'=>'blocked_user','message'=>'User blocked for security purposes.'];
+                        }
+                    } else  {
+                        $userService->setLoginAttemps($this->request->country, $user, 1);
+                        if($userService->getLoginAttemps($this->request->country, $user) == 3){
+                            $userService->block($this->request->country, $user);
+                            $http_code = 400;
+                            $body = ['code'=>'blocked_user','message'=>'User blocked for security purposes.'];
+                        } else {
+                            $body = ['status' => false, 'code'=>'login_credentials','message'=>'Incorrect email or password.'];
+                            $http_code = 400;
+                        }
+                    }
+                } else {
+                    $http_code = 400;
+                    $body = ['code'=>'blocked_user','message'=>'User blocked for security purposes.'];
+                }
+            } else {
+                $body = ['status' => false, 'code'=>'login_credentials','message'=>'Incorrect email or password.'];
+                $http_code = 400;
+            }
+        } else {
+            $body = $validation;
+            $http_code = 400;
+        }
+
+        if($http_code == 400) 
+        {
+            $response = ['body' => $body, 'http_code' => $http_code];
+        } else {
+            $jwtServiceObj = new JwtService;
+            list($jwt, $payload) = $jwtServiceObj->generate($user);
+            $jwtServiceObj->saveJwtRedis($jwt, $user, $payload, $this->request->country);
+
+            $userService->unlockUser($this->request->country, $user);
+
+            $response = ['body' => ["jwt" => $jwt], 'http_code' => $http_code];
+        }
+
+        return $response;
+    }
+
+    public function validateRequest()
+    {
+        if(is_null($this->request->input('country')))
+        {
+            return ['code' => 'parameter_missing', 'message' => '\'country\' parameter is required.'];
+        } else {
+            if(!ValidateCountryService::validate(str_replace(' ', '', $this->request->input('country'))))
+            {
+                return ['code' => 'parameter_missing', 'message' => 'Country no valid or missing.'];
+            }
+        }
+
+        if(is_null($this->request->input('email')))
+        {
+            return ['code' => 'parameter_missing', 'message' => '\'email\' parameter is required.'];
+        }
+
+        if(is_null($this->request->input('password')))
+        {
+            return ['code' => 'parameter_missing', 'message' => '\'password\' parameter is required.'];
+        }
+        
+
+        return [];
+    }
+
+
+}

@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\DB;
 use App\Models\Usuario;
 use App\Models\UsuariosAdicionales;
 use Illuminate\Http\Request;
+use App\Models\UsuarioView;
 use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mssql\PuntosDeVentaRepository;
 use App\Repositories\Mssql\MonedasRepository;
@@ -19,7 +20,6 @@ use Illuminate\Support\Str;
 
 class UserService
 {
-
     public function create(Request $request, $privado = false)
     {
         if($this->mailExists($request->email, $request->country))
@@ -222,20 +222,14 @@ class UserService
         return $user;
     }
 
-    public function getUserById(int $user_id, string $db_country)
+    public function getUserById(string $dbCountry, $userId, $isAdditional)
     {   
-        $user = Usuario::on($db_country)->where('IDUsuario', $user_id)->first();
-
-        if(!$user){
-            $user = UsuariosAdicionales::on($db_country)->where('IDUsuario', $user_id)->first();
-            if(!$user) {
-                return false;
-            }
-
-            $country = config('config.name')[$db_country];
-            $user->Pais = $country;
+        if($isAdditional)
+        {
+            $user = UsuariosAdicionales::on($dbCountry)->where('IDUsuarioAdicional', $userId)->first();
+        } else {
+            $user = Usuario::on($dbCountry)->where('IDUsuario', $userId)->first();
         }
-
         return $user;
     }
 
@@ -280,48 +274,98 @@ class UserService
         return $user;
     }
 
-
-    public function userExists($country_sigla, $email)
+    public function getUserView(string $db_country, string $email)
     {
-        $country = config('countries.name')[$country_sigla];
+        $country = config('countries.name')[$db_country];
         
-        $user = Usuario::on($country_sigla)->where('Email', $email)->where("Pais", $country)->first();
-
-    	if(!$user){
-            $user = UsuariosAdicionales::on($country_sigla)->where('Email', $email)->first();
-            if(!$user) {
-                return false;
-            } else {
-                $parent_user = Usuario::on($country_sigla)->where('IDUsuario', $user->IDUsuario)->where("Pais", $country)->first();
-                if(!$parent_user)
-                {
-                    return false;
-                }
-            }
-        }
-
-        return $user;
+        return UsuarioView::on($db_country)->where('Email', $email)->where("Pais", $country)->first();
     }
 
-    public function mailValidated(string $user_id, string $country_db)
+    public function getUser(string $db_country, string $email)
+    {
+        $country = config('countries.name')[$db_country];
+        
+        return Usuario::on($db_country)->where('Email', $email)->where("Pais", $country)->first();
+    }
+
+    public function getLoginAttemps(string $db_country, UsuarioView $user) : int
+    {
+        if($user->IDUsuarioAdicional != 0)
+        {
+            return UsuariosAdicionales::on($db_country)->where('IDUsuarioAdicional', $user->IDUsuarioAdicional)->first()->CantIntentos;
+        } else {
+            return Usuario::on($db_country)->where('IDUsuario', $user->IDUsuario)->first()->CantIntentos;
+        }
+    }
+
+    public function setLoginAttemps(string $database_country, $user, $amount)
     {   
-        $country = config('countries.name');
-        
-        $user = Usuario::on($country_db)->where('IDUsuario', $user_id)->where("Pais", $country)->first();
-        
-    	if(!$user){
-            $user = UsuariosAdicionales::on($country_db)->where('IDUsuarioAdicional', $user_id)->first();
-            if(!$user) {
-                return false;
-            } else {
-                $parent_user = Usuario::on($country_db)->where('IDUsuario', $user_id)->where("Pais", $country)->first();
-                if(!$parent_user)
-                {
-                    return false;
-                }
-            }
+        if($user->IDUsuarioAdicional == 0)
+        {
+            $user = Usuario::on($database_country)->where('IDUsuario', $user->IDUsuario)->first();
+        } else {
+            $user = UsuariosAdicionales::on($database_country)->where('IDUsuarioAdicional', $user->IDUsuarioAdicional)->first();
         }
 
+        $attemps = $user->CantIntentos + $amount;
+        return $user->update(['CantIntentos' => $attemps]);
+    }
+
+    public function block(string $database_country, $user)
+    {
+        if($user->IDUsuarioAdicional != 0)
+        {
+            return UsuariosAdicionales::on($database_country)->where('IDUsuarioAdicional', $user->IDUsuarioAdicional)->update([
+                'EstaBloqueado' => 1
+            ]);
+        } else {
+            return Usuario::on($database_country)->where('IDUsuario', $user->IDUsuario)->update([
+                'EstaBloqueado' => 1
+            ]);
+        }
+    }
+    
+    public function isActive(UsuarioView $user)
+    {
+        return (int) $user->Activo;
+    }
+
+    public function isBlocked(UsuarioView $user)
+    {
+        return $user->EstaBloqueado;
+    }
+
+    public function unlockUser(string $database_country, UsuarioView $user)
+    {
+        if($user->IDUsuarioAdicional != 0)
+        {
+            return UsuariosAdicionales::on($database_country)->where('IDUsuarioAdicional', $user->IDUsuarioAdicional)->update([
+                'CantIntentos' => 0,
+                'EstaBloqueado' => 0
+            ]);
+        } else {
+            return Usuario::on($database_country)->where('IDUsuario', $user->IDUsuario)->update([
+                'CantIntentos' => 0,
+                'EstaBloqueado' => 0
+            ]);
+        }
+    }
+
+    public function getParent(string $database_country, UsuarioView $user)
+    {
+        return Usuario::on($database_country)->where('IDUsuario', $user->IDUsuarioPadre)->first();
+    }
+
+    public function mailValidated($dbCountry, $userId, $isAdditional)
+    {   
+        if($isAdditional)
+        {
+            return true;
+        }
+
+        $user = Usuario::on($dbCountry)->where('IDUsuario', $userId)->first();
+
+        
         return isset($user->usuarioconfirmacion) ? $user->usuarioconfirmacion->Confirmacion : true;
     }
 
