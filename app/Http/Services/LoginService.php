@@ -39,8 +39,15 @@ class LoginService
                                 $user_parent = $userService->getParent($this->request->country, $user);
                                 if(!$user_parent->Activo)
                                 {
-                                    $body = ['code'=>'login_credentials','message'=>'Incorrect email or password.'];
-                                    $http_code = 400;
+                                    $userService->setLoginAttemps($this->request->country, $user, 1);
+                                    if($userService->getLoginAttemps($this->request->country, $user) == 3){
+                                        $userService->block($this->request->country, $user);
+                                        $http_code = 400;
+                                        $body = ['code'=>'blocked_user','message'=>'User blocked for security purposes.'];
+                                    } else {
+                                        $body = ['code'=>'login_credentials','message'=>'Incorrect email or password.'];
+                                        $http_code = 400;
+                                    }
                                 }
                             }
                         } else {
@@ -50,12 +57,14 @@ class LoginService
                         }
                     } else  {
                         $userService->setLoginAttemps($this->request->country, $user, 1);
-                        if($userService->getLoginAttemps($this->request->country, $user) == 2){
+                        if($userService->getLoginAttemps($this->request->country, $user) == 3){
                             $userService->block($this->request->country, $user);
+                            $http_code = 400;
+                            $body = ['code'=>'blocked_user','message'=>'User blocked for security purposes.'];
+                        } else {
+                            $body = ['status' => false, 'code'=>'login_credentials','message'=>'Incorrect email or password.'];
+                            $http_code = 400;
                         }
-
-                        $body = ['status' => false, 'code'=>'login_credentials','message'=>'Incorrect email or password.'];
-                        $http_code = 400;
                     }
                 } else {
                     $http_code = 400;
