@@ -3,17 +3,14 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Models\Usuario;
 use App\Http\Services\JwtService;
 use App\Http\Services\ValidateCountryService;
 use App\Http\Services\ValidationCodeService;
 use App\Http\Services\UserService;
 use App\Models\UsuariosConfirmacion;
+use App\Http\Services\LoginService;
 
 
-/*
-    ACA IRÍA LA LOGICA DE SSO...SI LA HUBIESEMOS TRABAJADO EN EL BACK.
-*/
 class LoginController extends Controller
 {
 
@@ -22,24 +19,23 @@ class LoginController extends Controller
 
     }
 
+
+    public function login(Request $request)
+    {
+        $loginService = new LoginService($request);
+        $login = $loginService->login();
+        
+        return response()->json($login['body'], $login['http_code']);
+    }
+
     /**
      * User login.
      *
      * @param  \Illuminate\Http\Request  $request
      * @return \Illuminate\Http\Response
      */
-    public function login(Request $request)
+    /*public function login(Request $request)
     {   
-        $requestValid = $this->validateRequest($request);
-        if(isset($requestValid['code'])) {
-            return response()->json($requestValid, 400);
-        }
-
-        $email = $request->input('email');
-
-        $password = $request->input('password');
-	    $country = config('countries.name')[$request->input('country')];
-
         $message = ['status' => false, 'code'=>'login_credentials','message'=>'Incorrect email or password.'];
 
         $user_service = $this->mockUserService();
@@ -104,7 +100,7 @@ class LoginController extends Controller
         $jwtServiceObj->saveJwtRedis($jwt, $user, $payload, $request->input('country'));
 
         return response()->json(["jwt" => $jwt]);
-    }
+    }*/
     
 
     /**
@@ -247,32 +243,6 @@ class LoginController extends Controller
         return response(['code' => 'logout', 'message' => 'Success Logout'], 200);
     }
 
-
-    public function validateRequest(Request $request)
-    {
-        if(is_null($request->input('country')))
-        {
-            return ['code' => 'parameter_missing', 'message' => '\'country\' parameter is required.'];
-        } else {
-            if(!ValidateCountryService::validate(str_replace(' ', '', $request->input('country'))))
-            {
-                return ['code' => 'parameter_missing', 'message' => 'Country no valid or missing.'];
-            }
-        }
-
-        if(is_null($request->input('email')))
-        {
-            return ['code' => 'parameter_missing', 'message' => '\'email\' parameter is required.'];
-        }
-
-        if(is_null($request->input('password')))
-        {
-            return ['code' => 'parameter_missing', 'message' => '\'password\' parameter is required.'];
-        }
-        
-
-        return [];
-    }
 
     // /**
     //  * example.

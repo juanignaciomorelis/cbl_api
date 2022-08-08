@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Usuario;
 
 class UsuariosConfirmacion extends Model
 {
@@ -50,7 +49,9 @@ class UsuariosConfirmacion extends Model
 
     public function usuario()
     {
-        return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
+        return $this->belongsTo(UsuarioView::class, 'IDUsuario', 'IDUsuario');
     }
+
+
 
 }

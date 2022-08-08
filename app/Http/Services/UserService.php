@@ -6,6 +6,7 @@ use Illuminate\Support\Facades\DB;
 use App\Models\Usuario;
 use App\Models\UsuariosAdicionales;
 use Illuminate\Http\Request;
+use App\Models\UsuarioView;
 use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mssql\PuntosDeVentaRepository;
 use App\Repositories\Mssql\MonedasRepository;
@@ -19,7 +20,6 @@ use Illuminate\Support\Str;
 
 class UserService
 {
-
     public function create(Request $request, $privado = false)
     {
         if($this->mailExists($request->email, $request->country))
@@ -280,27 +280,61 @@ class UserService
         return $user;
     }
 
-
-    public function userExists($country_sigla, $email)
+    public function getUser(string $db_country, string $email)
     {
-        $country = config('countries.name')[$country_sigla];
+        $country = config('countries.name')[$db_country];
         
-        $user = Usuario::on($country_sigla)->where('Email', $email)->where("Pais", $country)->first();
+        return UsuarioView::on($db_country)->where('Email', $email)->where("Pais", $country)->first();
+    }
 
-    	if(!$user){
-            $user = UsuariosAdicionales::on($country_sigla)->where('Email', $email)->first();
-            if(!$user) {
-                return false;
-            } else {
-                $parent_user = Usuario::on($country_sigla)->where('IDUsuario', $user->IDUsuario)->where("Pais", $country)->first();
-                if(!$parent_user)
-                {
-                    return false;
-                }
-            }
+    public function getLoginAttemps(string $database_country, UsuarioView $user) : int
+    {
+        return (int) $user->CantIntentos;
+    }
+
+    public function setLoginAttemps(string $database_country, $user, $amount)
+    {   
+        if($user->IDUsuarioAdicional != 0)
+        {
+            return UsuariosAdicionales::on($database_country)->where('IDUsuarioAdicional', $user->IDUsuarioAdicional)->update([
+                'CantIntentos' => $amount
+            ]);
+        } else {
+            return Usuario::on($database_country)->where('IDUsuario', $user->IDUsuario)->update([
+                'CantIntentos' => $amount
+            ]);
         }
+    }
+    
+    public function isActive(UsuarioView $user)
+    {
+        return (int) $user->Activo;
+    }
 
-        return $user;
+    public function isBlocked(UsuarioView $user)
+    {
+        return $user->EstaBloqueado;
+    }
+
+    public function unlockUser(string $database_country, UsuarioView $user)
+    {
+        if($user->IDUsuarioAdicional != 0)
+        {
+            return UsuariosAdicionales::on($database_country)->where('IDUsuarioAdicional', $user->IDUsuarioAdicional)->update([
+                'CantIntentos' => 0,
+                'EstaBloqueado' => 0
+            ]);
+        } else {
+            return Usuario::on($database_country)->where('IDUsuario', $user->IDUsuario)->update([
+                'CantIntentos' => 0,
+                'EstaBloqueado' => 0
+            ]);
+        }
+    }
+
+    public function getParent(string $database_country, UsuarioView $user)
+    {
+        return Usuario::on($database_country)->where('IDUsuario', $user->IDUsuarioPadre)->first();
     }
 
     public function mailValidated(string $user_id, string $country_db)
