@@ -20,7 +20,7 @@ class UserController extends Controller
     {   
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
-        $user_service = new UserService();
+        $userService = new UserService();
 
         if(!filter_var($request->email, FILTER_VALIDATE_EMAIL))
         {
@@ -34,7 +34,7 @@ class UserController extends Controller
         }
         
         try {
-            $exists = $user_service->mailExists($request->email, $jwt_decode->country);
+            /*$exists = $user_service->mailExists($request->email, $jwt_decode->country);
             
             if($exists) {
                 return response()->json(['code' => 'email_exists', 'message' => 'Email duplicated.'], 400);
@@ -46,7 +46,11 @@ class UserController extends Controller
                 return response()->json(['status' => false, 'code' => 'email_modify_fails', 'message' => 'Error modifying email.'], 400);
             }
             
-            $is_validated = $user_service->mailValidated($jwt_decode->userId, $jwt_decode->country);
+            
+            */
+
+            $user = $userService->getUserById($jwt_decode->country, $jwt_decode->userId, $jwt_decode->is_additional);
+            $is_validated = $userService->mailValidated($jwt_decode->country, $jwt_decode->userId, $jwt_decode->is_additional);
 
             if(!$is_validated) {
                 $user->update([  'Email' => $request->email ]);

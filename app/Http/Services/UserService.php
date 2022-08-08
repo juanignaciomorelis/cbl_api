@@ -222,20 +222,14 @@ class UserService
         return $user;
     }
 
-    public function getUserById(int $user_id, string $db_country)
+    public function getUserById(string $dbCountry, $userId, $isAdditional)
     {   
-        $user = Usuario::on($db_country)->where('IDUsuario', $user_id)->first();
-
-        if(!$user){
-            $user = UsuariosAdicionales::on($db_country)->where('IDUsuario', $user_id)->first();
-            if(!$user) {
-                return false;
-            }
-
-            $country = config('config.name')[$db_country];
-            $user->Pais = $country;
+        if($isAdditional)
+        {
+            $user = UsuariosAdicionales::on($dbCountry)->where('IDUsuarioAdicional', $userId)->first();
+        } else {
+            $user = Usuario::on($dbCountry)->where('IDUsuario', $userId)->first();
         }
-
         return $user;
     }
 
@@ -362,25 +356,16 @@ class UserService
         return Usuario::on($database_country)->where('IDUsuario', $user->IDUsuarioPadre)->first();
     }
 
-    public function mailValidated(string $user_id, string $country_db)
+    public function mailValidated($dbCountry, $userId, $isAdditional)
     {   
-        $country = config('countries.name');
-        
-        $user = Usuario::on($country_db)->where('IDUsuario', $user_id)->where("Pais", $country)->first();
-        
-    	if(!$user){
-            $user = UsuariosAdicionales::on($country_db)->where('IDUsuarioAdicional', $user_id)->first();
-            if(!$user) {
-                return false;
-            } else {
-                $parent_user = Usuario::on($country_db)->where('IDUsuario', $user_id)->where("Pais", $country)->first();
-                if(!$parent_user)
-                {
-                    return false;
-                }
-            }
+        if($isAdditional)
+        {
+            return true;
         }
 
+        $user = Usuario::on($dbCountry)->where('IDUsuario', $userId)->first();
+
+        
         return isset($user->usuarioconfirmacion) ? $user->usuarioconfirmacion->Confirmacion : true;
     }
 
