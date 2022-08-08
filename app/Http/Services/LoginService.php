@@ -23,7 +23,7 @@ class LoginService
 
         if(!isset($validation['code'])) {
             $userService = new UserService;
-            $user = $userService->getUser($this->request->country, $this->request->email);
+            $user = $userService->getUserView($this->request->country, $this->request->email);
 
             if($user) {
                 if(!$userService->isBlocked($user))
@@ -32,7 +32,7 @@ class LoginService
                     $is_child = ($user->IDUsuarioPadre) ? true : false;
 
                     if($user->Pwd == $this->request->password)
-                    {   
+                    {
                         if( $type != 'T')
                         {
                             if($is_child) {
@@ -50,6 +50,10 @@ class LoginService
                         }
                     } else  {
                         $userService->setLoginAttemps($this->request->country, $user, 1);
+                        if($userService->getLoginAttemps($this->request->country, $user) == 2){
+                            $userService->block($this->request->country, $user);
+                        }
+
                         $body = ['status' => false, 'code'=>'login_credentials','message'=>'Incorrect email or password.'];
                         $http_code = 400;
                     }

@@ -280,28 +280,53 @@ class UserService
         return $user;
     }
 
-    public function getUser(string $db_country, string $email)
+    public function getUserView(string $db_country, string $email)
     {
         $country = config('countries.name')[$db_country];
         
         return UsuarioView::on($db_country)->where('Email', $email)->where("Pais", $country)->first();
     }
 
-    public function getLoginAttemps(string $database_country, UsuarioView $user) : int
+    public function getUser(string $db_country, string $email)
     {
-        return (int) $user->CantIntentos;
+        $country = config('countries.name')[$db_country];
+        
+        return Usuario::on($db_country)->where('Email', $email)->where("Pais", $country)->first();
+    }
+
+    public function getLoginAttemps(string $db_country, UsuarioView $user) : int
+    {
+        if($user->IDUsuarioAdicional != 0)
+        {
+            return UsuariosAdicionales::on($db_country)->where('IDUsuarioAdicional', $user->IDUsuarioAdicional)->first()->CantIntentos;
+        } else {
+            return Usuario::on($db_country)->where('IDUsuario', $user->IDUsuario)->first()->CantIntentos;
+        }
     }
 
     public function setLoginAttemps(string $database_country, $user, $amount)
     {   
+        if($user->IDUsuarioAdicional == 0)
+        {
+            $user = Usuario::on($database_country)->where('IDUsuario', $user->IDUsuario)->first();
+        } else {
+            $user = UsuariosAdicionales::on($database_country)->where('IDUsuarioAdicional', $user->IDUsuarioAdicional)->first();
+        }
+
+        $attemps = $user->CantIntentos + $amount;
+        return $user->update(['CantIntentos' => $attemps]);
+    }
+
+    public function block(string $database_country, $user)
+    {
         if($user->IDUsuarioAdicional != 0)
         {
             return UsuariosAdicionales::on($database_country)->where('IDUsuarioAdicional', $user->IDUsuarioAdicional)->update([
-                'CantIntentos' => $amount
+                'EstaBloqueado' => 1
             ]);
         } else {
             return Usuario::on($database_country)->where('IDUsuario', $user->IDUsuario)->update([
-                'CantIntentos' => $amount
+                'EstaBloqueado' => 1
             ]);
         }
     }
