@@ -123,7 +123,7 @@ class JwtService
 
         $verificationExp =  strtotime(date('Y-m-d H:i:s', strtotime('+24 hour', strtotime($user->FechaAlta))));
 
-        if(!$user->esAdicional && !is_null($user->usuarioconfirmacion)) {
+        if(!$user->IDUsuarioAdicional && !is_null($user->usuarioconfirmacion)) {
             $emailVerified = (is_null($user->usuarioconfirmacion->Confirmacion) || $user->usuarioconfirmacion->Confirmacion == 1) ? true : false;
         } else {
             $emailVerified = true;
@@ -137,9 +137,11 @@ class JwtService
             'data' => [
                 'userId'    => $user->IDUsuario,
                 'email'     => $user->Email,
+                'is_additional' => ((int) $user->IDUsuarioAdicional) ? true : false,
+                'parent_id' => ((int) $user->IDUsuarioPadre) ? $user->IDUsuarioPadre : null,
                 'country'   => config('countries.name_reverse')[$user->Pais],
                 'verified'  => $emailVerified,
-                'verification_exp' => $verificationExp
+                'verification_exp' => $verificationExp,
             ],
             "iss" => self::IIS,
             "iat" => time(),

@@ -3,17 +3,14 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
-use App\Models\Usuario;
 use App\Http\Services\JwtService;
 use App\Http\Services\ValidateCountryService;
 use App\Http\Services\ValidationCodeService;
 use App\Http\Services\UserService;
 use App\Models\UsuariosConfirmacion;
+use App\Http\Services\LoginService;
 
 
-/*
-    ACA IRÍA LA LOGICA DE SSO...SI LA HUBIESEMOS TRABAJADO EN EL BACK.
-*/
 class LoginController extends Controller
 {
 
@@ -22,90 +19,14 @@ class LoginController extends Controller
 
     }
 
-    /**
-     * User login.
-     *
-     * @param  \Illuminate\Http\Request  $request
-     * @return \Illuminate\Http\Response
-     */
+
     public function login(Request $request)
-    {   
-        $requestValid = $this->validateRequest($request);
-        if(isset($requestValid['code'])) {
-            return response()->json($requestValid, 400);
-        }
-
-        $email = $request->input('email');
-
-        $password = $request->input('password');
-	    $country = config('countries.name')[$request->input('country')];
-
-        $message = ['status' => false, 'code'=>'login_credentials','message'=>'Incorrect email or password.'];
-
-        $user_service = $this->mockUserService();
-
-        $user = $user_service->userExists($request->country, $email);
+    {
+        $loginService = new LoginService($request);
+        $login = $loginService->login();
         
-        if (!$user) {
-            return response()->json($message, 400);
-        }
-
-        $user_tipo = isset($user->Tipo) ? $user->Tipo : 'A';
-        $user_padre = isset($user->IDUsuarioAdicional) ? $user->IDUsuario : null;
-
-        if ($user->EstaBloqueado) {
-            $message = ['code'=>'blocked_user','message'=>'User blocked for security purposes.'];
-            return response()->json($message, 400);
-        }
-
-        
-        if ((string)$user->Pwd !== (string)$password) {
-            $cantIntentos = (int)$user->CantIntentos + 1;
-
-            $user->update(['CantIntentos' => $cantIntentos]);
-            if ($cantIntentos === 3) {
-                $user->update(['EstaBloqueado' => 1]);
-                $message = ['code'=>'blocked_user','message'=>'User blocked for security purposes.'];
-            } else {
-                $message = ['code'=>'login_credentials','message'=>'Incorrect email or password.'];
-            }
-
-            return response()->json($message, 400);
-        } else if ( (string) $user->Pwd == (string) $password && $user_tipo == 'T' )
-        {
-            $user->update(['EstaBloqueado' => 1]);
-            return response()->json(['code'=>'blocked_user','message'=>'User blocked for security purposes.'], 400);
-        }
-
-        if($user_padre)
-        {
-            $user_padre = Usuario::on($request->input('country'))->where('IDUsuario', $user_padre)->where('Pais', $country)->first();
-            if(!$user_padre->Activo)
-            {
-                return response()->json(['code'=>'login_credentials','message'=>'Incorrect email or password.'], 400);
-            }
-        }
-
-        if ($user->CantIntentos > 0) {
-            $user->update(['CantIntentos' => 0]);
-        }
-
-        $user->esAdicional = false;
-        
-        //La tabla UsuariosAdicionales no tiene campo pais, asi que se lo agrego al modelo.
-        if(!isset($user->Pais)) {
-            $user_country = config('countries.name')[$request->input('country')];
-            $user->Pais = $user_country;
-            $user->esAdicional = true;
-        }
-
-        $jwtServiceObj = $this->mockJwtService();
-        list($jwt, $payload) = $jwtServiceObj->generate($user);
-        $jwtServiceObj->saveJwtRedis($jwt, $user, $payload, $request->input('country'));
-
-        return response()->json(["jwt" => $jwt]);
+        return response()->json($login['body'], $login['http_code']);
     }
-    
 
     /**
      * Validate Code
@@ -247,32 +168,6 @@ class LoginController extends Controller
         return response(['code' => 'logout', 'message' => 'Success Logout'], 200);
     }
 
-
-    public function validateRequest(Request $request)
-    {
-        if(is_null($request->input('country')))
-        {
-            return ['code' => 'parameter_missing', 'message' => '\'country\' parameter is required.'];
-        } else {
-            if(!ValidateCountryService::validate(str_replace(' ', '', $request->input('country'))))
-            {
-                return ['code' => 'parameter_missing', 'message' => 'Country no valid or missing.'];
-            }
-        }
-
-        if(is_null($request->input('email')))
-        {
-            return ['code' => 'parameter_missing', 'message' => '\'email\' parameter is required.'];
-        }
-
-        if(is_null($request->input('password')))
-        {
-            return ['code' => 'parameter_missing', 'message' => '\'password\' parameter is required.'];
-        }
-        
-
-        return [];
-    }
 
     // /**
     //  * example.
