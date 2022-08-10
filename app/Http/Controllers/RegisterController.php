@@ -25,7 +25,6 @@ class RegisterController extends Controller
      */
     public function register(Request $request)
     {
-        return json_encode($request->all());
         $validate = $this->validation($request);
         
         if(!isset($validate['code'])) {

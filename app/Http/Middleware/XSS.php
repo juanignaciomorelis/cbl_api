@@ -17,13 +17,12 @@ class XSS
     public function handle(Request $request, Closure $next)
     {
         $inputs = $request->all();
-        $password = $request->password;
 
         array_walk_recursive($inputs, function (&$inputs) {
-            $inputs = preg_replace('/>|\(|<|\(|\"|\'+/', '', $inputs);
+
+            $inputs = (is_string($inputs)) ? preg_replace('/>|\(|<|\(|\"|\'+/', '', $inputs) : $inputs;
         });
         
-
         $request->merge($inputs);
     
         return $next($request);
