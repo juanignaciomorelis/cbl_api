@@ -19,8 +19,9 @@ class XSS
         $inputs = $request->all();
 
         array_walk_recursive($inputs, function (&$inputs) {
-
-            $inputs = (is_string($inputs)) ? preg_replace('/>|\(|<|\(|\"|\'+/', '', $inputs) : $inputs;
+            if(!is_bool($inputs)) {
+                $inputs = htmlspecialchars($inputs, ENT_QUOTES, 'UTF-8');
+            }
         });
         
         $request->merge($inputs);
