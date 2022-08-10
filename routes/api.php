@@ -25,7 +25,7 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 */
 
 
-Route::controller(RegisterController::class)->prefix('register')->group(function() {
+Route::controller(RegisterController::class)->middleware(['xss'])->prefix('register')->group(function() {
         Route::post('/', 'register');
         Route::post('/private', 'registerPrivate');
         Route::post('/santander', 'registerSantander');
@@ -35,7 +35,7 @@ Route::controller(RegisterController::class)->prefix('register')->group(function
 });
 
 
-Route::controller(UserController::class)->middleware(['auth'])->prefix('profile')->group(function() {
+Route::controller(UserController::class)->middleware(['xss','auth'])->prefix('profile')->group(function() {
         Route::post('/modify_email', 'modifyEmail');
         Route::post('/change_password', 'changePassword');
         Route::post('/validate_jwt', 'validateJwt');
@@ -46,28 +46,28 @@ Route::controller(FillableController::class)->prefix('fillable')->group(function
 });
 
 
-Route::controller(LoginController::class)->prefix('login')->group(function() {
+Route::controller(LoginController::class)->prefix('login')->middleware(['xss'])->group(function() {
         Route::post('/', 'login');
         Route::get('/test','test');
         Route::post('/validate_jwt', 'validateJwt');
 });
 
-Route::controller(LoginController::class)->middleware(['auth'])->prefix('login')->group(function() {
+Route::controller(LoginController::class)->middleware(['xss','auth'])->prefix('login')->group(function() {
         Route::post('/validate_jwt', 'validateJwt');
         Route::post('/refresh_jwt', 'refreshJwt');
 });
 
-Route::post('/login/validate_code', [LoginController::class, 'validateCode'])->middleware(['auth']);
+Route::post('/login/validate_code', [LoginController::class, 'validateCode'])->middleware(['xss','auth']);
 
-Route::controller(PasswordController::class)->prefix('password')->group(function() {
+Route::controller(PasswordController::class)->prefix('password')->middleware(['xss'])->group(function() {
         Route::post('/recovery', 'sendPasswordRecoveryEmail');
         Route::post('/recovery/change', 'setNewPassword');
         Route::post('/recovery/check_secret', 'checkSecret');
         Route::get('/recovery/secret', 'getSecret');
 });
 
-Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth']);
+Route::post('/logout', [LoginController::class, 'logout'])->middleware(['xss','auth']);
 
 
 //ruta para hacer pruebas
-Route::get('/example', [LoginController::class, 'example'])->middleware(['auth']);
+Route::get('/example', [LoginController::class, 'example'])->middleware(['xss','auth']);
