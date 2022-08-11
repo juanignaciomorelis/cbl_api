@@ -23,6 +23,7 @@ class LoginService
 
         if(!isset($validation['code'])) {
             $userService = new UserService;
+
             $user = $userService->getUserView($this->request->country, $this->request->email);
 
             if($user) {
@@ -39,39 +40,24 @@ class LoginService
                                 $user_parent = $userService->getParent($this->request->country, $user);
                                 if(!$user_parent->Activo)
                                 {
-                                    $userService->setLoginAttemps($this->request->country, $user, 1);
-                                    if($userService->getLoginAttemps($this->request->country, $user) == 3){
-                                        $userService->block($this->request->country, $user);
-                                        $http_code = 400;
-                                        $body = ['code'=>'blocked_user','message'=>'User blocked for security purposes.'];
-                                    } else {
-                                        $body = ['code'=>'login_credentials','message'=>'Incorrect email or password.'];
-                                        $http_code = 400;
-                                    }
+                                    $http_code = 400;
+                                    $body = $this->checkAndBlock($user);
                                 }
                             }
                         } else {
-                            $userService->block($this->request->country, $user);
                             $http_code = 400;
-                            $body = ['code'=>'blocked_user','message'=>'User blocked for security purposes.'];
+                            $body = $this->checkAndBlock($user);
                         }
                     } else  {
-                        $userService->setLoginAttemps($this->request->country, $user, 1);
-                        if($userService->getLoginAttemps($this->request->country, $user) == 3){
-                            $userService->block($this->request->country, $user);
-                            $http_code = 400;
-                            $body = ['code'=>'blocked_user','message'=>'User blocked for security purposes.'];
-                        } else {
-                            $body = ['status' => false, 'code'=>'login_credentials','message'=>'Incorrect email or password.'];
-                            $http_code = 400;
-                        }
+                        $http_code = 400;
+                        $body = $this->checkAndBlock($user); 
                     }
                 } else {
                     $http_code = 400;
                     $body = ['code'=>'blocked_user','message'=>'User blocked for security purposes.'];
                 }
             } else {
-                $body = ['status' => false, 'code'=>'login_credentials','message'=>'Incorrect email or password.'];
+                $body = ['code'=>'login_credentials','message'=>'Incorrect email or password.'];
                 $http_code = 400;
             }
         } else {
@@ -93,6 +79,20 @@ class LoginService
         }
 
         return $response;
+    }
+
+    public function checkAndBlock($user)
+    {
+        $userService = new UserService;
+
+        $blocked = $userService->checkAndBlock($this->request->country, $user);
+        if($blocked) {
+            $body = ['code'=>'blocked_user','message'=>'User blocked for security purposes.'];
+        } else {
+            $body = ['code'=>'login_credentials','message'=>'Incorrect email or password.'];
+        }
+
+        return $body;
     }
 
     public function validateRequest()
