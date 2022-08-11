@@ -276,9 +276,7 @@ class UserService
 
     public function getUserView(string $db_country, string $email)
     {
-        $country = config('countries.name')[$db_country];
-        
-        return UsuarioView::on($db_country)->where('Email', $email)->where("Pais", $country)->first();
+        return UsuarioView::on($db_country)->where('Email', $email)->first();
     }
 
     public function getUser(string $db_country, string $email)
@@ -323,6 +321,19 @@ class UserService
                 'EstaBloqueado' => 1
             ]);
         }
+    }
+
+    public function checkAndBlock(string $database_country, $user)
+    {
+        $this->setLoginAttemps($database_country, $user, 1);
+        if($this->getLoginAttemps($database_country, $user) == 3){
+            $this->block($database_country, $user);
+            $isBlocked = true;
+        } else {
+            $isBlocked = false;
+        }
+
+        return $isBlocked;
     }
     
     public function isActive(UsuarioView $user)
