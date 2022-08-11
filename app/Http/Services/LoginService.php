@@ -51,7 +51,7 @@ class LoginService
                                 }
                             }
                         } else {
-                            $user->update(['EstaBloqueado' => 1]);
+                            $userService->block($this->request->country, $user);
                             $http_code = 400;
                             $body = ['code'=>'blocked_user','message'=>'User blocked for security purposes.'];
                         }
