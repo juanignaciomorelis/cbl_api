@@ -25,7 +25,7 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 */
 
 
-Route::controller(RegisterController::class)->prefix('register')->group(function() {
+Route::controller(RegisterController::class)->middleware(['xss'])->prefix('register')->group(function() {
         Route::post('/', 'register');
         Route::post('/private', 'registerPrivate');
         Route::post('/santander', 'registerSantander');
@@ -36,7 +36,7 @@ Route::controller(RegisterController::class)->prefix('register')->group(function
 
 
 Route::controller(UserController::class)->middleware(['auth'])->prefix('profile')->group(function() {
-        Route::post('/modify_email', 'modifyEmail');
+        Route::post('/modify_email', 'modifyEmail')->middleware(['xss']);
         Route::post('/change_password', 'changePassword');
         Route::post('/validate_jwt', 'validateJwt');
 });
