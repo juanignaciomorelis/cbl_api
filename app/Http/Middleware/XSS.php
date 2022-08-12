@@ -17,15 +17,22 @@ class XSS
     public function handle(Request $request, Closure $next)
     {
         $inputs = $request->all();
-
-        array_walk_recursive($inputs, function (&$inputs) {
-            if(!is_bool($inputs)) {
-                $inputs = htmlspecialchars($inputs, ENT_QUOTES, 'UTF-8');
+        
+        array_walk_recursive($inputs, function (&$inputs)
+            {
+                if(!is_bool($inputs)) {
+                    $inputs = escapeshellcmd($inputs);
+                }
             }
-        });
+        );
+
+        if(isset($inputs['password']))
+        {
+            $inputs['password'] = $request->password;
+        }
         
         $request->merge($inputs);
-    
+
         return $next($request);
     }
 }
