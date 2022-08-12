@@ -35,8 +35,8 @@ Route::controller(RegisterController::class)->middleware(['xss'])->prefix('regis
 });
 
 
-Route::controller(UserController::class)->middleware(['xss','auth'])->prefix('profile')->group(function() {
-        Route::post('/modify_email', 'modifyEmail');
+Route::controller(UserController::class)->middleware(['auth'])->prefix('profile')->group(function() {
+        Route::post('/modify_email', 'modifyEmail')->middleware(['xss']);
         Route::post('/change_password', 'changePassword');
         Route::post('/validate_jwt', 'validateJwt');
 });
