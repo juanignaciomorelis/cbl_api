@@ -268,7 +268,7 @@ class UserService
             }
             //El usuarioadicional no tiene campo Pais, se lo agrego.
             $user->Pais = config('countries.name')[$db_country];
-            $user->IDUsuario = $user->IDUsuarioAdicional;
+            //$user->IDUsuario = $user->IDUsuarioAdicional;
         }
 
         return $user;
