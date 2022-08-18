@@ -24,49 +24,57 @@ class CondicionesVentaRepository
                 'CobranzaAutomatica' => true,
                 'PorDefecto' => 1,
                 'IDCaja' => $caja_id,
-                'Activa' => 1
+                'Activa' => 1,
+                'FormaDePago' => 'Efectivo'
             ],
             'Cheque' => [
                 'CobranzaAutomatica' => false,
                 'PorDefecto' => 0,
                 'IDCaja' => null,
                 'Activa' => 1,
+                'FormaDePago' => null
             ],
             'Cuenta corriente' => [
                 'CobranzaAutomatica' => false,
                 'PorDefecto' => 0,
                 'IDCaja' => null,
                 'Activa' => 1,
+                'FormaDePago' => null
             ],
             'MercadoPago' => [
                 'CobranzaAutomatica' => false,
                 'PorDefecto' => 0,
                 'IDCaja' => null,
-                'Activa' => 1, 
+                'Activa' => 1,
+                'FormaDePago' => 'Transferencia'
             ],
             'Tarjeta de debito' => [
                 'CobranzaAutomatica' => false,
                 'PorDefecto' => 0,
                 'IDCaja' => null,
                 'Activa' => 1, 
+                'FormaDePago' => null
             ],
             'Tarjeta de credito' => [
                 'CobranzaAutomatica' => false,
                 'PorDefecto' => 0,
                 'IDCaja' => null,
                 'Activa' => 1, 
+                'FormaDePago' => null
             ],
             'Ticket' => [
                 'CobranzaAutomatica' => false,
                 'PorDefecto' => 0,
                 'IDCaja' => null,
                 'Activa' => 1, 
+                'FormaDePago' => null
             ],
             'PayU' => [
                 'CobranzaAutomatica' => false,
                 'PorDefecto' => 0,
                 'IDCaja' => null,
                 'Activa' => 1, 
+                'FormaDePago' => null
             ]
         ];
 
@@ -78,8 +86,8 @@ class CondicionesVentaRepository
                 'Nombre'        => $condicion,
                 'CobranzaAutomatica' => $parametros['CobranzaAutomatica'],
                 'IDCaja' => $parametros['IDCaja'],
-                'PorDefecto' => $parametros['PorDefecto']
-
+                'PorDefecto' => $parametros['PorDefecto'],
+                'FormaDePago' => $parametros['FormaDePago']
             ]);
         }
     }
