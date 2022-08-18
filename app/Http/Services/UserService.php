@@ -341,12 +341,12 @@ class UserService
         return (int) $user->Activo;
     }
 
-    public function isBlocked(UsuarioView $user)
+    public function isBlocked($user)
     {
         return $user->EstaBloqueado;
     }
 
-    public function unlockUser(string $database_country, UsuarioView $user)
+    public function unlockUser(string $database_country, $user)
     {
         if($user->IDUsuarioAdicional != 0)
         {
@@ -362,7 +362,7 @@ class UserService
         }
     }
 
-    public function getParent(string $database_country, UsuarioView $user)
+    public function getParent(string $database_country, $user)
     {
         return Usuario::on($database_country)->where('IDUsuario', $user->IDUsuarioPadre)->first();
     }
