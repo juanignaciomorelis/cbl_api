@@ -37,7 +37,7 @@
                     <h1 style="font-size:24px;margin:0 0 20px 0;font-family:Arial,sans-serif; color:#131313;">
                       Hola {razonsocial},
                     </h1>
-                    <p style="margin:0 0 12px 0;font-size:16px;line-height:24px;font-family:Arial,sans-serif;">
+                    <p style="margin:0 0 12px 0;font-size:16px;line-height:24px;font-family:Arial,sans-serif;color:#131313;">
                       Recibimos tu solicitud para realizar un cambio de contraseña. <br><br> 
                       Hacé <a href="{recoveryurl}" style="color: #00A490">click acá</a> para continuar. <br><br>
                       
