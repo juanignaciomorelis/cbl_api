@@ -42,13 +42,15 @@ class PasswordController extends Controller
             return response()->json([], 200);
         }
         
-        $secret  = $this->generateSecret($user->IDUsuario);
+        $userId = isset($user->IDUsuarioAdicional) ? $user->IDUsuarioAdicional : $user->IDUsuario;
 
-        $redis_recovery_pw = new RecoveryPasswordRedis($user->IDUsuario, $request->input('country'), $secret);
+        $secret  = $this->generateSecret($userId);
+
+        $redis_recovery_pw = new RecoveryPasswordRedis($userId, $request->input('country'), $secret);
         $redis_recovery_pw->saveSecret();
 
-        $url_recovery = $this->getRecoveryUrl($user->IDUsuario, $request->input('country'), $user->Email, $secret);
-        
+        $url_recovery = $this->getRecoveryUrl($userId, $request->input('country'), $user->Email, $secret);
+
         $this->mockRecoveryPasswordService($email, $url_recovery, $user);
         
         return response()->json([], 200);
@@ -69,7 +71,7 @@ class PasswordController extends Controller
             {
                 $user_service = new UserService;
                 $user = $user_service->getUserByEmail($request->input('email'), $request->input('country'));
-        
+
                 if($user)
                 {
                     if ((string)$user->Pwd !== (string)$request->input('password')) {
@@ -78,7 +80,7 @@ class PasswordController extends Controller
                         {
                             unset($user->Pais);
                         }
-                        $user->update(['Pwd' => $request->input('password'), 'CantIntentos' => 0, 'EstaBloqueado' => 0]);
+                        $user->update(['Pwd' => $request->password, 'CantIntentos' => 0, 'EstaBloqueado' => 0]);
                         $redis_recovery_pw->deleteSecret();
             
                         $body = ['code' => 'password_changed', 'message' => 'Password has been changed'];
