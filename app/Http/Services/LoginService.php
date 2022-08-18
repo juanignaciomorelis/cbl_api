@@ -60,7 +60,7 @@ class LoginService
         $http_code = 200;
         $body = [];
 
-        if($user) {
+        if($user && $user->Activo) {
             if(!$userService->isBlocked($user))
             {
                 $type = isset($user->Tipo) ? $user->Tipo : 'A';
@@ -121,7 +121,7 @@ class LoginService
         $http_code = 200;
         $body = [];
 
-        if($user) {
+        if($user && $user->Activo) {
             if(!$userService->isBlocked($user))
             {
                 $type = isset($user->Tipo) ? $user->Tipo : 'A';
