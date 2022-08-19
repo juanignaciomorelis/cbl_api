@@ -133,9 +133,11 @@ class JwtService
             $jwtExp = $verificationExp;
         }
 
+        $userId = (isset($user->IDUsuarioAdicional) && $user->IDUsuarioAdicional != 0) ? $user->IDUsuarioAdicional : $user->IDUsuario;
+
         return [
             'data' => [
-                'userId'    => $user->IDUsuario,
+                'userId'    => $userId,
                 'email'     => $user->Email,
                 'is_additional' => ((int) $user->IDUsuarioAdicional) ? true : false,
                 'parent_id' => ((int) $user->IDUsuarioPadre) ? $user->IDUsuarioPadre : null,
