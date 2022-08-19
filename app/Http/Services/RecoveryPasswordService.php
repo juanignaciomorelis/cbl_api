@@ -11,8 +11,10 @@ class RecoveryPasswordService
 
         $template = file_get_contents(__DIR__ . "/../../../resources/emailTemplates/passwordRecovery.blade.php");
 
+        $razonSocial = isset($user->RazonSocial) ? $user->RazonSocial : $user->usuario->RazonSocial;
+
         $template = str_replace("{recoveryurl}", $recovery_url, $template);
-        $template = str_replace("{razonsocial}", $user->RazonSocial, $template);
+        $template = str_replace("{razonsocial}", $razonSocial, $template);
         $template = str_replace("{currentYear}", date('Y'), $template);
         
         $from = new \SendGrid\Email(null, "no-reply@contabilium.com");
