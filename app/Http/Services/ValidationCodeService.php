@@ -72,7 +72,7 @@ class ValidationCodeService
         $template = str_replace("{currentYear}", date('Y'), $template);
 
         $from = new \SendGrid\Email(null, "no-reply@contabilium.com");
-        $subject = "Su codigo de verificacion es: " . $code . " . Contabilium";
+        $subject = "[Contabilium] Su codigo de verificacion es: " . $code . " . Contabilium";
         $to = new \SendGrid\Email(null, $email);
         $content = new \SendGrid\Content("text/html", $template);
         $mail = new \SendGrid\Mail($from, $subject, $to, $content);

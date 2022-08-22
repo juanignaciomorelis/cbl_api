@@ -207,7 +207,7 @@ class UserService
                     }
 
                     $email_service = new EmailService($_ENV['EMAIL_SUPPORT']);
-                    $subject = "Habilitar FE " . $request->cuit . " ID #" . $user->IDUsuario . " " . $request->promotion_code;
+                    $subject = "[Contabilium] Habilitar FE " . $request->cuit . " ID #" . $user->IDUsuario . " " . $request->promotion_code;
                     $message = 'Nueva alta reseller. Habilitar FE';
                     $email_service->sendNewResellerNotification($subject, $message);
                     
