@@ -159,7 +159,7 @@ class UserService
                 $punto_venta = $punto_venta->createInitial();
    
                 $moneda = new MonedasRepository($user->IDUsuario, $request->input('country'));
-                $moneda = $moneda->create();
+                $moneda = $moneda->createInitial();
 
                 $banco = new BancosRepository($user->IDUsuario, $request->input('country'));
                 $banco->createInitial($moneda->IDMoneda);
