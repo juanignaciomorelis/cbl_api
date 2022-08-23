@@ -3,6 +3,7 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\Monedas;
+use App\Repositories\Mssql\MonedaBaseRepository;
 
 class MonedasRepository
 {   
@@ -15,18 +16,21 @@ class MonedasRepository
         $this->country = $country;
     }
 
-    public function create() : Monedas
+    public function createInitial() : Monedas
     {
         $now = date('Y-m-d H:i:s');
+
+        $monedabase = MonedaBaseRepository::getCurrencyByCountry($this->country);
 
         return Monedas::on($this->country)->create([
             'IDUsuario' => $this->user_id,
             'PorDefecto' => 1,
-            'IDMonedaBase' => 1,
+            'IDMonedaBase' => $monedabase->IDMonedaBase,
             'Activa' => 1,
             'FechaAlta' => $now
         ]);
         
     }
+
 
 }

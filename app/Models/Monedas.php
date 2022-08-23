@@ -51,4 +51,9 @@ class Monedas extends Model
     {
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
     }
+
+    public function monedabase()
+    {
+        return $this->belongsTo(MonedaBase::class, 'IDMonedaBase', 'IDMonedaBase');
+    }
 }
