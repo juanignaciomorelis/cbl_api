@@ -212,7 +212,7 @@ class PasswordController extends Controller
         {
             return ['code' => 'missing_parameter', 'message' => 'Field password is missing.']; 
         } else {
-            $regex = '/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[a-zA-Z]).{8,100}$/';
+            $regex = '/^(?=.*\d)(?=.*[ña-Ñz])(?=.*[ÑA-Z])(?=.*[ña-zÑA-Z]).{8,255}$/';
             if(!preg_match($regex, $request->input('password'))) {
                 return ['code' => 'password_politic', 'message'=> 'The password must contain at least 8 characters. At least one number. At least an upper letter. At least lower letter'];
             }
