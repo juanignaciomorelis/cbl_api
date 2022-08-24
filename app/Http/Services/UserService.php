@@ -259,10 +259,10 @@ class UserService
     public function getUserByEmail(string $email, string $db_country)
     {
         
-        $user = Usuario::on($db_country)->where('Email', $email)->first();
+        $user = Usuario::on($db_country)->where('Email', $email)->where('Activo', 1)->first();
 
         if(!$user){
-            $user = UsuariosAdicionales::on($db_country)->where('Email', $email)->first();
+            $user = UsuariosAdicionales::on($db_country)->where('Email', $email)->where('Activo', 1)->first();
             if(!$user) {
                 return false;
             }
@@ -276,7 +276,7 @@ class UserService
 
     public function getUserView(string $db_country, string $email)
     {
-        return UsuarioView::on($db_country)->where('Email', $email)->first();
+        return UsuarioView::on($db_country)->where('Email', $email)->where('Activo', 1)->first();
     }
 
     public function getUser(string $db_country, string $email)
