@@ -60,13 +60,13 @@ class LoginService
         $http_code = 200;
         $body = [];
 
-        if($user && $user->Activo) {
+        if($user) {
             if(!$userService->isBlocked($user))
             {
                 $type = isset($user->Tipo) ? $user->Tipo : 'A';
                 $is_child = ($user->IDUsuarioPadre) ? true : false;
 
-                if($user->Pwd == $this->request->password || self::MULTI_COMPANY_PWD == $this->request->password)
+                if($user->Pwd == $this->request->password)
                 {
                     if( $type != 'T')
                     {
@@ -106,7 +106,7 @@ class LoginService
         $http_code = 200;
         $body = [];
 
-        if($user && $user->Activo) {
+        if($user) {
             if(!$userService->isBlocked($user))
             {
                 $type = isset($user->Tipo) ? $user->Tipo : 'A';
