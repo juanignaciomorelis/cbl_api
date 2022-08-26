@@ -70,7 +70,7 @@ class PasswordController extends Controller
             if($verify_secret) 
             {
                 $user_service = new UserService;
-                $user = $user_service->getUserByEmail($request->input('email'), $request->input('country'));
+                $user = $user_service->getUserByEmail($request->email, $request->country);
 
                 if($user)
                 {
@@ -81,6 +81,12 @@ class PasswordController extends Controller
                             unset($user->Pais);
                         }
                         $user->update(['Pwd' => $request->password, 'CantIntentos' => 0, 'EstaBloqueado' => 0]);
+                        $userAdicional = $user_service->getIserAdicionalByEmail($request->email, $request->country);
+
+                        if($userAdicional) {
+                            $userAdicional->update(['Pwd' => $request->password, 'CantIntentos' => 0, 'EstaBloqueado' => 0]);
+                        }
+                        
                         $redis_recovery_pw->deleteSecret();
             
                         $body = ['code' => 'password_changed', 'message' => 'Password has been changed'];
