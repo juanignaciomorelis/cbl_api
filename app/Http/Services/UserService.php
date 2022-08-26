@@ -274,7 +274,7 @@ class UserService
         return $user;
     }
 
-    public function getIserAdicionalByEmail(string $email, string $db_country)
+    public function getUserAdicionalByEmail(string $email, string $db_country)
     {
         $user = UsuariosAdicionales::on($db_country)->where('Email', $email)->where('Activo', 1)->first();
         if(!$user) {
