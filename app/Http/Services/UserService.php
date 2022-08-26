@@ -274,19 +274,6 @@ class UserService
         return $user;
     }
 
-    public function getUserAdicionalByEmail(string $email, string $db_country)
-    {
-        $user = UsuariosAdicionales::on($db_country)->where('Email', $email)->where('Activo', 1)->first();
-        if(!$user) {
-            return false;
-        }
-        //El usuarioadicional no tiene campo Pais, se lo agrego.
-        $user->Pais = config('countries.name')[$db_country];
-        //$user->IDUsuario = $user->IDUsuarioAdicional;
-
-        return $user;
-    }
-
     public function getUserView(string $db_country, string $email)
     {
         return UsuarioView::on($db_country)->where('Email', $email)->where('Activo', 1)->first();
