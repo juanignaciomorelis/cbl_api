@@ -27,4 +27,9 @@ class DashboardService
 
         return $pendingBills;
     }
+
+    public function getPendingPayment(int $user_id, string $db_country) : bool 
+    {   
+        return true;
+    }
 }
