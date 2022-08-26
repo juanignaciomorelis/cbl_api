@@ -4,23 +4,16 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\Usuario;
 
-class Bancos extends Model
+class CondicionesVenta extends Model
 {
     use HasFactory;
-
-    /**
-     * Database connection type.
-     * @var string.
-     */
-    protected $connection = 'sqlsrv';
 
     /**
      * Table name.
      * @var string.
      */
-    protected $table = 'Bancos';
+    protected $table = 'CondicionesVentas';
 
 
     /**
@@ -33,7 +26,7 @@ class Bancos extends Model
      * Table primary key.
      * @var string.
      */
-    protected $primaryKey = 'IDBanco';
+    protected $primaryKey = 'IDCondicionVenta';
 
     /**
      * Table primary key autoincrementing?.
@@ -52,7 +45,6 @@ class Bancos extends Model
      * @var array.
      */
     protected $guarded = [];
-
 
     public function usuario()
     {

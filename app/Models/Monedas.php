@@ -10,12 +10,6 @@ class Monedas extends Model
     use HasFactory;
 
     /**
-     * Database connection type.
-     * @var string.
-     */
-    protected $connection = 'sqlsrv';
-
-    /**
      * Table name.
      * @var string.
      */
@@ -56,5 +50,10 @@ class Monedas extends Model
     public function usuario()
     {
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
+    }
+
+    public function monedabase()
+    {
+        return $this->belongsTo(MonedaBase::class, 'IDMonedaBase', 'IDMonedaBase');
     }
 }

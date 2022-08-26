@@ -5,22 +5,16 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class Cajas extends Model
+class BancoPlanDeCuenta extends Model
 {
     use HasFactory;
 
-    /**
-     * Database connection type.
-     * @var string.
-     */
-    protected $connection = 'sqlsrv';
 
     /**
      * Table name.
      * @var string.
      */
-    protected $table = 'Cajas';
-
+    protected $table = 'BancosPlanDeCuenta';
 
     /**
      * No timestamps (updated_at, created_at)
@@ -32,7 +26,7 @@ class Cajas extends Model
      * Table primary key.
      * @var string.
      */
-    protected $primaryKey = 'IDCaja';
+    protected $primaryKey = 'IDBancoPlanDeCuenta';
 
     /**
      * Table primary key autoincrementing?.
@@ -56,5 +50,10 @@ class Cajas extends Model
     public function usuario()
     {
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
+    }
+
+    public function banco()
+    {
+        return $this->belongsTo(Banco::class, 'IDBanco', 'IDBanco');
     }
 }

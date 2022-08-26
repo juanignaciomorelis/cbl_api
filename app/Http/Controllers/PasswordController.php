@@ -7,6 +7,7 @@ use App\Models\Usuario;
 use App\Repositories\Redis\RecoveryPasswordRedis;
 use App\Http\Services\RecoveryPasswordService;
 use App\Http\Services\UserService;
+use App\Http\Services\UsuarioAdicionalService;
 
 class PasswordController extends Controller
 {
@@ -42,13 +43,15 @@ class PasswordController extends Controller
             return response()->json([], 200);
         }
         
-        $secret  = $this->generateSecret($user->IDUsuario);
+        $userId = isset($user->IDUsuarioAdicional) ? $user->IDUsuarioAdicional : $user->IDUsuario;
 
-        $redis_recovery_pw = new RecoveryPasswordRedis($user->IDUsuario, $request->input('country'), $secret);
+        $secret  = $this->generateSecret($userId);
+
+        $redis_recovery_pw = new RecoveryPasswordRedis($userId, $request->input('country'), $secret);
         $redis_recovery_pw->saveSecret();
 
-        $url_recovery = $this->getRecoveryUrl($user->IDUsuario, $request->input('country'), $user->Email, $secret);
-        
+        $url_recovery = $this->getRecoveryUrl($userId, $request->input('country'), $user->Email, $secret);
+
         $this->mockRecoveryPasswordService($email, $url_recovery, $user);
         
         return response()->json([], 200);
@@ -68,17 +71,27 @@ class PasswordController extends Controller
             if($verify_secret) 
             {
                 $user_service = new UserService;
-                $user = $user_service->getUserByEmail($request->input('email'), $request->input('country'));
-        
-                if($user)
+                $userView = $user_service->getUserView($request->country, $request->email);
+
+                if($userView)
                 {
+                    $user = null;
+                    
+                    if($userView->IDUsuarioAdicional != 0) 
+                    {
+                        $usuarioAdicional_service = new UsuarioAdicionalService($request->country);
+                        $user = $usuarioAdicional_service->getById($userView->IDUsuarioAdicional);
+                        
+                    } else {
+                        $user = $user_service->getUserById($request->country, $userView->IDUsuario, false);
+                        unset($user->Pais);
+                    }
+
                     if ((string)$user->Pwd !== (string)$request->input('password')) {
                         //Los usuarios adicionales no tienen campo Pais, por lo tanto lo saco para que el update no falle.
-                        if(isset($user->Pais))
-                        {
-                            unset($user->Pais);
-                        }
-                        $user->update(['Pwd' => $request->input('password'), 'CantIntentos' => 0, 'EstaBloqueado' => 0]);
+                        
+                        $user->update(['Pwd' => $request->password, 'CantIntentos' => 0, 'EstaBloqueado' => 0]);
+                        
                         $redis_recovery_pw->deleteSecret();
             
                         $body = ['code' => 'password_changed', 'message' => 'Password has been changed'];
@@ -210,7 +223,7 @@ class PasswordController extends Controller
         {
             return ['code' => 'missing_parameter', 'message' => 'Field password is missing.']; 
         } else {
-            $regex = '/^(?=.*\d)(?=.*[a-z])(?=.*[A-Z])(?=.*[a-zA-Z]).{8,100}$/';
+            $regex = '/^(?=.*\d)(?=.*[ña-Ñz])(?=.*[ÑA-Z])(?=.*[ña-zÑA-Z]).{8,255}$/';
             if(!preg_match($regex, $request->input('password'))) {
                 return ['code' => 'password_politic', 'message'=> 'The password must contain at least 8 characters. At least one number. At least an upper letter. At least lower letter'];
             }
@@ -242,8 +255,7 @@ class PasswordController extends Controller
         return $secret_hash;
     }
 
-
-    private function mockRecoveryPasswordService(string $email, string $recovery_url, $user)
+    private function mockRecoveryPasswordService(string $email, string $recovery_url, $user): void
     {
         $recovery_service = new RecoveryPasswordService;
         $recovery_service->sendRecoveryPasswordEmail($email, $recovery_url, $user);

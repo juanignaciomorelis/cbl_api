@@ -2,7 +2,6 @@
 
 namespace App\Repositories\Mssql;
 
-use Illuminate\Support\Facades\DB;
 use App\Models\UsuariosConfirmacion;
 
 class UsuariosConfirmacionRepository
@@ -16,16 +15,14 @@ class UsuariosConfirmacionRepository
         $this->country = $country;
     }
 
-    public function create() : UsuariosConfirmacion
+    public function createInitial() : UsuariosConfirmacion
     {
-        $now = date('Y-m-d H:i:s');
-
         return UsuariosConfirmacion::on($this->country)->create([
             'IDUsuario'                   => $this->user_id,
             'IDUsuarioAdicional'          => null,
             'Confirmacion'                => 0,
             'FechaConfirmacion'           => null,
-            'FechaEnvio'                  => $now,
+            'FechaEnvio'                  => null,
             'Intentos'                    => 0,
             'Token'                       => null,
         ]);

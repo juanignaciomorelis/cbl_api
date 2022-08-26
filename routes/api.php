@@ -1,12 +1,10 @@
 <?php
 
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\PasswordController;
-use App\Http\Controllers\RequestAdminController;
 use App\Http\Controllers\FillableController;
 use App\Http\Controllers\DashboardController;
 
@@ -30,6 +28,9 @@ Route::middleware('auth:sanctum')->get('/user', function (Request $request) {
 
 Route::controller(RegisterController::class)->prefix('register')->group(function() {
         Route::post('/', 'register');
+        Route::post('/private', 'registerPrivate');
+        Route::post('/santander', 'registerSantander');
+        Route::post('/discount', 'registerSantander');
         Route::post('/get_validation_code', 'getValidationCode');
         Route::post('/send_activation_code', 'sendActivationCode');
 });
@@ -48,9 +49,16 @@ Route::controller(FillableController::class)->prefix('fillable')->group(function
 
 Route::controller(LoginController::class)->prefix('login')->group(function() {
         Route::post('/', 'login');
-        Route::post('/validate_code', 'validateCode');
+        Route::get('/test','test');
         Route::post('/validate_jwt', 'validateJwt');
 });
+
+Route::controller(LoginController::class)->middleware(['auth'])->prefix('login')->group(function() {
+        Route::post('/validate_jwt', 'validateJwt');
+        Route::post('/refresh_jwt', 'refreshJwt');
+});
+
+Route::post('/login/validate_code', [LoginController::class, 'validateCode'])->middleware(['auth']);
 
 Route::controller(PasswordController::class)->prefix('password')->group(function() {
         Route::post('/recovery', 'sendPasswordRecoveryEmail');

@@ -5,17 +5,10 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Usuario;
-use App\Models\Inventarios;
 
 class PuntosDeVenta extends Model
 {
     use HasFactory;
-
-    /**
-     * Database connection type.
-     * @var string.
-     */
-    protected $connection = 'sqlsrv';
 
     /**
      * Table name.
@@ -62,6 +55,6 @@ class PuntosDeVenta extends Model
 
     public function inventarios()
     {
-        return $this->hasMany(Inventarios::class, 'IDPuntoVenta', 'IDPuntoVenta');
+        return $this->hasMany(Inventario::class, 'IDPuntoVenta', 'IDPuntoVenta');
     }
 }

@@ -6,22 +6,16 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\PlanesPagos;
 use App\Models\PuntosDeVenta;
-use App\Models\Bancos;
 use App\Models\Monedas;
-use App\Models\Cajas;
+use App\Models\Caja;
 use App\Models\UsuariosAdicionales;
 use App\Models\UsuariosConfirmacion;
+use App\Models\CondicionesVenta;
 
 
 class Usuario extends Model
 {
     use HasFactory;
-
-    /**
-     * Database connection type.
-     * @var string.
-     */
-    protected $connection = 'sqlsrv';
 
     /**
      * Table name.
@@ -91,7 +85,7 @@ class Usuario extends Model
 
     public function bancos()
     {
-        return $this->hasMany(Bancos::class, 'IDUsuario', 'IDUsuario');
+        return $this->hasMany(Banco::class, 'IDUsuario', 'IDUsuario');
     }
 
 
@@ -103,11 +97,36 @@ class Usuario extends Model
 
     public function cajas()
     {
-        return $this->hasMany(Cajas::class, 'IDUsuario', 'IDUsuario');
+        return $this->hasMany(Caja::class, 'IDUsuario', 'IDUsuario');
     }
 
     public function usuariosAdicionales()
     {
         return $this->hasMany(UsuariosAdicionales::class, 'IDUsuario', 'IDUsuario');
+    }
+
+    public function condicionesventa()
+    {
+        return $this->hasMany(CondicionesVenta::class, 'IDUsuario', 'IDUsuario');
+    }
+
+    public function configuracionplandecuentas()
+    {
+        return $this->hasOne(ConfiguracionPlanDeCuenta::class, 'IDUsuario', 'IDUsuario');
+    }
+
+    public function planesdecuenta()
+    {
+        return $this->hasMany(PlanDeCuenta::class, 'IDUsuario', 'IDUsuario');
+    }
+
+    public function rubros()
+    {
+        return $this->hasMany(Rubro::class, 'IDUsuario', 'IDUsuario');
+    }
+
+    public function personas()
+    {
+        return $this->hasMany(Persona::class, 'IDUsuario', 'IDUsuario');
     }
 }

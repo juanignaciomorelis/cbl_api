@@ -4,24 +4,16 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\PuntosDeVenta;
-use App\Models\Usuario;
 
-class Inventarios extends Model
+class Persona extends Model
 {
     use HasFactory;
-
-    /**
-     * Database connection type.
-     * @var string.
-     */
-    protected $connection = 'sqlsrv';
 
     /**
      * Table name.
      * @var string.
      */
-    protected $table = 'Inventarios';
+    protected $table = 'Personas';
 
 
     /**
@@ -34,7 +26,7 @@ class Inventarios extends Model
      * Table primary key.
      * @var string.
      */
-    protected $primaryKey = 'IDInventario';
+    protected $primaryKey = 'IDPersona';
 
     /**
      * Table primary key autoincrementing?.
@@ -60,8 +52,4 @@ class Inventarios extends Model
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
     }
 
-    public function puntoDeVenta()
-    {
-        return $this->belongsTo(PuntosDeVenta::class, 'IDPuntoVenta', 'IDPuntoVenta');
-    }
 }
