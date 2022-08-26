@@ -7,6 +7,7 @@ use App\Models\Usuario;
 use App\Repositories\Redis\RecoveryPasswordRedis;
 use App\Http\Services\RecoveryPasswordService;
 use App\Http\Services\UserService;
+use App\Http\Services\UsuarioAdicionalService;
 
 class PasswordController extends Controller
 {
@@ -70,17 +71,27 @@ class PasswordController extends Controller
             if($verify_secret) 
             {
                 $user_service = new UserService;
-                $user = $user_service->getUserByEmail($request->input('email'), $request->input('country'));
+                $userView = $user_service->getUserView($request->country, $request->email);
 
-                if($user)
+                if($userView)
                 {
+                    $user = null;
+                    
+                    if($userView->IDUsuarioAdicional != 0) 
+                    {
+                        $usuarioAdicional_service = new UsuarioAdicionalService($request->country);
+                        $user = $usuarioAdicional_service->getById($userView->IDUsuarioAdicional);
+                        
+                    } else {
+                        $user = $user_service->getUserById($request->country, $userView->IDUsuario, false);
+                        unset($user->Pais);
+                    }
+
                     if ((string)$user->Pwd !== (string)$request->input('password')) {
                         //Los usuarios adicionales no tienen campo Pais, por lo tanto lo saco para que el update no falle.
-                        if(isset($user->Pais))
-                        {
-                            unset($user->Pais);
-                        }
+                        
                         $user->update(['Pwd' => $request->password, 'CantIntentos' => 0, 'EstaBloqueado' => 0]);
+                        
                         $redis_recovery_pw->deleteSecret();
             
                         $body = ['code' => 'password_changed', 'message' => 'Password has been changed'];
