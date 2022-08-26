@@ -72,6 +72,10 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
         Route::get('/get_pending_bills', 'getPendingBills');
 });
 
+Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
+        Route::get('/get_pending_payment', 'getPendingPayment');
+});
+
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth']);
 
 
