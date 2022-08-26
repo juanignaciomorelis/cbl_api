@@ -81,11 +81,6 @@ class PasswordController extends Controller
                             unset($user->Pais);
                         }
                         $user->update(['Pwd' => $request->password, 'CantIntentos' => 0, 'EstaBloqueado' => 0]);
-
-                        $userAdicional = $user_service->getUserAdicionalByEmail($request->email, $request->country);
-                        if($userAdicional) {
-                            $userAdicional->update(['Pwd' => $request->password, 'CantIntentos' => 0, 'EstaBloqueado' => 0]);
-                        }
                         
                         $redis_recovery_pw->deleteSecret();
             
