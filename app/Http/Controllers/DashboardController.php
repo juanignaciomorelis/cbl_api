@@ -27,7 +27,7 @@ class DashboardController extends Controller
 
         $pendingPayment = $dashboard_service->getPendingPayment($jwt_decode->userId, $jwt_decode->country);
 
-        return $pendingPayment;
+        return json_encode($pendingPayment);
     }
 
     private function mockJwtService()

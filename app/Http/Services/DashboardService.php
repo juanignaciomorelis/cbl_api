@@ -3,6 +3,7 @@
 namespace App\Http\Services;
 
 use App\Repositories\Mssql\ComprasRepository;
+use App\Repositories\Mongo\ComprobantesRepository;
 
 class DashboardService
 {
@@ -28,8 +29,12 @@ class DashboardService
         return $pendingBills;
     }
 
-    public function getPendingPayment(int $user_id, string $db_country) : bool 
+    public function getPendingPayment(int $user_id, string $db_country)
     {   
-        return true;
+        $collection_name = 'usuario.id.' . $user_id;
+        $comprobantes_repository = new ComprobantesRepository($user_id, $db_country);
+        $results = $comprobantes_repository->getPendingPayment($collection_name);
+
+        return $results;
     }
 }
