@@ -93,6 +93,11 @@ return [
             // 'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
         ],
 
+        'comprobantes' => [
+            'driver' => 'mongodb',
+            'dsn' => env('DB_URI', 'mongodb://admincbl:%24Cbl2022@10.10.200.143:27017/?authSource=admin&readPreference=primary&directConnection=true&ssl=false'),
+            'database' => 'comprobantes'
+        ],
 
         'ar' => [
             'driver' => 'sqlsrv',
