@@ -22,7 +22,11 @@ class CajasRepository
             'Nombre' => 'Caja en pesos',
             'IDMoneda' => $id_moneda
         ]);
-        
     }
 
+    public function getActiveSavingBanks() {
+        return Caja::on($this->country)->with('moneda.monedabase')->where([
+            ['IDUsuario', '=', $this->user_id], 
+            ['FechaBaja', '=', null]])->orderBy('Nombre','ASC')->get();
+    }
 }
