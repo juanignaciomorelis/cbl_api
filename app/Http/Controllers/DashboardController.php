@@ -30,6 +30,16 @@ class DashboardController extends Controller
         return response()->json($pendingPayment, 200);
     }
 
+    public function getSavingBanks(Request $request) {
+        $dashboard_service = new DashboardService();
+        $jwt_service = $this->mockJwtService();
+        $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
+
+        $savingBanks = ['savingBanks' => $dashboard_service->getSavingBanks($jwt_decode->userId, $jwt_decode->country)];
+
+        return response()->json($savingBanks, 200);
+    }
+
     private function mockJwtService()
     {
         return new JwtService();
