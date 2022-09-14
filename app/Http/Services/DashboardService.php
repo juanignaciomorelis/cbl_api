@@ -8,6 +8,7 @@ use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mongo\ComprobantesRepository;
 use App\Models\CajaView;
 use App\Models\Monedas;
+use App\Repositories\Mssql\AlertasGeneradasRepository;
 
 class DashboardService
 {
@@ -61,11 +62,27 @@ class DashboardService
 
     public function getChangeType(int $user_id, string $db_country) {
         $configuracionusuario_repository = new ConfiguracionUsuarioRepository($user_id, $db_country);
-        $tipoDeCambio = $configuracionusuario_repository->getChangeType($user_id, $db_country);
-        if ($tipoDeCambio != null)
-            return $tipoDeCambio->Valor;
+        $changeType = $configuracionusuario_repository->getChangeType($user_id, $db_country);
+        if ($changeType != null)
+            return $changeType->Valor;
         else
             return "1";
+    }
+
+    public function getNotifications(int $user_id, string $db_country) {
+        $alertasgeneradas_repository = new AlertasGeneradasRepository($user_id, $db_country);
+        $results = $alertasgeneradas_repository->getGeneratedAlerts($user_id, $db_country);
+        $generatedAlerts = array();
+
+        foreach ($results as $alert) {
+            $data = new \stdClass();
+            $data->Tipo = $alert->alerta->AvisoAlerta == "El pago a un proveedor es" ? "1" : "0";
+            $data->ID = ($data->Tipo == "1") ? $alert->IDPagos : $alert->IDCobranzas;
+            $data->Mensaje = $alert->NroComprobante . (($data->Tipo == "1") ? " Al Proveedor: " : " Al Cliente: ") . $alert->persona->RazonSocial;
+            array_push($generatedAlerts, $data);
+        }
+
+        return $generatedAlerts;
     }
     
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {
