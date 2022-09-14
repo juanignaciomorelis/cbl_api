@@ -40,6 +40,16 @@ class DashboardController extends Controller
         return response()->json($savingBanks, 200);
     }
 
+    public function getChangeType(Request $request) {
+        $dashboard_service = new DashboardService();
+        $jwt_service = $this->mockJwtService();
+        $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
+
+        $changeType = ['changeType' => $dashboard_service->getChangeType($jwt_decode->userId, $jwt_decode->country)];
+
+        return response()->json($changeType, 200);
+    }
+
     private function mockJwtService()
     {
         return new JwtService();
