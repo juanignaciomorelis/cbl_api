@@ -4,6 +4,7 @@ namespace App\Http\Services;
 
 use App\Repositories\Mssql\ComprasRepository;
 use App\Repositories\Mssql\CajasRepository;
+use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mongo\ComprobantesRepository;
 use App\Models\CajaView;
 use App\Models\Monedas;
@@ -36,7 +37,7 @@ class DashboardService
     {   
         $collection_name = 'usuario.id.' . $user_id;
         $comprobantes_repository = new ComprobantesRepository($user_id, $db_country);
-        $results = strval(number_format($comprobantes_repository->getPendingPayment($collection_name), 2, ",", "."));
+        $results = $comprobantes_repository->getPendingPayment($collection_name);
         return $results;
     }
 
@@ -57,10 +58,19 @@ class DashboardService
 
         return $savingBanks;
     }
+
+    public function getChangeType(int $user_id, string $db_country) {
+        $configuracionusuario_repository = new ConfiguracionUsuarioRepository($user_id, $db_country);
+        $tipoDeCambio = $configuracionusuario_repository->getChangeType($user_id, $db_country);
+        if ($tipoDeCambio != null)
+            return $tipoDeCambio->Valor;
+        else
+            return 1;
+    }
     
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {
         $idMonedaCaja = $id_coin;
-        $idMonedaDef = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('IDMoneda', $id_coin)->where('PorDefecto', 1)->first();
+        $idMonedaDef = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
         $savingBankView = $this->getSavingBankView($user_id, $id_saving_bank, $db_country);
         
         foreach ($savingBankView as $sbv) {
@@ -72,13 +82,13 @@ class DashboardService
         return $savingBankView->sum('Importe');
     }
 
-    public function getTotalChange($mount, $change_tipe, $id_saving_bank_coin, $id_movement_coin, $id_default_coin) {
+    public function getTotalChange($mount, $change_type, $id_saving_bank_coin, $id_movement_coin, $id_default_coin) {
         if ($id_saving_bank_coin == $id_movement_coin){
             return $mount;
         }
         else {
-            if ($id_movement_coin == $id_default_coin) return $mount / $change_tipe;
-            else return $mount * $change_tipe;
+            if ($id_movement_coin == $id_default_coin) return $mount / $change_type;
+            else return $mount * $change_type;
         }
     }
 
