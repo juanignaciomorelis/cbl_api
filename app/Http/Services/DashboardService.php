@@ -65,7 +65,7 @@ class DashboardService
         if ($tipoDeCambio != null)
             return $tipoDeCambio->Valor;
         else
-            return 1;
+            return "1";
     }
     
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {
