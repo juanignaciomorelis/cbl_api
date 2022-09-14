@@ -80,6 +80,10 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
         Route::get('/get_saving_banks', 'getSavingBanks');
 });
 
+Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
+        Route::get('/get_change_type', 'getChangeType');
+});
+
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth']);
 
 
