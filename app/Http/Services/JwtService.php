@@ -142,10 +142,10 @@ class JwtService
 
         return [
             'data' => [
-                'userId'    => $userId,
+                'userId' => $userId,
                 'name' => $user->RazonSocial,
                 'cuit' => $user->CUIT,
-                'logo' => $user->logo,
+                'logo' => $user->Logo,
                 'email' => $user->Email,
                 'planId' => $actualPlan->plan->IDPlan,
                 'planName' => $actualPlan->plan->Nombre,
