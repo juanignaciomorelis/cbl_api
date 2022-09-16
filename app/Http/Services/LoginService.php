@@ -41,7 +41,7 @@ class LoginService
             $jwtServiceObj = new JwtService;
             $userService = new UserService;
 
-            list($jwt, $payload) = $jwtServiceObj->generate($user);
+            list($jwt, $payload) = $jwtServiceObj->generate($user, $this->request->country);
             $jwtServiceObj->saveJwtRedis($jwt, $user, $payload, $this->request->country);
 
             $userService->unlockUser($this->request->country, $user);

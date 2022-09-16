@@ -8,6 +8,7 @@ use App\Models\UsuariosAdicionales;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use App\Repositories\Redis\JwtRedis;
+use App\Repositories\Mssql\PlanesPagosRepository;
 
 class JwtService
 {
@@ -25,9 +26,9 @@ class JwtService
      * @param  Usuario|UsuariosAdicionales $user
      * @return array
      */
-    public function generate($user)
+    public function generate($user, $country)
     {
-        $payload = $this->generatePayload($user);
+        $payload = $this->generatePayload($user, $country);
 
         $privateKey = file_get_contents(self::ABS_KEYS_PATH . self::PRIVATE_KEY);
 
@@ -117,7 +118,7 @@ class JwtService
         return trim(str_replace("Bearer", "", $jwt));
     }
 
-    private function generatePayload($user)
+    private function generatePayload($user, $country)
     {
         $jwtExp = (time() + self::TTL_JWT);
 
@@ -135,10 +136,19 @@ class JwtService
 
         $userId = (isset($user->IDUsuarioAdicional) && $user->IDUsuarioAdicional != 0) ? $user->IDUsuarioAdicional : $user->IDUsuario;
 
+        $planespagos_repository = new PlanesPagosRepository($userId, $country);
+
+        $actualPlan = $planespagos_repository->getCurrentPlan();
+
         return [
             'data' => [
                 'userId'    => $userId,
-                'email'     => $user->Email,
+                'name' => $user->RazonSocial,
+                'cuit' => $user->CUIT,
+                'logo' => $user->logo,
+                'email' => $user->Email,
+                'planId' => $actualPlan->plan->IDPlan,
+                'planName' => $actualPlan->plan->Nombre,
                 'is_additional' => ((int) $user->IDUsuarioAdicional) ? true : false,
                 'parent_id' => ((int) $user->IDUsuarioPadre) ? $user->IDUsuarioPadre : null,
                 'country'   => config('countries.name_reverse')[$user->Pais],

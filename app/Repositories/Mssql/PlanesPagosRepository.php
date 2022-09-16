@@ -3,6 +3,8 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\PlanesPagos;
+use App\Models\UsuarioView;
+use App\Models\Usuario;
 
 class PlanesPagosRepository
 {   
@@ -38,8 +40,14 @@ class PlanesPagosRepository
         
     }
 
-    public function getCurrentPlan($user, $company) {
+    public function getCurrentPlan() {
         $plan = new PlanesPagos();
+        $user = UsuarioView::on($this->country)->where('IDUsuario', $this->user_id)->first();
+        $company = Usuario::on($this->country)->where([
+            ['IDUsuarioPadre', '!=', null],
+            ['IDUsuario', '=', $this->user_id]
+        ])->first();
+
         $dateFrom = date('Y/m/d');
         $dateFrom = date('Y/m/d', strtotime($dateFrom. ' + 1 days'));     
         
