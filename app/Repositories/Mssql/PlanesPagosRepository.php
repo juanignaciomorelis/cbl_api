@@ -38,4 +38,51 @@ class PlanesPagosRepository
         
     }
 
+    public function getCurrentPlan($user, $company) {
+        $plan = new PlanesPagos();
+        $dateFrom = date('Y/m/d');
+        $dateFrom = date('Y/m/d', strtotime($dateFrom. ' + 1 days'));     
+        
+        if ($user != null && $user->IDUsuarioAdicional > 0 && ($user->IDUsuarioAdicional == null || $user->IDUsuarioPadre == 0)) {
+            $plan = PlanesPagos::on($this->country)->with('plan')->where([
+                ['IDUsuario', '=', $this->user_id],
+                ['FechaInicioPlan', '<=', $dateFrom],
+                ['FechaFinPlan', '>=', date('Y/m/d')],
+                ['Estado', '=', 'Aceptado']
+            ])->first();
+        }
+        else if ($company != null) {
+            $plan = PlanesPagos::on($this->country)->with('plan')->where([
+                ['IDUsuario', '=', $company->IDUsuarioPadre],
+                ['FechaInicioPlan', '<=', $dateFrom],
+                ['FechaFinPlan', '>=', date('Y/m/d')],
+                ['Estado', '=', 'Aceptado']
+            ])->first();
+        }
+        else {
+            $plan = PlanesPagos::on($this->country)->with('plan')->where([
+                ['IDUsuario', '=', $this->user_id],
+                ['FechaInicioPlan', '<=', $dateFrom],
+                ['FechaFinPlan', '>=', date('Y/m/d')],
+                ['Estado', '=', 'Aceptado']
+            ])->first();
+        }
+
+        if ($user != null && $user->TieneDebitoAutomatico && $plan == null) {
+            if (!$user->IDUsuarioPadre != null) {
+                $plan = PlanesPagos::on($this->country)->with('plan')->where([
+                    ['IDUsuario', '=', $this->user_id],
+                    ['Estado', '=', 'Aceptado']
+                ])->orderBy('FechaDeAlta','DESC')->first();
+            }
+            else {
+                $plan = PlanesPagos::on($this->country)->with('plan')->where([
+                    ['IDUsuario', '=', $user->IDUsuarioPadre],
+                    ['Estado', '=', 'Aceptado']
+                ])->orderBy('FechaDeAlta','DESC')->first();
+            }
+        }
+
+        return $plan;
+    }
 }

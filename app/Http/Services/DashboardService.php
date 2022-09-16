@@ -5,9 +5,13 @@ namespace App\Http\Services;
 use App\Repositories\Mssql\ComprasRepository;
 use App\Repositories\Mssql\CajasRepository;
 use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
+use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mongo\ComprobantesRepository;
 use App\Models\CajaView;
 use App\Models\Monedas;
+use App\Models\Usuario;
+use App\Models\UsuarioView;
+use App\Models\PlanesPagos;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
 
 class DashboardService
@@ -72,17 +76,39 @@ class DashboardService
     public function getNotifications(int $user_id, string $db_country) {
         $alertasgeneradas_repository = new AlertasGeneradasRepository($user_id, $db_country);
         $results = $alertasgeneradas_repository->getGeneratedAlerts($user_id, $db_country);
-        $generatedAlerts = array();
+        $response = new \stdClass();
+        $response->generatedAlerts = array();
 
         foreach ($results as $alert) {
             $data = new \stdClass();
             $data->Tipo = $alert->alerta->AvisoAlerta == "El pago a un proveedor es" ? "1" : "0";
             $data->ID = ($data->Tipo == "1") ? $alert->IDPagos : $alert->IDCobranzas;
             $data->Mensaje = $alert->NroComprobante . (($data->Tipo == "1") ? " Al Proveedor: " : " Al Cliente: ") . $alert->persona->RazonSocial;
-            array_push($generatedAlerts, $data);
+            array_push($response->generatedAlerts, $data);
+        }
+        
+        if (!$this->getUsesAutomaticDebit($user_id, $db_country)) {
+            $plan = $this->GetCurrentPlan($user_id, $db_country);
+            if ($plan != null) {
+                
+                $planes = PlanesPagos::on($db_country)->where([
+                    ['IDUsuario', '=', $plan->IDUsuario],
+                    ['FechaInicioPlan', '<=', $plan->FechaFinPlan]
+                ])->count();
+
+                if ($planes > 0) {
+                    $diferencia = (int)((strtotime($plan->FechaFinPlan) - time()) / (60 * 60 * 24));
+                    if ($diferencia <= 5) {
+                        $planAlert = new \stdClass();
+                        $planAlert->nombre = $plan->plan->Nombre;
+                        $planAlert->cant = $diferencia;
+                        $response->planAlert = $planAlert;
+                    }
+                }
+            }                
         }
 
-        return $generatedAlerts;
+        return $response;
     }
     
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {
@@ -109,8 +135,24 @@ class DashboardService
         }
     }
 
+    public function getUsesAutomaticDebit(int $user_id, string $db_country)
+    {        
+        return Usuario::on($db_country)->where('IDUsuario', $user_id)->first()->TieneDebitoAutomatico;
+    }
+
     public function getSavingBankView(int $user_id, int $id_saving_bank, string $db_country)
     {
         return CajaView::on($db_country)->where('IDUsuario', $user_id)->where('IDCajas', $id_saving_bank)->get();
+    }
+
+    public function GetCurrentPlan(int $user_id, string $db_country) {
+        $pagosplanes_repository = new PlanesPagosRepository($user_id, $db_country);
+        $user = UsuarioView::on($db_country)->where('IDUsuario', $user_id)->first();
+        $company = Usuario::on($db_country)->where([
+            ['IDUsuarioPadre', '!=', null],
+            ['IDUsuario', '=', $user_id]
+        ])->first();
+
+        return $pagosplanes_repository->getCurrentPlan($user, $company);
     }
 }
