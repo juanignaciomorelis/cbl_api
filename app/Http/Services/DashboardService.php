@@ -79,6 +79,7 @@ class DashboardService
         $results = $alertasgeneradas_repository->getGeneratedAlerts($user_id, $db_country);
         $response = new \stdClass();
         $response->generatedAlerts = array();
+        $response->planAlert = new \stdClass();
 
         foreach ($results as $alert) {
             $data = new \stdClass();
@@ -100,10 +101,8 @@ class DashboardService
                 if ($planes > 0) {
                     $diferencia = (int)((strtotime($plan->FechaFinPlan) - time()) / (60 * 60 * 24));
                     if ($diferencia <= 5) {
-                        $planAlert = new \stdClass();
-                        $planAlert->Plan = $plan->plan->Nombre;
-                        $planAlert->Mensaje = $diferencia == 1 ? "Su plan vence en " . $diferencia . " día." : "Su plan vence en " . $diferencia . " días.";
-                        $response->planAlert = $planAlert;
+                        $response->planAlert->Plan = $plan->plan->Nombre;
+                        $response->planAlert->Mensaje = $diferencia == 1 ? "Su plan vence en " . $diferencia . " día." : "Su plan vence en " . $diferencia . " días.";
                     }
                 }
             }                
