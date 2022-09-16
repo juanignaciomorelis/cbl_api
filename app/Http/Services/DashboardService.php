@@ -74,6 +74,7 @@ class DashboardService
     }
 
     public function getNotifications(int $user_id, string $db_country) {
+        $pagosplanes_repository = new PlanesPagosRepository($user_id, $db_country);
         $alertasgeneradas_repository = new AlertasGeneradasRepository($user_id, $db_country);
         $results = $alertasgeneradas_repository->getGeneratedAlerts($user_id, $db_country);
         $response = new \stdClass();
@@ -88,7 +89,7 @@ class DashboardService
         }
         
         if (!$this->getUsesAutomaticDebit($user_id, $db_country)) {
-            $plan = $this->GetCurrentPlan($user_id, $db_country);
+            $plan = $pagosplanes_repository->getCurrentPlan();
             if ($plan != null) {
                 
                 $planes = PlanesPagos::on($db_country)->where([
@@ -143,16 +144,5 @@ class DashboardService
     public function getSavingBankView(int $user_id, int $id_saving_bank, string $db_country)
     {
         return CajaView::on($db_country)->where('IDUsuario', $user_id)->where('IDCajas', $id_saving_bank)->get();
-    }
-
-    public function GetCurrentPlan(int $user_id, string $db_country) {
-        $pagosplanes_repository = new PlanesPagosRepository($user_id, $db_country);
-        $user = UsuarioView::on($db_country)->where('IDUsuario', $user_id)->first();
-        $company = Usuario::on($db_country)->where([
-            ['IDUsuarioPadre', '!=', null],
-            ['IDUsuario', '=', $user_id]
-        ])->first();
-
-        return $pagosplanes_repository->getCurrentPlan($user, $company);
     }
 }
