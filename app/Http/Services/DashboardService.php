@@ -101,7 +101,7 @@ class DashboardService
                     $diferencia = (int)((strtotime($plan->FechaFinPlan) - time()) / (60 * 60 * 24));
                     if ($diferencia <= 5) {
                         $planAlert = new \stdClass();
-                        $planAlert->NombrePlan = $plan->plan->Nombre;
+                        $planAlert->Plan = $plan->plan->Nombre;
                         $planAlert->Mensaje = $diferencia == 1 ? "Su plan vence en " . $diferencia . " día." : "Su plan vence en " . $diferencia . " días.";
                         $response->planAlert = $planAlert;
                     }
