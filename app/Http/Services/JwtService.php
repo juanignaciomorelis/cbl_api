@@ -143,12 +143,12 @@ class JwtService
         return [
             'data' => [
                 'userId' => $userId,
-                'name' => $user->RazonSocial,
+                'business_name' => $user->RazonSocial,
                 'cuit' => $user->CUIT,
                 'logo' => $user->Logo,
                 'email' => $user->Email,
-                'planId' => $actualPlan->plan->IDPlan,
-                'planName' => $actualPlan->plan->Nombre,
+                'plan_id' => $actualPlan->plan->IDPlan,
+                'plan_name' => $actualPlan->plan->Nombre,
                 'is_additional' => ((int) $user->IDUsuarioAdicional) ? true : false,
                 'parent_id' => ((int) $user->IDUsuarioPadre) ? $user->IDUsuarioPadre : null,
                 'country'   => config('countries.name_reverse')[$user->Pais],
