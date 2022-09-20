@@ -88,6 +88,10 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
         Route::get('/get_notifications', 'getNotifications');
 });
 
+Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
+        Route::get('/get_permissions', 'getPermissions');
+});
+
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth']);
 
 
