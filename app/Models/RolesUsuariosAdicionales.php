@@ -10,6 +10,10 @@ class RolesUsuariosAdicionales extends Model
     use HasFactory;
 
     protected $table = 'RolesUsuariosAdicionales';
+    
+    protected $primaryKey = 'IDRol';
+
+    protected $keyType = 'int';
 
     public function rol()
     {
