@@ -11,6 +11,10 @@ class RolesPersonalizadosUsuariosAdicionales extends Model
 
     protected $table = 'RolesPersonalizadosUsuariosAdicionales';
 
+    protected $primaryKey = 'IDFormulario';
+
+    protected $keyType = 'int';
+
     public function formulario()
     {
         return $this->hasOne(Formularios::class, 'IDFormulario', 'IDFormulario');

@@ -12,6 +12,10 @@ class PermisosUsuariosAdicionales extends Model
 
     protected $table = 'PermisosUsuariosAdicionales';
 
+    protected $primaryKey = 'IDPermiso';
+
+    protected $keyType = 'int';
+
     public function permiso()
     {
         return $this->hasOne(Permisos::class, 'IDPermiso', 'IDPermiso');
