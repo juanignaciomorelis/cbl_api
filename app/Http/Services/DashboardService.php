@@ -9,9 +9,12 @@ use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mongo\ComprobantesRepository;
 use App\Models\CajaView;
 use App\Models\Monedas;
+use App\Models\PermisosUsuariosAdicionales;
 use App\Models\Usuario;
 use App\Models\UsuarioView;
 use App\Models\PlanesPagos;
+use App\Models\RolesUsuariosAdicionales;
+use App\Models\RolesPersonalizadosUsuariosAdicionales;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
 
 class DashboardService
@@ -109,6 +112,45 @@ class DashboardService
         }
 
         return $response;
+    }
+
+    public function getPermissions(int $user_id, $is_additional, string $db_country) {
+
+        if ($is_additional)
+            $user = UsuarioView::on($db_country)->where('IDUsuarioAdicional', $user_id)->first();
+        else
+            $user = UsuarioView::on($db_country)->where('IDUsuario', $user_id)->first();
+
+        $permissions = new \stdClass();
+
+        switch ($user->Tipo) {
+            case "A":
+                $permissions->tipo = "A";
+                $permissions->lista_roles = ["*"];
+                $permissions->lista_permisos = ["*"];
+                $permissions->lista_roles_personalizados = ["*"];   
+                break;
+            case "B":
+                $permissions->tipo = "B";
+                $permissions->lista_roles = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
+                $permissions->lista_permisos = PermisosUsuariosAdicionales::on($db_country)->select('IDPermiso')->where('IDUsuarioAdicional', $user_id)->pluck('IDPermiso');
+                $permissions->lista_roles_personalizados = ["*"]; 
+                break;
+            case "C":
+                $permissions->tipo = "C";
+                $permissions->lista_roles = ["*"];
+                $permissions->lista_permisos = PermisosUsuariosAdicionales::on($db_country)->select('IDPermiso')->where('IDUsuarioAdicional', $user_id)->pluck('IDPermiso');
+                $permissions->lista_roles_personalizados = RolesPersonalizadosUsuariosAdicionales::on($db_country)->orderBy('IDRol', 'ASC')->where('IDUsuarioAdicional', $user_id)->get()->groupBy('IDRol')->map(fn($IDRol) => $IDRol->pluck('IDFormulario'))->sortByDesc('IDFormulario');
+                break;
+            case "T":
+                $permissions->tipo = "T";
+                $permissions->lista_roles = [];
+                $permissions->lista_permisos = [];
+                $permissions->lista_roles_personalizados = [];
+                break;
+        }
+
+        return $permissions;
     }
     
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {
