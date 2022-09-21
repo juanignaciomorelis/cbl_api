@@ -69,6 +69,16 @@ class UserController extends Controller
         return response()->json([], 200);
     }
 
+    public function getPermissions(Request $request) {
+        $user_service = new UserService();
+        $jwt_service = $this->mockJwtService();
+        $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
+
+        $notifications = $user_service->getPermissions($jwt_decode->userId, $jwt_decode->is_additional, $jwt_decode->country);
+
+        return response()->json($notifications, 200);
+    }
+
     /**
      * Allows validate if jwt is valid.
      *
