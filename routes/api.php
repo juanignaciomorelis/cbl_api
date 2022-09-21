@@ -67,6 +67,10 @@ Route::controller(PasswordController::class)->prefix('password')->group(function
         Route::get('/recovery/secret', 'getSecret');
 });
 
+Route::controller(UserController::class)->middleware(['auth'])->group(function() {
+        Route::get('/permissions', 'getPermissions');
+});
+
 // Dashboard
 Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
         Route::get('/get_pending_bills', 'getPendingBills');
@@ -86,10 +90,6 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
 
 Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
         Route::get('/get_notifications', 'getNotifications');
-});
-
-Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
-        Route::get('/get_permissions', 'getPermissions');
 });
 
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth']);
