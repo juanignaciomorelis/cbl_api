@@ -141,7 +141,7 @@ class DashboardService
                 break;
             case "C":
                 $permissions->tipo = "C";
-                $permissions->lista_roles = [];
+                $permissions->lista_roles = array_map('intval', json_decode(RolesPersonalizadosUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->groupBy('IDRol')->pluck('IDRol')));
                 $permissions->lista_permisos = PermisosUsuariosAdicionales::on($db_country)->select('IDPermiso')->where('IDUsuarioAdicional', $user_id)->pluck('IDPermiso');
                 $permissions->lista_roles_personalizados = RolesPersonalizadosUsuariosAdicionales::on($db_country)->orderBy('IDRol', 'ASC')->where('IDUsuarioAdicional', $user_id)->get()->groupBy('IDRol')->map(fn($IDRol) => $IDRol->pluck('IDFormulario'))->sortByDesc('IDFormulario');
                 break;
