@@ -13,6 +13,9 @@ use App\Models\PermisosUsuariosAdicionales;
 use App\Models\Usuario;
 use App\Models\UsuarioView;
 use App\Models\PlanesPagos;
+use App\Models\Roles;
+use App\Models\Permisos;
+use App\Models\FormulariosRoles;
 use App\Models\RolesUsuariosAdicionales;
 use App\Models\RolesPersonalizadosUsuariosAdicionales;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
@@ -126,19 +129,19 @@ class DashboardService
         switch ($user->Tipo) {
             case "A":
                 $permissions->tipo = "A";
-                $permissions->lista_roles = ["*"];
-                $permissions->lista_permisos = ["*"];
-                $permissions->lista_roles_personalizados = ["*"];   
+                $permissions->lista_roles = Roles::on($db_country)->select('IDRol')->pluck('IDRol');
+                $permissions->lista_permisos = Permisos::on($db_country)->select('IDPermiso')->pluck('IDPermiso');
+                $permissions->lista_roles_personalizados = FormulariosRoles::on($db_country)->orderBy('IDRol', 'ASC')->get()->groupBy('IDRol')->map(fn($IDRol) => $IDRol->pluck('IDFormulario'))->sortByDesc('IDFormulario');   
                 break;
             case "B":
                 $permissions->tipo = "B";
                 $permissions->lista_roles = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
                 $permissions->lista_permisos = PermisosUsuariosAdicionales::on($db_country)->select('IDPermiso')->where('IDUsuarioAdicional', $user_id)->pluck('IDPermiso');
-                $permissions->lista_roles_personalizados = ["*"]; 
+                $permissions->lista_roles_personalizados = FormulariosRoles::on($db_country)->whereIn('IDRol', $permissions->lista_roles)->get()->groupBy('IDRol')->map(fn($IDRol) => $IDRol->pluck('IDFormulario'))->sortByDesc('IDFormulario');
                 break;
             case "C":
                 $permissions->tipo = "C";
-                $permissions->lista_roles = ["*"];
+                $permissions->lista_roles = [];
                 $permissions->lista_permisos = PermisosUsuariosAdicionales::on($db_country)->select('IDPermiso')->where('IDUsuarioAdicional', $user_id)->pluck('IDPermiso');
                 $permissions->lista_roles_personalizados = RolesPersonalizadosUsuariosAdicionales::on($db_country)->orderBy('IDRol', 'ASC')->where('IDUsuarioAdicional', $user_id)->get()->groupBy('IDRol')->map(fn($IDRol) => $IDRol->pluck('IDFormulario'))->sortByDesc('IDFormulario');
                 break;
