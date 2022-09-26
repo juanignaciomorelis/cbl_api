@@ -49,7 +49,7 @@ class RegisterController extends Controller
             $body = $validate;
             $http_code = 400;
         }
-
+        
         return response()->json($body, $http_code);
     }
 
@@ -282,20 +282,16 @@ class RegisterController extends Controller
      */
     public function validation(Request $request)
     {   
-        if(is_null($request->input('meet_us_by')))
+        if(!is_null($request->input('meet_us_by')))
         {
-            return ['code'=>'meet_us_by_empty_error','message'=> 'Meet us by field is required'];
-        } else {
             if(!in_array($request->meet_us_by, config('fillable.meet_us_by')))
             {
                 return ['code'=>'meet_us_by_invalid','message'=> 'Invalid value for meet us by.'];
             }
         }
 
-        if(is_null($request->activity))
+        if(!is_null($request->activity))
         {
-            return ['code'=>'activity_empty_error','message'=> 'Activity field is required'];
-        } else {
             $activity_service = new ActivityService();
             if(!$activity_service->is_valid($request->activity))
             {
