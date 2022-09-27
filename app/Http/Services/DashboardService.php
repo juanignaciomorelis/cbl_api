@@ -6,6 +6,7 @@ use App\Repositories\Mssql\ComprasRepository;
 use App\Repositories\Mssql\CajasRepository;
 use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mssql\PlanesPagosRepository;
+use App\Repositories\Mssql\ComprobantesRepository as ComprobantesRepositorySql;
 use App\Repositories\Mongo\ComprobantesRepository;
 use App\Models\CajaView;
 use App\Models\Monedas;
@@ -108,6 +109,16 @@ class DashboardService
         }
 
         return $response;
+    }
+
+    public function getComparativeSales(int $user_id, string $user_type, $is_additional, string $db_country)
+    {
+        $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
+        $current_month = $comprobantes_repository->getCurrentMonth();
+
+        $jwt = [ $current_month['Clave'], $current_month['Total']];
+
+        return $current_month;        
     }
     
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {

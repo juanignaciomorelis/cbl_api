@@ -60,6 +60,17 @@ class DashboardController extends Controller
         return response()->json($notifications, 200);
     }
 
+    public function getComparativeSales(Request $request) {
+        $dashboard_service = new DashboardService();
+        $jwt_service = $this->mockJwtService();
+        $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
+
+        $comparativeSales = ['comparativeSales' => $dashboard_service->getComparativeSales($jwt_decode->userId, $jwt_decode->country)];
+
+        return response()->json($comparativeSales, 200);
+    }
+
+
     private function mockJwtService()
     {
         return new JwtService();
