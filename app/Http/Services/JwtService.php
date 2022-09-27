@@ -135,12 +135,21 @@ class JwtService
 
         $userId = (isset($user->IDUsuarioAdicional) && $user->IDUsuarioAdicional != 0) ? $user->IDUsuarioAdicional : $user->IDUsuario;
 
+        if (!$user->IDUsuarioAdicional) {
+            $user_type = "A";
+        } else {
+            $user_type = $user->Tipo;
+        }
+
         return [
             'data' => [
                 'userId'    => $userId,
                 'email'     => $user->Email,
+                'promotion_code' => (string) $user->CodigoPromo,
                 'is_additional' => ((int) $user->IDUsuarioAdicional) ? true : false,
                 'parent_id' => ((int) $user->IDUsuarioPadre) ? $user->IDUsuarioPadre : null,
+                'user_type' => (string) $user_type,
+                'sign_up_date' => (string) $user->FechaAlta,
                 'country'   => config('countries.name_reverse')[$user->Pais],
                 'verified'  => $emailVerified,
                 'verification_exp' => $verificationExp,
