@@ -111,14 +111,23 @@ class DashboardService
         return $response;
     }
 
-    public function getComparativeSales(int $user_id, string $user_type, $is_additional, string $db_country)
+    # ToDo 
+    # Agregar los siguientes parametros : string $user_type, $is_additional
+    public function getComparativeSales(int $user_id, string $db_country)
     {
+        $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
-        $current_month = $comprobantes_repository->getCurrentMonth();
 
-        $jwt = [ $current_month['Clave'], $current_month['Total']];
+        $current_month = $comprobantes_repository->getCurrentMonth($IDMoneda);
 
-        return $current_month;        
+        $previus_month = $comprobantes_repository->getPreviusMonth($IDMoneda);
+
+        $results = [
+            'CurrentMonth'  => $current_month,
+            'PreviusMonth'  => $previus_month,
+        ];
+
+        return $results;
     }
     
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {
