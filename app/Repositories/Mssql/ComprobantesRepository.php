@@ -54,8 +54,8 @@ class ComprobantesRepository
             TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as Total        
         FROM 
             Comprobantes c (nolock)
-        where IDUsuario = [idusuario]
-        and FechaComprobante < GETDATE()
+        where IDUsuario = $this->user_id
+        and FechaComprobante < '$currentMonth'
         and FechaComprobante >= '$previusMonth'
         GROUP BY CAST(FechaComprobante AS DATE)
         ";
