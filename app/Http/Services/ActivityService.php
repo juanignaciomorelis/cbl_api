@@ -5,12 +5,12 @@ namespace App\Http\Services;
 class ActivityService
 {
 
-    public function is_valid(string $activity)
+    public function is_valid($activity)
     {   
         return in_array($activity, config('fillable.activities'));
     }
 
-    public function es_contador(string $activity)
+    public function es_contador($activity)
     {   
         return $activity == 'Soy contador';
     }
