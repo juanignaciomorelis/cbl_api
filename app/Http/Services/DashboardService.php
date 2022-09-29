@@ -12,8 +12,9 @@ use App\Models\CajaView;
 use App\Models\Monedas;
 use App\Models\Usuario;
 use App\Models\PlanesPagos;
+use App\Models\RolesUsuariosAdicionales;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
-use App\Http\Services\UserService;
+
 
 class DashboardService
 {
@@ -112,24 +113,19 @@ class DashboardService
         return $response;
     }
 
-    # ToDo 
-    # Agregar los siguientes parametros : string $user_type, $is_additional
-    public function getComparativeSales(int $user_id, string $user_type, bool $is_additional, string $db_country)
+
+    public function ComparativeSales(int $user_id, string $user_type, bool $is_additional, string $db_country)
     {
-        if ($is_additional) 
+        if ($is_additional && $user_type != "A") 
         {
-            if ($user_type === "C") {
-                
-            }
-
             if ($user_type === "B") {
-                $user_service   = new UserService();
-                $permissions    = $user_service->getPermissions($user_id, $is_additional, $db_country);
-
-                var_dump($permissions);
-
+                $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->first()->IDRol;
             }
-            
+
+            if (empty($rol) || $rol != 2) 
+            {
+                return "Error";
+            }
         }
 
         $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
@@ -139,12 +135,12 @@ class DashboardService
 
         $previus_month = $comprobantes_repository->getPreviusMonth($IDMoneda);
 
-        $results = [
+        $response = [
             'CurrentMonth'  => $current_month,
-            'PreviusMonth'  => $previus_month,
+            'PreviusMonth'  => $previus_month
         ];
 
-        return $results;
+        return $response;
     }
     
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {

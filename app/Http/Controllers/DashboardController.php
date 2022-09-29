@@ -39,6 +39,7 @@ class DashboardController extends Controller
 
         return response()->json($savingBanks, 200);
     }
+    
 
     public function getChangeType(Request $request) {
         $dashboard_service = new DashboardService();
@@ -50,6 +51,7 @@ class DashboardController extends Controller
         return response()->json($changeType, 200);
     }
 
+
     public function getNotifications(Request $request) {
         $dashboard_service = new DashboardService();
         $jwt_service = $this->mockJwtService();
@@ -60,22 +62,25 @@ class DashboardController extends Controller
         return response()->json($notifications, 200);
     }
 
-    public function getComparativeSales(Request $request) {
+
+    public function ComparativeSales(Request $request) {
         $dashboard_service = new DashboardService();
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-            # ToDo 
-            # Agregar los siguientes parametros : string $user_type, $is_additional
         $comparativeSales = 
         [
-            'comparativeSales' => $dashboard_service->getComparativeSales(
+            'comparativeSales' => $dashboard_service->ComparativeSales(
                     $jwt_decode->userId,
                     $jwt_decode->user_type,
                     $jwt_decode->is_additional,
                     $jwt_decode->country
                 )
         ];
+
+        if (in_array("Error", $comparativeSales)) {
+            return response(null,403);
+        }
 
         return response()->json($comparativeSales, 200);
     }
