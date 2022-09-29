@@ -13,6 +13,7 @@ use App\Models\Monedas;
 use App\Models\Usuario;
 use App\Models\PlanesPagos;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
+use App\Http\Services\UserService;
 
 class DashboardService
 {
@@ -113,8 +114,24 @@ class DashboardService
 
     # ToDo 
     # Agregar los siguientes parametros : string $user_type, $is_additional
-    public function getComparativeSales(int $user_id, string $db_country)
+    public function getComparativeSales(int $user_id, string $user_type, bool $is_additional, string $db_country)
     {
+        if ($is_additional) 
+        {
+            if ($user_type === "C") {
+                
+            }
+
+            if ($user_type === "B") {
+                $user_service   = new UserService();
+                $permissions    = $user_service->getPermissions($user_id, $is_additional, $db_country);
+
+                var_dump($permissions);
+
+            }
+            
+        }
+
         $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 

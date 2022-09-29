@@ -71,6 +71,8 @@ class DashboardController extends Controller
         [
             'comparativeSales' => $dashboard_service->getComparativeSales(
                     $jwt_decode->userId,
+                    $jwt_decode->user_type,
+                    $jwt_decode->is_additional,
                     $jwt_decode->country
                 )
         ];
