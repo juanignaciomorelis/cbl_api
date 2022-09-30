@@ -142,10 +142,10 @@ class JwtService
 
         if (!$user->IDUsuarioAdicional) {
             $user_type = "A";
-            $fechaAlta = $user->FechaAltaAdicional;
+            $fechaAlta = $user->FechaAlta;
         } else {
             $user_type = $user->Tipo;
-            $fechaAlta = $user->FechaAlta;
+            $fechaAlta = $user->FechaAltaAdicional;
         }
 
         return [
