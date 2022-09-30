@@ -68,15 +68,12 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $comparativeSales = 
-        [
-            'comparativeSales' => $dashboard_service->ComparativeSales(
+        $comparativeSales = $dashboard_service->ComparativeSales(
                     $jwt_decode->userId,
                     $jwt_decode->user_type,
                     $jwt_decode->is_additional,
                     $jwt_decode->country
-                )
-        ];
+                );
 
         if (in_array("Error", $comparativeSales)) {
             return response(null,403);

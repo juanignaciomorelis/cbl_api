@@ -142,8 +142,10 @@ class JwtService
 
         if (!$user->IDUsuarioAdicional) {
             $user_type = "A";
+            $fechaAlta = $user->FechaAltaAdicional;
         } else {
             $user_type = $user->Tipo;
+            $fechaAlta = $user->FechaAlta;
         }
 
         return [
@@ -159,7 +161,7 @@ class JwtService
                 'is_additional' => ((int) $user->IDUsuarioAdicional) ? true : false,
                 'parent_id' => ((int) $user->IDUsuarioPadre) ? $user->IDUsuarioPadre : null,
                 'user_type' => (string) $user_type,
-                'sign_up_date' => (string) $user->FechaAlta,
+                'sign_up_date' => (string) $fechaAlta,
                 'country'   => config('countries.name_reverse')[$user->Pais],
                 'verified'  => $emailVerified,
                 'verification_exp' => $verificationExp,
