@@ -98,6 +98,9 @@ class DashboardController extends Controller
         if (in_array("Error", $annualSales)) {
             return response(null,403);
         }
+        if (in_array(400, $annualSales)) {
+            return response()->json($annualSales[0], 400);
+        }
 
         return response()->json($annualSales, 200);
     }

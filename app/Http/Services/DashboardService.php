@@ -158,13 +158,21 @@ class DashboardService
             }
         }
 
-        $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
-        $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
+        $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
+        if (!$moneda) {
+            return ['Money = Null', 400];
+        } else 
+        {
+            $monedaID = $moneda->IDMoneda;
 
-        $currentYear = $comprobantes_repository->getCurrentYear($IDMoneda);
-        
-        $queryData = get_object_vars($currentYear[0]);
-        $total = floatval($queryData['Total']);
+            $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
+    
+            $currentYear = $comprobantes_repository->getCurrentYear($monedaID);
+            
+            $total = (float) $currentYear[0]->Total;
+            $total = round($total,2);
+
+        }
     
         return [
             'Total' => $total
