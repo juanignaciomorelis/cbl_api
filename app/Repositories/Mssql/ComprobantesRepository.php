@@ -71,7 +71,6 @@ class ComprobantesRepository
 
         $query =
         "SELECT
-            CAST(FechaComprobante AS DATE) Clave,
             sum(dbo.ObtenerImporteTotalMonedaDelRpt(
                 IDUsuario, 
                 CASE 
@@ -89,7 +88,6 @@ class ComprobantesRepository
         where IDUsuario = $this->user_id
         and FechaComprobante <= GETDATE()
         and FechaComprobante >= '$start'
-        GROUP BY CAST(FechaComprobante AS DATE);
         ";
 
        return DB::select($query);

@@ -162,8 +162,13 @@ class DashboardService
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
         $currentYear = $comprobantes_repository->getCurrentYear($IDMoneda);
-
-        return $currentYear;
+        
+        $queryData = get_object_vars($currentYear[0]);
+        $total = floatval($queryData['Total']);
+    
+        return [
+            'Total' => $total
+        ];
     }
     
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {
