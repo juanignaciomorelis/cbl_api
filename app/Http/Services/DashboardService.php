@@ -119,10 +119,12 @@ class DashboardService
         if ($is_additional && $user_type != "A") 
         {
             if ($user_type === "B") {
-                $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->first()->IDRol;
+                    $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', '8756')->pluck('IDRol');
+                    $rol = json_decode($rol, true);
             }
 
-            if (empty($rol) || $rol != 2) 
+
+            if (empty($rol) || !in_array(2, $rol)) 
             {
                 return ["Error"];
             }
@@ -149,7 +151,8 @@ class DashboardService
         if ($is_additional && $user_type != "A") 
         {
             if ($user_type === "B") {
-                $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->first()->IDRol;
+                $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', '8756')->pluck('IDRol');
+                $rol = json_decode($rol, true);
             }
 
             if (empty($rol) || $rol != 2) 
