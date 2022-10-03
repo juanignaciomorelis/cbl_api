@@ -136,7 +136,7 @@ class JwtService
 
         $userId = (isset($user->IDUsuarioAdicional) && $user->IDUsuarioAdicional != 0) ? $user->IDUsuarioAdicional : $user->IDUsuario;
 
-        $planespagos_repository = new PlanesPagosRepository($userId, $country);
+        $planespagos_repository = new PlanesPagosRepository($user->IDUsuario, $country);
 
         $actualPlan = $planespagos_repository->getCurrentPlan();
 

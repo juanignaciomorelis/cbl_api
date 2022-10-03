@@ -39,6 +39,7 @@ class ComprobantesRepository
        return DB::select($query);
     }
 
+
     public function getPreviusMonth($IDMoneda) {
 
         $currentMonth   = date('Y/m/01');
