@@ -124,7 +124,7 @@ class DashboardService
 
             if (empty($rol) || $rol != 2) 
             {
-                return "Error";
+                return ["Error"];
             }
         }
 
@@ -141,6 +141,29 @@ class DashboardService
         ];
 
         return $response;
+    }
+
+
+    public function AnnualSales(int $user_id, string $user_type, bool $is_additional, string $db_country)
+    {
+        if ($is_additional && $user_type != "A") 
+        {
+            if ($user_type === "B") {
+                $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->first()->IDRol;
+            }
+
+            if (empty($rol) || $rol != 2) 
+            {
+                return ["Error"];
+            }
+        }
+
+        $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
+        $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
+
+        $currentYear = $comprobantes_repository->getCurrentYear($IDMoneda);
+
+        return $currentYear;
     }
     
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {

@@ -63,4 +63,35 @@ class ComprobantesRepository
 
        return DB::select($query);
     }
+
+
+    public function getCurrentYear( int $IDMoneda) {
+        
+        $start = date('Y/01/01');
+
+        $query =
+        "SELECT
+            CAST(FechaComprobante AS DATE) Clave,
+            sum(dbo.ObtenerImporteTotalMonedaDelRpt(
+                IDUsuario, 
+                CASE 
+                    WHEN SUBSTRING(Tipo,1,2) <> 'NC' 
+                        THEN ImporteTotalBruto 
+                        ELSE ImporteTotalBruto * -1 
+                    END, 
+                TipoDeCambio, 
+                $IDMoneda, 
+                IDMoneda, 
+                $IDMoneda)
+            ) as Total        
+        FROM 
+            Comprobantes c (nolock)
+        where IDUsuario = $this->user_id
+        and FechaComprobante <= GETDATE()
+        and FechaComprobante >= '$start'
+        GROUP BY CAST(FechaComprobante AS DATE);
+        ";
+
+       return DB::select($query);
+    }
 }

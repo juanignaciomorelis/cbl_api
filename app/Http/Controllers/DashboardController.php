@@ -83,6 +83,26 @@ class DashboardController extends Controller
     }
 
 
+    public function AnnualSales(Request $request) {
+        $dashboard_service = new DashboardService();
+        $jwt_service = $this->mockJwtService();
+        $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
+
+        $annualSales = $dashboard_service->AnnualSales(
+                    $jwt_decode->userId,
+                    $jwt_decode->user_type,
+                    $jwt_decode->is_additional,
+                    $jwt_decode->country
+                );
+
+        if (in_array("Error", $annualSales)) {
+            return response(null,403);
+        }
+
+        return response()->json($annualSales, 200);
+    }
+
+
     private function mockJwtService()
     {
         return new JwtService();
