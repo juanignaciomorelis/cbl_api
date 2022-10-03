@@ -124,7 +124,7 @@ class DashboardService
 
             if (empty($rol) || $rol != 2) 
             {
-                return "Error";
+                return ["Error"];
             }
         }
 
