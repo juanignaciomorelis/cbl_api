@@ -119,7 +119,7 @@ class DashboardService
         if ($is_additional && $user_type != "A") 
         {
             if ($user_type === "B") {
-                    $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', '8756')->pluck('IDRol');
+                    $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
                     $rol = json_decode($rol, true);
             }
 
@@ -132,13 +132,50 @@ class DashboardService
         $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
-        $current_month = $comprobantes_repository->getCurrentMonth($IDMoneda);
+        $current_month  = $comprobantes_repository->getCurrentMonth($IDMoneda);
+        $previous_month = $comprobantes_repository->getPreviousMonth($IDMoneda);
 
-        $previus_month = $comprobantes_repository->getPreviusMonth($IDMoneda);
+        $currentTotal   = $comprobantes_repository->getTotalCurrentMonth($IDMoneda);
+        $previousTotal  = $comprobantes_repository->getTotalPreviousMonth($IDMoneda);
+        $currentTotal   = (float) round($currentTotal[0]->Total,2);
+        $previousTotal  = (float) round($previousTotal[0]->Total,2);
+
+
+        if (isset($current_month[0])) 
+        {
+            $current = [];
+
+            foreach ($current_month as $valor) {
+                $current[] = (object) [
+                    'x' => $valor->Clave,
+                    'y' => (float) round($valor->Total,2)
+                ];
+            }
+        } else {
+            $current = $current_month;
+        }
+
+        if (isset($previous_month[0])) 
+        {
+            $previous = [];
+
+            foreach ($previous_month as $valor) {
+                $previous[] = (object) [
+                    'x' => $valor->Clave,
+                    'y' => (float) round($valor->Total,2)
+                ];
+            }
+        } else {
+            $previous = $previous_month;
+        }
 
         $response = [
-            'CurrentMonth'  => $current_month,
-            'PreviusMonth'  => $previus_month
+            'CurrentMonthName'      => substr(config("month.".date('F')),0,3),
+            'PreviousMonthName'     => substr(config("month.".date('F', strtotime('-1 month'))),0,3),
+            'CurrentMonth'          => $current,
+            'PreviousMonth'         => $previous,
+            'TotalCurrentMonth'     => $currentTotal,
+            'TotalpreviousMonth'    => $previousTotal,
         ];
 
         return $response;
