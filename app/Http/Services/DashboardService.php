@@ -119,7 +119,7 @@ class DashboardService
         if ($is_additional && $user_type != "A") 
         {
             if ($user_type === "B") {
-                    $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', '8756')->pluck('IDRol');
+                    $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
                     $rol = json_decode($rol, true);
             }
 
@@ -132,13 +132,43 @@ class DashboardService
         $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
-        $current_month = $comprobantes_repository->getCurrentMonth($IDMoneda);
+        $current_month  = $comprobantes_repository->getCurrentMonth($IDMoneda);
+        $previus_month  = $comprobantes_repository->getPreviusMonth($IDMoneda);
 
-        $previus_month = $comprobantes_repository->getPreviusMonth($IDMoneda);
+        $currentTotal   = $comprobantes_repository->getTotalCurrentMonth($IDMoneda);
+        $previusTotal   = $comprobantes_repository->getTotalPreviusMonth($IDMoneda);
+        $currentTotal   = round((float)$currentTotal[0]->Total,2);
+        $previusTotal   = round((float)$previusTotal[0]->Total,2);
+
+        if (isset($current_month[0])) {
+            $current = [];
+            foreach ($current_month as $valor) {
+                $current[] = (object) [
+                    'Clave' => $valor->Clave,
+                    'Total' => round((float)$valor->Total,2)
+                ];
+            }
+        } else {
+            $current = $current_month;
+        }
+
+        if (isset($previus_month[0])) {
+            $previus = [];
+            foreach ($previus_month as $valor) {
+                $previus[] = (object) [
+                    'Clave' => $valor->Clave,
+                    'Total' => round((float)$valor->Total,2)
+                ];
+            }
+        } else {
+            $previus = $previus_month;
+        }
 
         $response = [
-            'CurrentMonth'  => $current_month,
-            'PreviusMonth'  => $previus_month
+            'CurrentMonth'       => $current,
+            'PreviusMonth'       => $previus,
+            'TotalCurrentMonth'  => $currentTotal,
+            'TotalPreviusMonth'  => $previusTotal,
         ];
 
         return $response;
