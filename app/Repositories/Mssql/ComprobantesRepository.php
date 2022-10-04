@@ -61,7 +61,7 @@ class ComprobantesRepository
     }
 
 
-    public function getPreviusMonth($IDMoneda) {
+    public function getPreviousMonth($IDMoneda) {
 
         $currentMonth   = date('Y/m/01');
         $previusMonth   = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
@@ -85,7 +85,7 @@ class ComprobantesRepository
        return DB::select($query);
     }
 
-    public function getTotalPreviusMonth($IDMoneda) {
+    public function getTotalPreviousMonth($IDMoneda) {
 
         $currentMonth   = date('Y/m/01');
         $previusMonth   = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
