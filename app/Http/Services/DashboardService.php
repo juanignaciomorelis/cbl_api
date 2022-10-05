@@ -12,7 +12,9 @@ use App\Models\CajaView;
 use App\Models\Monedas;
 use App\Models\Usuario;
 use App\Models\PlanesPagos;
+use App\Models\RolesUsuariosAdicionales;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
+
 
 class DashboardService
 {
@@ -111,23 +113,72 @@ class DashboardService
         return $response;
     }
 
-    # ToDo 
-    # Agregar los siguientes parametros : string $user_type, $is_additional
-    public function getComparativeSales(int $user_id, string $db_country)
+
+    public function ComparativeSales(int $user_id, string $user_type, bool $is_additional, string $db_country)
     {
+        if ($is_additional && $user_type != "A") 
+        {
+            if ($user_type === "B") {
+                    $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
+                    $rol = json_decode($rol, true);
+            }
+
+            if (empty($rol) || !in_array(2, $rol)) 
+            {
+                return ["Error"];
+            }
+        }
+
         $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
-        $current_month = $comprobantes_repository->getCurrentMonth($IDMoneda);
+        $current_month  = $comprobantes_repository->getCurrentMonth($IDMoneda);
+        $previous_month = $comprobantes_repository->getPreviousMonth($IDMoneda);
 
-        $previus_month = $comprobantes_repository->getPreviusMonth($IDMoneda);
+        $currentTotal   = $comprobantes_repository->getTotalCurrentMonth($IDMoneda);
+        $previousTotal  = $comprobantes_repository->getTotalPreviousMonth($IDMoneda);
+        $currentTotal   = (float) round($currentTotal[0]->Total,2);
+        $previousTotal  = (float) round($previousTotal[0]->Total,2);
 
-        $results = [
-            'CurrentMonth'  => $current_month,
-            'PreviusMonth'  => $previus_month,
+
+        if (isset($current_month[0])) 
+        {
+            $current = [];
+
+            foreach ($current_month as $valor) {
+                $current[] = (object) [
+                    'x' => $valor->Clave,
+                    'y' => (float) round($valor->Total,2)
+                ];
+            }
+        } else {
+            $current = $current_month;
+        }
+
+        if (isset($previous_month[0])) 
+        {
+            $previous = [];
+
+            foreach ($previous_month as $valor) {
+                $previous[] = (object) [
+                    'x' => $valor->Clave,
+                    'y' => (float) round($valor->Total,2)
+                ];
+            }
+        } else {
+            $previous = $previous_month;
+        }
+
+        $response = [
+            'CurrentMonthName'      => substr(config("month.".date('F')),0,3),
+            'PreviousMonthName'     => substr(config("month.".date('F', strtotime('-1 month'))),0,3),
+            'CurrentMonth'          => $current,
+            'PreviousMonth'         => $previous,
+            'TotalCurrentMonth'     => $currentTotal,
+            'TotalpreviousMonth'    => $previousTotal,
         ];
 
-        return $results;
+        return $response;
     }
     
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {

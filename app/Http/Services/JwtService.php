@@ -136,14 +136,16 @@ class JwtService
 
         $userId = (isset($user->IDUsuarioAdicional) && $user->IDUsuarioAdicional != 0) ? $user->IDUsuarioAdicional : $user->IDUsuario;
 
-        $planespagos_repository = new PlanesPagosRepository($userId, $country);
+        $planespagos_repository = new PlanesPagosRepository($user->IDUsuario, $country);
 
         $actualPlan = $planespagos_repository->getCurrentPlan();
 
         if (!$user->IDUsuarioAdicional) {
             $user_type = "A";
+            $fechaAlta = $user->FechaAlta;
         } else {
             $user_type = $user->Tipo;
+            $fechaAlta = $user->FechaAltaAdicional;
         }
 
         return [
@@ -159,7 +161,7 @@ class JwtService
                 'is_additional' => ((int) $user->IDUsuarioAdicional) ? true : false,
                 'parent_id' => ((int) $user->IDUsuarioPadre) ? $user->IDUsuarioPadre : null,
                 'user_type' => (string) $user_type,
-                'sign_up_date' => (string) $user->FechaAlta,
+                'sign_up_date' => (string) $fechaAlta,
                 'country'   => config('countries.name_reverse')[$user->Pais],
                 'verified'  => $emailVerified,
                 'verification_exp' => $verificationExp,

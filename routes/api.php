@@ -93,7 +93,7 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
 });
 
 Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
-        Route::get('/get_comparative_sales', 'getComparativeSales');
+        Route::get('/comparativesales', 'ComparativeSales');
 });
 
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth']);
