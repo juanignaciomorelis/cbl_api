@@ -140,38 +140,7 @@ class DashboardService
         $currentTotal   = (float) round($currentTotal[0]->Total,2);
         $previousTotal  = (float) round($previousTotal[0]->Total,2);
         
-        for ($i= "01"; $i < "32" ; $i++) 
-        { 
-            $days[] = [
-                'x' => date("Y-m-$i", strtotime('- 1 month')),
-                'y' => (float) 0
-            ];
-        }
-
-        foreach ($previous_month as $valor) 
-        {
-
-            foreach ($days as $day => $date) 
-            {
-                if ( $valor->Clave === $date['x']) {
-                    $previous[] =[
-                        'x' => (string) $valor->Clave,
-                        'y' => (float)  round($valor->Total,2)
-                    ];
-                    exit;
-                } else {
-                    $previous[] =[
-                        'x' => (string) $date['x'],
-                        'y' => (float)  round($date['y'])
-                    ];
-                    exit;
-                }
-            }
-        }
-
-        var_dump($previous);
-        exit;
-
+        
         if (isset($current_month[0])) 
         {
             $current = [];
