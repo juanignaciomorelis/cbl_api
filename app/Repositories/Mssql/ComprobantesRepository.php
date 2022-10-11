@@ -106,4 +106,28 @@ class ComprobantesRepository
 
        return DB::select($query);
     }
+
+    public function dayToDay($queryValues)
+    {        
+        $monthValues = [];
+        $monthDate = date('m');
+        $values = [];
+
+        foreach($queryValues as $row)
+        {
+            $monthValues[$row->Clave] = $row->Total; 
+        }
+
+        for ($i=1; $i < 32 ; $i++) { 
+            $day = str_pad($i,2,"0",STR_PAD_LEFT);
+            $date = date('Y') . '-' . $monthDate . '-' . $day;
+
+            $values[] = (object) [
+                'x' => $date,
+                'y' => isset($queryValues[$date]) ? $queryValues[$date] : 0
+            ];
+        }
+
+        return $values;
+    }
 }

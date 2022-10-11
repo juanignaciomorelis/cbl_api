@@ -138,42 +138,13 @@ class DashboardService
         $currentTotal   = $comprobantes_repository->getTotalCurrentMonth($IDMoneda);
         $previousTotal  = $comprobantes_repository->getTotalPreviousMonth($IDMoneda);
         $currentTotal   = (float) round($currentTotal[0]->Total,2);
-        $previousTotal  = (float) round($previousTotal[0]->Total,2);
-        
-        
-        if (isset($current_month[0])) 
-        {
-            $current = [];
-
-            foreach ($current_month as $valor) {
-                $current[] = (object) [
-                    'x' => $valor->Clave,
-                    'y' => (float) round($valor->Total,2)
-                ];
-            }
-        } else {
-            $current = $current_month;
-        }
-
-        if (isset($previous_month[0])) 
-        {
-            $previous = [];
-
-            foreach ($previous_month as $valor) {
-                $previous[] = (object) [
-                    'x' => $valor->Clave,
-                    'y' => (float) round($valor->Total,2)
-                ];
-            }
-        } else {
-            $previous = $previous_month;
-        }
+        $previousTotal  = (float) round($previousTotal[0]->Total,2);   
 
         $response = [
             'CurrentMonthName'      => substr(config("month.".date('F')),0,3),
             'PreviousMonthName'     => substr(config("month.".date('F', strtotime('-1 month'))),0,3),
-            'CurrentMonth'          => $current,
-            'PreviousMonth'         => $previous,
+            'CurrentMonth'          => $comprobantes_repository->dayToDay($current_month),
+            'PreviousMonth'         => $comprobantes_repository->dayToDay($previous_month),
             'TotalCurrentMonth'     => $currentTotal,
             'TotalpreviousMonth'    => $previousTotal,
         ];
