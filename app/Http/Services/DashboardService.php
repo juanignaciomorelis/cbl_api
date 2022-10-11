@@ -143,8 +143,8 @@ class DashboardService
         $response = [
             'CurrentMonthName'      => substr(config("month.".date('F')),0,3),
             'PreviousMonthName'     => substr(config("month.".date('F', strtotime('-1 month'))),0,3),
-            'CurrentMonth'          => $comprobantes_repository->dayToDay($current_month),
-            'PreviousMonth'         => $comprobantes_repository->dayToDay($previous_month),
+            'CurrentMonth'          => $comprobantes_repository->dayToDay($current_month, date('m')),
+            'PreviousMonth'         => $comprobantes_repository->dayToDay($previous_month,date('m', strtotime('-1 month'))),
             'TotalCurrentMonth'     => $currentTotal,
             'TotalpreviousMonth'    => $previousTotal,
         ];

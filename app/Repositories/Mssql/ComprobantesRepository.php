@@ -107,10 +107,9 @@ class ComprobantesRepository
        return DB::select($query);
     }
 
-    public function dayToDay($queryValues)
+    public function dayToDay($queryValues, $monthDate)
     {        
         $monthValues = [];
-        $monthDate = date('m');
         $values = [];
 
         foreach($queryValues as $row)
@@ -124,7 +123,7 @@ class ComprobantesRepository
 
             $values[] = (object) [
                 'x' => $date,
-                'y' => isset($queryValues[$date]) ? $queryValues[$date] : 0
+                'y' => isset($monthValues[$date]) ? (float) round($monthValues[$date],2) : 0
             ];
         }
 
