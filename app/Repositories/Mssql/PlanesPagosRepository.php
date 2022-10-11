@@ -48,6 +48,7 @@ class PlanesPagosRepository
             ['IDUsuario', '=', $this->user_id]
         ])->first();
 
+
         $dateFrom = date('Y/m/d');
         $dateFrom = date('Y/m/d', strtotime($dateFrom. ' + 1 days'));     
         
@@ -71,12 +72,12 @@ class PlanesPagosRepository
             $plan = PlanesPagos::on($this->country)->with('plan')->where([
                 ['IDUsuario', '=', $this->user_id],
                 ['FechaInicioPlan', '<=', $dateFrom],
-                ['FechaFinPlan', '>=', date('Y/m/d')],
                 ['Estado', '=', 'Aceptado']
             ])->first();
         }
 
         if ($user != null && $user->TieneDebitoAutomatico && $plan == null) {
+            var_dump("IF4");
             if (!$user->IDUsuarioPadre != null) {
                 $plan = PlanesPagos::on($this->country)->with('plan')->where([
                     ['IDUsuario', '=', $this->user_id],
@@ -84,6 +85,7 @@ class PlanesPagosRepository
                 ])->orderBy('FechaDeAlta','DESC')->first();
             }
             else {
+                var_dump("IF5");
                 $plan = PlanesPagos::on($this->country)->with('plan')->where([
                     ['IDUsuario', '=', $user->IDUsuarioPadre],
                     ['Estado', '=', 'Aceptado']
