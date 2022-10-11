@@ -96,6 +96,10 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
         Route::get('/comparativesales', 'ComparativeSales');
 });
 
+Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
+        Route::get('/bannermessage', 'BannerMessage');
+});
+
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth']);
 
 
