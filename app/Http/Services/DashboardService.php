@@ -133,42 +133,20 @@ class DashboardService
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
         $current_month  = $comprobantes_repository->getCurrentMonth($IDMoneda);
-        $previus_month  = $comprobantes_repository->getPreviusMonth($IDMoneda);
+        $previous_month = $comprobantes_repository->getPreviousMonth($IDMoneda);
 
         $currentTotal   = $comprobantes_repository->getTotalCurrentMonth($IDMoneda);
-        $previusTotal   = $comprobantes_repository->getTotalPreviusMonth($IDMoneda);
-        $currentTotal   = round((float)$currentTotal[0]->Total,2);
-        $previusTotal   = round((float)$previusTotal[0]->Total,2);
-
-        if (isset($current_month[0])) {
-            $current = [];
-            foreach ($current_month as $valor) {
-                $current[] = (object) [
-                    'Clave' => $valor->Clave,
-                    'Total' => round((float)$valor->Total,2)
-                ];
-            }
-        } else {
-            $current = $current_month;
-        }
-
-        if (isset($previus_month[0])) {
-            $previus = [];
-            foreach ($previus_month as $valor) {
-                $previus[] = (object) [
-                    'Clave' => $valor->Clave,
-                    'Total' => round((float)$valor->Total,2)
-                ];
-            }
-        } else {
-            $previus = $previus_month;
-        }
+        $previousTotal  = $comprobantes_repository->getTotalPreviousMonth($IDMoneda);
+        $currentTotal   = (float) round($currentTotal[0]->Total,2);
+        $previousTotal  = (float) round($previousTotal[0]->Total,2);   
 
         $response = [
-            'CurrentMonth'       => $current,
-            'PreviusMonth'       => $previus,
-            'TotalCurrentMonth'  => $currentTotal,
-            'TotalPreviusMonth'  => $previusTotal,
+            'CurrentMonthName'      => substr(config("month.".date('F')),0,3),
+            'PreviousMonthName'     => substr(config("month.".date('F', strtotime('-1 month'))),0,3),
+            'CurrentMonth'          => $comprobantes_repository->dayToDay($current_month, date('m')),
+            'PreviousMonth'         => $comprobantes_repository->dayToDay($previous_month,date('m', strtotime('-1 month'))),
+            'TotalCurrentMonth'     => $currentTotal,
+            'TotalpreviousMonth'    => $previousTotal,
         ];
 
         return $response;

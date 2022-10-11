@@ -38,7 +38,6 @@ class ComprobantesRepository
 
        return DB::select($query);
     }
-    
 
     public function getTotalCurrentMonth( int $IDMoneda) {
         
@@ -62,7 +61,7 @@ class ComprobantesRepository
     }
 
 
-    public function getPreviusMonth($IDMoneda) {
+    public function getPreviousMonth($IDMoneda) {
 
         $currentMonth   = date('Y/m/01');
         $previusMonth   = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
@@ -86,7 +85,7 @@ class ComprobantesRepository
        return DB::select($query);
     }
 
-    public function getTotalPreviusMonth($IDMoneda) {
+    public function getTotalPreviousMonth($IDMoneda) {
 
         $currentMonth   = date('Y/m/01');
         $previusMonth   = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
@@ -106,6 +105,30 @@ class ComprobantesRepository
         ";
 
        return DB::select($query);
+    }
+
+
+    public function dayToDay($queryValues, $monthDate)
+    {        
+        $monthValues = [];
+        $values = [];
+
+        foreach($queryValues as $row)
+        {
+            $monthValues[$row->Clave] = $row->Total; 
+        }
+
+        for ($i=1; $i < 32 ; $i++) { 
+            $day = str_pad($i,2,"0",STR_PAD_LEFT);
+            $date = date('Y') . '-' . $monthDate . '-' . $day;
+
+            $values[] = (object) [
+                'x' => $date,
+                'y' => isset($monthValues[$date]) ? (float) round($monthValues[$date],2) : 0
+            ];
+        }
+
+        return $values;
     }
 
 
