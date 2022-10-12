@@ -49,8 +49,27 @@ class DashboardService
         return $results;
     }
 
-    public function getSavingBanks(int $user_id, string $db_country)
-    {   
+    public function getSavingBanks(int $user_id, string $user_type, bool $is_additional, string $plan_name, string $db_country)
+    {     
+        if ($is_additional && $user_type != "A") 
+        {
+            if ($user_type === "B") {
+                    $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
+                    $rol = json_decode($rol, true);
+            }
+
+            if (empty($rol) || !in_array(3, $rol)) 
+            {
+                return ["Error"];
+            }
+
+        } 
+
+        if ($plan_name != "Lite") {
+            return ["Error"];
+        }
+        
+
         $cajas_repository = new CajasRepository($user_id, $db_country);
         $results = $cajas_repository->getActiveSavingBanks();
         $savingBanks = array();
