@@ -82,6 +82,16 @@ class DashboardController extends Controller
         return response()->json($comparativeSales, 200);
     }
 
+    public function BannerMessage(Request $request) {
+        $dashboard_service = new DashboardService();
+        $jwt_service = $this->mockJwtService();
+        $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
+        
+        $message = $dashboard_service->BannerMessage($jwt_decode->country);
+
+        return response()->json($message, 200);
+    }
+
 
     private function mockJwtService()
     {
