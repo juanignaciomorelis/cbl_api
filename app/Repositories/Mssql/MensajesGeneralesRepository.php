@@ -21,7 +21,7 @@ class MensajesGeneralesRepository
 
         return MensajesGenerales::on($this->country)
                         ->where('Activo', 1)
-                        ->where('FechaFin', '<', $date)
+                        ->where('FechaFin', '>', $date)
                         ->pluck('Texto');
     }
 

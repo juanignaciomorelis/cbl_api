@@ -198,8 +198,6 @@ class DashboardService
                 'message' => $message
             ];
         }
-
         return $response;
-        
     }
 }
