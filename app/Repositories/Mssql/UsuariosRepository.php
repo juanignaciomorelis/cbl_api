@@ -16,21 +16,15 @@ class UsuariosRepository
         $this->country = $country;
     }
 
-    public function companieList($userId)
+    public function companieList()
     {
-        $query = 
-        "SELECT 
-            IDUsuario, 
-            RazonSocial 
-        FROM 
-            Usuarios
-        WHERE 
-            IDUsuario = $userId
-        OR IDUsuarioPadre = $userId
-        AND Activo = 1
-        ORDER BY FechaAlta;";
+        $query = Usuario::on($this->country)
+                ->select('IDUsuario', 'RazonSocial')
+                ->where('IDUsuario', $this->user_id)
+                ->orWhere('IDUsuarioPadre', $this->user_id);
 
-        return DB::select($query);        
+        return $query->where('Activo', 1)->orderBy('FechaAlta', 'asc')
+                ->get();
     }
 
 

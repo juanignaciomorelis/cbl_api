@@ -155,7 +155,7 @@ class DashboardService
     public function CompaniesList( int $userID, string $dbCountry)
     {
         $userRepository    = new UsuariosRepository($userID, $dbCountry);
-        $companiesList      = $userRepository->companieList($userID);
+        $companiesList      = $userRepository->companieList();
 
         $response = [];
 

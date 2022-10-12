@@ -74,31 +74,14 @@ Route::controller(UserController::class)->middleware(['auth'])->group(function()
 // Dashboard
 Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
         Route::get('/get_pending_bills', 'getPendingBills');
-});
-
-Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
         Route::get('/get_pending_payment', 'getPendingPayment');
-});
-
-Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
         Route::get('/get_saving_banks', 'getSavingBanks');
-});
-
-Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
         Route::get('/get_change_type', 'getChangeType');
-});
-
-Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
         Route::get('/get_notifications', 'getNotifications');
-});
-
-Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
         Route::get('/comparativesales', 'ComparativeSales');
-});
-
-Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
         Route::get('/companieslist', 'CompaniesList');
 });
+
 
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth']);
 
