@@ -87,9 +87,9 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
         
-        $message = $dashboard_service->BannerMessage($jwt_decode->country);
+        $messages = $dashboard_service->BannerMessage($jwt_decode->country);
 
-        return response()->json($message, 200);
+        return response()->json($messages, 200);
     }
 
 
