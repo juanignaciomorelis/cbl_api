@@ -92,6 +92,19 @@ class DashboardController extends Controller
         return response()->json($messages, 200);
     }
 
+    public function CompaniesList(Request $request) {
+        $dashboard_service = new DashboardService();
+        $jwt_service = $this->mockJwtService();
+        $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
+
+        $companiesList = $dashboard_service->CompaniesList(
+                    $jwt_decode->userId,
+                    $jwt_decode->country
+                );
+
+        return response()->json($companiesList, 200);
+    }
+
 
     private function mockJwtService()
     {

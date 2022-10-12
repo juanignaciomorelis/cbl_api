@@ -9,13 +9,13 @@ use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mssql\ComprobantesRepository as ComprobantesRepositorySql;
 use App\Repositories\Mongo\ComprobantesRepository;
 use App\Models\CajaView;
-use App\Models\MensajesGenerales;
 use App\Models\Monedas;
 use App\Models\Usuario;
 use App\Models\PlanesPagos;
 use App\Models\RolesUsuariosAdicionales;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
 use App\Repositories\Mssql\MensajesGeneralesRepository;
+use App\Repositories\Mssql\UsuariosRepository;
 
 class DashboardService
 {
@@ -151,6 +151,23 @@ class DashboardService
         ];
 
         return $response;
+    }
+
+    public function CompaniesList( int $userID, string $dbCountry)
+    {
+        $userRepository    = new UsuariosRepository($userID, $dbCountry);
+        $companiesList      = $userRepository->companieList();
+
+        $response = [];
+
+        foreach ($companiesList as $companie) {
+            $response[] = (object) [
+                'userId'    => (int) $companie->IDUsuario,
+                'name'      => (string) $companie->RazonSocial
+            ];
+        }
+
+        return $response;        
     }
     
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {

@@ -79,7 +79,9 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
         Route::get('/get_notifications', 'getNotifications');
         Route::get('/comparativesales', 'ComparativeSales');
         Route::get('/bannermessage', 'BannerMessage');
+        Route::get('/companieslist', 'CompaniesList');
 });
+
 
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth']);
 
