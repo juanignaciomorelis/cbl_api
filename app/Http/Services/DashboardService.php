@@ -192,12 +192,16 @@ class DashboardService
         $messagesRepository = new MensajesGeneralesRepository($db_country);
         $messages = $messagesRepository->menssage();
 
-        $response = [];
+        $response = [
+            "messages" => [],
+            "total" => 0
+        ];
+
         foreach ($messages as $message) {
-            $response[] = [
-                'message' => $message
-            ];
+           $response['messages'][] = $message->Texto;
+           $response["total"]++;
         }
+
         return $response;
     }
 }
