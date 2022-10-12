@@ -17,15 +17,12 @@ class MensajesGeneralesRepository
 
     public function menssage()
     {
-        $query = 
-        "SELECT  
-        Texto  
-        FROM MensajesGenerales 
-        WHERE 
-            Activo = 1 
-        AND FechaFin < GETDATE();";
+        $date = date('Y-m-d H:i:s');
 
-        return DB::select($query);
+        return MensajesGenerales::on($this->country)
+                        ->where('Activo', 1)
+                        ->where('FechaFin', '<', $date)
+                        ->pluck('Texto');
     }
 
 }

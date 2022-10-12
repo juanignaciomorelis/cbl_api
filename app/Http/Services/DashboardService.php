@@ -194,8 +194,8 @@ class DashboardService
 
         $response = [];
         foreach ($messages as $message) {
-            $response[] = (object) [
-                'message' => $message->Texto
+            $response[] = [
+                'message' => $message
             ];
         }
 
