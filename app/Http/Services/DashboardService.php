@@ -153,6 +153,58 @@ class DashboardService
         return $response;
     }
 
+
+    public function salesVsBuys(int $user_id, string $user_type, bool $is_additional, string $db_country)
+    {
+        if ($is_additional && $user_type != "A") 
+        {
+            if ($user_type === "B") {
+                    $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')
+                            ->where('IDUsuarioAdicional', $user_id)
+                            ->pluck('IDRol');
+                    $rol = json_decode($rol, true);
+            }
+
+            var_dump($rol);
+
+            if (empty($rol) || !in_array(2, $rol) || !in_array(1, $rol)) 
+            {
+                return ["Error"];
+            }
+        }
+
+        $sales = [
+            'x' => (string) "fecha",
+            'y' => (float) 1233333
+        ];
+
+        $buys = [
+            'x' => (string) "fecha",
+            'y' => (float) 1233333
+        ];
+
+
+        $response = 
+        [
+            (object)[
+                'name' => "Ingresos",
+                'data' => $sales
+            ],
+            (object)[
+                'name' => "Egresos",
+                'data' => $buys
+            ],
+            (object)[
+                'ultimaAct' => "2022-10-01 15:00:00"
+            ]
+        ];
+
+        return $response;
+
+    }
+
+
+
     public function CompaniesList( int $userID, string $dbCountry)
     {
         $userRepository    = new UsuariosRepository($userID, $dbCountry);
@@ -169,7 +221,8 @@ class DashboardService
 
         return $response;        
     }
-    
+
+
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {
         $idMonedaCaja = $id_coin;
         $idMonedaDef = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
