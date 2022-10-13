@@ -13,6 +13,7 @@ use App\Models\Monedas;
 use App\Models\Usuario;
 use App\Models\PlanesPagos;
 use App\Models\RolesUsuariosAdicionales;
+use App\Models\UsuariosAdicionales;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
 use App\Repositories\Mssql\MensajesGeneralesRepository;
 use App\Repositories\Mssql\UsuariosRepository;
@@ -130,7 +131,19 @@ class DashboardService
             }
         }
 
-        $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
+        if ($is_additional) 
+        {
+            $parent_id  = UsuariosAdicionales::on($db_country)
+            ->select('IDUsuario')
+            ->where('IDUsuarioAdicional', $user_id)
+            ->first()->IDUsuario;
+
+            $IDMoneda   = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first()->IDMoneda;
+
+        } else {
+            $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
+        }
+
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
         $current_month  = $comprobantes_repository->getCurrentMonth($IDMoneda);
