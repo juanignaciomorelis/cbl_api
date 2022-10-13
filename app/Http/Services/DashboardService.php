@@ -12,6 +12,7 @@ use App\Models\CajaView;
 use App\Models\Monedas;
 use App\Models\Usuario;
 use App\Models\PlanesPagos;
+use App\Models\UsuariosAdicionales;
 use App\Models\RolesUsuariosAdicionales;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
 
@@ -168,24 +169,25 @@ class DashboardService
             }
         }
 
-        $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
-        if (!$moneda) {
-            return ['Money = Null', 400];
-        } else 
+        if ($is_additional) 
         {
-            $monedaID = $moneda->IDMoneda;
+            $parent_id  = UsuariosAdicionales::on($db_country)
+                            ->select('IDUsuario')
+                            ->where('IDUsuarioAdicional', $user_id)
+                            ->first()->IDUsuario;
 
-            $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
-    
-            $currentYear = $comprobantes_repository->getCurrentYear($monedaID);
-            
-            $total = (float) $currentYear[0]->Total;
-            $total = round($total,2);
+            $IDMoneda   = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first()->IDMoneda;
 
+        } else {
+            $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
         }
-    
+
+        $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
+
+        $currentYear = $comprobantes_repository->getCurrentYear($IDMoneda);
+        
         return [
-            'Total' => $total
+            'Total' => (float) round($currentYear[0]->Total,2)
         ];
     }
     
