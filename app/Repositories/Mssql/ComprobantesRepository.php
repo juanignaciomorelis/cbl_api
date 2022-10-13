@@ -57,7 +57,7 @@ class ComprobantesRepository
         and FechaComprobante >= '$startOfMonth'
         ";
 
-       return DB::select($query);
+       return DB::connection($this->country)->select($query);
     }
 
 
@@ -82,7 +82,7 @@ class ComprobantesRepository
         GROUP BY CAST(FechaComprobante AS DATE)
         ";
 
-       return DB::select($query);
+       return DB::connection($this->country)->select($query);
     }
 
     public function getTotalPreviousMonth($IDMoneda) {
@@ -104,7 +104,7 @@ class ComprobantesRepository
         and FechaComprobante >= '$previusMonth'
         ";
 
-       return DB::select($query);
+       return DB::connection($this->country)->select($query);
     }
 
 
@@ -157,6 +157,6 @@ class ComprobantesRepository
         and FechaComprobante >= '$start'
         ";
 
-       return DB::select($query);
+       return DB::connection($this->country)->select($query);
     }
 }
