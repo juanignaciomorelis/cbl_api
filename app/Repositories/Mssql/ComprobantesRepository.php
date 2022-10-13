@@ -36,7 +36,7 @@ class ComprobantesRepository
         GROUP BY CAST(FechaComprobante AS DATE);
         ";
 
-       return DB::select($query);
+       return DB::connection($this->country)->select($query);
     }
 
     public function getTotalCurrentMonth( int $IDMoneda) {
