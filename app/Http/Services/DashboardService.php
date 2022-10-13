@@ -11,6 +11,7 @@ use App\Repositories\Mongo\ComprobantesRepository;
 use App\Models\CajaView;
 use App\Models\Monedas;
 use App\Models\Usuario;
+use App\Models\UsuariosAdicionales;
 use App\Models\PlanesPagos;
 use App\Models\RolesUsuariosAdicionales;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
@@ -165,44 +166,45 @@ class DashboardService
                     $rol = json_decode($rol, true);
             }
 
-            var_dump($rol);
-
             if (empty($rol) || !in_array(2, $rol) || !in_array(1, $rol)) 
             {
                 return ["Error"];
             }
         }
 
-        $sales = [
-            'x' => (string) "fecha",
-            'y' => (float) 1233333
-        ];
+        if ($is_additional) 
+        {
+            $parent_id  = UsuariosAdicionales::on($db_country)
+            ->select('IDUsuario')
+            ->where('IDUsuarioAdicional', $user_id)
+            ->first()->IDUsuario;
 
-        $buys = [
-            'x' => (string) "fecha",
-            'y' => (float) 1233333
-        ];
+            $IDMoneda   = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first()->IDMoneda;
 
+        } else {
+            $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
+        }
 
-        $response = 
+        $comprobantesRepository = new ComprobantesRepositorySql($user_id, $db_country);
+        $salesIncome = $comprobantesRepository->salesIncome($IDMoneda);
+        $buysExpense = $comprobantesRepository->buysExpenses($IDMoneda);
+
+        return
         [
             (object)[
-                'name' => "Ingresos",
-                'data' => $sales
+                'name' => "Income",
+                'data' => $comprobantesRepository->monthToMonth($salesIncome)
             ],
             (object)[
-                'name' => "Egresos",
-                'data' => $buys
+                'name' => "Expenses",
+                'data' => $comprobantesRepository->monthToMonth($buysExpense)
             ],
             (object)[
-                'ultimaAct' => "2022-10-01 15:00:00"
+                'lastUpdate' => NULL
             ]
         ];
 
-        return $response;
-
     }
-
 
 
     public function CompaniesList( int $userID, string $dbCountry)
