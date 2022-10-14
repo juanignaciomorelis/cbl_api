@@ -12,10 +12,11 @@ use App\Models\CajaView;
 use App\Models\Monedas;
 use App\Models\Usuario;
 use App\Models\PlanesPagos;
-use App\Models\UsuariosAdicionales;
 use App\Models\RolesUsuariosAdicionales;
+use App\Models\UsuariosAdicionales;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
-
+use App\Repositories\Mssql\MensajesGeneralesRepository;
+use App\Repositories\Mssql\UsuariosRepository;
 
 class DashboardService
 {
@@ -130,7 +131,19 @@ class DashboardService
             }
         }
 
-        $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
+        if ($is_additional) 
+        {
+            $parent_id  = UsuariosAdicionales::on($db_country)
+            ->select('IDUsuario')
+            ->where('IDUsuarioAdicional', $user_id)
+            ->first()->IDUsuario;
+
+            $IDMoneda   = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first()->IDMoneda;
+
+        } else {
+            $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
+        }
+
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
         $current_month  = $comprobantes_repository->getCurrentMonth($IDMoneda);
@@ -190,6 +203,23 @@ class DashboardService
             'Total' => (float) round($currentYear[0]->Total,2)
         ];
     }
+
+    public function CompaniesList( int $userID, string $dbCountry)
+    {
+        $userRepository    = new UsuariosRepository($userID, $dbCountry);
+        $companiesList      = $userRepository->companieList();
+
+        $response = [];
+
+        foreach ($companiesList as $companie) {
+            $response[] = (object) [
+                'userId'    => (int) $companie->IDUsuario,
+                'name'      => (string) $companie->RazonSocial
+            ];
+        }
+
+        return $response;        
+    }
     
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {
         $idMonedaCaja = $id_coin;
@@ -223,5 +253,23 @@ class DashboardService
     public function getSavingBankView(int $user_id, int $id_saving_bank, string $db_country)
     {
         return CajaView::on($db_country)->where('IDUsuario', $user_id)->where('IDCajas', $id_saving_bank)->get();
+    }
+
+    public function BannerMessage($db_country)
+    {
+        $messagesRepository = new MensajesGeneralesRepository($db_country);
+        $messages = $messagesRepository->menssage();
+
+        $response = [
+            "messages" => [],
+            "total" => 0
+        ];
+
+        foreach ($messages as $message) {
+           $response['messages'][] = $message->Texto;
+           $response["total"]++;
+        }
+
+        return $response;
     }
 }
