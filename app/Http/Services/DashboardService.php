@@ -186,8 +186,9 @@ class DashboardService
         }
 
         $comprobantesRepository = new ComprobantesRepositorySql($user_id, $db_country);
-        $salesIncome = $comprobantesRepository->salesIncome($IDMoneda);
-        $buysExpense = $comprobantesRepository->buysExpenses($IDMoneda);
+        $comprasRepository      = new ComprasRepository($user_id,$db_country);
+        $salesIncome = $comprobantesRepository->salesVsBuys($IDMoneda);
+        $buysExpense = $comprasRepository->salesVsBuys($IDMoneda);
 
         return
         [

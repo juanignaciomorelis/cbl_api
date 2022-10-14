@@ -131,118 +131,38 @@ class ComprobantesRepository
     }
 
 
-    public function salesIncome($IDMoneda)
+    public function salesVsBuys($IDMoneda)
     {
         $query =
         "SELECT
-            concat(
-             case
-                 when DATENAME(MONTH, FechaComprobante) = 'January' THEN 'ENERO' 
-                 when DATENAME(MONTH, FechaComprobante) = 'February' THEN 'FEBRERO'
-                 when DATENAME(MONTH, FechaComprobante) = 'March' THEN 'MARZO'
-                 when DATENAME(MONTH, FechaComprobante) = 'April' THEN 'ABRIL'
-                 when DATENAME(MONTH, FechaComprobante) = 'May' THEN 'MAYO'
-                 when DATENAME(MONTH, FechaComprobante) = 'June' THEN 'JUNIO'
-                 when DATENAME(MONTH, FechaComprobante) = 'July' THEN 'JULIO'
-                 when DATENAME(MONTH, FechaComprobante) = 'August' THEN 'AGOSTO'
-                 when DATENAME(MONTH, FechaComprobante) = 'September' THEN 'SEPTIEMBRE'
-                 when DATENAME(MONTH, FechaComprobante) = 'October' THEN 'OCTUBRE'
-                 when DATENAME(MONTH, FechaComprobante) = 'November' THEN 'NOVIEMBRE'
-                 when DATENAME(MONTH, FechaComprobante) = 'December' THEN 'DICIEMBRE'
-             END,
-             ' ', 
-             YEAR(FechaComprobante)
-            ) as x,
-                sum(dbo.ObtenerImporteTotalMonedaDelRpt(IDUsuario, 
-                    CASE WHEN SUBSTRING(Tipo,1,2) <> 'NC' THEN ImporteTotalBruto 
-                    ELSE ImporteTotalBruto * -1 
-                    END,
-                TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as y
-         FROM 
-            Comprobantes c (nolock)
-         where IDUsuario = $this->user_id
-         and FechaComprobante >= cast(dateadd(m, -6, getdate() - datepart(d, getdate()) + 1) as date)
-         group by concat(
-                    case
-                        when DATENAME(MONTH, FechaComprobante) = 'January' THEN 'ENERO' 
-                        when DATENAME(MONTH, FechaComprobante) = 'February' THEN 'FEBRERO'
-                        when DATENAME(MONTH, FechaComprobante) = 'March' THEN 'MARZO'
-                        when DATENAME(MONTH, FechaComprobante) = 'April' THEN 'ABRIL'
-                        when DATENAME(MONTH, FechaComprobante) = 'May' THEN 'MAYO'
-                        when DATENAME(MONTH, FechaComprobante) = 'June' THEN 'JUNIO'
-                        when DATENAME(MONTH, FechaComprobante) = 'July' THEN 'JULIO'
-                        when DATENAME(MONTH, FechaComprobante) = 'August' THEN 'AGOSTO'
-                        when DATENAME(MONTH, FechaComprobante) = 'September' THEN 'SEPTIEMBRE'
-                        when DATENAME(MONTH, FechaComprobante) = 'October' THEN 'OCTUBRE'
-                        when DATENAME(MONTH, FechaComprobante) = 'November' THEN 'NOVIEMBRE'
-                        when DATENAME(MONTH, FechaComprobante) = 'December' THEN 'DICIEMBRE'
-                    END,
-                    ' ', 
-                YEAR(FechaComprobante)
-            );
+        case 
+            when replace(a.x, concat(year(getdate()), '-'), '') = 1 then concat('ENERO ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 2 then concat('FEBRERO ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 3 then concat('MARZO ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 4 then concat('ABRIL ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 5 then concat('MAYO ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 6 then concat('JUNIO ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 7 then concat('JULIO ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 8 then concat('AGOSTO ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 9 then concat('SEPTIEMBRE ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 10 then concat('OCTUBRE ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 11 then concat('NOVIEMBRE ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 12 then concat('DICIEMBRE ', year(getdate()))
+        end as x,
+        a.y 
+        from (SELECT format(FechaComprobante, 'yyyy-M') as x,
+                        sum(dbo.ObtenerImporteTotalMonedaDelRpt(IDUsuario, 
+                            CASE WHEN SUBSTRING(Tipo,1,2) <> 'NC' THEN ImporteTotalBruto 
+                            ELSE ImporteTotalBruto * -1 
+                            END,
+                        TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as y,
+                        ROW_NUMBER() OVER (ORDER BY format(FechaComprobante, 'yyyy-M') DESC) AS RowNum
+                 FROM 
+                    Comprobantes c (nolock)
+                 where IDUsuario = $this->user_id
+                 and FechaComprobante >= cast(dateadd(m, -6, getdate() - datepart(d, getdate()) + 1) as date)
+                 group by format(FechaComprobante, 'yyyy-M')) as a; 
         ";
-
-        return DB::connection($this->country)->select($query);
-    }
-
-
-    public function buysExpenses($IDMoneda)
-    {
-       $query = 
-       "SELECT 
-            concat(
-                case
-                    when DATENAME(MONTH, FechaEmision) = 'January' THEN 'ENERO' 
-                    when DATENAME(MONTH, FechaEmision) = 'February' THEN 'FEBRERO'
-                    when DATENAME(MONTH, FechaEmision) = 'March' THEN 'MARZO'
-                    when DATENAME(MONTH, FechaEmision) = 'April' THEN 'ABRIL'
-                    when DATENAME(MONTH, FechaEmision) = 'May' THEN 'MAYO'
-                    when DATENAME(MONTH, FechaEmision) = 'June' THEN 'JUNIO'
-                    when DATENAME(MONTH, FechaEmision) = 'July' THEN 'JULIO'
-                    when DATENAME(MONTH, FechaEmision) = 'August' THEN 'AGOSTO'
-                    when DATENAME(MONTH, FechaEmision) = 'September' THEN 'SEPTIEMBRE'
-                    when DATENAME(MONTH, FechaEmision) = 'October' THEN 'OCTUBRE'
-                    when DATENAME(MONTH, FechaEmision) = 'November' THEN 'NOVIEMBRE'
-                    when DATENAME(MONTH, FechaEmision) = 'December' THEN 'DICIEMBRE'
-                END,
-                ' ', 
-                YEAR(FechaEmision)
-            ) as x,
-            sum(
-                dbo.ObtenerImporteTotalMonedaDelRpt(
-                    IDUsuario,
-                    CASE 
-                        WHEN Tipo not in ('NCA', 'NCB','NCC','NCE','NCM','NCT') 
-                        THEN Total 
-                        ELSE Total * -1 
-                    END,
-                    TipoDeCambio,
-                    $IDMoneda,
-                    IDMoneda,
-                    $IDMoneda
-                )
-            ) as y
-        from compras with(nolock)
-        where IDUsuario = $this->user_id
-        and FechaEmision >= cast(dateadd(m, -6, getdate() - datepart(d, getdate()) + 1) as date)
-        group by concat(
-           case
-               when DATENAME(MONTH, FechaEmision) = 'January' THEN 'ENERO' 
-               when DATENAME(MONTH, FechaEmision) = 'February' THEN 'FEBRERO'
-               when DATENAME(MONTH, FechaEmision) = 'March' THEN 'MARZO'
-               when DATENAME(MONTH, FechaEmision) = 'April' THEN 'ABRIL'
-               when DATENAME(MONTH, FechaEmision) = 'May' THEN 'MAYO'
-               when DATENAME(MONTH, FechaEmision) = 'June' THEN 'JUNIO'
-               when DATENAME(MONTH, FechaEmision) = 'July' THEN 'JULIO'
-               when DATENAME(MONTH, FechaEmision) = 'August' THEN 'AGOSTO'
-               when DATENAME(MONTH, FechaEmision) = 'September' THEN 'SEPTIEMBRE'
-               when DATENAME(MONTH, FechaEmision) = 'October' THEN 'OCTUBRE'
-               when DATENAME(MONTH, FechaEmision) = 'November' THEN 'NOVIEMBRE'
-               when DATENAME(MONTH, FechaEmision) = 'December' THEN 'DICIEMBRE'
-           END,
-           ' ', 
-           YEAR(FechaEmision)
-        );";
 
         return DB::connection($this->country)->select($query);
     }
