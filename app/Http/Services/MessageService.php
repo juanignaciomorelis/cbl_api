@@ -10,7 +10,9 @@ class MessageService
         $messagesRepository = new MensajesGeneralesRepository($db_country);
         $messages = $messagesRepository->menssage();
 
-        return [$messages->first()];
+        return (object)[
+            'message' => $messages->first()
+        ];
     }
 
 }
