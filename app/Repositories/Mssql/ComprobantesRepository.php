@@ -107,6 +107,7 @@ class ComprobantesRepository
        return DB::connection($this->country)->select($query);
     }
 
+
     public function dayToDay($queryValues, $monthDate)
     {        
         $monthValues = [];
@@ -128,5 +129,34 @@ class ComprobantesRepository
         }
 
         return $values;
+    }
+
+
+    public function getCurrentYear( int $IDMoneda) {
+        
+        $start = date('Y/01/01');
+
+        $query =
+        "SELECT
+            sum(dbo.ObtenerImporteTotalMonedaDelRpt(
+                IDUsuario, 
+                CASE 
+                    WHEN SUBSTRING(Tipo,1,2) <> 'NC' 
+                        THEN ImporteTotalBruto 
+                        ELSE ImporteTotalBruto * -1 
+                    END, 
+                TipoDeCambio, 
+                $IDMoneda, 
+                IDMoneda, 
+                $IDMoneda)
+            ) as Total        
+        FROM 
+            Comprobantes c (nolock)
+        where IDUsuario = $this->user_id
+        and FechaComprobante <= GETDATE()
+        and FechaComprobante >= '$start'
+        ";
+
+       return DB::connection($this->country)->select($query);
     }
 }

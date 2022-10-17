@@ -166,6 +166,44 @@ class DashboardService
         return $response;
     }
 
+
+    public function AnnualSales(int $user_id, string $user_type, bool $is_additional, string $db_country)
+    {
+        if ($is_additional && $user_type != "A") 
+        {
+            if ($user_type === "B") {
+                    $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
+                    $rol = json_decode($rol, true);
+            }
+
+            if (empty($rol) || !in_array(2, $rol)) 
+            {
+                return ["Error"];
+            }
+        }
+
+        if ($is_additional) 
+        {
+            $parent_id  = UsuariosAdicionales::on($db_country)
+                            ->select('IDUsuario')
+                            ->where('IDUsuarioAdicional', $user_id)
+                            ->first()->IDUsuario;
+
+            $IDMoneda   = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first()->IDMoneda;
+
+        } else {
+            $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
+        }
+
+        $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
+
+        $currentYear = $comprobantes_repository->getCurrentYear($IDMoneda);
+        
+        return [
+            'Total' => (float) round($currentYear[0]->Total,2)
+        ];
+    }
+
     public function CompaniesList( int $userID, string $dbCountry)
     {
         $userRepository    = new UsuariosRepository($userID, $dbCountry);

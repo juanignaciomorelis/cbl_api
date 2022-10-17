@@ -83,6 +83,10 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
 });
 
 
+Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
+        Route::get('/annualsales', 'AnnualSales');
+});
+
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth']);
 
 
