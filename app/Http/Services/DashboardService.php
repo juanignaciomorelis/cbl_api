@@ -9,13 +9,12 @@ use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mssql\ComprobantesRepository as ComprobantesRepositorySql;
 use App\Repositories\Mongo\ComprobantesRepository;
 use App\Models\CajaView;
-use App\Models\MensajesGenerales;
 use App\Models\Monedas;
 use App\Models\Usuario;
 use App\Models\PlanesPagos;
 use App\Models\RolesUsuariosAdicionales;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
-use App\Repositories\Mssql\MensajesGeneralesRepository;
+
 
 class DashboardService
 {
@@ -187,17 +186,4 @@ class DashboardService
         return CajaView::on($db_country)->where('IDUsuario', $user_id)->where('IDCajas', $id_saving_bank)->get();
     }
 
-    public function BannerMessage($db_country)
-    {
-        $messagesRepository = new MensajesGeneralesRepository($db_country);
-        $messages = $messagesRepository->menssage();
-
-        $response = [];
-        foreach ($messages as $message) {
-            $response[] = [
-                'message' => $message
-            ];
-        }
-        return $response;
-    }
 }

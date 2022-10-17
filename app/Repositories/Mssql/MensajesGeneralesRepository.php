@@ -20,8 +20,10 @@ class MensajesGeneralesRepository
         $date = date('Y-m-d H:i:s');
 
         return MensajesGenerales::on($this->country)
+                        ->select('Texto')
                         ->where('Activo', 1)
                         ->where('FechaFin', '>', $date)
+                        ->orderBy('FechaAlta', "DESC")
                         ->pluck('Texto');
     }
 
