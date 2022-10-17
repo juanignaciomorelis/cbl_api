@@ -5,7 +5,6 @@ use App\Repositories\Mssql\MensajesGeneralesRepository;
 
 class MessageService
 {
-
     public function BannerMessage($db_country)
     {
         $messagesRepository = new MensajesGeneralesRepository($db_country);
