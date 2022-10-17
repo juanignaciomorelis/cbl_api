@@ -79,7 +79,11 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
         Route::get('/get_change_type', 'getChangeType');
         Route::get('/get_notifications', 'getNotifications');
         Route::get('/comparativesales', 'ComparativeSales');
-        Route::get('/companieslist', 'CompaniesList');
+});
+
+Route::controller(CompanyController::class)->middleware(['auth'])->prefix('company')->group(function()
+{
+        Route::get('/list','listCompanies');
 });
 
 

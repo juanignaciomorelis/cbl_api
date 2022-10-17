@@ -152,22 +152,6 @@ class DashboardService
         return $response;
     }
 
-    public function CompaniesList( int $userID, string $dbCountry)
-    {
-        $userRepository    = new UsuariosRepository($userID, $dbCountry);
-        $companiesList      = $userRepository->companieList();
-
-        $response = [];
-
-        foreach ($companiesList as $companie) {
-            $response[] = (object) [
-                'userId'    => (int) $companie->IDUsuario,
-                'name'      => (string) $companie->RazonSocial
-            ];
-        }
-
-        return $response;        
-    }
     
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {
         $idMonedaCaja = $id_coin;
