@@ -159,8 +159,15 @@ class ComprobantesRepository
 
 
 
-    public function salesVsBuys($IDMoneda)
+    public function salesVsBuys($IDMoneda, $isAdditional)
     {
+        if ($isAdditional) {
+            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
+        } else {
+            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
+        }
+
+        
         $query =
         "SELECT
         case 
@@ -187,7 +194,7 @@ class ComprobantesRepository
                         ROW_NUMBER() OVER (ORDER BY format(FechaComprobante, 'yyyy-M') DESC) AS RowNum
                  FROM 
                     Comprobantes c (nolock)
-                 where IDUsuario = $this->user_id
+                 ".$condition."
                  and FechaComprobante >= cast(dateadd(m, -6, getdate() - datepart(d, getdate()) + 1) as date)
                  group by format(FechaComprobante, 'yyyy-M')) as a; 
         ";
@@ -210,7 +217,13 @@ class ComprobantesRepository
         return $data;
     }
        
-    public function getCurrentYear( int $IDMoneda) {
+    public function getCurrentYear( int $IDMoneda, bool $isAdditional) {
+
+        if ($isAdditional) {
+            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
+        } else {
+            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
+        }
         
         $start = date('Y/01/01');
 
@@ -230,7 +243,7 @@ class ComprobantesRepository
             ) as Total        
         FROM 
             Comprobantes c (nolock)
-        where IDUsuario = $this->user_id
+        ".$condition."
         and FechaComprobante <= GETDATE()
         and FechaComprobante >= '$start'
          ";

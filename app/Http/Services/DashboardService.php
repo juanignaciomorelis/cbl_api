@@ -14,7 +14,6 @@ use App\Models\Usuario;
 use App\Models\UsuariosAdicionales;
 use App\Models\PlanesPagos;
 use App\Models\RolesUsuariosAdicionales;
-use App\Models\UsuariosAdicionales;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
 use App\Repositories\Mssql\MensajesGeneralesRepository;
 use App\Repositories\Mssql\UsuariosRepository;
@@ -200,7 +199,7 @@ class DashboardService
 
         $comprobantesRepository = new ComprobantesRepositorySql($user_id, $db_country);
         $comprasRepository      = new ComprasRepository($user_id,$db_country);
-        $salesIncome = $comprobantesRepository->salesVsBuys($IDMoneda);
+        $salesIncome = $comprobantesRepository->salesVsBuys($IDMoneda, $is_additional);
         $buysExpense = $comprasRepository->salesVsBuys($IDMoneda);
 
         return
@@ -250,7 +249,7 @@ class DashboardService
 
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
-        $currentYear = $comprobantes_repository->getCurrentYear($IDMoneda);
+        $currentYear = $comprobantes_repository->getCurrentYear($IDMoneda, $is_additional);
         
         return [
             'Total' => (float) round($currentYear[0]->Total,2)
