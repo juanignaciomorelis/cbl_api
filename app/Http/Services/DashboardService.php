@@ -146,11 +146,11 @@ class DashboardService
 
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
-        $current_month  = $comprobantes_repository->getCurrentMonth($IDMoneda);
-        $previous_month = $comprobantes_repository->getPreviousMonth($IDMoneda);
+        $current_month  = $comprobantes_repository->getCurrentMonth($IDMoneda, $is_additional);
+        $previous_month = $comprobantes_repository->getPreviousMonth($IDMoneda, $is_additional);
 
-        $currentTotal   = $comprobantes_repository->getTotalCurrentMonth($IDMoneda);
-        $previousTotal  = $comprobantes_repository->getTotalPreviousMonth($IDMoneda);
+        $currentTotal   = $comprobantes_repository->getTotalCurrentMonth($IDMoneda, $is_additional);
+        $previousTotal  = $comprobantes_repository->getTotalPreviousMonth($IDMoneda, $is_additional);
         $currentTotal   = (float) round($currentTotal[0]->Total,2);
         $previousTotal  = (float) round($previousTotal[0]->Total,2);   
 
