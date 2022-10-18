@@ -16,9 +16,15 @@ class ComprobantesRepository
     }
 
 
-    public function getCurrentMonth( int $IDMoneda) {
+    public function getCurrentMonth( int $IDMoneda, bool $isAdditional ) {
         
         $startOfMonth = date('Y/m/01');
+
+        if ($isAdditional) {
+            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
+        } else {
+            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
+        }
 
         $query =
         "SELECT
@@ -30,18 +36,24 @@ class ComprobantesRepository
             TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as Total        
         FROM 
             Comprobantes c (nolock)
-        where IDUsuario = $this->user_id
+        ".$condition."
         and FechaComprobante <= GETDATE()
         and FechaComprobante >= '$startOfMonth'
         GROUP BY CAST(FechaComprobante AS DATE);
-        ";
+         ";
 
        return DB::connection($this->country)->select($query);
     }
 
-    public function getTotalCurrentMonth( int $IDMoneda) {
+    public function getTotalCurrentMonth( int $IDMoneda, bool $isAdditional) {
         
         $startOfMonth = date('Y/m/01');
+       
+        if ($isAdditional) {
+            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
+        } else {
+            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
+        }
 
         $query =
         "SELECT
@@ -52,19 +64,25 @@ class ComprobantesRepository
             TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as Total        
         FROM 
             Comprobantes c (nolock)
-        where IDUsuario = $this->user_id
+        ".$condition."
         and FechaComprobante <= GETDATE()
         and FechaComprobante >= '$startOfMonth'
-        ";
+         ";
 
        return DB::connection($this->country)->select($query);
     }
 
 
-    public function getPreviousMonth($IDMoneda) {
+    public function getPreviousMonth($IDMoneda, bool $isAdditional) {
 
         $currentMonth   = date('Y/m/01');
         $previusMonth   = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
+        
+        if ($isAdditional) {
+            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
+        } else {
+            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
+        }
 
         $query =
         "SELECT
@@ -76,19 +94,25 @@ class ComprobantesRepository
             TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as Total        
         FROM 
             Comprobantes c (nolock)
-        where IDUsuario = $this->user_id
+        ".$condition."
         and FechaComprobante < '$currentMonth'
         and FechaComprobante >= '$previusMonth'
         GROUP BY CAST(FechaComprobante AS DATE)
-        ";
+         ";
 
        return DB::connection($this->country)->select($query);
     }
 
-    public function getTotalPreviousMonth($IDMoneda) {
+    public function getTotalPreviousMonth($IDMoneda, bool $isAdditional) {
 
         $currentMonth   = date('Y/m/01');
         $previusMonth   = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
+        
+        if ($isAdditional) {
+            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
+        } else {
+            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
+        }
 
         $query =
         "SELECT
@@ -99,10 +123,10 @@ class ComprobantesRepository
             TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as Total        
         FROM 
             Comprobantes c (nolock)
-        where IDUsuario = $this->user_id
+        ".$condition."
         and FechaComprobante < '$currentMonth'
         and FechaComprobante >= '$previusMonth'
-        ";
+         ";
 
        return DB::connection($this->country)->select($query);
     }
@@ -157,7 +181,7 @@ class ComprobantesRepository
         where IDUsuario = $this->user_id
         and FechaComprobante <= GETDATE()
         and FechaComprobante >= '$start'
-        ";
+         ";
 
        return DB::connection($this->country)->select($query);
     }
