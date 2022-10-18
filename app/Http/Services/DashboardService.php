@@ -15,7 +15,8 @@ use App\Models\PlanesPagos;
 use App\Models\RolesUsuariosAdicionales;
 use App\Models\UsuariosAdicionales;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
-
+use App\Repositories\Mssql\MensajesGeneralesRepository;
+use App\Repositories\Mssql\UsuariosRepository;
 
 class DashboardService
 {
@@ -164,6 +165,23 @@ class DashboardService
 
         return $response;
     }
+
+    public function CompaniesList( int $userID, string $dbCountry)
+    {
+        $userRepository    = new UsuariosRepository($userID, $dbCountry);
+        $companiesList      = $userRepository->companieList();
+
+        $response = [];
+
+        foreach ($companiesList as $companie) {
+            $response[] = (object) [
+                'userId'    => (int) $companie->IDUsuario,
+                'name'      => (string) $companie->RazonSocial
+            ];
+        }
+
+        return $response;        
+    }
     
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {
         $idMonedaCaja = $id_coin;
@@ -197,5 +215,23 @@ class DashboardService
     public function getSavingBankView(int $user_id, int $id_saving_bank, string $db_country)
     {
         return CajaView::on($db_country)->where('IDUsuario', $user_id)->where('IDCajas', $id_saving_bank)->get();
+    }
+
+    public function BannerMessage($db_country)
+    {
+        $messagesRepository = new MensajesGeneralesRepository($db_country);
+        $messages = $messagesRepository->menssage();
+
+        $response = [
+            "messages" => [],
+            "total" => 0
+        ];
+
+        foreach ($messages as $message) {
+           $response['messages'][] = $message->Texto;
+           $response["total"]++;
+        }
+
+        return $response;
     }
 }
