@@ -16,9 +16,15 @@ class ComprobantesRepository
     }
 
 
-    public function getCurrentMonth( int $IDMoneda) {
+    public function getCurrentMonth( int $IDMoneda, bool $isAdditional ) {
         
         $startOfMonth = date('Y/m/01');
+
+        if ($isAdditional) {
+            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
+        } else {
+            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
+        }
 
         $query =
         "SELECT
@@ -30,18 +36,24 @@ class ComprobantesRepository
             TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as Total        
         FROM 
             Comprobantes c (nolock)
-        where IDUsuario = $this->user_id
+        ".$condition."
         and FechaComprobante <= GETDATE()
         and FechaComprobante >= '$startOfMonth'
         GROUP BY CAST(FechaComprobante AS DATE);
-        ";
+         ";
 
        return DB::connection($this->country)->select($query);
     }
 
-    public function getTotalCurrentMonth( int $IDMoneda) {
+    public function getTotalCurrentMonth( int $IDMoneda, bool $isAdditional) {
         
         $startOfMonth = date('Y/m/01');
+       
+        if ($isAdditional) {
+            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
+        } else {
+            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
+        }
 
         $query =
         "SELECT
@@ -52,19 +64,25 @@ class ComprobantesRepository
             TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as Total        
         FROM 
             Comprobantes c (nolock)
-        where IDUsuario = $this->user_id
+        ".$condition."
         and FechaComprobante <= GETDATE()
         and FechaComprobante >= '$startOfMonth'
-        ";
+         ";
 
        return DB::connection($this->country)->select($query);
     }
 
 
-    public function getPreviousMonth($IDMoneda) {
+    public function getPreviousMonth($IDMoneda, bool $isAdditional) {
 
         $currentMonth   = date('Y/m/01');
         $previusMonth   = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
+        
+        if ($isAdditional) {
+            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
+        } else {
+            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
+        }
 
         $query =
         "SELECT
@@ -76,19 +94,25 @@ class ComprobantesRepository
             TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as Total        
         FROM 
             Comprobantes c (nolock)
-        where IDUsuario = $this->user_id
+        ".$condition."
         and FechaComprobante < '$currentMonth'
         and FechaComprobante >= '$previusMonth'
         GROUP BY CAST(FechaComprobante AS DATE)
-        ";
+         ";
 
        return DB::connection($this->country)->select($query);
     }
 
-    public function getTotalPreviousMonth($IDMoneda) {
+    public function getTotalPreviousMonth($IDMoneda, bool $isAdditional) {
 
         $currentMonth   = date('Y/m/01');
         $previusMonth   = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
+        
+        if ($isAdditional) {
+            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
+        } else {
+            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
+        }
 
         $query =
         "SELECT
@@ -99,16 +123,19 @@ class ComprobantesRepository
             TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as Total        
         FROM 
             Comprobantes c (nolock)
-        where IDUsuario = $this->user_id
+        ".$condition."
         and FechaComprobante < '$currentMonth'
         and FechaComprobante >= '$previusMonth'
-        ";
+         ";
 
        return DB::connection($this->country)->select($query);
     }
 
+
     public function dayToDay($queryValues, $monthDate)
-    {        
+    {    
+        $dayOfMonth =  cal_days_in_month(CAL_GREGORIAN, $monthDate, date('Y')) + 1;
+
         $monthValues = [];
         $values = [];
 
@@ -117,7 +144,7 @@ class ComprobantesRepository
             $monthValues[$row->Clave] = $row->Total; 
         }
 
-        for ($i=1; $i < 32 ; $i++) { 
+        for ($i=1; $i < $dayOfMonth ; $i++) { 
             $day = str_pad($i,2,"0",STR_PAD_LEFT);
             $date = date('Y') . '-' . $monthDate . '-' . $day;
 
@@ -128,5 +155,34 @@ class ComprobantesRepository
         }
 
         return $values;
+    }
+
+
+    public function getCurrentYear( int $IDMoneda) {
+        
+        $start = date('Y/01/01');
+
+        $query =
+        "SELECT
+            sum(dbo.ObtenerImporteTotalMonedaDelRpt(
+                IDUsuario, 
+                CASE 
+                    WHEN SUBSTRING(Tipo,1,2) <> 'NC' 
+                        THEN ImporteTotalBruto 
+                        ELSE ImporteTotalBruto * -1 
+                    END, 
+                TipoDeCambio, 
+                $IDMoneda, 
+                IDMoneda, 
+                $IDMoneda)
+            ) as Total        
+        FROM 
+            Comprobantes c (nolock)
+        where IDUsuario = $this->user_id
+        and FechaComprobante <= GETDATE()
+        and FechaComprobante >= '$start'
+         ";
+
+       return DB::connection($this->country)->select($query);
     }
 }
