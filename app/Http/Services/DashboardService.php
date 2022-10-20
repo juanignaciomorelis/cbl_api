@@ -205,11 +205,11 @@ class DashboardService
         return
         [
             (object)[
-                'name' => "Income",
+                'name' => "Ingresos",
                 'data' => $comprobantesRepository->monthToMonth($salesIncome)
             ],
             (object)[
-                'name' => "Expenses",
+                'name' => "Egresos",
                 'data' => $comprobantesRepository->monthToMonth($buysExpense)
             ],
             (object)[
