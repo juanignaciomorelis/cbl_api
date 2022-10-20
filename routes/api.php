@@ -7,6 +7,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\FillableController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\MessageController;
 
 /*
 |--------------------------------------------------------------------------
@@ -78,13 +79,14 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
         Route::get('/get_change_type', 'getChangeType');
         Route::get('/get_notifications', 'getNotifications');
         Route::get('/comparativesales', 'ComparativeSales');
-        Route::get('/bannermessage', 'BannerMessage');
         Route::get('/companieslist', 'CompaniesList');
+        Route::get('/annualsales', 'AnnualSales');
 });
 
 
-Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
-        Route::get('/annualsales', 'AnnualSales');
+Route::controller(MessageController::class)->middleware(['auth'])->prefix('message')->group(function()
+{
+        Route::get('/banner','bannerMessage');
 });
 
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth']);

@@ -82,6 +82,7 @@ class DashboardController extends Controller
         return response()->json($comparativeSales, 200);
     }
 
+<<<<<<< HEAD
     public function BannerMessage(Request $request) {
         $dashboard_service = new DashboardService();
         $jwt_service = $this->mockJwtService();
@@ -129,6 +130,8 @@ class DashboardController extends Controller
     }
 
 
+=======
+>>>>>>> CBL-1778
     private function mockJwtService()
     {
         return new JwtService();
