@@ -82,17 +82,6 @@ class DashboardController extends Controller
         return response()->json($comparativeSales, 200);
     }
 
-<<<<<<< HEAD
-    public function BannerMessage(Request $request) {
-        $dashboard_service = new DashboardService();
-        $jwt_service = $this->mockJwtService();
-        $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
-        
-        $messages = $dashboard_service->BannerMessage($jwt_decode->country);
-
-        return response()->json($messages, 200);
-    }
-
     public function CompaniesList(Request $request) {
         $dashboard_service = new DashboardService();
         $jwt_service = $this->mockJwtService();
@@ -129,9 +118,7 @@ class DashboardController extends Controller
         return response()->json($annualSales, 200);
     }
 
-
-=======
->>>>>>> CBL-1778
+    
     private function mockJwtService()
     {
         return new JwtService();
