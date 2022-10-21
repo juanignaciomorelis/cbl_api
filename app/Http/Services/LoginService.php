@@ -45,6 +45,7 @@ class LoginService
             $jwtServiceObj->saveJwtRedis($jwt, $user, $payload, $this->request->country);
 
             $userService->unlockUser($this->request->country, $user);
+            $userService->setLastLogin($this->request->country, $user);
 
             $response = ['body' => ["jwt" => $jwt], 'http_code' => $http_code];
         }
