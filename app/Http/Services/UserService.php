@@ -136,7 +136,7 @@ class UserService
                     'EsAgenteRetencion' => 0,
                     'ExentoIIBB' => 0,
                     'UsaPrecioFinalConIVA' => 0,
-                    'CantidadDecimales' => 2,
+                    'CantidadDecimales' => ($request->input('country') == 'cl') ? 0 : 2,
                     'EstaBloqueado' => '',
                     'CantIntentos'  => '',
                     'EnvioAutomaticoComprobante' => 0,
