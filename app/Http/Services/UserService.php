@@ -465,8 +465,14 @@ class UserService
 
     public function setLastLogin(string $database_country, $user)
     {
-        $userRepository = new UsuariosRepository( (int) $user->IDUsuario, (string) $database_country);
+        if ($user->IDusuarioAdicional == 0) {
 
-        return $userRepository->setLastLogin();   
+            $id = $user->IDUsuarioPadre != 0 ? $user->IDUsuarioPadre : $user->IDUsuario; 
+
+            $userRepository = new UsuariosRepository( (int) $id, (string) $database_country);
+
+            return $userRepository->setLastLogin();  
+            
+        } 
     }
 }
