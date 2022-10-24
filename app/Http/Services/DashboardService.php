@@ -50,7 +50,12 @@ class DashboardService
     }
 
     public function getSavingBanks(int $user_id, string $user_type, bool $is_additional, string $plan_name, string $db_country)
-    {     
+    {
+        
+        if ($plan_name == "Lite") {
+            return ["Error"];
+        }
+             
         if ($is_additional && $user_type != "A") 
         {
             if ($user_type === "B") {
@@ -63,12 +68,7 @@ class DashboardService
                 return ["Error"];
             }
 
-        } 
-
-        if ($plan_name != "Lite") {
-            return ["Error"];
-        }
-        
+        }         
 
         $cajas_repository = new CajasRepository($user_id, $db_country);
         $results = $cajas_repository->getActiveSavingBanks();
