@@ -202,19 +202,28 @@ class ComprobantesRepository
         return DB::connection($this->country)->select($query);
     }
 
-    
-    public function monthToMonth($queryValues)
-    {
-        $data = [];
 
-        foreach ($queryValues as $values) {
-            $data[] = [
-                'x' => (string) $values->x,
-                'y' => (float) round($values->y,2)
+    public function sixPreviusMonth($queryValues)
+    {
+        $sixMonthValues = [];
+        $values = [];
+
+        foreach($queryValues as $row)
+        {
+            $sixMonthValues[$row->x] = $row->y; 
+        }
+        
+        for ($i=-0; $i > -6; $i--) {
+            $x = strtoupper(config("month.".date('F', strtotime($i.' month')))." ".date('Y'));
+
+            $values[] = [
+                'x' => $x,
+                'y' => isset($sixMonthValues[$x]) ? (float) round($sixMonthValues[$x],2) : 0
             ];
+           
         }
 
-        return $data;
+        return $values;
     }
        
     public function getCurrentYear( int $IDMoneda, bool $isAdditional) {
