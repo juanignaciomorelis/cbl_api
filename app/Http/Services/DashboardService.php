@@ -218,18 +218,19 @@ class DashboardService
 
         $comprobantesRepository = new ComprobantesRepositorySql($user_id, $db_country);
         $comprasRepository      = new ComprasRepository($user_id,$db_country);
+
         $salesIncome = $comprobantesRepository->salesVsBuys($IDMoneda, $is_additional);
         $buysExpense = $comprasRepository->salesVsBuys($IDMoneda);
 
         return
         [
             (object)[
-                'name' => "Income",
-                'data' => $comprobantesRepository->monthToMonth($salesIncome)
+                'name' => "Ingresos",
+                'data' => $comprobantesRepository->sixPreviusMonth($salesIncome)
             ],
             (object)[
-                'name' => "Expenses",
-                'data' => $comprobantesRepository->monthToMonth($buysExpense)
+                'name' => "Egresos",
+                'data' => $comprobantesRepository->sixPreviusMonth($buysExpense)
             ],
             (object)[
                 'lastUpdate' => NULL
