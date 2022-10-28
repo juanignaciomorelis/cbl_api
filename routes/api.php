@@ -81,6 +81,7 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
         Route::get('/comparativesales', 'ComparativeSales');
         Route::get('/companieslist', 'CompaniesList');
         Route::get('/annualsales', 'AnnualSales');
+        Route::get('/salesvsbuys', 'salesVsBuys');
 });
 
 

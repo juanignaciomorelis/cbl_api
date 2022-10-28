@@ -11,9 +11,9 @@ use App\Repositories\Mongo\ComprobantesRepository;
 use App\Models\CajaView;
 use App\Models\Monedas;
 use App\Models\Usuario;
+use App\Models\UsuariosAdicionales;
 use App\Models\PlanesPagos;
 use App\Models\RolesUsuariosAdicionales;
-use App\Models\UsuariosAdicionales;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
 use App\Repositories\Mssql\MensajesGeneralesRepository;
 use App\Repositories\Mssql\UsuariosRepository;
@@ -167,6 +167,58 @@ class DashboardService
     }
 
 
+    public function salesVsBuys(int $user_id, string $user_type, bool $is_additional, string $db_country)
+    {
+        if ($is_additional && $user_type != "A") 
+        {
+            if ($user_type === "B") {
+                    $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')
+                            ->where('IDUsuarioAdicional', $user_id)
+                            ->pluck('IDRol');
+                    $rol = json_decode($rol, true);
+            }
+
+            if (empty($rol) || !in_array(2, $rol) || !in_array(1, $rol)) 
+            {
+                return ["Error"];
+            }
+        }
+
+        if ($is_additional) 
+        {
+            $parent_id  = UsuariosAdicionales::on($db_country)
+            ->select('IDUsuario')
+            ->where('IDUsuarioAdicional', $user_id)
+            ->first()->IDUsuario;
+
+            $IDMoneda   = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first()->IDMoneda;
+
+        } else {
+            $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
+        }
+
+        $comprobantesRepository = new ComprobantesRepositorySql($user_id, $db_country);
+        $comprasRepository      = new ComprasRepository($user_id,$db_country);
+        $salesIncome = $comprobantesRepository->salesVsBuys($IDMoneda, $is_additional);
+        $buysExpense = $comprasRepository->salesVsBuys($IDMoneda);
+
+        return
+        [
+            (object)[
+                'name' => "Income",
+                'data' => $comprobantesRepository->monthToMonth($salesIncome)
+            ],
+            (object)[
+                'name' => "Expenses",
+                'data' => $comprobantesRepository->monthToMonth($buysExpense)
+            ],
+            (object)[
+                'lastUpdate' => NULL
+            ]
+        ];
+
+    }
+
     public function AnnualSales(int $user_id, string $user_type, bool $is_additional, string $db_country)
     {
         if ($is_additional && $user_type != "A") 
@@ -197,13 +249,14 @@ class DashboardService
 
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
-        $currentYear = $comprobantes_repository->getCurrentYear($IDMoneda);
+        $currentYear = $comprobantes_repository->getCurrentYear($IDMoneda, $is_additional);
         
         return [
             'Total' => (float) round($currentYear[0]->Total,2)
         ];
     }
 
+    
     public function CompaniesList( int $userID, string $dbCountry)
     {
         $userRepository    = new UsuariosRepository($userID, $dbCountry);
@@ -220,7 +273,8 @@ class DashboardService
 
         return $response;        
     }
-    
+
+
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {
         $idMonedaCaja = $id_coin;
         $idMonedaDef = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;

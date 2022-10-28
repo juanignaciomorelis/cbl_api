@@ -158,7 +158,72 @@ class ComprobantesRepository
     }
 
 
-    public function getCurrentYear( int $IDMoneda) {
+
+    public function salesVsBuys($IDMoneda, $isAdditional)
+    {
+        if ($isAdditional) {
+            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
+        } else {
+            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
+        }
+
+        
+        $query =
+        "SELECT
+        case 
+            when replace(a.x, concat(year(getdate()), '-'), '') = 1 then concat('ENERO ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 2 then concat('FEBRERO ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 3 then concat('MARZO ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 4 then concat('ABRIL ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 5 then concat('MAYO ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 6 then concat('JUNIO ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 7 then concat('JULIO ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 8 then concat('AGOSTO ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 9 then concat('SEPTIEMBRE ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 10 then concat('OCTUBRE ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 11 then concat('NOVIEMBRE ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 12 then concat('DICIEMBRE ', year(getdate()))
+        end as x,
+        a.y 
+        from (SELECT format(FechaComprobante, 'yyyy-M') as x,
+                        sum(dbo.ObtenerImporteTotalMonedaDelRpt(IDUsuario, 
+                            CASE WHEN SUBSTRING(Tipo,1,2) <> 'NC' THEN ImporteTotalBruto 
+                            ELSE ImporteTotalBruto * -1 
+                            END,
+                        TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as y,
+                        ROW_NUMBER() OVER (ORDER BY format(FechaComprobante, 'yyyy-M') DESC) AS RowNum
+                 FROM 
+                    Comprobantes c (nolock)
+                 ".$condition."
+                 and FechaComprobante >= cast(dateadd(m, -6, getdate() - datepart(d, getdate()) + 1) as date)
+                 group by format(FechaComprobante, 'yyyy-M')) as a; 
+        ";
+
+        return DB::connection($this->country)->select($query);
+    }
+
+    
+    public function monthToMonth($queryValues)
+    {
+        $data = [];
+
+        foreach ($queryValues as $values) {
+            $data[] = [
+                'x' => (string) $values->x,
+                'y' => (float) round($values->y,2)
+            ];
+        }
+
+        return $data;
+    }
+       
+    public function getCurrentYear( int $IDMoneda, bool $isAdditional) {
+
+        if ($isAdditional) {
+            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
+        } else {
+            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
+        }
         
         $start = date('Y/01/01');
 
@@ -178,7 +243,7 @@ class ComprobantesRepository
             ) as Total        
         FROM 
             Comprobantes c (nolock)
-        where IDUsuario = $this->user_id
+        ".$condition."
         and FechaComprobante <= GETDATE()
         and FechaComprobante >= '$start'
          ";
