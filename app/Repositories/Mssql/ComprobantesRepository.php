@@ -133,7 +133,8 @@ class ComprobantesRepository
 
 
     public function dayToDay($queryValues, $monthDate)
-    {    
+    { 
+
         $dayOfMonth =  cal_days_in_month(CAL_GREGORIAN, $monthDate, date('Y')) + 1;
 
         $monthValues = [];
