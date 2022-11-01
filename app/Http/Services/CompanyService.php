@@ -5,10 +5,10 @@ use App\Repositories\Mssql\UsuariosRepository;
 
 class CompanyService
 {
-    public function CompaniesList( int $userID, string $dbCountry)
+    public function CompaniesList( int $userID, mixed $parentID, bool $isAdditional , string $dbCountry)
     {
         $userRepository    = new UsuariosRepository($userID, $dbCountry);
-        $companiesList      = $userRepository->companieList();
+        $companiesList      = $userRepository->companieList( $parentID );
 
         $response = [];
 

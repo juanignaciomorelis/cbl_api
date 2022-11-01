@@ -9,13 +9,15 @@ use App\Http\Services\CompanyService;
 class CompanyController extends Controller
 {
     public function CompaniesList(Request $request) {
-        $dashboard_service = new CompanyService();
-        $jwt_service = $this->mockJwtService();
-        $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
+        $companyService = new CompanyService();
+        $jwtService = $this->mockJwtService();
+        $jwtDecode  = $jwtService->decode($request->header('Authorization'));
 
-        $companiesList = $dashboard_service->CompaniesList(
-                    $jwt_decode->userId,
-                    $jwt_decode->country
+        $companiesList = $companyService->CompaniesList(
+                    $jwtDecode->userId,
+                    $jwtDecode->parent_id,
+                    $jwtDecode->is_additional,
+                    $jwtDecode->country
                 );
 
         return response()->json($companiesList, 200);
