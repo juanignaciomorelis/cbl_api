@@ -16,7 +16,7 @@ class UsuariosRepository
         $this->country = $country;
     }
 
-    public function companieList( $parentID )
+    public function companiesList( $parentID )
     {
         $IdParent = $parentID ? $parentID : $this->user_id;
 
