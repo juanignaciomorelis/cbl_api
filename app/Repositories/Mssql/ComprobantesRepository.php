@@ -215,7 +215,7 @@ class ComprobantesRepository
         }
         
         for ($i=-0; $i > -6; $i--) {
-            $x = strtoupper(config("month.".date('F', strtotime($i.' month')))." ".date('Y'));
+            $x = strtoupper(config("month.".date('F', strtotime(date('Y/m/01'). $i .' month')))." ".date('Y'));
 
             $values[] = [
                 'x' => $x,
