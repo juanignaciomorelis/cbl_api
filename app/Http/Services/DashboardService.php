@@ -171,13 +171,14 @@ class DashboardService
         $currentTotal   = $comprobantes_repository->getTotalCurrentMonth($IDMoneda, $is_additional);
         $previousTotal  = $comprobantes_repository->getTotalPreviousMonth($IDMoneda, $is_additional);
         $currentTotal   = (float) round($currentTotal[0]->Total,2);
-        $previousTotal  = (float) round($previousTotal[0]->Total,2);   
+        $previousTotal  = (float) round($previousTotal[0]->Total,2);
+
 
         $response = [
             'CurrentMonthName'      => substr(config("month.".date('F')),0,3),
-            'PreviousMonthName'     => substr(config("month.".date('F', strtotime('-1 month'))),0,3),
+            'PreviousMonthName'     => substr(config("month.".date('F', strtotime(date('Y/m/01'). ' - 1 month'))),0,3),
             'CurrentMonth'          => $comprobantes_repository->dayToDay($current_month, date('m')),
-            'PreviousMonth'         => $comprobantes_repository->dayToDay($previous_month,date('m', strtotime('-1 month'))),
+            'PreviousMonth'         => $comprobantes_repository->dayToDay($previous_month, date('m', strtotime(date('Y/m/01'). ' - 1 month'))),
             'TotalCurrentMonth'     => $currentTotal,
             'TotalpreviousMonth'    => $previousTotal,
         ];
