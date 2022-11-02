@@ -3,7 +3,6 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\Usuario;
-use Illuminate\Support\Facades\DB;
 
 class UsuariosRepository
 {   

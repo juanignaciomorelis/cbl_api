@@ -2,20 +2,27 @@
 
 namespace App\Http\Services;
 use App\Repositories\Mssql\UsuariosRepository;
-use App\Repositories\Mssql\UsuarioAdicionalRepository;
+use App\Repositories\Mssql\UsuarioEmpresaRepository;
 
 class CompanyService
 {
+
     public function CompaniesList( int $userID, mixed $parentID, bool $isAdditional, string $dbCountry)
-    {   
+    {           
+
         if($isAdditional) {
-            $userAdittionalRepository = new UsuarioAdicionalRepository($userID, $dbCountry);
-            $parentID = $userAdittionalRepository->getParentUserID()->IDUsuario;
+
+            $userRepositoryRepository = new UsuarioEmpresaRepository($userID, $dbCountry);
+
+            $companiesList = $userRepositoryRepository->companiesList();
+            
+        } else{
+
+            $userRepository = new UsuariosRepository($userID, $dbCountry);
+
+            $companiesList = $userRepository->companiesList( $parentID );
+
         }
-
-        $userRepository = new UsuariosRepository($parentID, $dbCountry);
-
-        $companiesList = $userRepository->companiesList( $parentID );
 
         $response = [];
 
