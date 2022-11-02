@@ -20,6 +20,7 @@ use App\Repositories\Mssql\CajasRepository;
 use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\CategoriasRepository;
 use App\Repositories\Mssql\CondicionesVentaRepository;
+use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mssql\UsuariosConfirmacionRepository;
 use Illuminate\Support\Str;
 
@@ -180,6 +181,14 @@ class UserService
 
                 $condiciones_venta = new CondicionesVentaRepository($user->IDUsuario,$request->input('country'));
                 $condiciones_venta->createInitial($caja->IDCaja);
+
+                if ($request->input('country') == "cl") {
+
+                    $userConfig     = new ConfiguracionUsuarioRepository( $user->IDUsuario, $request->input('country'));
+
+                    $userConfig->createAmountDecimals(0);
+                    $userConfig->createStockDecimals(0);
+                }
 
                 if($es_contador)
                 {
