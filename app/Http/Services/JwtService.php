@@ -8,6 +8,7 @@ use App\Models\UsuariosAdicionales;
 use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use App\Repositories\Redis\JwtRedis;
+use App\Repositories\Mssql\PlanesPagosRepository;
 
 class JwtService
 {
@@ -25,9 +26,9 @@ class JwtService
      * @param  Usuario|UsuariosAdicionales $user
      * @return array
      */
-    public function generate($user)
+    public function generate($user, $country)
     {
-        $payload = $this->generatePayload($user);
+        $payload = $this->generatePayload($user, $country);
 
         $privateKey = file_get_contents(self::ABS_KEYS_PATH . self::PRIVATE_KEY);
 
@@ -117,7 +118,7 @@ class JwtService
         return trim(str_replace("Bearer", "", $jwt));
     }
 
-    private function generatePayload($user)
+    private function generatePayload($user, $country)
     {
         $jwtExp = (time() + self::TTL_JWT);
 
@@ -135,12 +136,32 @@ class JwtService
 
         $userId = (isset($user->IDUsuarioAdicional) && $user->IDUsuarioAdicional != 0) ? $user->IDUsuarioAdicional : $user->IDUsuario;
 
+        $planespagos_repository = new PlanesPagosRepository($user->IDUsuario, $country);
+
+        $actualPlan = $planespagos_repository->getCurrentPlan();
+
+        if (!$user->IDUsuarioAdicional) {
+            $user_type = "A";
+            $fechaAlta = $user->FechaAlta;
+        } else {
+            $user_type = $user->Tipo;
+            $fechaAlta = $user->FechaAltaAdicional;
+        }
+
         return [
             'data' => [
                 'userId'    => $userId,
+                'business_name' => $user->RazonSocial,
+                'cuit' => $user->CUIT,
+                'logo' => $user->Logo,
+                'plan_id' => $actualPlan->plan->IDPlan,
+                'plan_name' => $actualPlan->plan->Nombre,
                 'email'     => $user->Email,
+                'promotion_code' => (string) $user->CodigoPromo,
                 'is_additional' => ((int) $user->IDUsuarioAdicional) ? true : false,
                 'parent_id' => ((int) $user->IDUsuarioPadre) ? $user->IDUsuarioPadre : null,
+                'user_type' => (string) $user_type,
+                'sign_up_date' => (string) $fechaAlta,
                 'country'   => config('countries.name_reverse')[$user->Pais],
                 'verified'  => $emailVerified,
                 'verification_exp' => $verificationExp,

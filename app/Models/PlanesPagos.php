@@ -52,4 +52,9 @@ class PlanesPagos extends Model
     {
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
     }
+
+    public function plan()
+    {
+        return $this->hasOne(Planes::class, 'IDPlan', 'IDPlan');
+    }
 }
