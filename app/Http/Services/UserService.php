@@ -20,6 +20,7 @@ use App\Repositories\Mssql\CajasRepository;
 use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\CategoriasRepository;
 use App\Repositories\Mssql\CondicionesVentaRepository;
+use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mssql\UsuariosConfirmacionRepository;
 use App\Repositories\Mssql\UsuariosRepository;
 use App\Repositories\Mssql\UsuariosAdicionalesRepository;
@@ -138,7 +139,7 @@ class UserService
                     'EsAgenteRetencion' => 0,
                     'ExentoIIBB' => 0,
                     'UsaPrecioFinalConIVA' => 0,
-                    'CantidadDecimales' => 2,
+                    'CantidadDecimales' => ($request->input('country') == 'cl') ? 0 : 2,
                     'EstaBloqueado' => '',
                     'CantIntentos'  => '',
                     'EnvioAutomaticoComprobante' => 0,
@@ -182,6 +183,14 @@ class UserService
 
                 $condiciones_venta = new CondicionesVentaRepository($user->IDUsuario,$request->input('country'));
                 $condiciones_venta->createInitial($caja->IDCaja);
+
+                if ($request->input('country') == "cl") {
+
+                    $userConfig     = new ConfiguracionUsuarioRepository( $user->IDUsuario, $request->input('country'));
+
+                    $userConfig->createAmountDecimals(0);
+                    $userConfig->createStockDecimals(0);
+                }
 
                 if($es_contador)
                 {
