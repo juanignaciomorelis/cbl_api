@@ -105,17 +105,7 @@ class DashboardService
                 ])->count();
 
                 if ($planes > 0) {
-                    $diferencia = (strtotime($plan->FechaFinPlan) - time()) / (60 * 60 * 24);
-
-                    if ((int)($diferencia) > 0) {
-                        $diferencia = ceil($diferencia);
-
-                    }else {
-                        $hours = date('H:i:s', $diferencia);
-
-                        $diferencia = $hours > 24 ? 1 : 0;
-
-                    }
+                    $diferencia = (int)((strtotime($plan->FechaFinPlan) - time()) / (60 * 60 * 24));
 
                     if ($diferencia <= 5) {
                         $response->planAlert->plan = $plan->plan->Nombre;
