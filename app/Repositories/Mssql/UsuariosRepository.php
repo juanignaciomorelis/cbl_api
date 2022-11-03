@@ -3,7 +3,6 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\Usuario;
-use Illuminate\Support\Facades\DB;
 
 class UsuariosRepository
 {   
@@ -16,12 +15,14 @@ class UsuariosRepository
         $this->country = $country;
     }
 
-    public function companieList()
+    public function companiesList( $parentID )
     {
+        $IdParent = $parentID ? $parentID : $this->user_id;
+
         $query = Usuario::on($this->country)
                 ->select('IDUsuario', 'RazonSocial')
                 ->where('IDUsuario', $this->user_id)
-                ->orWhere('IDUsuarioPadre', $this->user_id);
+                ->orWhere('IDUsuarioPadre', $IdParent);
 
         return $query->where('Activo', 1)->orderBy('FechaAlta', 'asc')
                 ->get();

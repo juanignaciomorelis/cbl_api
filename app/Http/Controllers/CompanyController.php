@@ -1,0 +1,31 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use Illuminate\Http\Request;
+use App\Http\Services\JwtService;
+use App\Http\Services\CompanyService;
+
+class CompanyController extends Controller
+{
+    public function CompaniesList(Request $request) {
+        $companyService = new CompanyService();
+        $jwtService = $this->mockJwtService();
+        $jwtDecode  = $jwtService->decode($request->header('Authorization'));
+
+        $companiesList = $companyService->CompaniesList(
+                    $jwtDecode->userId,
+                    $jwtDecode->parent_id,
+                    $jwtDecode->is_additional,
+                    $jwtDecode->country
+                );
+
+        return response()->json($companiesList, 200);
+    }
+
+
+    private function mockJwtService()
+    {
+        return new JwtService();
+    }
+}
