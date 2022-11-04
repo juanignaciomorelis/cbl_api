@@ -33,18 +33,18 @@ class ComprasRepository
         $query =
         "SELECT
         case 
-            when replace(a.x, concat(year(getdate()), '-'), '') = 1 then concat('ENERO ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 2 then concat('FEBRERO ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 3 then concat('MARZO ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 4 then concat('ABRIL ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 5 then concat('MAYO ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 6 then concat('JUNIO ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 7 then concat('JULIO ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 8 then concat('AGOSTO ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 9 then concat('SEPTIEMBRE ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 10 then concat('OCTUBRE ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 11 then concat('NOVIEMBRE ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 12 then concat('DICIEMBRE ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 1 then concat('ENE ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 2 then concat('FEB ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 3 then concat('MAR ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 4 then concat('ABR ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 5 then concat('MAY ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 6 then concat('JUN ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 7 then concat('JUL ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 8 then concat('AGO ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 9 then concat('SEP ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 10 then concat('OCT ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 11 then concat('NOV ', year(getdate()))
+            when replace(a.x, concat(year(getdate()), '-'), '') = 12 then concat('DIC ', year(getdate()))
         end as x,
         a.y 
         from (SELECT format(FechaEmision, 'yyyy-M') as x,
