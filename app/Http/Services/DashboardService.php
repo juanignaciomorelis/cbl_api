@@ -90,7 +90,7 @@ class DashboardService
             $data->id  = $alert->IDAlertasGeneradas;
             $data->type = $alert->alerta->AvisoAlerta == "El pago a un proveedor es" ? "1" : "0";
             $data->idGeneratedAlert = ($data->type == "1") ? $alert->IDPagos : $alert->IDCobranzas;
-            $data->messaje = $alert->NroComprobante . (($data->type == "1") ? " Al Proveedor: " : " Al Cliente: ") . $alert->persona->RazonSocial;
+            $data->message = $alert->NroComprobante . (($data->type == "1") ? " Al Proveedor: " : " Al Cliente: ") . $alert->persona->RazonSocial;
             array_push($response->generatedAlerts, $data);
         }
         
@@ -109,7 +109,7 @@ class DashboardService
 
                     if ($diferencia <= 5) {
                         $response->planAlert->plan = $plan->plan->Nombre;
-                        $response->planAlert->messaje = $diferencia == 1 ? "Su plan vence en " . $diferencia . " día." : "Su plan vence en " . $diferencia . " días.";
+                        $response->planAlert->message = $diferencia == 1 ? "Su plan vence en " . $diferencia . " día." : "Su plan vence en " . $diferencia . " días.";
                     }
                 }
             }                
