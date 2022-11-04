@@ -143,7 +143,7 @@ class LoginController extends Controller
 
         $user = $this->mockUserService()->getUserById($decoded->country, $decoded->userId, $decoded->is_additional);
 
-        list($jwt, $payload) = $jwtServiceObj->generate($user);
+        list($jwt, $payload) = $jwtServiceObj->generate($user, $decoded->country);
         $jwtServiceObj->saveJwtRedis($jwt, $user, $payload, $decoded->country);
 
         return response()->json(["jwt" => $jwt]);
