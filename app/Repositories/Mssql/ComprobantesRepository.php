@@ -211,11 +211,12 @@ class ComprobantesRepository
 
         foreach($queryValues as $row)
         {
+            # x = Clave[M Y] (Octubre 2022) y = Valor total ($2000)
             $sixMonthValues[$row->x] = $row->y; 
         }
         
-        for ($i=-0; $i > -6; $i--) {
-            $x = strtoupper(config("month.".date('F', strtotime(date('Y/m/01'). $i .' month')))." ".date('Y'));
+        for ($i=0; $i < 6; $i++) {
+            $x = strtoupper(config("month.".date('F', strtotime(date('Y/m/01'). '-'.$i .' month')))." ".date('Y'));
 
             $values[] = [
                 'x' => $x,
