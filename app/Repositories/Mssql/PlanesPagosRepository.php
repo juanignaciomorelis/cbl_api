@@ -86,10 +86,10 @@ class PlanesPagosRepository
                         ['IDUsuario', '=', $this->user_id],
                         ['Estado', '=', 'Aceptado']
                     ])
-                    ->orWhere(
+                    ->orWhere([
                         ['IDUsuario', '=', $this->user_id],
                         ['Estado', '=', 'Pendiente']
-                    )
+                    ])
                     ->orderBy('FechaDeAlta','DESC')->first();
 
             }
