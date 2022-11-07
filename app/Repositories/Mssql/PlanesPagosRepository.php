@@ -58,9 +58,7 @@ class PlanesPagosRepository
                 ['FechaInicioPlan', '<=', $dateFrom],
                 ['FechaFinPlan', '>=', date('Y/m/d')],
                 ['Estado', '=', 'Aceptado']
-            ])
-            ->orderBy('FechaDeAlta','desc')
-            ->first();
+            ])->orderBy('FechaDeAlta','DESC')->first();
         }
         else if ($company != null) {
             $plan = PlanesPagos::on($this->country)->with('plan')->where([
@@ -68,32 +66,40 @@ class PlanesPagosRepository
                 ['FechaInicioPlan', '<=', $dateFrom],
                 ['FechaFinPlan', '>=', date('Y/m/d')],
                 ['Estado', '=', 'Aceptado']
-            ])
-            ->orderBy('FechaDeAlta','desc')
-            ->first();
+            ])->orderBy('FechaDeAlta','DESC')->first();
         }
         else {
             $plan = PlanesPagos::on($this->country)->with('plan')->where([
                 ['IDUsuario', '=', $this->user_id],
                 ['FechaInicioPlan', '<=', $dateFrom],
                 ['Estado', '=', 'Aceptado']
-            ])
-            ->orderBy('FechaDeAlta','desc')
-            ->first();
+            ])->orderBy('FechaDeAlta','DESC')->first();
         }
 
         if ($user != null && $user->TieneDebitoAutomatico && $plan == null) {
             if (!$user->IDUsuarioPadre != null) {
-                $plan = PlanesPagos::on($this->country)->with('plan')->where([
-                    ['IDUsuario', '=', $this->user_id],
-                    ['Estado', '=', 'Aceptado']
-                ])->orderBy('FechaDeAlta','DESC')->first();
+                $plan = PlanesPagos::on($this->country)->with('plan')
+                    ->where([
+                        ['IDUsuario', '=', $this->user_id],
+                        ['Estado', '=', 'Aceptado']
+                    ])
+                    ->orWhere([
+                        ['IDUsuario', '=', $this->user_id],
+                        ['Estado', '=', 'Pendiente']
+                    ])
+                    ->orderBy('FechaDeAlta', 'DESC')->first();
             }
             else {
-                $plan = PlanesPagos::on($this->country)->with('plan')->where([
-                    ['IDUsuario', '=', $user->IDUsuarioPadre],
-                    ['Estado', '=', 'Aceptado']
-                ])->orderBy('FechaDeAlta','DESC')->first();
+                $plan = PlanesPagos::on($this->country)->with('plan')
+                    ->where([
+                        ['IDUsuario', '=', $user->IDUsuarioPadre],
+                        ['Estado', '=', 'Aceptado']
+                    ])
+                    ->orWhere([
+                        ['IDUsuario', '=', $this->user_id],
+                        ['Estado', '=', 'Pendiente']
+                    ])
+                    ->orderBy('FechaDeAlta', 'DESC')->first();
             }
         }
 
