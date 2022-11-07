@@ -78,6 +78,7 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
         Route::get('/get_saving_banks', 'getSavingBanks');
         Route::get('/get_change_type', 'getChangeType');
         Route::get('/get_notifications', 'getNotifications');
+        Route::post('/readnotification', 'readNotification');
         Route::get('/comparativesales', 'ComparativeSales');
         Route::get('/companieslist', 'CompaniesList');
         Route::get('/annualsales', 'AnnualSales');

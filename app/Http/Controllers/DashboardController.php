@@ -63,6 +63,22 @@ class DashboardController extends Controller
     }
 
 
+    public function readNotification(Request $request) {
+        $dashboardService = new DashboardService();
+        $jwtService = $this->mockJwtService();
+        $jwtDecode  = $jwtService->decode($request->header('Authorization'));
+
+        $updateAlert = $dashboardService->readNotifications(
+            $jwtDecode->userId,
+            $jwtDecode->country,
+            $request->IdAlert
+        );
+
+        return $updateAlert ? response(null,200) : response(null,403);
+
+    }
+
+
     public function ComparativeSales(Request $request) {
         $dashboard_service = new DashboardService();
         $jwt_service = $this->mockJwtService();
