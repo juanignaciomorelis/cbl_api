@@ -52,7 +52,8 @@ class PlanesPagosRepository
         $dateFrom = date('Y/m/d');
         $dateFrom = date('Y/m/d', strtotime($dateFrom. ' + 1 days'));     
         
-        if ($user != null && $user->IDUsuarioAdicional > 0 && ($user->IDUsuarioAdicional == null || $user->IDUsuarioPadre == 0)) {
+        //El query que se ejecuta en este if es igual al que se ejecuta en el else, tal vez se podría unificar para evitar repetir.
+        if ($user != null && $user->IDUsuarioAdicional > 0 && ($user->IDUsuarioPadre == null || $user->IDUsuarioPadre == 0)) {
             $plan = PlanesPagos::on($this->country)->with('plan')->where([
                 ['IDUsuario', '=', $this->user_id],
                 ['FechaInicioPlan', '<=', $dateFrom],
@@ -72,24 +73,35 @@ class PlanesPagosRepository
             $plan = PlanesPagos::on($this->country)->with('plan')->where([
                 ['IDUsuario', '=', $this->user_id],
                 ['FechaInicioPlan', '<=', $dateFrom],
+                ['FechaFinPlan', '>=', date('Y/m/d')],
                 ['Estado', '=', 'Aceptado']
             ])->first();
         }
 
         if ($user != null && $user->TieneDebitoAutomatico && $plan == null) {
-            var_dump("IF4");
             if (!$user->IDUsuarioPadre != null) {
-                $plan = PlanesPagos::on($this->country)->with('plan')->where([
-                    ['IDUsuario', '=', $this->user_id],
-                    ['Estado', '=', 'Aceptado']
-                ])->orderBy('FechaDeAlta','DESC')->first();
+                $plan = PlanesPagos::on($this->country)->with('plan')
+                    ->where([
+                        ['IDUsuario', '=', $this->user_id],
+                        ['Estado', '=', 'Aceptado']
+                    ])
+                    ->orWhere([
+                        ['IDUsuario', '=', $this->user_id],
+                        ['Estado', '=', 'Pendiente']
+                    ])
+                    ->orderBy('FechaDeAlta', 'DESC')->first();
             }
             else {
-                var_dump("IF5");
-                $plan = PlanesPagos::on($this->country)->with('plan')->where([
-                    ['IDUsuario', '=', $user->IDUsuarioPadre],
-                    ['Estado', '=', 'Aceptado']
-                ])->orderBy('FechaDeAlta','DESC')->first();
+                $plan = PlanesPagos::on($this->country)->with('plan')
+                    ->where([
+                        ['IDUsuario', '=', $user->IDUsuarioPadre],
+                        ['Estado', '=', 'Aceptado']
+                    ])
+                    ->orWhere([
+                        ['IDUsuario', '=', $this->user_id],
+                        ['Estado', '=', 'Pendiente']
+                    ])
+                    ->orderBy('FechaDeAlta', 'DESC')->first();
             }
         }
 
