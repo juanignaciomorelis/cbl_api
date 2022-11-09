@@ -90,6 +90,7 @@ class DashboardService
             $data->id  = $alert->IDAlertasGeneradas;
             $data->type = $alert->alerta->AvisoAlerta == "El pago a un proveedor es" ? "1" : "0";
             $data->idGeneratedAlert = ($data->type == "1") ? $alert->IDPagos : $alert->IDCobranzas;
+
             $data->message = $alert->NroComprobante . (($data->type == "1") ? " Al Proveedor: " : " Al Cliente: ") . $alert->persona->RazonSocial;
             array_push($response->generatedAlerts, $data);
         }

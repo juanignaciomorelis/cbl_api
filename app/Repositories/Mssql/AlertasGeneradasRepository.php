@@ -17,7 +17,10 @@ class AlertasGeneradasRepository
 
     public function getGeneratedAlerts()
     {
-        return AlertasGeneradas::on($this->country)->with('persona')->with('alerta')->where([
+        return AlertasGeneradas::on($this->country)
+        ->with('persona')
+        ->with('alerta')
+        ->where([
             ['IDUsuario', '=', $this->user_id],
             ['Visible', '=', true]
         ])->get();
