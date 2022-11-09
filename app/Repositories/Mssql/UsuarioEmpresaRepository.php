@@ -3,6 +3,7 @@
 namespace App\Repositories\Mssql;
 
 use Illuminate\Support\Facades\DB;
+use App\Models\UsuariosEmpresa;
 
 class UsuarioEmpresaRepository
 {   
@@ -25,6 +26,14 @@ class UsuarioEmpresaRepository
         and u.Activo = 1;';
         
         return DB::connection($this->country)->select($query);
+    }
+
+    public function getCompany()
+    {
+        return UsuariosEmpresa::on($this->country)
+            ->select('IDUsuario')
+            ->where('IDUsuarioAdicional', $this->user_id)
+            ->first();
     }
 
 }

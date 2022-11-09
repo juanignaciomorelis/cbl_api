@@ -29,4 +29,30 @@ class UsuariosRepository
     }
 
 
+    public function getCompany()
+    {
+        return Usuario::on($this->country)
+            ->select('IDUsuario')
+            ->where(
+                ['IDUsuario', $this->user_id],
+                ['IDUsuarioPadre', NULL],
+                ['Activo', 1],
+                ['EstaBloqueado', 0])
+            ->first();
+    }
+
+
+    public function getChildCompany($IdParent)
+    {
+        return Usuario::on($this->country)
+        ->select('IDUsuario')
+        ->where(
+            ['IDUsuario', $this->user_id],
+            ['IDUsuarioPadre', $IdParent],
+            ['Activo', 1],
+            ['EstaBloqueado', 0])
+        ->first();
+    }
+
+
 }

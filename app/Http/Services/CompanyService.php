@@ -1,6 +1,8 @@
 <?php
 
 namespace App\Http\Services;
+
+use App\Models\UsuariosAdicionales;
 use App\Repositories\Mssql\UsuariosRepository;
 use App\Repositories\Mssql\UsuarioEmpresaRepository;
 
@@ -34,6 +36,21 @@ class CompanyService
         }
 
         return $response;
+    }
+
+
+    public function changeCompany( int $userID, mixed $parentID, bool $isAdditional, string $dbCountry)
+    {
+        $userRepository = $isAdditional 
+                        ? new UsuarioEmpresaRepository($userID, $dbCountry) 
+                        : new UsuariosRepository($userID, $dbCountry);
+
+        $companyToChange = $parentID ? $userRepository->getChildCompany($parentID) : $userRepository->getCompany();
+
+        
+
+
+        
     }
 
 }
