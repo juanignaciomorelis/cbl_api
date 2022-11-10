@@ -39,18 +39,32 @@ class CompanyService
     }
 
 
-    public function changeCompany( int $userID, mixed $parentID, bool $isAdditional, string $dbCountry)
-    {
-        $userRepository = $isAdditional 
-                        ? new UsuarioEmpresaRepository($userID, $dbCountry) 
-                        : new UsuariosRepository($userID, $dbCountry);
+    public function changeCompany( int $userID, mixed $parentID, bool $isAdditional, int $idToChange, string $dbCountry)
+    {        
+        $userservice        = new UserService;
 
-        $companyToChange = $parentID ? $userRepository->getChildCompany($parentID) : $userRepository->getCompany();
-
+        if ($isAdditional) 
+        {            
+            $userRepository     =   new UsuarioEmpresaRepository($userID, $dbCountry);
+            $companiesList      =   $userRepository->companiesList();
+        } else 
+        {
+            $userRepository     =   new UsuariosRepository($userID, $dbCountry);
+            $companiesList      =   $userRepository->companiesList( $parentID );         
+        }
         
-
-
+        $list = [];
+        foreach ($companiesList as $company) {
+            $list[] = (int) $company->IDUsuario;
+        }
         
+        if ( in_array($idToChange, $list)) 
+        {
+            
+            
+        }
+        $response = [];
+        return $response;
     }
 
 }

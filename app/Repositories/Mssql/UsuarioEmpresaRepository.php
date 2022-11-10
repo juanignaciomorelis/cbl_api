@@ -27,13 +27,4 @@ class UsuarioEmpresaRepository
         
         return DB::connection($this->country)->select($query);
     }
-
-    public function getCompany()
-    {
-        return UsuariosEmpresa::on($this->country)
-            ->select('IDUsuario')
-            ->where('IDUsuarioAdicional', $this->user_id)
-            ->first();
-    }
-
 }
