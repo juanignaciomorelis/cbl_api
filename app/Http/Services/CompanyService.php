@@ -2,7 +2,9 @@
 
 namespace App\Http\Services;
 
-use App\Models\UsuariosAdicionales;
+use App\Http\Services\UserService;
+use App\Http\Services\JwtService;
+
 use App\Repositories\Mssql\UsuariosRepository;
 use App\Repositories\Mssql\UsuarioEmpresaRepository;
 
@@ -39,9 +41,13 @@ class CompanyService
     }
 
 
-    public function changeCompany( int $userID, mixed $parentID, bool $isAdditional, int $idToChange, string $dbCountry)
+    public function changeCompany( int $userID, mixed $parentID, bool $isAdditional, string $userType, int $idToChange, string $dbCountry)
     {        
-        $userservice        = new UserService;
+        $response = [
+            'body'      => null,
+            'http_code' => 401
+        ];
+
 
         if ($isAdditional) 
         {            
@@ -58,12 +64,26 @@ class CompanyService
             $list[] = (int) $company->IDUsuario;
         }
         
-        if ( in_array($idToChange, $list)) 
+        if ( in_array($idToChange, $list) && $userType != "T") 
         {
-            
-            
+            $jwtServiceObj  = new JwtService;
+            $userService    = new UserService;
+            $email          = $userRepository->getEmail($idToChange)->Email;
+
+            $user   = $parentID 
+                    ? $userService->getUserByEmail($email,  $dbCountry)
+                    : $userService->getUserView($dbCountry, $email)
+            ;
+
+            list($jwt, $payload) = $jwtServiceObj->generate($user, $dbCountry);
+            $jwtServiceObj->saveJwtRedis($jwt, $user, $payload, $dbCountry);
+
+            $response = [
+                'body'      => ["jwt" => $jwt], 
+                'http_code' => 200
+            ];
         }
-        $response = [];
+
         return $response;
     }
 

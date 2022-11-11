@@ -33,11 +33,12 @@ class CompanyController extends Controller
                     $jwtDecode->userId,
                     $jwtDecode->parent_id,
                     $jwtDecode->is_additional,
+                    $jwtDecode->user_type,
                     $request->idToChange,
                     $jwtDecode->country
                 );
 
-        return null;
+        return response($companyChange['body'], $companyChange['http_code']);
     }
 
 

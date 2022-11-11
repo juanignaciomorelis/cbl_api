@@ -24,7 +24,15 @@ class UsuariosRepository
                 ->where('IDUsuario', $this->user_id)
                 ->orWhere('IDUsuarioPadre', $IdParent);
 
-        return $query->where('Activo', 1)->orderBy('FechaAlta', 'asc')
+        return $query->where([['Activo', 1],['EstaBloqueado', 0]])->orderBy('FechaAlta', 'asc')
                 ->get();
+    }
+
+    public function getEmail( int $idUsuario )
+    {
+        return Usuario::on($this->country)
+            ->select('Email')
+            ->where('IDUsuario', $idUsuario)
+            ->first('Email');
     }
 }
