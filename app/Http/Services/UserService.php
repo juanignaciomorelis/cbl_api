@@ -281,8 +281,6 @@ class UserService
 
     public function getUserView(string $db_country, string $email)
     {
-        var_dump(UsuarioView::on($db_country)->where('Email', $email)->where('Activo', 1)->first());
-        exit;
         return UsuarioView::on($db_country)->where('Email', $email)->where('Activo', 1)->first();
     }
 

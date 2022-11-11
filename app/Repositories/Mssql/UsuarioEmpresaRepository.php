@@ -19,7 +19,7 @@ class UsuarioEmpresaRepository
     public function companiesList()
     {
         $query = 
-        'SELECT u.IDUsuario, u.RazonSocial 
+        'SELECT u.IDUsuario, u.RazonSocial, 
         FROM UsuariosEmpresa ue 
         inner join Usuarios u on u.IDUsuario = ue.IDUsuario 
         where ue.IDUsuarioAdicional = ' . $this->user_id . '

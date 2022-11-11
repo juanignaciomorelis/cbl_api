@@ -20,7 +20,7 @@ class UsuariosRepository
         $IdParent = $parentID ? $parentID : $this->user_id;
 
         $query = Usuario::on($this->country)
-                ->select('IDUsuario', 'RazonSocial')
+                ->select('IDUsuario', 'RazonSocial',)
                 ->where('IDUsuario', $this->user_id)
                 ->orWhere('IDUsuarioPadre', $IdParent);
 

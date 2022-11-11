@@ -64,15 +64,15 @@ class CompanyService
             $list[] = (int) $company->IDUsuario;
         }
         
-        if ( in_array($idToChange, $list) && $userType != "T") 
+        if ( $idToChange != $userID && in_array($idToChange, $list) && $userType != "T") 
         {
             $jwtServiceObj  = new JwtService;
             $userService    = new UserService;
             $email          = $userRepository->getEmail($idToChange)->Email;
-
+            
             $user   = $parentID 
-                    ? $userService->getUserByEmail($email,  $dbCountry)
-                    : $userService->getUserView($dbCountry, $email)
+                    ? $userService->getUserView($dbCountry, $email)
+                    : $userService->getUserByEmail($email,  $dbCountry)
             ;
 
             list($jwt, $payload) = $jwtServiceObj->generate($user, $dbCountry);
