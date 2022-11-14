@@ -5,6 +5,7 @@ namespace App\Repositories\Mssql;
 use App\Models\PlanesPagos;
 use App\Models\UsuarioView;
 use App\Models\Usuario;
+use App\Models\Planes;
 
 class PlanesPagosRepository
 {   
@@ -98,6 +99,12 @@ class PlanesPagosRepository
                     ])
                     ->orderBy('FechaDeAlta','DESC')->first();
             }
+        }
+
+        if(!$plan) {
+            $objetoPlan = Planes::on($this->country)->where('IDPlan', 1)->first();
+            $plan = new \stdClass;
+            $plan->plan = $objetoPlan;
         }
 
         return $plan;
