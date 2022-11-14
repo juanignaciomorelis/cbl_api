@@ -28,11 +28,16 @@ class UsuariosRepository
                 ->get();
     }
 
-    public function getEmail( int $idUsuario )
+    public function getCompaniesDate(mixed $parentID)
     {
-        return Usuario::on($this->country)
-            ->select('Email')
-            ->where('IDUsuario', $idUsuario)
-            ->first('Email');
+        $IdParent = $parentID ? $parentID : $this->user_id;
+
+        $query = Usuario::on($this->country)
+                ->select('IDUsuario', 'Email', 'IDUsuarioPadre')
+                ->where('IDUsuario', $this->user_id)
+                ->orWhere('IDUsuarioPadre', $IdParent);
+
+        return $query->where([['Activo', 1],['EstaBloqueado', 0]])->orderBy('FechaAlta', 'asc')
+                ->get();
     }
 }

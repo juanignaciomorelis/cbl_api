@@ -77,7 +77,6 @@ class PlanesPagosRepository
         }
 
         if ($user != null && $user->TieneDebitoAutomatico && $plan == null) {
-            var_dump("IF4");
             if (!$user->IDUsuarioPadre != null) {
                 $plan = PlanesPagos::on($this->country)->with('plan')->where([
                     ['IDUsuario', '=', $this->user_id],
@@ -85,7 +84,6 @@ class PlanesPagosRepository
                 ])->orderBy('FechaDeAlta','DESC')->first();
             }
             else {
-                var_dump("IF5");
                 $plan = PlanesPagos::on($this->country)->with('plan')->where([
                     ['IDUsuario', '=', $user->IDUsuarioPadre],
                     ['Estado', '=', 'Aceptado']

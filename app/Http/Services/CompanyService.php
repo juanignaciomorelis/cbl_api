@@ -52,27 +52,31 @@ class CompanyService
         if ($isAdditional) 
         {            
             $userRepository     =   new UsuarioEmpresaRepository($userID, $dbCountry);
-            $companiesList      =   $userRepository->companiesList();
+            $companiesList      =   $userRepository->getCompaniesDate();
         } else 
         {
             $userRepository     =   new UsuariosRepository($userID, $dbCountry);
-            $companiesList      =   $userRepository->companiesList( $parentID );         
+            $companiesList      =   $userRepository->getCompaniesDate( $parentID );         
         }
         
-        $list = [];
         foreach ($companiesList as $company) {
-            $list[] = (int) $company->IDUsuario;
+            if ($idToChange === $company->IDUsuario) {
+                $userToChange = [
+                    'email' => (string)$company->Email,
+                    'IDPadre' => $company->IDUsuarioPadre ? $company->IDUsuarioPadre : null,
+                    'userType' => $company->Tipo ? $company->Tipo : 'A'
+                ];
+            }
         }
         
-        if ( $idToChange != $userID && in_array($idToChange, $list) && $userType != "T") 
+        if ( $idToChange != $userID && isset($userToChange) && $userToChange['userType'] != "T") 
         {
             $jwtServiceObj  = new JwtService;
             $userService    = new UserService;
-            $email          = $userRepository->getEmail($idToChange)->Email;
             
-            $user   = $parentID 
-                    ? $userService->getUserView($dbCountry, $email)
-                    : $userService->getUserByEmail($email,  $dbCountry)
+            $user   = $userToChange['IDPadre']
+                    ? $userService->getUserByEmail($userToChange['email'],  $dbCountry)
+                    : $userService->getUserView($dbCountry, $userToChange['email']) 
             ;
 
             list($jwt, $payload) = $jwtServiceObj->generate($user, $dbCountry);

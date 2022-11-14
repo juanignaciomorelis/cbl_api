@@ -28,4 +28,18 @@ class UsuarioEmpresaRepository
         
         return DB::connection($this->country)->select($query);
     }
+
+
+    public function getCompaniesDate()
+    {
+        $query = 
+        'SELECT u.IDUsuario, u.RazonSocial, u.Email, ue.Tipo 
+        FROM UsuariosEmpresa ue 
+        inner join Usuarios u on u.IDUsuario = ue.IDUsuario 
+        where ue.IDUsuarioAdicional = ' . $this->user_id . '
+        AND u.Activo = 1
+        AND u.EstaBloqueado = 0;';
+        
+        return DB::connection($this->country)->select($query);
+    }
 }
