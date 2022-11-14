@@ -6,7 +6,12 @@ use Illuminate\Support\Facades\DB;
 use App\Models\Usuario;
 use App\Models\UsuariosAdicionales;
 use Illuminate\Http\Request;
+use App\Models\PermisosUsuariosAdicionales;
 use App\Models\UsuarioView;
+use App\Models\Permisos;
+use App\Models\FormulariosRoles;
+use App\Models\RolesUsuariosAdicionales;
+use App\Models\RolesPersonalizadosUsuariosAdicionales;
 use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mssql\PuntosDeVentaRepository;
 use App\Repositories\Mssql\MonedasRepository;
@@ -424,5 +429,35 @@ class UserService
         return $validation;
     }
 
+    public function getPermissions(int $user_id, $is_additional, string $db_country) {
 
+        if ($is_additional)
+            $user = UsuarioView::on($db_country)->where('IDUsuarioAdicional', $user_id)->first();
+        else
+            $user = UsuarioView::on($db_country)->where('IDUsuario', $user_id)->first();
+
+        $permissions = new \stdClass();
+
+        switch ($user->Tipo) {
+            case "A":
+                $permissions->roles = FormulariosRoles::on($db_country)->orderBy('IDRol', 'ASC')->get()->groupBy('IDRol')->map(fn($IDRol) => $IDRol->pluck('IDFormulario'))->sortByDesc('IDFormulario');
+                $permissions->permissions = Permisos::on($db_country)->select('IDPermiso')->pluck('IDPermiso');
+                break;
+            case "B":
+                $roles = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
+                $permissions->roles = FormulariosRoles::on($db_country)->whereIn('IDRol', $roles)->get()->groupBy('IDRol')->map(fn($IDRol) => $IDRol->pluck('IDFormulario'))->sortByDesc('IDFormulario');
+                $permissions->permissions = PermisosUsuariosAdicionales::on($db_country)->select('IDPermiso')->where('IDUsuarioAdicional', $user_id)->pluck('IDPermiso');
+                break;
+            case "C":
+                $permissions->roles = RolesPersonalizadosUsuariosAdicionales::on($db_country)->orderBy('IDRol', 'ASC')->where('IDUsuarioAdicional', $user_id)->get()->groupBy('IDRol')->map(fn($IDRol) => $IDRol->pluck('IDFormulario'))->sortByDesc('IDFormulario');
+                $permissions->permissions = PermisosUsuariosAdicionales::on($db_country)->select('IDPermiso')->where('IDUsuarioAdicional', $user_id)->pluck('IDPermiso');
+                break;
+            case "T":
+                $permissions->roles = [];
+                $permissions->permissions = [];
+                break;
+        }
+
+        return $permissions;
+    }
 }

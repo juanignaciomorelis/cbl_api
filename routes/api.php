@@ -6,6 +6,7 @@ use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\FillableController;
+use App\Http\Controllers\DashboardController;
 
 /*
 |--------------------------------------------------------------------------
@@ -64,6 +65,31 @@ Route::controller(PasswordController::class)->prefix('password')->group(function
         Route::post('/recovery/change', 'setNewPassword');
         Route::post('/recovery/check_secret', 'checkSecret');
         Route::get('/recovery/secret', 'getSecret');
+});
+
+Route::controller(UserController::class)->middleware(['auth'])->group(function() {
+        Route::get('/permissions', 'getPermissions');
+});
+
+// Dashboard
+Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
+        Route::get('/get_pending_bills', 'getPendingBills');
+});
+
+Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
+        Route::get('/get_pending_payment', 'getPendingPayment');
+});
+
+Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
+        Route::get('/get_saving_banks', 'getSavingBanks');
+});
+
+Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
+        Route::get('/get_change_type', 'getChangeType');
+});
+
+Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
+        Route::get('/get_notifications', 'getNotifications');
 });
 
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth']);
