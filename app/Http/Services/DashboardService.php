@@ -138,6 +138,14 @@ class DashboardService
     }
 
 
+    public function readNotifications(int $user_id, string $db_country, int $idAlert) {
+        $notificationRepository = new AlertasGeneradasRepository($user_id, $db_country);
+        $alert = $notificationRepository->getGenerateAlert($idAlert);
+
+        return $alert ? $notificationRepository->setAsRead($idAlert) : false;
+    }
+
+
     public function ComparativeSales(int $user_id, string $user_type, bool $is_additional, string $db_country)
     {
         if ($is_additional && $user_type != "A") 
