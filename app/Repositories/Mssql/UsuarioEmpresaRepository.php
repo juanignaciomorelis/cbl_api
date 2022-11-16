@@ -33,9 +33,10 @@ class UsuarioEmpresaRepository
     public function getCompaniesDate()
     {
         $query = 
-        'SELECT u.IDUsuario, u.RazonSocial, u.Email, ue.Tipo 
+        'SELECT u.IDUsuario, u.RazonSocial, u.Email, ua.Tipo 
         FROM UsuariosEmpresa ue 
-        inner join Usuarios u on u.IDUsuario = ue.IDUsuario 
+        inner join Usuarios u on u.IDUsuario = ue.IDUsuario
+        inner join UsuariosAdicionales ua  on ua.IDUsuarioAdicional = ue.IDUsuarioAdicional 
         where ue.IDUsuarioAdicional = ' . $this->user_id . '
         AND u.Activo = 1
         AND u.EstaBloqueado = 0;';
