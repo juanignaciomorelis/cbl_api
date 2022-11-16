@@ -28,13 +28,13 @@ class UsuariosRepository
                 ->get();
     }
 
-    public function getCompaniesDate(mixed $parentID)
+    public function getCompaniesDate(int $userID, mixed $parentID)
     {
         $IdParent = $parentID ? $parentID : $this->user_id;
 
         $query = Usuario::on($this->country)
                 ->select('IDUsuario', 'Email', 'IDUsuarioPadre')
-                ->where('IDUsuario', $this->user_id)
+                ->where('IDUsuario', $userID)
                 ->orWhere('IDUsuarioPadre', $IdParent);
 
         return $query->where([['Activo', 1],['EstaBloqueado', 0]])->orderBy('FechaAlta', 'asc')

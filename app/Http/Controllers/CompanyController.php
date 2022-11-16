@@ -33,8 +33,7 @@ class CompanyController extends Controller
                     $jwtDecode->userId,
                     $jwtDecode->parent_id,
                     $jwtDecode->is_additional,
-                    $jwtDecode->user_type,
-                    $request->idToChange,
+                    $request->userId,
                     $jwtDecode->country
                 );
 

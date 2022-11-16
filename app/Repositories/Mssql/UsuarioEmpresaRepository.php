@@ -30,7 +30,7 @@ class UsuarioEmpresaRepository
     }
 
 
-    public function getCompaniesDate()
+    public function getCompaniesDate(int $userID)
     {
         $query = 
         'SELECT u.IDUsuario, u.RazonSocial, u.Email, ua.Tipo 

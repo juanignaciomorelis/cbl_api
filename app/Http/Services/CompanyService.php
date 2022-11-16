@@ -41,26 +41,22 @@ class CompanyService
     }
 
 
-    public function changeCompany( int $userID, mixed $parentID, bool $isAdditional, string $userType, int $idToChange, string $dbCountry)
+    public function changeCompany( int $userID, mixed $parentID, bool $isAdditional, int $switchUserID, string $dbCountry)
     {        
         $response = [
             'body'      => null,
             'http_code' => 401
         ];
 
+        $userRepository             =   new UsuariosRepository($userID, $dbCountry);
+        $userCompanyRepository      =   new UsuarioEmpresaRepository($userID, $dbCountry);
 
-        if ($isAdditional) 
-        {            
-            $userRepository     =   new UsuarioEmpresaRepository($userID, $dbCountry);
-            $companiesList      =   $userRepository->getCompaniesDate();
-        } else 
-        {
-            $userRepository     =   new UsuariosRepository($userID, $dbCountry);
-            $companiesList      =   $userRepository->getCompaniesDate( $parentID );         
-        }
-        
+        $companiesList              =   $userRepository->getCompaniesDate($switchUserID, $parentID)
+                                    ?   $userRepository->getCompaniesDate($switchUserID, $parentID)
+                                    :   $userCompanyRepository->getCompaniesDate($userID);
+
         foreach ($companiesList as $company) {
-            if ($idToChange === $company->IDUsuario) {
+            if ($switchUserID === $company->IDUsuario) {
                 $userToChange = [
                     'email' => (string)$company->Email,
                     'IDPadre' => $company->IDUsuarioPadre ? $company->IDUsuarioPadre : null,
@@ -69,7 +65,7 @@ class CompanyService
             }
         }
         
-        if ( $idToChange != $userID && isset($userToChange) && $userToChange['userType'] != "T") 
+        if ( $switchUserID != $userID && isset($userToChange) && $userToChange['userType'] != "T") 
         {
             $jwtServiceObj  = new JwtService;
             $userService    = new UserService;
