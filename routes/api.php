@@ -88,6 +88,7 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
 Route::controller(CompanyController::class)->middleware(['auth'])->prefix('company')->group(function()
 {
         Route::get('/list','CompaniesList');
+        Route::post('/changecompany', 'changeCompany');
 });
 
 

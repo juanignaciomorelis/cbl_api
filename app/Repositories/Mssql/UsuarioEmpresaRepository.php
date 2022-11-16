@@ -3,6 +3,7 @@
 namespace App\Repositories\Mssql;
 
 use Illuminate\Support\Facades\DB;
+use App\Models\UsuariosEmpresa;
 
 class UsuarioEmpresaRepository
 {   
@@ -22,9 +23,24 @@ class UsuarioEmpresaRepository
         FROM UsuariosEmpresa ue 
         inner join Usuarios u on u.IDUsuario = ue.IDUsuario 
         where ue.IDUsuarioAdicional = ' . $this->user_id . '
-        and u.Activo = 1;';
+        AND u.Activo = 1
+        AND u.EstaBloqueado = 0;';
         
         return DB::connection($this->country)->select($query);
     }
 
+
+    public function getCompaniesData(int $userID)
+    {
+        $query = 
+        'SELECT u.IDUsuario, u.RazonSocial, u.Email, ua.Tipo 
+        FROM UsuariosEmpresa ue 
+        inner join Usuarios u on u.IDUsuario = ue.IDUsuario
+        inner join UsuariosAdicionales ua  on ua.IDUsuarioAdicional = ue.IDUsuarioAdicional 
+        where ue.IDUsuarioAdicional = ' . $userID . '
+        AND u.Activo = 1
+        AND u.EstaBloqueado = 0;';
+        
+        return DB::connection($this->country)->select($query);
+    }
 }

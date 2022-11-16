@@ -104,7 +104,6 @@ class PlanesPagosRepository
                     ->orderBy('FechaDeAlta', 'DESC')->first();
             }
         }
-
         return $plan;
     }
 }

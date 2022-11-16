@@ -23,6 +23,23 @@ class CompanyController extends Controller
         return response()->json($companiesList, 200);
     }
 
+    public function changeCompany(Request $request) 
+    {
+        $companyService = new CompanyService();
+        $jwtService = $this->mockJwtService();
+        $jwtDecode  = $jwtService->decode($request->header('Authorization'));
+
+        $companyChange = $companyService->changeCompany(
+                    $jwtDecode->userId,
+                    $jwtDecode->parent_id,
+                    $jwtDecode->is_additional,
+                    $request->userId,
+                    $jwtDecode->country
+                );
+
+        return response($companyChange['body'], $companyChange['http_code']);
+    }
+
 
     private function mockJwtService()
     {
