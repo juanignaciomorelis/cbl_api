@@ -51,9 +51,15 @@ class CompanyService
         $userRepository             =   new UsuariosRepository($userID, $dbCountry);
         $userCompanyRepository      =   new UsuarioEmpresaRepository($userID, $dbCountry);
 
-        $companiesList              =   $userRepository->getCompaniesData($parentID)
+        if ((int)($parentID) === $switchUserID) 
+        {
+            $companiesList          =   $userRepository->getParentData($parentID);
+        }else 
+        {
+            $companiesList          =   $userRepository->getCompaniesData($parentID)
                                     ?   $userRepository->getCompaniesData($parentID)
-                                    :   $userCompanyRepository->getCompaniesData($userID);
+                                    :   $userCompanyRepository->getCompaniesData();
+        }
 
         foreach ($companiesList as $company) {
             if ($switchUserID === $company->IDUsuario) {
