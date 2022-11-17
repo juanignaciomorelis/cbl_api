@@ -161,6 +161,7 @@ class ComprobantesRepository
 
 
     public function salesVsBuys($IDMoneda, $isAdditional)
+    {
         if ($isAdditional) {
             $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
         } else {
