@@ -160,16 +160,13 @@ class ComprobantesRepository
 
 
 
-    public function salesVsBuys($IDMoneda, $isAdditional, $fechaQA) #Borrar fechaQA
-    {
+    public function salesVsBuys($IDMoneda, $isAdditional)
         if ($isAdditional) {
             $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
         } else {
             $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
         }
         
-        # Query Original ¡¡NO TOCAR!!
-        /* 
         $query =
         "SELECT
         case 
@@ -198,38 +195,6 @@ class ComprobantesRepository
                     Comprobantes c (nolock)
                  ".$condition."
                  and FechaComprobante >= cast(dateadd(m, -6, getdate() - datepart(d, getdate()) + 1) as date)
-                 group by format(FechaComprobante, 'yyyy-M')) as a; 
-        ";
-        */
-
-        $query =
-        "SELECT
-        case 
-            when replace(a.x, concat(year(getdate()), '-'), '') = 1 then concat('ENE ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 2 then concat('FEB ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 3 then concat('MAR ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 4 then concat('ABR ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 5 then concat('MAY ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 6 then concat('JUN ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 7 then concat('JUL ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 8 then concat('AGO ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 9 then concat('SEP ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 10 then concat('OCT ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 11 then concat('NOV ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 12 then concat('DIC ', year(getdate()))
-        end as x,
-        a.y 
-        from (SELECT format(FechaComprobante, 'yyyy-M') as x,
-                        sum(dbo.ObtenerImporteTotalMonedaDelRpt(IDUsuario, 
-                            CASE WHEN SUBSTRING(Tipo,1,2) <> 'NC' THEN ImporteTotalBruto 
-                            ELSE ImporteTotalBruto * -1 
-                            END,
-                        TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as y,
-                        ROW_NUMBER() OVER (ORDER BY format(FechaComprobante, 'yyyy-M') DESC) AS RowNum
-                 FROM 
-                    Comprobantes c (nolock)
-                 ".$condition."
-                 and FechaComprobante >= cast(dateadd(m, -6, ".$fechaQA." - datepart(d, getdate()) + 1) as date)
                  group by format(FechaComprobante, 'yyyy-M')) as a; 
         ";
 
