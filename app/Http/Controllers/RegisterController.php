@@ -360,7 +360,7 @@ class RegisterController extends Controller
             return ['code'=>'phone_empty_error','message'=> 'Phone field is required'];
         } elseif ($request->country == "cl" || $request->country == "uy") 
         {            
-            if (!is_int($request->phone) || strlen($request->phone) < 9) {
+            if (!is_int($request->phone) || strlen($request->phone) == 11) {
                 return ['code'=>'phone_wrong_format','message'=> 'Phone wrong format'];
             }
         }
