@@ -30,8 +30,6 @@ class ComprasRepository
 
     public function salesVsBuys($IDMoneda)
     {
-        # Query Original ¡¡NO TOCAR!!
-        /*
         $query =
         "SELECT
         case 
@@ -62,7 +60,6 @@ class ComprasRepository
                  and FechaEmision >= cast(dateadd(m, -6, getdate() - datepart(d, getdate()) + 1) as date)
                  group by format(FechaEmision, 'yyyy-M')) as a; 
         ";
-        */
 
         return DB::connection($this->country)->select($query);
     }
