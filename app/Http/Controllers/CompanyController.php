@@ -32,7 +32,6 @@ class CompanyController extends Controller
         $companyChange = $companyService->changeCompany(
                     $jwtDecode->userId,
                     $jwtDecode->parent_id,
-                    $jwtDecode->is_additional,
                     $request->userId,
                     $jwtDecode->country
                 );
