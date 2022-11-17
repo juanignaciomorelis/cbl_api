@@ -28,13 +28,13 @@ class UsuariosRepository
                 ->get();
     }
 
-    public function getCompaniesData(int $userID, mixed $parentID)
+    public function getCompaniesData(mixed $parentID)
     {
-        $IdParent = $parentID ? $parentID : $this->user_id;
+        $IdParent = $parentID ? $parentID  : $this->user_id;
 
         $query = Usuario::on($this->country)
                 ->select('IDUsuario', 'Email', 'IDUsuarioPadre')
-                ->where('IDUsuario', $userID)
+                ->where('IDUsuario', $this->user_id)
                 ->orWhere('IDUsuarioPadre', $IdParent);
 
         return $query->where([['Activo', 1],['EstaBloqueado', 0]])->orderBy('FechaAlta', 'asc')
@@ -48,5 +48,19 @@ class UsuariosRepository
         ->update([
             'FechaUltLogin' => date("Y-m-d H:i:s")
         ]);
+    }
+    
+    public function getParentData( int $userID)
+    {
+        return Usuario::on($this->country)
+        ->select('IDUsuario', 'Email', 'IDUsuarioPadre')
+        ->where([
+            ['IDUsuario', $userID],
+            ['IDUsuarioPadre', null],
+            ['Activo', 1],
+            ['EstaBloqueado', 0]
+            ])
+        ->orderBy('FechaAlta', 'asc')
+        ->get();
     }
 }

@@ -41,7 +41,7 @@ class CompanyService
     }
 
 
-    public function changeCompany( int $userID, mixed $parentID, bool $isAdditional, int $switchUserID, string $dbCountry)
+    public function changeCompany( int $userID, mixed $parentID, int $switchUserID, string $dbCountry)
     {        
         $response = [
             'body'      => null,
@@ -51,9 +51,15 @@ class CompanyService
         $userRepository             =   new UsuariosRepository($userID, $dbCountry);
         $userCompanyRepository      =   new UsuarioEmpresaRepository($userID, $dbCountry);
 
-        $companiesList              =   $userRepository->getCompaniesData($switchUserID, $parentID)
-                                    ?   $userRepository->getCompaniesData($switchUserID, $parentID)
-                                    :   $userCompanyRepository->getCompaniesData($userID);
+        if ((int)($parentID) === $switchUserID) 
+        {
+            $companiesList          =   $userRepository->getParentData($parentID);
+        }else 
+        {
+            $companiesList          =   $userRepository->getCompaniesData($parentID)
+                                    ?   $userRepository->getCompaniesData($parentID)
+                                    :   $userCompanyRepository->getCompaniesData();
+        }
 
         foreach ($companiesList as $company) {
             if ($switchUserID === $company->IDUsuario) {
