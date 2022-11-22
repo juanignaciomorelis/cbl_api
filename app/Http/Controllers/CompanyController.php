@@ -25,6 +25,10 @@ class CompanyController extends Controller
 
     public function changeCompany(Request $request) 
     {
+        if (empty($request->userId) || !is_int($request->userId)) {
+            return response(NULL, 400);
+        }
+
         $companyService = new CompanyService();
         $jwtService = $this->mockJwtService();
         $jwtDecode  = $jwtService->decode($request->header('Authorization'));
