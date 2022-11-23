@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Http\Services\JwtService;
 use App\Http\Services\CompanyService;
+use App\Http\Requests\CompanyChangeRequest;
 
 class CompanyController extends Controller
 {
@@ -23,7 +24,7 @@ class CompanyController extends Controller
         return response()->json($companiesList, 200);
     }
 
-    public function changeCompany(Request $request) 
+    public function changeCompany(CompanyChangeRequest $request) 
     {
         $companyService = new CompanyService();
         $jwtService = $this->mockJwtService();
