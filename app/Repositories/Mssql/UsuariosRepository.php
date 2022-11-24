@@ -21,7 +21,7 @@ class UsuariosRepository
 
         $query = Usuario::on($this->country)
                 ->select('IDUsuario', 'RazonSocial')
-                ->where('IDUsuario', $this->user_id)
+                ->where('IDUsuario', $IdParent)
                 ->orWhere('IDUsuarioPadre', $IdParent);
 
         return $query->where([['Activo', 1],['EstaBloqueado', 0]])->orderBy('FechaAlta', 'asc')
