@@ -41,31 +41,37 @@ class CompanyService
     }
 
 
-    public function changeCompany( int $userID, mixed $parentID, int $switchUserID, string $dbCountry)
-    {        
+    public function changeCompany( int $userID, mixed $parentID,bool $isAdditional, int $switchUserID, string $dbCountry)
+    {  
         $response = [
             'body'      => null,
             'http_code' => 401
         ];
 
-        $userRepository             =   new UsuariosRepository($userID, $dbCountry);
-        $userCompanyRepository      =   new UsuarioEmpresaRepository($userID, $dbCountry);
+        if ($isAdditional) 
+        {
+            $userCompanyRepository  =   new UsuarioEmpresaRepository($userID, $dbCountry);
+            $companiesList      =   $parentID == $switchUserID
+                                ?   $userCompanyRepository->getParentData($parentID)
+                                :   $userCompanyRepository->getCompaniesData($parentID)
+            ;
 
-        if ((int)($parentID) === $switchUserID) 
+        } else 
         {
-            $companiesList          =   $userRepository->getParentData($parentID);
-        }else 
-        {
-            $companiesList          =   $userRepository->getCompaniesData($parentID)
-                                    ?   $userRepository->getCompaniesData($parentID)
-                                    :   $userCompanyRepository->getCompaniesData();
+            $userRepository     =   new UsuariosRepository($userID, $dbCountry);
+            $companiesList      =   $parentID == $switchUserID
+                                ?   $userRepository->getParentData($parentID)
+                                :   $userRepository->getCompaniesData($parentID)
+            ;
+
         }
 
         foreach ($companiesList as $company) {
-            if ($switchUserID === $company->IDUsuario) {
+            if ($switchUserID == $company->IDUsuario) 
+            {
                 $userToChange = [
                     'email' => (string)$company->Email,
-                    'IDPadre' => $company->IDUsuarioPadre ? $company->IDUsuarioPadre : null,
+                    'IDPadre' => isset($company->IDUsuarioPadre) ? $company->IDUsuarioPadre : null,
                     'userType' => $company->Tipo ? $company->Tipo : 'A'
                 ];
             }
