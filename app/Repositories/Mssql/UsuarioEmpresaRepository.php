@@ -30,14 +30,33 @@ class UsuarioEmpresaRepository
     }
 
 
-    public function getCompaniesData()
+    public function getCompaniesData(mixed $parentID)
     {
+        $IdParent = $parentID ? $parentID  : "null";
+
         $query = 
-        'SELECT u.IDUsuario, u.RazonSocial, u.Email, ua.Tipo 
+        'SELECT u.IDUsuario, u.IDUsuarioPadre, u.RazonSocial, u.Email, ua.Tipo 
         FROM UsuariosEmpresa ue 
         inner join Usuarios u on u.IDUsuario = ue.IDUsuario
         inner join UsuariosAdicionales ua  on ua.IDUsuarioAdicional = ue.IDUsuarioAdicional 
         where ue.IDUsuarioAdicional = ' . $this->user_id . '
+        OR u.IDUsuarioPadre = '.$IdParent.'
+        AND u.Activo = 1
+        AND u.EstaBloqueado = 0;';
+        
+        return DB::connection($this->country)->select($query);
+    }
+
+
+    public function getParentData( int $userID)
+    {
+        $query = 
+        'SELECT u.IDUsuario, u.RazonSocial, ua.Email, ua.Tipo, ua.IDUsuarioAdicional 
+        FROM UsuariosEmpresa ue 
+        inner join Usuarios u on u.IDUsuario = ue.IDUsuario
+        inner join UsuariosAdicionales ua  on ua.IDUsuarioAdicional = ue.IDUsuarioAdicional 
+        where ue.IDUsuario = ' . $userID . '
+        AND ue.IDUsuarioAdicional ='. $this->user_id .'
         AND u.Activo = 1
         AND u.EstaBloqueado = 0;';
         
