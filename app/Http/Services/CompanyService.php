@@ -14,7 +14,8 @@ class CompanyService
     public function CompaniesList( int $userID, mixed $parentID, bool $isAdditional, string $dbCountry)
     {           
 
-        if($isAdditional) {
+        if($isAdditional) 
+        {
 
             $userRepositoryRepository = new UsuarioEmpresaRepository($userID, $dbCountry);
 
