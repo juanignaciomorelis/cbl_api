@@ -14,7 +14,12 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $pendingBills = $dashboard_service->getPendingBills($jwt_decode->userId, $jwt_decode->country);
+        $pendingBills = $dashboard_service->getPendingBills(
+            $jwt_decode->userId,
+            $jwt_decode->user_type,
+            $jwt_decode->is_additional,
+            $jwt_decode->country
+        );
 
         return $pendingBills;
     }
