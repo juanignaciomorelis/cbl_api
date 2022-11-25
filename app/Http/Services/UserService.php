@@ -17,6 +17,7 @@ use App\Repositories\Mssql\CategoriasRepository;
 use App\Repositories\Mssql\CondicionesVentaRepository;
 use App\Repositories\Mssql\UsuariosConfirmacionRepository;
 use Illuminate\Support\Str;
+use App\Repositories\Mssql\UsuariosRepository;
 
 class UserService
 {
@@ -424,5 +425,12 @@ class UserService
         return $validation;
     }
 
+    public function setLastLogin(string $dbCountry, $user)
+    {
+        if ($user->IDUsuarioAdicional == 0) {
+            $userRepository = new UsuariosRepository( (int) $user->IDUsuario, (string) $dbCountry);
+            return $userRepository->setLastLogin();
+        } 
+    }
 
 }

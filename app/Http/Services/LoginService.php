@@ -46,6 +46,8 @@ class LoginService
 
             $userService->unlockUser($this->request->country, $user);
 
+            $userService->setLastLogin($this->request->country, $user);
+
             $response = ['body' => ["jwt" => $jwt], 'http_code' => $http_code];
         }
 
