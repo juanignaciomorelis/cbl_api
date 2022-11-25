@@ -189,9 +189,12 @@ class ComprobantesRepository
 
     public function sixPreviusMonth($queryValues)
     {
-        $sixMonthValues = [];
-        $values = [];
-        
+        $startDate = (new \DateTime('first day of this month'))->modify("-6 months");
+        $endDate = new \DateTime();
+        $interval = new \DateInterval('P1M');
+
+        $period = new \DatePeriod($startDate, $interval, $endDate);
+
         $strMonths = [
             '01'    =>  'ENE',
             '02'    =>  'FEB',
@@ -204,30 +207,31 @@ class ComprobantesRepository
             '09'    =>  'SEP',
             '10'    =>  'OCT',
             '11'    =>  'NOV',
-            '12'    =>  'DIC'    
+            '12'    =>  'DIC'
         ];
 
-        foreach($queryValues as $row)
-        {
-            // x = Clave[Mes Año] (Octubre 2022) y = Valor total ($2000)
-            $sixMonthValues[$row->x] = $row->y; 
-        }
-        
-        for ($i=0; $i < 6; $i++) {
+        $response = [];
 
-            $date   =  date('Y-m',strtotime(date('Y/m/01'). '-'.$i .' month'));
+        foreach ($period as $periodDate) {
 
-            $x      = $strMonths[substr($date,5,2)];
-
-
-            $values[] = [
-                'x' => $x,
-                'y' => isset($sixMonthValues[$date]) ? (float) round($sixMonthValues[$date],2) : 0
+            $response[] = (object)[
+                'x' =>  $strMonths[date_format($periodDate, "m")] . " " . date_format($periodDate, "Y"),
+                'y' => (float) 0
             ];
-           
+
+            foreach ($queryValues as $values) {
+                if (date_format($periodDate, "Y-m") == $values->x) {
+
+                    $response[] =
+                        (object)[
+                            'x' =>  $strMonths[date_format($periodDate, "m")] . " " . date_format($periodDate, "Y"),
+                            'y' => (float) round($values->y, 2)
+                        ];
+                }
+            }
         }
 
-        return $values;
+        return $response;
     }
        
     public function getCurrentYear( int $IDMoneda, bool $isAdditional) {
