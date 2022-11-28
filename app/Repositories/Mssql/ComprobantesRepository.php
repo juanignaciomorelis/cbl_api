@@ -2,6 +2,7 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\Comprobantes;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 
 class ComprobantesRepository
@@ -168,65 +169,70 @@ class ComprobantesRepository
             $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
         }
 
-        
         $query =
-        "SELECT
-        case 
-            when replace(a.x, concat(year(getdate()), '-'), '') = 1 then concat('ENE ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 2 then concat('FEB ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 3 then concat('MAR ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 4 then concat('ABR ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 5 then concat('MAY ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 6 then concat('JUN ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 7 then concat('JUL ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 8 then concat('AGO ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 9 then concat('SEP ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 10 then concat('OCT ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 11 then concat('NOV ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 12 then concat('DIC ', year(getdate()))
-        end as x,
-        a.y 
-        from (SELECT format(FechaComprobante, 'yyyy-M') as x,
-                        sum(dbo.ObtenerImporteTotalMonedaDelRpt(IDUsuario, 
-                            CASE WHEN SUBSTRING(Tipo,1,2) <> 'NC' THEN ImporteTotalBruto 
-                            ELSE ImporteTotalBruto * -1 
-                            END,
-                        TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as y,
-                        ROW_NUMBER() OVER (ORDER BY format(FechaComprobante, 'yyyy-M') DESC) AS RowNum
-                 FROM 
-                    Comprobantes c (nolock)
-                 ".$condition."
-                 and FechaComprobante >= cast(dateadd(m, -6, getdate() - datepart(d, getdate()) + 1) as date)
-                 group by format(FechaComprobante, 'yyyy-M')) as a; 
-        ";
+        "SELECT 
+            format(FechaComprobante, 'yyyy-MM') as x,
+            sum(dbo.ObtenerImporteTotalMonedaDelRpt(IDUsuario, 
+                CASE WHEN SUBSTRING(Tipo,1,2) <> 'NC' THEN ImporteTotalBruto 
+                ELSE ImporteTotalBruto * -1 
+                END,
+            TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as y
+        FROM Comprobantes c (nolock)
+        ".$condition ."
+        and FechaComprobante >= cast(dateadd(m, -6, getdate() - datepart(d, getdate()) + 1) as date)
+        group by format(FechaComprobante, 'yyyy-MM');";
 
         return DB::connection($this->country)->select($query);
     }
 
 
-    public function sixPreviusMonth($queryValues)
+    public function sixPreviusMonth($rows)
     {
-        $sixMonthValues = [];
-        $values = [];
+        $startDate = (new \DateTime('first day of this month'))->modify("-6 months");
+        $endDate = new \DateTime();
+        $interval = new \DateInterval('P1M');
 
-        foreach($queryValues as $row)
-        {
-            # x = Clave[M Y] (Octubre 2022) y = Valor total ($2000)
-            $sixMonthValues[$row->x] = $row->y; 
+        $periods = new \DatePeriod($startDate, $interval, $endDate);
+
+        $strMonths = [
+            '01'    =>  'ENE',
+            '02'    =>  'FEB',
+            '03'    =>  'MAR',
+            '04'    =>  'ABR',
+            '05'    =>  'MAY',
+            '06'    =>  'JUN',
+            '07'    =>  'JUL',
+            '08'    =>  'AGO',
+            '09'    =>  'SEP',
+            '10'    =>  'OCT',
+            '11'    =>  'NOV',
+            '12'    =>  'DIC'
+        ];
+
+
+        $periods_string = [];
+        foreach($periods as $period) {
+            $periods_string[] =  date_format($period, "Y-m");
         }
         
-        for ($i=0; $i < 6; $i++) {
-
-            $x = substr(strtoupper(config("month.".date('F', strtotime(date('Y/m/01'). '-'.$i .' month')))),0,3)." ".date('Y');
-
-            $values[] = [
-                'x' => $x,
-                'y' => isset($sixMonthValues[$x]) ? (float) round($sixMonthValues[$x],2) : 0
-            ];
-           
+        $rows_periods = [];
+        foreach($rows as $row) {
+            $rows_periods[$row->x] = $row->y;
         }
 
-        return $values;
+        $response = [];
+        foreach($periods_string as $period_string) {
+            $date = new \DateTime($period_string);
+
+            $y = (key_exists($period_string, $rows_periods)) ? (float) round($rows_periods[$period_string], 2) : 0;
+
+            $response[] = (object) [
+                'x' => $strMonths[date_format($date, "m")] . " " . date_format($date, "Y"),
+                'y' => $y
+            ];
+        }
+
+        return $response;
     }
        
     public function getCurrentYear( int $IDMoneda, bool $isAdditional) {
