@@ -169,7 +169,6 @@ class ComprobantesRepository
             $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
         }
 
-        
         $query =
         "SELECT 
             format(FechaComprobante, 'yyyy-MM') as x,
@@ -187,13 +186,13 @@ class ComprobantesRepository
     }
 
 
-    public function sixPreviusMonth($queryValues)
+    public function sixPreviusMonth($rows)
     {
         $startDate = (new \DateTime('first day of this month'))->modify("-6 months");
         $endDate = new \DateTime();
         $interval = new \DateInterval('P1M');
 
-        $period = new \DatePeriod($startDate, $interval, $endDate);
+        $periods = new \DatePeriod($startDate, $interval, $endDate);
 
         $strMonths = [
             '01'    =>  'ENE',
@@ -210,26 +209,27 @@ class ComprobantesRepository
             '12'    =>  'DIC'
         ];
 
+
+        $periods_string = [];
+        foreach($periods as $period) {
+            $periods_string[] =  date_format($period, "Y-m");
+        }
+        
+        $rows_periods = [];
+        foreach($rows as $row) {
+            $rows_periods[$row->x] = $row->y;
+        }
+
         $response = [];
+        foreach($periods_string as $period_string) {
+            $date = new \DateTime($period_string);
 
-        foreach ($period as $periodDate) {
+            $y = (key_exists($period_string, $rows_periods)) ? (float) round($rows_periods[$period_string], 2) : 0;
 
-            $response[] = 
-                (object)[
-                    'x' =>  $strMonths[date_format($periodDate, "m")] . " " . date_format($periodDate, "Y"),
-                    'y' => (float) 0
-                ];
-
-            foreach ($queryValues as $values) {
-                if (date_format($periodDate, "Y-m") == $values->x) {
-
-                    $response[] =
-                        (object)[
-                            'x' =>  $strMonths[date_format($periodDate, "m")] . " " . date_format($periodDate, "Y"),
-                            'y' => (float) round($values->y, 2)
-                        ];
-                }
-            }
+            $response[] = (object) [
+                'x' => $strMonths[date_format($date, "m")] . " " . date_format($date, "Y"),
+                'y' => $y
+            ];
         }
 
         return $response;
