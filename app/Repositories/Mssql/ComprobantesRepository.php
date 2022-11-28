@@ -214,10 +214,11 @@ class ComprobantesRepository
 
         foreach ($period as $periodDate) {
 
-            $response[] = (object)[
-                'x' =>  $strMonths[date_format($periodDate, "m")] . " " . date_format($periodDate, "Y"),
-                'y' => (float) 0
-            ];
+            $response[] = 
+                (object)[
+                    'x' =>  $strMonths[date_format($periodDate, "m")] . " " . date_format($periodDate, "Y"),
+                    'y' => (float) 0
+                ];
 
             foreach ($queryValues as $values) {
                 if (date_format($periodDate, "Y-m") == $values->x) {
