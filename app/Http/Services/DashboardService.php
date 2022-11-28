@@ -65,12 +65,23 @@ class DashboardService
         return $pendingBills;
     }
 
-    public function getPendingPayment(int $user_id, string $db_country)
-    {   
+    public function getPendingPayment(int $user_id, bool $is_additional, string $user_type, string $db_country)
+    { 
+        if ($is_additional && $user_type != "A") {
+
+            $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
+            $rol = json_decode($rol, true);
+
+            if (!in_array(SELF::ROL_CUSTOMERS_SALES, $rol)){
+                return "Error";
+            }
+        }
+        
         $collection_name = 'usuario.id.' . $user_id;
         $comprobantes_repository = new ComprobantesRepository($user_id, $db_country);
         $results = $comprobantes_repository->getPendingPayment($collection_name);
-        return $results;
+        
+        return $results;        
     }
 
     public function getSavingBanks(int $user_id, string $user_type, bool $is_additional, string $plan_name, string $db_country)
