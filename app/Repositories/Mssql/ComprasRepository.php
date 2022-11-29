@@ -30,6 +30,9 @@ class ComprasRepository
 
     public function salesVsBuys($IDMoneda)
     {
+        //$today_date = date('Y-m-d H:i:s');
+        $today_date = '2022-02-28';
+
         $query =
         "SELECT 
             format(FechaEmision, 'yyyy-MM') as x,
@@ -40,8 +43,12 @@ class ComprasRepository
             TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as y
         FROM Compras c (nolock)
         where IDUsuario = $this->user_id
-        and FechaEmision >= cast(dateadd(m, -6, getdate() - datepart(d, getdate()) + 1) as date)
-        group by format(FechaEmision, 'yyyy-MM');";
+        and (
+            FechaEmision between
+            Dateadd(Month, Datediff(Month, 0, DATEADD(m, -6,'" . $today_date . "')), 0)
+		    and
+		    cast('". $today_date ."' as datetime)
+        ) group by format(FechaEmision, 'yyyy-MM');";
 
         return DB::connection($this->country)->select($query);
     }

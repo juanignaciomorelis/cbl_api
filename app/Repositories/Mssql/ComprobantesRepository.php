@@ -169,6 +169,9 @@ class ComprobantesRepository
             $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
         }
 
+        //$today_date = date('Y-m-d H:i:s');
+        $today_date = '2022-02-28';
+
         $query =
         "SELECT 
             format(FechaComprobante, 'yyyy-MM') as x,
@@ -179,7 +182,9 @@ class ComprobantesRepository
             TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as y
         FROM Comprobantes c (nolock)
         ".$condition ."
-        and FechaComprobante >= cast(dateadd(m, -6, getdate() - datepart(d, getdate()) + 1) as date)
+        and (FechaComprobante between Dateadd(Month, Datediff(Month, 0, DATEADD(m, -6,'" . $today_date . "')), 0)
+		and
+		cast('". $today_date ."' as datetime))
         group by format(FechaComprobante, 'yyyy-MM');";
 
         return DB::connection($this->country)->select($query);
@@ -188,8 +193,12 @@ class ComprobantesRepository
 
     public function sixPreviusMonth($rows)
     {
-        $startDate = (new \DateTime('first day of this month'))->modify("-6 months");
-        $endDate = new \DateTime();
+        //MODIFICAR VARIABLES EN SALESVSBUY DE COMPROBANTES REPOSITORY Y COMPRASREPOSITORY
+        $test_date = '2022-02-01';
+        //$startDate = (new \DateTime('first day of this month'))->modify("-6 months");
+        $startDate = (new \DateTime($test_date))->modify("-6 months");
+        //$endDate = new \DateTime();
+        $endDate = new \DateTime('2022-02-28');
         $interval = new \DateInterval('P1M');
 
         $periods = new \DatePeriod($startDate, $interval, $endDate);
