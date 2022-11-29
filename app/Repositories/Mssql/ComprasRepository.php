@@ -45,7 +45,7 @@ class ComprasRepository
         where IDUsuario = $this->user_id
         and (
             FechaEmision between
-            Dateadd(Month, Datediff(Month, 0, DATEADD(m, -6,'" . $today_date . "')), 0)
+            Dateadd(Month, Datediff(Month, 0, DATEADD(m, -5,'" . $today_date . "')), 0)
 		    and
 		    cast('". $today_date ."' as datetime)
         ) group by format(FechaEmision, 'yyyy-MM');";

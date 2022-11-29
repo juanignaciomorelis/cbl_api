@@ -182,7 +182,7 @@ class ComprobantesRepository
             TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as y
         FROM Comprobantes c (nolock)
         ".$condition ."
-        and (FechaComprobante between Dateadd(Month, Datediff(Month, 0, DATEADD(m, -6,'" . $today_date . "')), 0)
+        and (FechaComprobante between Dateadd(Month, Datediff(Month, 0, DATEADD(m, -5,'" . $today_date . "')), 0)
 		and
 		cast('". $today_date ."' as datetime))
         group by format(FechaComprobante, 'yyyy-MM');";
@@ -195,8 +195,8 @@ class ComprobantesRepository
     {
         //MODIFICAR VARIABLES EN SALESVSBUY DE COMPROBANTES REPOSITORY Y COMPRASREPOSITORY
         $test_date = '2022-02-01';
-        //$startDate = (new \DateTime('first day of this month'))->modify("-6 months");
-        $startDate = (new \DateTime($test_date))->modify("-6 months");
+        //$startDate = (new \DateTime('first day of this month'))->modify("-5 months");
+        $startDate = (new \DateTime($test_date))->modify("-5 months");
         //$endDate = new \DateTime();
         $endDate = new \DateTime('2022-02-28');
         $interval = new \DateInterval('P1M');
