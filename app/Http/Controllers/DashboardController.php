@@ -116,25 +116,45 @@ class DashboardController extends Controller
     }
 
 
-    public function AnnualSales(Request $request) {
+    public function salesVsBuys(Request $request) {
         $dashboard_service = new DashboardService();
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $annualSales = $dashboard_service->AnnualSales(
+        $salesVsBuys = $dashboard_service->salesVsBuys(
                     $jwt_decode->userId,
                     $jwt_decode->user_type,
                     $jwt_decode->is_additional,
                     $jwt_decode->country
                 );
 
+        if (in_array("Error", $salesVsBuys)) {
+            return response(null,403);
+        }
+
+        return response()->json($salesVsBuys, 200);
+    }
+
+
+    public function AnnualSales(Request $request) {
+        $dashboard_service = new DashboardService();
+        $jwt_service = $this->mockJwtService();
+        $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
+    
+        $annualSales = $dashboard_service->AnnualSales(
+                    $jwt_decode->userId,
+                    $jwt_decode->user_type,
+                    $jwt_decode->is_additional,
+                    $jwt_decode->country
+                );
+            
         if (in_array("Error", $annualSales)) {
             return response(null,403);
         }
         if (in_array(400, $annualSales)) {
             return response()->json($annualSales[0], 400);
         }
-
+    
         return response()->json($annualSales, 200);
     }
 

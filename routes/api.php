@@ -80,6 +80,7 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
         Route::get('/comparativesales', 'ComparativeSales');
         Route::get('/bannermessage', 'BannerMessage');
         Route::get('/companieslist', 'CompaniesList');
+        Route::get('/salesvsbuys', 'salesVsBuys');
 });
 
 
