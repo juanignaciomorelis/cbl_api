@@ -19,4 +19,24 @@ class ConfiguracionUsuarioRepository
     {
         return ConfiguracionUsuario::on($this->country)->where('IDUsuario', $this->user_id)->where('Nombre', 'TipoDeCambioGlobal')->first();
     }
+
+    public function createAmountDecimals( int $decimals )
+    {
+        return ConfiguracionUsuario::on($this->country)
+        ->create([
+            'IDUsuario'     => $this->user_id,
+            'Nombre'        => 'CantidadDecimalesImporte',
+            'Valor'         => $decimals
+        ]);
+    }
+
+    public function createStockDecimals( int $decimals )
+    {
+       return ConfiguracionUsuario::on($this->country)
+        ->create([
+            'IDUsuario'     => $this->user_id,
+            'Nombre'        => 'CantidadDecimalesStock',
+            'Valor'         => $decimals
+        ]);
+    }
 }

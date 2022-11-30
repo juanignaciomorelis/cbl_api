@@ -9,7 +9,45 @@ class ConfiguracionUsuario extends Model
 {
     use HasFactory;
 
+    /**
+     * Table name.
+     * @var string.
+     */
     protected $table = 'ConfiguracionUsuario';
+
+
+    /**
+     * Table primary key.
+     * @var string.
+     */
+    protected $primaryKey = 'IDConfiguracionUsuario';
+
+    
+    /**
+     * No timestamps (updated_at, created_at)
+     * @var bool
+     */
+    public $timestamps = false;
+
+
+    /**
+     * Table primary key autoincrementing?.
+     * @var bool.
+     */
+    public $incrementing = true;
+
+    /**
+     * Primary key type.
+     * @var bool.
+     */
+    protected $keyType = 'int';
+
+
+    /**
+     * @var array.
+     */
+    protected $guarded = [];
+
 
     public function usuario()
     {

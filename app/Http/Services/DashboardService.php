@@ -330,21 +330,4 @@ class DashboardService
         return CajaView::on($db_country)->where('IDUsuario', $user_id)->where('IDCajas', $id_saving_bank)->get();
     }
 
-    public function BannerMessage($db_country)
-    {
-        $messagesRepository = new MensajesGeneralesRepository($db_country);
-        $messages = $messagesRepository->menssage();
-
-        $response = [
-            "messages" => [],
-            "total" => 0
-        ];
-
-        foreach ($messages as $message) {
-           $response['messages'][] = $message->Texto;
-           $response["total"]++;
-        }
-
-        return $response;
-    }
 }
