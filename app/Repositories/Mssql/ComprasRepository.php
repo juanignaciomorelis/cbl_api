@@ -31,7 +31,7 @@ class ComprasRepository
     public function salesVsBuys($IDMoneda)
     {
         //$today_date = date('Y-m-d H:i:s');
-        $today_date = '2022-02-28';
+        $today_date = '2023-05-31';
 
         $query =
         "SELECT 

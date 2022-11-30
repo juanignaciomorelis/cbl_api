@@ -170,7 +170,7 @@ class ComprobantesRepository
         }
 
         //$today_date = date('Y-m-d H:i:s');
-        $today_date = '2022-02-28';
+        $today_date = '2023-05-31';
 
         $query =
         "SELECT 
@@ -194,11 +194,11 @@ class ComprobantesRepository
     public function sixPreviusMonth($rows)
     {
         //MODIFICAR VARIABLES EN SALESVSBUY DE COMPROBANTES REPOSITORY Y COMPRASREPOSITORY
-        $test_date = '2022-02-01';
+        $test_date = date('2023-05-01');
         //$startDate = (new \DateTime('first day of this month'))->modify("-5 months");
         $startDate = (new \DateTime($test_date))->modify("-5 months");
         //$endDate = new \DateTime();
-        $endDate = new \DateTime('2022-02-28');
+        $endDate = new \DateTime('2023-05-31');
         $interval = new \DateInterval('P1M');
 
         $periods = new \DatePeriod($startDate, $interval, $endDate);
