@@ -39,6 +39,7 @@ class DashboardController extends Controller
 
         return response()->json($savingBanks, 200);
     }
+    
 
     public function getChangeType(Request $request) {
         $dashboard_service = new DashboardService();
@@ -50,6 +51,7 @@ class DashboardController extends Controller
         return response()->json($changeType, 200);
     }
 
+
     public function getNotifications(Request $request) {
         $dashboard_service = new DashboardService();
         $jwt_service = $this->mockJwtService();
@@ -59,6 +61,73 @@ class DashboardController extends Controller
 
         return response()->json($notifications, 200);
     }
+
+
+    public function ComparativeSales(Request $request) {
+        $dashboard_service = new DashboardService();
+        $jwt_service = $this->mockJwtService();
+        $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
+
+        $comparativeSales = $dashboard_service->ComparativeSales(
+                    $jwt_decode->userId,
+                    $jwt_decode->user_type,
+                    $jwt_decode->is_additional,
+                    $jwt_decode->country
+                );
+
+        if (in_array("Error", $comparativeSales)) {
+            return response(null,403);
+        }
+
+        return response()->json($comparativeSales, 200);
+    }
+
+    public function BannerMessage(Request $request) {
+        $dashboard_service = new DashboardService();
+        $jwt_service = $this->mockJwtService();
+        $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
+        
+        $messages = $dashboard_service->BannerMessage($jwt_decode->country);
+
+        return response()->json($messages, 200);
+    }
+
+    public function CompaniesList(Request $request) {
+        $dashboard_service = new DashboardService();
+        $jwt_service = $this->mockJwtService();
+        $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
+
+        $companiesList = $dashboard_service->CompaniesList(
+                    $jwt_decode->userId,
+                    $jwt_decode->country
+                );
+
+        return response()->json($companiesList, 200);
+    }
+
+
+    public function AnnualSales(Request $request) {
+        $dashboard_service = new DashboardService();
+        $jwt_service = $this->mockJwtService();
+        $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
+
+        $annualSales = $dashboard_service->AnnualSales(
+                    $jwt_decode->userId,
+                    $jwt_decode->user_type,
+                    $jwt_decode->is_additional,
+                    $jwt_decode->country
+                );
+
+        if (in_array("Error", $annualSales)) {
+            return response(null,403);
+        }
+        if (in_array(400, $annualSales)) {
+            return response()->json($annualSales[0], 400);
+        }
+
+        return response()->json($annualSales, 200);
+    }
+
 
     private function mockJwtService()
     {

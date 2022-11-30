@@ -6,12 +6,17 @@ use App\Repositories\Mssql\ComprasRepository;
 use App\Repositories\Mssql\CajasRepository;
 use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mssql\PlanesPagosRepository;
+use App\Repositories\Mssql\ComprobantesRepository as ComprobantesRepositorySql;
 use App\Repositories\Mongo\ComprobantesRepository;
 use App\Models\CajaView;
 use App\Models\Monedas;
 use App\Models\Usuario;
 use App\Models\PlanesPagos;
+use App\Models\RolesUsuariosAdicionales;
+use App\Models\UsuariosAdicionales;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
+use App\Repositories\Mssql\MensajesGeneralesRepository;
+use App\Repositories\Mssql\UsuariosRepository;
 
 class DashboardService
 {
@@ -109,6 +114,112 @@ class DashboardService
 
         return $response;
     }
+
+
+    public function ComparativeSales(int $user_id, string $user_type, bool $is_additional, string $db_country)
+    {
+        if ($is_additional && $user_type != "A") 
+        {
+            if ($user_type === "B") {
+                    $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
+                    $rol = json_decode($rol, true);
+            }
+
+            if (empty($rol) || !in_array(2, $rol)) 
+            {
+                return ["Error"];
+            }
+        }
+
+        if ($is_additional) 
+        {
+            $parent_id  = UsuariosAdicionales::on($db_country)
+            ->select('IDUsuario')
+            ->where('IDUsuarioAdicional', $user_id)
+            ->first()->IDUsuario;
+
+            $IDMoneda   = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first()->IDMoneda;
+
+        } else {
+            $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
+        }
+
+        $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
+
+        $current_month  = $comprobantes_repository->getCurrentMonth($IDMoneda);
+        $previous_month = $comprobantes_repository->getPreviousMonth($IDMoneda);
+
+        $currentTotal   = $comprobantes_repository->getTotalCurrentMonth($IDMoneda);
+        $previousTotal  = $comprobantes_repository->getTotalPreviousMonth($IDMoneda);
+        $currentTotal   = (float) round($currentTotal[0]->Total,2);
+        $previousTotal  = (float) round($previousTotal[0]->Total,2);   
+
+        $response = [
+            'CurrentMonthName'      => substr(config("month.".date('F')),0,3),
+            'PreviousMonthName'     => substr(config("month.".date('F', strtotime('-1 month'))),0,3),
+            'CurrentMonth'          => $comprobantes_repository->dayToDay($current_month, date('m')),
+            'PreviousMonth'         => $comprobantes_repository->dayToDay($previous_month,date('m', strtotime('-1 month'))),
+            'TotalCurrentMonth'     => $currentTotal,
+            'TotalpreviousMonth'    => $previousTotal,
+        ];
+
+        return $response;
+    }
+
+
+    public function AnnualSales(int $user_id, string $user_type, bool $is_additional, string $db_country)
+    {
+        if ($is_additional && $user_type != "A") 
+        {
+            if ($user_type === "B") {
+                    $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
+                    $rol = json_decode($rol, true);
+            }
+
+            if (empty($rol) || !in_array(2, $rol)) 
+            {
+                return ["Error"];
+            }
+        }
+
+        if ($is_additional) 
+        {
+            $parent_id  = UsuariosAdicionales::on($db_country)
+                            ->select('IDUsuario')
+                            ->where('IDUsuarioAdicional', $user_id)
+                            ->first()->IDUsuario;
+
+            $IDMoneda   = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first()->IDMoneda;
+
+        } else {
+            $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
+        }
+
+        $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
+
+        $currentYear = $comprobantes_repository->getCurrentYear($IDMoneda);
+        
+        return [
+            'Total' => (float) round($currentYear[0]->Total,2)
+        ];
+    }
+
+    public function CompaniesList( int $userID, string $dbCountry)
+    {
+        $userRepository    = new UsuariosRepository($userID, $dbCountry);
+        $companiesList      = $userRepository->companieList();
+
+        $response = [];
+
+        foreach ($companiesList as $companie) {
+            $response[] = (object) [
+                'userId'    => (int) $companie->IDUsuario,
+                'name'      => (string) $companie->RazonSocial
+            ];
+        }
+
+        return $response;        
+    }
     
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {
         $idMonedaCaja = $id_coin;
@@ -142,5 +253,23 @@ class DashboardService
     public function getSavingBankView(int $user_id, int $id_saving_bank, string $db_country)
     {
         return CajaView::on($db_country)->where('IDUsuario', $user_id)->where('IDCajas', $id_saving_bank)->get();
+    }
+
+    public function BannerMessage($db_country)
+    {
+        $messagesRepository = new MensajesGeneralesRepository($db_country);
+        $messages = $messagesRepository->menssage();
+
+        $response = [
+            "messages" => [],
+            "total" => 0
+        ];
+
+        foreach ($messages as $message) {
+           $response['messages'][] = $message->Texto;
+           $response["total"]++;
+        }
+
+        return $response;
     }
 }
