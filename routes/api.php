@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CompanyController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\RegisterController;
@@ -79,9 +80,12 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
         Route::get('/get_change_type', 'getChangeType');
         Route::get('/get_notifications', 'getNotifications');
         Route::get('/comparativesales', 'ComparativeSales');
-        Route::get('/companieslist', 'CompaniesList');
-        Route::get('/salesvsbuys', 'salesVsBuys');
-        Route::get('/annualsales', 'AnnualSales');
+});
+
+Route::controller(CompanyController::class)->middleware(['auth'])->prefix('company')->group(function()
+{
+        Route::get('/list','CompaniesList');
+        Route::post('/changecompany', 'changeCompany');
 });
 
 

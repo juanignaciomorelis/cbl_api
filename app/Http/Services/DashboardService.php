@@ -186,7 +186,6 @@ class DashboardService
         return $response;
     }
 
-
     public function salesVsBuys(int $user_id, string $user_type, bool $is_additional, string $db_country)
     {
         if ($is_additional && $user_type != "A") 
@@ -294,7 +293,6 @@ class DashboardService
 
         return $response;        
     }
-
 
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {
         $idMonedaCaja = $id_coin;
