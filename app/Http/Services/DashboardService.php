@@ -282,9 +282,17 @@ class DashboardService
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
         $currentYear = $comprobantes_repository->getCurrentYear($IDMoneda, $is_additional);
+        $currency = Monedas::where([
+            ['IDUsuario', '=', $user_id],
+            ['PorDefecto', '=', 1]
+        ])->first();
+
+        var_dump($currency);
+        exit;
         
         return [
-            'Total' => (float) round($currentYear[0]->Total,2)
+            'Total' => (float) round($currentYear[0]->Total,2),
+            'Currency' => ''
         ];
     }
 
