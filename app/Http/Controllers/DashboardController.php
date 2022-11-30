@@ -30,7 +30,16 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $pendingPayment = ['pendingPayment' => $dashboard_service->getPendingPayment($jwt_decode->userId, $jwt_decode->country)];
+        $pendingPayment = ['pendingPayment' => $dashboard_service->getPendingPayment(
+            $jwt_decode->userId,
+            $jwt_decode->is_additional,
+            $jwt_decode->user_type,
+            $jwt_decode->country)
+        ];
+
+        if ( in_array("Error", $pendingPayment)) {
+            return response(null,403);
+        }
 
         return response()->json($pendingPayment, 200);
     }
