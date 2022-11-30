@@ -32,8 +32,8 @@ class DashboardController extends Controller
 
         $pendingPayment = ['pendingPayment' => $dashboard_service->getPendingPayment(
             $jwt_decode->userId,
-            $jwt_decode->user_type,
             $jwt_decode->is_additional,
+            $jwt_decode->user_type,
             $jwt_decode->country)
         ];
 
