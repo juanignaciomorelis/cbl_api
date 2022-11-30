@@ -290,8 +290,7 @@ class DashboardService
 
         $currency = $currency_repository->getDefaultCurrency();
 
-
-        $currencySymbol = MonedaBaseRepository::getSymbol($currency->IDMoneda);
+        $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $currency->IDMonedaBase);
 
         return [
             'Total' => (float) round($currentYear[0]->Total,2),

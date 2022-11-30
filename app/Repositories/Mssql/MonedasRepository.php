@@ -19,7 +19,7 @@ class MonedasRepository
 
     public function getDefaultCurrency()
     {
-        return Monedas::where([
+        return Monedas::on($this->country)->where([
             ['IDUsuario', '=', $this->user_id],
             ['PorDefecto', '=', 1]
         ])->first();
@@ -30,7 +30,7 @@ class MonedasRepository
         $now = date('Y-m-d H:i:s');
 
         $monedabase = MonedaBaseRepository::getCurrencyByCountry($this->country);
-
+        
         return Monedas::on($this->country)->create([
             'IDUsuario' => $this->user_id,
             'PorDefecto' => 1,
