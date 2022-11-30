@@ -20,8 +20,31 @@ use App\Repositories\Mssql\UsuariosRepository;
 
 class DashboardService
 {
-    public function getPendingBills(int $user_id, string $db_country)
-    {   
+    const ROL_PROVIDERS_SALES   = 1;
+    const ROL_CUSTOMERS_SALES   = 2;
+    const ROL_TREASURY          = 3;
+    const ROL_REPORTS           = 4;
+    const ROL_TOOLS             = 5;
+    const ROL_RRHH              = 6;
+    const ROL_ACCOUNTING        = 7;
+    const ROL_INVENTORIES       = 8;
+
+    public function getPendingBills(int $user_id, bool $is_additional, string $user_type, string $db_country)
+    {
+        if ($is_additional && $user_type != "A") {
+
+            $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
+            $rol = json_decode($rol, true);
+
+            if (
+                !in_array(SELF::ROL_PROVIDERS_SALES, $rol) ||
+                !in_array(SELF::ROL_CUSTOMERS_SALES, $rol) ||
+                !in_array(SELF::ROL_REPORTS, $rol)
+            ) {
+                return response(null, 403);
+            }
+        }
+
         $compras_repository = new ComprasRepository($user_id, $db_country);
         $results = $compras_repository->getPendingBillsBuilder();
 
@@ -64,7 +87,7 @@ class DashboardService
                     $rol = json_decode($rol, true);
             }
 
-            if (empty($rol) || !in_array(3, $rol)) 
+            if (empty($rol) || !in_array(SELF::ROL_TREASURY, $rol)) 
             {
                 return ["Error"];
             }
@@ -155,7 +178,7 @@ class DashboardService
                     $rol = json_decode($rol, true);
             }
 
-            if (empty($rol) || !in_array(2, $rol)) 
+            if (empty($rol) || !in_array(SELF::ROL_CUSTOMERS_SALES, $rol)) 
             {
                 return ["Error"];
             }
@@ -208,7 +231,7 @@ class DashboardService
                     $rol = json_decode($rol, true);
             }
 
-            if (empty($rol) || !in_array(2, $rol) || !in_array(1, $rol)) 
+            if (empty($rol) || !in_array(SELF::ROL_CUSTOMERS_SALES, $rol) || !in_array(SELF::ROL_PROVIDERS_SALES, $rol)) 
             {
                 return ["Error"];
             }
@@ -259,7 +282,7 @@ class DashboardService
                     $rol = json_decode($rol, true);
             }
 
-            if (empty($rol) || !in_array(2, $rol)) 
+            if (empty($rol) || !in_array(SELF::ROL_CUSTOMERS_SALES, $rol)) 
             {
                 return ["Error"];
             }
