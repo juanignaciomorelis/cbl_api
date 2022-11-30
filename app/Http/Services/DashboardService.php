@@ -9,6 +9,8 @@ use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mssql\ComprobantesRepository as ComprobantesRepositorySql;
 use App\Repositories\Mongo\ComprobantesRepository;
 use App\Models\CajaView;
+use App\Models\MonedaBase;
+use App\Repositories\Mssql\MonedaBaseRepository;
 use App\Models\Monedas;
 use App\Models\Usuario;
 use App\Models\UsuariosAdicionales;
@@ -16,6 +18,7 @@ use App\Models\PlanesPagos;
 use App\Models\RolesUsuariosAdicionales;
 use App\Models\UsuarioView;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
+use App\Repositories\Mssql\MonedasRepository;
 use App\Repositories\Mssql\UsuariosRepository;
 
 class DashboardService
@@ -282,17 +285,17 @@ class DashboardService
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
         $currentYear = $comprobantes_repository->getCurrentYear($IDMoneda, $is_additional);
-        $currency = Monedas::where([
-            ['IDUsuario', '=', $user_id],
-            ['PorDefecto', '=', 1]
-        ])->first();
-
-        var_dump($currency);
-        exit;
         
+        $currency_repository = new MonedasRepository($user_id, $db_country);
+
+        $currency = $currency_repository->getDefaultCurrency();
+
+
+        $currencySymbol = MonedaBaseRepository::getSymbol($currency->IDMoneda);
+
         return [
             'Total' => (float) round($currentYear[0]->Total,2),
-            'Currency' => ''
+            'Currency' => $currencySymbol
         ];
     }
 
