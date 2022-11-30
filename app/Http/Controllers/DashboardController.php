@@ -67,7 +67,9 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $notifications = ['getNotifications' => $dashboard_service->getNotifications($jwt_decode->userId, $jwt_decode->country)];
+        $notifications = $dashboard_service->getNotifications($jwt_decode->userId, $jwt_decode->is_additional, $jwt_decode->country);
+        
+        $notifications = ['getNotifications' => $notifications];
 
         return response()->json($notifications, 200);
     }

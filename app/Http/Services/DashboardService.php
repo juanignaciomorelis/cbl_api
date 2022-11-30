@@ -14,8 +14,8 @@ use App\Models\Usuario;
 use App\Models\UsuariosAdicionales;
 use App\Models\PlanesPagos;
 use App\Models\RolesUsuariosAdicionales;
+use App\Models\UsuarioView;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
-use App\Repositories\Mssql\MensajesGeneralesRepository;
 use App\Repositories\Mssql\UsuariosRepository;
 
 class DashboardService
@@ -96,9 +96,17 @@ class DashboardService
             return "1";
     }
 
-    public function getNotifications(int $user_id, string $db_country) {
+    public function getNotifications(int $user_id, bool $is_additional, string $db_country) {
+
         $pagosplanes_repository = new PlanesPagosRepository($user_id, $db_country);
+
+        if($is_additional) {
+            $user_id = (int) UsuarioView::on($db_country)->where('IDUsuarioAdicional', $user_id)->first()->IDUsuario;
+        }
+
         $alertasgeneradas_repository = new AlertasGeneradasRepository($user_id, $db_country);
+        
+
         $results = $alertasgeneradas_repository->getGeneratedAlerts($user_id, $db_country);
         $response = new \stdClass();
         $response->generatedAlerts = array();
@@ -106,14 +114,17 @@ class DashboardService
 
         foreach ($results as $alert) {
             $data = new \stdClass();
-            $data->Tipo = $alert->alerta->AvisoAlerta == "El pago a un proveedor es" ? "1" : "0";
-            $data->ID = ($data->Tipo == "1") ? $alert->IDPagos : $alert->IDCobranzas;
-            $data->Mensaje = $alert->NroComprobante . (($data->Tipo == "1") ? " Al Proveedor: " : " Al Cliente: ") . $alert->persona->RazonSocial;
+            $data->id  = $alert->IDAlertasGeneradas;
+            $data->type = $alert->alerta->AvisoAlerta == "El pago a un proveedor es" ? "1" : "0";
+            $data->idGeneratedAlert = ($data->type == "1") ? $alert->IDPagos : $alert->IDCobranzas;
+
+            $data->message = $alert->NroComprobante . (($data->type == "1") ? " Al Proveedor: " : " Al Cliente: ") . $alert->persona->RazonSocial;
             array_push($response->generatedAlerts, $data);
         }
         
         if (!$this->getUsesAutomaticDebit($user_id, $db_country)) {
             $plan = $pagosplanes_repository->getCurrentPlan();
+            
             if ($plan != null) {
                 
                 $planes = PlanesPagos::on($db_country)->where([
@@ -123,9 +134,10 @@ class DashboardService
 
                 if ($planes > 0) {
                     $diferencia = (int)((strtotime($plan->FechaFinPlan) - time()) / (60 * 60 * 24));
+
                     if ($diferencia <= 5) {
-                        $response->planAlert->Plan = $plan->plan->Nombre;
-                        $response->planAlert->Mensaje = $diferencia == 1 ? "Su plan vence en " . $diferencia . " día." : "Su plan vence en " . $diferencia . " días.";
+                        $response->planAlert->plan = $plan->plan->Nombre;
+                        $response->planAlert->message = $diferencia == 1 ? "Su plan vence en " . $diferencia . " día." : "Su plan vence en " . $diferencia . " días.";
                     }
                 }
             }                
