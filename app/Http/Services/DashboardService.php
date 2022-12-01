@@ -45,12 +45,33 @@ class DashboardService
         return $pendingBills;
     }
 
-    public function getPendingPayment(int $user_id, string $db_country)
+    public function getPendingPayment(int $user_id, bool $is_additional, string $db_country)
     {   
         $collection_name = 'usuario.id.' . $user_id;
         $comprobantes_repository = new ComprobantesRepository($user_id, $db_country);
+
+        if ($is_additional) 
+        {
+            $parent_id  = UsuariosAdicionales::on($db_country)
+                            ->select('IDUsuario')
+                            ->where('IDUsuarioAdicional', $user_id)
+                            ->first()->IDUsuario;
+
+            $moneda = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first();
+        } else {
+            $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
+        }
+
+        $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
+
         $results = $comprobantes_repository->getPendingPayment($collection_name);
-        return $results;
+
+        $response = [
+            'pendingPayment' => $results,
+            'Currency' => $currencySymbol
+        ];
+        
+        return $response;
     }
 
     public function getSavingBanks(int $user_id, string $user_type, bool $is_additional, string $plan_name, string $db_country)
