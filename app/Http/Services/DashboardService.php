@@ -118,7 +118,7 @@ class DashboardService
             $data = new \stdClass();
             $data->ID = $savingBank->IDCaja;
             $data->Nombre = $savingBank->Nombre;
-            $data->CodigoMoneda = $savingBank->moneda->monedabase->CodigoMoneda;
+            $data->Currency = $savingBank->moneda->monedabase->CodigoMoneda;
             $data->Total = $this->getTotalFromSavingBank($user_id, $savingBank->IDCaja, $savingBank->moneda->IDMoneda, $db_country);
             array_push($savingBanks, $data);
         }
