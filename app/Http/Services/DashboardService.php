@@ -23,7 +23,7 @@ use App\Repositories\Mssql\UsuariosRepository;
 
 class DashboardService
 {
-    public function getPendingBills(int $user_id, string $db_country)
+    public function getPendingBills(int $user_id, bool $is_additional, string $db_country)
     {   
         $compras_repository = new ComprasRepository($user_id, $db_country);
         $results = $compras_repository->getPendingBillsBuilder();
@@ -32,6 +32,20 @@ class DashboardService
         $pendingBills->Items = array();
         $pendingBills->TotalItems = $results->count();
 
+        if ($is_additional) 
+        {
+            $parent_id  = UsuariosAdicionales::on($db_country)
+                            ->select('IDUsuario')
+                            ->where('IDUsuarioAdicional', $user_id)
+                            ->first()->IDUsuario;
+
+            $moneda = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first();
+        } else {
+            $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
+        }
+
+        $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
+
         foreach ($results->orderBy('Fecha','DESC')->take(5)->get() as $factura) {
             $data = new \stdClass();
             $data->ID = $factura->IDCompra;
@@ -39,6 +53,7 @@ class DashboardService
             $data->RazonSocial = strtoupper($factura->persona->NombreFantansia == "" ? $factura->persona->RazonSocial : $factura->persona->NombreFantansia);
             $data->Numero = "{$factura->Tipo} {$factura->NroFactura}";
             $data->ImporteTotalNeto = strval(number_format($factura->Saldo, 2, ",", "."));
+            $data->Currency = $currencySymbol;
             array_push($pendingBills->Items, $data);
         }
 
