@@ -276,21 +276,18 @@ class DashboardService
                             ->where('IDUsuarioAdicional', $user_id)
                             ->first()->IDUsuario;
 
-            $IDMoneda   = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first()->IDMoneda;
-
+            $moneda = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first();
         } else {
-            $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
+            $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
         }
+
+        $IDMoneda = $moneda->IDMoneda;
 
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
         $currentYear = $comprobantes_repository->getCurrentYear($IDMoneda, $is_additional);
         
-        $currency_repository = new MonedasRepository($user_id, $db_country);
-
-        $currency = $currency_repository->getDefaultCurrency();
-
-        $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $currency->IDMonedaBase);
+        $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
         return [
             'Total' => (float) round($currentYear[0]->Total,2),
