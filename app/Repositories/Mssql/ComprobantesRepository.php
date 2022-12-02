@@ -228,8 +228,12 @@ class ComprobantesRepository
         foreach($periods_string as $period_string) {
             $date = new \DateTime($period_string);
 
-            $y = (key_exists($period_string, $rows_periods)) ? (float) round($rows_periods[$period_string], 2) : 0;
-
+            if ($this->country == "cl") {
+                $y = (key_exists($period_string, $rows_periods)) ? (float) round($rows_periods[$period_string], 0) : 0;
+            } else {
+                $y = (key_exists($period_string, $rows_periods)) ? (float) round($rows_periods[$period_string], 2) : 0;
+            }
+           
             $response[] = (object) [
                 'x' => $strMonths[date_format($date, "m")] . " " . date_format($date, "Y"),
                 'y' => $y

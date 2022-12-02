@@ -30,12 +30,22 @@ class DashboardService
         $pendingBills->TotalItems = $results->count();
 
         foreach ($results->orderBy('Fecha','DESC')->take(5)->get() as $factura) {
+
             $data = new \stdClass();
             $data->ID = $factura->IDCompra;
             $data->Fecha = date("d/m/Y", strtotime($factura->Fecha));
             $data->RazonSocial = strtoupper($factura->persona->NombreFantansia == "" ? $factura->persona->RazonSocial : $factura->persona->NombreFantansia);
             $data->Numero = "{$factura->Tipo} {$factura->NroFactura}";
-            $data->ImporteTotalNeto = strval(number_format($factura->Saldo, 2, ",", "."));
+
+            /*  ¿No sería mejor así?  
+            **  $data->ImporteTotalNeto = $db_country == "cl" ? round($factura->Saldo,0) : round($factura->Saldo,2);
+            **  ¿Rompera front si lo paso así? 
+            */
+
+            $data->ImporteTotalNeto = $db_country == "cl"   ?   strval(number_format($factura->Saldo,0)) 
+                                                            :   strval(number_format($factura->Saldo, 2, ",", "."))
+            ;
+
             array_push($pendingBills->Items, $data);
         }
 
@@ -47,7 +57,10 @@ class DashboardService
         $collection_name = 'usuario.id.' . $user_id;
         $comprobantes_repository = new ComprobantesRepository($user_id, $db_country);
         $results = $comprobantes_repository->getPendingPayment($collection_name);
-        return $results;
+
+        $balance = $db_country == "cl" ? (float)(round($results,0)) : (float)(round($results,2));
+
+        return $balance;
     }
 
     public function getSavingBanks(int $user_id, string $user_type, bool $is_additional, string $plan_name, string $db_country)
@@ -284,7 +297,7 @@ class DashboardService
         $currentYear = $comprobantes_repository->getCurrentYear($IDMoneda, $is_additional);
         
         return [
-            'Total' => (float) round($currentYear[0]->Total,2)
+            'Total' => $db_country == "cl" ? (float) round($currentYear[0]->Total,0) : (float) round($currentYear[0]->Total,2)
         ];
     }
 
@@ -316,8 +329,12 @@ class DashboardService
             if ($sbv->TipoDeCambio == 0) $sbv->TipoDeCambio = 1; 
             if ($sbv->TipoMovimiento == 'Ingreso' && $sbv->IDMonedaMovimiento != $idMonedaCaja) $sbv->Importe = $this->getTotalChange($sbv->Importe, $sbv->TipoDeCambio, $idMonedaCaja, $sbv->IDMonedaMovimiento, $idMonedaDef); 
         }
+
+        $balance = $db_country == "cl"  ?   (float)(round($savingBankView->sum('Importe'),0)) 
+                                        :   (float)(round($savingBankView->sum('Importe'),2))
+        ;
         
-        return $savingBankView->sum('Importe');
+        return $balance;
     }
 
     public function getTotalChange($mount, $change_type, $id_saving_bank_coin, $id_movement_coin, $id_default_coin) {
