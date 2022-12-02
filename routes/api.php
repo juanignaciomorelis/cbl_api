@@ -81,6 +81,7 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
         Route::get('/get_notifications', 'getNotifications');
         Route::get('/comparativesales', 'ComparativeSales');
         Route::get('/annualsales', 'AnnualSales');
+        Route::get('/salesvsbuys', 'salesVsBuys');
 });
 
 Route::controller(CompanyController::class)->middleware(['auth'])->prefix('company')->group(function()
