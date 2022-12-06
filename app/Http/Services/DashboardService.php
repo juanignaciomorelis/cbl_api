@@ -14,6 +14,7 @@ use App\Models\Usuario;
 use App\Models\UsuariosAdicionales;
 use App\Models\PlanesPagos;
 use App\Models\RolesUsuariosAdicionales;
+use App\Models\UsuarioView;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
 use App\Repositories\Mssql\MensajesGeneralesRepository;
 use App\Repositories\Mssql\UsuariosRepository;
@@ -130,9 +131,17 @@ class DashboardService
             return "1";
     }
 
-    public function getNotifications(int $user_id, string $db_country) {
+    public function getNotifications(int $user_id, bool $is_additional, string $db_country) {
+
         $pagosplanes_repository = new PlanesPagosRepository($user_id, $db_country);
+
+        if($is_additional) {
+            $user_id = (int) UsuarioView::on($db_country)->where('IDUsuarioAdicional', $user_id)->first()->IDUsuario;
+        }
+
         $alertasgeneradas_repository = new AlertasGeneradasRepository($user_id, $db_country);
+        
+
         $results = $alertasgeneradas_repository->getGeneratedAlerts($user_id, $db_country);
         $response = new \stdClass();
         $response->generatedAlerts = array();
@@ -143,6 +152,7 @@ class DashboardService
             $data->id  = $alert->IDAlertasGeneradas;
             $data->type = $alert->alerta->AvisoAlerta == "El pago a un proveedor es" ? "1" : "0";
             $data->idGeneratedAlert = ($data->type == "1") ? $alert->IDPagos : $alert->IDCobranzas;
+
             $data->message = $alert->NroComprobante . (($data->type == "1") ? " Al Proveedor: " : " Al Cliente: ") . $alert->persona->RazonSocial;
             array_push($response->generatedAlerts, $data);
         }

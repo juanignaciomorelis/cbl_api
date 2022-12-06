@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 class AlertasGeneradas extends Model
 {
     use HasFactory;
-    
+
     /**
      * Table name.
      * @var string.
