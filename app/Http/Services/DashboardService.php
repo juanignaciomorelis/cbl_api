@@ -261,21 +261,22 @@ class DashboardService
         if ($is_additional) 
         {
             $parent_id  = UsuariosAdicionales::on($db_country)
-            ->select('IDUsuario')
-            ->where('IDUsuarioAdicional', $user_id)
-            ->first()->IDUsuario;
+                            ->select('IDUsuario')
+                            ->where('IDUsuarioAdicional', $user_id)
+                            ->first()->IDUsuario;
 
-            $IDMoneda   = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first()->IDMoneda;
-
+            $moneda = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first();
         } else {
-            $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
+            $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
         }
+
+        $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
         $comprobantesRepository = new ComprobantesRepositorySql($user_id, $db_country);
         $comprasRepository      = new ComprasRepository($user_id,$db_country);
 
-        $salesIncome = $comprobantesRepository->salesVsBuys($IDMoneda, $is_additional);
-        $buysExpense = $comprasRepository->salesVsBuys($IDMoneda);
+        $salesIncome = $comprobantesRepository->salesVsBuys($moneda->IDMoneda, $is_additional);
+        $buysExpense = $comprasRepository->salesVsBuys($moneda->IDMoneda);
 
         return
         [
@@ -288,7 +289,8 @@ class DashboardService
                 'data' => $comprobantesRepository->sixPreviusMonth($buysExpense)
             ],
             (object)[
-                'lastUpdate' => NULL
+                'lastUpdate' => NULL,
+                'Currency' => $currencySymbol
             ]
         ];
 
@@ -336,22 +338,6 @@ class DashboardService
     }
 
     
-    public function CompaniesList( int $userID, string $dbCountry)
-    {
-        $userRepository    = new UsuariosRepository($userID, $dbCountry);
-        $companiesList      = $userRepository->companieList();
-
-        $response = [];
-
-        foreach ($companiesList as $companie) {
-            $response[] = (object) [
-                'userId'    => (int) $companie->IDUsuario,
-                'name'      => (string) $companie->RazonSocial
-            ];
-        }
-
-        return $response;        
-    }
 
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {
         $idMonedaCaja = $id_coin;
