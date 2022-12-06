@@ -229,9 +229,9 @@ class ComprobantesRepository
             $date = new \DateTime($period_string);
 
             if ($this->country == "cl") {
-                $y = (key_exists($period_string, $rows_periods)) ? (float) round($rows_periods[$period_string], 0) : 0;
+                $y = (key_exists($period_string, $rows_periods)) ? number_format($rows_periods[$period_string],0,",",".") : "0";
             } else {
-                $y = (key_exists($period_string, $rows_periods)) ? (float) round($rows_periods[$period_string], 2) : 0;
+                $y = (key_exists($period_string, $rows_periods)) ? number_format($rows_periods[$period_string], 2, ",", ".") : "0,00";
             }
            
             $response[] = (object) [

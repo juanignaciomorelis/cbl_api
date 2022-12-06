@@ -37,15 +37,10 @@ class DashboardService
             $data->RazonSocial = strtoupper($factura->persona->NombreFantansia == "" ? $factura->persona->RazonSocial : $factura->persona->NombreFantansia);
             $data->Numero = "{$factura->Tipo} {$factura->NroFactura}";
 
-            /*  ¿No sería mejor así?  
-            **  $data->ImporteTotalNeto = $db_country == "cl" ? round($factura->Saldo,0) : round($factura->Saldo,2);
-            **  ¿Rompera front si lo paso así? 
-            */
-
-            $data->ImporteTotalNeto = $db_country == "cl"   ?   strval(number_format($factura->Saldo,0)) 
+            $data->ImporteTotalNeto = $db_country == "cl"   ?   strval(number_format($factura->Saldo,0, ",", ".")) 
                                                             :   strval(number_format($factura->Saldo, 2, ",", "."))
             ;
-
+            
             array_push($pendingBills->Items, $data);
         }
 
@@ -58,7 +53,7 @@ class DashboardService
         $comprobantes_repository = new ComprobantesRepository($user_id, $db_country);
         $results = $comprobantes_repository->getPendingPayment($collection_name);
 
-        $balance = $db_country == "cl" ? (float)(round($results,0)) : (float)(round($results,2));
+        $balance = $db_country == "cl" ? number_format($results, 0, ",", ".") : number_format($results, 2, ",", ".");
 
         return $balance;
     }
@@ -297,28 +292,12 @@ class DashboardService
         $currentYear = $comprobantes_repository->getCurrentYear($IDMoneda, $is_additional);
         
         return [
-            'Total' => $db_country == "cl" ? (float) round($currentYear[0]->Total,0) : (float) round($currentYear[0]->Total,2)
+            'Total' => $db_country == "cl"  ? number_format($currentYear[0]->Total,0, ",", ".") 
+                                            : number_format($currentYear[0]->Total, 2, ",", ".")
         ];
     }
 
     
-    public function CompaniesList( int $userID, string $dbCountry)
-    {
-        $userRepository    = new UsuariosRepository($userID, $dbCountry);
-        $companiesList      = $userRepository->companieList();
-
-        $response = [];
-
-        foreach ($companiesList as $companie) {
-            $response[] = (object) [
-                'userId'    => (int) $companie->IDUsuario,
-                'name'      => (string) $companie->RazonSocial
-            ];
-        }
-
-        return $response;        
-    }
-
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {
         $idMonedaCaja = $id_coin;
         $idMonedaDef = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
@@ -330,8 +309,8 @@ class DashboardService
             if ($sbv->TipoMovimiento == 'Ingreso' && $sbv->IDMonedaMovimiento != $idMonedaCaja) $sbv->Importe = $this->getTotalChange($sbv->Importe, $sbv->TipoDeCambio, $idMonedaCaja, $sbv->IDMonedaMovimiento, $idMonedaDef); 
         }
 
-        $balance = $db_country == "cl"  ?   (float)(round($savingBankView->sum('Importe'),0)) 
-                                        :   (float)(round($savingBankView->sum('Importe'),2))
+        $balance = $db_country == "cl"  ?   number_format($savingBankView->sum('Importe'),0, ",", ".") 
+                                        :   number_format($savingBankView->sum('Importe'), 2, ",", ".")
         ;
         
         return $balance;
