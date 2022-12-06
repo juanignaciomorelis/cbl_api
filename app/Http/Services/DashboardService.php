@@ -37,11 +37,6 @@ class DashboardService
             $data->RazonSocial = strtoupper($factura->persona->NombreFantansia == "" ? $factura->persona->RazonSocial : $factura->persona->NombreFantansia);
             $data->Numero = "{$factura->Tipo} {$factura->NroFactura}";
 
-            /*  ¿No sería mejor así?  
-            **  $data->ImporteTotalNeto = $db_country == "cl" ? round($factura->Saldo,0) : round($factura->Saldo,2);
-            **  ¿Rompera front si lo paso así? 
-            */
-
             $data->ImporteTotalNeto = $db_country == "cl"   ?   strval(number_format($factura->Saldo,0)) 
                                                             :   strval(number_format($factura->Saldo, 2, ",", "."))
             ;
@@ -301,23 +296,6 @@ class DashboardService
         ];
     }
 
-    
-    public function CompaniesList( int $userID, string $dbCountry)
-    {
-        $userRepository    = new UsuariosRepository($userID, $dbCountry);
-        $companiesList      = $userRepository->companieList();
-
-        $response = [];
-
-        foreach ($companiesList as $companie) {
-            $response[] = (object) [
-                'userId'    => (int) $companie->IDUsuario,
-                'name'      => (string) $companie->RazonSocial
-            ];
-        }
-
-        return $response;        
-    }
 
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {
         $idMonedaCaja = $id_coin;
