@@ -115,4 +115,5 @@ class PlanesPagosRepository
 
         return $plan;
     }
+
 }
