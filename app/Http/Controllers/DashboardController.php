@@ -21,6 +21,7 @@ class DashboardController extends Controller
             $jwt_decode->country
         );
 
+
         return $pendingBills;
     }
 
@@ -40,6 +41,7 @@ class DashboardController extends Controller
         if ( in_array("Error", $pendingPayment)) {
             return response(null,403);
         }
+
 
         return response()->json($pendingPayment, 200);
     }

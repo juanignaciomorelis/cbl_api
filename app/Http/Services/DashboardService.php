@@ -9,6 +9,7 @@ use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mssql\ComprobantesRepository as ComprobantesRepositorySql;
 use App\Repositories\Mongo\ComprobantesRepository;
 use App\Models\CajaView;
+use App\Repositories\Mssql\MonedaBaseRepository;
 use App\Models\Monedas;
 use App\Models\Usuario;
 use App\Models\UsuariosAdicionales;
@@ -16,12 +17,9 @@ use App\Models\PlanesPagos;
 use App\Models\RolesUsuariosAdicionales;
 use App\Models\UsuarioView;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
-use App\Repositories\Mssql\MonedaBaseRepository;
-use App\Repositories\Mssql\MensajesGeneralesRepository;
-use App\Repositories\Mssql\UsuariosRepository;
 
-class DashboardService
-{
+class DashboardService {
+
     const ROL_PROVIDERS_SALES   = 1;
     const ROL_CUSTOMERS_SALES   = 2;
     const ROL_TREASURY          = 3;
@@ -97,8 +95,9 @@ class DashboardService
                 return response(null, 403);
             }
         }
-        
-       if ($is_additional) 
+    
+
+        if ($is_additional) 
         {
             $parent_id  = UsuariosAdicionales::on($db_country)
                             ->select('IDUsuario')
@@ -118,8 +117,9 @@ class DashboardService
             'pendingPayment' => $results,
             'Currency' => $currencySymbol
         ];
-        
+
         return $response;        
+
     }
 
     public function getSavingBanks(int $user_id, string $user_type, bool $is_additional, string $plan_name, string $db_country)
@@ -245,15 +245,18 @@ class DashboardService
         if ($is_additional) 
         {
             $parent_id  = UsuariosAdicionales::on($db_country)
-            ->select('IDUsuario')
-            ->where('IDUsuarioAdicional', $user_id)
-            ->first()->IDUsuario;
+                            ->select('IDUsuario')
+                            ->where('IDUsuarioAdicional', $user_id)
+                            ->first()->IDUsuario;
 
-            $IDMoneda   = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first()->IDMoneda;
-
+            $moneda = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first();
         } else {
-            $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
+            $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
         }
+
+        $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
+
+        $IDMoneda = $moneda->IDMoneda;
 
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
@@ -273,6 +276,7 @@ class DashboardService
             'PreviousMonth'         => $comprobantes_repository->dayToDay($previous_month, date('m', strtotime(date('Y/m/01'). ' - 1 month'))),
             'TotalCurrentMonth'     => $currentTotal,
             'TotalpreviousMonth'    => $previousTotal,
+            'Currency'              => $currencySymbol
         ];
 
         return $response;
@@ -355,25 +359,25 @@ class DashboardService
                             ->where('IDUsuarioAdicional', $user_id)
                             ->first()->IDUsuario;
 
-            $IDMoneda   = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first()->IDMoneda;
-
+            $moneda = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first();
         } else {
-            $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
+            $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
         }
+
+        $IDMoneda = $moneda->IDMoneda;
 
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
         $currentYear = $comprobantes_repository->getCurrentYear($IDMoneda, $is_additional);
         
+        $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
+
         return [
-            'Total' => (float) round($currentYear[0]->Total,2)
+            'Total' => (float) round($currentYear[0]->Total,2),
+            'Currency' => $currencySymbol
         ];
     }
 
-<<<<<<< HEAD
-
-=======
->>>>>>> dev
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {
         $idMonedaCaja = $id_coin;
         $idMonedaDef = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;

@@ -16,12 +16,21 @@ class MonedasRepository
         $this->country = $country;
     }
 
+
+    public function getDefaultCurrency()
+    {
+        return Monedas::on($this->country)->where([
+            ['IDUsuario', '=', $this->user_id],
+            ['PorDefecto', '=', 1]
+        ])->first();
+    }
+
     public function createInitial() : Monedas
     {
         $now = date('Y-m-d H:i:s');
 
         $monedabase = MonedaBaseRepository::getCurrencyByCountry($this->country);
-
+        
         return Monedas::on($this->country)->create([
             'IDUsuario' => $this->user_id,
             'PorDefecto' => 1,
