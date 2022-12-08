@@ -32,5 +32,24 @@ class MonedasRepository
         
     }
 
+    public function getDefaultCurrency()
+    {
+        return Monedas::on($this->country)->where([
+            'IDUsuario' => $this->user_id,
+            'PorDefecto' => 1,
+            'Activa' => 1
+        ])->first();
+    }
+
+
+    public function getSecondaryCurrency()
+    {
+        return Monedas::on($this->country)->where([
+            'IDUsuario' => $this->user_id,
+            'PorDefecto' => 0,
+            'Activa' => 1
+        ])->first();
+    }
+
 
 }

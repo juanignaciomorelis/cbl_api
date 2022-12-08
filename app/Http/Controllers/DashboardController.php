@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Http\Services\JwtService;
 use App\Http\Services\DashboardService;
+use App\Http\Requests\ChangeTypeRequest;
 
 class DashboardController extends Controller
 {
@@ -59,6 +60,19 @@ class DashboardController extends Controller
         $changeType = ['changeType' => $dashboard_service->getChangeType($jwt_decode->userId, $jwt_decode->country)];
 
         return response()->json($changeType, 200);
+    }
+
+
+    public function updateChangeType(ChangeTypeRequest $request) {
+        $jwtService = $this->mockJwtService();
+        $jwtDecode  = $jwtService->decode($request->header('Authorization'));
+
+        $dashboardService = new DashboardService();
+        $update = $dashboardService->updateChangeType($request, $jwtDecode->country);
+
+        $message = $update ? null : ['error' => 'Error while update user change type'];
+
+        return response($message, ($update ? 200 : 400));
     }
 
 

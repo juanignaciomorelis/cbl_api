@@ -2,6 +2,7 @@
 
 namespace App\Http\Services;
 
+use App\Http\Requests\ChangeTypeRequest;
 use App\Repositories\Mssql\ComprasRepository;
 use App\Repositories\Mssql\CajasRepository;
 use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
@@ -16,7 +17,8 @@ use App\Models\PlanesPagos;
 use App\Models\RolesUsuariosAdicionales;
 use App\Models\UsuarioView;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
-use App\Repositories\Mssql\UsuariosRepository;
+use App\Repositories\Mssql\MonedasRepository;
+use App\Http\Services\UserChangeTypeService;
 
 class DashboardService
 {
@@ -94,6 +96,45 @@ class DashboardService
             return $changeType->Valor;
         else
             return "1";
+    }
+
+    public function updateChangeType(ChangeTypeRequest $request, string $dbCountry) {
+        $userId = $request->userId;
+        $changeTypeValue = $request->changeType;
+        $updateIntegrations = $request->updateIntegrations;
+
+        try {
+            $confUserRepository = new ConfiguracionUsuarioRepository($userId, $dbCountry);
+            $currentChangeType = $confUserRepository->getChangeType();
+
+            if(is_null($currentChangeType)) {
+                //si existe lo actualizo
+                $confUserRepository->createChangeType($changeTypeValue);
+            } else {
+                //si no existe lo creo
+                $confUserRepository->updateChangeType($currentChangeType, $changeTypeValue);
+            }
+
+            $userGlobalChangeTypeService = new UserGlobalChangeTypeService($userId, $dbCountry);
+            $userGlobalChangeTypeService->createChangeType($changeTypeValue);
+
+            $userChangeTypeService = new UserChangeTypeService($userId, $dbCountry);
+
+            $currencyRepository = new MonedasRepository($userId, $dbCountry);
+            $defaultCurrency = $currencyRepository->getDefaultCurrency();
+            $userChangeTypeService->saveUserChangeType($defaultCurrency->IDMoneda, $changeTypeValue);
+
+            $secondaryCurrency = $currencyRepository->getSecondaryCurrency();
+
+            if(!is_null($secondaryCurrency)) {
+                $userChangeTypeService->saveUserChangeType($secondaryCurrency->IDMoneda, $changeTypeValue);
+            }
+
+        } catch (\Exception $e) {
+            return $e->getMessage();
+        }
+
+        return true;
     }
 
     public function getNotifications(int $user_id, bool $is_additional, string $db_country) {
