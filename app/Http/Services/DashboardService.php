@@ -370,7 +370,10 @@ class DashboardService
         ];
     }
 
+<<<<<<< HEAD
 
+=======
+>>>>>>> dev
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {
         $idMonedaCaja = $id_coin;
         $idMonedaDef = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
