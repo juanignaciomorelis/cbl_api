@@ -128,10 +128,19 @@ class DashboardService
 
             if(!is_null($secondaryCurrency)) {
                 $userChangeTypeService->saveUserChangeType($secondaryCurrency->IDMoneda, $changeTypeValue);
+                if($updateIntegrations) {
+                    /* NotificarProductosEnMonedaSecundaria (ACHE.Negocio/Integraciones/IntegracionCommon.cs) encola notificaciones en opn
+                    hay que revisar bien. */
+                    $productService = new ProductService($userId, $dbCountry);
+                    $products = $productService->getProductsIdsByCurrency($secondaryCurrency->IDMoneda);
+
+                    $integrationService = new IntegrationService($userId, $dbCountry);
+                    $integrationService->queueNotificationToOPN($products, 'ActualizacionMasiva', '', 0, '', true);
+                }
             }
 
         } catch (\Exception $e) {
-            return $e->getMessage();
+            return false;
         }
 
         return true;

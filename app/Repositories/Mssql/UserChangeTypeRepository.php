@@ -23,8 +23,6 @@ class UserChangeTypeRepository
             'IDUsuario' => $this->userId,
             'IDMoneda' => $currencyId,
         ])->orderBy('IDTipoDeCambioUsuario', 'desc')->first();
-        var_dump('llegue');
-        exit;
     }
 
     public function create(int $currencyId, float $changeTypeValue): ?TipoDeCambioUsuario
