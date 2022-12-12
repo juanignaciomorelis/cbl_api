@@ -25,8 +25,6 @@ class IntegrationService
 
 
         if(!empty($publication) && $integrationId > 0) {
-            
-
             foreach($productsId as $productId) {
                 $value = $this->userId . '_' . $productId . '_' . $integrationId . "_" . $publication;
                 $redisRepository->addNotificationToQueue($redisKey, $value);

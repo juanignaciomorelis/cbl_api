@@ -71,7 +71,7 @@ class DashboardController extends Controller
         $update = $dashboardService->updateChangeType($request, $jwtDecode->country);
 
         $message = $update ? null : ['error' => 'Error while update user change type'];
-
+        
         return response($message, ($update ? 200 : 400));
     }
 
