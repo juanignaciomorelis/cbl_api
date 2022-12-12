@@ -225,12 +225,10 @@ class DashboardService
 
         if ($is_additional) 
         {
-            $parent_id  = UsuariosAdicionales::on($db_country)
-            ->select('IDUsuario')
-            ->where('IDUsuarioAdicional', $user_id)
-            ->first()->IDUsuario;
+            $additionalUserService = new UsuarioAdicionalService($db_country);
+            $user_id = $additionalUserService->getUserId($user_id)->IDUsuario;
 
-            $IDMoneda   = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first()->IDMoneda;
+            $IDMoneda   = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
 
         } else {
             $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
@@ -239,7 +237,7 @@ class DashboardService
         $comprobantesRepository = new ComprobantesRepositorySql($user_id, $db_country);
         $comprasRepository      = new ComprasRepository($user_id,$db_country);
 
-        $salesIncome = $comprobantesRepository->salesVsBuys($IDMoneda, $is_additional);
+        $salesIncome = $comprobantesRepository->salesVsBuys($IDMoneda);
         $buysExpense = $comprasRepository->salesVsBuys($IDMoneda);
 
         return

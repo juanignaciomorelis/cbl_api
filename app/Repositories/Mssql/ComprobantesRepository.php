@@ -161,14 +161,8 @@ class ComprobantesRepository
 
 
 
-    public function salesVsBuys($IDMoneda, $isAdditional)
+    public function salesVsBuys($IDMoneda)
     {
-        if ($isAdditional) {
-            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
-        } else {
-            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
-        }
-
         $today_date = date('Y-m-d H:i:s');
 
         $query =
@@ -180,9 +174,9 @@ class ComprobantesRepository
                 END,
             TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as y
         FROM Comprobantes c (nolock)
-        ".$condition ."
+        WHERE IDUsuario = " . $this->user_id . "  
         and (FechaComprobante between Dateadd(Month, Datediff(Month, 0, DATEADD(m, -5,'" . $today_date . "')), 0)
-		and
+		and 
 		cast('". $today_date ."' as datetime))
         group by format(FechaComprobante, 'yyyy-MM');";
 
