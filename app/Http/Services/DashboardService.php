@@ -49,8 +49,8 @@ class DashboardService
 
     public function getPendingPayment(int $user_id, string $db_country)
     {   
-        $collection_name = 'usuario.id.' . $user_id;
         $comprobantes_repository = new ComprobantesRepository($user_id, $db_country);
+        $collection_name = 'usuario.id.' . $user_id;
         $results = $comprobantes_repository->getPendingPayment($collection_name);
 
         $balance = $db_country == "cl" ? (float)(round($results,0)) : (float)(round($results,2));
@@ -274,12 +274,10 @@ class DashboardService
 
         if ($is_additional) 
         {
-            $parent_id  = UsuariosAdicionales::on($db_country)
-                            ->select('IDUsuario')
-                            ->where('IDUsuarioAdicional', $user_id)
-                            ->first()->IDUsuario;
+            $additionalUserService = new UsuarioAdicionalService($db_country);
+            $user_id = $additionalUserService->getUserId($user_id)->IDUsuario;
 
-            $IDMoneda   = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first()->IDMoneda;
+            $IDMoneda   = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
 
         } else {
             $IDMoneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
@@ -287,7 +285,7 @@ class DashboardService
 
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
-        $currentYear = $comprobantes_repository->getCurrentYear($IDMoneda, $is_additional);
+        $currentYear = $comprobantes_repository->getCurrentYear($IDMoneda);
         
         return [
             'Total' => $db_country == "cl" ? (float) round($currentYear[0]->Total,0) : (float) round($currentYear[0]->Total,2)

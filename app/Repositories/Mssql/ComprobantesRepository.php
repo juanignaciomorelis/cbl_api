@@ -237,14 +237,7 @@ class ComprobantesRepository
         return $response;
     }
        
-    public function getCurrentYear( int $IDMoneda, bool $isAdditional) {
-
-        if ($isAdditional) {
-            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
-        } else {
-            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
-        }
-        
+    public function getCurrentYear( int $IDMoneda) {
         $start = date('Y/01/01');
 
         $query =
@@ -263,7 +256,7 @@ class ComprobantesRepository
             ) as Total        
         FROM 
             Comprobantes c (nolock)
-        ".$condition."
+        WHERE IDUsuario = " . $this->user_id .  " 
         and FechaComprobante <= GETDATE()
         and FechaComprobante >= '$start'
          ";
