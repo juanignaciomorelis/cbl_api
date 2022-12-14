@@ -92,7 +92,7 @@ class DashboardService {
             $rol = json_decode($rol, true);
 
             if (!in_array(SELF::ROL_CUSTOMERS_SALES, $rol)){
-                return response(null, 403);
+                return ['Error'];
             }
         }
     
