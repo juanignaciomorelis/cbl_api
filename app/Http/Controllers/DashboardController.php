@@ -14,7 +14,13 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $pendingBills = $dashboard_service->getPendingBills($jwt_decode->userId, $jwt_decode->is_additional, $jwt_decode->country);
+        $pendingBills = $dashboard_service->getPendingBills(
+            $jwt_decode->userId,
+            $jwt_decode->is_additional,
+            $jwt_decode->user_type,
+            $jwt_decode->country
+        );
+
 
         return $pendingBills;
     }
@@ -25,7 +31,17 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $pendingPayment = $dashboard_service->getPendingPayment($jwt_decode->userId, $jwt_decode->is_additional, $jwt_decode->country);
+        $pendingPayment = ['pendingPayment' => $dashboard_service->getPendingPayment(
+            $jwt_decode->userId,
+            $jwt_decode->is_additional,
+            $jwt_decode->user_type,
+            $jwt_decode->country)
+        ];
+
+        if ( in_array("Error", $pendingPayment)) {
+            return response(null,403);
+        }
+
 
         return response()->json($pendingPayment, 200);
     }
@@ -72,6 +88,22 @@ class DashboardController extends Controller
         $notifications = ['getNotifications' => $notifications];
 
         return response()->json($notifications, 200);
+    }
+
+
+    public function readNotification(Request $request) {
+        $dashboardService = new DashboardService();
+        $jwtService = $this->mockJwtService();
+        $jwtDecode  = $jwtService->decode($request->header('Authorization'));
+
+        $updateAlert = $dashboardService->readNotifications(
+            $jwtDecode->userId,
+            $jwtDecode->country,
+            $request->IdAlert
+        );
+
+        return $updateAlert ? response(null,200) : response(null,403);
+
     }
 
 

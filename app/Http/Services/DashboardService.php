@@ -9,7 +9,6 @@ use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mssql\ComprobantesRepository as ComprobantesRepositorySql;
 use App\Repositories\Mongo\ComprobantesRepository;
 use App\Models\CajaView;
-use App\Models\MonedaBase;
 use App\Repositories\Mssql\MonedaBaseRepository;
 use App\Models\Monedas;
 use App\Models\Usuario;
@@ -18,13 +17,34 @@ use App\Models\PlanesPagos;
 use App\Models\RolesUsuariosAdicionales;
 use App\Models\UsuarioView;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
-use App\Repositories\Mssql\MonedasRepository;
-use App\Repositories\Mssql\UsuariosRepository;
 
-class DashboardService
-{
-    public function getPendingBills(int $user_id, bool $is_additional, string $db_country)
-    {   
+class DashboardService {
+
+    const ROL_PROVIDERS_SALES   = 1;
+    const ROL_CUSTOMERS_SALES   = 2;
+    const ROL_TREASURY          = 3;
+    const ROL_REPORTS           = 4;
+    const ROL_TOOLS             = 5;
+    const ROL_RRHH              = 6;
+    const ROL_ACCOUNTING        = 7;
+    const ROL_INVENTORIES       = 8;
+
+    public function getPendingBills(int $user_id, bool $is_additional, string $user_type, string $db_country)
+    {
+        if ($is_additional && $user_type != "A") {
+
+            $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
+            $rol = json_decode($rol, true);
+
+            if (
+                !in_array(SELF::ROL_PROVIDERS_SALES, $rol) ||
+                !in_array(SELF::ROL_CUSTOMERS_SALES, $rol) ||
+                !in_array(SELF::ROL_REPORTS, $rol)
+            ) {
+                return response(null, 403);
+            }
+        }
+
         $compras_repository = new ComprasRepository($user_id, $db_country);
         $results = $compras_repository->getPendingBillsBuilder();
 
@@ -60,10 +80,22 @@ class DashboardService
         return $pendingBills;
     }
 
-    public function getPendingPayment(int $user_id, bool $is_additional, string $db_country)
-    {   
+    public function getPendingPayment(int $user_id, bool $is_additional, string $user_type, string $db_country)
+    { 
+
         $collection_name = 'usuario.id.' . $user_id;
         $comprobantes_repository = new ComprobantesRepository($user_id, $db_country);
+
+        if ($is_additional && $user_type != "A") {
+
+            $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
+            $rol = json_decode($rol, true);
+
+            if (!in_array(SELF::ROL_CUSTOMERS_SALES, $rol)){
+                return response(null, 403);
+            }
+        }
+    
 
         if ($is_additional) 
         {
@@ -85,15 +117,16 @@ class DashboardService
             'pendingPayment' => $results,
             'Currency' => $currencySymbol
         ];
-        
-        return $response;
+
+        return $response;        
+
     }
 
     public function getSavingBanks(int $user_id, string $user_type, bool $is_additional, string $plan_name, string $db_country)
     {
         
         if ($plan_name == "Lite") {
-            return ["Error"];
+            return response(null, 403);
         }
              
         if ($is_additional && $user_type != "A") 
@@ -103,9 +136,9 @@ class DashboardService
                     $rol = json_decode($rol, true);
             }
 
-            if (empty($rol) || !in_array(3, $rol)) 
+            if (empty($rol) || !in_array(SELF::ROL_TREASURY, $rol)) 
             {
-                return ["Error"];
+                return response(null, 403);
             }
 
         }         
@@ -186,6 +219,14 @@ class DashboardService
     }
 
 
+    public function readNotifications(int $user_id, string $db_country, int $idAlert) {
+        $notificationRepository = new AlertasGeneradasRepository($user_id, $db_country);
+        $alert = $notificationRepository->getGenerateAlert($idAlert);
+
+        return $alert ? $notificationRepository->setAsRead($idAlert) : false;
+    }
+
+
     public function ComparativeSales(int $user_id, string $user_type, bool $is_additional, string $db_country)
     {
         if ($is_additional && $user_type != "A") 
@@ -195,7 +236,7 @@ class DashboardService
                     $rol = json_decode($rol, true);
             }
 
-            if (empty($rol) || !in_array(2, $rol)) 
+            if (empty($rol) || !in_array(SELF::ROL_CUSTOMERS_SALES, $rol)) 
             {
                 return ["Error"];
             }
@@ -252,7 +293,7 @@ class DashboardService
                     $rol = json_decode($rol, true);
             }
 
-            if (empty($rol) || !in_array(2, $rol) || !in_array(1, $rol)) 
+            if (empty($rol) || !in_array(SELF::ROL_CUSTOMERS_SALES, $rol) || !in_array(SELF::ROL_PROVIDERS_SALES, $rol)) 
             {
                 return ["Error"];
             }
@@ -305,7 +346,7 @@ class DashboardService
                     $rol = json_decode($rol, true);
             }
 
-            if (empty($rol) || !in_array(2, $rol)) 
+            if (empty($rol) || !in_array(SELF::ROL_CUSTOMERS_SALES, $rol)) 
             {
                 return ["Error"];
             }
@@ -336,8 +377,6 @@ class DashboardService
             'Currency' => $currencySymbol
         ];
     }
-
-    
 
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {
         $idMonedaCaja = $id_coin;
