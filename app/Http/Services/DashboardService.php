@@ -95,7 +95,6 @@ class DashboardService {
                 return ['Error'];
             }
         }
-    
 
         if ($is_additional) 
         {
