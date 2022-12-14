@@ -126,7 +126,7 @@ class DashboardService {
     {
         
         if ($plan_name == "Lite") {
-            return response(null, 403);
+            return ['Error'];
         }
              
         if ($is_additional && $user_type != "A") 
@@ -138,7 +138,7 @@ class DashboardService {
 
             if (empty($rol) || !in_array(SELF::ROL_TREASURY, $rol)) 
             {
-                return response(null, 403);
+                return ['Error'];
             }
 
         }         
