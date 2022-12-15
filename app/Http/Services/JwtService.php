@@ -146,7 +146,10 @@ class JwtService
         } else {
             $user_type = $user->Tipo;
             $fechaAlta = $user->FechaAltaAdicional;
+            $user->additionalId = $userId;
         }
+
+        $additionalId = isset($user->additionalId) ? $user->additionalId : null;
 
         return [
             'data' => [
@@ -163,6 +166,7 @@ class JwtService
                 'user_type' => (string) $user_type,
                 'sign_up_date' => (string) $fechaAlta,
                 'country'   => config('countries.name_reverse')[$user->Pais],
+                'additional_id' => $additionalId,
                 'verified'  => $emailVerified,
                 'verification_exp' => $verificationExp,
             ],

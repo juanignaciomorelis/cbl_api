@@ -11,13 +11,12 @@ use App\Repositories\Mssql\UsuarioEmpresaRepository;
 class CompanyService
 {
 
-    public function CompaniesList( int $userID, mixed $parentID, bool $isAdditional, string $dbCountry)
+    public function CompaniesList( int $userID, mixed $parentID, int $additionalId, string $dbCountry)
     {           
-
-        if($isAdditional) 
+        if($additionalId > 0) 
         {
 
-            $userRepositoryRepository = new UsuarioEmpresaRepository($userID, $dbCountry);
+            $userRepositoryRepository = new UsuarioEmpresaRepository($additionalId, $dbCountry);
 
             $companiesList = $userRepositoryRepository->companiesList();
             
@@ -42,16 +41,16 @@ class CompanyService
     }
 
 
-    public function changeCompany( int $userID, mixed $parentID,bool $isAdditional, int $switchUserID, string $dbCountry)
+    public function changeCompany( int $userID, mixed $parentID,int $additionalId, int $switchUserID, string $dbCountry)
     {  
         $response = [
             'body'      => null,
             'http_code' => 401
         ];
 
-        if ($isAdditional) 
+        if ($additionalId > 0) 
         {
-            $userCompanyRepository  =   new UsuarioEmpresaRepository($userID, $dbCountry);
+            $userCompanyRepository  =   new UsuarioEmpresaRepository($additionalId, $dbCountry);
             $companiesList      =   $parentID == $switchUserID
                                 ?   $userCompanyRepository->getParentData($parentID)
                                 :   $userCompanyRepository->getCompaniesData($parentID)
@@ -87,6 +86,10 @@ class CompanyService
                     ? $userService->getUserByEmail($userToChange['email'],  $dbCountry)
                     : $userService->getUserView($dbCountry, $userToChange['email']) 
             ;
+
+            if ($additionalId > 0) {
+                $user->additionalId = $additionalId;
+            }
 
             list($jwt, $payload) = $jwtServiceObj->generate($user, $dbCountry);
             $jwtServiceObj->saveJwtRedis($jwt, $user, $payload, $dbCountry);
