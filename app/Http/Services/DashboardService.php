@@ -113,8 +113,8 @@ class DashboardService {
         $results = $comprobantes_repository->getPendingPayment($collection_name);
 
         $response = [
-            'pendingPayment' => $results,
-            'Currency' => $currencySymbol
+            'pendingPayment' => ['pendingPayment' => $results,
+            'Currency' => $currencySymbol]
         ];
 
         return $response;        
