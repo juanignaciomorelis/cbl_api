@@ -292,7 +292,7 @@ class DashboardService {
                     $rol = json_decode($rol, true);
             }
 
-            if (empty($rol) || !in_array(SELF::ROL_CUSTOMERS_SALES, $rol) || !in_array(SELF::ROL_PROVIDERS_SALES, $rol)) 
+            if (empty($rol) || !in_array(SELF::ROL_CUSTOMERS_SALES, $rol) || !in_array(SELF::ROL_PROVIDERS_SALES, $rol) || !in_array(SELF::ROL_REPORTS, $rol)) 
             {
                 return ["Error"];
             }
