@@ -140,13 +140,15 @@ class JwtService
 
         $actualPlan = $planespagos_repository->getCurrentPlan();
 
-        if (!$user->IDUsuarioAdicional) {
+        if (!$user->IDUsuarioAdicional && !isset($user->additionalId)) {
             $user_type = "A";
             $fechaAlta = $user->FechaAlta;
+            $isAdditional = false;
         } else {
             $user_type = $user->Tipo;
             $fechaAlta = $user->FechaAltaAdicional;
             $user->additionalId = $userId;
+            $isAdditional = true;
         }
 
         $additionalId = isset($user->additionalId) ? $user->additionalId : null;
@@ -161,7 +163,7 @@ class JwtService
                 'plan_name' => $actualPlan->plan->Nombre,
                 'email'     => $user->Email,
                 'promotion_code' => (string) $user->CodigoPromo,
-                'is_additional' => ((int) $user->IDUsuarioAdicional) ? true : false,
+                'is_additional' => $isAdditional,
                 'parent_id' => ((int) $user->IDUsuarioPadre) ? $user->IDUsuarioPadre : null,
                 'user_type' => (string) $user_type,
                 'sign_up_date' => (string) $fechaAlta,

@@ -15,7 +15,6 @@ class DashboardController extends Controller
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
         $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
-        $jwt_decode->is_additional = $jwt_decode->additional_id ? true : false;
 
         $pendingBills = $dashboard_service->getPendingBills(
             $userId,
@@ -35,7 +34,6 @@ class DashboardController extends Controller
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
         $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
-        $jwt_decode->is_additional = $jwt_decode->additional_id ? true : false;
 
         $pendingPayment = $dashboard_service->getPendingPayment(
             $userId,
@@ -58,7 +56,6 @@ class DashboardController extends Controller
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
         $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
-        $jwt_decode->is_additional = $jwt_decode->additional_id ? true : false;
 
         $savingBanks = ['savingBanks' => $dashboard_service->getSavingBanks(
             $userId,
@@ -122,7 +119,6 @@ class DashboardController extends Controller
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
         $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
-        $jwt_decode->is_additional = $jwt_decode->additional_id ? true : false;
 
         $comparativeSales = $dashboard_service->ComparativeSales(
                     $userId,
@@ -145,7 +141,6 @@ class DashboardController extends Controller
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
         $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
-        $jwt_decode->is_additional = $jwt_decode->additional_id ? true : false;
 
         $salesVsBuys = $dashboard_service->salesVsBuys(
                     $userId,
@@ -168,7 +163,6 @@ class DashboardController extends Controller
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
         
         $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
-        $jwt_decode->is_additional = $jwt_decode->additional_id ? true : false;
 
         $annualSales = $dashboard_service->AnnualSales(
                     $userId,
