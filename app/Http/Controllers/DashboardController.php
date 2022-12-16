@@ -14,8 +14,11 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
+        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
+        $jwt_decode->is_additional = $jwt_decode->additional_id ? true : false;
+
         $pendingBills = $dashboard_service->getPendingBills(
-            $jwt_decode->userId,
+            $userId,
             $jwt_decode->is_additional,
             $jwt_decode->user_type,
             $jwt_decode->country
@@ -31,8 +34,11 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
+        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
+        $jwt_decode->is_additional = $jwt_decode->additional_id ? true : false;
+
         $pendingPayment = $dashboard_service->getPendingPayment(
-            $jwt_decode->userId,
+            $userId,
             $jwt_decode->is_additional,
             $jwt_decode->user_type,
             $jwt_decode->country
@@ -51,8 +57,11 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
+        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
+        $jwt_decode->is_additional = $jwt_decode->additional_id ? true : false;
+
         $savingBanks = ['savingBanks' => $dashboard_service->getSavingBanks(
-            $jwt_decode->userId,
+            $userId,
             $jwt_decode->user_type,
             $jwt_decode->is_additional,
             $jwt_decode->plan_name, 
@@ -112,8 +121,11 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
+        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
+        $jwt_decode->is_additional = $jwt_decode->additional_id ? true : false;
+
         $comparativeSales = $dashboard_service->ComparativeSales(
-                    $jwt_decode->userId,
+                    $userId,
                     $jwt_decode->user_type,
                     $jwt_decode->is_additional,
                     $jwt_decode->country
@@ -132,8 +144,11 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
+        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
+        $jwt_decode->is_additional = $jwt_decode->additional_id ? true : false;
+
         $salesVsBuys = $dashboard_service->salesVsBuys(
-                    $jwt_decode->userId,
+                    $userId,
                     $jwt_decode->user_type,
                     $jwt_decode->is_additional,
                     $jwt_decode->country
@@ -151,9 +166,12 @@ class DashboardController extends Controller
         $dashboard_service = new DashboardService();
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
-    
+        
+        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
+        $jwt_decode->is_additional = $jwt_decode->additional_id ? true : false;
+
         $annualSales = $dashboard_service->AnnualSales(
-                    $jwt_decode->userId,
+                    $userId,
                     $jwt_decode->user_type,
                     $jwt_decode->is_additional,
                     $jwt_decode->country
