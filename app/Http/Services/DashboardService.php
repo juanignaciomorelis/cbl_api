@@ -54,12 +54,12 @@ class DashboardService {
 
         if ($is_additional) 
         {
-            $parent_id  = UsuariosAdicionales::on($db_country)
+            $user_id  = UsuariosAdicionales::on($db_country)
                             ->select('IDUsuario')
                             ->where('IDUsuarioAdicional', $user_id)
                             ->first()->IDUsuario;
 
-            $moneda = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first();
+            $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
         } else {
             $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
         }
@@ -98,12 +98,12 @@ class DashboardService {
 
         if ($is_additional) 
         {
-            $parent_id  = UsuariosAdicionales::on($db_country)
+            $user_id  = UsuariosAdicionales::on($db_country)
                             ->select('IDUsuario')
                             ->where('IDUsuarioAdicional', $user_id)
                             ->first()->IDUsuario;
 
-            $moneda = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first();
+            $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
         } else {
             $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
         }
@@ -141,6 +141,14 @@ class DashboardService {
             }
 
         }         
+
+        if ($is_additional) 
+        {
+            $user_id  = UsuariosAdicionales::on($db_country)
+                            ->select('IDUsuario')
+                            ->where('IDUsuarioAdicional', $user_id)
+                            ->first()->IDUsuario;
+        }
 
         $cajas_repository = new CajasRepository($user_id, $db_country);
         $results = $cajas_repository->getActiveSavingBanks();
