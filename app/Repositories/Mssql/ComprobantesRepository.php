@@ -17,15 +17,11 @@ class ComprobantesRepository
     }
 
 
-    public function getCurrentMonth( int $IDMoneda, bool $isAdditional ) {
+    public function getCurrentMonth( int $IDMoneda ) {
         
         $startOfMonth = date('Y/m/01');
 
-        if ($isAdditional) {
-            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
-        } else {
-            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
-        }
+        $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
 
         $query =
         "SELECT
@@ -46,16 +42,12 @@ class ComprobantesRepository
        return DB::connection($this->country)->select($query);
     }
 
-    public function getTotalCurrentMonth( int $IDMoneda, bool $isAdditional) {
+    public function getTotalCurrentMonth( int $IDMoneda) {
         
         $startOfMonth = date('Y/m/01');
        
-        if ($isAdditional) {
-            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
-        } else {
-            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
-        }
-
+        $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
+        
         $query =
         "SELECT
             sum(dbo.ObtenerImporteTotalMonedaDelRpt(IDUsuario, 
@@ -74,16 +66,12 @@ class ComprobantesRepository
     }
 
 
-    public function getPreviousMonth($IDMoneda, bool $isAdditional) {
+    public function getPreviousMonth($IDMoneda) {
 
         $currentMonth   = date('Y/m/01');
         $previusMonth   = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
         
-        if ($isAdditional) {
-            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
-        } else {
-            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
-        }
+        $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
 
         $query =
         "SELECT
@@ -104,17 +92,13 @@ class ComprobantesRepository
        return DB::connection($this->country)->select($query);
     }
 
-    public function getTotalPreviousMonth($IDMoneda, bool $isAdditional) {
+    public function getTotalPreviousMonth($IDMoneda) {
 
         $currentMonth   = date('Y/m/01');
         $previusMonth   = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
         
-        if ($isAdditional) {
-            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
-        } else {
-            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
-        }
-
+        $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
+        
         $query =
         "SELECT
             sum(dbo.ObtenerImporteTotalMonedaDelRpt(IDUsuario, 
@@ -235,13 +219,9 @@ class ComprobantesRepository
         return $response;
     }
        
-    public function getCurrentYear( int $IDMoneda, bool $isAdditional) {
+    public function getCurrentYear( int $IDMoneda) {
 
-        if ($isAdditional) {
-            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
-        } else {
-            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
-        }
+        $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
         
         $start = date('Y/01/01');
 

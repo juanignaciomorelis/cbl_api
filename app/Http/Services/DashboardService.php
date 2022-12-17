@@ -251,12 +251,12 @@ class DashboardService {
 
         if ($is_additional) 
         {
-            $parent_id  = UsuariosAdicionales::on($db_country)
+            $user_id  = UsuariosAdicionales::on($db_country)
                             ->select('IDUsuario')
                             ->where('IDUsuarioAdicional', $user_id)
                             ->first()->IDUsuario;
 
-            $moneda = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first();
+            $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
         } else {
             $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
         }
@@ -267,11 +267,11 @@ class DashboardService {
 
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
-        $current_month  = $comprobantes_repository->getCurrentMonth($IDMoneda, $is_additional);
-        $previous_month = $comprobantes_repository->getPreviousMonth($IDMoneda, $is_additional);
+        $current_month  = $comprobantes_repository->getCurrentMonth($IDMoneda);
+        $previous_month = $comprobantes_repository->getPreviousMonth($IDMoneda);
 
-        $currentTotal   = $comprobantes_repository->getTotalCurrentMonth($IDMoneda, $is_additional);
-        $previousTotal  = $comprobantes_repository->getTotalPreviousMonth($IDMoneda, $is_additional);
+        $currentTotal   = $comprobantes_repository->getTotalCurrentMonth($IDMoneda);
+        $previousTotal  = $comprobantes_repository->getTotalPreviousMonth($IDMoneda);
         $currentTotal   = (float) round($currentTotal[0]->Total,2);
         $previousTotal  = (float) round($previousTotal[0]->Total,2);
 
@@ -361,12 +361,12 @@ class DashboardService {
 
         if ($is_additional) 
         {
-            $parent_id  = UsuariosAdicionales::on($db_country)
+            $user_id  = UsuariosAdicionales::on($db_country)
                             ->select('IDUsuario')
                             ->where('IDUsuarioAdicional', $user_id)
                             ->first()->IDUsuario;
 
-            $moneda = Monedas::on($db_country)->where('IDUsuario', $parent_id)->where('PorDefecto', 1)->first();
+            $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
         } else {
             $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
         }
@@ -375,7 +375,7 @@ class DashboardService {
 
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
-        $currentYear = $comprobantes_repository->getCurrentYear($IDMoneda, $is_additional);
+        $currentYear = $comprobantes_repository->getCurrentYear($IDMoneda);
         
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
