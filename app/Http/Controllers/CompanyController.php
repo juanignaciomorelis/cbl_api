@@ -13,7 +13,7 @@ class CompanyController extends Controller
         $companyService = new CompanyService();
         $jwtService = $this->mockJwtService();
         $jwtDecode  = $jwtService->decode($request->header('Authorization'));
-
+        
         $additionalId = isset($jwtDecode->additional_id) ? $jwtDecode->additional_id : 0;
 
         $companiesList = $companyService->CompaniesList(
@@ -31,13 +31,19 @@ class CompanyController extends Controller
         $companyService = new CompanyService();
         $jwtService = $this->mockJwtService();
         $jwtDecode  = $jwtService->decode($request->header('Authorization'));
+        $additionalId = 0;
+        $additionalType = null;
 
-        $additionalId = isset($jwtDecode->additional_id) ? $jwtDecode->additional_id : 0;
+        if (isset($jwtDecode->additional_id)) {
+            $additionalId = $jwtDecode->additional_id;
+            $additionalType = $jwtDecode->user_type;
+        }
 
         $companyChange = $companyService->changeCompany(
                     $jwtDecode->userId,
                     $jwtDecode->parent_id,
                     $additionalId,
+                    $additionalType,
                     $request->userId,
                     $jwtDecode->country
                 );

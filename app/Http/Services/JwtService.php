@@ -140,33 +140,6 @@ class JwtService
 
         $actualPlan = $planespagos_repository->getCurrentPlan();
 
-
-/*
-        $user_type = $user->Tipo;
-        $fechaAlta = $user->FechaAltaAdicional;
-        $user->additionalId = $userId;
-        $isAdditional = true;
-*/
-/*
-      caso1:
-        me logeo como principal
-        cambio de empresa a otro principal
-
-      caso2:
-        me logeo como adicional (8700)
-        cambio de empresa (termino siendo titular, 33700) pero mantengo el adicional
-
-        caso3:
-      me logeo como principal con 1 empresa
-
-      caso4:
-      me logeo como adiocional con solo una empresa
-
-      caso5:
-        me logeo como empresa hija
-        cambio de empresa a otra
-*/
-
         if ($user->IDUsuarioAdicional > 0) {
             $user_type = $user->Tipo;
             $fechaAlta = $user->FechaAltaAdicional;
@@ -179,8 +152,7 @@ class JwtService
             $additionalId = null;
 
             if (isset($user->additionalId) && !empty($user->additionalId)) {
-                //$user_type = $user->Tipo; deberia heredar del adicional como el additionalID, ej additional type
-                //$fechaAlta = $user->FechaAlta; averiguear.
+                $user_type = $user->additionalType;
                 $isAdditional = true;
                 $additionalId = $user->additionalId;
             }

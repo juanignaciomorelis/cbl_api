@@ -41,7 +41,7 @@ class CompanyService
     }
 
 
-    public function changeCompany( int $userID, mixed $parentID,int $additionalId, int $switchUserID, string $dbCountry)
+    public function changeCompany( int $userID, mixed $parentID, int $additionalId, mixed $additionalType, int $switchUserID, string $dbCountry)
     {  
         $response = [
             'body'      => null,
@@ -89,6 +89,7 @@ class CompanyService
 
             if ($additionalId > 0) {
                 $user->additionalId = $additionalId;
+                $user->additionalType = $additionalType;
             }
 
             list($jwt, $payload) = $jwtServiceObj->generate($user, $dbCountry);
