@@ -45,13 +45,6 @@ class DashboardService {
             }
         }
 
-        $compras_repository = new ComprasRepository($user_id, $db_country);
-        $results = $compras_repository->getPendingBillsBuilder();
-
-        $pendingBills = new \stdClass();
-        $pendingBills->Items = array();
-        $pendingBills->TotalItems = $results->count();
-
         if ($is_additional) 
         {
             $user_id  = UsuariosAdicionales::on($db_country)
@@ -63,6 +56,13 @@ class DashboardService {
         } else {
             $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
         }
+
+        $compras_repository = new ComprasRepository($user_id, $db_country);
+        $results = $compras_repository->getPendingBillsBuilder();
+
+        $pendingBills = new \stdClass();
+        $pendingBills->Items = array();
+        $pendingBills->TotalItems = $results->count();
 
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
@@ -82,10 +82,6 @@ class DashboardService {
 
     public function getPendingPayment(int $user_id, bool $is_additional, string $user_type, string $db_country)
     { 
-
-        $collection_name = 'usuario.id.' . $user_id;
-        $comprobantes_repository = new ComprobantesRepository($user_id, $db_country);
-
         if ($is_additional && $user_type != "A") {
 
             $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
@@ -110,7 +106,8 @@ class DashboardService {
 
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
-        $results = $comprobantes_repository->getPendingPayment($collection_name);
+        $comprobantes_repository = new ComprobantesRepository($user_id, $db_country);
+        $results = $comprobantes_repository->getPendingPayment();
 
         $response = [
             'pendingPayment' => ['pendingPayment' => $results,
