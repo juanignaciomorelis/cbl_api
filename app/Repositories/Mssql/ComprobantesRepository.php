@@ -161,13 +161,9 @@ class ComprobantesRepository
 
 
 
-    public function salesVsBuys($IDMoneda, $isAdditional)
+    public function salesVsBuys($IDMoneda)
     {
-        if ($isAdditional) {
-            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
-        } else {
-            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
-        }
+        $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
 
         $today_date = date('Y-m-d H:i:s');
 

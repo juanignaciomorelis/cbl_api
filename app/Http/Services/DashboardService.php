@@ -323,7 +323,7 @@ class DashboardService {
         $comprobantesRepository = new ComprobantesRepositorySql($user_id, $db_country);
         $comprasRepository      = new ComprasRepository($user_id,$db_country);
 
-        $salesIncome = $comprobantesRepository->salesVsBuys($moneda->IDMoneda, $is_additional);
+        $salesIncome = $comprobantesRepository->salesVsBuys($moneda->IDMoneda);
         $buysExpense = $comprasRepository->salesVsBuys($moneda->IDMoneda);
 
         return
