@@ -124,14 +124,14 @@ class DashboardService {
         if ($plan_name == "Lite") {
             return ['Error'];
         }
-             
+        
+        if ($is_additional && $user_type === "B") {
+            $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
+            $rol = json_decode($rol, true);
+        }
+
         if ($is_additional && $user_type != "A") 
         {
-            if ($user_type === "B") {
-                    $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
-                    $rol = json_decode($rol, true);
-            }
-
             if (empty($rol) || !in_array(SELF::ROL_TREASURY, $rol)) 
             {
                 return ['Error'];
@@ -233,13 +233,13 @@ class DashboardService {
 
     public function ComparativeSales(int $user_id, string $user_type, bool $is_additional, string $db_country)
     {
+        if ($is_additional && $user_type === "B") {
+            $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
+            $rol = json_decode($rol, true);
+        }
+
         if ($is_additional && $user_type != "A") 
         {
-            if ($user_type === "B") {
-                    $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
-                    $rol = json_decode($rol, true);
-            }
-
             if (empty($rol) || !in_array(SELF::ROL_CUSTOMERS_SALES, $rol) || !in_array(SELF::ROL_REPORTS, $rol)) 
             {
                 return ["Error"];
@@ -288,15 +288,15 @@ class DashboardService {
 
     public function salesVsBuys(int $user_id, string $user_type, bool $is_additional, string $db_country)
     {
+        if ($is_additional && $user_type === "B") {
+            $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')
+                    ->where('IDUsuarioAdicional', $user_id)
+                    ->pluck('IDRol');
+            $rol = json_decode($rol, true);
+        }
+
         if ($is_additional && $user_type != "A") 
         {
-            if ($user_type === "B") {
-                    $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')
-                            ->where('IDUsuarioAdicional', $user_id)
-                            ->pluck('IDRol');
-                    $rol = json_decode($rol, true);
-            }
-
             if (empty($rol) || !in_array(SELF::ROL_CUSTOMERS_SALES, $rol) || !in_array(SELF::ROL_PROVIDERS_SALES, $rol) || !in_array(SELF::ROL_REPORTS, $rol)) 
             {
                 return ["Error"];
@@ -343,13 +343,13 @@ class DashboardService {
 
     public function AnnualSales(int $user_id, string $user_type, bool $is_additional, string $db_country)
     {
+        if ($is_additional && $user_type === "B") {
+            $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
+            $rol = json_decode($rol, true);
+        }
+
         if ($is_additional && $user_type != "A") 
         {
-            if ($user_type === "B") {
-                    $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
-                    $rol = json_decode($rol, true);
-            }
-
             if (empty($rol) || !in_array(SELF::ROL_CUSTOMERS_SALES, $rol)) 
             {
                 return ["Error"];
