@@ -32,7 +32,7 @@ class ReadNotificationRequest extends FormRequest
 
     protected function failedValidation(Validator $validator)
     {
-        throw new HttpResponseException(response(null, 400));
+        throw new HttpResponseException(response(null, 400 ));
     }
     
 }
