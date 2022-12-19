@@ -160,9 +160,9 @@ class ComprobantesRepository
                 END,
             TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as y
         FROM Comprobantes c (nolock)
-        ".$condition ."
+        WHERE IDUsuario = " . $this->user_id . "  
         and (FechaComprobante between Dateadd(Month, Datediff(Month, 0, DATEADD(m, -5,'" . $today_date . "')), 0)
-		and
+		and 
 		cast('". $today_date ."' as datetime))
         group by format(FechaComprobante, 'yyyy-MM');";
 
@@ -208,8 +208,12 @@ class ComprobantesRepository
         foreach($periods_string as $period_string) {
             $date = new \DateTime($period_string);
 
-            $y = (key_exists($period_string, $rows_periods)) ? (float) round($rows_periods[$period_string], 2) : 0;
-
+            if ($this->country == "cl") {
+                $y = (key_exists($period_string, $rows_periods)) ? (float) round($rows_periods[$period_string], 0) : 0;
+            } else {
+                $y = (key_exists($period_string, $rows_periods)) ? (float) round($rows_periods[$period_string], 2) : 0;
+            }
+           
             $response[] = (object) [
                 'x' => $strMonths[date_format($date, "m")] . " " . date_format($date, "Y"),
                 'y' => $y
@@ -241,7 +245,7 @@ class ComprobantesRepository
             ) as Total        
         FROM 
             Comprobantes c (nolock)
-        ".$condition."
+        WHERE IDUsuario = " . $this->user_id .  " 
         and FechaComprobante <= GETDATE()
         and FechaComprobante >= '$start'
          ";

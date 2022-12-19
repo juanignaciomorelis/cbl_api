@@ -67,18 +67,22 @@ class DashboardService {
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
         foreach ($results->orderBy('Fecha','DESC')->take(5)->get() as $factura) {
+
             $data = new \stdClass();
             $data->ID = $factura->IDCompra;
             $data->Fecha = date("d/m/Y", strtotime($factura->Fecha));
             $data->RazonSocial = strtoupper($factura->persona->NombreFantansia == "" ? $factura->persona->RazonSocial : $factura->persona->NombreFantansia);
             $data->Numero = "{$factura->Tipo} {$factura->NroFactura}";
-            $data->ImporteTotalNeto = strval(number_format($factura->Saldo, 2, ",", "."));
             $data->Currency = $currencySymbol;
+
+            $data->ImporteTotalNeto = $db_country == "cl"   ?   strval(number_format($factura->Saldo,0)) 
+                                                            :   strval(number_format($factura->Saldo, 2, ",", "."));
             array_push($pendingBills->Items, $data);
         }
 
         return $pendingBills;
     }
+
 
     public function getPendingPayment(int $user_id, bool $is_additional, string $user_type, string $db_country)
     { 
@@ -107,7 +111,10 @@ class DashboardService {
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
         $comprobantes_repository = new ComprobantesRepository($user_id, $db_country);
+
         $results = $comprobantes_repository->getPendingPayment();
+
+        $results = $db_country == "cl" ? (float)(round($results,0)) : (float)(round($results,2));
 
         $response = [
             'pendingPayment' => ['pendingPayment' => $results,
@@ -323,6 +330,7 @@ class DashboardService {
         $salesIncome = $comprobantesRepository->salesVsBuys($moneda->IDMoneda);
         $buysExpense = $comprasRepository->salesVsBuys($moneda->IDMoneda);
 
+
         return
         [
             (object)[
@@ -364,6 +372,7 @@ class DashboardService {
                             ->first()->IDUsuario;
 
             $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
+
         } else {
             $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
         }
@@ -377,7 +386,7 @@ class DashboardService {
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
         return [
-            'Total' => (float) round($currentYear[0]->Total,2),
+            'Total' => $db_country == "cl" ? (float) round($currentYear[0]->Total,0) : (float) round($currentYear[0]->Total,2),
             'Currency' => $currencySymbol
         ];
     }
@@ -392,8 +401,12 @@ class DashboardService {
             if ($sbv->TipoDeCambio == 0) $sbv->TipoDeCambio = 1; 
             if ($sbv->TipoMovimiento == 'Ingreso' && $sbv->IDMonedaMovimiento != $idMonedaCaja) $sbv->Importe = $this->getTotalChange($sbv->Importe, $sbv->TipoDeCambio, $idMonedaCaja, $sbv->IDMonedaMovimiento, $idMonedaDef); 
         }
+
+        $balance = $db_country == "cl"  ?   (float)(round($savingBankView->sum('Importe'),0)) 
+                                        :   (float)(round($savingBankView->sum('Importe'),2))
+        ;
         
-        return $savingBankView->sum('Importe');
+        return $balance;
     }
 
     public function getTotalChange($mount, $change_type, $id_saving_bank_coin, $id_movement_coin, $id_default_coin) {

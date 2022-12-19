@@ -20,5 +20,4 @@ class UsuarioAdicionalRepository
         return UsuariosAdicionales::on($this->country)->select('IDUsuario')->where('IDUsuarioAdicional', $this->user_id)->first();
     }
 
-
 }
