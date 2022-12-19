@@ -69,11 +69,12 @@ class DashboardController extends Controller
         $dashboardService = new DashboardService();
         $jwtService = $this->mockJwtService();
         $jwtDecode  = $jwtService->decode($request->header('Authorization'));
+        
 
         $updateAlert = $dashboardService->readNotifications(
             $jwtDecode->userId,
             $jwtDecode->country,
-            $request->IdAlert
+            $request->idAlert
         );
 
         return $updateAlert ? response(null,200) : response(null,403);
