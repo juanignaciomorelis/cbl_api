@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Http\Services\JwtService;
 use App\Http\Services\DashboardService;
+use App\Http\Requests\ReadNotificationRequest;
 
 class DashboardController extends Controller
 {
@@ -65,7 +66,7 @@ class DashboardController extends Controller
     }
 
 
-    public function readNotification(Request $request) {
+    public function readNotification(ReadNotificationRequest $request) {
         $dashboardService = new DashboardService();
         $jwtService = $this->mockJwtService();
         $jwtDecode  = $jwtService->decode($request->header('Authorization'));
@@ -74,7 +75,7 @@ class DashboardController extends Controller
         $updateAlert = $dashboardService->readNotifications(
             $jwtDecode->userId,
             $jwtDecode->country,
-            $request->idAlert
+            $request->IdAlert
         );
 
         return $updateAlert ? response(null,200) : response(null,403);
