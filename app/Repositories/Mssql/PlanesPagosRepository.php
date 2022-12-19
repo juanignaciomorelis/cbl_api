@@ -59,7 +59,7 @@ class PlanesPagosRepository
                 ['FechaInicioPlan', '<=', $dateFrom],
                 ['FechaFinPlan', '>=', date('Y/m/d')],
                 ['Estado', '=', 'Aceptado']
-            ])->orderBy('FechaDeAlta','DESC')->first();
+            ])->first();
         }
         else if ($company != null) {
             $plan = PlanesPagos::on($this->country)->with('plan')->where([
@@ -67,7 +67,7 @@ class PlanesPagosRepository
                 ['FechaInicioPlan', '<=', $dateFrom],
                 ['FechaFinPlan', '>=', date('Y/m/d')],
                 ['Estado', '=', 'Aceptado']
-            ])->orderBy('FechaDeAlta','DESC')->first();
+            ])->first();
         }
         else {
             $plan = PlanesPagos::on($this->country)->with('plan')->where([
@@ -75,7 +75,7 @@ class PlanesPagosRepository
                 ['FechaInicioPlan', '<=', $dateFrom],
                 ['FechaFinPlan', '>=', date('Y/m/d')],
                 ['Estado', '=', 'Aceptado']
-            ])->orderBy('FechaDeAlta','DESC')->first();
+            ])->first();
         }
         
 

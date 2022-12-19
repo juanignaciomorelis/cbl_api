@@ -22,6 +22,8 @@ use App\Repositories\Mssql\CategoriasRepository;
 use App\Repositories\Mssql\CondicionesVentaRepository;
 use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mssql\UsuariosConfirmacionRepository;
+use App\Repositories\Mssql\UsuariosRepository;
+use App\Repositories\Mssql\UsuariosAdicionalesRepository;
 use Illuminate\Support\Str;
 
 class UserService
@@ -468,5 +470,16 @@ class UserService
         }
 
         return $permissions;
+    }
+
+    public function setLastLogin(string $database_country, $user)
+    {
+        if (!$user->IDusuarioAdicional) {
+
+            $userRepository = new UsuariosRepository( (int) $user->IDUsuario, (string) $database_country);
+
+            return $userRepository->setLastLogin();
+            
+        } 
     }
 }

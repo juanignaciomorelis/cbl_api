@@ -141,7 +141,9 @@ class LoginController extends Controller
 
         $jwtServiceObj->deleteJwtRedisByUSer($jwt, $decoded->country);
 
-        $user = $this->mockUserService()->getUserById($decoded->country, $decoded->userId, $decoded->is_additional);
+        $userId = $decoded->additional_id ? $decoded->additional_id : $decoded->userId;
+
+        $user = $this->mockUserService()->getUserById($decoded->country, $userId, $decoded->is_additional);
 
         list($jwt, $payload) = $jwtServiceObj->generate($user, $decoded->country);
         $jwtServiceObj->saveJwtRedis($jwt, $user, $payload, $decoded->country);

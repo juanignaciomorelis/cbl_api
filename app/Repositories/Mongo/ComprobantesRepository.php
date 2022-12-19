@@ -16,8 +16,10 @@ class ComprobantesRepository
         $this->country = $country;
     }
 
-    public function getPendingPayment($collection_name) {
-        return DB::connection('comprobantes')->collection($collection_name)->where([
+    public function getPendingPayment() {
+        $collectionName = 'usuario.id.' . $this->user_id;
+        
+        return DB::connection('comprobantes')->collection($collectionName)->where([
             ['Saldo', '>', 0], 
             ['Tipo', '!=', 'NCA'], 
             ['Tipo', '!=', 'NCB'], 

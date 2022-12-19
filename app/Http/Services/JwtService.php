@@ -140,14 +140,24 @@ class JwtService
 
         $actualPlan = $planespagos_repository->getCurrentPlan();
 
-        if (!$user->IDUsuarioAdicional) {
-            $user_type = "A";
-            $fechaAlta = $user->FechaAlta;
-        } else {
+        if ($user->IDUsuarioAdicional > 0) {
             $user_type = $user->Tipo;
             $fechaAlta = $user->FechaAltaAdicional;
-        }
+            $isAdditional = true;
+            $additionalId = $user->IDUsuarioAdicional;
+        } else {
+            $user_type = "A";
+            $fechaAlta = $user->FechaAlta;
+            $isAdditional = false;
+            $additionalId = null;
 
+            if (isset($user->additionalId) && !empty($user->additionalId)) {
+                $user_type = $user->additionalType;
+                $isAdditional = true;
+                $additionalId = $user->additionalId;
+            }
+        }
+        
         return [
             'data' => [
                 'userId'    => $userId,
@@ -158,11 +168,12 @@ class JwtService
                 'plan_name' => $actualPlan->plan->Nombre,
                 'email'     => $user->Email,
                 'promotion_code' => (string) $user->CodigoPromo,
-                'is_additional' => ((int) $user->IDUsuarioAdicional) ? true : false,
+                'is_additional' => $isAdditional,
                 'parent_id' => ((int) $user->IDUsuarioPadre) ? $user->IDUsuarioPadre : null,
                 'user_type' => (string) $user_type,
                 'sign_up_date' => (string) $fechaAlta,
                 'country'   => config('countries.name_reverse')[$user->Pais],
+                'additional_id' => $additionalId,
                 'verified'  => $emailVerified,
                 'verification_exp' => $verificationExp,
             ],
