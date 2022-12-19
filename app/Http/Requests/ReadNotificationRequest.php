@@ -8,6 +8,8 @@ use Illuminate\Http\Exceptions\HttpResponseException;
 
 class ReadNotificationRequest extends FormRequest
 {
+    protected $validator = null;
+    
     /**
      * Determine if the user is authorized to make this request.
      *
