@@ -226,7 +226,6 @@ class UserService
                     $subject = "[Contabilium] Habilitar FE " . $request->cuit . " ID #" . $user->IDUsuario . " " . $request->promotion_code;
                     $message = 'Nueva alta reseller. Habilitar FE';
                     $email_service->sendNewResellerNotification($subject, $message);
-                    
                 }
 
                 return $user;

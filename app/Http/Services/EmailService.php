@@ -33,7 +33,7 @@ class EmailService
         $template = str_replace("{message}", $message, $template);
         $template = str_replace("{currentYear}", date('Y'), $template);
 
-        $emails_from = [$_ENV['EMAIL_SUPPORT'], $_ENV['EMAIL_SUPPORT_2']];
+        $emails_from = [$_ENV['EMAIL_SUPPORT'], $_ENV['EMAIL_SUPPORT_2'], $_ENV['EMAIL_SUPPORT_3']];
         
         foreach($emails_from as $email)
         {
