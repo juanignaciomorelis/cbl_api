@@ -30,7 +30,7 @@ class UserService
 {
     const PLAN_INDIVIDUO    = 1;
     const PLAN_LITE         = 2;
-    const PLAN_STANDART     = 3;
+    const PLAN_STANDARD     = 3;
     const PLAN_PRO          = 4;
     const PLAN_FULL         = 5;
     const PLAN_PRUEBA       = 6;
@@ -70,8 +70,16 @@ class UserService
             $usa_prod = 1;
             $factura_electronica = 1;
         }
+
+        $promotionCode =
+            [
+                "PDSAPI", 
+                "POPAPI", 
+                "PDSAPP", 
+                "POPAPP"
+            ];
         
-        $plan_id = SELF::PLAN_PRUEBA;
+        $plan_id = in_array($request->promotion_code, $promotionCode) ? SELF::PLAN_LITE : SELF::PLAN_PRUEBA;
 
         if($privado) {
             $plan_end_date = date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 30 years'));
@@ -79,14 +87,10 @@ class UserService
             switch ($request->promotion_code)
             {
                 case "RTAPI":
-                case "PDSAPI":
-                case "POPAPI":
-                case "PDSAPP":
-                case "POPAPP":
-                    $plan_id = SELF::PLAN_PRUEBA;
+                    $plan_id = SELF::PLAN_LITE;
                     break;
                 case "BILYT.TREGGO":
-                    $plan_id = SELF::PLAN_STANDART;
+                    $plan_id = SELF::PLAN_STANDARD;
                     break;
                 case "PDSPRO":
                 case "POPPRO":
@@ -169,8 +173,8 @@ class UserService
                     'PermitirPedidos' => 0
                 ]);
 
-                $plan_pago = new PlanesPagosRepository($user->IDUsuario, $request->input('country'));
-                $plan_pago->createInitial();
+                $plan_pago = new PlanesPagosRepository($user->IDUsuario, $request->input('country')); 
+                $plan_pago->create($plan_id);
                 
                 $punto_venta = new PuntosDeVentaRepository($user->IDUsuario, $request->input('country'));
                 $punto_venta = $punto_venta->createInitial();
