@@ -16,6 +16,7 @@ use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\CategoriasRepository;
 use App\Repositories\Mssql\CondicionesVentaRepository;
 use App\Repositories\Mssql\UsuariosConfirmacionRepository;
+use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use Illuminate\Support\Str;
 use App\Repositories\Mssql\UsuariosRepository;
 
@@ -125,7 +126,7 @@ class UserService
                     'IDJurisdiccion'   => $jurisdiccion_id,
                     'FechaFinPlan'     => $plan_end_date,
                     'UsaFechaFinPlan'  => 1,
-                    'CantidadEmpresas' => 1,
+                    'CantidadEmpresas' => ($request->country == 'cl') ? 0 : 2,
                     'ApiKey' => str_replace('-', '', Str::uuid()),
                     'EsAgentePercepcionIVA' => 0,
                     'EsAgentePercepcionIIBB' => 0,
@@ -176,6 +177,15 @@ class UserService
 
                 $condiciones_venta = new CondicionesVentaRepository($user->IDUsuario,$request->input('country'));
                 $condiciones_venta->createInitial($caja->IDCaja);
+
+                if ($request->country == "cl")
+                {
+
+                    $userConfig     = new ConfiguracionUsuarioRepository( $user->IDUsuario, $request->input('country'));
+
+                    $userConfig->createAmountDecimals(0);
+                    $userConfig->createStockDecimals(0);
+                }
 
                 if($es_contador)
                 {
