@@ -11,10 +11,7 @@ class MessageService
 
     public function BannerMessage($db_country)
     {
-        $response = [
-            'priority' => 0,
-            'messages' => []
-        ];
+        $response = null;
 
         $messagesRepository = new MensajesGeneralesRepository($db_country);
         $messages = $messagesRepository->menssage();
@@ -43,9 +40,11 @@ class MessageService
 
         if (!empty($alertInfo)) {
             $response = ['priority' => 3,'messages' => $alertInfo];
-        } else if (!empty($alertWarning)) {
+        }
+        if (!empty($alertWarning)) {
             $response = ['priority' => 2,'messages' => $alertWarning];
-        } else if (!empty($alertDanger)) {
+        } 
+        if (!empty($alertDanger)) {
             $response = ['priority' => 1,'messages' => $alertDanger];
         }
 
