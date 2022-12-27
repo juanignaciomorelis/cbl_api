@@ -19,6 +19,8 @@ class CondicionesVentaRepository
     public function createInitial(int $caja_id): void
     {
 
+        $currentAccountName = $this->country == 'cl' ? 'Cuenta con Crédito' :  'Cuenta corriente';
+
         $condiciones = [
             'Efectivo' => [
                 'CobranzaAutomatica' => true,
@@ -34,7 +36,7 @@ class CondicionesVentaRepository
                 'Activa' => 1,
                 'FormaDePago' => null
             ],
-            'Cuenta corriente' => [
+            $currentAccountName => [
                 'CobranzaAutomatica' => false,
                 'PorDefecto' => 0,
                 'IDCaja' => null,
