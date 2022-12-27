@@ -89,29 +89,54 @@ class DashboardService
         return $savingBanks;
     }
 
-    public function getChangeType(int $user_id, string $db_country) {
-        $configuracionusuario_repository = new ConfiguracionUsuarioRepository($user_id, $db_country);
-        $changeType = $configuracionusuario_repository->getChangeType($user_id, $db_country);
+    public function getChangeType(int $user_id, bool $isAdditional, string $db_country) {
+
+        if ($isAdditional) 
+        {
+            $userId = 
+                UsuariosAdicionales::on($db_country)
+                    ->select('IDUsuario')
+                    ->where('IDUsuarioAdicional', $user_id)
+                    ->first()->IDUsuario;
+        } else 
+        {
+            $userId = $user_id;
+        }
+
+
+        $configuracionusuario_repository = new ConfiguracionUsuarioRepository($userId, $db_country);
+        $changeType = $configuracionusuario_repository->getChangeType($userId, $db_country);
         if ($changeType != null)
             return $changeType->Valor;
         else
             return "1";
     }
 
-    public function updateChangeType(ChangeTypeRequest $request, string $dbCountry) {
-        $userId = $request->userId;
+    public function updateChangeType(int $userID,ChangeTypeRequest $request, bool $isAdditional, string $dbCountry) {
         $changeTypeValue = $request->changeType;
-        $updateIntegrations = $request->updateIntegrations;
+        //$updateIntegrations = $request->updateIntegrations
+
+        if ($isAdditional) 
+        {
+            $userId = 
+                UsuariosAdicionales::on($dbCountry)
+                    ->select('IDUsuario')
+                    ->where('IDUsuarioAdicional', $userID)
+                    ->first()->IDUsuario;
+        } else 
+        {
+            $userId = $userID;
+        }
 
         try {
             $confUserRepository = new ConfiguracionUsuarioRepository($userId, $dbCountry);
             $currentChangeType = $confUserRepository->getChangeType();
 
             if(is_null($currentChangeType)) {
-                //si existe lo actualizo
+                //si no existe lo creo
                 $confUserRepository->createChangeType($changeTypeValue);
             } else {
-                //si no existe lo creo
+                //si existe lo actualizo
                 $confUserRepository->updateChangeType($currentChangeType, $changeTypeValue);
             }
 
@@ -128,22 +153,25 @@ class DashboardService
 
             if(!is_null($secondaryCurrency)) {
                 $userChangeTypeService->saveUserChangeType($secondaryCurrency->IDMoneda, $changeTypeValue);
+                
+                /*  INTEGRACIONES A REVISAR
                 if($updateIntegrations) {
                     $logMassiveProcess = new LogMassiveProcessService($userId, $dbCountry);
                     $startProcessLog = $logMassiveProcess->startProcess(0, 'ActualizarTipoDeCambioGlobal', '');
                     $processLogId = $startProcessLog->IDProceso;
-                    /* NotificarProductosEnMonedaSecundaria (ACHE.Negocio/Integraciones/IntegracionCommon.cs) encola notificaciones en opn
-                    hay que revisar bien. */
+
+                    //NotificarProductosEnMonedaSecundaria (ACHE.Negocio/Integraciones/IntegracionCommon.cs) encola notificaciones en opn
+                    //hay que revisar bien.
+
                     $productService = new ProductService($userId, $dbCountry);
                     $products = $productService->getProductsIdsByCurrency($secondaryCurrency->IDMoneda);
 
                     $integrationService = new IntegrationService($userId, $dbCountry);
                     $integrationService->queueNotificationToOPN($products, 'ActualizacionMasiva', '', 0, '', true);
 
-                    /*
-                        Finalizar log proceso
-                    */
+                        #Finalizar log proceso
                 }
+                */
             }
 
         } catch (\Exception $e) {
