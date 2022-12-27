@@ -18,13 +18,13 @@ class PlanesPagosRepository
         $this->country = $country;
     }
 
-    public function createInitial() : PlanesPagos
+    public function create(int $idPlan) : PlanesPagos
     {
         $now = date('Y-m-d H:i:s');
 
         return PlanesPagos::on($this->country)->create([
             'IDUsuario'         => $this->user_id,
-            'IDPlan'            => 6,
+            'IDPlan'            => $idPlan,
             'FechaDeAlta'       => $now,
             'FechaDePago'       => $now,
             'ImportePagado'     => 0,
