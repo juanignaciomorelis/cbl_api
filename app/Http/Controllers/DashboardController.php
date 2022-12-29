@@ -57,7 +57,7 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $changeType = ['changeType' => $dashboard_service->getChangeType($jwt_decode->userId, $jwt_decode->is_additional ,$jwt_decode->country)];
+        $changeType = $dashboard_service->getChangeType($jwt_decode->userId, $jwt_decode->is_additional ,$jwt_decode->country);
 
         return response()->json($changeType, 200);
     }

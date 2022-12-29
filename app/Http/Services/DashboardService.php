@@ -8,6 +8,7 @@ use App\Repositories\Mssql\CajasRepository;
 use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mssql\ComprobantesRepository as ComprobantesRepositorySql;
+use App\Repositories\Mssql\LogMassiveProcessRepository;
 use App\Repositories\Mongo\ComprobantesRepository;
 use App\Models\CajaView;
 use App\Models\Monedas;
@@ -103,13 +104,16 @@ class DashboardService
             $userId = $user_id;
         }
 
-
         $configuracionusuario_repository = new ConfiguracionUsuarioRepository($userId, $db_country);
-        $changeType = $configuracionusuario_repository->getChangeType($userId, $db_country);
-        if ($changeType != null)
-            return $changeType->Valor;
-        else
-            return "1";
+        $changeType = $configuracionusuario_repository->getChangeType();
+        
+        $logMassiveProcess = new LogMassiveProcessRepository($userId, $db_country);
+        $lastProcessDate = $logMassiveProcess->getLastUpdateChageType();
+
+        return [
+            "change_type" => isset($changeType) ? $changeType->Valor : "1",
+            "last_process_date" => isset($lastProcessDate) ? $lastProcessDate->Inicio : $lastProcessDate
+        ];
     }
 
     public function updateChangeType(int $userID,ChangeTypeRequest $request, bool $isAdditional, string $dbCountry) {
