@@ -19,7 +19,7 @@ class CondicionesVentaRepository
     public function createInitial(int $caja_id): void
     {
 
-        $currentAccountName = $this->country == 'cl' ? 'Cuenta con Crédito' :  'Cuenta corriente';
+        $currentAccountName = $this->country == 'cl' ? 'Crédito' :  'Cuenta corriente';
 
         $condiciones = [
             'Efectivo' => [
