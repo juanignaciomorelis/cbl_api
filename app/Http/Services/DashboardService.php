@@ -23,7 +23,6 @@ use App\Repositories\Mssql\MonedasRepository;
 use App\Http\Services\UserChangeTypeService;
 
 class DashboardService {
-
     const ROL_PROVIDERS_SALES   = 1;
     const ROL_CUSTOMERS_SALES   = 2;
     const ROL_TREASURY          = 3;
