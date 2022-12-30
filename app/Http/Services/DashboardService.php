@@ -17,6 +17,7 @@ use App\Models\PlanesPagos;
 use App\Models\RolesUsuariosAdicionales;
 use App\Models\UsuarioView;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
+use App\Repositories\Redis\expirationPlanPopUp;
 
 class DashboardService {
 
@@ -417,6 +418,31 @@ class DashboardService {
             if ($id_movement_coin == $id_default_coin) return $mount / $change_type;
             else return $mount * $change_type;
         }
+    }
+
+    public function ShowPopUp( int $userID, bool $isAdditional , string $dbCountry)
+    {        
+        if ($isAdditional) 
+        {
+            $userID  = UsuariosAdicionales::on($dbCountry)
+            ->select('IDUsuario')
+            ->where('IDUsuarioAdicional', $userID)
+            ->first()->IDUsuario;
+        }
+        
+        $expirationPlanPopUp    = new expirationPlanPopUp($dbCountry, $userID);
+        $showPopUp              = $expirationPlanPopUp->getTtlByUserId();
+
+        if ($showPopUp) 
+        {
+            $show   = false;
+        } else 
+        {
+            $expirationPlanPopUp->createTtlExpire();
+            $show   = true;
+        }
+        
+        return [ 'show_popup' => $show];
     }
 
     public function getUsesAutomaticDebit(int $user_id, string $db_country)
