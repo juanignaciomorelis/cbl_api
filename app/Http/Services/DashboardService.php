@@ -2,11 +2,13 @@
 
 namespace App\Http\Services;
 
+use App\Http\Requests\ChangeTypeRequest;
 use App\Repositories\Mssql\ComprasRepository;
 use App\Repositories\Mssql\CajasRepository;
 use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mssql\ComprobantesRepository as ComprobantesRepositorySql;
+use App\Repositories\Mssql\LogMassiveProcessRepository;
 use App\Repositories\Mongo\ComprobantesRepository;
 use App\Models\CajaView;
 use App\Repositories\Mssql\MonedaBaseRepository;
@@ -17,6 +19,8 @@ use App\Models\PlanesPagos;
 use App\Models\RolesUsuariosAdicionales;
 use App\Models\UsuarioView;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
+use App\Repositories\Mssql\MonedasRepository;
+use App\Http\Services\UserChangeTypeService;
 
 class DashboardService {
 
@@ -170,13 +174,99 @@ class DashboardService {
         return $savingBanks;
     }
 
-    public function getChangeType(int $user_id, string $db_country) {
-        $configuracionusuario_repository = new ConfiguracionUsuarioRepository($user_id, $db_country);
-        $changeType = $configuracionusuario_repository->getChangeType($user_id, $db_country);
-        if ($changeType != null)
-            return $changeType->Valor;
-        else
-            return "1";
+    public function getChangeType(int $user_id, bool $isAdditional, string $db_country) {
+
+        if ($isAdditional) 
+        {
+            $userId = 
+                UsuariosAdicionales::on($db_country)
+                    ->select('IDUsuario')
+                    ->where('IDUsuarioAdicional', $user_id)
+                    ->first()->IDUsuario;
+        } else 
+        {
+            $userId = $user_id;
+        }
+
+        $configuracionusuario_repository = new ConfiguracionUsuarioRepository($userId, $db_country);
+        $changeType = $configuracionusuario_repository->getChangeType();
+        
+        $logMassiveProcess = new LogMassiveProcessRepository($userId, $db_country);
+        $lastProcessDate = $logMassiveProcess->getLastUpdateChageType();
+
+        return [
+            "change_type" => isset($changeType) ? $changeType->Valor : "1",
+            "last_process_date" => isset($lastProcessDate) ? $lastProcessDate->Inicio : $lastProcessDate
+        ];
+    }
+
+    public function updateChangeType(int $userID,ChangeTypeRequest $request, bool $isAdditional, string $dbCountry) {
+        $changeTypeValue = $request->changeType;
+        //$updateIntegrations = $request->updateIntegrations
+
+        if ($isAdditional) 
+        {
+            $userId = 
+                UsuariosAdicionales::on($dbCountry)
+                    ->select('IDUsuario')
+                    ->where('IDUsuarioAdicional', $userID)
+                    ->first()->IDUsuario;
+        } else 
+        {
+            $userId = $userID;
+        }
+
+        try {
+            $confUserRepository = new ConfiguracionUsuarioRepository($userId, $dbCountry);
+            $currentChangeType = $confUserRepository->getChangeType();
+
+            if(is_null($currentChangeType)) {
+                //si no existe lo creo
+                $confUserRepository->createChangeType($changeTypeValue);
+            } else {
+                //si existe lo actualizo
+                $confUserRepository->updateChangeType($currentChangeType, $changeTypeValue);
+            }
+
+            $userGlobalChangeTypeService = new UserGlobalChangeTypeService($userId, $dbCountry);
+            $userGlobalChangeTypeService->createChangeType($changeTypeValue);
+
+            $userChangeTypeService = new UserChangeTypeService($userId, $dbCountry);
+
+            $currencyRepository = new MonedasRepository($userId, $dbCountry);
+            $defaultCurrency = $currencyRepository->getDefaultCurrency();
+            $userChangeTypeService->saveUserChangeType($defaultCurrency->IDMoneda, $changeTypeValue);
+
+            $secondaryCurrency = $currencyRepository->getSecondaryCurrency();
+
+            if(!is_null($secondaryCurrency)) {
+                $userChangeTypeService->saveUserChangeType($secondaryCurrency->IDMoneda, $changeTypeValue);
+                
+                /*  INTEGRACIONES A REVISAR
+                if($updateIntegrations) {
+                    $logMassiveProcess = new LogMassiveProcessService($userId, $dbCountry);
+                    $startProcessLog = $logMassiveProcess->startProcess(0, 'ActualizarTipoDeCambioGlobal', '');
+                    $processLogId = $startProcessLog->IDProceso;
+
+                    //NotificarProductosEnMonedaSecundaria (ACHE.Negocio/Integraciones/IntegracionCommon.cs) encola notificaciones en opn
+                    //hay que revisar bien.
+
+                    $productService = new ProductService($userId, $dbCountry);
+                    $products = $productService->getProductsIdsByCurrency($secondaryCurrency->IDMoneda);
+
+                    $integrationService = new IntegrationService($userId, $dbCountry);
+                    $integrationService->queueNotificationToOPN($products, 'ActualizacionMasiva', '', 0, '', true);
+
+                        #Finalizar log proceso
+                }
+                */
+            }
+
+        } catch (\Exception $e) {
+            return $e->getMessage();
+        }
+
+        return true;
     }
 
     public function getNotifications(int $user_id, bool $is_additional, string $db_country) {
