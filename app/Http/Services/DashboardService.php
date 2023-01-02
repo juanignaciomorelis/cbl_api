@@ -420,29 +420,27 @@ class DashboardService {
         }
     }
 
-    public function ShowPopUp( int $userID, bool $isAdditional , string $dbCountry)
-    {        
-        if ($isAdditional) 
+    public function ShowPopUp( int $userID, bool $isAdditional, mixed $parentID, string $dbCountry)
+    { 
+        $response = response(null, 403);       
+        if (!$isAdditional && is_null($parentID)) 
         {
-            $userID  = UsuariosAdicionales::on($dbCountry)
-            ->select('IDUsuario')
-            ->where('IDUsuarioAdicional', $userID)
-            ->first()->IDUsuario;
-        }
-        
-        $expirationPlanPopUp    = new expirationPlanPopUp($dbCountry, $userID);
-        $showPopUp              = $expirationPlanPopUp->getTtlByUserId();
+            $expirationPlanPopUp    = new expirationPlanPopUp($dbCountry, $userID);
+            $showPopUp              = $expirationPlanPopUp->getTtlByUserId();
+    
+            if ($showPopUp) 
+            {
+                $show   = false;
+            } else 
+            {
+                $expirationPlanPopUp->createTtlExpire();
+                $show   = true;
+            }
 
-        if ($showPopUp) 
-        {
-            $show   = false;
-        } else 
-        {
-            $expirationPlanPopUp->createTtlExpire();
-            $show   = true;
+            $response = response()->json(["show_popup" => $show], 200);
         }
-        
-        return [ 'show_popup' => $show];
+                
+        return $response;
     }
 
     public function getUsesAutomaticDebit(int $user_id, string $db_country)
