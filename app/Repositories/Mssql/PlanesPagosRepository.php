@@ -41,7 +41,7 @@ class PlanesPagosRepository
         
     }
 
-    public function getCurrentPlan() {
+    public function getActivePlan() {
         $plan = new PlanesPagos();
 
         $user = UsuarioView::on($this->country)->where('IDUsuario', $this->user_id)->first();
@@ -54,7 +54,6 @@ class PlanesPagosRepository
         $dateFrom = date('Y/m/d', strtotime($dateFrom. ' + 1 days'));     
         
         if ($user != null && $user->IDUsuarioAdicional > 0 && empty($user->IDUsuarioPadre)) {
-            var_dump('Entra aca @1');
             $plan = PlanesPagos::on($this->country)->with('plan')->where([
                 ['IDUsuario', '=', $this->user_id],
                 ['FechaInicioPlan', '<=', $dateFrom],
@@ -63,7 +62,6 @@ class PlanesPagosRepository
             ])->first();
         }
         else if ($company != null) {
-            var_dump('Entra aca @2');
             $plan = PlanesPagos::on($this->country)->with('plan')->where([
                 ['IDUsuario', '=', $company->IDUsuarioPadre],
                 ['FechaInicioPlan', '<=', $dateFrom],
@@ -72,8 +70,7 @@ class PlanesPagosRepository
             ])->first();
         }
         else {
-            var_dump('Entra aca @3');
-            $plan = PlanesPagos::on($this->country)->with('plan')->where([
+           $plan = PlanesPagos::on($this->country)->with('plan')->where([
                 ['IDUsuario', '=', $this->user_id],
                 ['FechaInicioPlan', '<=', $dateFrom],
                 ['FechaFinPlan', '>=', date('Y/m/d')],
@@ -84,7 +81,6 @@ class PlanesPagosRepository
 
         if ($user != null && $user->TieneDebitoAutomatico && $plan == null) {
             if (is_null($user->IDUsuarioPadre)) {
-                var_dump('Entra aca @4');
                 $plan = PlanesPagos::on($this->country)->with('plan')
                     ->where([
                         ['IDUsuario', '=', $this->user_id],
@@ -98,7 +94,7 @@ class PlanesPagosRepository
 
             }
             else {
-                var_dump('Entra aca @5');
+
                 $plan = PlanesPagos::on($this->country)->with('plan')
                     ->where([
                         ['IDUsuario', '=', $user->IDUsuarioPadre],
@@ -112,17 +108,13 @@ class PlanesPagosRepository
             }
         }
 
-        if(!$plan) {
-            var_dump('Entra aca @6');
-            $objetoPlan = Planes::on($this->country)->where('IDPlan', 1)->first();
-            $plan = new \stdClass;
-            $plan->plan = $objetoPlan;
-        }
-
-    
-        exit;
-
         return $plan;
+    }
+
+
+    public function getCurrentPlan( int $userId)
+    {
+        return PlanesPagos::on($this->country)->with('plan')->where('IDUsuario', $userId)->orderBy('FechaFinPlan','DESC')->first();
     }
 
 }
