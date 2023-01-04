@@ -191,7 +191,7 @@ class DashboardController extends Controller
 
         $showPopUp          = $dashboardService->ShowPopUp(
             $jwtDecode->userId,
-            $jwtDecode->is_additional,
+            $jwtDecode->user_type,
             $jwtDecode->parent_id,
             $jwtDecode->country
         );

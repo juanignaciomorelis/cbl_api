@@ -420,10 +420,10 @@ class DashboardService {
         }
     }
 
-    public function ShowPopUp( int $userID, bool $isAdditional, mixed $parentID, string $dbCountry)
+    public function ShowPopUp( int $userID, string $userType, mixed $parentID, string $dbCountry)
     { 
         $response = response(null, 403);       
-        if (!$isAdditional && is_null($parentID)) 
+        if ( $userType == "A" && is_null($parentID)) 
         {
             $expirationPlanPopUp    = new expirationPlanPopUp($dbCountry, $userID);
             $showPopUp              = $expirationPlanPopUp->getTtlByUserId();
