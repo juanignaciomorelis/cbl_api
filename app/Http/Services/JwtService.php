@@ -134,6 +134,14 @@ class JwtService
             $jwtExp = $verificationExp;
         }
 
+        $userLogo       = null;
+        $profileImage   = null;
+        if ($user->Logo != "") 
+        {
+            $userLogo       = $user->Logo;
+            $profileImage   =   "/files/usuarios/".$user->Logo;
+        }
+
         $userId = (isset($user->IDUsuarioAdicional) && $user->IDUsuarioAdicional != 0) ? $user->IDUsuarioAdicional : $user->IDUsuario;
 
         $planespagos_repository = new PlanesPagosRepository($user->IDUsuario, $country);
