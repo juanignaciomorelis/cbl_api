@@ -138,7 +138,7 @@ class JwtService
 
         $planespagos_repository = new PlanesPagosRepository($user->IDUsuario, $country);
 
-        $actualPlan = $planespagos_repository->getCurrentPlan();
+        $actualPlan = $planespagos_repository->getCurrentPlan( $user->IDUsuarioPadre ? $user->IDUsuarioPadre : $userId);
 
         if ($user->IDUsuarioAdicional > 0) {
             $user_type = $user->Tipo;
@@ -157,25 +157,27 @@ class JwtService
                 $additionalId = $user->additionalId;
             }
         }
-        
+
         return [
             'data' => [
-                'userId'    => $userId,
-                'business_name' => $user->RazonSocial,
-                'cuit' => $user->CUIT,
-                'logo' => $user->Logo,
-                'plan_id' => $actualPlan->plan->IDPlan,
-                'plan_name' => $actualPlan->plan->Nombre,
-                'email'     => $user->Email,
-                'promotion_code' => (string) $user->CodigoPromo,
-                'is_additional' => $isAdditional,
-                'parent_id' => ((int) $user->IDUsuarioPadre) ? $user->IDUsuarioPadre : null,
-                'user_type' => (string) $user_type,
-                'sign_up_date' => (string) $fechaAlta,
-                'country'   => config('countries.name_reverse')[$user->Pais],
-                'additional_id' => $additionalId,
-                'verified'  => $emailVerified,
-                'verification_exp' => $verificationExp,
+                'userId'            =>  $userId,
+                'business_name'     =>  $user->RazonSocial,
+                'cuit'              =>  $user->CUIT,
+                'logo'              =>  $user->Logo,
+                'plan_id'           =>  $actualPlan->plan->IDPlan,
+                'plan_name'         =>  $actualPlan->plan->Nombre,
+                'email'             =>  $user->Email,
+                'promotion_code'    =>  (string) $user->CodigoPromo,
+                'is_additional'     =>  $isAdditional,
+                'parent_id'         =>  ((int) $user->IDUsuarioPadre) ? $user->IDUsuarioPadre : null,
+                'user_type'         =>  (string) $user_type,
+                'sign_up_date'      =>  (string) $fechaAlta,
+                'plan_expire_at'    =>  $actualPlan->FechaFinPlan, 
+                'automatic_debit'   =>  (bool) $user->TieneDebitoAutomatico,
+                'country'           =>  config('countries.name_reverse')[$user->Pais],
+                'additional_id'     =>  $additionalId,
+                'verified'          =>  $emailVerified,
+                'verification_exp'  =>  $verificationExp,
             ],
             "iss" => self::IIS,
             "iat" => time(),

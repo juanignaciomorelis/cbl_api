@@ -41,7 +41,7 @@ class PlanesPagosRepository
         
     }
 
-    public function getCurrentPlan() {
+    public function getActivePlan() {
         $plan = new PlanesPagos();
 
         $user = UsuarioView::on($this->country)->where('IDUsuario', $this->user_id)->first();
@@ -70,7 +70,7 @@ class PlanesPagosRepository
             ])->first();
         }
         else {
-            $plan = PlanesPagos::on($this->country)->with('plan')->where([
+           $plan = PlanesPagos::on($this->country)->with('plan')->where([
                 ['IDUsuario', '=', $this->user_id],
                 ['FechaInicioPlan', '<=', $dateFrom],
                 ['FechaFinPlan', '>=', date('Y/m/d')],
@@ -94,6 +94,7 @@ class PlanesPagosRepository
 
             }
             else {
+
                 $plan = PlanesPagos::on($this->country)->with('plan')
                     ->where([
                         ['IDUsuario', '=', $user->IDUsuarioPadre],
@@ -107,13 +108,13 @@ class PlanesPagosRepository
             }
         }
 
-        if(!$plan) {
-            $objetoPlan = Planes::on($this->country)->where('IDPlan', 1)->first();
-            $plan = new \stdClass;
-            $plan->plan = $objetoPlan;
-        }
-
         return $plan;
+    }
+
+
+    public function getCurrentPlan( int $userId)
+    {
+        return PlanesPagos::on($this->country)->with('plan')->where('IDUsuario', $userId)->orderBy('FechaFinPlan','DESC')->first();
     }
 
 }
