@@ -21,6 +21,7 @@ use App\Models\UsuarioView;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
 use App\Repositories\Mssql\MonedasRepository;
 use App\Http\Services\UserChangeTypeService;
+use App\Repositories\Redis\expirationPlanPopUp;
 
 class DashboardService {
     const ROL_PROVIDERS_SALES   = 1;
@@ -506,6 +507,29 @@ class DashboardService {
             if ($id_movement_coin == $id_default_coin) return $mount / $change_type;
             else return $mount * $change_type;
         }
+    }
+
+    public function ShowPopUp( int $userID, string $userType, mixed $parentID, string $dbCountry)
+    { 
+        $response = response(null, 403);       
+        if ( $userType == "A" && is_null($parentID)) 
+        {
+            $expirationPlanPopUp    = new expirationPlanPopUp($dbCountry, $userID);
+            $showPopUp              = $expirationPlanPopUp->getTtlByUserId();
+    
+            if ($showPopUp) 
+            {
+                $show   = false;
+            } else 
+            {
+                $expirationPlanPopUp->createTtlExpire();
+                $show   = true;
+            }
+
+            $response = response()->json(["show_popup" => $show], 200);
+        }
+                
+        return $response;
     }
 
     public function getUsesAutomaticDebit(int $user_id, string $db_country)
