@@ -47,4 +47,15 @@ class LogMassiveProcessRepository
         ])->first();
     }
 
+
+    public function getLastUpdateChageType()
+    {
+        return LogMassiveProcess::on($this->dbCountry)->select(['Inicio'])
+            ->where([
+                ['IDUsuario', $this->userId],
+                ['Proceso', 'ActualizarTipoDeCambioGlobal']
+            ])
+            ->orderBy('Inicio', 'DESC')
+            ->first();
+    }
 }
