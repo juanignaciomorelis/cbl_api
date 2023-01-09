@@ -62,7 +62,7 @@ return [
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
         ],
-
+ 
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DATABASE_URL'),
@@ -95,7 +95,7 @@ return [
 
         'comprobantes' => [
             'driver' => 'mongodb',
-            'dsn' => env('DB_URI', 'mongodb://admincbl:%24Cbl2022@10.10.200.143:27017/?authSource=admin&readPreference=primary&directConnection=true&ssl=false'),
+            'dsn' => env('MONGODB_CONNECTION_STRING'),
             'database' => 'comprobantes'
         ],
 
