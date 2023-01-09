@@ -134,11 +134,11 @@ class JwtService
             $jwtExp = $verificationExp;
         }
 
-        $userId = (isset($user->IDUsuarioAdicional) && $user->IDUsuarioAdicional != 0) ? $user->IDUsuarioAdicional : $user->IDUsuario;
+        $userId = $user->IDUsuario;
 
         $planespagos_repository = new PlanesPagosRepository($user->IDUsuario, $country);
 
-        $actualPlan = $planespagos_repository->getCurrentPlan( $user->IDUsuarioPadre ? $user->IDUsuarioPadre : $userId);
+        $actualPlan = $planespagos_repository->getCurrentPlan($userId);
 
         if ($user->IDUsuarioAdicional > 0) {
             $user_type = $user->Tipo;
