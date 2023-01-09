@@ -303,7 +303,7 @@ class RegisterController extends Controller
         {
             return  ['code'=>'country_empty_error','message'=> 'Country field is required'];
         } else {
-            if(!ValidateCountryService::validateOnRegister($request->input('country'))) {
+            if(!ValidateCountryService::validate($request->input('country'))) {
                 return ['code' => 'country_error', 'message' => 'Country: ' . $request->input('country') . ' is not valid.'];
             }
         }
