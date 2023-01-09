@@ -24,12 +24,14 @@ class UserService
 {
     public function create(Request $request, $privado = false)
     {
-        if($this->mailExists($request->email, $request->country))
+        $dbCountry = in_array($request->country, array_keys(config('countries.name_reverse'))) ? config('countries.name_reverse')[$request->country] : $request->country; 
+        
+        if($this->mailExists($request->email, $dbCountry))
         {
             return ['code'=>'email_exists','message'=>'An account with that email, already exists.'];
         }
 
-        $country = config('countries.name')[$request->input('country')];
+        $country = config('countries.name')[$dbCountry];
         
         $provincia_id = is_null($request->input('provincia')) ? 2 : $request->input('provincia');
         $city_id = is_null($request->input('city')) ? 5003 : $request->input('city');
@@ -106,9 +108,9 @@ class UserService
         try {
             $user = DB::transaction(function() use(
                 $request, $country, $provincia_id, $city_id, $plan_end_date, $jurisdiccion_id, $telefono, $usa_plan_corporativo, $es_contador, $debito_automatico, $usa_prod,
-                $factura_electronica, $plan_id, $privado, $discount, $activity, $condicionIva
+                $factura_electronica, $plan_id, $privado, $discount, $activity, $condicionIva, $dbCountry
             ) {
-                $user = Usuario::on($request->input('country'))->create([
+                $user = Usuario::on($dbCountry)->create([
                     'Pais'         => $country,
                     'RazonSocial'  => $request->input('name'),
                     'Email'        => $request->input('email'),
@@ -139,7 +141,7 @@ class UserService
                     'IDJurisdiccion'   => $jurisdiccion_id,
                     'FechaFinPlan'     => $plan_end_date,
                     'UsaFechaFinPlan'  => 1,
-                    'CantidadEmpresas' => ($request->country == 'cl') ? 0 : 2,
+                    'CantidadEmpresas' => ($request->country == 'cl' || $request->country == 'Chile') ? 0 : 2,
                     'ApiKey' => str_replace('-', '', Str::uuid()),
                     'EsAgentePercepcionIVA' => 0,
                     'EsAgentePercepcionIIBB' => 0,
@@ -167,34 +169,34 @@ class UserService
                     'PermitirPedidos' => 0
                 ]);
 
-                $plan_pago = new PlanesPagosRepository($user->IDUsuario, $request->input('country'));
+                $plan_pago = new PlanesPagosRepository($user->IDUsuario, $dbCountry);
                 $plan_pago->createInitial();
                 
-                $punto_venta = new PuntosDeVentaRepository($user->IDUsuario, $request->input('country'));
+                $punto_venta = new PuntosDeVentaRepository($user->IDUsuario, $dbCountry);
                 $punto_venta = $punto_venta->createInitial();
    
-                $moneda = new MonedasRepository($user->IDUsuario, $request->input('country'));
+                $moneda = new MonedasRepository($user->IDUsuario, $dbCountry);
                 $moneda = $moneda->createInitial();
 
-                $banco = new BancosRepository($user->IDUsuario, $request->input('country'));
+                $banco = new BancosRepository($user->IDUsuario, $dbCountry);
                 $banco->createInitial($moneda->IDMoneda);
 
-                $caja = new CajasRepository($user->IDUsuario, $request->input('country'));
+                $caja = new CajasRepository($user->IDUsuario, $dbCountry);
                 $caja = $caja->create($moneda->IDMoneda);
 
-                $inventario = new InventariosRepository($user->IDUsuario, $punto_venta->IDPuntoVenta, $request->input('country'));
+                $inventario = new InventariosRepository($user->IDUsuario, $punto_venta->IDPuntoVenta, $dbCountry);
                 $inventario->create($provincia_id, $city_id, $telefono);
 
-                $categorias = new CategoriasRepository($user->IDUsuario,$request->input('country'));
+                $categorias = new CategoriasRepository($user->IDUsuario, $dbCountry);
                 $categorias->createInitial();
 
-                $condiciones_venta = new CondicionesVentaRepository($user->IDUsuario,$request->input('country'));
+                $condiciones_venta = new CondicionesVentaRepository($user->IDUsuario, $dbCountry);
                 $condiciones_venta->createInitial($caja->IDCaja);
 
-                if ($request->country == "cl")
+                if ($request->country == "cl" || $request->country == 'Chile')
                 {
 
-                    $userConfig     = new ConfiguracionUsuarioRepository( $user->IDUsuario, $request->input('country'));
+                    $userConfig     = new ConfiguracionUsuarioRepository( $user->IDUsuario, $dbCountry);
 
                     $userConfig->createAmountDecimals(0);
                     $userConfig->createStockDecimals(0);
@@ -202,7 +204,7 @@ class UserService
 
                 if($es_contador)
                 {
-                    DB::connection($request->country)->statement('exec ConfigurarPlanCorporativo ' . $user->IDUsuario);
+                    DB::connection($dbCountry)->statement('exec ConfigurarPlanCorporativo ' . $user->IDUsuario);
 
                     $bancos = $user->bancos;
                     $banco_plan_cuenta_service = new BancoPlanDeCuentaService();
@@ -215,18 +217,18 @@ class UserService
                     $caja_plan_cuenta_service->createDefaultCorporativo($caja);
                 }
 
-                DB::connection($request->country)->statement('exec Dashboard_InicializarDashboards ' . $user->IDUsuario);
-                $rubro_service = new RubroService($request->country, $user->IDUsuario);
+                DB::connection($dbCountry)->statement('exec Dashboard_InicializarDashboards ' . $user->IDUsuario);
+                $rubro_service = new RubroService($dbCountry, $user->IDUsuario);
                 $rubro_service->createInitial();
 
-                $usuario_confirmacion = new UsuariosConfirmacionRepository($user->IDUsuario, $request->country);
+                $usuario_confirmacion = new UsuariosConfirmacionRepository($user->IDUsuario, $dbCountry);
                 $usuario_confirmacion->createInitial();
 
                 if($privado && $request->promotion_code == 'BILYT.TREGGO')
                 {
                     if($request->promotion_code == 'BILYT.TREGGO')
                     {
-                        $persona_service = new PersonaService($request->country, $user->IDUsuario);
+                        $persona_service = new PersonaService($dbCountry, $user->IDUsuario);
                         $persona_service->createBilytTreggo();    
                     }
 

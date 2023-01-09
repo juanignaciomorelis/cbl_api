@@ -213,5 +213,7 @@ return [
     ])->toArray(),
 
 
-    'countries' => ['ar', 'cl', 'uy']
+    'countries' => ['ar', 'cl', 'uy'],
+
+    'countries_register' => ['ar', 'cl', 'uy', 'Argentina', 'Chile', 'Uruguay']
 ];
