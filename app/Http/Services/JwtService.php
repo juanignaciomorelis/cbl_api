@@ -136,9 +136,10 @@ class JwtService
 
         $userId = $user->IDUsuario;
 
-        $planespagos_repository = new PlanesPagosRepository($user->IDUsuario, $country);
+        $planespagos_repository = new PlanesPagosRepository($userId, $country);
 
-        $actualPlan = $planespagos_repository->getCurrentPlan($userId);
+        $idUserPlan = $user->IDUsuarioPadre ? $user->IDUsuarioPadre : $userId;
+        $actualPlan = $planespagos_repository->getCurrentPlan($idUserPlan);
 
         if ($user->IDUsuarioAdicional > 0) {
             $user_type = $user->Tipo;
