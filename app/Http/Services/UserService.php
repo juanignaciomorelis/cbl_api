@@ -92,16 +92,29 @@ class UserService
         
         $discount = (isset($request->discount)) ? $request->discount : 0;
         
+        $condicionIva = '';
+        
+        switch ($request->country){
+            case 'cl':
+                $condicionIva = 'EMPCL';
+                break;
+            case 'uy':
+                $condicionIva = 'EMPUY';
+                break;
+            default:
+                $condicionIva = 'MO';
+        }
+
         try {
             $user = DB::transaction(function() use(
                 $request, $country, $provincia_id, $city_id, $plan_end_date, $jurisdiccion_id, $telefono, $usa_plan_corporativo, $es_contador, $debito_automatico, $usa_prod,
-                $factura_electronica, $plan_id, $privado, $discount, $activity, $dbCountry
+                $factura_electronica, $plan_id, $privado, $discount, $activity, $condicionIva, $dbCountry
             ) {
                 $user = Usuario::on($dbCountry)->create([
                     'Pais'         => $country,
                     'RazonSocial'  => $request->input('name'),
                     'Email'        => $request->input('email'),
-                    'CondicionIva' => 'MO',
+                    'CondicionIva' => $condicionIva,
                     'Pwd'         => $request->input('password'),
                     'Telefono'    => $telefono,
                     'InfoComoNosConociste' => $request->input('meet_us_by'),
