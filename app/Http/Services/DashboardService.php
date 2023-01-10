@@ -17,6 +17,9 @@ use App\Models\PlanesPagos;
 use App\Models\RolesUsuariosAdicionales;
 use App\Models\UsuarioView;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
+use DateInterval;
+use DateTime;
+use DateTimeImmutable;
 
 class DashboardService {
 
@@ -240,7 +243,7 @@ class DashboardService {
 
     public function ComparativeSales(int $user_id, string $user_type, bool $is_additional, string $db_country)
     {
-        if ($is_additional && $user_type === "B") {
+        if ($is_additional && $user_type == "B") {
             $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
             $rol = json_decode($rol, true);
         }
@@ -279,12 +282,14 @@ class DashboardService {
         $currentTotal   = (float) round($currentTotal[0]->Total,2);
         $previousTotal  = (float) round($previousTotal[0]->Total,2);
 
+        $dateCurrentMonth   = new DateTimeImmutable('first day of this month');
+        $datePreviousMonth  = $dateCurrentMonth->sub(new DateInterval('P1M'));
 
         $response = [
-            'CurrentMonthName'      => substr(config("month.".date('F')),0,3),
-            'PreviousMonthName'     => substr(config("month.".date('F', strtotime(date('Y/m/01'). ' - 1 month'))),0,3),
-            'CurrentMonth'          => $comprobantes_repository->dayToDay($current_month, date('m')),
-            'PreviousMonth'         => $comprobantes_repository->dayToDay($previous_month, date('m', strtotime(date('Y/m/01'). ' - 1 month'))),
+            'CurrentMonthName'      => substr(config("month.".$dateCurrentMonth->format('F')),0,3),
+            'PreviousMonthName'     => substr(config("month.".$datePreviousMonth->format('F')),0,3),
+            'CurrentMonth'          => $comprobantes_repository->dayToDay($current_month, $dateCurrentMonth),
+            'PreviousMonth'         => $comprobantes_repository->dayToDay($previous_month, $datePreviousMonth),
             'TotalCurrentMonth'     => $currentTotal,
             'TotalpreviousMonth'    => $previousTotal,
             'Currency'              => $currencySymbol

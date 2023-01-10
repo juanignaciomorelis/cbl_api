@@ -2,6 +2,7 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\Comprobantes;
+use DateTime;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 
@@ -119,8 +120,7 @@ class ComprobantesRepository
 
     public function dayToDay($queryValues, $monthDate)
     { 
-
-        $dayOfMonth =  cal_days_in_month(CAL_GREGORIAN, $monthDate, date('Y')) + 1;
+        $dayOfMonth =  cal_days_in_month(CAL_GREGORIAN, $monthDate->format('m'), $monthDate->format('Y')) + 1;
 
         $monthValues = [];
         $values = [];
@@ -132,7 +132,7 @@ class ComprobantesRepository
 
         for ($i=1; $i < $dayOfMonth ; $i++) { 
             $day = str_pad($i,2,"0",STR_PAD_LEFT);
-            $date = date('Y') . '-' . $monthDate . '-' . $day;
+            $date = $monthDate->format("Y-m").'-'. $day;
 
             $values[] = (object) [
                 'x' => $date,
