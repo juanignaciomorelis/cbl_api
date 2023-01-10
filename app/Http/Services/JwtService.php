@@ -134,19 +134,15 @@ class JwtService
             $jwtExp = $verificationExp;
         }
 
-        $userLogo       = null;
-        $profileImage   = null;
-        if ($user->Logo != "") 
-        {
-            $userLogo       = $user->Logo;
-            $profileImage   =   "/files/usuarios/".$user->Logo;
-        }
-
         $userId = (isset($user->IDUsuarioAdicional) && $user->IDUsuarioAdicional != 0) ? $user->IDUsuarioAdicional : $user->IDUsuario;
 
-        $planespagos_repository = new PlanesPagosRepository($user->IDUsuario, $country);
+        $userId = $user->IDUsuario;
 
-        $actualPlan = $planespagos_repository->getCurrentPlan( $user->IDUsuarioPadre ? $user->IDUsuarioPadre : $userId);
+
+        $planespagos_repository = new PlanesPagosRepository($userId, $country);
+
+        $idUserPlan = $user->IDUsuarioPadre ? $user->IDUsuarioPadre : $userId;
+        $actualPlan = $planespagos_repository->getCurrentPlan($idUserPlan);
 
         if ($user->IDUsuarioAdicional > 0) {
             $user_type = $user->Tipo;
