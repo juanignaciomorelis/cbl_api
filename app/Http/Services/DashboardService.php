@@ -511,7 +511,7 @@ class DashboardService {
 
     public function ShowPopUp( int $userID, string $userType, mixed $parentID, string $dbCountry)
     { 
-        $pagosplanes_repository = new PlanesPagosRepository($user_id, $db_country);
+        $pagosplanes_repository = new PlanesPagosRepository($userID, $dbCountry);
         $plan = $pagosplanes_repository->getActivePlan();
             
         $response = response(null, 403);       
