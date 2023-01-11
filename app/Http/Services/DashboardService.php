@@ -515,7 +515,7 @@ class DashboardService {
         $plan = $pagosplanes_repository->getActivePlan();
             
         $response = response(null, 403);       
-        if ( $userType == "A" && is_null($parentID) && $plan != NULL) 
+        if ( $userType == "A" && is_null($parentID) && is_null($plan)) 
         {
             $expirationPlanPopUp    = new expirationPlanPopUp($dbCountry, $userID);
             $showPopUp              = $expirationPlanPopUp->getTtlByUserId();
