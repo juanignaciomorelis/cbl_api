@@ -177,9 +177,6 @@ class JwtService
             }
         }
 
-        var_dump($actualPlan->FechaFinPlan);
-        exit;
-
         return [
             'data' => [
                 'userId'            =>  $userId,
