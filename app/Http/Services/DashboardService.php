@@ -174,9 +174,9 @@ class DashboardService {
         return $savingBanks;
     }
 
-    public function getChangeType(int $user_id, bool $isAdditional, string $db_country) {
+    public function getChangeType(int $userId, string $db_country) {
 
-        if ($isAdditional) 
+        /*if ($isAdditional) 
         {
             $userId = 
                 UsuariosAdicionales::on($db_country)
@@ -186,7 +186,7 @@ class DashboardService {
         } else 
         {
             $userId = $user_id;
-        }
+        }*/
 
         $configuracionusuario_repository = new ConfiguracionUsuarioRepository($userId, $db_country);
         $changeType = $configuracionusuario_repository->getChangeType();
@@ -200,11 +200,11 @@ class DashboardService {
         ];
     }
 
-    public function updateChangeType(int $userID,ChangeTypeRequest $request, bool $isAdditional, string $dbCountry) {
+    public function updateChangeType(int $userId, ChangeTypeRequest $request, string $dbCountry) {
         $changeTypeValue = $request->changeType;
         //$updateIntegrations = $request->updateIntegrations
 
-        if ($isAdditional) 
+        /*if ($isAdditional) 
         {
             $userId = 
                 UsuariosAdicionales::on($dbCountry)
@@ -214,7 +214,7 @@ class DashboardService {
         } else 
         {
             $userId = $userID;
-        }
+        }*/
 
         try {
             $confUserRepository = new ConfiguracionUsuarioRepository($userId, $dbCountry);
