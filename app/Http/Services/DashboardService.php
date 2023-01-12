@@ -296,7 +296,7 @@ class DashboardService {
         }
         
         if (!$this->getUsesAutomaticDebit($user_id, $db_country)) {
-            $plan = $pagosplanes_repository->getCurrentPlan();
+            $plan = $pagosplanes_repository->getActivePlan();
             
             if ($plan != null) {
                 
