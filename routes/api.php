@@ -78,6 +78,7 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
         Route::get('/get_pending_payment', 'getPendingPayment');
         Route::get('/get_saving_banks', 'getSavingBanks');
         Route::get('/get_change_type', 'getChangeType');
+        Route::put('/changeType', 'updateChangeType');
         Route::get('/get_notifications', 'getNotifications');
         Route::post('/readnotification', 'readNotification');
         Route::get('/comparativesales', 'ComparativeSales');
@@ -101,5 +102,5 @@ Route::controller(MessageController::class)->middleware(['auth'])->prefix('messa
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth']);
 
 
-//ruta para hacer pruebas
+//ruta para hacer pruebas.
 Route::get('/example', [LoginController::class, 'example'])->middleware(['auth']);

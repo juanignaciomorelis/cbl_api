@@ -20,8 +20,7 @@ class MensajesGeneralesRepository
         $date = date('Y-m-d H:i:s');
 
         return MensajesGenerales::on($this->country)
-                        ->select('Texto')
-                        ->select('Texto')
+            ->select('Texto', 'Prioridad')
 			->where([
 				['Activo', '=', 1],
 				['FechaFin', '>', $date]
@@ -30,8 +29,9 @@ class MensajesGeneralesRepository
 				['Activo', '=', 1,],
 				['FechaFin', '=', null]
 			])
-                        ->orderBy('FechaAlta', "DESC")
-			->pluck('Texto');
+            ->orderBy('Prioridad', "DESC")
+            ->orderBy('FechaAlta', "DESC")
+			->get('Prioridad','Texto');
 	
     }
 }

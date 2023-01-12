@@ -61,8 +61,9 @@ class RegisterController extends Controller
      */
     public function registerPrivate(Request $request)
     {
+       
         $request->merge([
-            'meet_us_by' => 'Recomendación',
+            'meet_us_by' => 'Recomendacion',
             'activity'   => 'Vendo productos y servicios'
         ]);
 
