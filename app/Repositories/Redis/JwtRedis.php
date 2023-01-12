@@ -46,4 +46,8 @@ class JwtRedis
         }
     }
 
+    public function addNotificationToQueue(string $key, string $value) {
+        $this->redisClient->sadd($key, $value);
+    }
+
 }
