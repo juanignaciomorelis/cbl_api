@@ -197,6 +197,22 @@ class DashboardController extends Controller
         return response()->json($annualSales, 200);
     }
 
+
+    public function expirationPlanPopUp(Request $request) {
+        $dashboardService   = new DashboardService();
+        $jwtService         = $this->mockJwtService();
+        $jwtDecode          = $jwtService->decode($request->header('Authorization'));
+
+        $showPopUp          = $dashboardService->ShowPopUp(
+            $jwtDecode->userId,
+            $jwtDecode->user_type,
+            $jwtDecode->parent_id,
+            $jwtDecode->country
+        );
+
+        return $showPopUp;
+    }
+
     
     private function mockJwtService()
     {
