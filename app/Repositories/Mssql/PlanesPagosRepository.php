@@ -7,6 +7,8 @@ use App\Models\UsuarioView;
 use App\Models\Usuario;
 use App\Models\Planes;
 
+use function MongoDB\select_server;
+
 class PlanesPagosRepository
 {   
     private int $user_id;
@@ -124,5 +126,4 @@ class PlanesPagosRepository
     {
         return PlanesPagos::on($this->country)->with('plan')->where('IDUsuario', $userId)->orderBy('FechaFinPlan','DESC')->first();
     }
-
 }
