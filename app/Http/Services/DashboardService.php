@@ -511,8 +511,11 @@ class DashboardService {
 
     public function ShowPopUp( int $userID, string $userType, mixed $parentID, string $dbCountry)
     { 
+        $pagosplanes_repository = new PlanesPagosRepository($userID, $dbCountry);
+        $plan = $pagosplanes_repository->getActivePlan();
+
         $response = response(null, 403);       
-        if ( $userType == "A" && is_null($parentID)) 
+        if ( $userType == "A" && is_null($parentID) && is_null($plan)) 
         {
             $expirationPlanPopUp    = new expirationPlanPopUp($dbCountry, $userID);
             $showPopUp              = $expirationPlanPopUp->getTtlByUserId();
