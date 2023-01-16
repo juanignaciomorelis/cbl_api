@@ -79,8 +79,7 @@ class DashboardService {
             $data->Numero = "{$factura->Tipo} {$factura->NroFactura}";
             $data->Currency = $currencySymbol;
 
-            $data->ImporteTotalNeto = $db_country == "cl"   ?   strval(number_format($factura->Saldo,0)) 
-                                                            :   strval(number_format($factura->Saldo, 2, ",", "."));
+            $data->ImporteTotalNeto = $db_country == "cl" ? (float) round($factura->Saldo,0) : (float) round($factura->Saldo,2);
             array_push($pendingBills->Items, $data);
         }
 
