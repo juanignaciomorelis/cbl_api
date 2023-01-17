@@ -80,7 +80,7 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $changeType = $dashboard_service->getChangeType($jwt_decode->userId, $jwt_decode->is_additional ,$jwt_decode->country);
+        $changeType = $dashboard_service->getChangeType($jwt_decode->userId, $jwt_decode->country);
 
         return response()->json($changeType, 200);
     }
@@ -91,7 +91,7 @@ class DashboardController extends Controller
         $jwtDecode  = $jwtService->decode($request->header('Authorization'));
 
         $dashboardService = new DashboardService();
-        $update = $dashboardService->updateChangeType($jwtDecode->userId ,$request, $jwtDecode->is_additional, $jwtDecode->country);
+        $update = $dashboardService->updateChangeType($jwtDecode->userId, $request, $jwtDecode->country);
 
         $message = $update ? null : ['error' => 'Error while update user change type'];
         

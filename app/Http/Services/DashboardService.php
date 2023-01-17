@@ -5,6 +5,7 @@ namespace App\Http\Services;
 use App\Http\Requests\ChangeTypeRequest;
 use App\Repositories\Mssql\ComprasRepository;
 use App\Repositories\Mssql\CajasRepository;
+use App\Models\CajasUsuariosAdicionales;
 use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mssql\ComprobantesRepository as ComprobantesRepositorySql;
@@ -19,9 +20,10 @@ use App\Models\PlanesPagos;
 use App\Models\RolesUsuariosAdicionales;
 use App\Models\UsuarioView;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
+use App\Repositories\Redis\expirationPlanPopUp;
 use App\Repositories\Mssql\MonedasRepository;
 use App\Http\Services\UserChangeTypeService;
-use App\Repositories\Redis\expirationPlanPopUp;
+use App\Repositories\Mssql\CajasUsuariosAdicionalesRepository;
 
 class DashboardService {
     const ROL_PROVIDERS_SALES   = 1;
@@ -149,33 +151,47 @@ class DashboardService {
 
         }         
 
+        $user = $user_id;
+        $keyBank = [];
         if ($is_additional) 
         {
-            $user_id  = UsuariosAdicionales::on($db_country)
+            $user  = UsuariosAdicionales::on($db_country)
                             ->select('IDUsuario')
                             ->where('IDUsuarioAdicional', $user_id)
                             ->first()->IDUsuario;
+
+            $bankAdditionalUser = new CajasUsuariosAdicionalesRepository($user_id, $db_country);
+            $banksList = $bankAdditionalUser->getSavingBanks();
+            
+            foreach ($banksList as $bank) {
+                $keyBank[] = $bank->IDCaja;
+            }
         }
 
-        $cajas_repository = new CajasRepository($user_id, $db_country);
+        $cajas_repository = new CajasRepository($user, $db_country);
         $results = $cajas_repository->getActiveSavingBanks();
         $savingBanks = array();
 
         foreach ($results as $savingBank) {
+            
+            if ($is_additional && !in_array($savingBank->IDCaja, $keyBank)) {
+                continue;
+            }
+
             $data = new \stdClass();
             $data->ID = $savingBank->IDCaja;
             $data->Nombre = $savingBank->Nombre;
             $data->Currency = $savingBank->moneda->monedabase->CodigoMoneda;
-            $data->Total = $this->getTotalFromSavingBank($user_id, $savingBank->IDCaja, $savingBank->moneda->IDMoneda, $db_country);
+            $data->Total = $this->getTotalFromSavingBank($user, $savingBank->IDCaja, $savingBank->moneda->IDMoneda, $db_country);
             array_push($savingBanks, $data);
         }
 
         return $savingBanks;
     }
 
-    public function getChangeType(int $user_id, bool $isAdditional, string $db_country) {
+    public function getChangeType(int $userId, string $db_country) {
 
-        if ($isAdditional) 
+        /*if ($isAdditional) 
         {
             $userId = 
                 UsuariosAdicionales::on($db_country)
@@ -185,7 +201,7 @@ class DashboardService {
         } else 
         {
             $userId = $user_id;
-        }
+        }*/
 
         $configuracionusuario_repository = new ConfiguracionUsuarioRepository($userId, $db_country);
         $changeType = $configuracionusuario_repository->getChangeType();
@@ -199,11 +215,11 @@ class DashboardService {
         ];
     }
 
-    public function updateChangeType(int $userID,ChangeTypeRequest $request, bool $isAdditional, string $dbCountry) {
+    public function updateChangeType(int $userId, ChangeTypeRequest $request, string $dbCountry) {
         $changeTypeValue = $request->changeType;
         //$updateIntegrations = $request->updateIntegrations
 
-        if ($isAdditional) 
+        /*if ($isAdditional) 
         {
             $userId = 
                 UsuariosAdicionales::on($dbCountry)
@@ -213,7 +229,7 @@ class DashboardService {
         } else 
         {
             $userId = $userID;
-        }
+        }*/
 
         try {
             $confUserRepository = new ConfiguracionUsuarioRepository($userId, $dbCountry);
