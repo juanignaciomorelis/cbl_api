@@ -174,6 +174,7 @@ class DashboardService {
         $savingBanks = array();
 
         foreach ($results as $savingBank) {
+            
             if ($keyBank && !in_array($savingBank->IDCaja, $keyBank)) {
                 continue;
             }
