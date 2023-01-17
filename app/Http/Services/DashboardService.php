@@ -153,6 +153,7 @@ class DashboardService {
         }         
 
         $user = $user_id;
+        $keyBank = [];
         if ($is_additional) 
         {
             $user  = UsuariosAdicionales::on($db_country)
@@ -163,7 +164,6 @@ class DashboardService {
             $bankAdditionalUser = new CajasUsuariosAdicionalesRepository($user_id, $db_country);
             $banksList = $bankAdditionalUser->getSavingBanks();
             
-            $keyBank = [];
             foreach ($banksList as $bank) {
                 $keyBank[] = $bank->IDCaja;
             }
@@ -175,7 +175,7 @@ class DashboardService {
 
         foreach ($results as $savingBank) {
             
-            if ($keyBank && !in_array($savingBank->IDCaja, $keyBank)) {
+            if ($is_additional && !in_array($savingBank->IDCaja, $keyBank)) {
                 continue;
             }
 
