@@ -252,4 +252,15 @@ class ComprobantesRepository
 
        return DB::connection($this->country)->select($query);
     }
+
+    public function getPendingPayment() {
+        $response = 0;
+        $result = DB::connection($this->country)->select('exec Dashboard_ObtenerPendienteDeCobro ' . $this->user_id);
+
+        if (!empty($result)) {
+            $response = $result[0]->Total;
+        }
+
+        return $response;
+    }
 }

@@ -16,15 +16,6 @@ class MonedasRepository
         $this->country = $country;
     }
 
-
-    public function getDefaultCurrency()
-    {
-        return Monedas::on($this->country)->where([
-            ['IDUsuario', '=', $this->user_id],
-            ['PorDefecto', '=', 1]
-        ])->first();
-    }
-
     public function createInitial() : Monedas
     {
         $now = date('Y-m-d H:i:s');
@@ -39,6 +30,25 @@ class MonedasRepository
             'FechaAlta' => $now
         ]);
         
+    }
+
+    public function getDefaultCurrency()
+    {
+        return Monedas::on($this->country)->where([
+            'IDUsuario' => $this->user_id,
+            'PorDefecto' => 1,
+            'Activa' => 1
+        ])->first();
+    }
+
+
+    public function getSecondaryCurrency()
+    {
+        return Monedas::on($this->country)->where([
+            'IDUsuario' => $this->user_id,
+            'PorDefecto' => 0,
+            'Activa' => 1
+        ])->first();
     }
 
 

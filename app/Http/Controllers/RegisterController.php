@@ -61,8 +61,9 @@ class RegisterController extends Controller
      */
     public function registerPrivate(Request $request)
     {
+       
         $request->merge([
-            'meet_us_by' => 'Recomendación',
+            'meet_us_by' => 'Recomendacion',
             'activity'   => 'Vendo productos y servicios'
         ]);
 
@@ -360,7 +361,7 @@ class RegisterController extends Controller
             return ['code'=>'phone_empty_error','message'=> 'Phone field is required'];
         } elseif ($request->country == "cl" || $request->country == "uy") 
         {            
-            if (!is_int($request->phone) || strlen($request->phone) != 11 ) {
+            if (strlen($request->phone) < 9 ) {
                 return ['code'=>'phone_wrong_format','message'=> 'Phone wrong format'];
             }
         }

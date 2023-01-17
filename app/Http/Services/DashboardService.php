@@ -2,12 +2,14 @@
 
 namespace App\Http\Services;
 
+use App\Http\Requests\ChangeTypeRequest;
 use App\Repositories\Mssql\ComprasRepository;
 use App\Repositories\Mssql\CajasRepository;
+use App\Models\CajasUsuariosAdicionales;
 use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mssql\ComprobantesRepository as ComprobantesRepositorySql;
-use App\Repositories\Mongo\ComprobantesRepository;
+use App\Repositories\Mssql\LogMassiveProcessRepository;
 use App\Models\CajaView;
 use App\Repositories\Mssql\MonedaBaseRepository;
 use App\Models\Monedas;
@@ -17,12 +19,15 @@ use App\Models\PlanesPagos;
 use App\Models\RolesUsuariosAdicionales;
 use App\Models\UsuarioView;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
+use App\Repositories\Redis\expirationPlanPopUp;
+use App\Repositories\Mssql\MonedasRepository;
+use App\Http\Services\UserChangeTypeService;
+use App\Repositories\Mssql\CajasUsuariosAdicionalesRepository;
 use DateInterval;
 use DateTime;
 use DateTimeImmutable;
 
 class DashboardService {
-
     const ROL_PROVIDERS_SALES   = 1;
     const ROL_CUSTOMERS_SALES   = 2;
     const ROL_TREASURY          = 3;
@@ -113,7 +118,7 @@ class DashboardService {
 
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
-        $comprobantes_repository = new ComprobantesRepository($user_id, $db_country);
+        $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
         $results = $comprobantes_repository->getPendingPayment();
 
@@ -149,37 +154,137 @@ class DashboardService {
 
         }         
 
+        $user = $user_id;
         if ($is_additional) 
         {
-            $user_id  = UsuariosAdicionales::on($db_country)
+            $user  = UsuariosAdicionales::on($db_country)
                             ->select('IDUsuario')
                             ->where('IDUsuarioAdicional', $user_id)
                             ->first()->IDUsuario;
+
+            $bankAdditionalUser = new CajasUsuariosAdicionalesRepository($user_id, $db_country);
+            $banksList = $bankAdditionalUser->getSavingBanks();
+            
+            $keyBank = [];
+            foreach ($banksList as $bank) {
+                $keyBank[] = $bank->IDCaja;
+            }
         }
 
-        $cajas_repository = new CajasRepository($user_id, $db_country);
+        $cajas_repository = new CajasRepository($user, $db_country);
         $results = $cajas_repository->getActiveSavingBanks();
         $savingBanks = array();
 
         foreach ($results as $savingBank) {
+            
+            if ($keyBank && !in_array($savingBank->IDCaja, $keyBank)) {
+                continue;
+            }
+
             $data = new \stdClass();
             $data->ID = $savingBank->IDCaja;
             $data->Nombre = $savingBank->Nombre;
             $data->Currency = $savingBank->moneda->monedabase->CodigoMoneda;
-            $data->Total = $this->getTotalFromSavingBank($user_id, $savingBank->IDCaja, $savingBank->moneda->IDMoneda, $db_country);
+            $data->Total = $this->getTotalFromSavingBank($user, $savingBank->IDCaja, $savingBank->moneda->IDMoneda, $db_country);
             array_push($savingBanks, $data);
         }
 
         return $savingBanks;
     }
 
-    public function getChangeType(int $user_id, string $db_country) {
-        $configuracionusuario_repository = new ConfiguracionUsuarioRepository($user_id, $db_country);
-        $changeType = $configuracionusuario_repository->getChangeType($user_id, $db_country);
-        if ($changeType != null)
-            return $changeType->Valor;
-        else
-            return "1";
+    public function getChangeType(int $userId, string $db_country) {
+
+        /*if ($isAdditional) 
+        {
+            $userId = 
+                UsuariosAdicionales::on($db_country)
+                    ->select('IDUsuario')
+                    ->where('IDUsuarioAdicional', $user_id)
+                    ->first()->IDUsuario;
+        } else 
+        {
+            $userId = $user_id;
+        }*/
+
+        $configuracionusuario_repository = new ConfiguracionUsuarioRepository($userId, $db_country);
+        $changeType = $configuracionusuario_repository->getChangeType();
+        
+        $logMassiveProcess = new LogMassiveProcessRepository($userId, $db_country);
+        $lastProcessDate = $logMassiveProcess->getLastUpdateChageType();
+
+        return [
+            "change_type" => isset($changeType) ? $changeType->Valor : "1",
+            "last_process_date" => isset($lastProcessDate) ? $lastProcessDate->Inicio : $lastProcessDate
+        ];
+    }
+
+    public function updateChangeType(int $userId, ChangeTypeRequest $request, string $dbCountry) {
+        $changeTypeValue = $request->changeType;
+        //$updateIntegrations = $request->updateIntegrations
+
+        /*if ($isAdditional) 
+        {
+            $userId = 
+                UsuariosAdicionales::on($dbCountry)
+                    ->select('IDUsuario')
+                    ->where('IDUsuarioAdicional', $userID)
+                    ->first()->IDUsuario;
+        } else 
+        {
+            $userId = $userID;
+        }*/
+
+        try {
+            $confUserRepository = new ConfiguracionUsuarioRepository($userId, $dbCountry);
+            $currentChangeType = $confUserRepository->getChangeType();
+
+            if(is_null($currentChangeType)) {
+                //si no existe lo creo
+                $confUserRepository->createChangeType($changeTypeValue);
+            } else {
+                //si existe lo actualizo
+                $confUserRepository->updateChangeType($currentChangeType, $changeTypeValue);
+            }
+
+            $userGlobalChangeTypeService = new UserGlobalChangeTypeService($userId, $dbCountry);
+            $userGlobalChangeTypeService->createChangeType($changeTypeValue);
+
+            $userChangeTypeService = new UserChangeTypeService($userId, $dbCountry);
+
+            $currencyRepository = new MonedasRepository($userId, $dbCountry);
+            $defaultCurrency = $currencyRepository->getDefaultCurrency();
+            $userChangeTypeService->saveUserChangeType($defaultCurrency->IDMoneda, $changeTypeValue);
+
+            $secondaryCurrency = $currencyRepository->getSecondaryCurrency();
+
+            if(!is_null($secondaryCurrency)) {
+                $userChangeTypeService->saveUserChangeType($secondaryCurrency->IDMoneda, $changeTypeValue);
+                
+                /*  INTEGRACIONES A REVISAR
+                if($updateIntegrations) {
+                    $logMassiveProcess = new LogMassiveProcessService($userId, $dbCountry);
+                    $startProcessLog = $logMassiveProcess->startProcess(0, 'ActualizarTipoDeCambioGlobal', '');
+                    $processLogId = $startProcessLog->IDProceso;
+
+                    //NotificarProductosEnMonedaSecundaria (ACHE.Negocio/Integraciones/IntegracionCommon.cs) encola notificaciones en opn
+                    //hay que revisar bien.
+
+                    $productService = new ProductService($userId, $dbCountry);
+                    $products = $productService->getProductsIdsByCurrency($secondaryCurrency->IDMoneda);
+
+                    $integrationService = new IntegrationService($userId, $dbCountry);
+                    $integrationService->queueNotificationToOPN($products, 'ActualizacionMasiva', '', 0, '', true);
+
+                        #Finalizar log proceso
+                }
+                */
+            }
+
+        } catch (\Exception $e) {
+            return $e->getMessage();
+        }
+
+        return true;
     }
 
     public function getNotifications(int $user_id, bool $is_additional, string $db_country) {
@@ -209,7 +314,7 @@ class DashboardService {
         }
         
         if (!$this->getUsesAutomaticDebit($user_id, $db_country)) {
-            $plan = $pagosplanes_repository->getCurrentPlan();
+            $plan = $pagosplanes_repository->getActivePlan();
             
             if ($plan != null) {
                 
@@ -422,6 +527,29 @@ class DashboardService {
             if ($id_movement_coin == $id_default_coin) return $mount / $change_type;
             else return $mount * $change_type;
         }
+    }
+
+    public function ShowPopUp( int $userID, string $userType, mixed $parentID, string $dbCountry)
+    { 
+        $response = response(null, 403);       
+        if ( $userType == "A" && is_null($parentID)) 
+        {
+            $expirationPlanPopUp    = new expirationPlanPopUp($dbCountry, $userID);
+            $showPopUp              = $expirationPlanPopUp->getTtlByUserId();
+    
+            if ($showPopUp) 
+            {
+                $show   = false;
+            } else 
+            {
+                $expirationPlanPopUp->createTtlExpire();
+                $show   = true;
+            }
+
+            $response = response()->json(["show_popup" => $show], 200);
+        }
+                
+        return $response;
     }
 
     public function getUsesAutomaticDebit(int $user_id, string $db_country)

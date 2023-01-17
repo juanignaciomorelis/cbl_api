@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Http\Services\JwtService;
 use App\Http\Services\DashboardService;
 use App\Http\Requests\ReadNotificationRequest;
+use App\Http\Requests\ChangeTypeRequest;
 
 class DashboardController extends Controller
 {
@@ -79,9 +80,22 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $changeType = ['changeType' => $dashboard_service->getChangeType($jwt_decode->userId, $jwt_decode->country)];
+        $changeType = $dashboard_service->getChangeType($jwt_decode->userId, $jwt_decode->country);
 
         return response()->json($changeType, 200);
+    }
+
+
+    public function updateChangeType(ChangeTypeRequest $request) {
+        $jwtService = $this->mockJwtService();
+        $jwtDecode  = $jwtService->decode($request->header('Authorization'));
+
+        $dashboardService = new DashboardService();
+        $update = $dashboardService->updateChangeType($jwtDecode->userId, $request, $jwtDecode->country);
+
+        $message = $update ? null : ['error' => 'Error while update user change type'];
+        
+        return response($message, ($update ? 200 : 400));
     }
 
 
@@ -181,6 +195,22 @@ class DashboardController extends Controller
         }
     
         return response()->json($annualSales, 200);
+    }
+
+
+    public function expirationPlanPopUp(Request $request) {
+        $dashboardService   = new DashboardService();
+        $jwtService         = $this->mockJwtService();
+        $jwtDecode          = $jwtService->decode($request->header('Authorization'));
+
+        $showPopUp          = $dashboardService->ShowPopUp(
+            $jwtDecode->userId,
+            $jwtDecode->user_type,
+            $jwtDecode->parent_id,
+            $jwtDecode->country
+        );
+
+        return $showPopUp;
     }
 
     
