@@ -9,7 +9,6 @@ use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mssql\ComprobantesRepository as ComprobantesRepositorySql;
 use App\Repositories\Mssql\LogMassiveProcessRepository;
-use App\Repositories\Mongo\ComprobantesRepository;
 use App\Models\CajaView;
 use App\Repositories\Mssql\MonedaBaseRepository;
 use App\Models\Monedas;
@@ -114,7 +113,7 @@ class DashboardService {
 
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
-        $comprobantes_repository = new ComprobantesRepository($user_id, $db_country);
+        $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
         $results = $comprobantes_repository->getPendingPayment();
 
