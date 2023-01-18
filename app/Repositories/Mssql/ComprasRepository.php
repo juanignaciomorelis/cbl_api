@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Repositories\Mssql;
+
+use App\Models\Compras;
+use Illuminate\Support\Facades\DB;
+
+class ComprasRepository
+{   
+    private int $user_id;
+    private string $country;
+
+    public function __construct(int $user_id, $country)
+    {
+        $this->user_id = $user_id;
+        $this->country = $country;
+    }
+
+    public function getPendingBillsBuilder() {
+        return Compras::on($this->country)->with('persona')->where([
+            ['IDUsuario', '=', $this->user_id], 
+            ['Saldo', '>', 0], 
+            ['Tipo', '!=', 'NCA'], 
+            ['Tipo', '!=', 'NCB'], 
+            ['Tipo', '!=', 'NCC'], 
+            ['Tipo', '!=', 'NCM'], 
+            ['Tipo', '!=', 'NCE'], 
+            ['Tipo', '!=', 'NCT']]);
+    }
+
+    public function salesVsBuys($IDMoneda)
+    {
+        $today_date = date('Y-m-d H:i:s');
+
+        $query =
+        "SELECT 
+            format(FechaEmision, 'yyyy-MM') as x,
+            sum(dbo.ObtenerImporteTotalMonedaDelRpt(IDUsuario, 
+                CASE WHEN SUBSTRING(Tipo,1,2) <> 'NC' THEN Total 
+                ELSE Total * -1 
+                END,
+            TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as y
+        FROM Compras c (nolock)
+        where IDUsuario = $this->user_id
+        and (
+            FechaEmision between
+            Dateadd(Month, Datediff(Month, 0, DATEADD(m, -5,'" . $today_date . "')), 0)
+		    and
+		    cast('". $today_date ."' as datetime)
+        ) group by format(FechaEmision, 'yyyy-MM');";
+
+        return DB::connection($this->country)->select($query);
+    }
+}

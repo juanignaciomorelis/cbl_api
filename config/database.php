@@ -62,7 +62,7 @@ return [
                 PDO::MYSQL_ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
             ]) : [],
         ],
-
+ 
         'pgsql' => [
             'driver' => 'pgsql',
             'url' => env('DATABASE_URL'),
@@ -93,6 +93,11 @@ return [
             // 'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
         ],
 
+        'comprobantes' => [
+            'driver' => 'mongodb',
+            'dsn' => env('MONGODB_CONNECTION_STRING'),
+            'database' => 'comprobantes'
+        ],
 
         'ar' => [
             'driver' => 'sqlsrv',

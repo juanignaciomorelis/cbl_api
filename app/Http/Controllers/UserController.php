@@ -40,8 +40,10 @@ class UserController extends Controller
                 return response()->json(['code' => 'email_exists', 'message' => 'Email duplicated.'], 400);
             } 
 
-            $user = $userService->getUserById($jwt_decode->country, $jwt_decode->userId, $jwt_decode->is_additional);
-            $is_validated = $userService->mailValidated($jwt_decode->country, $jwt_decode->userId, $jwt_decode->is_additional);
+            $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
+
+            $user = $userService->getUserById($jwt_decode->country, $userId, $jwt_decode->is_additional);
+            $is_validated = $userService->mailValidated($jwt_decode->country, $userId, $jwt_decode->is_additional);
 
             if(!$is_validated) {
                 $user->update([  'Email' => $request->email ]);
@@ -67,6 +69,18 @@ class UserController extends Controller
 
 
         return response()->json([], 200);
+    }
+
+    public function getPermissions(Request $request) {
+        $user_service = new UserService();
+        $jwt_service = $this->mockJwtService();
+        $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
+
+        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
+
+        $notifications = $user_service->getPermissions($userId, $jwt_decode->is_additional, $jwt_decode->country);
+
+        return response()->json($notifications, 200);
     }
 
     /**

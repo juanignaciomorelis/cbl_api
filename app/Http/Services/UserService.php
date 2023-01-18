@@ -6,7 +6,12 @@ use Illuminate\Support\Facades\DB;
 use App\Models\Usuario;
 use App\Models\UsuariosAdicionales;
 use Illuminate\Http\Request;
+use App\Models\PermisosUsuariosAdicionales;
 use App\Models\UsuarioView;
+use App\Models\Permisos;
+use App\Models\FormulariosRoles;
+use App\Models\RolesUsuariosAdicionales;
+use App\Models\RolesPersonalizadosUsuariosAdicionales;
 use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mssql\PuntosDeVentaRepository;
 use App\Repositories\Mssql\MonedasRepository;
@@ -15,13 +20,23 @@ use App\Repositories\Mssql\CajasRepository;
 use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\CategoriasRepository;
 use App\Repositories\Mssql\CondicionesVentaRepository;
-use App\Repositories\Mssql\UsuariosConfirmacionRepository;
 use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
-use Illuminate\Support\Str;
+use App\Repositories\Mssql\UsuariosConfirmacionRepository;
 use App\Repositories\Mssql\UsuariosRepository;
+use App\Repositories\Mssql\UsuariosAdicionalesRepository;
+use Illuminate\Support\Str;
 
 class UserService
 {
+    const PLAN_INDIVIDUO    = 1;
+    const PLAN_LITE         = 2;
+    const PLAN_STANDARD     = 3;
+    const PLAN_PRO          = 4;
+    const PLAN_FULL         = 5;
+    const PLAN_PRUEBA       = 6;
+    const PLAN_CONTABLE     = 7;
+    const PLAN_FREE         = 99;
+
     public function create(Request $request, $privado = false)
     {
         if($this->mailExists($request->email, $request->country))
@@ -55,8 +70,16 @@ class UserService
             $usa_prod = 1;
             $factura_electronica = 1;
         }
+
+        $promotionCode =
+            [
+                "PDSAPI", 
+                "POPAPI", 
+                "PDSAPP", 
+                "POPAPP"
+            ];
         
-        $plan_id = 6;
+        $plan_id = in_array($request->promotion_code, $promotionCode) ? SELF::PLAN_LITE : SELF::PLAN_PRUEBA;
 
         if($privado) {
             $plan_end_date = date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 30 years'));
@@ -64,22 +87,18 @@ class UserService
             switch ($request->promotion_code)
             {
                 case "RTAPI":
-                    $plan_id = 2;
+                    $plan_id = SELF::PLAN_LITE;
                     break;
                 case "BILYT.TREGGO":
-                case "PDSAPI":
-                case "POPAPI":
-                case "PDSAPP":
-                case "POPAPP":
-                    $plan_id = 3;
+                    $plan_id = SELF::PLAN_STANDARD;
                     break;
                 case "PDSPRO":
                 case "POPPRO":
-                    $plan_id = 4;
+                    $plan_id = SELF::PLAN_PRO;
                     break;
                 case "PDSFULL":
                 case "POPFULL":
-                    $plan_id = 5;
+                    $plan_id = SELF::PLAN_FULL;
                     break;
             }
         }
@@ -146,7 +165,7 @@ class UserService
                     'EsAgenteRetencion' => 0,
                     'ExentoIIBB' => 0,
                     'UsaPrecioFinalConIVA' => 0,
-                    'CantidadDecimales' => 2,
+                    'CantidadDecimales' => ($request->input('country') == 'cl') ? 0 : 2,
                     'EstaBloqueado' => '',
                     'CantIntentos'  => '',
                     'EnvioAutomaticoComprobante' => 0,
@@ -158,7 +177,7 @@ class UserService
                     'MostrarBonificacionFc' => 1,
                     'IDRedondeo' => 1,
                     'MostrarProductosEnRemito' => 0,
-                    'EmailFrom'=> 0,
+                    'EmailFrom'=> "",
                     'VenderSinStock' => 1,
                     'EmailStock' => '',
                     'TieneDebitoAutomatico' => $debito_automatico,
@@ -167,8 +186,8 @@ class UserService
                     'PermitirPedidos' => 0
                 ]);
 
-                $plan_pago = new PlanesPagosRepository($user->IDUsuario, $request->input('country'));
-                $plan_pago->createInitial();
+                $plan_pago = new PlanesPagosRepository($user->IDUsuario, $request->input('country')); 
+                $plan_pago->create($plan_id);
                 
                 $punto_venta = new PuntosDeVentaRepository($user->IDUsuario, $request->input('country'));
                 $punto_venta = $punto_venta->createInitial();
@@ -191,8 +210,7 @@ class UserService
                 $condiciones_venta = new CondicionesVentaRepository($user->IDUsuario,$request->input('country'));
                 $condiciones_venta->createInitial($caja->IDCaja);
 
-                if ($request->country == "cl")
-                {
+                if ($request->input('country') == "cl") {
 
                     $userConfig     = new ConfiguracionUsuarioRepository( $user->IDUsuario, $request->input('country'));
 
@@ -234,7 +252,6 @@ class UserService
                     $subject = "[Contabilium] Habilitar FE " . $request->cuit . " ID #" . $user->IDUsuario . " " . $request->promotion_code;
                     $message = 'Nueva alta reseller. Habilitar FE';
                     $email_service->sendNewResellerNotification($subject, $message);
-                    
                 }
 
                 return $user;
@@ -454,6 +471,38 @@ class UserService
             $userRepository = new UsuariosRepository( (int) $user->IDUsuario, (string) $dbCountry);
             return $userRepository->setLastLogin();
         } 
+    }
+
+    public function getPermissions(int $user_id, $is_additional, string $db_country) {
+
+        if ($is_additional)
+            $user = UsuarioView::on($db_country)->where('IDUsuarioAdicional', $user_id)->first();
+        else
+            $user = UsuarioView::on($db_country)->where('IDUsuario', $user_id)->first();
+
+        $permissions = new \stdClass();
+
+        switch ($user->Tipo) {
+            case "A":
+                $permissions->roles = FormulariosRoles::on($db_country)->orderBy('IDRol', 'ASC')->get()->groupBy('IDRol')->map(fn($IDRol) => $IDRol->pluck('IDFormulario'))->sortByDesc('IDFormulario');
+                $permissions->permissions = Permisos::on($db_country)->select('IDPermiso')->pluck('IDPermiso');
+                break;
+            case "B":
+                $roles = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
+                $permissions->roles = FormulariosRoles::on($db_country)->whereIn('IDRol', $roles)->get()->groupBy('IDRol')->map(fn($IDRol) => $IDRol->pluck('IDFormulario'))->sortByDesc('IDFormulario');
+                $permissions->permissions = PermisosUsuariosAdicionales::on($db_country)->select('IDPermiso')->where('IDUsuarioAdicional', $user_id)->pluck('IDPermiso');
+                break;
+            case "C":
+                $permissions->roles = RolesPersonalizadosUsuariosAdicionales::on($db_country)->orderBy('IDRol', 'ASC')->where('IDUsuarioAdicional', $user_id)->get()->groupBy('IDRol')->map(fn($IDRol) => $IDRol->pluck('IDFormulario'))->sortByDesc('IDFormulario');
+                $permissions->permissions = PermisosUsuariosAdicionales::on($db_country)->select('IDPermiso')->where('IDUsuarioAdicional', $user_id)->pluck('IDPermiso');
+                break;
+            case "T":
+                $permissions->roles = [];
+                $permissions->permissions = [];
+                break;
+        }
+
+        return $permissions;
     }
 
 }

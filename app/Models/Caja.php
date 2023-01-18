@@ -53,6 +53,11 @@ class Caja extends Model
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
     }
 
+    public function moneda()
+    {
+        return $this->hasOne(Monedas::class, 'IDMoneda', 'IDMoneda');
+    }
+
     public function cajaplandecuenta()
     {
         return $this->hasOne(CajaPlanDeCuenta::class, 'IDCaja', 'IDCaja');

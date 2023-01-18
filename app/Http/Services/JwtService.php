@@ -134,37 +134,60 @@ class JwtService
             $jwtExp = $verificationExp;
         }
 
-        $userId = (isset($user->IDUsuarioAdicional) && $user->IDUsuarioAdicional != 0) ? $user->IDUsuarioAdicional : $user->IDUsuario;
+        $userLogo       = null;
+        $profileImage   = null;
+        if ($user->Logo != "") 
+        {
+            $userLogo       = $user->Logo;
+            $profileImage   =   "/files/usuarios/".$user->Logo;
+        }
 
-        $planespagos_repository = new PlanesPagosRepository($user->IDUsuario, $country);
+        $userId = $user->IDUsuario;
 
-        $actualPlan = $planespagos_repository->getCurrentPlan();
+        $planespagos_repository = new PlanesPagosRepository($userId, $country);
 
-        if (!$user->IDUsuarioAdicional) {
-            $user_type = "A";
-            $fechaAlta = $user->FechaAlta;
-        } else {
+        $idUserPlan = $user->IDUsuarioPadre ? $user->IDUsuarioPadre : $userId;
+        $actualPlan = $planespagos_repository->getCurrentPlan($idUserPlan);
+
+        if ($user->IDUsuarioAdicional > 0) {
             $user_type = $user->Tipo;
             $fechaAlta = $user->FechaAltaAdicional;
+            $isAdditional = true;
+            $additionalId = $user->IDUsuarioAdicional;
+        } else {
+            $user_type = "A";
+            $fechaAlta = $user->FechaAlta;
+            $isAdditional = false;
+            $additionalId = null;
+
+            if (isset($user->additionalId) && !empty($user->additionalId)) {
+                $user_type = $user->additionalType;
+                $isAdditional = true;
+                $additionalId = $user->additionalId;
+            }
         }
 
         return [
             'data' => [
-                'userId'    => $userId,
-                'business_name' => $user->RazonSocial,
-                'cuit' => $user->CUIT,
-                'logo' => $user->Logo,
-                'plan_id' => $actualPlan->plan->IDPlan,
-                'plan_name' => $actualPlan->plan->Nombre,
-                'email'     => $user->Email,
-                'promotion_code' => (string) $user->CodigoPromo,
-                'is_additional' => ((int) $user->IDUsuarioAdicional) ? true : false,
-                'parent_id' => ((int) $user->IDUsuarioPadre) ? $user->IDUsuarioPadre : null,
-                'user_type' => (string) $user_type,
-                'sign_up_date' => (string) $fechaAlta,
-                'country'   => config('countries.name_reverse')[$user->Pais],
-                'verified'  => $emailVerified,
-                'verification_exp' => $verificationExp,
+                'userId'            =>  $userId,
+                'business_name'     =>  $user->RazonSocial,
+                'cuit'              =>  $user->CUIT,
+                'logo'              =>  $user->Logo,
+                'profile_image'     =>  $profileImage,
+                'plan_id'           =>  $actualPlan->plan->IDPlan,
+                'plan_name'         =>  $actualPlan->plan->Nombre,
+                'email'             =>  $user->Email,
+                'promotion_code'    =>  (string) $user->CodigoPromo,
+                'is_additional'     =>  $isAdditional,
+                'parent_id'         =>  ((int) $user->IDUsuarioPadre) ? $user->IDUsuarioPadre : null,
+                'user_type'         =>  (string) $user_type,
+                'sign_up_date'      =>  (string) $fechaAlta,
+                'plan_expire_at'    =>  $actualPlan->FechaFinPlan, 
+                'automatic_debit'   =>  (bool) $user->TieneDebitoAutomatico,
+                'country'           =>  config('countries.name_reverse')[$user->Pais],
+                'additional_id'     =>  $additionalId,
+                'verified'          =>  $emailVerified,
+                'verification_exp'  =>  $verificationExp,
             ],
             "iss" => self::IIS,
             "iat" => time(),
