@@ -515,7 +515,7 @@ class DashboardService {
         $response   = response(null,403);
         $visible    = false;
         
-        if ($userType == "A" && is_null($parentID) && !is_null($daysExpired) && $daysExpired > 9) {
+        if ($userType == "A" && is_null($parentID) && !is_null($daysExpired)) {
             $paidPlansRepository = new PlanesPagosRepository($userID, $dbCountry);
             $plan = $paidPlansRepository->getActivePlan();
            
@@ -533,11 +533,9 @@ class DashboardService {
         {
             $expirationPlanPopUp    = new expirationPlanPopUp($dbCountry, $userID);
             $showPopUp              = $expirationPlanPopUp->getTtlByUserId();
+            $show = false;
     
-            if ($showPopUp) 
-            {
-                $show   = false;
-            } else 
+            if (!$showPopUp) 
             {
                 $expirationPlanPopUp->createTtlExpire();
                 $show   = true;
