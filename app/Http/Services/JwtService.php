@@ -135,14 +135,6 @@ class JwtService
             $jwtExp = $verificationExp;
         }
 
-        $userLogo       = null;
-        $profileImage   = null;
-        if ($user->Logo != "") 
-        {
-            $userLogo       = $user->Logo;
-            $profileImage   =   "/files/usuarios/".$user->Logo;
-        }
-
         $userId = $user->IDUsuario;
 
         $planespagos_repository = new PlanesPagosRepository($userId, $country);
@@ -188,7 +180,6 @@ class JwtService
                 'business_name'     =>  $user->RazonSocial,
                 'cuit'              =>  $user->CUIT,
                 'logo'              =>  $user->Logo,
-                'profile_image'     =>  $profileImage,
                 'plan_id'           =>  $actualPlan->plan->IDPlan,
                 'plan_name'         =>  $actualPlan->plan->Nombre,
                 'plan_days_expired' =>  $daysExpired,

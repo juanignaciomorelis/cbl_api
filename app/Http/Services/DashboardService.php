@@ -22,6 +22,7 @@ use App\Repositories\Mssql\AlertasGeneradasRepository;
 use App\Repositories\Redis\expirationPlanPopUp;
 use App\Repositories\Mssql\MonedasRepository;
 use App\Http\Services\UserChangeTypeService;
+use DateTimeImmutable;
 
 class DashboardService {
     const ROL_PROVIDERS_SALES   = 1;
@@ -509,13 +510,26 @@ class DashboardService {
         }
     }
 
-    public function ShowPopUp( int $userID, string $userType, mixed $parentID, string $dbCountry)
-    { 
-        $pagosplanes_repository = new PlanesPagosRepository($userID, $dbCountry);
-        $plan = $pagosplanes_repository->getActivePlan();
+    public function ShowPopUp( int $userID, string $userType, mixed $parentID, bool $automaticDebit, mixed $daysExpired, string $dbCountry)
+    {
+        $response   = response(null,403);
+        $visible    = false;
+        
+        if ($userType == "A" && is_null($parentID) && !is_null($daysExpired) && $daysExpired > 9) {
+            $paidPlansRepository = new PlanesPagosRepository($userID, $dbCountry);
+            $plan = $paidPlansRepository->getActivePlan();
+           
+            if (is_null($plan) && $automaticDebit && (int)$daysExpired >= (int)env('AUTOMATIC_DEBIT_POPUP_DAYS')) {
+                $visible = true;                
+            }
 
-        $response = response(null, 403);       
-        if ( $userType == "A" && is_null($parentID) && is_null($plan)) 
+            if (is_null($plan) && !$automaticDebit && (int)$daysExpired >= (int)env('NO_DEBIT_POPUP_DAYS') ) {
+                $visible = true;
+            }
+        }
+
+     
+        if ($visible) 
         {
             $expirationPlanPopUp    = new expirationPlanPopUp($dbCountry, $userID);
             $showPopUp              = $expirationPlanPopUp->getTtlByUserId();

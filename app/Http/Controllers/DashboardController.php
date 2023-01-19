@@ -207,6 +207,8 @@ class DashboardController extends Controller
             $jwtDecode->userId,
             $jwtDecode->user_type,
             $jwtDecode->parent_id,
+            $jwtDecode->automatic_debit,
+            $jwtDecode->plan_days_expired,
             $jwtDecode->country
         );
 
