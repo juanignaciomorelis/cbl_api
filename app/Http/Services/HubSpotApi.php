@@ -3,6 +3,8 @@
 namespace App\Http\Services;
 
 use Illuminate\Support\Facades\Http;
+use Bugsnag\BugsnagLaravel\Facades\Bugsnag;
+
 
 class HubSpotApi
 {
@@ -53,11 +55,10 @@ class HubSpotApi
             $response = Http::withHeaders($this->headers)->post($endpoint, $body);
             $responseCode = $response->status();
             if($responseCode != 200) {
-                //bugsnag?
+                Bugsnag::notifyException('Error ' . $responseCode . ' notify user registration. User: ' . $user->Email);
             }
         } catch (\Exception $e) {
-            //bugsnag?
-            //$e->getMessage())
+            Bugsnag::notifyException('Error sending request to hubspot: ' . $e->getMessage());
             $response = false;
         }
 
