@@ -8,6 +8,7 @@ use Illuminate\Support\Facades\Redis;
 class expirationPlanPopUp
 {
     const EXPIRED       = "POPUP_PLAN_EXPIRED_";
+    const EXPIRE_TIME   = 60 ;//86400; // 24 hours
 
     /**
      * Redis Client

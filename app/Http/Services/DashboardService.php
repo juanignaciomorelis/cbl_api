@@ -5,6 +5,7 @@ namespace App\Http\Services;
 use App\Http\Requests\ChangeTypeRequest;
 use App\Repositories\Mssql\ComprasRepository;
 use App\Repositories\Mssql\CajasRepository;
+use App\Models\CajasUsuariosAdicionales;
 use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mssql\ComprobantesRepository as ComprobantesRepositorySql;
@@ -23,6 +24,8 @@ use App\Repositories\Redis\expirationPlanPopUp;
 use App\Repositories\Mssql\MonedasRepository;
 use App\Http\Services\UserChangeTypeService;
 use DateTimeImmutable;
+use App\Repositories\Mssql\CajasUsuariosAdicionalesRepository;
+
 
 class DashboardService {
     const ROL_PROVIDERS_SALES   = 1;
@@ -80,8 +83,7 @@ class DashboardService {
             $data->Numero = "{$factura->Tipo} {$factura->NroFactura}";
             $data->Currency = $currencySymbol;
 
-            $data->ImporteTotalNeto = $db_country == "cl"   ?   strval(number_format($factura->Saldo,0)) 
-                                                            :   strval(number_format($factura->Saldo, 2, ",", "."));
+            $data->ImporteTotalNeto = $db_country == "cl" ? (float) round($factura->Saldo,0) : (float) round($factura->Saldo,2);
             array_push($pendingBills->Items, $data);
         }
 
@@ -151,24 +153,38 @@ class DashboardService {
 
         }         
 
+        $user = $user_id;
+        $keyBank = [];
         if ($is_additional) 
         {
-            $user_id  = UsuariosAdicionales::on($db_country)
+            $user  = UsuariosAdicionales::on($db_country)
                             ->select('IDUsuario')
                             ->where('IDUsuarioAdicional', $user_id)
                             ->first()->IDUsuario;
+
+            $bankAdditionalUser = new CajasUsuariosAdicionalesRepository($user_id, $db_country);
+            $banksList = $bankAdditionalUser->getSavingBanks();
+            
+            foreach ($banksList as $bank) {
+                $keyBank[] = $bank->IDCaja;
+            }
         }
 
-        $cajas_repository = new CajasRepository($user_id, $db_country);
+        $cajas_repository = new CajasRepository($user, $db_country);
         $results = $cajas_repository->getActiveSavingBanks();
         $savingBanks = array();
 
         foreach ($results as $savingBank) {
+            
+            if ($is_additional && !in_array($savingBank->IDCaja, $keyBank)) {
+                continue;
+            }
+
             $data = new \stdClass();
             $data->ID = $savingBank->IDCaja;
             $data->Nombre = $savingBank->Nombre;
             $data->Currency = $savingBank->moneda->monedabase->CodigoMoneda;
-            $data->Total = $this->getTotalFromSavingBank($user_id, $savingBank->IDCaja, $savingBank->moneda->IDMoneda, $db_country);
+            $data->Total = $this->getTotalFromSavingBank($user, $savingBank->IDCaja, $savingBank->moneda->IDMoneda, $db_country);
             array_push($savingBanks, $data);
         }
 
@@ -510,26 +526,14 @@ class DashboardService {
         }
     }
 
-    public function ShowPopUp( int $userID, string $userType, mixed $parentID, bool $automaticDebit, mixed $daysExpired, string $dbCountry)
-    {
-        $response   = response(null,403);
-        $visible    = false;
-        
-        if ($userType == "A" && is_null($parentID) && !is_null($daysExpired)) {
-            $paidPlansRepository = new PlanesPagosRepository($userID, $dbCountry);
-            $plan = $paidPlansRepository->getActivePlan();
-           
-            if (is_null($plan) && $automaticDebit && (int)$daysExpired >= (int)env('AUTOMATIC_DEBIT_POPUP_DAYS')) {
-                $visible = true;                
-            }
 
-            if (is_null($plan) && !$automaticDebit && (int)$daysExpired >= (int)env('NO_DEBIT_POPUP_DAYS') ) {
-                $visible = true;
-            }
-        }
-
-     
-        if ($visible) 
+    public function ShowPopUp( int $userID, string $userType, mixed $parentID, string $dbCountry)
+    { 
+        $pagosplanes_repository = new PlanesPagosRepository($userID, $dbCountry);
+        $plan = $pagosplanes_repository->getActivePlan();
+            
+        $response = response(null, 403);       
+        if ( $userType == "A" && is_null($parentID) && is_null($plan)) 
         {
             $expirationPlanPopUp    = new expirationPlanPopUp($dbCountry, $userID);
             $showPopUp              = $expirationPlanPopUp->getTtlByUserId();
