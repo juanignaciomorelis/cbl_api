@@ -23,7 +23,9 @@ use App\Repositories\Mssql\AlertasGeneradasRepository;
 use App\Repositories\Redis\expirationPlanPopUp;
 use App\Repositories\Mssql\MonedasRepository;
 use App\Http\Services\UserChangeTypeService;
+use DateTimeImmutable;
 use App\Repositories\Mssql\CajasUsuariosAdicionalesRepository;
+
 
 class DashboardService {
     const ROL_PROVIDERS_SALES   = 1;
@@ -524,6 +526,7 @@ class DashboardService {
         }
     }
 
+
     public function ShowPopUp( int $userID, string $userType, mixed $parentID, string $dbCountry)
     { 
         $pagosplanes_repository = new PlanesPagosRepository($userID, $dbCountry);
@@ -534,11 +537,9 @@ class DashboardService {
         {
             $expirationPlanPopUp    = new expirationPlanPopUp($dbCountry, $userID);
             $showPopUp              = $expirationPlanPopUp->getTtlByUserId();
+            $show = false;
     
-            if ($showPopUp) 
-            {
-                $show   = false;
-            } else 
+            if (!$showPopUp) 
             {
                 $expirationPlanPopUp->createTtlExpire();
                 $show   = true;

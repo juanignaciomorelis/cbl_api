@@ -29,14 +29,14 @@ class expirationPlanPopUp
 
     public function createTtlExpire() : void
     {
-        $this->redisClient->set(SELF::EXPIRED.'{'.$this->userID.'}', 1);
-        $this->redisClient->expire(SELF::EXPIRED.'{'.$this->userID.'}', SELF::EXPIRE_TIME);
+        $this->redisClient->set(SELF::EXPIRED.$this->userID, 1);
+        $this->redisClient->expire(SELF::EXPIRED.$this->userID, env('POPUP_INTERVAL'));
     }
 
 
     public function getTtlByUserId()
     {
-        return $this->redisClient->get(SELF::EXPIRED.'{'.$this->userID.'}');
+        return $this->redisClient->get(SELF::EXPIRED.$this->userID);
     }
 
 }
