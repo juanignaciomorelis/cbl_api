@@ -22,7 +22,6 @@ use App\Repositories\Mssql\AlertasGeneradasRepository;
 use App\Repositories\Redis\expirationPlanPopUp;
 use App\Repositories\Mssql\MonedasRepository;
 use App\Http\Services\UserChangeTypeService;
-use DateTimeImmutable;
 use App\Repositories\Mssql\CajasUsuariosAdicionalesRepository;
 use DateInterval;
 use DateTime;
