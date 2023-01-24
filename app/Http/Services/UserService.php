@@ -25,6 +25,7 @@ use App\Repositories\Mssql\UsuariosConfirmacionRepository;
 use App\Repositories\Mssql\UsuariosRepository;
 use App\Repositories\Mssql\UsuariosAdicionalesRepository;
 use Illuminate\Support\Str;
+use App\Http\Services\HubSpotApi;
 
 class UserService
 {
@@ -253,6 +254,9 @@ class UserService
                     $message = 'Nueva alta reseller. Habilitar FE';
                     $email_service->sendNewResellerNotification($subject, $message);
                 }
+
+                $hubSpotApi = new HubSpotApi;
+                $hubSpotApi->sendRegisterNotification($user, $request->input('promotion_code'));
 
                 return $user;
             });
