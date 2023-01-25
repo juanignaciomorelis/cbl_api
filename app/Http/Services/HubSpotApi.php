@@ -48,6 +48,10 @@ class HubSpotApi
                 [
                     "property" => "pais",
                     "value" => $user->Pais,
+                ],
+                [
+                    "property" => "cuenta_verificada",
+                    "value" => false
                 ]
             ]
         ];
