@@ -4,6 +4,7 @@ namespace App\Http\Services;
 
 use Illuminate\Support\Facades\Http;
 use Bugsnag\BugsnagLaravel\Facades\Bugsnag;
+use RuntimeException;
 
 
 class HubSpotApi
@@ -54,11 +55,16 @@ class HubSpotApi
         try {
             $response = Http::withHeaders($this->headers)->post($endpoint, $body);
             $responseCode = $response->status();
+
             if($responseCode != 200) {
-                Bugsnag::notifyException('Error ' . $responseCode . ' notify user registration. User: ' . $user->Email);
+                Bugsnag::notifyException( 
+                    new RuntimeException('[Register][HubSpot] Error ' . $responseCode . ' notify user registration. User: ' . $user->Email) 
+                );
             }
-        } catch (\Exception $e) {
-            Bugsnag::notifyException('Error sending request to hubspot: ' . $e->getMessage());
+        } catch (\Exception  $e) {
+            Bugsnag::notifyException(
+                new RuntimeException('[Register][HubSpot] Reqquest fails ' . $responseCode . ' User: ' . $user->Email . 'Error message: ' . $e->getMessage())
+            );
             $response = false;
         }
 
