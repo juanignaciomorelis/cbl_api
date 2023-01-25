@@ -10,7 +10,6 @@ use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mssql\ComprobantesRepository as ComprobantesRepositorySql;
 use App\Repositories\Mssql\LogMassiveProcessRepository;
-use App\Repositories\Mongo\ComprobantesRepository;
 use App\Models\CajaView;
 use App\Repositories\Mssql\MonedaBaseRepository;
 use App\Models\Monedas;
@@ -23,8 +22,10 @@ use App\Repositories\Mssql\AlertasGeneradasRepository;
 use App\Repositories\Redis\expirationPlanPopUp;
 use App\Repositories\Mssql\MonedasRepository;
 use App\Http\Services\UserChangeTypeService;
-use DateTimeImmutable;
 use App\Repositories\Mssql\CajasUsuariosAdicionalesRepository;
+use DateInterval;
+use DateTime;
+use DateTimeImmutable;
 
 
 class DashboardService {
@@ -117,7 +118,7 @@ class DashboardService {
 
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
-        $comprobantes_repository = new ComprobantesRepository($user_id, $db_country);
+        $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
         $results = $comprobantes_repository->getPendingPayment();
 
@@ -347,7 +348,7 @@ class DashboardService {
 
     public function ComparativeSales(int $user_id, string $user_type, bool $is_additional, string $db_country)
     {
-        if ($is_additional && $user_type === "B") {
+        if ($is_additional && $user_type == "B") {
             $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
             $rol = json_decode($rol, true);
         }
@@ -386,12 +387,14 @@ class DashboardService {
         $currentTotal   = (float) round($currentTotal[0]->Total,2);
         $previousTotal  = (float) round($previousTotal[0]->Total,2);
 
+        $dateCurrentMonth   = new DateTimeImmutable('first day of this month');
+        $datePreviousMonth  = $dateCurrentMonth->sub(new DateInterval('P1M'));
 
         $response = [
-            'CurrentMonthName'      => substr(config("month.".date('F')),0,3),
-            'PreviousMonthName'     => substr(config("month.".date('F', strtotime(date('Y/m/01'). ' - 1 month'))),0,3),
-            'CurrentMonth'          => $comprobantes_repository->dayToDay($current_month, date('m')),
-            'PreviousMonth'         => $comprobantes_repository->dayToDay($previous_month, date('m', strtotime(date('Y/m/01'). ' - 1 month'))),
+            'CurrentMonthName'      => substr(config("month.".$dateCurrentMonth->format('F')),0,3),
+            'PreviousMonthName'     => substr(config("month.".$datePreviousMonth->format('F')),0,3),
+            'CurrentMonth'          => $comprobantes_repository->dayToDay($current_month, $dateCurrentMonth),
+            'PreviousMonth'         => $comprobantes_repository->dayToDay($previous_month, $datePreviousMonth),
             'TotalCurrentMonth'     => $currentTotal,
             'TotalpreviousMonth'    => $previousTotal,
             'Currency'              => $currencySymbol

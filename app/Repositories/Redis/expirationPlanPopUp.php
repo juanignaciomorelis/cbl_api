@@ -8,7 +8,6 @@ use Illuminate\Support\Facades\Redis;
 class expirationPlanPopUp
 {
     const EXPIRED       = "POPUP_PLAN_EXPIRED_";
-
     /**
      * Redis Client
      *
