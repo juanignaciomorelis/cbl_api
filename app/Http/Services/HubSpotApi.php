@@ -67,7 +67,73 @@ class HubSpotApi
             }
         } catch (\Exception  $e) {
             Bugsnag::notifyException(
-                new RuntimeException('[Register][HubSpot] Reqquest fails ' . $responseCode . ' User: ' . $user->Email . 'Error message: ' . $e->getMessage())
+                new RuntimeException('[Register][HubSpot] Request fails ' . $responseCode . ' User: ' . $user->Email . 'Error message: ' . $e->getMessage())
+            );
+            $response = false;
+        }
+
+        return $response;
+    }
+
+
+    public function accountVerifiedNotification(string $email): void
+    {
+        $accountData = $this->getAccountData($email);
+
+        if($accountData) {
+            $hubSpotContactId = $accountData["vid"];
+            $endpoint = $this->baseUrl . '/contacts/v1/contact/vid/' . $hubSpotContactId . '/profile';
+
+            $body = 
+                [
+                    "properties" => [
+                    [
+                        "property" => "cuenta_verificada",
+                        "value" => true,
+                    ]
+                ]
+            ];
+
+            try {
+                $response = Http::withHeaders($this->headers)->post($endpoint, $body);
+                $responseCode = $response->status();
+
+                if($responseCode != 204) {
+                    Bugsnag::notifyException( 
+                        new RuntimeException('[Register][Email Validation][HubSpot] Error ' . $responseCode . ' notify user registration. User: ' . $email) 
+                    );
+                }
+            } catch (\Exception  $e) {
+                Bugsnag::notifyException(
+                    new RuntimeException('[Register][Email Validation][HubSpot] Request fails ' . $responseCode . ' User: ' . $email . 'Error message: ' . $e->getMessage())
+                );
+            }
+            
+        } else {
+            Bugsnag::notifyException(
+                new RuntimeException('[Register][Email Validation][HubSpot] No user ' . $email)
+            );
+        }
+    }
+    
+
+    public function getAccountData(string $email)
+    {
+        $endpoint = $this->baseUrl . '/contacts/v1/contact/email/' . $email . '/profile';
+
+        try {
+            $response = Http::withHeaders($this->headers)->get($endpoint);
+            $responseCode = $response->status();
+            $response = json_decode($response->body(), 1);
+
+            if($responseCode != 204) {
+                Bugsnag::notifyException( 
+                    new RuntimeException('[Register][Email Validation][HubSpot] Error ' . $responseCode . ' on validate User: ' . $email) 
+                );
+            }
+        } catch (\Exception  $e) {
+            Bugsnag::notifyException(
+                new RuntimeException('[Register][Email Validation][HubSpot] Reqquest fails ' . $responseCode . ' User: ' . $email . 'Error message: ' . $e->getMessage())
             );
             $response = false;
         }
