@@ -9,6 +9,8 @@ use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use App\Repositories\Redis\JwtRedis;
 use App\Repositories\Mssql\PlanesPagosRepository;
+use App\Repositories\Mssql\UsuariosRepository;
+use App\Http\Helper\PhoneHelper;
 
 class JwtService
 {
@@ -134,14 +136,6 @@ class JwtService
             $jwtExp = $verificationExp;
         }
 
-        $userLogo       = null;
-        $profileImage   = null;
-        if ($user->Logo != "") 
-        {
-            $userLogo       = $user->Logo;
-            $profileImage   =   "/files/usuarios/".$user->Logo;
-        }
-
         $userId = $user->IDUsuario;
 
         $planespagos_repository = new PlanesPagosRepository($userId, $country);
@@ -167,16 +161,32 @@ class JwtService
             }
         }
 
+        $userPhone  = null;
+        $phone      = $user->Telefono;      
+        if (is_null($phone) && !empty($user->IDUsuarioPadre) || !empty($user->IDUsuarioAdicional)) {
+            $usersRepository = new UsuariosRepository($userId, $country);
+            $phone  = $usersRepository->getPhone($idUserPlan);
+        }
+
+        if (!empty($phone)) {
+            $phoneHelper = new PhoneHelper();
+            $phone = $phoneHelper->phoneParsed($phone);
+
+            if ($phone > 0) {
+                $userPhone = $phone;
+            }
+        }
+
         return [
             'data' => [
                 'userId'            =>  $userId,
                 'business_name'     =>  $user->RazonSocial,
                 'cuit'              =>  $user->CUIT,
                 'logo'              =>  $user->Logo,
-                'profile_image'     =>  $profileImage,
                 'plan_id'           =>  $actualPlan->plan->IDPlan,
                 'plan_name'         =>  $actualPlan->plan->Nombre,
                 'email'             =>  $user->Email,
+                'phone'             =>  $userPhone,
                 'promotion_code'    =>  (string) $user->CodigoPromo,
                 'is_additional'     =>  $isAdditional,
                 'parent_id'         =>  ((int) $user->IDUsuarioPadre) ? $user->IDUsuarioPadre : null,
