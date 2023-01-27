@@ -98,7 +98,7 @@ class HubSpotApi
                 $response = Http::withHeaders($this->headers)->post($endpoint, $body);
                 $responseCode = $response->status();
 
-                if($responseCode != 204) {
+                if(!in_array($responseCode, [200,204])) {
                     Bugsnag::notifyException( 
                         new RuntimeException('[Register][Email Validation][HubSpot] Error ' . $responseCode . ' notify user registration. User: ' . $email) 
                     );
