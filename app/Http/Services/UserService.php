@@ -86,6 +86,8 @@ class UserService
 
         $plan_id = in_array($request->promotion_code, ['standard', 'partners', 'Lead', 'abierta', 'Telecom-arg']) ? SELF::PLAN_STANDARD : SELF::PLAN_PRUEBA;
 
+        $plan_end_date = in_array($request->promotion_code, ['standard', 'partners', 'Lead', 'abierta', 'Telecom-arg']) ? date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 30 years')) : $plan_end_date;
+
         if($privado) {
             $plan_end_date = date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 30 years'));
 
@@ -202,7 +204,7 @@ class UserService
                 ]);
 
                 $plan_pago = new PlanesPagosRepository($user->IDUsuario, $request->input('country')); 
-                $plan_pago->create($plan_id);
+                $plan_pago->create($plan_id, $plan_end_date);
                 
                 $punto_venta = new PuntosDeVentaRepository($user->IDUsuario, $request->input('country'));
                 $sale_point = isset($request->sale_point) ? (int) $request->sale_point : 1;
