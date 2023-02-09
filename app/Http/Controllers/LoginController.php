@@ -10,6 +10,7 @@ use App\Http\Services\UserService;
 use App\Models\UsuariosConfirmacion;
 use App\Http\Services\LoginService;
 use App\Http\Services\HubSpotApi;
+use Illuminate\Support\Facades\App;
 
 class LoginController extends Controller
 {
@@ -84,8 +85,12 @@ class LoginController extends Controller
             return response()->json(['code'=>'code_invalid','message'=>'The user code is invalid.'], 400);
         } else {
             $usuario_confirmacion->update(['Confirmacion' => 1, 'FechaConfirmacion' => date('Y-m-d H:i:s')]);
-            $hubSpotApi = new HubSpotApi();
-            $hubSpotApi->accountVerifiedNotification($jwt_decode->email);
+            
+            if ( App::environment() != 'local' ) {
+                $hubSpotApi = new HubSpotApi();
+                $hubSpotApi->accountVerifiedNotification($jwt_decode->email);
+            }
+
         }
 
         $validation_service->deleteCode($validate_code);
