@@ -185,7 +185,7 @@ class JwtService
             $phoneHelper = new PhoneHelper();
             $phone = $phoneHelper->phoneParsed($phone);
 
-            if ($phone > 0) {
+            if ($phone != "") {
                 $userPhone = $phone;
             }
         }
