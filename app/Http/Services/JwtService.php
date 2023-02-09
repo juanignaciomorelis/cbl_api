@@ -11,6 +11,7 @@ use App\Repositories\Redis\JwtRedis;
 use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mssql\UsuariosRepository;
 use App\Http\Helper\PhoneHelper;
+use App\Repositories\Mssql\MonedasRepository;
 
 class JwtService
 {
@@ -142,6 +143,9 @@ class JwtService
         $userId = $user->IDUsuario;
 
         $planespagos_repository = new PlanesPagosRepository($userId, $country);
+        $monedaRepository = new MonedasRepository($userId, $country);
+
+        $multiCurrency = $monedaRepository->hasMultiCurrency();
 
         $idUserPlan = $user->IDUsuarioPadre ? $user->IDUsuarioPadre : $userId;
         $actualPlan = $planespagos_repository->getCurrentPlan($idUserPlan);
@@ -194,6 +198,7 @@ class JwtService
                 'automatic_debit'   =>  (bool) $user->TieneDebitoAutomatico,
                 'country'           =>  config('countries.name_reverse')[$user->Pais],
                 'additional_id'     =>  $additionalId,
+                'multi_currency'    =>  $multiCurrency,
                 'verified'          =>  $emailVerified,
                 'verification_exp'  =>  $verificationExp,
             ],

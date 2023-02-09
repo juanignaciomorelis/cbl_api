@@ -26,6 +26,7 @@ use App\Repositories\Mssql\UsuariosRepository;
 use App\Repositories\Mssql\UsuariosAdicionalesRepository;
 use Illuminate\Support\Str;
 use App\Http\Services\HubSpotApi;
+use Illuminate\Support\Facades\App;
 
 class UserService
 {
@@ -110,16 +111,29 @@ class UserService
         
         $discount = (isset($request->discount)) ? $request->discount : 0;
         
+        $condicionIva = '';
+        
+        switch ($request->country){
+            case 'cl':
+                $condicionIva = 'EMPCL';
+                break;
+            case 'uy':
+                $condicionIva = 'EMPUY';
+                break;
+            default:
+                $condicionIva = 'MO';
+        }
+
         try {
             $user = DB::transaction(function() use(
                 $request, $country, $provincia_id, $city_id, $plan_end_date, $jurisdiccion_id, $telefono, $usa_plan_corporativo, $es_contador, $debito_automatico, $usa_prod,
-                $factura_electronica, $plan_id, $privado, $discount, $activity
+                $factura_electronica, $plan_id, $privado, $discount, $activity, $condicionIva
             ) {
                 $user = Usuario::on($request->input('country'))->create([
                     'Pais'         => $country,
                     'RazonSocial'  => $request->input('name'),
                     'Email'        => $request->input('email'),
-                    'CondicionIva' => 'MO',
+                    'CondicionIva' => $condicionIva,
                     'Pwd'         => $request->input('password'),
                     'Telefono'    => $telefono,
                     'InfoComoNosConociste' => $request->input('meet_us_by'),
@@ -146,7 +160,7 @@ class UserService
                     'IDJurisdiccion'   => $jurisdiccion_id,
                     'FechaFinPlan'     => $plan_end_date,
                     'UsaFechaFinPlan'  => 1,
-                    'CantidadEmpresas' => 1,
+                    'CantidadEmpresas' => ($request->country == 'cl') ? 0 : 2,
                     'ApiKey' => str_replace('-', '', Str::uuid()),
                     'EsAgentePercepcionIVA' => 0,
                     'EsAgentePercepcionIIBB' => 0,
@@ -242,9 +256,11 @@ class UserService
                     $email_service->sendNewResellerNotification($subject, $message);
                 }
 
-                $hubSpotApi = new HubSpotApi;
-                $hubSpotApi->sendRegisterNotification($user, $request->input('promotion_code'));
-
+                if ( App::environment() != 'local' ) {
+                    $hubSpotApi = new HubSpotApi;
+                    $hubSpotApi->sendRegisterNotification($user, $request->input('promotion_code'));
+                }
+                
                 return $user;
             });
         } catch(\Exception $e) {
@@ -456,6 +472,14 @@ class UserService
         return $validation;
     }
 
+    public function setLastLogin(string $dbCountry, $user)
+    {
+        if ($user->IDUsuarioAdicional == 0) {
+            $userRepository = new UsuariosRepository( (int) $user->IDUsuario, (string) $dbCountry);
+            return $userRepository->setLastLogin();
+        } 
+    }
+
     public function getPermissions(int $user_id, $is_additional, string $db_country) {
 
         if ($is_additional)
@@ -488,14 +512,4 @@ class UserService
         return $permissions;
     }
 
-    public function setLastLogin(string $database_country, $user)
-    {
-        if (!$user->IDusuarioAdicional) {
-
-            $userRepository = new UsuariosRepository( (int) $user->IDUsuario, (string) $database_country);
-
-            return $userRepository->setLastLogin();
-            
-        } 
-    }
 }

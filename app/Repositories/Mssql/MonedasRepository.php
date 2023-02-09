@@ -51,5 +51,13 @@ class MonedasRepository
         ])->first();
     }
 
+    public function hasMultiCurrency() : bool
+    {
+        $result = Monedas::on($this->country)->where([
+            'IDUsuario' => $this->user_id,
+            'Activa' => 1
+        ])->get();
 
+        return ($result->count() > 1);
+    }
 }

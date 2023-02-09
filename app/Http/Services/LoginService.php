@@ -45,7 +45,14 @@ class LoginService
             $jwtServiceObj->saveJwtRedis($jwt, $user, $payload, $this->request->country);
 
             $userService->unlockUser($this->request->country, $user);
-            $userService->setLastLogin($this->request->country, $user);
+
+            $loginFromAdmin = $this->isLoginFromAdmin();
+
+            if(!$loginFromAdmin) 
+            {
+                $userService->setLastLogin($this->request->country, $user);
+            }
+
 
             $response = ['body' => ["jwt" => $jwt], 'http_code' => $http_code];
         }
@@ -190,6 +197,11 @@ class LoginService
         
 
         return [];
+    }
+
+    private function isLoginFromAdmin()
+    {
+        return isset($this->request->from) && $this->request->from == 'admin' ? true : false;
     }
 
 
