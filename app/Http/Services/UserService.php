@@ -26,6 +26,7 @@ use App\Repositories\Mssql\UsuariosRepository;
 use App\Repositories\Mssql\UsuariosAdicionalesRepository;
 use Illuminate\Support\Str;
 use App\Http\Services\HubSpotApi;
+use Illuminate\Support\Facades\App;
 
 class UserService
 {
@@ -255,9 +256,11 @@ class UserService
                     $email_service->sendNewResellerNotification($subject, $message);
                 }
 
-                $hubSpotApi = new HubSpotApi;
-                $hubSpotApi->sendRegisterNotification($user, $request->input('promotion_code'));
-
+                if ( App::environment() != 'local' ) {
+                    $hubSpotApi = new HubSpotApi;
+                    $hubSpotApi->sendRegisterNotification($user, $request->input('promotion_code'));
+                }
+                
                 return $user;
             });
         } catch(\Exception $e) {
