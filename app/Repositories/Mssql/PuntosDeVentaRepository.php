@@ -42,7 +42,7 @@ class PuntosDeVentaRepository
         
     }
 
-    public function create(int $point, string|null $address, string|null $alias, int|null $IDAlicuotasPDV, bool $default, bool $integration_default): PuntosDeVenta
+    public function create(int $point, string|null $address, string|null $alias, bool $default, bool $integration_default): PuntosDeVenta
     {
         $now = date('Y-m-d H:i:s');
         
@@ -56,8 +56,7 @@ class PuntosDeVentaRepository
                 'PorDefecto' => $default,
                 'PorDefectoIntegraciones' => $integration_default,
                 'Domicilio' => empty($address) ? null : $address,
-                'Alias' => $alias,
-                'IDAlicuotasPDV' => $IDAlicuotasPDV
+                'Alias' => $alias
             ]);
         }
         

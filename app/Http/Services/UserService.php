@@ -208,7 +208,7 @@ class UserService
                 
                 $punto_venta = new PuntosDeVentaRepository($user->IDUsuario, $request->input('country'));
                 $sale_point = isset($request->sale_point) ? (int) $request->sale_point : 1;
-                $punto_venta = $punto_venta = $punto_venta->create($sale_point, $address, null, null, true, true);
+                $punto_venta = $punto_venta = $punto_venta->create($sale_point, $address, null, true, true);
 
                 //$punto_venta = $punto_venta->createInitial();
    
