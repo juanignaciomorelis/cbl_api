@@ -27,6 +27,8 @@ use App\Repositories\Mssql\UsuariosAdicionalesRepository;
 use Illuminate\Support\Str;
 use App\Http\Services\HubSpotApi;
 use Illuminate\Support\Facades\App;
+use App\Models\UsuarioAddin;
+use App\Repositories\Mssql\UsuarioAddinRepository;
 
 class UserService
 {
@@ -83,6 +85,10 @@ class UserService
         
         $plan_id = in_array($request->promotion_code, $promotionCode) ? SELF::PLAN_LITE : SELF::PLAN_PRUEBA;
 
+        $plan_id = in_array($request->promotion_code, ['standard', 'partners', 'Lead', 'abierta', 'Telecom-arg']) ? SELF::PLAN_STANDARD : SELF::PLAN_PRUEBA;
+
+        $plan_end_date = in_array($request->promotion_code, ['standard', 'partners', 'Lead', 'abierta', 'Telecom-arg']) ? date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 30 years')) : $plan_end_date;
+
         if($privado) {
             $plan_end_date = date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 30 years'));
 
@@ -124,14 +130,24 @@ class UserService
                 $condicionIva = 'MO';
         }
 
+        $cuit = null;
+        $address = null;
+        $businessName = null;
+
+        if(in_array($request->promotion_code, ['standard', 'partners', 'Lead', 'abierta', 'Telecom-arg'])){
+            $cuit = isset($request->cuit) ? $request->cuit : '';
+            $address = isset($request->fiscal_address) ? $request->fiscal_address : '';
+            $businessName = isset($request->business_name) ? $request->business_name : '';
+        }
+
         try {
             $user = DB::transaction(function() use(
                 $request, $country, $provincia_id, $city_id, $plan_end_date, $jurisdiccion_id, $telefono, $usa_plan_corporativo, $es_contador, $debito_automatico, $usa_prod,
-                $factura_electronica, $plan_id, $privado, $discount, $activity, $condicionIva
+                $factura_electronica, $plan_id, $privado, $discount, $activity, $condicionIva, $cuit, $address, $businessName
             ) {
                 $user = Usuario::on($request->input('country'))->create([
                     'Pais'         => $country,
-                    'RazonSocial'  => $request->input('name'),
+                    'RazonSocial'  => !empty($businessName) ? $businessName : $request->input('name'),
                     'Email'        => $request->input('email'),
                     'CondicionIva' => $condicionIva,
                     'Pwd'         => $request->input('password'),
@@ -141,8 +157,8 @@ class UserService
                     'FechaAlta'  => date('Y-m-d H:i:s'),
                     'Personeria' => !is_null($request->input('personeria')) ? $request->input('personeria') : '', //F por defecto?
                     'FechaUltLogin' => date('Y-m-d H:i:s'),
-                    'CUIT'          => '',
-                    'Domicilio'     => '',
+                    'CUIT'          => !empty($cuit) ? $cuit : '',
+                    'Domicilio'     => !empty($address) ? $address : '',
                     'CodigoPostal'  => '',
                     'EmailAlertas'   => $request->input('email'),
                     'Theme'  => "default",
@@ -189,10 +205,13 @@ class UserService
                 ]);
 
                 $plan_pago = new PlanesPagosRepository($user->IDUsuario, $request->input('country')); 
-                $plan_pago->create($plan_id);
+                $plan_pago->create($plan_id, $plan_end_date);
                 
                 $punto_venta = new PuntosDeVentaRepository($user->IDUsuario, $request->input('country'));
-                $punto_venta = $punto_venta->createInitial();
+                $sale_point = isset($request->sale_point) ? (int) $request->sale_point : 1;
+                $punto_venta = $punto_venta = $punto_venta->create($sale_point, $address, null, null, true, true);
+
+                //$punto_venta = $punto_venta->createInitial();
    
                 $moneda = new MonedasRepository($user->IDUsuario, $request->input('country'));
                 $moneda = $moneda->createInitial();
@@ -255,12 +274,18 @@ class UserService
                     $message = 'Nueva alta reseller. Habilitar FE';
                     $email_service->sendNewResellerNotification($subject, $message);
                 }
-
+                
+                if(in_array($request->promotion_code, ['standard', 'partners', 'Lead', 'abierta', 'Telecom-arg'])) {
+                    $userAddin = new UsuarioAddinRepository($user->IDUsuario, $request->country);
+                    //Addin posoff
+                    $userAddin->setUserAddin(23);
+                }
+            
                 if ( App::environment() != 'local' ) {
                     $hubSpotApi = new HubSpotApi;
                     $hubSpotApi->sendRegisterNotification($user, $request->input('promotion_code'));
                 }
-                
+
                 return $user;
             });
         } catch(\Exception $e) {
