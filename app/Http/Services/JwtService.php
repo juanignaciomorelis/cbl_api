@@ -9,6 +9,8 @@ use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use App\Repositories\Redis\JwtRedis;
 use App\Repositories\Mssql\PlanesPagosRepository;
+use App\Repositories\Mssql\UsuariosRepository;
+use App\Http\Helper\PhoneHelper;
 use App\Repositories\Mssql\MonedasRepository;
 
 class JwtService
@@ -135,14 +137,9 @@ class JwtService
             $jwtExp = $verificationExp;
         }
 
-        $userLogo       = null;
-        $profileImage   = null;
-        if ($user->Logo != "") 
-        {
-            $userLogo       = $user->Logo;
-            $profileImage   =   "/files/usuarios/".$user->Logo;
-        }
-
+        $isAdditional   = $this->isAdditional($user);
+        $isChildren     = $this->isChildren($user);
+        
         $userId = $user->IDUsuario;
 
         $planespagos_repository = new PlanesPagosRepository($userId, $country);
@@ -153,21 +150,32 @@ class JwtService
         $idUserPlan = $user->IDUsuarioPadre ? $user->IDUsuarioPadre : $userId;
         $actualPlan = $planespagos_repository->getCurrentPlan($idUserPlan);
 
-        if ($user->IDUsuarioAdicional > 0) {
+        if ($isAdditional) {
             $user_type = $user->Tipo;
             $fechaAlta = $user->FechaAltaAdicional;
-            $isAdditional = true;
             $additionalId = $user->IDUsuarioAdicional;
         } else {
             $user_type = "A";
             $fechaAlta = $user->FechaAlta;
-            $isAdditional = false;
             $additionalId = null;
+        }
 
-            if (isset($user->additionalId) && !empty($user->additionalId)) {
-                $user_type = $user->additionalType;
-                $isAdditional = true;
-                $additionalId = $user->additionalId;
+        $userPhone  = null;
+        $hasPhone   = $this->hasPhone($user);
+        $phone      = $user->Telefono;
+        
+        if (!$hasPhone && ( $isAdditional || $isChildren ))
+        {
+            $usersRepository = new UsuariosRepository($userId, $country);
+            $phone  = $usersRepository->getPhone($idUserPlan);
+        }
+
+        if ($phone) {
+            $phoneHelper = new PhoneHelper();
+            $phone = $phoneHelper->phoneParsed($phone);
+
+            if ($phone != "") {
+                $userPhone = $phone;
             }
         }
 
@@ -177,13 +185,13 @@ class JwtService
                 'business_name'     =>  $user->RazonSocial,
                 'cuit'              =>  $user->CUIT,
                 'logo'              =>  $user->Logo,
-                'profile_image'     =>  $profileImage,
                 'plan_id'           =>  $actualPlan->plan->IDPlan,
                 'plan_name'         =>  $actualPlan->plan->Nombre,
                 'email'             =>  $user->Email,
+                'phone'             =>  $userPhone,
                 'promotion_code'    =>  (string) $user->CodigoPromo,
                 'is_additional'     =>  $isAdditional,
-                'parent_id'         =>  ((int) $user->IDUsuarioPadre) ? $user->IDUsuarioPadre : null,
+                'parent_id'         =>  $isChildren ? $user->IDUsuarioPadre : null,
                 'user_type'         =>  (string) $user_type,
                 'sign_up_date'      =>  (string) $fechaAlta,
                 'plan_expire_at'    =>  $actualPlan->FechaFinPlan, 
@@ -199,6 +207,25 @@ class JwtService
             "exp" => $jwtExp
         ];
     }
+
+    
+    public function isAdditional($user) : bool
+    {
+        return $user->IDUsuarioAdicional ? true : false;        
+    }
+
+
+    public function isChildren($user) : bool 
+    {
+        return $user->IDUsuarioPadre ? true : false;
+    }
+
+
+    public function hasPhone($user) : bool
+    {
+        return $user->Telefono ? true : false;
+    }
+
 
     private function mockJwtRedis(string $userCountry)
     {
