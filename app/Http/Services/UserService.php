@@ -28,6 +28,7 @@ use Illuminate\Support\Str;
 use App\Http\Services\HubSpotApi;
 use Illuminate\Support\Facades\App;
 use App\Models\UsuarioAddin;
+use App\Repositories\Mssql\CodigoPromocionRepository;
 use App\Repositories\Mssql\UsuarioAddinRepository;
 
 class UserService
@@ -85,9 +86,10 @@ class UserService
         
         $plan_id = in_array($request->promotion_code, $promotionCode) ? SELF::PLAN_LITE : SELF::PLAN_PRUEBA;
 
-        $plan_id = in_array($request->promotion_code, ['standard', 'partners', 'Lead', 'abierta', 'Telecom-arg']) ? SELF::PLAN_STANDARD : SELF::PLAN_PRUEBA;
-
-        $plan_end_date = in_array($request->promotion_code, ['standard', 'partners', 'Lead', 'abierta', 'Telecom-arg']) ? date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 30 years')) : $plan_end_date;
+        if($this->isFromLandingTelecom($request)) {
+            $plan_id = SELF::PLAN_STANDARD;
+            $plan_end_date = date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 30 years'));
+        }
 
         if($privado) {
             $plan_end_date = date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 30 years'));
@@ -134,7 +136,7 @@ class UserService
         $address = null;
         $businessName = null;
 
-        if(in_array($request->promotion_code, ['standard', 'partners', 'Lead', 'abierta', 'Telecom-arg'])){
+        if($this->isFromLandingTelecom($request)){
             $cuit = isset($request->cuit) ? $request->cuit : '';
             $address = isset($request->fiscal_address) ? $request->fiscal_address : '';
             $businessName = isset($request->business_name) ? $request->business_name : '';
@@ -205,7 +207,19 @@ class UserService
                 ]);
 
                 $plan_pago = new PlanesPagosRepository($user->IDUsuario, $request->input('country')); 
-                $plan_pago->create($plan_id, $plan_end_date);
+                $idPromotionCode = null;
+                $paymentType = '-';
+
+                if($this->isFromLandingTelecom($request)) {
+                    $paymentType = 'Transferencia';
+                    $promotionCodeRepository = new CodigoPromocionRepository($request->country, $user->IDUsuario);
+                    $promotionCode = $promotionCodeRepository->getPromotioCode('TELECOM_AR');
+                    if($promotionCode) {
+                        $idPromotionCode = $promotionCode->IDCodigoPromocion;
+                    }
+                }
+
+                $plan_pago->create($plan_id, $paymentType, $idPromotionCode, $plan_end_date);
                 
                 $punto_venta = new PuntosDeVentaRepository($user->IDUsuario, $request->input('country'));
                 $sale_point = isset($request->sale_point) ? (int) $request->sale_point : 1;
@@ -274,8 +288,9 @@ class UserService
                     $message = 'Nueva alta reseller. Habilitar FE';
                     $email_service->sendNewResellerNotification($subject, $message);
                 }
-                
-                if(in_array($request->promotion_code, ['standard', 'partners', 'Lead', 'abierta', 'Telecom-arg'])) {
+
+                if($this->isFromLandingTelecom($request)) {
+
                     $userAddin = new UsuarioAddinRepository($user->IDUsuario, $request->country);
                     //Addin posoff
                     $userAddin->setUserAddin(23);
@@ -535,6 +550,11 @@ class UserService
         }
 
         return $permissions;
+    }
+
+    private function isFromLandingTelecom(Request $request)
+    {
+        return isset($request->promotion_code) && $request->promotion_code == "standard|partners|Lead|abierta|Telecom-arg";
     }
 
 }
