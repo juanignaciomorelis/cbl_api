@@ -26,6 +26,7 @@ use App\Repositories\Mssql\UsuariosRepository;
 use App\Repositories\Mssql\UsuariosAdicionalesRepository;
 use Illuminate\Support\Str;
 use App\Http\Services\HubSpotApi;
+use Illuminate\Support\Facades\App;
 use App\Models\UsuarioAddin;
 use App\Repositories\Mssql\CodigoPromocionRepository;
 use App\Repositories\Mssql\UsuarioAddinRepository;
@@ -287,15 +288,18 @@ class UserService
                     $message = 'Nueva alta reseller. Habilitar FE';
                     $email_service->sendNewResellerNotification($subject, $message);
                 }
-  
+
                 if($this->isFromLandingTelecom($request)) {
+
                     $userAddin = new UsuarioAddinRepository($user->IDUsuario, $request->country);
                     //Addin posoff
                     $userAddin->setUserAddin(23);
                 }
             
-                $hubSpotApi = new HubSpotApi;
-                $hubSpotApi->sendRegisterNotification($user, $request->input('promotion_code'));
+                if ( App::environment() != 'local' ) {
+                    $hubSpotApi = new HubSpotApi;
+                    $hubSpotApi->sendRegisterNotification($user, $request->input('promotion_code'));
+                }
 
                 return $user;
             });

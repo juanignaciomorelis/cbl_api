@@ -63,4 +63,18 @@ class UsuariosRepository
         ->orderBy('FechaAlta', 'asc')
         ->get();
     }
+
+
+    public function getPhone( int $userID)
+    {
+        return Usuario::on($this->country)
+        ->select('Telefono')
+        ->where([
+            ['IDUsuario', $userID],
+            ['IDUsuarioPadre', null],
+            ['Activo', 1],
+            ['EstaBloqueado', 0]
+            ])
+        ->get('Telefono');
+    }
 }
