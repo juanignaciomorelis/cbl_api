@@ -198,12 +198,12 @@ class DashboardController extends Controller
     }
 
 
-    public function expirationPlanPopUp(Request $request) {
+    public function expiredPlanNotifications(Request $request) {
         $dashboardService   = new DashboardService();
         $jwtService         = $this->mockJwtService();
         $jwtDecode          = $jwtService->decode($request->header('Authorization'));
 
-        $showPopUp          = $dashboardService->ShowPopUp(
+        $showNotifications          = $dashboardService->ShowNotifications(
             $jwtDecode->userId,
             $jwtDecode->user_type,
             $jwtDecode->parent_id,
@@ -212,7 +212,7 @@ class DashboardController extends Controller
             $jwtDecode->country
         );
 
-        return $showPopUp;
+        return $showNotifications;
     }
 
     
