@@ -20,7 +20,7 @@ class PlanesPagosRepository
 
     public function create(int $idPlan, string $paymentType, $idPromotionCode, $dateEndPlan = null) : PlanesPagos
     {
-        $now = date('Y-m-d H:i:s');
+        $now = date('Y-m-d 00:00:00');
 
         return PlanesPagos::on($this->country)->create([
             'IDUsuario'         => $this->user_id,
