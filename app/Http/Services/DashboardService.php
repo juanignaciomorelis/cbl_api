@@ -27,6 +27,7 @@ use DateInterval;
 use DateTime;
 use DateTimeImmutable;
 
+
 class DashboardService {
     const ROL_PROVIDERS_SALES   = 1;
     const ROL_CUSTOMERS_SALES   = 2;
@@ -83,8 +84,7 @@ class DashboardService {
             $data->Numero = "{$factura->Tipo} {$factura->NroFactura}";
             $data->Currency = $currencySymbol;
 
-            $data->ImporteTotalNeto = $db_country == "cl"   ?   strval(number_format($factura->Saldo,0)) 
-                                                            :   strval(number_format($factura->Saldo, 2, ",", "."));
+            $data->ImporteTotalNeto = $db_country == "cl" ? (float) round($factura->Saldo,0) : (float) round($factura->Saldo,2);
             array_push($pendingBills->Items, $data);
         }
 
@@ -529,18 +529,31 @@ class DashboardService {
         }
     }
 
-    public function ShowPopUp( int $userID, string $userType, mixed $parentID, string $dbCountry)
-    { 
-        $response = response(null, 403);       
-        if ( $userType == "A" && is_null($parentID)) 
+    public function ShowPopUp( int $userID, string $userType, mixed $parentID, bool $automaticDebit, mixed $daysExpired, string $dbCountry)
+    {
+        $response   = response(null,403);
+        $visible    = false;
+        
+        if ($userType == "A" && is_null($parentID) && !is_null($daysExpired) && $daysExpired > 9) {
+            $paidPlansRepository = new PlanesPagosRepository($userID, $dbCountry);
+            $plan = $paidPlansRepository->getActivePlan();
+           
+            if (is_null($plan) && $automaticDebit && (int)$daysExpired >= (int)env('AUTOMATIC_DEBIT_POPUP_DAYS')) {
+                $visible = true;                
+            }
+
+            if (is_null($plan) && !$automaticDebit && (int)$daysExpired >= (int)env('NO_DEBIT_POPUP_DAYS') ) {
+                $visible = true;
+            }
+        }
+
+        if ($visible) 
         {
             $expirationPlanPopUp    = new expirationPlanPopUp($dbCountry, $userID);
             $showPopUp              = $expirationPlanPopUp->getTtlByUserId();
+            $show                   = false;
     
-            if ($showPopUp) 
-            {
-                $show   = false;
-            } else 
+            if (!$showPopUp) 
             {
                 $expirationPlanPopUp->createTtlExpire();
                 $show   = true;

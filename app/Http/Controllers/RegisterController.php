@@ -240,7 +240,7 @@ class RegisterController extends Controller
                         {
                             $validationCodeServiceObj = $this->mockValidationCodeService($jwt_decode->userId, $jwt_decode->country);
                             $code = $validationCodeServiceObj->generateEmailVerificationCode();
-                        
+
                             if (!is_null($code)){
                                 $actual_attemps = $user->usuarioconfirmacion->Intentos;
                                 $confirmation_send_date = $user->usuarioconfirmacion->FechaEnvio;
@@ -361,7 +361,7 @@ class RegisterController extends Controller
             return ['code'=>'phone_empty_error','message'=> 'Phone field is required'];
         } elseif ($request->country == "cl" || $request->country == "uy") 
         {            
-            if (strlen($request->phone) < 9 ) {
+            if (strlen($request->phone) != 11 ) {
                 return ['code'=>'phone_wrong_format','message'=> 'Phone wrong format'];
             }
         }
