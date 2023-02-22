@@ -518,6 +518,7 @@ class DashboardService {
         
         return $balance;
     }
+    
 
     public function getTotalChange($mount, $change_type, $id_saving_bank_coin, $id_movement_coin, $id_default_coin) {
         if ($id_saving_bank_coin == $id_movement_coin){
@@ -528,6 +529,7 @@ class DashboardService {
             else return $mount * $change_type;
         }
     }
+
 
     public function ShowNotifications( int $userID, string $userType, mixed $parentID, bool $automaticDebit, mixed $daysExpired, string $dbCountry)
     {
@@ -567,7 +569,6 @@ class DashboardService {
         
                 if (!$popUpKey) 
                 {
-                    $expirationPlanPopUp->createTtlExpire();
                     $showPopUp   = true;
                 }
                    

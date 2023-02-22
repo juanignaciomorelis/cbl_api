@@ -14,7 +14,6 @@ use App\Http\Helper\PhoneHelper;
 use App\Repositories\Mssql\MonedasRepository;
 use DateTime;
 
-
 class JwtService
 {
     const ABS_KEYS_PATH = __DIR__."/../../../tmp_security/";
