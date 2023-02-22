@@ -531,6 +531,26 @@ class DashboardService {
     }
 
 
+    public function closedPopUp(int $userID, string $userType, mixed $parentID, bool $automaticDebit, mixed $daysExpired, string $dbCountry)
+    {
+        $showNotifications  = $this->ShowNotifications($userID, $userType, $parentID, $automaticDebit, $daysExpired, $dbCountry);
+        $statusCode         = $showNotifications->getStatusCode();
+
+        $shownPopUp   = $statusCode == 200 ? $showNotifications->original["show_popup"] : false;
+
+        $response    = response(null, 403);
+
+        if ($shownPopUp) {
+            $expirationPlanPopUp    = new expirationPlanPopUp($dbCountry, $userID);
+            $expirationPlanPopUp->createTtlExpire();
+
+            $response = response(null,200);
+        }
+
+        return $response;
+    }
+
+
     public function ShowNotifications( int $userID, string $userType, mixed $parentID, bool $automaticDebit, mixed $daysExpired, string $dbCountry)
     {
         $response       = response(null,403);
@@ -570,8 +590,7 @@ class DashboardService {
                 if (!$popUpKey) 
                 {
                     $showPopUp   = true;
-                }
-                   
+                }                   
             }
 
             $response = response()->json(["show_alert" => $visibleAlert,"show_popup" => $showPopUp], 200);            
