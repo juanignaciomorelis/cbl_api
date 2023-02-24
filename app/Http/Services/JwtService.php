@@ -150,21 +150,29 @@ class JwtService
         $idUserPlan = $user->IDUsuarioPadre ? $user->IDUsuarioPadre : $userId;
         $actualPlan = $planespagos_repository->getCurrentPlan($idUserPlan);
 
-        if ($isAdditional) {
+        if ($user->IDUsuarioAdicional > 0) {
             $user_type = $user->Tipo;
             $fechaAlta = $user->FechaAltaAdicional;
+            $isAdditional = true;
             $additionalId = $user->IDUsuarioAdicional;
         } else {
             $user_type = "A";
             $fechaAlta = $user->FechaAlta;
+            $isAdditional = false;
             $additionalId = null;
+
+            if (isset($user->additionalId) && !empty($user->additionalId)) {
+                $user_type = $user->additionalType;
+                $isAdditional = true;
+                $additionalId = $user->additionalId;
+            }
         }
 
         $userPhone  = null;
         $hasPhone   = $this->hasPhone($user);
         $phone      = $user->Telefono;
         
-        if (!$hasPhone && ( $isAdditional || $isChildren ))
+        if (!$hasPhone && ( $user->IDUsuarioAdicional > 0 || $isChildren ))
         {
             $usersRepository = new UsuariosRepository($userId, $country);
             $phone  = $usersRepository->getPhone($idUserPlan);
