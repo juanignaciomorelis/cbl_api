@@ -141,6 +141,7 @@ class JwtService
         $isChildren     = $this->isChildren($user);
         
         $userId = $user->IDUsuario;
+        $userEmail = $user->Email;
 
         $planespagos_repository = new PlanesPagosRepository($userId, $country);
         $monedaRepository = new MonedasRepository($userId, $country);
@@ -161,7 +162,9 @@ class JwtService
             $isAdditional = false;
             $additionalId = null;
 
+            #due change company from additional user i need keep the original data.
             if (isset($user->additionalId) && !empty($user->additionalId)) {
+                $userEmail = $user->additionalEmail;
                 $user_type = $user->additionalType;
                 $isAdditional = true;
                 $additionalId = $user->additionalId;
@@ -195,7 +198,7 @@ class JwtService
                 'logo'              =>  $user->Logo,
                 'plan_id'           =>  $actualPlan->plan->IDPlan,
                 'plan_name'         =>  $actualPlan->plan->Nombre,
-                'email'             =>  $user->Email,
+                'email'             =>  $userEmail,
                 'phone'             =>  $userPhone,
                 'promotion_code'    =>  (string) $user->CodigoPromo,
                 'is_additional'     =>  $isAdditional,

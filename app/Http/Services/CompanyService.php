@@ -40,30 +40,26 @@ class CompanyService
         return $response;
     }
 
-
-    public function changeCompany( int $userID, mixed $parentID, int $additionalId, mixed $additionalType, int $switchUserID, string $dbCountry)
+    public function changeCompany(int $switchUserID, mixed $jwtData)
     {  
-        $response = [
-            'body'      => null,
-            'http_code' => 401
-        ];
+        $userID = $jwtData->userId;
+        $parentID = $jwtData->parent_id;
+        $additionalId = !is_null($jwtData->additional_id) ? $jwtData->additional_id : 0;
+        $dbCountry = $jwtData->country;
+
+        $response = ['body' => null, 'http_code' => 401];
 
         if ($additionalId > 0) 
         {
             $userCompanyRepository  =   new UsuarioEmpresaRepository($additionalId, $dbCountry);
             $companiesList      =   $parentID == $switchUserID
                                 ?   $userCompanyRepository->getParentData($parentID)
-                                :   $userCompanyRepository->getCompaniesData($parentID)
-            ;
-
-        } else 
-        {
+                                :   $userCompanyRepository->getCompaniesData($parentID);
+        } else  {
             $userRepository     =   new UsuariosRepository($userID, $dbCountry);
             $companiesList      =   $parentID == $switchUserID
                                 ?   $userRepository->getParentData($parentID)
-                                :   $userRepository->getCompaniesData($parentID)
-            ;
-
+                                :   $userRepository->getCompaniesData($parentID);
         }
 
         foreach ($companiesList as $company) {
@@ -77,28 +73,25 @@ class CompanyService
             }
         }
         
-        if ( $switchUserID != $userID && isset($userToChange) && $userToChange['userType'] != "T") 
+        if ($switchUserID != $userID && isset($userToChange) && $userToChange['userType'] != "T") 
         {
             $jwtServiceObj  = new JwtService;
             $userService    = new UserService;
             
             $user   = $userToChange['IDPadre']
                     ? $userService->getUserByEmail($userToChange['email'],  $dbCountry)
-                    : $userService->getUserView($dbCountry, $userToChange['email']) 
-            ;
+                    : $userService->getUserView($dbCountry, $userToChange['email']);
 
             if ($additionalId > 0) {
                 $user->additionalId = $additionalId;
-                $user->additionalType = $additionalType;
+                $user->additionalType = $jwtData->user_type;
+                $user->additionalEmail = $jwtData->email;
             }
 
             list($jwt, $payload) = $jwtServiceObj->generate($user, $dbCountry);
             $jwtServiceObj->saveJwtRedis($jwt, $user, $payload, $dbCountry);
 
-            $response = [
-                'body'      => ["jwt" => $jwt], 
-                'http_code' => 200
-            ];
+            $response = ['body' => ["jwt" => $jwt], 'http_code' => 200];
         }
 
         return $response;
