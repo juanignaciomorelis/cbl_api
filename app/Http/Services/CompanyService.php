@@ -73,7 +73,8 @@ class CompanyService
             }
         }
         
-        if ($switchUserID != $userID && isset($userToChange) && $userToChange['userType'] != "T") 
+        #temporary remove validation ($switchUserID != $userID) to fix issue with .net
+        if (isset($userToChange) && $userToChange['userType'] != "T") 
         {
             $jwtServiceObj  = new JwtService;
             $userService    = new UserService;
@@ -82,10 +83,11 @@ class CompanyService
                     ? $userService->getUserByEmail($userToChange['email'],  $dbCountry)
                     : $userService->getUserView($dbCountry, $userToChange['email']);
 
+            $user->originalLoginEmail = $jwtData->email;
+
             if ($additionalId > 0) {
                 $user->additionalId = $additionalId;
                 $user->additionalType = $jwtData->user_type;
-                $user->additionalEmail = $jwtData->email;
             }
 
             list($jwt, $payload) = $jwtServiceObj->generate($user, $dbCountry);
