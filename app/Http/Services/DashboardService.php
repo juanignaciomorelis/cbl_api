@@ -444,11 +444,11 @@ class DashboardService {
         return
         [
             (object)[
-                'name' => "Ingresos",
+                'name' => "Ventas",
                 'data' => $comprobantesRepository->sixPreviusMonth($salesIncome)
             ],
             (object)[
-                'name' => "Egresos",
+                'name' => "Compras",
                 'data' => $comprobantesRepository->sixPreviusMonth($buysExpense)
             ],
             (object)[

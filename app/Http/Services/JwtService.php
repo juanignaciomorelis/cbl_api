@@ -150,6 +150,11 @@ class JwtService
         $idUserPlan = $user->IDUsuarioPadre ? $user->IDUsuarioPadre : $userId;
         $actualPlan = $planespagos_repository->getCurrentPlan($idUserPlan);
 
+        $userEmail = $user->Email;
+        if (isset($user->originalLoginEmail) && $user->originalLoginEmail != $user->Email){
+            $userEmail = $user->originalLoginEmail;
+        }
+
         if ($user->IDUsuarioAdicional > 0) {
             $user_type = $user->Tipo;
             $fechaAlta = $user->FechaAltaAdicional;
@@ -161,6 +166,7 @@ class JwtService
             $isAdditional = false;
             $additionalId = null;
 
+            #due change company from additional user i need keep the original data.
             if (isset($user->additionalId) && !empty($user->additionalId)) {
                 $user_type = $user->additionalType;
                 $isAdditional = true;
@@ -195,7 +201,7 @@ class JwtService
                 'logo'              =>  $user->Logo,
                 'plan_id'           =>  $actualPlan->plan->IDPlan,
                 'plan_name'         =>  $actualPlan->plan->Nombre,
-                'email'             =>  $user->Email,
+                'email'             =>  $userEmail,
                 'phone'             =>  $userPhone,
                 'promotion_code'    =>  (string) $user->CodigoPromo,
                 'is_additional'     =>  $isAdditional,
