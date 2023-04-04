@@ -2,10 +2,33 @@
 
 namespace App\Models;
 
+use App\Models\MasterModel;
+use App\Models\ComboConcept;
+use App\Models\Scopes\UserScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 
-class Concept extends Model
+class Concept extends MasterModel
 {
     use HasFactory;
+
+    const CREATED_AT = 'FechaAlta';
+    const UPDATED_AT = 'FechaModificacion';
+
+    protected $table = 'Conceptos';
+    protected $guarded = [];
+    protected $primaryKey = 'IDConcepto';
+
+    public static function booted(): void{
+        //static::addGlobalScope(new CountryScope);<
+        static::addGlobalScope(new UserScope);
+    }
+
+    public function user()
+    {
+        return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
+    }
+
+    public function combo(){
+        return $this->hasMany(ComboConcept::class, 'IDConceptoCombo', 'IDConcepto');
+    }
 }

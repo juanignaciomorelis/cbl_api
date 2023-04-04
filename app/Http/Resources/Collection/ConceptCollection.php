@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Collection;
 
+use App\Http\Resources\ConceptResource;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 class ConceptCollection extends ResourceCollection
@@ -14,6 +15,6 @@ class ConceptCollection extends ResourceCollection
      */
     public function toArray($request)
     {
-        return parent::toArray($request);
+        return  ConceptResource::collection($this->collection);
     }
 }
