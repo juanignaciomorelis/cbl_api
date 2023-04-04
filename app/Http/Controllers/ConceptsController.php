@@ -12,7 +12,6 @@ class ConceptsController extends Controller
     public function __construct(public ConceptService $conceptService){}
 
     public function index(Request $request){
-        
         $concepts = $this->conceptService->getConcepts($request->query());
         return new ConceptCollection($concepts);
     }

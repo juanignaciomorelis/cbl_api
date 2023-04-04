@@ -2,6 +2,7 @@
 
 namespace App\Models\Scopes;
 
+use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Scope;
@@ -17,6 +18,6 @@ class UserScope implements Scope
      */
     public function apply(Builder $builder, Model $model)
     {
-        $builder->where('IDUsuario', 26);
+        $builder->where('IDUsuario', JWTAuth::id());
     }
 }

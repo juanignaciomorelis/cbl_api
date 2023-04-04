@@ -17,8 +17,6 @@ class ConceptsRepository extends Concept{
 
         $query->limit(15);
 
-
-        dd($query->toSql());
         return $query;
     }
 }
