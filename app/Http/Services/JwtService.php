@@ -9,6 +9,9 @@ use Firebase\JWT\JWT;
 use Firebase\JWT\Key;
 use App\Repositories\Redis\JwtRedis;
 use App\Repositories\Mssql\PlanesPagosRepository;
+use App\Repositories\Mssql\UsuariosRepository;
+use App\Http\Helper\PhoneHelper;
+use App\Repositories\Mssql\MonedasRepository;
 
 class JwtService
 {
@@ -134,43 +137,109 @@ class JwtService
             $jwtExp = $verificationExp;
         }
 
-        $userId = (isset($user->IDUsuarioAdicional) && $user->IDUsuarioAdicional != 0) ? $user->IDUsuarioAdicional : $user->IDUsuario;
+        $isAdditional   = $this->isAdditional($user);
+        $isChildren     = $this->isChildren($user);
+        
+        $userId = $user->IDUsuario;
 
-        $planespagos_repository = new PlanesPagosRepository($user->IDUsuario, $country);
+        $planespagos_repository = new PlanesPagosRepository($userId, $country);
+        $monedaRepository = new MonedasRepository($userId, $country);
 
-        $actualPlan = $planespagos_repository->getCurrentPlan();
+        $multiCurrency = $monedaRepository->hasMultiCurrency();
 
-        if (!$user->IDUsuarioAdicional) {
-            $user_type = "A";
-            $fechaAlta = $user->FechaAlta;
-        } else {
+        $idUserPlan = $user->IDUsuarioPadre ? $user->IDUsuarioPadre : $userId;
+        $actualPlan = $planespagos_repository->getCurrentPlan($idUserPlan);
+
+        $userEmail = $user->Email;
+        if (isset($user->originalLoginEmail) && $user->originalLoginEmail != $user->Email){
+            $userEmail = $user->originalLoginEmail;
+        }
+
+        if ($user->IDUsuarioAdicional > 0) {
             $user_type = $user->Tipo;
             $fechaAlta = $user->FechaAltaAdicional;
+            $isAdditional = true;
+            $additionalId = $user->IDUsuarioAdicional;
+        } else {
+            $user_type = "A";
+            $fechaAlta = $user->FechaAlta;
+            $isAdditional = false;
+            $additionalId = null;
+
+            #due change company from additional user i need keep the original data.
+            if (isset($user->additionalId) && !empty($user->additionalId)) {
+                $user_type = $user->additionalType;
+                $isAdditional = true;
+                $additionalId = $user->additionalId;
+            }
+        }
+
+        $userPhone  = null;
+        $hasPhone   = $this->hasPhone($user);
+        $phone      = $user->Telefono;
+        
+        if (!$hasPhone && ( $user->IDUsuarioAdicional > 0 || $isChildren ))
+        {
+            $usersRepository = new UsuariosRepository($userId, $country);
+            $phone  = $usersRepository->getPhone($idUserPlan);
+        }
+
+        if ($phone) {
+            $phoneHelper = new PhoneHelper();
+            $phone = $phoneHelper->phoneParsed($phone);
+
+            if ($phone != "") {
+                $userPhone = $phone;
+            }
         }
 
         return [
             'data' => [
-                'userId'    => $userId,
-                'business_name' => $user->RazonSocial,
-                'cuit' => $user->CUIT,
-                'logo' => $user->Logo,
-                'plan_id' => $actualPlan->plan->IDPlan,
-                'plan_name' => $actualPlan->plan->Nombre,
-                'email'     => $user->Email,
-                'promotion_code' => (string) $user->CodigoPromo,
-                'is_additional' => ((int) $user->IDUsuarioAdicional) ? true : false,
-                'parent_id' => ((int) $user->IDUsuarioPadre) ? $user->IDUsuarioPadre : null,
-                'user_type' => (string) $user_type,
-                'sign_up_date' => (string) $fechaAlta,
-                'country'   => config('countries.name_reverse')[$user->Pais],
-                'verified'  => $emailVerified,
-                'verification_exp' => $verificationExp,
+                'userId'            =>  $userId,
+                'business_name'     =>  $user->RazonSocial,
+                'cuit'              =>  $user->CUIT,
+                'logo'              =>  $user->Logo,
+                'plan_id'           =>  $actualPlan->plan->IDPlan,
+                'plan_name'         =>  $actualPlan->plan->Nombre,
+                'email'             =>  $userEmail,
+                'phone'             =>  $userPhone,
+                'promotion_code'    =>  (string) $user->CodigoPromo,
+                'is_additional'     =>  $isAdditional,
+                'parent_id'         =>  $isChildren ? $user->IDUsuarioPadre : null,
+                'user_type'         =>  (string) $user_type,
+                'sign_up_date'      =>  (string) $fechaAlta,
+                'plan_expire_at'    =>  $actualPlan->FechaFinPlan, 
+                'automatic_debit'   =>  (bool) $user->TieneDebitoAutomatico,
+                'country'           =>  config('countries.name_reverse')[$user->Pais],
+                'additional_id'     =>  $additionalId,
+                'multi_currency'    =>  $multiCurrency,
+                'verified'          =>  $emailVerified,
+                'verification_exp'  =>  $verificationExp,
             ],
             "iss" => self::IIS,
             "iat" => time(),
             "exp" => $jwtExp
         ];
     }
+
+    
+    public function isAdditional($user) : bool
+    {
+        return $user->IDUsuarioAdicional ? true : false;        
+    }
+
+
+    public function isChildren($user) : bool 
+    {
+        return $user->IDUsuarioPadre ? true : false;
+    }
+
+
+    public function hasPhone($user) : bool
+    {
+        return $user->Telefono ? true : false;
+    }
+
 
     private function mockJwtRedis(string $userCountry)
     {

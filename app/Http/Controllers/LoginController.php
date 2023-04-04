@@ -9,7 +9,8 @@ use App\Http\Services\ValidationCodeService;
 use App\Http\Services\UserService;
 use App\Models\UsuariosConfirmacion;
 use App\Http\Services\LoginService;
-
+use App\Http\Services\HubSpotApi;
+use Illuminate\Support\Facades\App;
 
 class LoginController extends Controller
 {
@@ -84,6 +85,12 @@ class LoginController extends Controller
             return response()->json(['code'=>'code_invalid','message'=>'The user code is invalid.'], 400);
         } else {
             $usuario_confirmacion->update(['Confirmacion' => 1, 'FechaConfirmacion' => date('Y-m-d H:i:s')]);
+            
+            if ( App::environment() != 'local' ) {
+                $hubSpotApi = new HubSpotApi();
+                $hubSpotApi->accountVerifiedNotification($jwt_decode->email);
+            }
+
         }
 
         $validation_service->deleteCode($validate_code);
@@ -141,7 +148,9 @@ class LoginController extends Controller
 
         $jwtServiceObj->deleteJwtRedisByUSer($jwt, $decoded->country);
 
-        $user = $this->mockUserService()->getUserById($decoded->country, $decoded->userId, $decoded->is_additional);
+        $userId = $decoded->additional_id ? $decoded->additional_id : $decoded->userId;
+
+        $user = $this->mockUserService()->getUserById($decoded->country, $userId, $decoded->is_additional);
 
         list($jwt, $payload) = $jwtServiceObj->generate($user, $decoded->country);
         $jwtServiceObj->saveJwtRedis($jwt, $user, $payload, $decoded->country);

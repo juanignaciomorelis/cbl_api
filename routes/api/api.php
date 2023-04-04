@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\CompanyController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\RegisterController;
@@ -77,11 +78,19 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
         Route::get('/get_pending_payment', 'getPendingPayment');
         Route::get('/get_saving_banks', 'getSavingBanks');
         Route::get('/get_change_type', 'getChangeType');
+        Route::put('/changeType', 'updateChangeType');
         Route::get('/get_notifications', 'getNotifications');
+        Route::post('/readnotification', 'readNotification');
         Route::get('/comparativesales', 'ComparativeSales');
-        Route::get('/companieslist', 'CompaniesList');
         Route::get('/annualsales', 'AnnualSales');
         Route::get('/salesvsbuys', 'salesVsBuys');
+        Route::get('/expirationPlanPopUp', 'expirationPlanPopUp');
+});
+
+Route::controller(CompanyController::class)->middleware(['auth'])->prefix('company')->group(function()
+{
+        Route::get('/list','CompaniesList');
+        Route::post('/changecompany', 'changeCompany');
 });
 
 
@@ -93,5 +102,5 @@ Route::controller(MessageController::class)->middleware(['auth'])->prefix('messa
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth']);
 
 
-//ruta para hacer pruebas
+//ruta para hacer pruebas.
 Route::get('/example', [LoginController::class, 'example'])->middleware(['auth']);

@@ -20,13 +20,28 @@ use App\Repositories\Mssql\CajasRepository;
 use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\CategoriasRepository;
 use App\Repositories\Mssql\CondicionesVentaRepository;
+use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mssql\UsuariosConfirmacionRepository;
 use App\Repositories\Mssql\UsuariosRepository;
 use App\Repositories\Mssql\UsuariosAdicionalesRepository;
 use Illuminate\Support\Str;
+use App\Http\Services\HubSpotApi;
+use Illuminate\Support\Facades\App;
+use App\Models\UsuarioAddin;
+use App\Repositories\Mssql\CodigoPromocionRepository;
+use App\Repositories\Mssql\UsuarioAddinRepository;
 
 class UserService
 {
+    const PLAN_INDIVIDUO    = 1;
+    const PLAN_LITE         = 2;
+    const PLAN_STANDARD     = 3;
+    const PLAN_PRO          = 4;
+    const PLAN_FULL         = 5;
+    const PLAN_PRUEBA       = 6;
+    const PLAN_CONTABLE     = 7;
+    const PLAN_FREE         = 99;
+
     public function create(Request $request, $privado = false)
     {
         if($this->mailExists($request->email, $request->country))
@@ -50,7 +65,7 @@ class UserService
         $es_contador = $activity_service->es_contador($request->activity) ? 1 : 0;
         $usa_plan_corporativo = ($es_contador) ? 1 : 0;
 
-        $plan_end_date =  date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 8 days'));
+        $plan_end_date =  date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 10 days'));
 
         $usa_prod = 0;
         $factura_electronica = 0;
@@ -60,8 +75,21 @@ class UserService
             $usa_prod = 1;
             $factura_electronica = 1;
         }
+
+        $promotionCode =
+            [
+                "PDSAPI", 
+                "POPAPI", 
+                "PDSAPP", 
+                "POPAPP"
+            ];
         
-        $plan_id = 6;
+        $plan_id = in_array($request->promotion_code, $promotionCode) ? SELF::PLAN_LITE : SELF::PLAN_PRUEBA;
+
+        if($this->isFromLandingTelecom($request)) {
+            $plan_id = SELF::PLAN_STANDARD;
+            $plan_end_date = date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 30 years'));
+        }
 
         if($privado) {
             $plan_end_date = date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 30 years'));
@@ -69,22 +97,18 @@ class UserService
             switch ($request->promotion_code)
             {
                 case "RTAPI":
-                    $plan_id = 2;
+                    $plan_id = SELF::PLAN_LITE;
                     break;
                 case "BILYT.TREGGO":
-                case "PDSAPI":
-                case "POPAPI":
-                case "PDSAPP":
-                case "POPAPP":
-                    $plan_id = 3;
+                    $plan_id = SELF::PLAN_STANDARD;
                     break;
                 case "PDSPRO":
                 case "POPPRO":
-                    $plan_id = 4;
+                    $plan_id = SELF::PLAN_PRO;
                     break;
                 case "PDSFULL":
                 case "POPFULL":
-                    $plan_id = 5;
+                    $plan_id = SELF::PLAN_FULL;
                     break;
             }
         }
@@ -95,16 +119,39 @@ class UserService
         
         $discount = (isset($request->discount)) ? $request->discount : 0;
         
+        $condicionIva = '';
+        
+        switch ($request->country){
+            case 'cl':
+                $condicionIva = 'EMPCL';
+                break;
+            case 'uy':
+                $condicionIva = 'EMPUY';
+                break;
+            default:
+                $condicionIva = 'MO';
+        }
+
+        $cuit = null;
+        $address = null;
+        $businessName = null;
+
+        if($this->isFromLandingTelecom($request)){
+            $cuit = isset($request->cuit) ? $request->cuit : '';
+            $address = isset($request->fiscal_address) ? $request->fiscal_address : '';
+            $businessName = isset($request->business_name) ? $request->business_name : '';
+        }
+
         try {
             $user = DB::transaction(function() use(
                 $request, $country, $provincia_id, $city_id, $plan_end_date, $jurisdiccion_id, $telefono, $usa_plan_corporativo, $es_contador, $debito_automatico, $usa_prod,
-                $factura_electronica, $plan_id, $privado, $discount, $activity
+                $factura_electronica, $plan_id, $privado, $discount, $activity, $condicionIva, $cuit, $address, $businessName
             ) {
                 $user = Usuario::on($request->input('country'))->create([
                     'Pais'         => $country,
-                    'RazonSocial'  => $request->input('name'),
+                    'RazonSocial'  => !empty($businessName) ? $businessName : $request->input('name'),
                     'Email'        => $request->input('email'),
-                    'CondicionIva' => 'MO',
+                    'CondicionIva' => $condicionIva,
                     'Pwd'         => $request->input('password'),
                     'Telefono'    => $telefono,
                     'InfoComoNosConociste' => $request->input('meet_us_by'),
@@ -112,8 +159,8 @@ class UserService
                     'FechaAlta'  => date('Y-m-d H:i:s'),
                     'Personeria' => !is_null($request->input('personeria')) ? $request->input('personeria') : '', //F por defecto?
                     'FechaUltLogin' => date('Y-m-d H:i:s'),
-                    'CUIT'          => '',
-                    'Domicilio'     => '',
+                    'CUIT'          => !empty($cuit) ? $cuit : '',
+                    'Domicilio'     => !empty($address) ? $address : '',
                     'CodigoPostal'  => '',
                     'EmailAlertas'   => $request->input('email'),
                     'Theme'  => "default",
@@ -131,14 +178,14 @@ class UserService
                     'IDJurisdiccion'   => $jurisdiccion_id,
                     'FechaFinPlan'     => $plan_end_date,
                     'UsaFechaFinPlan'  => 1,
-                    'CantidadEmpresas' => 1,
+                    'CantidadEmpresas' => ($request->country == 'cl') ? 0 : 2,
                     'ApiKey' => str_replace('-', '', Str::uuid()),
                     'EsAgentePercepcionIVA' => 0,
                     'EsAgentePercepcionIIBB' => 0,
                     'EsAgenteRetencion' => 0,
                     'ExentoIIBB' => 0,
                     'UsaPrecioFinalConIVA' => 0,
-                    'CantidadDecimales' => 2,
+                    'CantidadDecimales' => ($request->input('country') == 'cl') ? 0 : 2,
                     'EstaBloqueado' => '',
                     'CantIntentos'  => '',
                     'EnvioAutomaticoComprobante' => 0,
@@ -150,7 +197,7 @@ class UserService
                     'MostrarBonificacionFc' => 1,
                     'IDRedondeo' => 1,
                     'MostrarProductosEnRemito' => 0,
-                    'EmailFrom'=> 0,
+                    'EmailFrom'=> "",
                     'VenderSinStock' => 1,
                     'EmailStock' => '',
                     'TieneDebitoAutomatico' => $debito_automatico,
@@ -159,11 +206,26 @@ class UserService
                     'PermitirPedidos' => 0
                 ]);
 
-                $plan_pago = new PlanesPagosRepository($user->IDUsuario, $request->input('country'));
-                $plan_pago->createInitial();
+                $plan_pago = new PlanesPagosRepository($user->IDUsuario, $request->input('country')); 
+                $idPromotionCode = null;
+                $paymentType = '-';
+
+                if($this->isFromLandingTelecom($request)) {
+                    $paymentType = 'Transferencia';
+                    $promotionCodeRepository = new CodigoPromocionRepository($request->country, $user->IDUsuario);
+                    $promotionCode = $promotionCodeRepository->getPromotioCode('TELECOM_AR');
+                    if($promotionCode) {
+                        $idPromotionCode = $promotionCode->IDCodigoPromocion;
+                    }
+                }
+
+                $plan_pago->create($plan_id, $paymentType, $idPromotionCode, $plan_end_date);
                 
                 $punto_venta = new PuntosDeVentaRepository($user->IDUsuario, $request->input('country'));
-                $punto_venta = $punto_venta->createInitial();
+                $sale_point = isset($request->sale_point) ? (int) $request->sale_point : 1;
+                $punto_venta = $punto_venta = $punto_venta->create($sale_point, $address, null, true, true);
+
+                //$punto_venta = $punto_venta->createInitial();
    
                 $moneda = new MonedasRepository($user->IDUsuario, $request->input('country'));
                 $moneda = $moneda->createInitial();
@@ -182,6 +244,14 @@ class UserService
 
                 $condiciones_venta = new CondicionesVentaRepository($user->IDUsuario,$request->input('country'));
                 $condiciones_venta->createInitial($caja->IDCaja);
+
+                if ($request->input('country') == "cl") {
+
+                    $userConfig     = new ConfiguracionUsuarioRepository( $user->IDUsuario, $request->input('country'));
+
+                    $userConfig->createAmountDecimals(0);
+                    $userConfig->createStockDecimals(0);
+                }
 
                 if($es_contador)
                 {
@@ -217,7 +287,18 @@ class UserService
                     $subject = "[Contabilium] Habilitar FE " . $request->cuit . " ID #" . $user->IDUsuario . " " . $request->promotion_code;
                     $message = 'Nueva alta reseller. Habilitar FE';
                     $email_service->sendNewResellerNotification($subject, $message);
-                    
+                }
+
+                if($this->isFromLandingTelecom($request)) {
+
+                    $userAddin = new UsuarioAddinRepository($user->IDUsuario, $request->country);
+                    //Addin posoff
+                    $userAddin->setUserAddin(23);
+                }
+            
+                if ( App::environment() != 'local' ) {
+                    $hubSpotApi = new HubSpotApi;
+                    $hubSpotApi->sendRegisterNotification($user, $request->input('promotion_code'));
                 }
 
                 return $user;
@@ -431,6 +512,14 @@ class UserService
         return $validation;
     }
 
+    public function setLastLogin(string $dbCountry, $user)
+    {
+        if ($user->IDUsuarioAdicional == 0) {
+            $userRepository = new UsuariosRepository( (int) $user->IDUsuario, (string) $dbCountry);
+            return $userRepository->setLastLogin();
+        } 
+    }
+
     public function getPermissions(int $user_id, $is_additional, string $db_country) {
 
         if ($is_additional)
@@ -463,14 +552,9 @@ class UserService
         return $permissions;
     }
 
-    public function setLastLogin(string $database_country, $user)
+    private function isFromLandingTelecom(Request $request)
     {
-        if (!$user->IDusuarioAdicional) {
-
-            $userRepository = new UsuariosRepository( (int) $user->IDUsuario, (string) $database_country);
-
-            return $userRepository->setLastLogin();
-            
-        } 
+        return isset($request->promotion_code) && $request->promotion_code == "standard|partners|Lead|abierta|Telecom-arg";
     }
+
 }

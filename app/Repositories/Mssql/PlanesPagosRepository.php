@@ -5,6 +5,7 @@ namespace App\Repositories\Mssql;
 use App\Models\PlanesPagos;
 use App\Models\UsuarioView;
 use App\Models\Usuario;
+use App\Models\Planes;
 
 class PlanesPagosRepository
 {   
@@ -17,42 +18,42 @@ class PlanesPagosRepository
         $this->country = $country;
     }
 
-    public function createInitial() : PlanesPagos
+    public function create(int $idPlan, string $paymentType, $idPromotionCode, $dateEndPlan = null) : PlanesPagos
     {
-        $now = date('Y-m-d H:i:s');
+        $now = date('Y-m-d 00:00:00');
 
         return PlanesPagos::on($this->country)->create([
             'IDUsuario'         => $this->user_id,
-            'IDPlan'            => 6,
+            'IDPlan'            => $idPlan,
             'FechaDeAlta'       => $now,
             'FechaDePago'       => $now,
             'ImportePagado'     => 0,
-            'FormaDePago'       => "-",
+            'FormaDePago'       => $paymentType,
             'PagoAnual'         => false,
             'Foto'              => "",
             'NroReferencia'     => "",
             'FechaInicioPlan'   => $now,
-            'FechaFinPlan'      => date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 10 days')), //consultar si es esta cantidad de dias
+            'FechaFinPlan'      => $dateEndPlan ? $dateEndPlan : date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 10 days')), //consultar si es esta cantidad de dias
             'Estado'            => "Aceptado",
-            'IDCodigoPromocion' => "",
+            'IDCodigoPromocion' => $idPromotionCode,
             'UpgradePlan'       => "",
         ]);
         
     }
 
-    public function getCurrentPlan() {
+    public function getActivePlan() {
         $plan = new PlanesPagos();
+
         $user = UsuarioView::on($this->country)->where('IDUsuario', $this->user_id)->first();
         $company = Usuario::on($this->country)->where([
             ['IDUsuarioPadre', '!=', null],
             ['IDUsuario', '=', $this->user_id]
         ])->first();
 
-
         $dateFrom = date('Y/m/d');
         $dateFrom = date('Y/m/d', strtotime($dateFrom. ' + 1 days'));     
         
-        if ($user != null && $user->IDUsuarioAdicional > 0 && ($user->IDUsuarioAdicional == null || $user->IDUsuarioPadre == 0)) {
+        if ($user != null && $user->IDUsuarioAdicional > 0 && empty($user->IDUsuarioPadre)) {
             $plan = PlanesPagos::on($this->country)->with('plan')->where([
                 ['IDUsuario', '=', $this->user_id],
                 ['FechaInicioPlan', '<=', $dateFrom],
@@ -69,30 +70,51 @@ class PlanesPagosRepository
             ])->first();
         }
         else {
-            $plan = PlanesPagos::on($this->country)->with('plan')->where([
+           $plan = PlanesPagos::on($this->country)->with('plan')->where([
                 ['IDUsuario', '=', $this->user_id],
                 ['FechaInicioPlan', '<=', $dateFrom],
+                ['FechaFinPlan', '>=', date('Y/m/d')],
                 ['Estado', '=', 'Aceptado']
             ])->first();
         }
+        
 
         if ($user != null && $user->TieneDebitoAutomatico && $plan == null) {
-            var_dump("IF4");
-            if (!$user->IDUsuarioPadre != null) {
-                $plan = PlanesPagos::on($this->country)->with('plan')->where([
-                    ['IDUsuario', '=', $this->user_id],
-                    ['Estado', '=', 'Aceptado']
-                ])->orderBy('FechaDeAlta','DESC')->first();
+            if (is_null($user->IDUsuarioPadre)) {
+                $plan = PlanesPagos::on($this->country)->with('plan')
+                    ->where([
+                        ['IDUsuario', '=', $this->user_id],
+                        ['Estado', '=', 'Aceptado']
+                    ])
+                    ->orWhere([
+                        ['IDUsuario', '=', $this->user_id],
+                        ['Estado', '=', 'Pendiente']
+                    ])
+                    ->orderBy('FechaDeAlta','DESC')->first();
+
             }
             else {
-                var_dump("IF5");
-                $plan = PlanesPagos::on($this->country)->with('plan')->where([
-                    ['IDUsuario', '=', $user->IDUsuarioPadre],
-                    ['Estado', '=', 'Aceptado']
-                ])->orderBy('FechaDeAlta','DESC')->first();
+
+                $plan = PlanesPagos::on($this->country)->with('plan')
+                    ->where([
+                        ['IDUsuario', '=', $user->IDUsuarioPadre],
+                        ['Estado', '=', 'Aceptado']
+                    ])
+                    ->orWhere([
+                        ['IDUsuario', '=', $user->IDUsuarioPadre],
+                        ['Estado', '=', 'Pendiente']
+                    ])
+                    ->orderBy('FechaDeAlta','DESC')->first();
             }
         }
 
         return $plan;
     }
+
+
+    public function getCurrentPlan( int $userId)
+    {
+        return PlanesPagos::on($this->country)->with('plan')->where('IDUsuario', $userId)->orderBy('FechaFinPlan','DESC')->first();
+    }
+
 }

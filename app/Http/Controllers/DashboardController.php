@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use App\Http\Services\JwtService;
 use App\Http\Services\DashboardService;
+use App\Http\Requests\ReadNotificationRequest;
+use App\Http\Requests\ChangeTypeRequest;
 
 class DashboardController extends Controller
 {
@@ -14,7 +16,15 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $pendingBills = $dashboard_service->getPendingBills($jwt_decode->userId, $jwt_decode->country);
+        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
+
+        $pendingBills = $dashboard_service->getPendingBills(
+            $userId,
+            $jwt_decode->is_additional,
+            $jwt_decode->user_type,
+            $jwt_decode->country
+        );
+
 
         return $pendingBills;
     }
@@ -25,7 +35,19 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $pendingPayment = ['pendingPayment' => $dashboard_service->getPendingPayment($jwt_decode->userId, $jwt_decode->country)];
+        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
+
+        $pendingPayment = $dashboard_service->getPendingPayment(
+            $userId,
+            $jwt_decode->is_additional,
+            $jwt_decode->user_type,
+            $jwt_decode->country
+        );
+
+        if ( in_array("Error", $pendingPayment)) {
+            return response(null,403);
+        }
+
 
         return response()->json($pendingPayment, 200);
     }
@@ -35,7 +57,19 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $savingBanks = ['savingBanks' => $dashboard_service->getSavingBanks($jwt_decode->userId, $jwt_decode->country)];
+        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
+
+        $savingBanks = ['savingBanks' => $dashboard_service->getSavingBanks(
+            $userId,
+            $jwt_decode->user_type,
+            $jwt_decode->is_additional,
+            $jwt_decode->plan_name, 
+            $jwt_decode->country,)
+        ];
+
+        if (in_array("Error", $savingBanks['savingBanks'])) {
+            return response(null,403);
+        }
 
         return response()->json($savingBanks, 200);
     }
@@ -46,9 +80,22 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $changeType = ['changeType' => $dashboard_service->getChangeType($jwt_decode->userId, $jwt_decode->country)];
+        $changeType = $dashboard_service->getChangeType($jwt_decode->userId, $jwt_decode->country);
 
         return response()->json($changeType, 200);
+    }
+
+
+    public function updateChangeType(ChangeTypeRequest $request) {
+        $jwtService = $this->mockJwtService();
+        $jwtDecode  = $jwtService->decode($request->header('Authorization'));
+
+        $dashboardService = new DashboardService();
+        $update = $dashboardService->updateChangeType($jwtDecode->userId, $request, $jwtDecode->country);
+
+        $message = $update ? null : ['error' => 'Error while update user change type'];
+        
+        return response($message, ($update ? 200 : 400));
     }
 
 
@@ -57,9 +104,28 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $notifications = ['getNotifications' => $dashboard_service->getNotifications($jwt_decode->userId, $jwt_decode->country)];
+        $notifications = $dashboard_service->getNotifications($jwt_decode->userId, $jwt_decode->is_additional, $jwt_decode->country);
+        
+        $notifications = ['getNotifications' => $notifications];
 
         return response()->json($notifications, 200);
+    }
+
+
+    public function readNotification(ReadNotificationRequest $request) {
+        $dashboardService = new DashboardService();
+        $jwtService = $this->mockJwtService();
+        $jwtDecode  = $jwtService->decode($request->header('Authorization'));
+        
+
+        $updateAlert = $dashboardService->readNotifications(
+            $jwtDecode->userId,
+            $jwtDecode->country,
+            $request->IdAlert
+        );
+
+        return $updateAlert ? response(null,200) : response(null,403);
+
     }
 
 
@@ -68,8 +134,10 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
+        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
+
         $comparativeSales = $dashboard_service->ComparativeSales(
-                    $jwt_decode->userId,
+                    $userId,
                     $jwt_decode->user_type,
                     $jwt_decode->is_additional,
                     $jwt_decode->country
@@ -82,27 +150,16 @@ class DashboardController extends Controller
         return response()->json($comparativeSales, 200);
     }
 
-    public function CompaniesList(Request $request) {
-        $dashboard_service = new DashboardService();
-        $jwt_service = $this->mockJwtService();
-        $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
-
-        $companiesList = $dashboard_service->CompaniesList(
-                    $jwt_decode->userId,
-                    $jwt_decode->country
-                );
-
-        return response()->json($companiesList, 200);
-    }
-
 
     public function salesVsBuys(Request $request) {
         $dashboard_service = new DashboardService();
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
+        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
+
         $salesVsBuys = $dashboard_service->salesVsBuys(
-                    $jwt_decode->userId,
+                    $userId,
                     $jwt_decode->user_type,
                     $jwt_decode->is_additional,
                     $jwt_decode->country
@@ -120,9 +177,11 @@ class DashboardController extends Controller
         $dashboard_service = new DashboardService();
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
-    
+        
+        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
+
         $annualSales = $dashboard_service->AnnualSales(
-                    $jwt_decode->userId,
+                    $userId,
                     $jwt_decode->user_type,
                     $jwt_decode->is_additional,
                     $jwt_decode->country
@@ -136,6 +195,22 @@ class DashboardController extends Controller
         }
     
         return response()->json($annualSales, 200);
+    }
+
+
+    public function expirationPlanPopUp(Request $request) {
+        $dashboardService   = new DashboardService();
+        $jwtService         = $this->mockJwtService();
+        $jwtDecode          = $jwtService->decode($request->header('Authorization'));
+
+        $showPopUp          = $dashboardService->ShowPopUp(
+            $jwtDecode->userId,
+            $jwtDecode->user_type,
+            $jwtDecode->parent_id,
+            $jwtDecode->country
+        );
+
+        return $showPopUp;
     }
 
     

@@ -3,7 +3,6 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\Usuario;
-use Illuminate\Support\Facades\DB;
 
 class UsuariosRepository
 {   
@@ -16,17 +15,31 @@ class UsuariosRepository
         $this->country = $country;
     }
 
-    public function companieList()
+    public function companiesList( $parentID )
     {
+        $IdParent = $parentID ? $parentID : $this->user_id;
+
         $query = Usuario::on($this->country)
                 ->select('IDUsuario', 'RazonSocial')
-                ->where('IDUsuario', $this->user_id)
-                ->orWhere('IDUsuarioPadre', $this->user_id);
+                ->where('IDUsuario', $IdParent)
+                ->orWhere('IDUsuarioPadre', $IdParent);
 
-        return $query->where('Activo', 1)->orderBy('FechaAlta', 'asc')
+        return $query->where([['Activo', 1],['EstaBloqueado', 0]])->orderBy('FechaAlta', 'asc')
                 ->get();
     }
 
+    public function getCompaniesData(mixed $parentID)
+    {
+        $IdParent = $parentID ? $parentID  : $this->user_id;
+
+        $query = Usuario::on($this->country)
+                ->select('IDUsuario', 'Email', 'IDUsuarioPadre')
+                ->where('IDUsuario', $this->user_id)
+                ->orWhere('IDUsuarioPadre', $IdParent);
+
+        return $query->where([['Activo', 1],['EstaBloqueado', 0]])->orderBy('FechaAlta', 'asc')
+                ->get();
+    }
 
     public function setLastLogin()
     {
@@ -36,5 +49,32 @@ class UsuariosRepository
             'FechaUltLogin' => date("Y-m-d H:i:s")
         ]);
     }
+    
+    public function getParentData( int $userID)
+    {
+        return Usuario::on($this->country)
+        ->select('IDUsuario', 'Email', 'IDUsuarioPadre')
+        ->where([
+            ['IDUsuario', $userID],
+            ['IDUsuarioPadre', null],
+            ['Activo', 1],
+            ['EstaBloqueado', 0]
+            ])
+        ->orderBy('FechaAlta', 'asc')
+        ->get();
+    }
 
+
+    public function getPhone( int $userID)
+    {
+        return Usuario::on($this->country)
+        ->select('Telefono')
+        ->where([
+            ['IDUsuario', $userID],
+            ['IDUsuarioPadre', null],
+            ['Activo', 1],
+            ['EstaBloqueado', 0]
+            ])
+        ->get('Telefono');
+    }
 }

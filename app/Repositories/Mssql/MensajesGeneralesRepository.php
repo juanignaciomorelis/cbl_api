@@ -20,11 +20,18 @@ class MensajesGeneralesRepository
         $date = date('Y-m-d H:i:s');
 
         return MensajesGenerales::on($this->country)
-                        ->select('Texto')
-                        ->select('Texto')
-                        ->where('Activo', 1)
-                        ->where('FechaFin', '>', $date)
-                        ->orderBy('FechaAlta', "DESC")
-                        ->pluck('Texto');
+            ->select('Texto', 'Prioridad')
+			->where([
+				['Activo', '=', 1],
+				['FechaFin', '>', $date]
+			])
+			->orWhere([
+				['Activo', '=', 1,],
+				['FechaFin', '=', null]
+			])
+            ->orderBy('Prioridad', "DESC")
+            ->orderBy('FechaAlta', "DESC")
+			->get('Prioridad','Texto');
+	
     }
 }

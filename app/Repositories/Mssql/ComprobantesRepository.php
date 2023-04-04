@@ -2,6 +2,8 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\Comprobantes;
+use DateTime;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 
 class ComprobantesRepository
@@ -16,15 +18,11 @@ class ComprobantesRepository
     }
 
 
-    public function getCurrentMonth( int $IDMoneda, bool $isAdditional ) {
+    public function getCurrentMonth( int $IDMoneda ) {
         
         $startOfMonth = date('Y/m/01');
 
-        if ($isAdditional) {
-            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
-        } else {
-            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
-        }
+        $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
 
         $query =
         "SELECT
@@ -45,16 +43,12 @@ class ComprobantesRepository
        return DB::connection($this->country)->select($query);
     }
 
-    public function getTotalCurrentMonth( int $IDMoneda, bool $isAdditional) {
+    public function getTotalCurrentMonth( int $IDMoneda) {
         
         $startOfMonth = date('Y/m/01');
        
-        if ($isAdditional) {
-            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
-        } else {
-            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
-        }
-
+        $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
+        
         $query =
         "SELECT
             sum(dbo.ObtenerImporteTotalMonedaDelRpt(IDUsuario, 
@@ -73,16 +67,12 @@ class ComprobantesRepository
     }
 
 
-    public function getPreviousMonth($IDMoneda, bool $isAdditional) {
+    public function getPreviousMonth($IDMoneda) {
 
         $currentMonth   = date('Y/m/01');
         $previusMonth   = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
         
-        if ($isAdditional) {
-            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
-        } else {
-            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
-        }
+        $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
 
         $query =
         "SELECT
@@ -103,17 +93,13 @@ class ComprobantesRepository
        return DB::connection($this->country)->select($query);
     }
 
-    public function getTotalPreviousMonth($IDMoneda, bool $isAdditional) {
+    public function getTotalPreviousMonth($IDMoneda) {
 
         $currentMonth   = date('Y/m/01');
         $previusMonth   = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
         
-        if ($isAdditional) {
-            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
-        } else {
-            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
-        }
-
+        $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
+        
         $query =
         "SELECT
             sum(dbo.ObtenerImporteTotalMonedaDelRpt(IDUsuario, 
@@ -133,8 +119,8 @@ class ComprobantesRepository
 
 
     public function dayToDay($queryValues, $monthDate)
-    {    
-        $dayOfMonth =  cal_days_in_month(CAL_GREGORIAN, $monthDate, date('Y')) + 1;
+    { 
+        $dayOfMonth =  cal_days_in_month(CAL_GREGORIAN, $monthDate->format('m'), $monthDate->format('Y')) + 1;
 
         $monthValues = [];
         $values = [];
@@ -146,7 +132,7 @@ class ComprobantesRepository
 
         for ($i=1; $i < $dayOfMonth ; $i++) { 
             $day = str_pad($i,2,"0",STR_PAD_LEFT);
-            $date = date('Y') . '-' . $monthDate . '-' . $day;
+            $date = $monthDate->format("Y-m").'-'. $day;
 
             $values[] = (object) [
                 'x' => $date,
@@ -159,71 +145,87 @@ class ComprobantesRepository
 
 
 
-    public function salesVsBuys($IDMoneda, $isAdditional)
+    public function salesVsBuys($IDMoneda)
     {
-        if ($isAdditional) {
-            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
-        } else {
-            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
-        }
+        $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
 
-        
+        $today_date = date('Y-m-d H:i:s');
+
         $query =
-        "SELECT
-        case 
-            when replace(a.x, concat(year(getdate()), '-'), '') = 1 then concat('ENERO ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 2 then concat('FEBRERO ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 3 then concat('MARZO ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 4 then concat('ABRIL ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 5 then concat('MAYO ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 6 then concat('JUNIO ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 7 then concat('JULIO ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 8 then concat('AGOSTO ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 9 then concat('SEPTIEMBRE ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 10 then concat('OCTUBRE ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 11 then concat('NOVIEMBRE ', year(getdate()))
-            when replace(a.x, concat(year(getdate()), '-'), '') = 12 then concat('DICIEMBRE ', year(getdate()))
-        end as x,
-        a.y 
-        from (SELECT format(FechaComprobante, 'yyyy-M') as x,
-                        sum(dbo.ObtenerImporteTotalMonedaDelRpt(IDUsuario, 
-                            CASE WHEN SUBSTRING(Tipo,1,2) <> 'NC' THEN ImporteTotalBruto 
-                            ELSE ImporteTotalBruto * -1 
-                            END,
-                        TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as y,
-                        ROW_NUMBER() OVER (ORDER BY format(FechaComprobante, 'yyyy-M') DESC) AS RowNum
-                 FROM 
-                    Comprobantes c (nolock)
-                 ".$condition."
-                 and FechaComprobante >= cast(dateadd(m, -6, getdate() - datepart(d, getdate()) + 1) as date)
-                 group by format(FechaComprobante, 'yyyy-M')) as a; 
-        ";
+        "SELECT 
+            format(FechaComprobante, 'yyyy-MM') as x,
+            sum(dbo.ObtenerImporteTotalMonedaDelRpt(IDUsuario, 
+                CASE WHEN SUBSTRING(Tipo,1,2) <> 'NC' THEN ImporteTotalBruto 
+                ELSE ImporteTotalBruto * -1 
+                END,
+            TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as y
+        FROM Comprobantes c (nolock)
+        WHERE IDUsuario = " . $this->user_id . "  
+        and (FechaComprobante between Dateadd(Month, Datediff(Month, 0, DATEADD(m, -5,'" . $today_date . "')), 0)
+		and 
+		cast('". $today_date ."' as datetime))
+        group by format(FechaComprobante, 'yyyy-MM');";
 
         return DB::connection($this->country)->select($query);
     }
 
-    
-    public function monthToMonth($queryValues)
-    {
-        $data = [];
 
-        foreach ($queryValues as $values) {
-            $data[] = [
-                'x' => (string) $values->x,
-                'y' => (float) round($values->y,2)
+    public function sixPreviusMonth($rows)
+    {
+        $startDate = (new \DateTime('first day of this month'))->modify("-5 months");
+        $endDate = new \DateTime();
+        $interval = new \DateInterval('P1M');
+
+        $periods = new \DatePeriod($startDate, $interval, $endDate);
+
+        $strMonths = [
+            '01'    =>  'ENE',
+            '02'    =>  'FEB',
+            '03'    =>  'MAR',
+            '04'    =>  'ABR',
+            '05'    =>  'MAY',
+            '06'    =>  'JUN',
+            '07'    =>  'JUL',
+            '08'    =>  'AGO',
+            '09'    =>  'SEP',
+            '10'    =>  'OCT',
+            '11'    =>  'NOV',
+            '12'    =>  'DIC'
+        ];
+
+
+        $periods_string = [];
+        foreach($periods as $period) {
+            $periods_string[] =  date_format($period, "Y-m");
+        }
+        
+        $rows_periods = [];
+        foreach($rows as $row) {
+            $rows_periods[$row->x] = $row->y;
+        }
+
+        $response = [];
+        foreach($periods_string as $period_string) {
+            $date = new \DateTime($period_string);
+
+            if ($this->country == "cl") {
+                $y = (key_exists($period_string, $rows_periods)) ? (float) round($rows_periods[$period_string], 0) : 0;
+            } else {
+                $y = (key_exists($period_string, $rows_periods)) ? (float) round($rows_periods[$period_string], 2) : 0;
+            }
+           
+            $response[] = (object) [
+                'x' => $strMonths[date_format($date, "m")] . " " . date_format($date, "Y"),
+                'y' => $y
             ];
         }
 
-        return $data;
+        return $response;
     }
        
-    public function getCurrentYear( int $IDMoneda, bool $isAdditional) {
+    public function getCurrentYear( int $IDMoneda) {
 
-        if ($isAdditional) {
-            $condition = " WHERE IDUsuarioAdicional = $this->user_id ";
-        } else {
-            $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
-        }
+        $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
         
         $start = date('Y/01/01');
 
@@ -243,11 +245,22 @@ class ComprobantesRepository
             ) as Total        
         FROM 
             Comprobantes c (nolock)
-        ".$condition."
+        WHERE IDUsuario = " . $this->user_id .  " 
         and FechaComprobante <= GETDATE()
         and FechaComprobante >= '$start'
          ";
 
        return DB::connection($this->country)->select($query);
+    }
+
+    public function getPendingPayment() {
+        $response = 0;
+        $result = DB::connection($this->country)->select('exec Dashboard_ObtenerPendienteDeCobro ' . $this->user_id);
+
+        if (!empty($result)) {
+            $response = $result[0]->Total;
+        }
+
+        return $response;
     }
 }

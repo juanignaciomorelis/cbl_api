@@ -5,16 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Compras;
+use App\Models\AlertasGeneradas;
 
 class Personas extends Model
 {
     use HasFactory;
-
-    /**
-     * Database connection type.
-     * @var string.
-     */
-    protected $connection = 'sqlsrv';
 
     /**
      * Table name.
@@ -53,6 +48,7 @@ class Personas extends Model
      */
     protected $guarded = [];
 
+
     public function usuario()
     {
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
@@ -61,5 +57,10 @@ class Personas extends Model
     public function compras()
     {
         return $this->hasMany(Compras::class, 'IDPersona', 'IDPersona');
+    }
+
+    public function alertasgeneradas()
+    {
+        return $this->hasMany(AlertasGeneradas::class, 'IDPersona', 'IDPersona');
     }
 }
