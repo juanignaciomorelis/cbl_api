@@ -21,4 +21,8 @@ class ConceptsRepository extends Concept{
         dd($query->toSql());
         return $query;
     }
+    
+    public function deleteConcepts($queryParams){
+        
+    }
 }

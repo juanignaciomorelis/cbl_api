@@ -10,4 +10,8 @@ class ConceptService{
     public function getConcepts($queryParams){
         return $this->repository->getConcepts($queryParams)->get();
     }
+    
+    public function deleteConcepts($queryParams){
+        return $this->repository->deleteConcepts($queryParams);
+    }
 }
