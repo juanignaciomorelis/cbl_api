@@ -2,21 +2,19 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\Concept;
+use Illuminate\Support\Arr;
+
 class ConceptsRepository extends Concept{
     
     public function getConcepts($queryParams){
         $query = Concept::query();
 
-        $query->when($queryParams['search'] ?? null, fn($q) => $q->search($queryParams['search']));
+        $query = $this->configQuery($query, $queryParams);
 
-        $query->when($queryParams['select'] ?? null, fn($q) => $q->setSelect(
-            explode(',',$queryParams['select']))
+        $query->when(!Arr::exists($queryParams,'select') , 
+            fn($q) => $q->with('combo')
         );
-        //ojo con el paginado si llega
-        $query->when(count($queryParams) == 0 , fn($q) => $q->with('combo'));
-
-        $query->limit(15);
-
+        
         return $query;
     }
 }
