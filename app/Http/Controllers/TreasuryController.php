@@ -79,5 +79,27 @@ class TreasuryController extends Controller
         }
         
     }
+    
+    public function accountsPlan(Request $request) {
+        
+        //Cuentas
+        
+        if ($request->http_code == 201) {
+            
+            $result_obj = array(
+                array('id' => 1,
+                      'name' => '1.1.1.1 Caja en Pesos'),
+                array('id' => 2,
+                      'name' => '1.1.1.2 Tarjeta')
+            );
+            
+            return response()->json($result_obj, $request->http_code);
+
+        }
+        
+        if ($request->http_code == 400 ||$request->http_code == 404) {
+          return response()->json($this->result_msj_error, $request->http_code);
+        }
+    }
  
 }
