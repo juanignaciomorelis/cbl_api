@@ -30,7 +30,7 @@ class TreasuryController extends Controller
         
         //Monedas
         
-        if ($request->http_code == 201) {
+        if ($request->http_code == 200) {
             
             $result_obj = array(
                 array('id' => 29456, 
@@ -61,7 +61,7 @@ class TreasuryController extends Controller
         
         //Bancos
         
-        if ($request->http_code == 201) {
+        if ($request->http_code == 200) {
             
             $result_obj = array(
                 array('id' => 1,
@@ -84,7 +84,7 @@ class TreasuryController extends Controller
         
         //Cuentas
         
-        if ($request->http_code == 201) {
+        if ($request->http_code == 200) {
             
             $result_obj = array(
                 array('id' => 1,
