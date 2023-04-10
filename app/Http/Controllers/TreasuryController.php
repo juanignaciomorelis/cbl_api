@@ -8,6 +8,8 @@ class TreasuryController extends Controller
 {
     //Controlador de tesoreria
     
+    private $result_msj_error = ['code' => 'internal_code_error', 'message' => 'Internal message error.'];
+    
     //Mockups
     
     public function financialInstitutions(Request $request) {
@@ -19,7 +21,7 @@ class TreasuryController extends Controller
         }
         
         if ($request->http_code == 400 ||$request->http_code == 404) {
-          return response()->json(['code' => 'internal_code_error', 'message' => 'Internal message error.'], $request->http_code);
+          return response()->json($this->result_msj_error, $request->http_code);
         }
                         
     }
@@ -50,9 +52,32 @@ class TreasuryController extends Controller
         }
         
         if ($request->http_code == 400 ||$request->http_code == 404) {
-          return response()->json(['code' => 'internal_code_error', 'message' => 'Internal message error.'], $request->http_code);
+          return response()->json($this->result_msj_error, $request->http_code);
         }
         
     }
     
+    public function banks(Request $request) {
+        
+        //Bancos
+        
+        if ($request->http_code == 201) {
+            
+            $result_obj = array(
+                array('id' => 1,
+                      'name' => 'Banco Santander Río S.A.'),
+                array('id' => 2,
+                      'name' => 'Banco Santander Río S.A.')
+            );
+            
+            return response()->json($result_obj, $request->http_code);
+
+        }
+        
+        if ($request->http_code == 400 ||$request->http_code == 404) {
+          return response()->json($this->result_msj_error, $request->http_code);
+        }
+        
+    }
+ 
 }
