@@ -97,6 +97,7 @@ Route::controller(CompanyController::class)->middleware(['auth'])->prefix('compa
 Route::controller(TreasuryController::class)->middleware(['auth'])->prefix('treasury')->group(function()
 {
         Route::post('/financialinstitutions','financialInstitutions');
+        Route::get('/currencies/{http_code?}','currencies');
 });
 
 Route::controller(MessageController::class)->middleware(['auth'])->prefix('message')->group(function()
