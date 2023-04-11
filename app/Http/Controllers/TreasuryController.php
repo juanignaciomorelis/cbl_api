@@ -8,9 +8,9 @@ class TreasuryController extends Controller
 {
     //Controlador de tesoreria
     
-    private $result_msj_error = ['code' => 'internal_code_error', 'message' => 'Internal message error.'];
-    
     //Mockups
+    
+    private $result_msj_error = ['code' => 'internal_code_error', 'message' => 'Internal message error.'];
     
     public function financialInstitutions(Request $request) {
         
@@ -26,13 +26,15 @@ class TreasuryController extends Controller
                         
     }
     
-    public function currencies(Request $request){
+    public function currencies(int $http_code = 200){
         
         //Monedas
+                
+        if ($http_code == 400 ||$http_code == 404) {
+          return response()->json($this->result_msj_error, $http_code);
+        }
         
-        if ($request->http_code == 200) {
-            
-            $result_obj = array(
+        $result_obj = array(
                 array('id' => 29456, 
                       'name' => '$ - Pesos Argentinos',
                       'symbol' => '$',
@@ -47,59 +49,46 @@ class TreasuryController extends Controller
                       'enabled' => true)
             );
             
-            return response()->json($result_obj, $request->http_code);
-
-        }
-        
-        if ($request->http_code == 400 ||$request->http_code == 404) {
-          return response()->json($this->result_msj_error, $request->http_code);
-        }
+        return response()->json($result_obj, $http_code);
         
     }
     
-    public function banks(Request $request) {
+    public function banks(int $http_code = 200) {
         
         //Bancos
         
-        if ($request->http_code == 200) {
-            
-            $result_obj = array(
+        if ($http_code == 400 ||$http_code == 404) {
+          return response()->json($this->result_msj_error, $http_code);
+        }
+        
+        $result_obj = array(
                 array('id' => 1,
                       'name' => 'Banco Santander Río S.A.'),
                 array('id' => 2,
                       'name' => 'Banco Santander Río S.A.')
             );
             
-            return response()->json($result_obj, $request->http_code);
-
-        }
-        
-        if ($request->http_code == 400 ||$request->http_code == 404) {
-          return response()->json($this->result_msj_error, $request->http_code);
-        }
+        return response()->json($result_obj, $http_code);
         
     }
     
-    public function accountsPlan(Request $request) {
+    public function accountsPlan(int $http_code = 200) {
         
         //Cuentas
         
-        if ($request->http_code == 200) {
-            
-            $result_obj = array(
+        if ($http_code == 400 ||$http_code == 404) {
+          return response()->json($this->result_msj_error, $http_code);
+        }
+        
+        $result_obj = array(
                 array('id' => 1,
                       'name' => '1.1.1.1 Caja en Pesos'),
                 array('id' => 2,
                       'name' => '1.1.1.2 Tarjeta')
             );
             
-            return response()->json($result_obj, $request->http_code);
-
-        }
+        return response()->json($result_obj, $http_code);
         
-        if ($request->http_code == 400 ||$request->http_code == 404) {
-          return response()->json($this->result_msj_error, $request->http_code);
-        }
     }
  
 }
