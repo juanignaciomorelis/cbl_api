@@ -3,27 +3,30 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\Concept;
+
 use App\Models\ConfigPublishIntegration;
 use App\Models\Usuario;
 use App\Models\Scopes\UserScope;
+
+use Illuminate\Support\Arr;
+
 
 class ConceptsRepository extends Concept{
     
     public function getConcepts($queryParams){
         $query = Concept::query();
 
-        $query->when($queryParams['search'] ?? null, fn($q) => $q->search($queryParams['search']));
+        $query = $this->configQuery($query, $queryParams);
 
-        $query->when($queryParams['select'] ?? null, fn($q) => $q->setSelect(
-            explode(',',$queryParams['select']))
+        //if we dont need some id, we set this config
+        $query->when($queryParams['distinct'] ?? null,
+            fn($q) => $q->whereNotIn('IDConcepto', explode(",",$queryParams['distinct']))
         );
-        //ojo con el paginado si llega
-        $query->when(count($queryParams) == 0 , fn($q) => $q->with('combo'));
 
-        $query->limit(15);
-
-
-        dd($query->toSql());
+        $query->when(!Arr::exists($queryParams,'select') , 
+            fn($q) => $q->with('combo')
+        );
+        
         return $query;
     }
     

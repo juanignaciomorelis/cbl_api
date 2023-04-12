@@ -8,7 +8,12 @@ class ConceptService{
     public function __construct(public ConceptsRepository $repository){}
 
     public function getConcepts($queryParams){
-        return $this->repository->getConcepts($queryParams)->get();
+        $query = $this->repository->getConcepts($queryParams);
+
+        if($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
+            return $query->paginate($queryParams['limit']??15);
+
+        return $query->get();
     }
     
     public function deleteConcepts($queryParams){

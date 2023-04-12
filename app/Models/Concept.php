@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\MasterModel;
 use App\Models\ComboConcept;
 use App\Models\Scopes\UserScope;
+use App\Models\Scopes\CountryScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Concept extends MasterModel
@@ -19,7 +20,7 @@ class Concept extends MasterModel
     protected $primaryKey = 'IDConcepto';
 
     public static function booted(): void{
-        //static::addGlobalScope(new CountryScope);<
+        static::addGlobalScope(new CountryScope);
         static::addGlobalScope(new UserScope);
     }
 
