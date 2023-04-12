@@ -19,10 +19,11 @@ class ConceptsController extends Controller
     }
     
     public function destroy(ConceptDeleteRequest $request, int $idConcepto){
-        //Si pasa las rules del FormRequest prosigue
-        $params = ['idConcepto' => $idConcepto, 'idUsuario' => 26];
-                
-        $concepts = $this->conceptService->deleteConcepts($params);
+        //Si pasa las rules del FormRequest continua
+        
+        $concepts = $this->conceptService->deleteConcepts($idConcepto);
+        
+        return $concepts;
     }
     
 }

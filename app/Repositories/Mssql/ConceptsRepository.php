@@ -1,7 +1,12 @@
-<?php 
+<?php
+
 namespace App\Repositories\Mssql;
 
 use App\Models\Concept;
+use App\Models\ConfigPublishIntegration;
+use App\Models\Usuario;
+use App\Models\Scopes\UserScope;
+
 class ConceptsRepository extends Concept{
     
     public function getConcepts($queryParams){
@@ -24,5 +29,23 @@ class ConceptsRepository extends Concept{
     
     public function deleteConcepts($queryParams){
         
+        $query = Concept::query();
+        //$query->withoutGlobalScope(UserScope::class);
+        
+        $query->where('IDConcepto', 72690);
+        
+        dd($query->get());
+        exit;
+        if (!empty($query)) {
+            $search = ConfigPublishIntegration::where('IDConcepto', $queryParams['idConcepto'])->first();
+            dd($search);
+            if (!empty($search)) {
+                $update = ConfigPublishIntegration::where('IDConcepto', $queryParams['idConcepto'])->update(['IDConcepto' => null]); //Observar esta transaccion
+                dd($update);
+            }
+            
+        }
+        
     }
+    
 }
