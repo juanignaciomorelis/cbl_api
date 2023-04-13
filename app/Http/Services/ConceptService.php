@@ -16,7 +16,8 @@ class ConceptService{
         return $query->get();
     }
     
-    public function deleteConcepts($queryParams){
-        return $this->repository->deleteConcepts($queryParams);
+    public function deleteConcepts($idConcepto){
+        return $deleteConcepts = $this->repository->deleteConcepts($idConcepto);
     }
+    
 }
