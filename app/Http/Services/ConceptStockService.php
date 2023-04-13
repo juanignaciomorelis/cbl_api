@@ -1,8 +1,9 @@
 <?php
 namespace App\Http\Services;
 
-use App\Repositories\Mssql\ConceptsStockRepository;
+use App\Models\ConceptStock;
 use App\Repositories\Mssql\InventariosRepository;
+use App\Repositories\Mssql\ConceptsStockRepository;
 
 class ConceptStockService extends Service{
 
@@ -10,7 +11,6 @@ class ConceptStockService extends Service{
         public ConceptsStockRepository $repository,
         public InventariosRepository $inventories,
     ){}
-
 
     public function createStockConcepts($payload){
         $inventories = $this->inventories->getInventoriesByUser();
@@ -22,7 +22,7 @@ class ConceptStockService extends Service{
                 "StockMinimo" => $payload->StockMinimo,
             ];
 
-            $this->createSql($$this->repository, $conceptStockPayload);
+            $this->createSql($this->repository, $conceptStockPayload);
         }
     }
 }

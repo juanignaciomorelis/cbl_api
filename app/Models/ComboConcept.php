@@ -13,6 +13,11 @@ class ComboConcept extends MasterModel
     protected $guarded = [];
     protected $primaryKey = null;
     public $incrementing = false;
+    public $timestamps = false;
+
+    public function concept(){
+        return $this->belongsTo(Concept::class, "IDConcepto", "IDConceptoCombo");
+    }
 
 
 }

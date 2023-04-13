@@ -3,14 +3,15 @@ namespace App\Http\Services;
 
 use Illuminate\Support\Str;
 use App\Http\Services\Service;
+use Illuminate\Support\Facades\DB;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Http\Services\ConceptStockService;
+use App\Http\Services\PriceHistoricalService;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\PriceListRepository;
 use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\PriceHistoricalRepository;
-use App\Http\Services\PriceHistoricalService;
 use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mssql\IntegrationPubConfigRepository;
 
@@ -48,17 +49,19 @@ class ConceptService extends Service{
             $this->setComboValues($payload["ComboItems"], $comboItems);
             unset($payload["ComboItems"]);
         }
-        
         $concept = $this->createSql($this->repository, $payload);
 
-        $this->priceList->insertConceptProcedure($concept->id);
+        $concept->combo()->createMany($comboItems);
+
+        $this->priceList->insertConceptProcedure($concept->IDConcepto);
 
         $this->createSql($this->priceHistorical , PriceHistoricalService::setPriceHistorical($concept));
 
         $this->conceptStock->createStockConcepts($concept);
+            
+        if($concept->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($concept->IDConcepto);
         
-        if($concept->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($concept->id);
-
+        return ["code" => "SUCCESS", "message" => $concept->IDConcepto];
     }
 
     protected function finalPrice($price, $iva, $priceWithIva = false){
@@ -101,6 +104,5 @@ class ConceptService extends Service{
         foreach($combo as $comboItem){
             $items[] = ["IDConceptoItem" => $comboItem["item"], "Cantidad" => $comboItem["quantity"]];
         }
-
     }
 }

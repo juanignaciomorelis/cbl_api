@@ -8,9 +8,7 @@ use Illuminate\Support\Facades\DB;
 class PriceListRepository extends PriceList{
 
     public function insertConceptProcedure($concept){
-        DB::select(DB::raw("exec ListaPreciosInsertarConcepto :IDUsuario, :IDConcepto"),[
-            ':IDUsuario' => JWTAuth::id(),
-            ':IDConcepto' => $concept,
-        ]);
+        $bindings = [ JWTAuth::id(), $concept ];
+        DB::statement("exec ListaPreciosInsertarConcepto ?,?", $bindings);
     }
 }

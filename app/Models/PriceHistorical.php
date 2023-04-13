@@ -12,4 +12,5 @@ class PriceHistorical extends Model
     protected $table = 'PreciosHistorial';
     protected $guarded = [];
     protected $primaryKey = 'IDHistorial';
+    public $timestamps = false;
 }

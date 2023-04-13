@@ -8,6 +8,8 @@ use App\Http\Requests\ConceptRequest;
 use App\Http\Services\ConceptService;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Http\Resources\Collection\ConceptCollection;
+use App\Models\Concept;
+use App\Models\Scopes\UserScope;
 
 class ConceptsController extends Controller
 {
@@ -22,8 +24,10 @@ class ConceptsController extends Controller
     }
 
     public function store(ConceptRequest $request){
-        $this->conceptService->storeConcept(
+        $result = $this->conceptService->storeConcept(
             payload: $request->all()
         );
+
+        return response()->json($result, 200);
     }
 }

@@ -15,7 +15,7 @@ class IntegrationPubConfigRepository extends IntegrationPubConfig{
 
     public function updateIntegrationByConcept($conceptId){
 
-        $integration = $this->repository->getIntegration($conceptId)->first();
+        $integration = $this->getIntegration($conceptId)->first();
         if($integration){
             $integration->UsaPrecioContabilium = 0;
             $integration->ActualizaStock = 0;

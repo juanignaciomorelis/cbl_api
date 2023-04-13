@@ -2,6 +2,9 @@
 
 namespace App\Exceptions;
 
+use Throwable;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\App;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 
 class Handler extends ExceptionHandler
@@ -47,4 +50,11 @@ class Handler extends ExceptionHandler
         });
     }
 
+
+    public function render($request, Throwable $e){
+        if(App::environment() === 'local' && class_basename($e) !== "ContabiliumException"){
+            return response()->json($e->getMessage());       
+        }
+        return parent::render($request, $e);
+    }
 }
