@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
@@ -51,10 +52,8 @@ class ConceptRequest extends FormRequest
     }
 
     public function failedValidation(Validator $validator){
-        $errors = (new ValidationException($validator))->errors();
-        throw new HttpResponseException(
-            response()->json(['data' => $errors], 422)
-        );
+        //$errors = (new ValidationException($validator))->errors();
+        throw new ContabiliumException("INVALID_INPUTS");
     }
 
     public function passedValidation(){
