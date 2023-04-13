@@ -53,6 +53,9 @@ class Usuario extends Model
      */
     protected $guarded = [];
 
+    protected $hidden = [
+        'Pwd'
+    ];
 
     public function idp()
     {

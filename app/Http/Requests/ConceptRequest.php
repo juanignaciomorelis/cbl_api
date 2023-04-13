@@ -2,7 +2,12 @@
 
 namespace App\Http\Requests;
 
+use App\Providers\Addons\Facades\JWTAuth;
+use Illuminate\Validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Contracts\Validation\Validator;
+use Illuminate\Validation\ValidationException;
+use Illuminate\Http\Exceptions\HttpResponseException;
 
 class ConceptRequest extends FormRequest
 {
@@ -13,7 +18,12 @@ class ConceptRequest extends FormRequest
      */
     public function authorize()
     {
-        return false;
+        return (JWTAuth::hasRole(2) || JWTAuth::hasPermission([38,39]));
+    }
+
+
+    public function prepareForValidation(){
+
     }
 
     /**
@@ -24,7 +34,71 @@ class ConceptRequest extends FormRequest
     public function rules()
     {
         return [
-            //
+            'type' => 'required',
+            'comboItems' => Rule::when($this->type === "C", 'required'),
+            'comboItems.*.quantity' => Rule::when($this->type === "C", 'required'),
+            'comboItems.*.item' => Rule::when($this->type === "C", 'required'),
+            'code' => 'required',
+            'headingId' => 'required',
+            'name' => 'required',
+            'status' => 'required',
+            'currencyId' => 'required',
+            'autoPrice' => 'required',
+            'unitPrice' => 'required',
+            'iva' => 'required',
+
+        ];
+    }
+
+    public function failedValidation(Validator $validator){
+        $errors = (new ValidationException($validator))->errors();
+        throw new HttpResponseException(
+            response()->json(['data' => $errors], 422)
+        );
+    }
+
+    public function passedValidation(){
+
+        foreach($this->map() as $key => $value){
+            if($this?->{$key} !== null){
+                $this->merge([$value => $this->{$key}]);
+                $this->json->remove($key);
+            };
+        }
+        $this->request->replace($this->toArray());
+    }
+
+    private function map(){
+        return [
+            "id" => "IDConcepto",
+            "name" => "Nombre",
+            "code" => "Codigo",
+            "type" => "Tipo",
+            "description" => "Descripcion",
+            "status" => "Estado",
+            "currencyId" => "IDMoneda",
+            "unitPrice" => "PrecioUnitario",
+            "iva" => "Iva",
+            "stock" => "Stock",
+            "observations" => "Observaciones",
+            "internalCost" => "CostoInterno",
+            "minStock" => "StockMinino",
+            "oemCode" => "CodigoOEM",
+            "personId" => "IDPersona",
+            "profitability" => "Rentabilidad",
+            "userId" => "IDUsuario",
+            "barcode" => "CodigoBarras",
+            "headingId" => "IDRubro",
+            "subHeadingID" => "IDSubRubro",
+            "purchasePlanId" => "IDPlanDeCuentaCompras",
+            "salePlanId" => "IDPlanDeCuentaVentas",
+            "merchandisePlanId" => "IDPlanDeCuentaMercaderia",
+            "autoPrice" => "PrecioAutomatico",
+            "visible" => "Visible",
+            "showDetailed" => "MostrarDetallado",
+            "whitDispatched" => "ConDespacho",
+            "comboItems" => "ComboItems",
+            "RG5329" => "AplicaRG5329",
         ];
     }
 }

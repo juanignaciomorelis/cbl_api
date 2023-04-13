@@ -19,7 +19,6 @@ class ConceptsRepository extends Concept{
         $query->when(!Arr::exists($queryParams,'select') , 
             fn($q) => $q->with('combo')
         );
-        
         return $query;
     }
 }

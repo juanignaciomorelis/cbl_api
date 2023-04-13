@@ -105,4 +105,4 @@ Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth'])
 //ruta para hacer pruebas.
 Route::get('/example', [LoginController::class, 'example'])->middleware(['auth']);
 
-Route::fallback(function(){ return response()->json(['message' => 'Page Not Found.'], 404);});
+//Route::fallback(function(){ return response()->json(['message' => 'Page Not Found.'], 404);});

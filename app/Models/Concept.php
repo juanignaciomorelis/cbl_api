@@ -32,4 +32,8 @@ class Concept extends MasterModel
     public function combo(){
         return $this->hasMany(ComboConcept::class, 'IDConceptoCombo', 'IDConcepto');
     }
+
+    public function scopeDuplicateSku($q, $code){
+        return $q->where('Codigo', $code);
+    }
 }
