@@ -44,21 +44,21 @@ class ConceptDeleteRequest extends FormRequest
     {
         $errors = (new ValidationException($validator))->errors();
             throw new HttpResponseException(
-                response()->json(['data' => $errors], 422)
+                response()->json($errors['id'], 422)
             );
     }
     
     public function messages()
     {
         return [
-                'id.unique_purchase_retail'       => 'No se puede eliminar por tener compras asociados',
-                'id.unique_budget_detail'         => 'No se puede eliminar por tener presupuestos asociados',
-                'id.unique_vouchers_detail'       => 'No se puede eliminar por tener comprobantes asociados',
-                'id.unique_saleorder_detail'      => 'No se puede eliminar por tener ordenes de venta asociadas',
-                'id.unique_payments_detail'       => 'No se puede eliminar por tener abonos asociados',
-                'id.unique_combo_concept'         => 'No se puede eliminar por estar asociado a combos',
-                'id.unique_deliverynote_detail'   => 'No se puede eliminar por estar asociado a remitos',
-                'id.unique_purchaseorders_detail' => 'No se puede eliminar por estar asociado a ordenes de compra'
+                'id.unique_purchase_retail'       => ['code' => 'concept_associated_purchases', 'message' => 'Concept has associated purchases.'], //'No se puede eliminar por tener compras asociados',
+                'id.unique_budget_detail'         => ['code' => 'concept_associated_budgets', 'message' => 'Concept has associated budgets.'], //'No se puede eliminar por tener presupuestos asociados',
+                'id.unique_vouchers_detail'       => ['code' => 'concept_associated_vouchers', 'message' => 'Concept has associated vouchers.'], //'No se puede eliminar por tener comprobantes asociados',
+                'id.unique_saleorder_detail'      => ['code' => 'concept_associated_ordersales', 'message' => 'Concept has associated order sales.'], //'No se puede eliminar por tener ordenes de venta asociadas',
+                'id.unique_payments_detail'       => ['code' => 'concept_associated_subscription', 'message' => 'Concept has associated subscription.'], //'No se puede eliminar por tener abonos asociados',
+                'id.unique_combo_concept'         => ['code' => 'concept_associated_combo', 'message' => 'Concept has associated combo.'], //'No se puede eliminar por estar asociado a combos',
+                'id.unique_deliverynote_detail'   => ['code' => 'concept_associated_invoices', 'message' => 'Concept has associated invoices.'], //'No se puede eliminar por estar asociado a remitos',
+                'id.unique_purchaseorders_detail' => ['code' => 'concept_associated_orderspurchase', 'message' => 'Concept has associated orders purchase.'] //'No se puede eliminar por estar asociado a ordenes de compra'
                ];
     }
     

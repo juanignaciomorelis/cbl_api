@@ -27,7 +27,7 @@ class ConceptsController extends Controller
                                 response()->json(['code' => 'concept_not_found', 'message' => 'Concept not found.'], 404);
         } catch (Exception $exc) {
             Log::info('concept_delete_error', [$exc]); //Guardar informacion en el LOG
-            return response()->json(['code' => 'concept_delete_error', 'message' => 'something went wrong while removing the concept.'], 400);
+            return response()->json(['code' => 'badrequest', 'message' => 'Bad Request.'], 400);
         }
     }
     
