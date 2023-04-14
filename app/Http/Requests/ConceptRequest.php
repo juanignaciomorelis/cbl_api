@@ -19,7 +19,8 @@ class ConceptRequest extends FormRequest
      */
     public function authorize()
     {
-        return (JWTAuth::hasRole(2) || JWTAuth::hasPermission([38,39]));
+        if(JWTAuth::hasRole(2) || JWTAuth::hasPermission([38,39])) throw new ContabiliumException('UNAUTHORIZED');
+        return true;
     }
 
 

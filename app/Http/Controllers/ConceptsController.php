@@ -28,6 +28,6 @@ class ConceptsController extends Controller
             payload: $request->all()
         );
 
-        return response()->json($result, 200);
+        return response()->json($result, 201);
     }
 }
