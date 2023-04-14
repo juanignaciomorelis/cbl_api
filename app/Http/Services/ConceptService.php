@@ -45,13 +45,15 @@ class ConceptService extends Service{
 
         $this->sanitize($payload);
 
-        if($payload["Tipo"] === "C"){
+        if($payload["Tipo"] === "C")
             $this->setComboValues($payload["ComboItems"], $comboItems);
-            unset($payload["ComboItems"]);
-        }
-        $concept = $this->createSql($this->repository, $payload);
 
-        $concept->combo()->createMany($comboItems);
+        if($payload["ComboItems"] ?? null ) unset($payload["ComboItems"]);
+
+        $concept = $this->createSql($this->repository, $payload);
+        
+        if($payload["Tipo"] === "C")
+            $concept->combo()->createMany($comboItems);
 
         $this->priceList->insertConceptProcedure($concept->IDConcepto);
 
