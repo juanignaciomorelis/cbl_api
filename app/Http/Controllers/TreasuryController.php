@@ -14,7 +14,7 @@ class TreasuryController extends Controller
     
     public function financialInstitutions(Request $request) {
         
-        //Instituciones
+        //Instituciones POST
                         
         if ($request->http_code == 201) {
           return response()->json(['id' => 123], 201);  
@@ -24,6 +24,64 @@ class TreasuryController extends Controller
           return response()->json($this->result_msj_error, $request->http_code);
         }
                         
+    }
+    
+    public function getFinancialInstitutions(int $http_code = 200){
+        
+        //Instituciones GET
+        
+        if ($http_code == 400 ||$http_code == 404) {
+          return response()->json($this->result_msj_error, $http_code);
+        }
+        
+        $result_obj = '{
+                        "data": [
+                            {
+                            "id": 1, 
+                            "type": "Banco",
+                            "financialInstitution": "Banco CETELEM Argentina",
+                            "accountName": "Cuenta de prueba en Banco",
+                            "currencySymbol": "$",
+                            "currentBalance": 100.00
+                            },
+                            {
+                            "id": 1, 
+                            "type": "Banco",
+                            "financialInstitution": "DEFAULT",
+                            "accountName": "Cuenta de prueba en Banco",
+                            "currencySymbol": "$",
+                            "currentBalance": 100.00
+                            }
+                        ],
+                        "meta": {
+                            "current_page": 1,
+                            "from": 1,
+                            "last_page": 7,
+                            "links": [
+                                {
+                                    "url": null,
+                                    "label": "&laquo; Previous",
+                                    "active": false
+                                },
+                                {
+                                    "url": "http://localhost:8001/api/financialinstitutions?page=1",
+                                    "label": "1",
+                                    "active": true
+                                },
+                                {
+                                    "url": "http://localhost:8001/api/financialinstitutions?page=2",
+                                    "label": "2",
+                                    "active": false
+                                }
+                            ],
+                            "path": "http://localhost:8001/api/financialintitutions",
+                            "per_page": 15,
+                            "to": 15,
+                            "total": 100
+                        }
+                    }';
+        
+        return response()->json(json_decode($result_obj), $http_code);
     }
     
     public function currencies(int $http_code = 200){
