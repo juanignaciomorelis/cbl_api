@@ -63,7 +63,7 @@ class ConceptService extends Service{
             
         if($concept->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($concept->IDConcepto);
         
-        return ["code" => "SUCCESS", "message" => $concept->IDConcepto];
+        return ["id" => $concept->IDConcepto];
     }
 
     protected function finalPrice($price, $iva, $priceWithIva = false){

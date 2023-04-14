@@ -52,8 +52,8 @@ class ConceptRequest extends FormRequest
     }
 
     public function failedValidation(Validator $validator){
-        //$errors = (new ValidationException($validator))->errors();
-        throw new ContabiliumException("INVALID_INPUTS");
+        $errors = (new ValidationException($validator))->errors();
+        throw new ContabiliumException("INVALID_INPUTS", $errors);
     }
 
     public function passedValidation(){
@@ -95,7 +95,7 @@ class ConceptRequest extends FormRequest
             "autoPrice" => "PrecioAutomatico",
             "visible" => "Visible",
             "showDetailed" => "MostrarDetallado",
-            "whitDispatched" => "ConDespacho",
+            "withDispatched" => "ConDespacho",
             "comboItems" => "ComboItems",
             "RG5329" => "AplicaRG5329",
         ];
