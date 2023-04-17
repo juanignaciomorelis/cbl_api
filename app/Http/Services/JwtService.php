@@ -12,6 +12,7 @@ use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mssql\UsuariosRepository;
 use App\Http\Helper\PhoneHelper;
 use App\Repositories\Mssql\MonedasRepository;
+use DateTime;
 
 class JwtService
 {
@@ -150,6 +151,22 @@ class JwtService
         $idUserPlan = $user->IDUsuarioPadre ? $user->IDUsuarioPadre : $userId;
         $actualPlan = $planespagos_repository->getCurrentPlan($idUserPlan);
 
+
+        $actualDay      = new DateTime();
+        $expiredPlanDay = new DateTime($actualPlan->FechaFinPlan);
+        $daysExpired    = null;
+        
+        if ($actualDay->format('Y-m-d') > $expiredPlanDay->format('Y-m-d')) 
+        {
+            $dayDiff        = $actualDay->diff($expiredPlanDay);
+            $daysExpired    = (int) $dayDiff->days;
+        } 
+        elseif ($actualDay->format('Y-m-d') == $expiredPlanDay->format('Y-m-d'))
+        {
+            $daysExpired    = 0;
+        }
+
+        if ($isAdditional) {
         $userEmail = $user->Email;
         if (isset($user->originalLoginEmail) && $user->originalLoginEmail != $user->Email){
             $userEmail = $user->originalLoginEmail;
@@ -201,7 +218,9 @@ class JwtService
                 'logo'              =>  $user->Logo,
                 'plan_id'           =>  $actualPlan->plan->IDPlan,
                 'plan_name'         =>  $actualPlan->plan->Nombre,
-                'email'             =>  $userEmail,
+                'plan_days_expired' =>  $daysExpired,
+                'annual_plan'       =>  (int) $actualPlan->PagoAnual,
+                'email'             =>  $user->Email,
                 'phone'             =>  $userPhone,
                 'promotion_code'    =>  (string) $user->CodigoPromo,
                 'is_additional'     =>  $isAdditional,

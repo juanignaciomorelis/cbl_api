@@ -197,7 +197,7 @@ class UserService
                     'MostrarBonificacionFc' => 1,
                     'IDRedondeo' => 1,
                     'MostrarProductosEnRemito' => 0,
-                    'EmailFrom'=> "",
+                    'EmailFrom'=> $request->input('name'),
                     'VenderSinStock' => 1,
                     'EmailStock' => '',
                     'TieneDebitoAutomatico' => $debito_automatico,
