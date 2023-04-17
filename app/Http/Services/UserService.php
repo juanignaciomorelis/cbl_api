@@ -31,7 +31,6 @@ use App\Models\UsuarioAddin;
 use App\Repositories\Mssql\CodigoPromocionRepository;
 use App\Repositories\Mssql\UsuarioAddinRepository;
 
-
 class UserService
 {
     const PLAN_INDIVIDUO    = 1;
@@ -290,7 +289,6 @@ class UserService
                     $email_service->sendNewResellerNotification($subject, $message);
                 }
 
-
                 if($this->isFromLandingTelecom($request)) {
 
                     $userAddin = new UsuarioAddinRepository($user->IDUsuario, $request->country);
@@ -304,7 +302,6 @@ class UserService
                     $hubSpotApi->sendRegisterNotification($user, $request->input('promotion_code'));
                 }
 
-                
                 return $user;
             });
         } catch(\Exception $e) {
