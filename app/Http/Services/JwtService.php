@@ -151,22 +151,6 @@ class JwtService
         $idUserPlan = $user->IDUsuarioPadre ? $user->IDUsuarioPadre : $userId;
         $actualPlan = $planespagos_repository->getCurrentPlan($idUserPlan);
 
-
-        $actualDay      = new DateTime();
-        $expiredPlanDay = new DateTime($actualPlan->FechaFinPlan);
-        $daysExpired    = null;
-        
-        if ($actualDay->format('Y-m-d') > $expiredPlanDay->format('Y-m-d')) 
-        {
-            $dayDiff        = $actualDay->diff($expiredPlanDay);
-            $daysExpired    = (int) $dayDiff->days;
-        } 
-        elseif ($actualDay->format('Y-m-d') == $expiredPlanDay->format('Y-m-d'))
-        {
-            $daysExpired    = 0;
-        }
-
-        if ($isAdditional) {
         $userEmail = $user->Email;
         if (isset($user->originalLoginEmail) && $user->originalLoginEmail != $user->Email){
             $userEmail = $user->originalLoginEmail;
@@ -204,31 +188,6 @@ class JwtService
         if ($phone) {
             $phoneHelper = new PhoneHelper();
             $phone = $phoneHelper->phoneParsed($phone);
-            if ($phone != "") {
-                $userPhone = $phone;
-        }
-        
-         #due change company from additional user i need keep the original data.
-            if (isset($user->additionalId) && !empty($user->additionalId)) {
-                $user_type = $user->additionalType;
-                $isAdditional = true;
-                $additionalId = $user->additionalId;
-
-            }
-
-        $userPhone  = null;
-        $hasPhone   = $this->hasPhone($user);
-        $phone      = $user->Telefono;
-        
-        if (!$hasPhone && ( $user->IDUsuarioAdicional > 0 || $isChildren ))
-        {
-            $usersRepository = new UsuariosRepository($userId, $country);
-            $phone  = $usersRepository->getPhone($idUserPlan);
-        }
-
-        if ($phone) {
-            $phoneHelper = new PhoneHelper();
-            $phone = $phoneHelper->phoneParsed($phone);
 
             if ($phone != "") {
                 $userPhone = $phone;
@@ -243,9 +202,7 @@ class JwtService
                 'logo'              =>  $user->Logo,
                 'plan_id'           =>  $actualPlan->plan->IDPlan,
                 'plan_name'         =>  $actualPlan->plan->Nombre,
-                'plan_days_expired' =>  $daysExpired,
-                'annual_plan'       =>  (int) $actualPlan->PagoAnual,
-                'email'             =>  $user->Email,
+                'email'             =>  $userEmail,
                 'phone'             =>  $userPhone,
                 'promotion_code'    =>  (string) $user->CodigoPromo,
                 'is_additional'     =>  $isAdditional,
