@@ -518,6 +518,7 @@ class DashboardService {
         
         return $balance;
     }
+    
 
     public function getTotalChange($mount, $change_type, $id_saving_bank_coin, $id_movement_coin, $id_default_coin) {
         if ($id_saving_bank_coin == $id_movement_coin){
@@ -588,10 +589,8 @@ class DashboardService {
         
                 if (!$popUpKey) 
                 {
-                    $expirationPlanPopUp->createTtlExpire();
                     $showPopUp   = true;
-                }
-                   
+                }                   
             }
 
             $response = response()->json(["show_alert" => $visibleAlert,"show_popup" => $showPopUp], 200);            
