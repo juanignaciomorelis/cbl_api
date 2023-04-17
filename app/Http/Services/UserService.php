@@ -65,7 +65,7 @@ class UserService
         $es_contador = $activity_service->es_contador($request->activity) ? 1 : 0;
         $usa_plan_corporativo = ($es_contador) ? 1 : 0;
 
-        $plan_end_date =  date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 8 days'));
+        $plan_end_date =  date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 10 days'));
 
         $usa_prod = 0;
         $factura_electronica = 0;
