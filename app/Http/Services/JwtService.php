@@ -151,6 +151,20 @@ class JwtService
         $idUserPlan = $user->IDUsuarioPadre ? $user->IDUsuarioPadre : $userId;
         $actualPlan = $planespagos_repository->getCurrentPlan($idUserPlan);
 
+        $actualDay      = new DateTime();
+        $expiredPlanDay = new DateTime($actualPlan->FechaFinPlan);
+        $daysExpired    = null;
+
+        if ($actualDay->format('Y-m-d') > $expiredPlanDay->format('Y-m-d')) 
+        {
+            $dayDiff        = $actualDay->diff($expiredPlanDay);
+            $daysExpired    = (int) $dayDiff->days;
+        } 
+        elseif ($actualDay->format('Y-m-d') == $expiredPlanDay->format('Y-m-d'))
+        {
+            $daysExpired    = 0;
+        }
+
         $userEmail = $user->Email;
         if (isset($user->originalLoginEmail) && $user->originalLoginEmail != $user->Email){
             $userEmail = $user->originalLoginEmail;
@@ -201,6 +215,7 @@ class JwtService
                 'cuit'              =>  $user->CUIT,
                 'logo'              =>  $user->Logo,
                 'plan_id'           =>  $actualPlan->plan->IDPlan,
+                'plan_days_expired' =>  $daysExpired,
                 'plan_name'         =>  $actualPlan->plan->Nombre,
                 'email'             =>  $userEmail,
                 'phone'             =>  $userPhone,
