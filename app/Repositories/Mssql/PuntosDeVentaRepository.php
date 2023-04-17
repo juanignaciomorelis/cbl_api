@@ -42,6 +42,27 @@ class PuntosDeVentaRepository
         
     }
 
+    public function create(int $point, string|null $address, string|null $alias, bool $default, bool $integration_default): PuntosDeVenta
+    {
+        $now = date('Y-m-d H:i:s');
+        
+        $salePoint = $this->getPunto($point);
+
+        if(!$salePoint) {
+            $salePoint = PuntosDeVenta::on($this->country)->create([
+                'IDUsuario' => $this->user_id,
+                'Punto' => $point,
+                'FechaAlta' => $now,
+                'PorDefecto' => $default,
+                'PorDefectoIntegraciones' => $integration_default,
+                'Domicilio' => empty($address) ? null : $address,
+                'Alias' => $alias
+            ]);
+        }
+        
+        return $salePoint;
+    }
+
     public function getPunto($punto)
     {
         return PuntosDeVenta::on($this->country)->where('IDUsuario', $this->user_id)->where('Punto', $punto)->first();

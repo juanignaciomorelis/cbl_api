@@ -11,7 +11,9 @@ use App\Repositories\Redis\JwtRedis;
 use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mssql\UsuariosRepository;
 use App\Http\Helper\PhoneHelper;
+
 use DateTime;
+
 use App\Repositories\Mssql\MonedasRepository;
 
 class JwtService
@@ -166,6 +168,12 @@ class JwtService
         }
 
         if ($isAdditional) {
+        $userEmail = $user->Email;
+        if (isset($user->originalLoginEmail) && $user->originalLoginEmail != $user->Email){
+            $userEmail = $user->originalLoginEmail;
+        }
+
+        if ($user->IDUsuarioAdicional > 0) {
             $user_type = $user->Tipo;
             $fechaAlta = $user->FechaAltaAdicional;
             $additionalId = $user->IDUsuarioAdicional;
@@ -180,6 +188,31 @@ class JwtService
         $phone      = $user->Telefono;
         
         if (!$hasPhone && ( $isAdditional || $isChildren ))
+        {
+            $usersRepository = new UsuariosRepository($userId, $country);
+            $phone  = $usersRepository->getPhone($idUserPlan);
+        }
+
+        if ($phone) {
+            $phoneHelper = new PhoneHelper();
+            $phone = $phoneHelper->phoneParsed($phone);
+            if ($phone != "") {
+                $userPhone = $phone;
+        }
+        
+         #due change company from additional user i need keep the original data.
+            if (isset($user->additionalId) && !empty($user->additionalId)) {
+                $user_type = $user->additionalType;
+                $isAdditional = true;
+                $additionalId = $user->additionalId;
+
+            }
+
+        $userPhone  = null;
+        $hasPhone   = $this->hasPhone($user);
+        $phone      = $user->Telefono;
+        
+        if (!$hasPhone && ( $user->IDUsuarioAdicional > 0 || $isChildren ))
         {
             $usersRepository = new UsuariosRepository($userId, $country);
             $phone  = $usersRepository->getPhone($idUserPlan);
