@@ -36,6 +36,12 @@ class ConceptService extends Service{
         return $query->get();
     }
 
+    public function getConcept($id){
+        $concept = $this->repository->getConcept($id);
+        if(!$concept) throw new ContabiliumException('ENTITY_NOT_FOUND');
+        return $concept;
+    }
+
     public function storeConcept($payload){
 
         

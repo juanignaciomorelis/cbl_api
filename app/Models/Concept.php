@@ -24,6 +24,23 @@ class Concept extends MasterModel
         static::addGlobalScope(new UserScope);
     }
 
+    protected $casts = [
+        "Iva" => "float",
+        "IDMoneda" => 'integer',
+        "PrecioUnitario" => "float",
+        "CostoInterno" => "float",
+        "Rentabilidad" => "float",
+        "IDUsuario" => "integer",
+        "IDRubro" => "integer",
+        "IDSubRubro" => "integer",
+        "PrecioAutomatico" => "boolean",
+        "Visible" => "boolean",
+        "MostrarDetallado" => "boolean",
+        "ConDespacho" => "boolean",
+        "AplicaRG5329" => "boolean",
+        "PrecioFinal" => "float",
+    ];
+
     public function user()
     {
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');

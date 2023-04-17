@@ -1,15 +1,15 @@
 <?php
-
 namespace App\Http\Controllers;
 
-use App\Exceptions\ContabiliumException;
+use App\Models\Concept;
 use Illuminate\Http\Request;
+use App\Models\Scopes\UserScope;
 use App\Http\Requests\ConceptRequest;
 use App\Http\Services\ConceptService;
+use App\Http\Resources\ConceptResource;
+use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Http\Resources\Collection\ConceptCollection;
-use App\Models\Concept;
-use App\Models\Scopes\UserScope;
 
 class ConceptsController extends Controller
 {
@@ -29,5 +29,10 @@ class ConceptsController extends Controller
         );
 
         return response()->json($result, 201);
+    }
+
+    public function show($concept){
+        $concept = $this->conceptService->getConcept($concept);
+        return new ConceptResource($concept);
     }
 }

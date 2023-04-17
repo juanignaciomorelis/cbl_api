@@ -5,7 +5,10 @@ use App\Models\Concept;
 use Illuminate\Support\Arr;
 
 class ConceptsRepository extends Concept{
-    
+    public function __construct(){
+        parent::__construct();
+    }
+
     public function getConcepts($queryParams){
         $query = Concept::query();
 
@@ -20,5 +23,9 @@ class ConceptsRepository extends Concept{
             fn($q) => $q->with('combo')
         );
         return $query;
+    }
+
+    public function getConcept($id){
+        return Concept::find($id);
     }
 }
