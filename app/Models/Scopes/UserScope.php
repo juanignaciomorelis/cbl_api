@@ -2,9 +2,10 @@
 
 namespace App\Models\Scopes;
 
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Scope;
+use App\Providers\Addons\Facades\JWTAuth;
+use Illuminate\Database\Eloquent\Builder;
 
 class UserScope implements Scope
 {
