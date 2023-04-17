@@ -296,6 +296,7 @@ class UserService
                     $userAddin->setUserAddin(23);
                 }
             
+
                 if ( App::environment() != 'local' ) {
                     $hubSpotApi = new HubSpotApi;
                     $hubSpotApi->sendRegisterNotification($user, $request->input('promotion_code'));

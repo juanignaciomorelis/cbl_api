@@ -204,6 +204,31 @@ class JwtService
         if ($phone) {
             $phoneHelper = new PhoneHelper();
             $phone = $phoneHelper->phoneParsed($phone);
+            if ($phone != "") {
+                $userPhone = $phone;
+        }
+        
+         #due change company from additional user i need keep the original data.
+            if (isset($user->additionalId) && !empty($user->additionalId)) {
+                $user_type = $user->additionalType;
+                $isAdditional = true;
+                $additionalId = $user->additionalId;
+
+            }
+
+        $userPhone  = null;
+        $hasPhone   = $this->hasPhone($user);
+        $phone      = $user->Telefono;
+        
+        if (!$hasPhone && ( $user->IDUsuarioAdicional > 0 || $isChildren ))
+        {
+            $usersRepository = new UsuariosRepository($userId, $country);
+            $phone  = $usersRepository->getPhone($idUserPlan);
+        }
+
+        if ($phone) {
+            $phoneHelper = new PhoneHelper();
+            $phone = $phoneHelper->phoneParsed($phone);
 
             if ($phone != "") {
                 $userPhone = $phone;
