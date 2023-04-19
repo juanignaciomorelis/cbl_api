@@ -121,5 +121,6 @@ Route::get('/example', [LoginController::class, 'example'])->middleware(['auth']
 //Ruta para QA
 Route::controller(QualityAssuranceController::class)->middleware(['auth','qa'])->prefix('qa')->group(function()
 {
-        Route::get('/test','Test');        
+        Route::post('/delpopupkey','delShowPopupKey');
+
 });
