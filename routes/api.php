@@ -11,6 +11,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\QualityAssuranceController;
 use App\Http\Middleware\QualityAssurance;
+use App\Http\Controllers\TreasuryController;
 
 /*
 |--------------------------------------------------------------------------
@@ -86,7 +87,8 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
         Route::get('/comparativesales', 'ComparativeSales');
         Route::get('/annualsales', 'AnnualSales');
         Route::get('/salesvsbuys', 'salesVsBuys');
-        Route::get('/expirationPlanPopUp', 'expirationPlanPopUp');
+        Route::get('/expiredplannotifications', 'expiredPlanNotifications');
+        Route::post('/closedpopup', 'closedPopUp');
 });
 
 Route::controller(CompanyController::class)->middleware(['auth'])->prefix('company')->group(function()
@@ -95,6 +97,14 @@ Route::controller(CompanyController::class)->middleware(['auth'])->prefix('compa
         Route::post('/changecompany', 'changeCompany');
 });
 
+Route::controller(TreasuryController::class)->middleware(['auth'])->prefix('treasury')->group(function()
+{
+        Route::post('/financialinstitutions','financialInstitutions');
+        Route::get('/financialinstitutions/{http_code?}','getFinancialInstitutions');
+        Route::get('/currencies/{http_code?}','currencies');
+        Route::get('/banks/{http_code?}','banks');
+        Route::get('/accountsplan/{http_code?}','accountsPlan');
+});
 
 Route::controller(MessageController::class)->middleware(['auth'])->prefix('message')->group(function()
 {

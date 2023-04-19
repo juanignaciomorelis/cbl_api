@@ -198,19 +198,38 @@ class DashboardController extends Controller
     }
 
 
-    public function expirationPlanPopUp(Request $request) {
+    public function expiredPlanNotifications(Request $request) {
         $dashboardService   = new DashboardService();
         $jwtService         = $this->mockJwtService();
         $jwtDecode          = $jwtService->decode($request->header('Authorization'));
 
-        $showPopUp          = $dashboardService->ShowPopUp(
+        $showNotifications          = $dashboardService->ShowNotifications(
             $jwtDecode->userId,
             $jwtDecode->user_type,
             $jwtDecode->parent_id,
+            $jwtDecode->automatic_debit,
+            $jwtDecode->plan_days_expired,
             $jwtDecode->country
         );
 
-        return $showPopUp;
+        return $showNotifications;
+    }
+
+    public function closedPopUp(Request $request) {
+        $dashboardService   = new DashboardService();
+        $jwtService         = $this->mockJwtService();
+        $jwtDecode          = $jwtService->decode($request->header('Authorization'));
+
+        $closedPopUp = $dashboardService->closedPopUp(
+            $jwtDecode->userId,
+            $jwtDecode->user_type,
+            $jwtDecode->parent_id,
+            $jwtDecode->automatic_debit,
+            $jwtDecode->plan_days_expired,
+            $jwtDecode->country
+        );
+
+        return $closedPopUp;
     }
 
     

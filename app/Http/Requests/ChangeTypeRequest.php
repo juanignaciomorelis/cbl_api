@@ -26,7 +26,7 @@ class ChangeTypeRequest extends FormRequest
     public function rules()
     {
         return [
-            'changeType' => 'required|numeric',
+            'changeType' => 'required|numeric|min:1',
             'updateIntegrations' => 'required|boolean',
         ];
     }
