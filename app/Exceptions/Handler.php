@@ -47,4 +47,13 @@ class Handler extends ExceptionHandler
             //
         });
     }
+
+
+    public function render($request, Throwable $e)
+    {
+       if ($e instanceof \Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException) {
+          return response(null, 405);
+       }
+       return parent::render($request, $e);
+    }
 }
