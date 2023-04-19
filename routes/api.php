@@ -9,6 +9,8 @@ use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\FillableController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MessageController;
+use App\Http\Controllers\QualityAssuranceController;
+use App\Http\Middleware\QualityAssurance;
 
 /*
 |--------------------------------------------------------------------------
@@ -104,3 +106,10 @@ Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth'])
 
 //ruta para hacer pruebas.
 Route::get('/example', [LoginController::class, 'example'])->middleware(['auth']);
+
+
+//Ruta para QA
+Route::controller(QualityAssuranceController::class)->middleware(['auth','qa'])->prefix('qa')->group(function()
+{
+        Route::get('/test','Test');        
+});
