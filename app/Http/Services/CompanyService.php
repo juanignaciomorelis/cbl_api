@@ -40,6 +40,7 @@ class CompanyService
         return $response;
     }
 
+
     public function changeCompany(int $switchUserID, mixed $jwtData)
     {  
         $userID = $jwtData->userId;
@@ -54,8 +55,10 @@ class CompanyService
             $userCompanyRepository  =   new UsuarioEmpresaRepository($additionalId, $dbCountry);
             $companiesList      =   $parentID == $switchUserID
                                 ?   $userCompanyRepository->getParentData($parentID)
-                                :   $userCompanyRepository->getCompaniesData($parentID);
-        } else  {
+                                :   $userCompanyRepository->getCompaniesData();
+
+        } else 
+        {
             $userRepository     =   new UsuariosRepository($userID, $dbCountry);
             $companiesList      =   $parentID == $switchUserID
                                 ?   $userRepository->getParentData($parentID)
