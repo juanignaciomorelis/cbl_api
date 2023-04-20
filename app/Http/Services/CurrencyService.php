@@ -15,15 +15,15 @@ class CurrencyService{
         
         foreach ($query as $value) {
             
-            $result[] = ['id' => (int)$value->id,
-                         'name' => $value->nombre . ' - ' . $value->descripcion,
-                         'symbol' => $value->codigo,
-                         'default' => (bool)$value->porDefecto,
-                         'lastChangeType' => (float)$this->repository->lastChangeType($value->id),
-                         'enabled' => (int)$value->activa];
+            $result[] = ['id' => (int)$value->IDMoneda,
+                         'name' => $value->CodigoMoneda . ' - ' . $value->Descripcion,
+                         'symbol' => $value->CodigoMoneda,
+                         'default' => (bool)$value->PorDefecto,
+                         'lastChangeType' => (double)$this->repository->lastChangeType($value->IDMoneda),
+                         'enabled' => (int)$value->Activa];
         }
         
         return $result;
-    }    
+    }
     
 }

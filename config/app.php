@@ -214,7 +214,7 @@ return [
     'aliases' => Facade::defaultAliases()->merge([
         // 'ExampleClass' => App\Example\ExampleClass::class,
         'Bugsnag' => Bugsnag\BugsnagLaravel\Facades\Bugsnag::class,
-        'Jwtauth' => App\Providers\Addons\Facades\JWTAuth::class,
+        'JWTAuth' => App\Providers\Addons\Facades\JWTAuth::class,
     ])->toArray(),
 
 

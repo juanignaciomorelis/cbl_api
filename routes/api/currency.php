@@ -3,7 +3,7 @@
 use App\Http\Controllers\CurrencyController;
 use Illuminate\Support\Facades\Route;
 
-Route::apiResource('currency', CurrencyController::class)->middleware(['auth'])->only([
+Route::apiResource('currencies', CurrencyController::class)->middleware(['auth'])->only([
     'index',
 ]);
 

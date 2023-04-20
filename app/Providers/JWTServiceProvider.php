@@ -5,7 +5,7 @@ namespace App\Providers;
 use App\Providers\Addons\JWTAuth;
 use Illuminate\Support\ServiceProvider;
 
-class JWTSericeProvider extends ServiceProvider
+class JWTServiceProvider extends ServiceProvider
 {
     /**
      * Register services.
@@ -14,7 +14,7 @@ class JWTSericeProvider extends ServiceProvider
      */
     public function register()
     {
-        $this->app->bind('Jwtauth', fn($app) => new JWTAuth($app->make('request')));
+        $this->app->bind('JWTAuth', fn($app) => new JWTAuth($app->make('request')));
     }
 
     /**

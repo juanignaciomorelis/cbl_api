@@ -45,8 +45,16 @@ class CurrencyBase extends Model
      * @var array.
      */
     protected $guarded = [];
-
-
+    
+    protected $casts = [
+        "IDMonedaBase" => "integer",
+        "CodigoMoneda" => 'string',
+        "Descripcion" => "string",
+        "IDAfip" => "string",
+        "Activo" => "boolean",
+        "CodigoISO" => "string"
+    ];
+    
     public function currency()
     {
         return $this->belongsToMany(Currency::class, 'IDMonedaBase', 'IDMonedaBase');

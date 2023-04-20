@@ -4,7 +4,8 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-//use App\Models\Scopes\UserScope;
+use App\Models\Scopes\CountryScope;
+use App\Models\Scopes\UserScope;
 
 class Currency extends Model
 {
@@ -47,10 +48,21 @@ class Currency extends Model
      */
     protected $guarded = [];
 
-    /*public static function booted(): void{
+    public static function booted(): void{
+        static::addGlobalScope(new CountryScope);
         static::addGlobalScope(new UserScope);
-    }*/
+    }
 
+     protected $casts = [
+        "IDMoneda" => "integer",
+        "IDUsuario" => 'integer',
+        "IDMonedaBase" => "integer",
+        "PorDefecto" => "boolean",
+        "Activa" => "boolean",
+        "FechaAlta" => "datetime",
+        "FechaModificacion" => "datetime"
+    ];
+    
     public function user()
     {
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
