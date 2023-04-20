@@ -20,7 +20,7 @@ class CurrencyService{
                          'symbol' => $value->CodigoMoneda,
                          'default' => (bool)$value->PorDefecto,
                          'lastChangeType' => (double)$this->repository->lastChangeType($value->IDMoneda),
-                         'enabled' => (int)$value->Activa];
+                         'enabled' => (bool)$value->Activa];
         }
         
         return $result;
