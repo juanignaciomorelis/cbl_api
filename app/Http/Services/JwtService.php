@@ -151,11 +151,10 @@ class JwtService
         $idUserPlan = $user->IDUsuarioPadre ? $user->IDUsuarioPadre : $userId;
         $actualPlan = $planespagos_repository->getCurrentPlan($idUserPlan);
 
-
         $actualDay      = new DateTime();
         $expiredPlanDay = new DateTime($actualPlan->FechaFinPlan);
         $daysExpired    = null;
-        
+
         if ($actualDay->format('Y-m-d') > $expiredPlanDay->format('Y-m-d')) 
         {
             $dayDiff        = $actualDay->diff($expiredPlanDay);
@@ -215,7 +214,6 @@ class JwtService
                 $user_type = $user->additionalType;
                 $isAdditional = true;
                 $additionalId = $user->additionalId;
-
             }
 
         $userPhone  = null;
@@ -228,15 +226,6 @@ class JwtService
             $phone  = $usersRepository->getPhone($idUserPlan);
         }
 
-        if ($phone) {
-            $phoneHelper = new PhoneHelper();
-            $phone = $phoneHelper->phoneParsed($phone);
-
-            if ($phone != "") {
-                $userPhone = $phone;
-            }
-        }
-
         return [
             'data' => [
                 'userId'            =>  $userId,
@@ -244,10 +233,9 @@ class JwtService
                 'cuit'              =>  $user->CUIT,
                 'logo'              =>  $user->Logo,
                 'plan_id'           =>  $actualPlan->plan->IDPlan,
-                'plan_name'         =>  $actualPlan->plan->Nombre,
                 'plan_days_expired' =>  $daysExpired,
-                'annual_plan'       =>  (int) $actualPlan->PagoAnual,
-                'email'             =>  $user->Email,
+                'plan_name'         =>  $actualPlan->plan->Nombre,
+                'email'             =>  $userEmail,
                 'phone'             =>  $userPhone,
                 'promotion_code'    =>  (string) $user->CodigoPromo,
                 'is_additional'     =>  $isAdditional,
