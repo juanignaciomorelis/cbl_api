@@ -14,6 +14,11 @@ class MasterModel extends Model{
         return $query->select($select);
     }
 
+    public function scopeDistinct($query, $distinct){
+        $distinct = explode(":",$distinct);
+        return $query->whereNotIn($distinct[0], explode(",",$distinct[1]));
+    }
+
     public function configQuery($query, $queryParams){
         
         //search call an scope to set who whant search
@@ -27,6 +32,11 @@ class MasterModel extends Model{
                 explode(',',$queryParams['select'])
             )
         ); 
+
+        //if we dont need some id, we set this config
+        $query->when($queryParams['distinct'] ?? null,
+            fn($q) => $q->distinct($queryParams['distinct'])
+        );
     
         //if we don't have a pagination configuration and we have a limit set, we define the limit
         $query->when($queryParams['limit'] ?? null && filter_var($queryParams['limit'], FILTER_VALIDATE_INT) && !Arr::exists($queryParams,'paginate'), 
