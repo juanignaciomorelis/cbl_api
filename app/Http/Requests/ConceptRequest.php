@@ -19,7 +19,7 @@ class ConceptRequest extends FormRequest
      */
     public function authorize()
     {
-        if(JWTAuth::hasRole(2) || JWTAuth::hasPermission([38,39])) throw new ContabiliumException('UNAUTHORIZED');
+        if(!JWTAuth::hasRole(2) || !JWTAuth::hasPermission([38,39])) throw new ContabiliumException('UNAUTHORIZED');
         return true;
     }
 
@@ -82,7 +82,7 @@ class ConceptRequest extends FormRequest
             "stock" => "Stock",
             "observations" => "Observaciones",
             "internalCost" => "CostoInterno",
-            "minStock" => "StockMinino",
+            "minStock" => "StockMinimo",
             "oemCode" => "CodigoOEM",
             "personId" => "IDPersona",
             "profitability" => "Rentabilidad",

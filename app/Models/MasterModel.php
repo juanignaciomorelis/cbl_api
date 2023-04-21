@@ -6,6 +6,8 @@ use Illuminate\Database\Eloquent\Model;
 
 class MasterModel extends Model{
     
+/*     protected $columns = []; */
+    
     public function scopeSearch($query, $search){
         return $query->where('Nombre', 'like', "%{$search}%");
     }
@@ -35,4 +37,5 @@ class MasterModel extends Model{
 
         return $query;
     }
+
 }

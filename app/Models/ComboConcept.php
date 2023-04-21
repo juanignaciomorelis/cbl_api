@@ -14,9 +14,13 @@ class ComboConcept extends MasterModel
     protected $primaryKey = null;
     public $incrementing = false;
     public $timestamps = false;
+    
+    protected $casts =[
+        "Cantidad" => "double",
+    ];
 
     public function concept(){
-        return $this->belongsTo(Concept::class, "IDConcepto", "IDConceptoCombo");
+        return $this->belongsTo(Concept::class, "IDConceptoCombo", "IDConcepto");
     }
 
 
