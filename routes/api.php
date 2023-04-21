@@ -123,5 +123,4 @@ Route::controller(QualityAssuranceController::class)->middleware(['auth','qa'])-
 {
         Route::post('/delpopupkey','delShowPopupKey');
         Route::put('/updateplanexpiration', 'updatePlanExpiration');
-
 });

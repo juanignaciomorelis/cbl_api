@@ -165,6 +165,7 @@ class JwtService
             $daysExpired    = 0;
         }
 
+        $userEmail = $user->Email;
         if ($isAdditional) {
             $userEmail = $user->Email;
             if (isset($user->originalLoginEmail) && $user->originalLoginEmail != $user->Email){
