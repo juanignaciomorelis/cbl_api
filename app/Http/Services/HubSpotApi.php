@@ -128,12 +128,12 @@ class HubSpotApi
 
             if($responseCode != 200) {
                 Bugsnag::notifyException( 
-                    new RuntimeException('[Register][HubSpot] Error ' . $responseCode . ' notify user registration. User: ' . $contactId) 
+                    new RuntimeException('[Register][HubSpot] Error ' . $responseCode . ' set FechaRegistroAdmin. User: ' . $contactId) 
                 );
             }
         } catch (\Exception  $e) {
             Bugsnag::notifyException(
-                new RuntimeException('[Register][HubSpot] Request fails ' . $responseCode . ' User: ' . $contactId . 'Error message: ' . $e->getMessage())
+                new RuntimeException('[Register][HubSpot] Request fails ' . $responseCode . ' set FechaRegistroAdmin. User: ' . $contactId . 'Error message: ' . $e->getMessage())
             );
             $response = false;
         }
