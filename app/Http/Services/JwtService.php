@@ -193,6 +193,8 @@ class JwtService
             }
         }
 
+        $accountingModule = $this->accountingModule($user,$actualPlan->plan);
+
         return [
             'data' => [
                 'userId'            =>  $userId,
@@ -201,6 +203,7 @@ class JwtService
                 'logo'              =>  $user->Logo,
                 'plan_id'           =>  $actualPlan->plan->IDPlan,
                 'plan_name'         =>  $actualPlan->plan->Nombre,
+                'account_plan'      =>  $accountingModule,
                 'email'             =>  $userEmail,
                 'phone'             =>  $userPhone,
                 'promotion_code'    =>  (string) $user->CodigoPromo,
@@ -238,6 +241,12 @@ class JwtService
     public function hasPhone($user) : bool
     {
         return $user->Telefono ? true : false;
+    }
+    
+
+    public function accountingModule($user, $plan) : bool
+    {
+        return $plan->Nombre == "Full" && $user->UsaPlanCorporativo ? true : false;
     }
 
 
