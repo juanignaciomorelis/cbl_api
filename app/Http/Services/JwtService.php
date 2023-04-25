@@ -161,8 +161,7 @@ class JwtService
             $dayDiff        = $actualDay->diff($expiredPlanDay);
             $daysExpired    = (int) $dayDiff->days;
         } 
-        elseif ($actualDay->format('Y-m-d') == $expiredPlanDay->format('Y-m-d'))
-        {
+        elseif ($actualDay->format('Y-m-d') == $expiredPlanDay->format('Y-m-d')){
             $daysExpired    = 0;
         }
 
