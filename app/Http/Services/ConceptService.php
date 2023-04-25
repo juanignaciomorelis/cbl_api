@@ -2,25 +2,23 @@
 namespace App\Http\Services;
 
 use App\Enums\MoveType;
-use App\Models\Concept;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Str;
 use App\Models\ComboConcept;
 use App\Traits\ConceptTrait;
 use App\Http\Services\Service;
 use Illuminate\Support\Facades\DB;
+use App\Http\Services\PriceService;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Http\Services\ConceptPriceService;
 use App\Http\Services\ConceptStockService;
+use App\Http\Services\SubscriptionService;
 use App\Repositories\Mssql\KardexRepository;
-use Illuminate\Database\Eloquent\Collection;
 use App\Http\Services\PriceHistoricalService;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\PriceListRepository;
 use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\ConceptsStockRepository;
 use App\Repositories\Mssql\PriceHistoricalRepository;
-use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mssql\IntegrationPubConfigRepository;
 
 class ConceptService extends Service{
@@ -29,7 +27,6 @@ class ConceptService extends Service{
 
     public function __construct(
         public ConceptsRepository $repository,
-        public ConfiguracionUsuarioRepository $userConfig,
         public InventariosRepository $inventories,
         public PriceListRepository $priceList,
         public PriceHistoricalRepository $priceHistorical,
@@ -37,6 +34,9 @@ class ConceptService extends Service{
         public IntegrationPubConfigRepository $integrationPubConfig,
         public ConceptsStockRepository $conceptsStockRepository,
         public KardexRepository $kardex,
+        public ConceptPriceService $conceptPrice,
+        public SubscriptionService $subscription,
+        public PriceService $price,
         ){}
 
     public function getConcepts($queryParams){
@@ -111,7 +111,7 @@ class ConceptService extends Service{
             if($conceptDb->{$key} != $value) $conceptDb->{$key} = $value;
         }
         
-        if($conceptDb->isDirty('CostoInterno', 'PrecioUnitario', 'Rentabilidad', 'PrecioFinal')){
+        if($updatePrice = $conceptDb->isDirty('CostoInterno', 'PrecioUnitario', 'Rentabilidad', 'PrecioFinal')){
             $conceptDb->FechaModificacionPrecio = date('Y-m-d H:i:s');
             $this->createSql($this->priceHistorical , PriceHistoricalService::setPriceHistorical($conceptDb));
         }
@@ -135,20 +135,45 @@ class ConceptService extends Service{
             concept: $conceptDb,
             moveType: MoveType::ACT->value
         );
-        dd($conceptDb);
+
+        $this->kardex->reprocessPPP($conceptDb->IDConcepto);
+
+        if($updatePrice){
+            $this->conceptPrice->updateConcept($conceptDb->IDConcepto);
+            if($conceptDb->Tipo != "C"){
+                $combos = ComboConcept::with("concept")
+                    ->where("IDConceptoItem", $conceptDb->IDConcepto)
+                    ->whereHas("concept", fn($q) => $q->where("Estado", "A"))
+                    ->select('IDConceptoCombo')
+                    ->distinct()
+                    ->get();
+                    
+                $this->updateComboInternalCost($combos);
+                $combos->each(fn($combo) => $this->conceptPrice->updateConcept($combo->IDConceptoCombo));
+            }
+            //OPN ln 332 
+        }
+
+        if($conceptDb->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($conceptDb->IDConcepto);
+
+        $this->subscription->recalculateSubscription($conceptDb->IDConcepto, $conceptDb->PrecioUnitario);
+
+        $conceptDb->save();
+
+        return ["id" => $conceptDb->IDConcepto];
     }
 
-    protected function finalPrice($price, $iva, $priceWithIva = false){
-        
-        $decimals = $this->userConfig->getImportDecimals();
-        $constIva = 1;
+    public function updateComboInternalCost($concepts)
+    {
+        if ($concepts->count() > 0){
+            $concepts = implode(',', $concepts->toArray());
+            if ($rounding = JWTAuth::user()->rounding()->first()){
+                DB::statement("exec ActualizarPreciosCombosMasivoConRedondeo ?,?,?", [JWTAuth::id(), $concepts, $rounding]);
+                return;    
+            }
 
-        if($iva > 0) 
-            $constIva = $constIva + $iva / 100;
-
-        $finalPrice = $priceWithIva ? ($price * $constIva) : ($price / $constIva);
-        return round($finalPrice, $decimals);
-
+            DB::statement("exec ActualizarPreciosCombosMasivo ?,?", [JWTAuth::id(), $concepts]);
+        }    
     }
 
     protected function sanitize(&$payload){
@@ -157,8 +182,8 @@ class ConceptService extends Service{
         $payload["MostrarDetallado"] = ($payload["MostrarDetallado"] ?? null && $payload["Tipo"] === "C")  ? true : false;
         $payload["Visible"] = ($payload["Visible"] ?? null)  ? true : false;
         $payload["CostoInterno"] = $payload["CostoInterno"] ?? 0;
-        $payload["PrecioFinal"] = $finalPriceIVA ? $payload["PrecioUnitario"] : $this->finalPrice($payload["PrecioUnitario"], $payload["Iva"], true);
-        $payload["PrecioUnitario"] = $finalPriceIVA ? $this->finalPrice($payload["PrecioUnitario"], $payload["Iva"]) : $payload["PrecioUnitario"];
+        $payload["PrecioFinal"] = $finalPriceIVA ? $payload["PrecioUnitario"] : $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"], true);
+        $payload["PrecioUnitario"] = $finalPriceIVA ? $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"]) : $payload["PrecioUnitario"];
         $payload["Rentabilidad"] = $payload["Rentabilidad"] ?? 0; 
         $payload["Nombre"] = strtoupper($payload["Nombre"]);
         $payload["Codigo"] = strtoupper($payload["Codigo"]);

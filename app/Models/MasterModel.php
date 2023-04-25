@@ -3,6 +3,7 @@ namespace App\Models;
 
 use Illuminate\Support\Arr;
 use Illuminate\Database\Eloquent\Model;
+use App\Providers\Addons\Facades\JWTAuth;
 
 class MasterModel extends Model{
     
@@ -36,6 +37,10 @@ class MasterModel extends Model{
         );
 
         return $query;
+    }
+
+    public function scopeUser($q){
+        return $q->where('IDUsuario', JWTAuth::id());
     }
 
 }

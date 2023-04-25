@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Caja;
 use App\Models\Monedas;
+use App\Models\Rounding;
 use App\Models\PlanesPagos;
 use App\Models\PuntosDeVenta;
 use App\Models\CondicionesVenta;
@@ -136,5 +137,9 @@ class Usuario extends Model
     public function config()
     {
         return $this->hasMany(ConfiguracionUsuario::class, 'IDUsuario', 'IDUsuario');
+    }
+
+    public function rounding(){
+        return $this->hasOne(Rounding::class, "IDRedondeo", "IDRedondeo");
     }
 }
