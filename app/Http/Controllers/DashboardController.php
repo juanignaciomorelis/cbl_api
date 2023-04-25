@@ -199,6 +199,22 @@ class DashboardController extends Controller
         return response()->json($annualSales, 200);
     }
 
+    public function closedPopUp(Request $request) {
+        $dashboardService   = new DashboardService();
+        $jwtService         = $this->mockJwtService();
+        $jwtDecode          = $jwtService->decode($request->header('Authorization'));
+
+        $closedPopUp = $dashboardService->closedPopUp(
+            $jwtDecode->userId,
+            $jwtDecode->user_type,
+            $jwtDecode->parent_id,
+            $jwtDecode->automatic_debit,
+            $jwtDecode->plan_days_expired,
+            $jwtDecode->country
+        );
+
+        return $closedPopUp;
+    }
 
     public function expiredPlanNotifications(Request $request) {
 
