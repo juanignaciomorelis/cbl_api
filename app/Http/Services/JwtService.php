@@ -167,9 +167,10 @@ class JwtService
         }
 
         if ($isAdditional) {
-        $userEmail = $user->Email;
-        if (isset($user->originalLoginEmail) && $user->originalLoginEmail != $user->Email){
-            $userEmail = $user->originalLoginEmail;
+            $userEmail = $user->Email;
+            if (isset($user->originalLoginEmail) && $user->originalLoginEmail != $user->Email){
+                $userEmail = $user->originalLoginEmail;
+            }
         }
 
         if ($user->IDUsuarioAdicional > 0) {
@@ -206,6 +207,8 @@ class JwtService
             $phone = $phoneHelper->phoneParsed($phone);
             if ($phone != "") {
                 $userPhone = $phone;
+            
+            }
         }
         
          #due change company from additional user i need keep the original data.
@@ -265,6 +268,7 @@ class JwtService
             "exp" => $jwtExp
         ];
     }
+    
 
     
     public function isAdditional($user) : bool
