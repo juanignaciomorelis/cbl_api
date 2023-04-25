@@ -168,12 +168,11 @@ class JwtService
 
         $userEmail = $user->Email;
 
-        if ($isAdditional) {
-            if (isset($user->originalLoginEmail) && $user->originalLoginEmail != $user->Email){
-                $userEmail = $user->originalLoginEmail;
-            }
-        }
 
+        if (isset($user->originalLoginEmail) && $user->originalLoginEmail != $user->Email){
+            $userEmail = $user->originalLoginEmail;
+        }
+        
         if ($user->IDUsuarioAdicional > 0) {
             $user_type = $user->Tipo;
             $fechaAlta = $user->FechaAltaAdicional;
