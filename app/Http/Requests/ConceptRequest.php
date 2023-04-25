@@ -2,9 +2,10 @@
 
 namespace App\Http\Requests;
 
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
-use Illuminate\Validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Validation\ValidationException;
@@ -25,7 +26,7 @@ class ConceptRequest extends FormRequest
 
 
     public function prepareForValidation(){
-
+        if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
     }
 
     /**
@@ -63,14 +64,16 @@ class ConceptRequest extends FormRequest
             if($this?->{$key} !== null){
                 $this->merge([$value => $this->{$key}]);
                 $this->json->remove($key);
+            }else{
+                $this->merge([$value => null]);
             };
         }
+        
         $this->request->replace($this->toArray());
     }
 
     private function map(){
         return [
-            "id" => "IDConcepto",
             "name" => "Nombre",
             "code" => "Codigo",
             "type" => "Tipo",

@@ -14,10 +14,10 @@ class ContabiliumException extends Exception
 
     public function render($request)
     {       
-        $message = App::environment() === 'local' ? $this->message : config("excpetions.{$this->code_error}");
+        $message = App::environment() === 'local' ? (json_decode($this->message) ?? config("excpetions.{$this->code_error}")) : config("excpetions.{$this->code_error}");
 
         if($this->code_error === 'UNAUTHORIZED')
             return response()->json(["code" => $this->code_error, "message" => ''], 403);
-        return response()->json(["code" => $this->code_error, "message" => json_decode($message)], 400);       
+        return response()->json(["code" => $this->code_error, "message" => $message], 400);       
     }
 }
