@@ -82,7 +82,7 @@ class ConceptRequest extends FormRequest
             "stock" => "Stock",
             "observations" => "Observaciones",
             "internalCost" => "CostoInterno",
-            "minStock" => "StockMinino",
+            "minStock" => "StockMinimo",
             "oemCode" => "CodigoOEM",
             "personId" => "IDPersona",
             "profitability" => "Rentabilidad",

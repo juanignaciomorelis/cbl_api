@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\MasterModel;
+use App\Models\Scopes\UserScope;
+use App\Models\Scopes\CountryScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 
-class PriceHistorical extends Model
+class PriceHistorical extends MasterModel
 {
     use HasFactory;
 
@@ -13,4 +15,9 @@ class PriceHistorical extends Model
     protected $guarded = [];
     protected $primaryKey = 'IDHistorial';
     public $timestamps = false;
+
+    public static function booted(): void{
+        static::addGlobalScope(new CountryScope);
+        static::addGlobalScope(new UserScope);
+    }
 }

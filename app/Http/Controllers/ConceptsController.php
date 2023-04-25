@@ -35,4 +35,13 @@ class ConceptsController extends Controller
         $concept = $this->conceptService->getConcept($concept);
         return new ConceptResource($concept);
     }
+
+    public function update(ConceptRequest $request, $concept){
+        $result = $this->conceptService->updateConcept(
+            payload: $request->all(),
+            id : $concept
+        );
+
+        return response()->json($result, 201);
+    }
 }

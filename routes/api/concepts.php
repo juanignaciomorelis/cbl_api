@@ -7,4 +7,5 @@ Route::apiResource('concepts', ConceptsController::class)->middleware(['auth'])-
     'index',
     'store',
     'show',
+    'update',
 ]);

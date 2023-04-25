@@ -3,8 +3,11 @@ namespace App\Models;
 
 use Illuminate\Support\Arr;
 use Illuminate\Database\Eloquent\Model;
+use App\Providers\Addons\Facades\JWTAuth;
 
 class MasterModel extends Model{
+    
+/*     protected $columns = []; */
     
     public function scopeSearch($query, $search){
         return $query->where('Nombre', 'like', "%{$search}%");
@@ -45,4 +48,9 @@ class MasterModel extends Model{
 
         return $query;
     }
+
+    public function scopeUser($q){
+        return $q->where('IDUsuario', JWTAuth::id());
+    }
+
 }

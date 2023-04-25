@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use App\Models\Inventario;
 use App\Models\MasterModel;
 use App\Models\ComboConcept;
+use App\Models\ConceptStock;
 use App\Models\Scopes\UserScope;
 use App\Models\Scopes\CountryScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -48,6 +50,10 @@ class Concept extends MasterModel
 
     public function combo(){
         return $this->hasMany(ComboConcept::class, 'IDConceptoCombo', 'IDConcepto');
+    }
+
+    public function stock(){
+        return $this->hasMany(ConceptStock::class, 'IDConcepto', 'IDConcepto');
     }
 
     public function scopeDuplicateSku($q, $code){
