@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\MasterModel;
+use App\Models\Scopes\CountryScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class ComboConcept extends MasterModel
@@ -21,6 +22,10 @@ class ComboConcept extends MasterModel
 
     public function concept(){
         return $this->belongsTo(Concept::class, "IDConceptoCombo", "IDConcepto");
+    }
+
+    public static function booted(): void{
+        static::addGlobalScope(new CountryScope);
     }
 
 
