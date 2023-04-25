@@ -47,6 +47,11 @@ class ConceptService extends Service{
 
         return $query->get();
     }
+    
+    public function deleteConcepts($idConcepto){
+        return $deleteConcepts = $this->repository->deleteConcepts($idConcepto);
+    }
+    
 
     public function getConcept($id){
         $concept = $this->repository->getConcept($id);
