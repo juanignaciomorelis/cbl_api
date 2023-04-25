@@ -299,7 +299,11 @@ class UserService
 
                 if ( App::environment() != 'local' ) {
                     $hubSpotApi = new HubSpotApi;
-                    $hubSpotApi->sendRegisterNotification($user, $request->input('promotion_code'));
+                    $hubSpotNotification = $hubSpotApi->sendRegisterNotification($user, $request->input('promotion_code'));
+                    if($hubSpotNotification->status() == 200) {
+                        $contactId = $hubSpotNotification["vid"];
+                        $hubSpotApi->setFechaRegistroAdmin($contactId);
+                    }
                 }
 
                 return $user;

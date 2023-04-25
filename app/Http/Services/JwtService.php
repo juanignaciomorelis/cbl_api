@@ -166,13 +166,12 @@ class JwtService
         }
 
         $userEmail = $user->Email;
-        if ($isAdditional) {
-            $userEmail = $user->Email;
-            if (isset($user->originalLoginEmail) && $user->originalLoginEmail != $user->Email){
-                $userEmail = $user->originalLoginEmail;
-            }
-        }
 
+        if (isset($user->originalLoginEmail) && $user->originalLoginEmail != $user->Email){
+            $userEmail = $user->originalLoginEmail;
+
+        }
+        
         if ($user->IDUsuarioAdicional > 0) {
             $user_type = $user->Tipo;
             $fechaAlta = $user->FechaAltaAdicional;
@@ -203,11 +202,12 @@ class JwtService
         }
 
         if ($phone) {
-                $phoneHelper = new PhoneHelper();
-                $phone = $phoneHelper->phoneParsed($phone);
-                if ($phone != "") {
-                    $userPhone = $phone;
-                }
+            $phoneHelper = new PhoneHelper();
+            $phone = $phoneHelper->phoneParsed($phone);
+            if ($phone != "") {
+                $userPhone = $phone;
+            
+            }
         }
         
          #due change company from additional user i need keep the original data.
@@ -236,6 +236,7 @@ class JwtService
                 'plan_id'           =>  $actualPlan->plan->IDPlan,
                 'plan_days_expired' =>  $daysExpired,
                 'plan_name'         =>  $actualPlan->plan->Nombre,
+                'annual_plan'       =>  (int) $actualPlan->PagoAnual,
                 'email'             =>  $userEmail,
                 'phone'             =>  $userPhone,
                 'promotion_code'    =>  (string) $user->CodigoPromo,
@@ -256,6 +257,7 @@ class JwtService
             "exp" => $jwtExp
         ];
     }
+    
 
     
     public function isAdditional($user) : bool

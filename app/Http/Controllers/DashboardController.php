@@ -104,7 +104,9 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $notifications = $dashboard_service->getNotifications($jwt_decode->userId, $jwt_decode->is_additional, $jwt_decode->country);
+        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
+
+        $notifications = $dashboard_service->getNotifications($userId, $jwt_decode->is_additional, $jwt_decode->country);
         
         $notifications = ['getNotifications' => $notifications];
 
@@ -197,24 +199,6 @@ class DashboardController extends Controller
         return response()->json($annualSales, 200);
     }
 
-
-    public function expiredPlanNotifications(Request $request) {
-        $dashboardService   = new DashboardService();
-        $jwtService         = $this->mockJwtService();
-        $jwtDecode          = $jwtService->decode($request->header('Authorization'));
-
-        $showNotifications          = $dashboardService->ShowNotifications(
-            $jwtDecode->userId,
-            $jwtDecode->user_type,
-            $jwtDecode->parent_id,
-            $jwtDecode->automatic_debit,
-            $jwtDecode->plan_days_expired,
-            $jwtDecode->country
-        );
-
-        return $showNotifications;
-    }
-
     public function closedPopUp(Request $request) {
         $dashboardService   = new DashboardService();
         $jwtService         = $this->mockJwtService();
@@ -230,6 +214,24 @@ class DashboardController extends Controller
         );
 
         return $closedPopUp;
+    }
+
+    public function expiredPlanNotifications(Request $request) {
+
+        $dashboardService   = new DashboardService();
+        $jwtService         = $this->mockJwtService();
+        $jwtDecode          = $jwtService->decode($request->header('Authorization'));
+
+        $showNotifications          = $dashboardService->ShowNotifications(
+            $jwtDecode->userId,
+            $jwtDecode->user_type,
+            $jwtDecode->parent_id,
+            $jwtDecode->automatic_debit,
+            $jwtDecode->plan_days_expired,
+            $jwtDecode->country
+        );
+
+        return $showNotifications;
     }
 
     

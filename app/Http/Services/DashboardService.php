@@ -530,7 +530,6 @@ class DashboardService {
         }
     }
 
-
     public function closedPopUp(int $userID, string $userType, mixed $parentID, bool $automaticDebit, mixed $daysExpired, string $dbCountry)
     {
         $showNotifications  = $this->ShowNotifications($userID, $userType, $parentID, $automaticDebit, $daysExpired, $dbCountry);
@@ -549,7 +548,6 @@ class DashboardService {
 
         return $response;
     }
-
 
     public function ShowNotifications( int $userID, string $userType, mixed $parentID, bool $automaticDebit, mixed $daysExpired, string $dbCountry)
     {
