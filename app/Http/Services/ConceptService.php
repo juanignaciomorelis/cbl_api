@@ -38,7 +38,6 @@ class ConceptService extends Service{
 
     public function storeConcept($payload){
 
-        
         if($this->repository->duplicateSku($payload['Codigo'])->first()) throw new ContabiliumException('SKU_DUPLICATED');
 
         $comboItems = null;
@@ -99,7 +98,8 @@ class ConceptService extends Service{
         $payload["Observaciones"] = $payload["Observaciones"] ?? '';
         $payload["CodigoBarras"] = $payload["CodigoBarras"] ?? '';
         $payload["AplicaRG5329"] = $payload["AplicaRG5329"] ?? false;
-        $payload["stockMinimo"] = $payload["stockMinimo"] ?? 0;
+        $payload["ConDespacho"] = $payload["ConDespacho"] ?? false;
+        $payload["StockMinimo"] = $payload["StockMinimo"] ?? 0;
     }
 
     protected function setComboValues($combo, &$items){
