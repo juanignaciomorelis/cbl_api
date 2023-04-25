@@ -166,8 +166,9 @@ class JwtService
             $daysExpired    = 0;
         }
 
+        $userEmail = $user->Email;
+
         if ($isAdditional) {
-            $userEmail = $user->Email;
             if (isset($user->originalLoginEmail) && $user->originalLoginEmail != $user->Email){
                 $userEmail = $user->originalLoginEmail;
             }
@@ -248,7 +249,7 @@ class JwtService
                 'plan_name'         =>  $actualPlan->plan->Nombre,
                 'plan_days_expired' =>  $daysExpired,
                 'annual_plan'       =>  (int) $actualPlan->PagoAnual,
-                'email'             =>  $user->Email,
+                'email'             =>  $userEmail,
                 'phone'             =>  $userPhone,
                 'promotion_code'    =>  (string) $user->CodigoPromo,
                 'is_additional'     =>  $isAdditional,
