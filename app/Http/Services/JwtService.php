@@ -160,8 +160,7 @@ class JwtService
             $dayDiff        = $actualDay->diff($expiredPlanDay);
             $daysExpired    = (int) $dayDiff->days;
         } 
-        elseif ($actualDay->format('Y-m-d') == $expiredPlanDay->format('Y-m-d'))
-        {
+        elseif ($actualDay->format('Y-m-d') == $expiredPlanDay->format('Y-m-d')){
             $daysExpired    = 0;
         }
 
@@ -227,6 +226,17 @@ class JwtService
             $phone  = $usersRepository->getPhone($idUserPlan);
         }
 
+        if ($phone) {
+            $phoneHelper = new PhoneHelper();
+            $phone = $phoneHelper->phoneParsed($phone);
+
+            if ($phone != "") {
+                $userPhone = $phone;
+            }
+        }
+
+        $accountingModule = $this->accountingModule($user,$actualPlan->plan);
+
         return [
             'data' => [
                 'userId'            =>  $userId,
@@ -234,6 +244,8 @@ class JwtService
                 'cuit'              =>  $user->CUIT,
                 'logo'              =>  $user->Logo,
                 'plan_id'           =>  $actualPlan->plan->IDPlan,
+                'plan_name'         =>  $actualPlan->plan->Nombre,
+                'account_plan'      =>  $accountingModule,
                 'plan_days_expired' =>  $daysExpired,
                 'plan_name'         =>  $actualPlan->plan->Nombre,
                 'annual_plan'       =>  (int) $actualPlan->PagoAnual,
@@ -275,6 +287,12 @@ class JwtService
     public function hasPhone($user) : bool
     {
         return $user->Telefono ? true : false;
+    }
+    
+
+    public function accountingModule($user, $plan) : bool
+    {
+        return $plan->Nombre == "Full" && $user->UsaPlanCorporativo ? true : false;
     }
 
 
