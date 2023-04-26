@@ -197,7 +197,7 @@ class UserService
                     'MostrarBonificacionFc' => 1,
                     'IDRedondeo' => 1,
                     'MostrarProductosEnRemito' => 0,
-                    'EmailFrom'=> "",
+                    'EmailFrom'=> $request->input('name'),
                     'VenderSinStock' => 1,
                     'EmailStock' => '',
                     'TieneDebitoAutomatico' => $debito_automatico,
@@ -296,6 +296,7 @@ class UserService
                     $userAddin->setUserAddin(23);
                 }
             
+
                 if ( App::environment() != 'local' ) {
                     $hubSpotApi = new HubSpotApi;
                     $hubSpotNotification = $hubSpotApi->sendRegisterNotification($user, $request->input('promotion_code'));
