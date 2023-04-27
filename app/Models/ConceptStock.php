@@ -1,0 +1,37 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Inventario;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
+class ConceptStock extends Model
+{
+    use HasFactory;
+
+    protected $table = 'StockConceptos';
+    protected $guarded = [];
+    protected $primaryKey = "IDStockConceptos";
+    public $incrementing = true;
+
+    public $timestamps = false;
+
+    protected $casts = [
+        "Reserva" => "decimal:4"
+    ];
+
+    public static function boot()
+    {
+        parent::boot();
+
+        static::creating(function ($model) {
+            $model->FechaModificacion = $model->freshTimestamp();
+        });
+    }
+
+    public function inventory(){
+        return $this->hasOne(Inventario::class, 'IDInventario', 'IDInventario');
+    }
+
+}

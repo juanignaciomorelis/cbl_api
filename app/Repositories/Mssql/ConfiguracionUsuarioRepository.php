@@ -4,12 +4,12 @@ namespace App\Repositories\Mssql;
 
 use App\Models\ConfiguracionUsuario;
 
-class ConfiguracionUsuarioRepository
+class ConfiguracionUsuarioRepository extends ConfiguracionUsuario
 {   
-    private int $user_id;
-    private string $country;
+    private $user_id;
+    private $country;
 
-    public function __construct(int $user_id, $country)
+    public function __construct($user_id = null, $country = null)
     {
         $this->user_id = $user_id;
         $this->country = $country;
@@ -54,5 +54,11 @@ class ConfiguracionUsuarioRepository
             'Nombre'        => 'CantidadDecimalesStock',
             'Valor'         => $decimals
         ]);
+    }
+
+    public function getImportDecimals(){
+        $value = ConfiguracionUsuario::where('Nombre', 'CantidadDecimalesImporte')->first(['Valor']);
+        if($value) return $value->Valor;
+        return 2;
     }
 }

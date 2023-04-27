@@ -1,0 +1,62 @@
+<?php
+
+namespace App\Models;
+
+use App\Models\Inventario;
+use App\Models\MasterModel;
+use App\Models\ComboConcept;
+use App\Models\ConceptStock;
+use App\Models\Scopes\UserScope;
+use App\Models\Scopes\CountryScope;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+
+class Concept extends MasterModel
+{
+    use HasFactory;
+
+    const CREATED_AT = 'FechaAlta';
+    const UPDATED_AT = 'FechaModificacion';
+
+    protected $table = 'Conceptos';
+    protected $guarded = [];
+    protected $primaryKey = 'IDConcepto';
+
+    public static function booted(): void{
+        static::addGlobalScope(new CountryScope);
+        static::addGlobalScope(new UserScope);
+    }
+
+    protected $casts = [
+        "Iva" => "float",
+        "IDMoneda" => 'integer',
+        "PrecioUnitario" => "float",
+        "CostoInterno" => "float",
+        "Rentabilidad" => "float",
+        "IDUsuario" => "integer",
+        "IDRubro" => "integer",
+        "IDSubRubro" => "integer",
+        "PrecioAutomatico" => "boolean",
+        "Visible" => "boolean",
+        "MostrarDetallado" => "boolean",
+        "ConDespacho" => "boolean",
+        "AplicaRG5329" => "boolean",
+        "PrecioFinal" => "float",
+    ];
+
+    public function user()
+    {
+        return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
+    }
+
+    public function combo(){
+        return $this->hasMany(ComboConcept::class, 'IDConceptoCombo', 'IDConcepto');
+    }
+
+    public function stock(){
+        return $this->hasMany(ConceptStock::class, 'IDConcepto', 'IDConcepto');
+    }
+
+    public function scopeDuplicateSku($q, $code){
+        return $q->where('Codigo', $code);
+    }
+}
