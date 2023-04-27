@@ -27,6 +27,9 @@ class ConceptRequest extends FormRequest
 
     public function prepareForValidation(){
         if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
+        if($this->type != 'C' && $this?->comboItems) throw new ContabiliumException("BAD_REQUEST", "Only combo can have comboItems key");
+        if($this->type != 'S' && $this?->stock) throw new ContabiliumException("BAD_REQUEST", "Service concept hasn't stock");
+        if($this->type != 'A' && $this?->variants) throw new ContabiliumException("BAD_REQUEST", "Only variants can have variants key");
     }
 
     /**
@@ -89,7 +92,6 @@ class ConceptRequest extends FormRequest
             "oemCode" => "CodigoOEM",
             "personId" => "IDPersona",
             "profitability" => "Rentabilidad",
-            "userId" => "IDUsuario",
             "barcode" => "CodigoBarras",
             "headingId" => "IDRubro",
             "subHeadingID" => "IDSubRubro",
@@ -100,7 +102,6 @@ class ConceptRequest extends FormRequest
             "visible" => "Visible",
             "showDetailed" => "MostrarDetallado",
             "withDispatched" => "ConDespacho",
-            "comboItems" => "ComboItems",
             "RG5329" => "AplicaRG5329",
         ];
     }

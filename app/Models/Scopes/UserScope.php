@@ -18,6 +18,7 @@ class UserScope implements Scope
      */
     public function apply(Builder $builder, Model $model)
     {
-        $builder->where('IDUsuario', JWTAuth::id());
+        if(JWTAuth::check())
+            $builder->where('IDUsuario', JWTAuth::id());
     }
 }
