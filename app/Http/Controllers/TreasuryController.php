@@ -30,8 +30,12 @@ class TreasuryController extends Controller
         
         //Instituciones GET
         
-        if ($http_code == 400 ||$http_code == 404) {
+        if ($http_code == 400 || $http_code == 404) {
             return response()->json($this->result_msj_error, $http_code);
+        }
+        
+        if ($http_code == 403) {
+            return response()->json('', $http_code);
         }
 
         $result_obj = '';
@@ -114,10 +118,14 @@ class TreasuryController extends Controller
     
     public function updateFinancialInstitutions(Request $request, int $http_code = 200) {
         
-        //Instituciones GET
+        //Instituciones UPDATE
         
-        if ($http_code == 400 ||$http_code == 404) {
+        if ($http_code == 400 || $http_code == 404) {
             return response()->json($this->result_msj_error, $http_code);
+        }
+        
+        if ($http_code == 403) {
+            return response()->json('', $http_code);
         }
         
         if ($http_code == 200 && isset($request->id) && isset($request->baseBankId)) {
@@ -125,6 +133,27 @@ class TreasuryController extends Controller
         }
         
         return response()->json($this->result_msj_error, 404);
+        
+    }
+    
+    public function destroyFinancialInstitutions(Request $request, int $http_code = 200) {
+        
+        //Instituciones DELETE
+        
+        if ($http_code == 400 || $http_code == 404) {
+            return response()->json($this->result_msj_error, $http_code);
+        }
+        
+        if ($http_code == 403) {
+            return response()->json('', $http_code);
+        }
+        
+        if ($http_code == 200 && isset($request->id)) {
+            return response()->json('', 204);
+        }
+        
+        return response()->json($this->result_msj_error, 404);
+        
     }
     
     public function currencies(int $http_code = 200){
