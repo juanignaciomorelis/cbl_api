@@ -27,6 +27,7 @@ use DateInterval;
 use DateTime;
 use DateTimeImmutable;
 
+
 class DashboardService {
     const ROL_PROVIDERS_SALES   = 1;
     const ROL_CUSTOMERS_SALES   = 2;
@@ -83,8 +84,7 @@ class DashboardService {
             $data->Numero = "{$factura->Tipo} {$factura->NroFactura}";
             $data->Currency = $currencySymbol;
 
-            $data->ImporteTotalNeto = $db_country == "cl"   ?   strval(number_format($factura->Saldo,0)) 
-                                                            :   strval(number_format($factura->Saldo, 2, ",", "."));
+            $data->ImporteTotalNeto = $db_country == "cl" ? (float) round($factura->Saldo,0) : (float) round($factura->Saldo,2);
             array_push($pendingBills->Items, $data);
         }
 
@@ -518,6 +518,7 @@ class DashboardService {
         
         return $balance;
     }
+    
 
     public function getTotalChange($mount, $change_type, $id_saving_bank_coin, $id_movement_coin, $id_default_coin) {
         if ($id_saving_bank_coin == $id_movement_coin){
@@ -529,25 +530,70 @@ class DashboardService {
         }
     }
 
-    public function ShowPopUp( int $userID, string $userType, mixed $parentID, string $dbCountry)
-    { 
-        $response = response(null, 403);       
-        if ( $userType == "A" && is_null($parentID)) 
-        {
+    public function closedPopUp(int $userID, string $userType, mixed $parentID, bool $automaticDebit, mixed $daysExpired, string $dbCountry)
+    {
+        $showNotifications  = $this->ShowNotifications($userID, $userType, $parentID, $automaticDebit, $daysExpired, $dbCountry);
+        $statusCode         = $showNotifications->getStatusCode();
+
+        $shownPopUp   = $statusCode == 200 ? $showNotifications->original["show_popup"] : false;
+
+        $response    = response(null, 403);
+
+        if ($shownPopUp) {
             $expirationPlanPopUp    = new expirationPlanPopUp($dbCountry, $userID);
-            $showPopUp              = $expirationPlanPopUp->getTtlByUserId();
-    
-            if ($showPopUp) 
-            {
-                $show   = false;
-            } else 
-            {
-                $expirationPlanPopUp->createTtlExpire();
-                $show   = true;
+            $expirationPlanPopUp->createTtlExpire();
+
+            $response = response(null,200);
+        }
+
+        return $response;
+    }
+
+    public function ShowNotifications( int $userID, string $userType, mixed $parentID, bool $automaticDebit, mixed $daysExpired, string $dbCountry)
+    {
+        $response       = response(null,403);
+        $visibleAlert   = false;
+        $visiblePopUp   = false;
+        
+        if ($userType == "A" && is_null($parentID) && !is_null($daysExpired)) {
+            
+            $showPopUp          = false;
+            $daysExpired        = (int)$daysExpired;
+            $daysAlertDebit     = (int)env('DAYS_MSG_EXP_DEBIT');
+            $daysPopUpDebit     = (int)env('AUTOMATIC_DEBIT_POPUP_DAYS');
+            $daysAlertNoDebit   = (int)env('DAYS_MSG_EXP_NO_DEBIT');
+            $daysPopUpNoDebit   = (int)env('NO_DEBIT_POPUP_DAYS');
+
+            $paidPlansRepository = new PlanesPagosRepository($userID, $dbCountry);
+            $plan = $paidPlansRepository->getActivePlan();
+            if ($plan && new DateTime('now') >= $plan->FechaFinPlan ){
+                $plan = null;
+            }
+           
+            if ($automaticDebit && is_null($plan)) {
+                $visibleAlert = $daysExpired >= $daysAlertDebit ? true : false;
+                $visiblePopUp = $daysExpired >= $daysPopUpDebit ? true : false;
+            }
+            if (!$automaticDebit && is_null($plan)){
+                $visibleAlert = $daysExpired >= $daysAlertNoDebit ? true : false;
+                $visiblePopUp = $daysExpired >= $daysPopUpNoDebit ? true : false;
             }
 
-            $response = response()->json(["show_popup" => $show], 200);
+
+            if ($visiblePopUp) 
+            {
+                $expirationPlanPopUp    = new expirationPlanPopUp($dbCountry, $userID);
+                $popUpKey               = $expirationPlanPopUp->getTtlByUserId();
+        
+                if (!$popUpKey) 
+                {
+                    $showPopUp   = true;
+                }                   
+            }
+
+            $response = response()->json(["show_alert" => $visibleAlert,"show_popup" => $showPopUp], 200);            
         }
+
                 
         return $response;
     }
