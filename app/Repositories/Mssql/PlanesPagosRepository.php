@@ -7,6 +7,8 @@ use App\Models\UsuarioView;
 use App\Models\Usuario;
 use App\Models\Planes;
 
+use function MongoDB\select_server;
+
 class PlanesPagosRepository
 {   
     private int $user_id;
@@ -84,11 +86,15 @@ class PlanesPagosRepository
                 $plan = PlanesPagos::on($this->country)->with('plan')
                     ->where([
                         ['IDUsuario', '=', $this->user_id],
-                        ['Estado', '=', 'Aceptado']
+                        ['Estado', '=', 'Aceptado'],
+                        ['FechaInicioPlan', '<=', $dateFrom],
+                        ['FechaFinPlan', '>=', date('Y/m/d')]
                     ])
                     ->orWhere([
                         ['IDUsuario', '=', $this->user_id],
-                        ['Estado', '=', 'Pendiente']
+                        ['Estado', '=', 'Pendiente'],
+                        ['FechaInicioPlan', '<=', $dateFrom],
+                        ['FechaFinPlan', '>=', date('Y/m/d')]
                     ])
                     ->orderBy('FechaDeAlta','DESC')->first();
 
@@ -98,11 +104,15 @@ class PlanesPagosRepository
                 $plan = PlanesPagos::on($this->country)->with('plan')
                     ->where([
                         ['IDUsuario', '=', $user->IDUsuarioPadre],
-                        ['Estado', '=', 'Aceptado']
+                        ['Estado', '=', 'Aceptado'],
+                        ['FechaInicioPlan', '<=', $dateFrom],
+                        ['FechaFinPlan', '>=', date('Y/m/d')]
                     ])
                     ->orWhere([
                         ['IDUsuario', '=', $user->IDUsuarioPadre],
-                        ['Estado', '=', 'Pendiente']
+                        ['Estado', '=', 'Pendiente'],
+                        ['FechaInicioPlan', '<=', $dateFrom],
+                        ['FechaFinPlan', '>=', date('Y/m/d')]
                     ])
                     ->orderBy('FechaDeAlta','DESC')->first();
             }
@@ -116,5 +126,4 @@ class PlanesPagosRepository
     {
         return PlanesPagos::on($this->country)->with('plan')->where('IDUsuario', $userId)->orderBy('FechaFinPlan','DESC')->first();
     }
-
 }
