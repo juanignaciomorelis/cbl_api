@@ -1,19 +1,15 @@
 <?php
 namespace App\Http\Controllers;
 
-use App\Models\Concept;
+use Exception;
 use Illuminate\Http\Request;
-use App\Models\Scopes\UserScope;
 use App\Http\Requests\ConceptRequest;
 use App\Http\Services\ConceptService;
 use App\Http\Resources\ConceptResource;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
-use App\Http\Resources\Collection\ConceptCollection;
-use App\Http\Services\JwtService;
-use App\Http\Services\ConceptService;
 use App\Http\Requests\ConceptDeleteRequest;
-use Illuminate\Http\Request;
+use App\Http\Resources\Collection\ConceptCollection;
 use Illuminate\Support\Facades\Log; //log de errores
 
 class ConceptsController extends Controller
@@ -40,8 +36,6 @@ class ConceptsController extends Controller
         }
     }
     
-}
-
     public function store(ConceptRequest $request){
         $result = $this->conceptService->storeConcept(
             payload: $request->all()
