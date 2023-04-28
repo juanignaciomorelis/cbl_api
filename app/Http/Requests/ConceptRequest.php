@@ -27,9 +27,6 @@ class ConceptRequest extends FormRequest
 
     public function prepareForValidation(){
         if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
-        if($this->type != 'C' && $this?->comboItems) throw new ContabiliumException("BAD_REQUEST", "Only combo can have comboItems key");
-        if($this->type != 'S' && $this?->stock) throw new ContabiliumException("BAD_REQUEST", "Service concept hasn't stock");
-        if($this->type != 'A' && $this?->variants) throw new ContabiliumException("BAD_REQUEST", "Only variants can have variants key");
     }
 
     /**
@@ -41,7 +38,9 @@ class ConceptRequest extends FormRequest
     {
         return [
             'type' => 'required',
-            'comboItems' => Rule::when($this->type === "C", 'required'),
+            'comboItems' => Rule::when($this->type === "C", 'required', 'missing'),
+            'stock' => Rule::when($this->type === "S", 'required', 'missing'),
+            'variants' => Rule::when($this->type === "A", 'required', 'missing'),
             'comboItems.*.quantity' => Rule::when($this->type === "C", 'required'),
             'comboItems.*.item' => Rule::when($this->type === "C", 'required'),
             'code' => 'required',
@@ -53,7 +52,16 @@ class ConceptRequest extends FormRequest
             'unitPrice' => 'required',
             'iva' => 'required',
 
+
         ];
+    }
+    public function messages(){
+        return [
+            "comboItems.missing" => 'Only combo can have comboItems key',
+            "stock.misssing" => "Service concept hasn't stock",
+            "variants.missing" => "Only variants can have variants key",
+        
+        ];  
     }
 
     public function failedValidation(Validator $validator){
