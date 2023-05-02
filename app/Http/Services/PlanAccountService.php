@@ -16,6 +16,8 @@ class PlanAccountService extends Service{
 
         $planConfig = PlanConfig::first();
 
+        if(!$planConfig) return [];
+
         $query = PlanDeCuenta::whereIn('IDPlanDeCuenta', explode(',', $planConfig->{$this->plansType($type)}));
         $query->configQuery($queryParams);
         
