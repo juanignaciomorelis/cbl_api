@@ -17,7 +17,7 @@ class TreasuryController extends Controller
         //Instituciones POST
                         
         if ($request->http_code == 201) {
-          return response()->json(['id' => 123], 201);  
+          return response()->json(['id' => 123], 201);
         }
         
         if ($request->http_code == 400 ||$request->http_code == 404) {
@@ -26,62 +26,134 @@ class TreasuryController extends Controller
                         
     }
     
-    public function getFinancialInstitutions(int $http_code = 200){
+    public function showFinancialInstitutions(Request $request, int $http_code = 200){
         
         //Instituciones GET
         
-        if ($http_code == 400 ||$http_code == 404) {
-          return response()->json($this->result_msj_error, $http_code);
+        if ($http_code == 400 || $http_code == 404) {
+            return response()->json($this->result_msj_error, $http_code);
         }
         
-        $result_obj = '{
-                        "data": [
-                            {
-                            "id": 1, 
-                            "type": "Banco",
-                            "financialInstitution": "Banco CETELEM Argentina",
-                            "accountName": "Cuenta de prueba en Banco",
-                            "currencySymbol": "$",
-                            "currentBalance": 100.00
-                            },
-                            {
-                            "id": 1, 
-                            "type": "Banco",
-                            "financialInstitution": "DEFAULT",
-                            "accountName": "Cuenta de prueba en Banco",
-                            "currencySymbol": "$",
-                            "currentBalance": 100.00
-                            }
-                        ],
-                        "meta": {
-                            "current_page": 1,
-                            "from": 1,
-                            "last_page": 7,
-                            "links": [
+        if ($http_code == 403) {
+            return response()->json('', $http_code);
+        }
+
+        $result_obj = '';
+        
+        if (isset($request->id)) {
+            
+            $result_obj = '{
+                "id": 1212,
+                "baseBankId": 3,
+                "currencyId": 29456,
+                "accountPlanId": 572478,
+                "enabled": true,
+                "accountName": "Nombre o numero de cuenta",
+                "initialBalance": 100.00,
+                "executive": "Nombre Ejecutivo",
+                "address": "Scalabrini Ortiz 98",
+                "phone": "43031234",
+                "email": "gaston.gentile@contabilium.com",
+                "observations": "Aceptable",
+                "type": "B",
+                "actualBalance": 200.00
+                }';
+            
+        } else {
+            
+            $result_obj = '{
+                            "data": [
                                 {
-                                    "url": null,
-                                    "label": "&laquo; Previous",
-                                    "active": false
+                                "id": 1, 
+                                "type": "Banco",
+                                "financialInstitution": "Banco CETELEM Argentina",
+                                "enabled": true,
+                                "accountName": "Cuenta de prueba en Banco",
+                                "currencySymbol": "$",
+                                "currentBalance": 100.00
                                 },
                                 {
-                                    "url": "http://localhost:8001/api/financialinstitutions?page=1",
-                                    "label": "1",
-                                    "active": true
-                                },
-                                {
-                                    "url": "http://localhost:8001/api/financialinstitutions?page=2",
-                                    "label": "2",
-                                    "active": false
+                                "id": 1, 
+                                "type": "Banco",
+                                "financialInstitution": "DEFAULT",
+                                "enabled": false,
+                                "accountName": "Cuenta de prueba en Banco",
+                                "currencySymbol": "$",
+                                "currentBalance": 100.00
                                 }
                             ],
-                            "path": "http://localhost:8001/api/financialintitutions",
-                            "per_page": 15,
-                            "to": 15,
-                            "total": 100
-                        }
-                    }';
+                            "meta": {
+                                "current_page": 1,
+                                "from": 1,
+                                "last_page": 7,
+                                "links": [
+                                    {
+                                        "url": null,
+                                        "label": "&laquo; Previous",
+                                        "active": false
+                                    },
+                                    {
+                                        "url": "http://localhost:8001/api/financialinstitutions?page=1",
+                                        "label": "1",
+                                        "active": true
+                                    },
+                                    {
+                                        "url": "http://localhost:8001/api/financialinstitutions?page=2",
+                                        "label": "2",
+                                        "active": false
+                                    }
+                                ],
+                                "path": "http://localhost:8001/api/financialintitutions",
+                                "per_page": 15,
+                                "to": 15,
+                                "total": 100
+                            }
+                        }';
+            
+        }
         
         return response()->json(json_decode($result_obj), $http_code);
+        
+    }
+    
+    public function updateFinancialInstitutions(Request $request, int $http_code = 200) {
+        
+        //Instituciones UPDATE
+        
+        if ($http_code == 400 || $http_code == 404) {
+            return response()->json($this->result_msj_error, $http_code);
+        }
+        
+        if ($http_code == 403) {
+            return response()->json('', $http_code);
+        }
+        
+        if ($http_code == 200 && isset($request->id) && isset($request->baseBankId)) {
+            return response()->json('', 204);
+        }
+        
+        return response()->json($this->result_msj_error, 404);
+        
+    }
+    
+    public function destroyFinancialInstitutions(Request $request, int $http_code = 200) {
+        
+        //Instituciones DELETE
+        
+        if ($http_code == 400 || $http_code == 404) {
+            return response()->json($this->result_msj_error, $http_code);
+        }
+        
+        if ($http_code == 403) {
+            return response()->json('', $http_code);
+        }
+        
+        if ($http_code == 200 && isset($request->id)) {
+            return response()->json('', 204);
+        }
+        
+        return response()->json($this->result_msj_error, 404);
+        
     }
     
     public function currencies(int $http_code = 200){
