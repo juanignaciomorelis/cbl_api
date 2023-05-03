@@ -17,7 +17,7 @@ class TreasuryController extends Controller
         //Instituciones POST
                         
         if ($request->http_code == 201) {
-          return response()->json(['id' => 123], 201);  
+          return response()->json(['id' => 123], 201);
         }
         
         if ($request->http_code == 400 ||$request->http_code == 404) {
@@ -40,6 +40,7 @@ class TreasuryController extends Controller
                             "id": 1, 
                             "type": "Banco",
                             "financialInstitution": "Banco CETELEM Argentina",
+                            "enabled": true,
                             "accountName": "Cuenta de prueba en Banco",
                             "currencySymbol": "$",
                             "currentBalance": 100.00
@@ -48,6 +49,7 @@ class TreasuryController extends Controller
                             "id": 1, 
                             "type": "Banco",
                             "financialInstitution": "DEFAULT",
+                            "enabled": false,
                             "accountName": "Cuenta de prueba en Banco",
                             "currencySymbol": "$",
                             "currentBalance": 100.00
