@@ -2,8 +2,15 @@
 
 namespace App\Exceptions;
 
-use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 use Throwable;
+use Firebase\JWT\JWT;
+use Psr\Log\LogLevel;
+use App\Models\ErrorLog;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Log;
+use App\Providers\Addons\Facades\JWTAuth;
+use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 
 class Handler extends ExceptionHandler
 {
@@ -36,6 +43,15 @@ class Handler extends ExceptionHandler
         'password_confirmation',
     ];
 
+
+    protected function context()
+{
+    return array_merge(parent::context(), [
+        'user_id' => JWTAuth::check() ? JWTAuth::id() : null,
+    ]);
+
+}
+
     /**
      * Register the exception handling callbacks for the application.
      *
@@ -44,16 +60,27 @@ class Handler extends ExceptionHandler
     public function register()
     {
         $this->reportable(function (Throwable $e) {
-            //
+            
+            ErrorLog::create([
+                "type" => class_basename($e),
+                "message" => $e->getMessage(),
+                "uri" => request()->route()?->uri,
+                "code_error" => $e->code_error ?? $e->getCode(), 
+                "line" => $e->getLine(),
+                "file" => $e->getFile(),
+                "context" => $this->context(),
+            ]);
         });
+    
     }
 
 
     public function render($request, Throwable $e)
     {
+
        if ($e instanceof \Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException) {
           return response(null, 405);
        }
-       return parent::render($request, $e);
+       return response(["code" => Str::upper( Str::of(class_basename($e))->snake()),"message" => App::environment() == "local" ? $e->getMessage() : null], 400);
     }
 }

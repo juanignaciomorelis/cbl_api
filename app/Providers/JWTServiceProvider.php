@@ -5,7 +5,7 @@ namespace App\Providers;
 use App\Providers\Addons\JWTAuth;
 use Illuminate\Support\ServiceProvider;
 
-class JWTSericeProvider extends ServiceProvider
+class JWTServiceProvider extends ServiceProvider
 {
     /**
      * Register services.
