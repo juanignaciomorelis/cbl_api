@@ -113,4 +113,4 @@ Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth'])
 
 
 //ruta para hacer pruebas.
-Route::get('/example', [LoginController::class, 'example'])->middleware(['auth']);
+Route::get('/example', [LoginController::class, 'example']);
