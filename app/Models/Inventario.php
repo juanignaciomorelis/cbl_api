@@ -2,14 +2,21 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
-use App\Models\PuntosDeVenta;
 use App\Models\Usuario;
+use App\Models\PuntosDeVenta;
+use App\Models\Scopes\UserScope;
+use App\Models\Scopes\CountryScope;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Inventario extends Model
 {
     use HasFactory;
+
+    public static function booted(): void{
+        static::addGlobalScope(new CountryScope);
+        static::addGlobalScope(new UserScope);
+    }
 
     /**
      * Table name.
@@ -58,4 +65,6 @@ class Inventario extends Model
     {
         return $this->belongsTo(PuntosDeVenta::class, 'IDPuntoVenta', 'IDPuntoVenta');
     }
+
+    
 }

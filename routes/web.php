@@ -14,10 +14,7 @@ use App\Http\Controllers\RequestAdminController;
 |
 */
 
-Route::get('/', function () {
-    return view('welcome');
-});
-
 /*Route::controller(RequestAdminController::class)->prefix('requestctl')->group(function() {
         Route::get('/', 'dashboard');
 });*/
+Route::fallback(function(){return response()->json(['message' => 'Page Not Found.'], 404);});

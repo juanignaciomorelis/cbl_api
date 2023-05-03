@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\CustomRoles;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\RolesUsuariosAdicionales;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class UsuariosAdicionales extends Model
 {
@@ -51,5 +53,13 @@ class UsuariosAdicionales extends Model
     public function usuario()
     {
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
+    }
+
+    public function permissions(){
+        return $this->hasMany(CustomRoles::class, 'IDUsuarioAdicional', 'IDUsuarioAdicional');
+    }
+
+    public function roles(){
+        return $this->hasMany(RolesUsuariosAdicionales::class, 'IDUsuarioAdicional', 'IDUsuarioAdicional');
     }
 }
