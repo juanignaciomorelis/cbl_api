@@ -2,7 +2,9 @@
 
 namespace App\Repositories\Mssql;
 
+use App\Models\Scopes\UserScope;
 use App\Models\ConfiguracionUsuario;
+use App\Providers\Addons\Facades\JWTAuth;
 
 class ConfiguracionUsuarioRepository extends ConfiguracionUsuario
 {   
@@ -11,13 +13,14 @@ class ConfiguracionUsuarioRepository extends ConfiguracionUsuario
 
     public function __construct($user_id = null, $country = null)
     {
+        parent::__construct();
         $this->user_id = $user_id;
         $this->country = $country;
     }
 
     public function getChangeType(): ?ConfiguracionUsuario
     {
-        return ConfiguracionUsuario::on($this->country)->where('IDUsuario', $this->user_id)->where('Nombre', 'TipoDeCambioGlobal')->first();
+        return ConfiguracionUsuario::on($this->country)->withoutGlobalScope(UserScope::class)->where('IDUsuario', $this->user_id)->where('Nombre', 'TipoDeCambioGlobal')->first();
     }
 
     public function createChangeType(float $changeTypeValue)
