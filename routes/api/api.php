@@ -8,6 +8,7 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\FillableController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\HeadingsController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\TreasuryController;
 
@@ -108,6 +109,7 @@ Route::controller(MessageController::class)->middleware(['auth'])->prefix('messa
 {
         Route::get('/banner','bannerMessage');
 });
+
 
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth']);
 
