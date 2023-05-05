@@ -3,12 +3,9 @@
 namespace App\Exceptions;
 
 use Throwable;
-use Firebase\JWT\JWT;
-use Psr\Log\LogLevel;
 use App\Models\ErrorLog;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\App;
-use Illuminate\Support\Facades\Log;
 use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 
@@ -60,16 +57,17 @@ class Handler extends ExceptionHandler
     public function register()
     {
         $this->reportable(function (Throwable $e) {
-            
-            ErrorLog::create([
-                "type" => class_basename($e),
-                "message" => $e->getMessage(),
-                "uri" => request()->route()?->uri,
-                "code_error" => $e->code_error ?? $e->getCode(), 
-                "line" => $e->getLine(),
-                "file" => $e->getFile(),
-                "context" => $this->context(),
-            ]);
+            if((class_basename($e) !== "ContabiliumValidatorException"))
+                ErrorLog::create([
+                    "type" => class_basename($e),
+                    "message" => $e->getMessage(),
+                    "uri" => request()->route()?->uri,
+                    "method" => request()->route()?->method,
+                    "code_error" => $e->code_error ?? $e->getCode(), 
+                    "line" => $e->getLine(),
+                    "file" => $e->getFile(),
+                    "context" => $this->context(),
+                ]);
         });
     
     }
@@ -78,9 +76,13 @@ class Handler extends ExceptionHandler
     public function render($request, Throwable $e)
     {
 
-       if ($e instanceof \Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException) {
-          return response(null, 405);
-       }
-       return response(["code" => Str::upper( Str::of(class_basename($e))->snake()),"message" => App::environment() == "local" ? $e->getMessage() : null], 400);
+        if ($e instanceof \Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException)
+            return response(null, 405);
+            
+        if((class_basename($e) !== "ContabiliumException") && (class_basename($e) !== "ContabiliumValidatorException")) 
+            return response(["code" => Str::upper( Str::of(class_basename($e))->snake()),"message" => App::environment() == "local" ? $e->getMessage() : null], 400);
+        
+        return parent::render($request, $e);
+        
     }
 }
