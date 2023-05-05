@@ -2,10 +2,10 @@
 
 namespace App\Models\Scopes;
 
-use App\Providers\Addons\Facades\JWTAuth;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Scope;
+use App\Providers\Addons\Facades\JWTAuth;
+use Illuminate\Database\Eloquent\Builder;
 
 class CountryScope implements Scope
 {

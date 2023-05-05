@@ -30,7 +30,7 @@ class ComprasRepository
 
     public function salesVsBuys($IDMoneda)
     {
-        $today_date = date('Y-m-d H:i:s');
+        $today_date = (new \DateTime('now'))->format('Y-m-d H:i:s');
 
         $query =
         "SELECT 
