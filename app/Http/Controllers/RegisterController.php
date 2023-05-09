@@ -240,7 +240,7 @@ class RegisterController extends Controller
                         {
                             $validationCodeServiceObj = $this->mockValidationCodeService($jwt_decode->userId, $jwt_decode->country);
                             $code = $validationCodeServiceObj->generateEmailVerificationCode();
-                        
+
                             if (!is_null($code)){
                                 $actual_attemps = $user->usuarioconfirmacion->Intentos;
                                 $confirmation_send_date = $user->usuarioconfirmacion->FechaEnvio;
