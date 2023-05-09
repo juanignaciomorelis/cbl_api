@@ -13,7 +13,7 @@ class EntityRequest extends FormRequest
      */
     public function authorize()
     {
-        return false;
+        return true;
     }
 
     /**
@@ -24,7 +24,21 @@ class EntityRequest extends FormRequest
     public function rules()
     {
         return [
-            //
+            'id'             => ['required', 'integer'],
+            'baseBankId'     => ['required', 'integer'],
+            'currencyId'     => ['required', 'integer'],
+            'accountPlanId'  => ['required', 'integer'],
+            'enabled'        => ['required', 'boolean'],
+            'accountName'    => ['required', 'string'],
+            'initialBalance' => ['required', 'integer'],
+            'executive'      => ['nullable', 'string'],
+            'address'        => ['nullable', 'string'],
+            'phone'          => ['nullable', 'string'],
+            'email'          => ['nullable', 'string'],
+            'observations'   => ['nullable', 'string'],
+            'type'           => ['nullable', 'string'],
+            'actualBalance'  => ['required', 'decimal:2'] //float?
         ];
     }
+    
 }

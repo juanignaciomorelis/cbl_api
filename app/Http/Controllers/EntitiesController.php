@@ -7,6 +7,7 @@ use App\Http\Services\EntityService;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Support\Facades\Log;
+use App\Http\Requests\EntityRequest;
 
 class EntitiesController extends Controller
 {
@@ -23,7 +24,7 @@ class EntitiesController extends Controller
             return response()->json($entities, 200);
         } catch (Exception $ex) {
             Log::info('getEntities_code_error', $ex); //Guarda informacion en el LOG
-            return response()->json(['code' => 'badrequest', 'message' => 'Internal message error.'], 400);
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
         
     }
@@ -43,43 +44,30 @@ class EntitiesController extends Controller
             
         } catch (Exception $ex) {
             Log::info('getEntity_code_error', $ex); //Guarda informacion en el LOG
-            return response()->json(['code' => 'badrequest', 'message' => 'Internal message error.'], 400);
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
         
     }
     
-    public function store(Request $request) {
+    public function store(EntityRequest $request) {
         
         //Metodo que guarda una entidad
-        $validated = $request->validate([
-            'id'             => ['required', 'integer'],
-            'baseBankId'     => ['required', 'integer'],
-            'currencyId'     => ['required', 'integer'],
-            'accountPlanId'  => ['required', 'integer'],
-            'enabled'        => ['required', 'boolean'],
-            'accountName'    => ['required', 'string'],
-            'initialBalance' => ['required', 'integer'],
-            'executive'      => ['nullable', 'string'],
-            'address'        => ['nullable', 'string'],
-            'phone'          => ['nullable', 'string'],
-            'email'          => ['nullable', 'string'],
-            'observations'   => ['nullable', 'string'],
-            'type'           => ['nullable', 'string'],
-            'actualBalance'  => ['required'] //float?
-        ]);
         
         $entity = $this->entityService->storeEntity($request);
         
         if ($entity == 'accountNumber') {
-            return response()->json('El numero/nombre de cuenta ingresado ya se encuentra registrado.', 302);
+            //return response()->json('El numero/nombre de cuenta ingresado ya se encuentra registrado.', 302);
+            throw new ContabiliumException('ACCOUNTNUMBER_ALREADY_REGISTERED');
         }
         
         if ($entity == 'accountName') {
-            return response()->json('La cuenta contable seleccionada ya se encuentra asociada a otra entidad.', 302);
+            //return response()->json('La cuenta contable seleccionada ya se encuentra asociada a otra entidad.', 302);
+            throw new ContabiliumException('ACCOUNTNAME_ALREADY_ASSOCIATED');
         }
         
         if ($entity == 'activeCurrency') {
-            return response()->json('La moneda de la entidad se encuentra deshabilitada.', 400);
+            //return response()->json('La moneda de la entidad se encuentra deshabilitada.', 400);
+            throw new ContabiliumException('ENTITYCURRENCY_DISABLED');
         }
         
         if ($entity) {

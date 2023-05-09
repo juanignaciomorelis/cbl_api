@@ -24,8 +24,8 @@ class EntityService{
 
         $entity = $this->repository->getEntity($id);
         
-        if (is_null($entity)) {
-            return $entity;
+        if (is_null($entity)) { //No existe la entidad
+            return null;
         }
         
         return $this->map($entity);
@@ -35,7 +35,7 @@ class EntityService{
     public function storeEntity($entity) {
                 
         //Validaciones
-        $accountNumb = $this->findAccountNumber($entity->baseBankId, $entity->accountName); //Busca Numero/Nombre de Cuenta asociado
+        $accountNumb = $this->findAccountNumber($entity->baseBankId, $entity->accountName); //Busca numero/nombre de cuenta asociado
         $accountPlan = $this->findAccountPlan($entity->accountPlanId); //Busca Plan de cuenta asociado
         $actCurrency = $this->activeCurrency($entity->currencyId); //Busca la moneda activa
         
@@ -50,16 +50,14 @@ class EntityService{
         if (!$actCurrency) {
             return 'activeCurrency';
         }
-        
-        $entity = $this->repository->storeEntity($entity);
-        
-        return $entity;
+                
+        return $this->repository->storeEntity($entity);
 
     }
     
     private function map($entity) {
         
-        //Metodo que mapea el resultado de entidades
+        //Metodo que mapea el array de entidades
         
         $result['id'] = $entity->IDBanco;
         $result['baseBankId'] = $entity->IDBancoBase;

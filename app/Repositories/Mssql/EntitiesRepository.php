@@ -58,7 +58,7 @@ class EntitiesRepository extends Bank{
         try {
             
             $entity = Bank::create([
-                'IDUsuario' => JWTAuth::id(), //ID del usuario
+                'IDUsuario' => JWTAuth::id(), //ID del usuario via JWT
                 'NroCuenta' => $entity->accountName,
                 'Activo' => $entity->enabled,
                 'FechaAlta' => Carbon::now()->toDateTimeString(),
