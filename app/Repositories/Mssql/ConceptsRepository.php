@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Mssql;
 
+use App\Exceptions\ContabiliumException;
 use App\Models\Concept;
 use App\Models\ConfigPublishIntegration;
 use App\Models\Usuario;
@@ -27,6 +28,12 @@ class ConceptsRepository extends Concept{
             fn($q) => $q->with('combo')
         );
         return $query;
+    }
+
+    public function getConcept($id){
+        $concept =  Concept::find($id);
+        if($concept) return $concept;
+        throw new ContabiliumException('ENTITY_NOT_FOUND');
     }
     
     public function deleteConcepts($idConcepto){
