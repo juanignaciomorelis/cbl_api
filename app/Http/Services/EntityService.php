@@ -28,6 +28,31 @@ class EntityService{
 
     }
     
+    public function storeEntity($entity) {
+                
+        //Validaciones
+        $accountNumb = $this->findAccountNumber($entity->baseBankId, $entity->accountName); //Busca Numero/Nombre de Cuenta asociado
+        $accountPlan = $this->findAccountPlan($entity->accountPlanId); //Busca Plan de cuenta asociado
+        $actCurrency = $this->activeCurrency($entity->currencyId); //Busca la moneda activa
+        
+        if ($accountNumb) {
+            return 'accountNumber';
+        }
+        
+        if ($accountPlan) {
+            return 'accountName';
+        }
+        
+        if (!$actCurrency) {
+            return 'activeCurrency';
+        }
+        
+        $entity = $this->repository->storeEntity($entity);
+        
+        dd($entity);
+
+    }
+    
     private function map($entity) {
         
         //Metodo que mapea el resultado de entidades
@@ -49,6 +74,34 @@ class EntityService{
      
         return $result;
         
+    }
+    
+    private function findAccountNumber($baseBankId, $accountName) {
+        
+        $accountNumber = $this->repository->getAccountNumber($baseBankId, $accountName);
+        
+        $result = (!is_null($accountNumber)) ? true:false;
+        
+        return $result;
+        
+    }
+    
+    private function findAccountPlan($accountPlanId) {
+        
+        $accountPlan = $this->repository->getAccountPlan($accountPlanId);
+
+        $result = (!is_null($accountPlan)) ? true:false;
+
+        return $result;
+    }
+    
+    private function activeCurrency($currencyId) {
+        
+        $accountPlan = $this->repository->getActiveCurrency($currencyId);
+
+        $result = (!is_null($accountPlan)) ? true:false;
+
+        return $result;
     }
     
 }

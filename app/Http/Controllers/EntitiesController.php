@@ -41,4 +41,31 @@ class EntitiesController extends Controller
         }
         
     }
+    
+    public function store(Request $request) {
+        
+        //Metodo que guarda una entidad
+        $validated = $request->validate([
+            'baseBankId' => 'required|integer'
+            //Validar todos los parametros
+        ]);
+
+        $entity = $this->entityService->storeEntity($request);
+        
+        if ($entity == 'accountNumber') {
+            return response()->json('El numero/nombre de cuenta ingresado ya se encuentra registrado.', 302);
+        }
+        
+        if ($entity == 'accountName') {
+            return response()->json('La cuenta contable seleccionada ya se encuentra asociada a otra entidad.', 302);
+        }
+        
+        if ($entity == 'activeCurrency') {
+            return response()->json('La moneda de la entidad se encuentra deshabilitada.', 400);
+        }
+        
+        return response()->json($entity, 200);
+        
+    }
+    
 }
