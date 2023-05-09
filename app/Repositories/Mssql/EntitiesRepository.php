@@ -5,7 +5,9 @@ namespace App\Repositories\Mssql;
 use App\Models\Bank;
 use App\Models\BankAccountPlan;
 use App\Models\Currency;
+use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Log;
 
 class EntitiesRepository extends Bank{
 
@@ -53,100 +55,36 @@ class EntitiesRepository extends Bank{
     
     public function storeEntity($entity) {
         
-        $entity = Bank::create([
-            'IDUsuario' => 26, //el Scope toma el user para hacer un create?
-            'NroCuenta' => $entity->accountName,
-            'Activo' => $entity->enabled,
-            'FechaAlta' => Carbon::now()->toDateTimeString(),
-            'SaldoInicial' => $entity->initialBalance,
-            'IDBancoBase' => $entity->baseBankId,
-            'Ejecutivo' => $entity->executive,
-            'Direccion' => $entity->address,
-            'Telefono' => $entity->phone,
-            'Email' => $entity->email,
-            'Observaciones' => $entity->observations,
-            'Tipo' => $entity->type,
-            //'IDBanco' => '', //Autoincremental?
-            'TipoTarjeta' => null,
-            'IDMoneda' => $entity->currencyId,
-            'SaldoActual' => $entity->actualBalance,
-            'EstadoModificadoPor' => null,
-            'FechaBaja' => null
+        try {
+            
+            $entity = Bank::create([
+                'IDUsuario' => JWTAuth::id(), //ID del usuario
+                'NroCuenta' => $entity->accountName,
+                'Activo' => $entity->enabled,
+                'FechaAlta' => Carbon::now()->toDateTimeString(),
+                'SaldoInicial' => $entity->initialBalance,
+                'IDBancoBase' => $entity->baseBankId,
+                'Ejecutivo' => $entity->executive,
+                'Direccion' => $entity->address,
+                'Telefono' => $entity->phone,
+                'Email' => $entity->email,
+                'Observaciones' => $entity->observations,
+                'Tipo' => $entity->type,
+                //'IDBanco' => '', //Autoincremental?
+                'TipoTarjeta' => null,
+                'IDMoneda' => $entity->currencyId,
+                'SaldoActual' => $entity->actualBalance,
+                'EstadoModificadoPor' => null,
+                'FechaBaja' => null
             ]);
-        dd($entity->toSql());
+            
+            return true;
+            
+        } catch (Exception $ex) {
+            Log::info('storeEntity_code_error', $ex); //Guarda informacion en el LOG
+            return false;
+        }
         
-        /*
-         * 
-         * //Solo UPDATE
-                if (!auxBool && entity.Activo && dbContext.CondicionesVentas.Any(x => x.IDBanco == id && x.Activa))
-                    throw new BusinessException("El Banco/Entidad se encuentra asociada a 1 o más condiciones de venta que estan bloqueando su desactivacion.");
-
-                if (auxBool && auxBool != entity.Activo)
-                {
-                    entity.EstadoModificadoPor = usuEmail;
-                    entity.FechaBaja = null;
-                }
-                else if (!auxBool && auxBool != entity.Activo)
-                {
-                    entity.EstadoModificadoPor = usuEmail;
-                    entity.FechaBaja = DateTime.Now;
-                }
-            }
-            else
-            {
-                entity = new Bancos();
-                entity.FechaAlta = DateTime.Now;
-                entity.IDUsuario = idUsuario;
-                entity.SaldoActual = 0;
-            }
-         * 
-         * entity.IDBancoBase = idBancoBase;
-            entity.NroCuenta = nroCuenta.ToString().Trim();
-            entity.IDMoneda = idMoneda;
-            //entity.Moneda = moneda;
-            entity.Activo = auxBool;
-            entity.Tipo = tipo;
-            entity.Ejecutivo = ejecutivo;
-            entity.Direccion = direccion;
-            entity.Telefono = telefono;
-            entity.Email = email;
-            entity.Observaciones = observacion;
-         * 
-         * 
-         * 
-            'IDBancoBase' => $entity->baseBankId,
-            'IDMoneda' => $entity->currencyId,
-            'IDPlanDeCuenta' => $entity->accountPlanId,
-            'Activo' => $entity->enabled,
-            'NroCuenta' => $entity->accountName,
-            'SaldoInicial' => $entity->initialBalance,
-            'Ejecutivo' => $entity->executive,
-            'Direccion' => $entity->address,
-            'phone' => $entity->phone,
-            'Email' => $entity->email,
-            'Observaciones' => $entity->observations,
-            'Tipo' => $entity->type,
-            'SaldoActual' => $entity->actualBalance
-         * 
-            IDUsuario
-            NroCuenta
-            Activo
-            FechaAlta
-            SaldoInicial
-            IDBancoBase
-            Ejecutivo
-            Direccion
-            Telefono
-            Email
-            Observaciones
-            Tipo
-            IDBanco
-            TipoTarjeta
-            IDMoneda
-            SaldoActual
-            EstadoModificadoPor
-            FechaBaja
-         */
     }
 
 }

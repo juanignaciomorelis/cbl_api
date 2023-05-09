@@ -23,7 +23,11 @@ class EntityService{
     public function getEntity($id) {
 
         $entity = $this->repository->getEntity($id);
-
+        
+        if (is_null($entity)) {
+            return $entity;
+        }
+        
         return $this->map($entity);
 
     }
@@ -49,7 +53,7 @@ class EntityService{
         
         $entity = $this->repository->storeEntity($entity);
         
-        dd($entity);
+        return $entity;
 
     }
     

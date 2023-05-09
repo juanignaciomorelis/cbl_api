@@ -34,7 +34,13 @@ class EntitiesController extends Controller
         
         try{
             $entity = $this->entityService->getEntity($id);
+            
+            if (is_null($entity)) { //No existe la entidad
+                throw new ContabiliumException('ENTITY_NOT_FOUND');
+            }
+            
             return response()->json($entity, 200);
+            
         } catch (Exception $ex) {
             Log::info('getEntity_code_error', $ex); //Guarda informacion en el LOG
             return response()->json(['code' => 'badrequest', 'message' => 'Internal message error.'], 400);
@@ -46,10 +52,22 @@ class EntitiesController extends Controller
         
         //Metodo que guarda una entidad
         $validated = $request->validate([
-            'baseBankId' => 'required|integer'
-            //Validar todos los parametros
+            'id'             => ['required', 'integer'],
+            'baseBankId'     => ['required', 'integer'],
+            'currencyId'     => ['required', 'integer'],
+            'accountPlanId'  => ['required', 'integer'],
+            'enabled'        => ['required', 'boolean'],
+            'accountName'    => ['required', 'string'],
+            'initialBalance' => ['required', 'integer'],
+            'executive'      => ['nullable', 'string'],
+            'address'        => ['nullable', 'string'],
+            'phone'          => ['nullable', 'string'],
+            'email'          => ['nullable', 'string'],
+            'observations'   => ['nullable', 'string'],
+            'type'           => ['nullable', 'string'],
+            'actualBalance'  => ['required'] //float?
         ]);
-
+        
         $entity = $this->entityService->storeEntity($request);
         
         if ($entity == 'accountNumber') {
@@ -64,7 +82,11 @@ class EntitiesController extends Controller
             return response()->json('La moneda de la entidad se encuentra deshabilitada.', 400);
         }
         
-        return response()->json($entity, 200);
+        if ($entity) {
+            return response()->json('', 200);
+        } else {
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
         
     }
     

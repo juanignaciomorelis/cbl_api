@@ -1,6 +1,7 @@
 <?php 
 
 return [
+    'INTERNAL_CODE_ERROR' => 'INTERNAL_CODE_ERROR',
     'ENTITY_NOT_FOUND' => 'ENTITY_NOT_FOUND',
     'JSON_NOT_VALID' => 'The JSON send on payload is invalid.',    
     'SKU_DUPLICATED' => 'The SKU is already exists on other concept',
