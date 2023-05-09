@@ -115,6 +115,31 @@ class HubSpotApi
             );
         }
     }
+
+    public function setFechaRegistroAdmin(int $contactId)
+    {
+        $endpoint = $this->baseUrl . '/crm/v3/objects/contacts/' . $contactId;
+
+        $body = ["properties" => ["fecharegistroadmin" => date('Y-m-d')] ];
+
+        try {
+            $response = Http::withHeaders($this->headers)->patch($endpoint, $body);
+            $responseCode = $response->status();
+
+            if($responseCode != 200) {
+                Bugsnag::notifyException( 
+                    new RuntimeException('[Register][HubSpot] Error ' . $responseCode . ' set FechaRegistroAdmin. User: ' . $contactId) 
+                );
+            }
+        } catch (\Exception  $e) {
+            Bugsnag::notifyException(
+                new RuntimeException('[Register][HubSpot] Request fails ' . $responseCode . ' set FechaRegistroAdmin. User: ' . $contactId . 'Error message: ' . $e->getMessage())
+            );
+            $response = false;
+        }
+
+        return $response;
+    }
     
 
     public function getAccountData(string $email)

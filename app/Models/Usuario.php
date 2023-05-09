@@ -2,15 +2,17 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
+use App\Models\Caja;
+use App\Models\Monedas;
+use App\Models\Rounding;
 use App\Models\PlanesPagos;
 use App\Models\PuntosDeVenta;
-use App\Models\Monedas;
-use App\Models\Caja;
-use App\Models\UsuariosAdicionales;
-use App\Models\UsuariosConfirmacion;
 use App\Models\CondicionesVenta;
+use App\Models\UsuariosAdicionales;
+use App\Models\ConfiguracionUsuario;
+use App\Models\UsuariosConfirmacion;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 
 class Usuario extends Model
@@ -53,6 +55,9 @@ class Usuario extends Model
      */
     protected $guarded = [];
 
+    protected $hidden = [
+        'Pwd'
+    ];
 
     public function idp()
     {
@@ -127,5 +132,14 @@ class Usuario extends Model
     public function personas()
     {
         return $this->hasMany(Persona::class, 'IDUsuario', 'IDUsuario');
+    }
+
+    public function config()
+    {
+        return $this->hasMany(ConfiguracionUsuario::class, 'IDUsuario', 'IDUsuario');
+    }
+
+    public function rounding(){
+        return $this->hasOne(Rounding::class, "IDRedondeo", "IDRedondeo");
     }
 }

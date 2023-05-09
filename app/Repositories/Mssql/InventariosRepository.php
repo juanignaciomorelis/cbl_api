@@ -3,18 +3,13 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\Inventario;
+use App\Providers\Addons\Facades\JWTAuth;
 
-class InventariosRepository
+class InventariosRepository extends Inventario
 {   
-    private int $user_id;
-    private int $puntoventa_id;
-    private string $country;
 
-    public function __construct(int $user_id, int $puntoventa_id, $country)
-    {
-        $this->user_id = $user_id;
-        $this->puntoventa_id = $puntoventa_id;
-        $this->country = $country;
+    public function __construct(private $user_id = null, private $puntoventa_id = null, private $country = null){
+        parent::__construct();
     }
 
     public function create(int $provincia_id, int $ciudad_id, string $telefono) : Inventario
@@ -35,6 +30,10 @@ class InventariosRepository
             'PorDefectoReservas' => 1
         ]);
         
+    }
+
+    public function getInventoriesByUser(){
+        return Inventario::get();
     }
 
 }

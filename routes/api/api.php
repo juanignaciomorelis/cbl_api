@@ -85,7 +85,8 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
         Route::get('/comparativesales', 'ComparativeSales');
         Route::get('/annualsales', 'AnnualSales');
         Route::get('/salesvsbuys', 'salesVsBuys');
-        Route::get('/expirationPlanPopUp', 'expirationPlanPopUp');
+        Route::get('/expiredplannotifications', 'expiredPlanNotifications');
+        Route::post('/closedpopup', 'closedPopUp');
 });
 
 Route::controller(CompanyController::class)->middleware(['auth'])->prefix('company')->group(function()
@@ -115,3 +116,5 @@ Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth'])
 
 //ruta para hacer pruebas.
 Route::get('/example', [LoginController::class, 'example'])->middleware(['auth']);
+
+//Route::fallback(function(){ return response()->json(['message' => 'Page Not Found.'], 404);});

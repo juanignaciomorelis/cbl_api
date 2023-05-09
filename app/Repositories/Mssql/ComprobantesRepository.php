@@ -149,7 +149,7 @@ class ComprobantesRepository
     {
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
 
-        $today_date = date('Y-m-d H:i:s');
+        $today_date = (new \DateTime('now'))->format('Y-m-d H:i:s');
 
         $query =
         "SELECT 
@@ -173,7 +173,7 @@ class ComprobantesRepository
     public function sixPreviusMonth($rows)
     {
         $startDate = (new \DateTime('first day of this month'))->modify("-5 months");
-        $endDate = new \DateTime();
+        $endDate = new \DateTime('last day of this month');
         $interval = new \DateInterval('P1M');
 
         $periods = new \DatePeriod($startDate, $interval, $endDate);
