@@ -14,6 +14,7 @@ use App\Http\Services\ConceptStockService;
 use App\Http\Services\SubscriptionService;
 use App\Repositories\Mssql\KardexRepository;
 use App\Http\Services\PriceHistoricalService;
+use App\Integrations\OpnIntegration;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\PriceListRepository;
 use App\Repositories\Mssql\InventariosRepository;
@@ -156,7 +157,8 @@ class ConceptService extends Service{
                 $this->updateComboInternalCost($combos);
                 $combos->each(fn($combo) => $this->conceptPrice->updateConcept($combo->IDConceptoCombo));
             }
-            //OPN ln 332 
+            //REFACTOR (INJECTION NEEDED)
+            (new OpnIntegration(MoveType::ACT->value))->queueIntegrationSimple($id, true);
         }
 
         if($conceptDb->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($conceptDb->IDConcepto);
