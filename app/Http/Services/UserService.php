@@ -2,34 +2,35 @@
 
 namespace App\Http\Services;
 
-use Illuminate\Support\Facades\DB;
 use App\Models\Usuario;
-use App\Models\UsuariosAdicionales;
-use Illuminate\Http\Request;
-use App\Models\PermisosUsuariosAdicionales;
-use App\Models\UsuarioView;
 use App\Models\Permisos;
+use App\Models\UsuarioView;
+use Illuminate\Support\Str;
+use App\Models\UsuarioAddin;
+use Illuminate\Http\Request;
 use App\Models\FormulariosRoles;
+use App\Http\Services\HubSpotApi;
+use Illuminate\Support\Facades\DB;
+use App\Models\UsuariosAdicionales;
+use Illuminate\Support\Facades\App;
 use App\Models\RolesUsuariosAdicionales;
-use App\Models\RolesPersonalizadosUsuariosAdicionales;
-use App\Repositories\Mssql\PlanesPagosRepository;
-use App\Repositories\Mssql\PuntosDeVentaRepository;
-use App\Repositories\Mssql\MonedasRepository;
-use App\Repositories\Mssql\BancosRepository;
+use App\Models\PermisosUsuariosAdicionales;
 use App\Repositories\Mssql\CajasRepository;
-use App\Repositories\Mssql\InventariosRepository;
+use App\Repositories\Mssql\BancosRepository;
+use App\Repositories\Mssql\MonedasRepository;
+use App\Repositories\Mssql\PersonaRepository;
+use App\Repositories\Mssql\UsuariosRepository;
 use App\Repositories\Mssql\CategoriasRepository;
+use App\Repositories\Mssql\InventariosRepository;
+use App\Repositories\Mssql\PlanesPagosRepository;
+use App\Repositories\Mssql\UsuarioAddinRepository;
+use App\Repositories\Mssql\PuntosDeVentaRepository;
+use App\Repositories\Mssql\CodigoPromocionRepository;
+use App\Models\RolesPersonalizadosUsuariosAdicionales;
 use App\Repositories\Mssql\CondicionesVentaRepository;
+use App\Repositories\Mssql\UsuariosAdicionalesRepository;
 use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mssql\UsuariosConfirmacionRepository;
-use App\Repositories\Mssql\UsuariosRepository;
-use App\Repositories\Mssql\UsuariosAdicionalesRepository;
-use Illuminate\Support\Str;
-use App\Http\Services\HubSpotApi;
-use Illuminate\Support\Facades\App;
-use App\Models\UsuarioAddin;
-use App\Repositories\Mssql\CodigoPromocionRepository;
-use App\Repositories\Mssql\UsuarioAddinRepository;
 
 class UserService
 {
@@ -279,7 +280,7 @@ class UserService
                 {
                     if($request->promotion_code == 'BILYT.TREGGO')
                     {
-                        $persona_service = new PersonaService($request->country, $user->IDUsuario);
+                        $persona_service = new PersonaService($request->country, $user->IDUsuario, new PersonaRepository($request->country, $user->IDUsuario));
                         $persona_service->createBilytTreggo();    
                     }
 

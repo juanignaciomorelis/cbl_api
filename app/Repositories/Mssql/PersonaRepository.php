@@ -9,7 +9,7 @@ class PersonaRepository
     private $user_id;
     private $country;
 
-    public function __construct($country, $user_id)
+    public function __construct($country = null, $user_id = null)
     {
         $this->user_id = $user_id;
         $this->country = $country;
@@ -22,8 +22,24 @@ class PersonaRepository
 
     public function getByCuit(string $cuit)
     {
-        return Persona::on($this->crountry)->where('CUIT', $cuit)->first();
+        return Persona::on($this->country)->where('CUIT', $cuit)->first();
     }
     
+    public function getProviders($queryParams){
+        $query = $this->getAll($queryParams);
+        $query->provider();
+        return $query;
+    }
 
+    public function getClients($queryParams){
+        $query = $this->getAll($queryParams);
+        $query->client();
+        return $query;
+    }
+
+    public function getAll($queryParams){
+        $query = Persona::user();
+        $query->configQuery($queryParams);
+        return $query;
+    }
 }

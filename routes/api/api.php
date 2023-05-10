@@ -9,6 +9,8 @@ use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\FillableController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MessageController;
+use App\Http\Controllers\QualityAssuranceController;
+use App\Http\Middleware\QualityAssurance;
 use App\Http\Controllers\TreasuryController;
 
 /*
@@ -98,7 +100,9 @@ Route::controller(CompanyController::class)->middleware(['auth'])->prefix('compa
 Route::controller(TreasuryController::class)->middleware(['auth'])->prefix('treasury')->group(function()
 {
         Route::post('/financialinstitutions','financialInstitutions');
-        Route::get('/financialinstitutions/{http_code?}','getFinancialInstitutions');
+        Route::get('/financialinstitutions/{http_code?}','showFinancialInstitutions');
+        Route::put('/financialinstitutions/{http_code?}','updateFinancialInstitutions');
+        Route::delete('/financialinstitutions/{http_code?}','destroyFinancialInstitutions');
         Route::get('/currencies/{http_code?}','currencies');
         Route::get('/banks/{http_code?}','banks');
         Route::get('/accountsplan/{http_code?}','accountsPlan');
@@ -111,8 +115,12 @@ Route::controller(MessageController::class)->middleware(['auth'])->prefix('messa
 
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth']);
 
-
 //ruta para hacer pruebas.
 Route::get('/example', [LoginController::class, 'example'])->middleware(['auth']);
 
-//Route::fallback(function(){ return response()->json(['message' => 'Page Not Found.'], 404);});
+//Ruta para QA
+Route::controller(QualityAssuranceController::class)->middleware(['auth','qa'])->prefix('qa')->group(function()
+{
+        Route::post('/delpopupkey','delShowPopupKey');
+        Route::put('/updateplanexpiration', 'updatePlanExpiration');
+});

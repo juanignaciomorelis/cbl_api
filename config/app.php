@@ -190,6 +190,7 @@ return [
         /*
          * Application Service Providers...
          */
+        App\Providers\PeopleServiceProvider::class,
         Bugsnag\BugsnagLaravel\BugsnagServiceProvider::class,
         App\Providers\AppServiceProvider::class,
         App\Providers\AuthServiceProvider::class,
@@ -197,6 +198,7 @@ return [
         App\Providers\EventServiceProvider::class,
         App\Providers\RouteServiceProvider::class,
         App\Providers\JWTServiceProvider::class,
+
 
     ],
 
