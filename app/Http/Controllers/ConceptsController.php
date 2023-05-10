@@ -9,6 +9,7 @@ use App\Http\Resources\ConceptResource;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Http\Requests\ConceptDeleteRequest;
+use App\Http\Requests\ConceptParameterRequest;
 use App\Http\Resources\Collection\ConceptCollection;
 use Illuminate\Support\Facades\Log; //log de errores
 
@@ -44,7 +45,7 @@ class ConceptsController extends Controller
         return response()->json($result, 201);
     }
 
-    public function show($concept){
+    public function show(ConceptParameterRequest $request, $concept){
         $concept = $this->conceptService->getConcept($concept);
         return new ConceptResource($concept);
     }
