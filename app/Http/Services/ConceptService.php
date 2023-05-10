@@ -2,6 +2,7 @@
 namespace App\Http\Services;
 
 use App\Enums\MoveType;
+use App\Models\Concept;
 use App\Models\ComboConcept;
 use App\Traits\ConceptTrait;
 use App\Http\Services\Service;
@@ -60,17 +61,20 @@ class ConceptService extends Service{
     }
 
     public function storeConcept($payload){
+        
+        $comboItems = null;
 
         if($this->repository->duplicateSku($payload['Codigo'])->first()) throw new ContabiliumException('SKU_DUPLICATED');
-
-        $comboItems = null;
+        if($payload['Tipo'] == "C"){
+            $this->setComboValues($payload["comboItems"], $comboItems);
+            $combo = Concept::whereIn('IDConcepto',collect($comboItems)->pluck('IDConceptoItem')->toArray())->get();
+            if($combo->filter(fn($item) => $item->Tipo === "C")->count() > 0) throw new ContabiliumException('COMBO_IN_COMBO');
+            if($combo->map(fn($item) => $item->IDMoneda)->unique()->count() > 1) throw new ContabiliumException('DIFF_CURRENCY_COMBO');
+        }
 
         $this->sanitize($payload);
 
-        if($payload["Tipo"] === "C")
-            $this->setComboValues($payload["ComboItems"], $comboItems);
-
-        if($payload["ComboItems"] ?? null ) unset($payload["ComboItems"]);
+        if($payload["comboItems"] ?? null ) unset($payload["comboItems"]);
 
         $concept = $this->createSql($this->repository, $payload);
         
@@ -97,7 +101,7 @@ class ConceptService extends Service{
 
         if($payload['Tipo'] == "C"){
             $reservoir = $this->conceptsStockRepository->getStockByConcept($id)->get('Reserva')->sum('Reserva');
-            $this->setComboValues($payload["ComboItems"], $comboItems);
+            $this->setComboValues($payload["comboItems"], $comboItems);
            
             $comboDb = $conceptDb->combo->map(fn($item) => [$item->IDConceptoItem, $item->Cantidad]); 
             $comboDiff = $this->diffCombo($comboItems, $comboDb->toArray());
@@ -105,11 +109,12 @@ class ConceptService extends Service{
             if($reservoir > 0 && $comboDiff) throw new ContabiliumException('CURRENT_RESERVATIONS_COMBO');
             if(collect($comboItems)->first(fn($item) => $item["IDConceptoItem"] == $id) > 0) throw new ContabiliumException('PARENT_CONCEPT_ITEM');
             if($conceptDb->Tipo == "P" && ComboConcept::where('IDConceptoItem', $id)->first()) throw new ContabiliumException('PRODUCT_ON_COMBO');
+            if($conceptDb->combo()->get()->filter(fn($item) => $item->concept()->first()->Tipo === "C")->count() > 0) throw new ContabiliumException('COMBO_IN_COMBO');
             if($conceptDb->combo()->get()->map(fn($item) => $item->concept()->first()->IDMoneda)->unique()->count() > 1) throw new ContabiliumException('DIFF_CURRENCY_COMBO');
-
-            unset($payload["ComboItems"]);
         }
         
+        if($payload["comboItems"] ?? null ) unset($payload["comboItems"]);
+
         $this->sanitize($payload);
         
         foreach($payload as $key => $value){
