@@ -20,9 +20,7 @@ class ConceptsRepository extends Concept{
     public function getConcepts($queryParams){
         $query = Concept::query();
 
-        $query->configQuery($queryParams);
-        
-        $query->when($queryParams["type"] ?? null, fn($q) => $q->whereType(explode(",",$queryParams["type"])));
+        $query = $this->configQuery($query, $queryParams);
 
         $query->when(!Arr::exists($queryParams,'select') , 
             fn($q) => $q->with('combo')
