@@ -122,5 +122,7 @@ Route::get('/example', [LoginController::class, 'example'])->middleware(['auth']
 Route::controller(QualityAssuranceController::class)->middleware(['auth','qa'])->prefix('qa')->group(function()
 {
         Route::post('/delpopupkey', 'delShowPopupKey');
+        Route::put('/updateplanexpiration', 'updatePlanExpiration');
+
 
 });
