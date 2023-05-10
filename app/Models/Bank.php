@@ -21,12 +21,16 @@ class Bank extends Model
     
     protected $keyType = 'int';
     
+<<<<<<< HEAD
     protected $guarded = [];
     
+=======
+>>>>>>> 98750886abed4b74d3228fad46f0569e8a71e68d
     public static function booted(): void{
         static::addGlobalScope(new CountryScope);
         static::addGlobalScope(new UserScope);
     }
+<<<<<<< HEAD
     
     protected $casts = [
         "IDBanco" => "integer",
@@ -49,4 +53,6 @@ class Bank extends Model
         "FechaBaja" => "datetime",
     ];
     
+=======
+>>>>>>> 98750886abed4b74d3228fad46f0569e8a71e68d
 }

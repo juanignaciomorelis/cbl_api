@@ -190,6 +190,7 @@ return [
         /*
          * Application Service Providers...
          */
+        App\Providers\PeopleServiceProvider::class,
         Bugsnag\BugsnagLaravel\BugsnagServiceProvider::class,
         App\Providers\AppServiceProvider::class,
         App\Providers\AuthServiceProvider::class,
@@ -197,6 +198,7 @@ return [
         App\Providers\EventServiceProvider::class,
         App\Providers\RouteServiceProvider::class,
         App\Providers\JWTServiceProvider::class,
+
 
     ],
 
@@ -214,7 +216,7 @@ return [
     'aliases' => Facade::defaultAliases()->merge([
         // 'ExampleClass' => App\Example\ExampleClass::class,
         'Bugsnag' => Bugsnag\BugsnagLaravel\Facades\Bugsnag::class,
-        'Jwtauth' => App\Providers\Addons\Facades\JWTAuth::class,
+        'JWTAuth' => App\Providers\Addons\Facades\JWTAuth::class,
     ])->toArray(),
 
 
