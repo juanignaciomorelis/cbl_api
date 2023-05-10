@@ -55,6 +55,10 @@ class EntityService{
 
     }
     
+    public function updateEntity($id, $entity) {
+        dd($id, $entity);
+    }
+    
     private function map($entity) {
         
         //Metodo que mapea el array de entidades

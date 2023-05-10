@@ -78,4 +78,11 @@ class EntitiesController extends Controller
         
     }
     
+    public function update(int $id, EntityRequest $request){
+        
+        //Metodo que actualiza una entidad
+        
+        $entity = $this->entityService->updateEntity($id, $request);
+    }
+    
 }

@@ -24,7 +24,7 @@ class EntityRequest extends FormRequest
     public function rules()
     {
         return [
-            'id'             => ['required', 'integer'],
+            'id'             => ['integer'],
             'baseBankId'     => ['required', 'integer'],
             'currencyId'     => ['required', 'integer'],
             'accountPlanId'  => ['required', 'integer'],
