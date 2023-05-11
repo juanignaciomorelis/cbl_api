@@ -9,6 +9,7 @@ use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Validation\ValidationException;
+use App\Exceptions\ContabiliumValidatorException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 
 class ConceptRequest extends FormRequest
@@ -51,6 +52,7 @@ class ConceptRequest extends FormRequest
             'autoPrice' => 'required',
             'unitPrice' => 'required',
             'iva' => 'required',
+            "RG5329" => "boolean",
 
 
         ];
@@ -65,8 +67,7 @@ class ConceptRequest extends FormRequest
     }
 
     public function failedValidation(Validator $validator){
-        $errors = (new ValidationException($validator))->errors();
-        throw new ContabiliumException("INVALID_INPUTS", $errors);
+        throw new ContabiliumValidatorException($validator);
     }
 
     public function passedValidation(){
