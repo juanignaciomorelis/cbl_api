@@ -23,4 +23,11 @@ class HeadingRepository extends Heading{
     }
 
     
+    public function getSubHeagins($queryParams, int $id)
+    {
+        $query = Heading::where('IDRubroPadre', $id)->active();
+
+        $query = $this->configQuery($query, $queryParams);
+        return $query;
+    }
 }

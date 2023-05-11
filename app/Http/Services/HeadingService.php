@@ -19,4 +19,13 @@ class HeadingService extends Service{
         
         return $query->get();
     }
+
+
+    public function getSubHeadings($queryParams,$id)
+    {
+        $query = $this->repository->getSubHeagins($queryParams,$id);
+        $subHeadings = $query->get();
+
+        return $subHeadings->count()>0 ? $subHeadings : []; 
+    }
 }
