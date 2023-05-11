@@ -29,9 +29,12 @@ class EntitiesRepository extends Bank{
 
     }
     
-    public function getAccountNumber($baseBankId, $accountName) {
+    public function getAccountNumber($baseBankId, $accountName, $id) {
 
-        $account = Bank::where('IDBancoBase', $baseBankId)->where('NroCuenta', $accountName)->first();
+        $account = Bank::where('IDBancoBase', $baseBankId)
+                ->where('NroCuenta', $accountName)
+                ->where('IDBanco', '<>', $id)
+                ->first();
 
         return $account;
         
@@ -85,6 +88,42 @@ class EntitiesRepository extends Bank{
             return false;
         }
         
+    }
+    
+    public function updateEntity($id, $request) {
+
+        try {
+            
+            $entity = $this->getEntity($id);
+        
+            $entity->IDBancoBase = $request->baseBankId;
+            $entity->IDMoneda = $request->currencyId;
+            $entity->Activo = $request->enabled;
+            $entity->NroCuenta = $request->accountName;
+            $entity->SaldoInicial = $request->initialBalance;
+            $entity->Ejecutivo = $request->executive;
+            $entity->Direccion = $request->address;
+            $entity->Telefono = $request->phone;
+            $entity->Email = $request->email;
+            $entity->Observaciones = $request->observations;
+            $entity->Tipo = $request->type;
+            $entity->SaldoActual = $request->actualBalance;
+            $entity->save();
+
+            //Plan de cuenta
+            if (!is_null($request->accountPlanId)) {
+                $accountPlan = $this->repository->getAccountPlan($id);
+                $accountPlan->IDPlanDeCuenta = $request->accountPlanId;
+                $accountPlan->save();
+            }
+
+            return true;
+            
+        } catch (Exception $ex) {
+            Log::info('updateEntity_code_error', $ex); //Guarda informacion en el LOG
+            return false;
+        }
+
     }
 
 }

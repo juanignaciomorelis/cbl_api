@@ -36,10 +36,6 @@ class EntitiesController extends Controller
         try{
             $entity = $this->entityService->getEntity($id);
             
-            if (is_null($entity)) { //No existe la entidad
-                throw new ContabiliumException('ENTITY_NOT_FOUND');
-            }
-            
             return response()->json($entity, 200);
             
         } catch (Exception $ex) {
@@ -55,21 +51,6 @@ class EntitiesController extends Controller
         
         $entity = $this->entityService->storeEntity($request);
         
-        if ($entity == 'accountNumber') {
-            //return response()->json('El numero/nombre de cuenta ingresado ya se encuentra registrado.', 302);
-            throw new ContabiliumException('ACCOUNTNUMBER_ALREADY_REGISTERED');
-        }
-        
-        if ($entity == 'accountName') {
-            //return response()->json('La cuenta contable seleccionada ya se encuentra asociada a otra entidad.', 302);
-            throw new ContabiliumException('ACCOUNTNAME_ALREADY_ASSOCIATED');
-        }
-        
-        if ($entity == 'activeCurrency') {
-            //return response()->json('La moneda de la entidad se encuentra deshabilitada.', 400);
-            throw new ContabiliumException('ENTITYCURRENCY_DISABLED');
-        }
-        
         if ($entity) {
             return response()->json('', 200);
         } else {
@@ -78,11 +59,18 @@ class EntitiesController extends Controller
         
     }
     
-    public function update(int $id, EntityRequest $request){
+    public function update(EntityRequest $request, int $id) {
         
         //Metodo que actualiza una entidad
         
         $entity = $this->entityService->updateEntity($id, $request);
+        
+        if ($entity) {
+            return response()->json('', 204);
+        } else {
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+        
     }
-    
+     
 }

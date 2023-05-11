@@ -3,6 +3,7 @@
 namespace App\Http\Services;
 
 use App\Repositories\Mssql\EntitiesRepository;
+use App\Exceptions\ContabiliumException;
 
 class EntityService{
 
@@ -25,7 +26,7 @@ class EntityService{
         $entity = $this->repository->getEntity($id);
         
         if (is_null($entity)) { //No existe la entidad
-            return null;
+            throw new ContabiliumException('ENTITY_NOT_FOUND');
         }
         
         return $this->map($entity);
@@ -33,30 +34,23 @@ class EntityService{
     }
     
     public function storeEntity($entity) {
-                
-        //Validaciones
-        $accountNumb = $this->findAccountNumber($entity->baseBankId, $entity->accountName); //Busca numero/nombre de cuenta asociado
-        $accountPlan = $this->findAccountPlan($entity->accountPlanId); //Busca Plan de cuenta asociado
-        $actCurrency = $this->activeCurrency($entity->currencyId); //Busca la moneda activa
         
-        if ($accountNumb) {
-            return 'accountNumber';
-        }
+        $validate = $this->validateEntity($entity);
         
-        if ($accountPlan) {
-            return 'accountName';
-        }
+        if ($validate) {
+            return $this->repository->storeEntity($entity);
+        }                
         
-        if (!$actCurrency) {
-            return 'activeCurrency';
-        }
-                
-        return $this->repository->storeEntity($entity);
-
     }
     
-    public function updateEntity($id, $entity) {
-        dd($id, $entity);
+    public function updateEntity($id, $request) {
+        
+        $validate = $this->validateEntity($request, $id);
+        
+        if ($validate) {
+            return $this->repository->updateEntity($id, $request);
+        }
+        
     }
     
     private function map($entity) {
@@ -82,10 +76,35 @@ class EntityService{
         
     }
     
-    private function findAccountNumber($baseBankId, $accountName) {
+    private function validateEntity($entity, $id = null) {
+
+        //Validaciones
         
-        $accountNumber = $this->repository->getAccountNumber($baseBankId, $accountName);
+        $accountNumb = $this->findAccountNumber($entity->baseBankId, $entity->accountName, $id); //Busca numero/nombre de cuenta asociado
+        $accountPlan = $this->findAccountPlan($entity->accountPlanId); //Busca Plan de cuenta asociado
+        $actCurrency = $this->activeCurrency($entity->currencyId); //Busca la moneda activa
+
+        if ($accountNumb) {
+            throw new ContabiliumException('ACCOUNTNUMBER_ALREADY_REGISTERED');
+        }
         
+        if ($accountPlan) {
+            throw new ContabiliumException('ACCOUNTPLAN_ALREADY_ASSOCIATED');
+        }
+        
+        if (!$actCurrency) {
+            throw new ContabiliumException('ENTITYCURRENCY_DISABLED');
+        }
+        
+        //TODO: validaciones para UPDATE
+        
+        return true;
+    }
+    
+    private function findAccountNumber($baseBankId, $accountName, $id) {
+        
+        $accountNumber = $this->repository->getAccountNumber($baseBankId, $accountName, $id);
+
         $result = (!is_null($accountNumber)) ? true:false;
         
         return $result;

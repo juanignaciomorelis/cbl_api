@@ -11,7 +11,7 @@ return [
     //Entidades
     'ENTITY_NOT_FOUND' => 'ENTITY_NOT_FOUND',
     'ACCOUNTNUMBER_ALREADY_REGISTERED' => 'The account number/name is already registered.',
-    'ACCOUNTNAME_ALREADY_ASSOCIATED' => 'The selected ledger account is already associated with another entity.',
+    'ACCOUNTPLAN_ALREADY_ASSOCIATED' => 'The selected ledger account is already associated with another entity.',
     'ENTITYCURRENCY_DISABLED' => 'Entity currency is disabled.'
 ];  
 

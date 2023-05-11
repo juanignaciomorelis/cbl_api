@@ -27,7 +27,7 @@ class EntityRequest extends FormRequest
             'id'             => ['integer'],
             'baseBankId'     => ['required', 'integer'],
             'currencyId'     => ['required', 'integer'],
-            'accountPlanId'  => ['required', 'integer'],
+            'accountPlanId'  => ['nullable', 'integer'],
             'enabled'        => ['required', 'boolean'],
             'accountName'    => ['required', 'string'],
             'initialBalance' => ['required', 'integer'],
@@ -37,7 +37,7 @@ class EntityRequest extends FormRequest
             'email'          => ['nullable', 'string'],
             'observations'   => ['nullable', 'string'],
             'type'           => ['nullable', 'string'],
-            'actualBalance'  => ['required', 'decimal:2'] //float?
+            'actualBalance'  => ['required'] //float?
         ];
     }
     
