@@ -33,7 +33,7 @@ class InventariosRepository extends Inventario
     }
 
     public function getInventoriesByUser(){
-        return Inventario::get();
+        return Inventario::where('IDUsuario', JWTAuth::id())->active()->get();
     }
 
 }
