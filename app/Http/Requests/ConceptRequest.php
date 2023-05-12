@@ -9,6 +9,7 @@ use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Validation\ValidationException;
+use App\Exceptions\ContabiliumValidatorException;
 use Illuminate\Http\Exceptions\HttpResponseException;
 
 class ConceptRequest extends FormRequest
@@ -37,6 +38,22 @@ class ConceptRequest extends FormRequest
     public function rules()
     {
         return [
+            'type' => 'required',
+            'comboItems' => Rule::when($this->type === "C", 'required', 'missing'),
+            'stock' => Rule::when($this->type === "S", 'required', 'missing'),
+            'variants' => Rule::when($this->type === "A", 'required', 'missing'),
+            'comboItems.*.quantity' => Rule::when($this->type === "C", 'required'),
+            'comboItems.*.item' => Rule::when($this->type === "C", 'required'),
+            'code' => 'required',
+            'headingId' => 'required',
+            'name' => 'required',
+            'status' => 'required',
+            'currencyId' => 'required',
+            'autoPrice' => 'required',
+            'unitPrice' => 'required',
+            'iva' => 'required',
+            "RG5329" => "boolean",
+
             'type' => ['required', Rule::in(['P', 'C', 'S'])],
             'comboItems' => Rule::when($this->type === "C", 'required|array'),
             'comboItems.*.quantity' => Rule::when($this->type === "C", 'required|decimal:0,4'),
@@ -68,10 +85,17 @@ class ConceptRequest extends FormRequest
 
         ];
     }
+    public function messages(){
+        return [
+            "comboItems.missing" => 'Only combo can have comboItems key',
+            "stock.misssing" => "Service concept hasn't stock",
+            "variants.missing" => "Only variants can have variants key",
+        
+        ];  
+    }
 
     public function failedValidation(Validator $validator){
-        $errors = (new ValidationException($validator))->errors();
-        throw new ContabiliumException("INVALID_INPUTS", $errors);
+        throw new ContabiliumValidatorException($validator);
     }
 
     public function passedValidation(){
@@ -105,7 +129,6 @@ class ConceptRequest extends FormRequest
             "oemCode" => "CodigoOEM",
             "personId" => "IDPersona",
             "profitability" => "Rentabilidad",
-            "userId" => "IDUsuario",
             "barcode" => "CodigoBarras",
             "headingId" => "IDRubro",
             "subHeadingID" => "IDSubRubro",
@@ -116,7 +139,6 @@ class ConceptRequest extends FormRequest
             "visible" => "Visible",
             "showDetailed" => "MostrarDetallado",
             "withDispatched" => "ConDespacho",
-            "comboItems" => "ComboItems",
             "RG5329" => "AplicaRG5329",
         ];
     }

@@ -1,5 +1,4 @@
 <?php
-
 namespace App\Models;
 
 use App\Models\Inventario;
@@ -58,5 +57,9 @@ class Concept extends MasterModel
 
     public function scopeDuplicateSku($q, $code){
         return $q->where('Codigo', $code);
+    }
+
+    public function scopeWhereType($q, $type){
+        return $q->whereIn('Tipo', $type);
     }
 }
