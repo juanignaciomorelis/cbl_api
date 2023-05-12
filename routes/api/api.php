@@ -13,8 +13,6 @@ use App\Http\Controllers\MessageController;
 use App\Http\Controllers\QualityAssuranceController;
 use App\Http\Middleware\QualityAssurance;
 use App\Http\Controllers\TreasuryController;
-use App\Http\Controllers\QualityAssuranceController;
-use App\Http\Middleware\QualityAssurance;
 
 /*
 |--------------------------------------------------------------------------
