@@ -39,7 +39,7 @@ class PersonaRepository
 
     public function getAll($queryParams){
         $query = Persona::user();
-        $query->configQuery($queryParams);
+        $query->configQuery($query, $queryParams);
         return $query;
     }
 }

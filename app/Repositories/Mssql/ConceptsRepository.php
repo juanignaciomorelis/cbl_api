@@ -20,7 +20,7 @@ class ConceptsRepository extends Concept{
     public function getConcepts($queryParams){
         $query = Concept::query();
 
-        $query->configQuery($queryParams);
+        $query->configQuery($query, $queryParams);
         
         $query->when($queryParams["type"] ?? null, fn($q) => $q->whereType(explode(",",$queryParams["type"])));
 
