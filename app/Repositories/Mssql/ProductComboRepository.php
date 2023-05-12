@@ -4,7 +4,7 @@ namespace App\Repositories\Mssql;
 
 use App\Models\ProductCombo;
 
-class ProductRepository
+class ProductComboRepository
 {   
     private $userId;
     private string $dbCountry;

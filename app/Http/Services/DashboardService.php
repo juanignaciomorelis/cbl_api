@@ -261,6 +261,7 @@ class DashboardService {
                 $userChangeTypeService->saveUserChangeType($secondaryCurrency->IDMoneda, $changeTypeValue);
                 
                 /*  INTEGRACIONES A REVISAR
+                // Se paso la logica de ProductService a ConceptService
                 if($updateIntegrations) {
                     $logMassiveProcess = new LogMassiveProcessService($userId, $dbCountry);
                     $startProcessLog = $logMassiveProcess->startProcess(0, 'ActualizarTipoDeCambioGlobal', '');
