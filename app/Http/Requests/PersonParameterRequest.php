@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests;
 
-use App\Exceptions\ContabiliumException;
 use App\Traits\ParametersValidations;
 use Illuminate\Foundation\Http\FormRequest;
 

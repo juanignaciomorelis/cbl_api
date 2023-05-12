@@ -14,7 +14,9 @@ class MasterModel extends Model{
     }
 
     public function scopeSetSelect($query, $select){
-        return $query->select($select);
+        if(is_array($select))
+            return $query->select($select);
+        return $query->select(explode(',',$select['select']));
     }
 
     public function scopeDistinct($query, $distinct){
@@ -31,9 +33,7 @@ class MasterModel extends Model{
         
         //select define with an scope what columns of the database we need
         $query->when($queryParams['select'] ?? null, 
-            fn($q) => $q->setSelect(
-                explode(',',$queryParams['select'])
-            )
+            fn($q) => $q->setSelect($queryParams['select'])
         ); 
 
         //if we dont need some id, we set this config
