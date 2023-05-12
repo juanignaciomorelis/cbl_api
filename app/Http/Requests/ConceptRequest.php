@@ -38,24 +38,10 @@ class ConceptRequest extends FormRequest
     public function rules()
     {
         return [
-            'type' => 'required',
-            'comboItems' => Rule::when($this->type === "C", 'required', 'missing'),
+            'type' => ['required', Rule::in(['P', 'C', 'S'])],
+            'comboItems' => Rule::when($this->type === "C", 'required|array', 'missing'),
             'stock' => Rule::when($this->type === "S", 'required', 'missing'),
             'variants' => Rule::when($this->type === "A", 'required', 'missing'),
-            'comboItems.*.quantity' => Rule::when($this->type === "C", 'required'),
-            'comboItems.*.item' => Rule::when($this->type === "C", 'required'),
-            'code' => 'required',
-            'headingId' => 'required',
-            'name' => 'required',
-            'status' => 'required',
-            'currencyId' => 'required',
-            'autoPrice' => 'required',
-            'unitPrice' => 'required',
-            'iva' => 'required',
-            "RG5329" => "boolean",
-
-            'type' => ['required', Rule::in(['P', 'C', 'S'])],
-            'comboItems' => Rule::when($this->type === "C", 'required|array'),
             'comboItems.*.quantity' => Rule::when($this->type === "C", 'required|decimal:0,4'),
             'comboItems.*.item' => Rule::when($this->type === "C", 'required|integer'),
             'code' => 'required|regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/',
