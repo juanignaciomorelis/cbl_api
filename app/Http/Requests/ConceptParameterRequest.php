@@ -2,11 +2,15 @@
 
 namespace App\Http\Requests;
 
+use App\Traits\ParametersValidations;
 use App\Exceptions\ContabiliumException;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ConceptParameterRequest extends FormRequest
 {
+    use ParametersValidations;
+
+    private $entity = "concepts";
     /**
      * Determine if the user is authorized to make this request.
      *
@@ -17,13 +21,14 @@ class ConceptParameterRequest extends FormRequest
         return true;
     }
 
+    public function __construct(public $map = null){
+        $this->map = require(app_path("Validations/{$this->entity}.php"));
+    }
+
     public function prepareForValidation(){
-        if($this->route()->parameter('concept') ?? null){
-            if(!filter_var($this->route()->parameter('concept'), FILTER_VALIDATE_INT))
-                throw new ContabiliumException("INT_PARAMETER_INVALID");    
-            if($this->route()->parameter('concept')  > 2147483647)
-                throw new ContabiliumException("PARAMETER_OUT_RANGE");
-        }
+        $this->checkRouteParameterInteger('concept');
+        $this->checkSelect();
+        $this->checkDistinct();
     }
 
     /**
@@ -33,8 +38,6 @@ class ConceptParameterRequest extends FormRequest
      */
     public function rules()
     {
-        return [
-            //
-        ];
+        return $this->map["params"];
     }
 }

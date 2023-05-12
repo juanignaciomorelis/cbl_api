@@ -2,7 +2,6 @@
 namespace App\Http\Controllers;
 
 use Exception;
-use Illuminate\Http\Request;
 use App\Http\Requests\ConceptRequest;
 use App\Http\Services\ConceptService;
 use App\Http\Resources\ConceptResource;
@@ -20,7 +19,7 @@ class ConceptsController extends Controller
         if(!JWTAuth::hasRole(2) || !JWTAuth::hasPermission([38,39])) throw new ContabiliumException('UNAUTHORIZED');
     }
 
-    public function index(Request $request){
+    public function index(ConceptParameterRequest $request){
         $concepts = $this->conceptService->getConcepts($request->query());
         return new ConceptCollection($concepts);
     }
