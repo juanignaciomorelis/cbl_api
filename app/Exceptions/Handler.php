@@ -75,9 +75,6 @@ class Handler extends ExceptionHandler
 
     public function render($request, Throwable $e)
     {
-        if(App::environment() === 'local' && class_basename($e) !== "ContabiliumException"){
-            return response()->json($e->getMessage());       
-        }
 
         if ($e instanceof \Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException)
             return response(null, 405);
