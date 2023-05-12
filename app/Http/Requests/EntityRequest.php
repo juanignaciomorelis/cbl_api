@@ -29,7 +29,7 @@ class EntityRequest extends FormRequest
             'currencyId'     => ['required', 'integer'],
             'accountPlanId'  => ['nullable', 'integer'],
             'enabled'        => ['required', 'boolean'],
-            'accountName'    => ['required', 'string'],
+            'accountName'    => ['required','string'],
             'initialBalance' => ['required', 'integer'],
             'executive'      => ['nullable', 'string'],
             'address'        => ['nullable', 'string'],

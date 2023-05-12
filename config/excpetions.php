@@ -12,7 +12,8 @@ return [
     'ENTITY_NOT_FOUND' => 'ENTITY_NOT_FOUND',
     'ACCOUNTNUMBER_ALREADY_REGISTERED' => 'The account number/name is already registered.',
     'ACCOUNTPLAN_ALREADY_ASSOCIATED' => 'The selected ledger account is already associated with another entity.',
-    'ENTITYCURRENCY_DISABLED' => 'Entity currency is disabled.'
+    'ENTITYCURRENCY_DISABLED' => 'Entity currency is disabled.',
+    'SALESCONDITION_ASSOCIATED' => 'The Bank/Entity is associated with 1 or more conditions of sale that are blocking deactivation.'
 ];  
 
 

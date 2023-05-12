@@ -5,6 +5,7 @@ namespace App\Repositories\Mssql;
 use App\Models\Bank;
 use App\Models\BankAccountPlan;
 use App\Models\Currency;
+use App\Models\SaleCondition;
 use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -56,6 +57,14 @@ class EntitiesRepository extends Bank{
         return $currency;
     }
     
+    public function getSalesConditions($id) {
+
+        $condition = SaleCondition::where('IDBanco', $id)->where('Activa', 1)->first();
+        
+        return $condition;
+        
+    }
+    
     public function storeEntity($entity) {
         
         try {
@@ -93,7 +102,6 @@ class EntitiesRepository extends Bank{
     public function updateEntity($id, $request) {
 
         try {
-            
             $entity = $this->getEntity($id);
         
             $entity->IDBancoBase = $request->baseBankId;
@@ -108,6 +116,8 @@ class EntitiesRepository extends Bank{
             $entity->Observaciones = $request->observations;
             $entity->Tipo = $request->type;
             $entity->SaldoActual = $request->actualBalance;
+            $entity->EstadoModificadoPor = JWTAuth::user()->Email;            
+            $entity->FechaBaja = ($request->enabled && $request->enabled != $entity->Activo) ? null:Carbon::now()->toDateTimeString();
             $entity->save();
 
             //Plan de cuenta

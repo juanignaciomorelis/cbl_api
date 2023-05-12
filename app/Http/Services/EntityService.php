@@ -79,10 +79,11 @@ class EntityService{
     private function validateEntity($entity, $id = null) {
 
         //Validaciones
-        
+
         $accountNumb = $this->findAccountNumber($entity->baseBankId, $entity->accountName, $id); //Busca numero/nombre de cuenta asociado
         $accountPlan = $this->findAccountPlan($entity->accountPlanId); //Busca Plan de cuenta asociado
-        $actCurrency = $this->activeCurrency($entity->currencyId); //Busca la moneda activa
+        $actCurrency = $this->findActiveCurrency($entity->currencyId); //Busca la moneda activa
+        $salesConditions = $this->findSalesConditions($id, $entity->enabled); //Busca si tiene condiciones de ventas asociadas
 
         if ($accountNumb) {
             throw new ContabiliumException('ACCOUNTNUMBER_ALREADY_REGISTERED');
@@ -96,7 +97,9 @@ class EntityService{
             throw new ContabiliumException('ENTITYCURRENCY_DISABLED');
         }
         
-        //TODO: validaciones para UPDATE
+        if ($salesConditions) {
+            throw new ContabiliumException('SALESCONDITION_ASSOCIATED');
+        }
         
         return true;
     }
@@ -120,13 +123,26 @@ class EntityService{
         return $result;
     }
     
-    private function activeCurrency($currencyId) {
+    private function findActiveCurrency($currencyId) {
         
-        $accountPlan = $this->repository->getActiveCurrency($currencyId);
+        $actCurrency = $this->repository->getActiveCurrency($currencyId);
 
-        $result = (!is_null($accountPlan)) ? true:false;
+        $result = (!is_null($actCurrency)) ? true:false;
 
         return $result;
+        
+    }
+    
+    private function findSalesConditions($id, $enabled) {
+        
+        $bank = $this->repository->getEntity($id);
+
+        $condition = $this->repository->getSalesConditions($id);
+
+        $result = (!$enabled && $bank->Activo && !is_null($condition)) ? true:false;
+
+        return $result;
+        
     }
     
 }
