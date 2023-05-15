@@ -22,7 +22,7 @@ class MasterModel extends Model{
         return $query->whereNotIn($distinct[0], explode(",",$distinct[1]));
     }
 
-    public function configQuery($query, $queryParams){
+    public function scopeConfigQuery($query, $queryParams){
         
         //search call an scope to set who whant search
         $query->when($queryParams['search'] ?? null,
