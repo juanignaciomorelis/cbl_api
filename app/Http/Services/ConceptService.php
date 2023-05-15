@@ -70,7 +70,7 @@ class ConceptService extends Service{
         if($payload["Tipo"] === "C")
             $this->setComboValues($payload["ComboItems"], $comboItems);
 
-        if($payload["ComboItems"] ?? null ) unset($payload["ComboItems"]);
+        unset($payload["ComboItems"]);
 
         $concept = $this->createSql($this->repository, $payload);
         
@@ -81,7 +81,8 @@ class ConceptService extends Service{
 
         $this->createSql($this->priceHistorical , PriceHistoricalService::setPriceHistorical($concept));
 
-        $this->conceptStock->createStockConcepts($concept);
+        if($payload["stock"] ?? null )
+            $this->conceptStock->createStockConcepts($concept, $payload['stock']);
             
         if($concept->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($concept->IDConcepto);
         
