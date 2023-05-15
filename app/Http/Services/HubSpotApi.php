@@ -180,7 +180,6 @@ class HubSpotApi
 
             $body = [
                 "properties" => [
-                  "email" => $user->Email,
                   "firstname" => $user->RazonSocial,
                   "origen" => $origen,
                   "phone" => $user->Telefono,
