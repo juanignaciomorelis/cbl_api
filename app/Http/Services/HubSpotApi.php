@@ -173,44 +173,25 @@ class HubSpotApi
     public function updateAccountData($user, $origen): void
     {
         $accountData = $this->getAccountData($user->Email);
-
+        
         if ($accountData) {
             $hubSpotContactId = $accountData["vid"];
             $endpoint = $this->baseUrl . '/crm/v3/objects/contacts/' . $hubSpotContactId;
 
             $body = [
                 "properties" => [
-                    [
-                        "property" => "email",
-                        "value" => $user->Email,
-                    ],
-                    [
-                        "property" => "firstname",
-                        "value" => $user->RazonSocial,
-                    ],
-                    [
-                        "property" => "origen",
-                        "value" => $origen,
-                    ],
-                    [
-                        "property" => "phone",
-                        "value" => $user->Telefono,
-                    ],
-                    [
-                        "property" => "pais",
-                        "value" => $user->Pais,
-                    ],
-                    [
-                        "property" => "cuenta_verificada",
-                        "value" => false
-                    ]
+                  "email" => $user->Email,
+                  "firstname" => $user->RazonSocial,
+                  "origen" => $origen,
+                  "phone" => $user->Telefono,
+                  "pais" => $user->Pais,
+                  "cuenta_verificada" => false
                 ]
             ];
 
             try {
-                $response = Http::withHeaders($this->headers)->patch($endpoint, $body);
+                $response = Http::withHeaders($this->headers)->patch($endpoint, json_encode($body));
                 $responseCode = $response->status();
-
                 if(!in_array($responseCode, [200,204])) {
                     Bugsnag::notifyException( 
                         new RuntimeException('[Register][HubSpot] Error ' . $responseCode . ' notify user registration. User: ' . $user->email) 
