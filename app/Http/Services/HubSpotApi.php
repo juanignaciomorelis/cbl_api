@@ -172,7 +172,7 @@ class HubSpotApi
 
     public function updateAccountData($user, $origen): void
     {
-        $accountData = $this->getAccountData($user->email);
+        $accountData = $this->getAccountData($user->Email);
 
         if ($accountData) {
             $hubSpotContactId = $accountData["vid"];
