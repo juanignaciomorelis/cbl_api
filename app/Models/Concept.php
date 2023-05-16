@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use App\Models\Inventario;
 use App\Models\MasterModel;
 use App\Models\ComboConcept;
 use App\Models\ConceptStock;

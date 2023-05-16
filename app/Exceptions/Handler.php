@@ -4,7 +4,9 @@ namespace App\Exceptions;
 
 use Throwable;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\App;
+use App\Providers\Addons\Facades\Transactions;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 
 class Handler extends ExceptionHandler
@@ -52,6 +54,9 @@ class Handler extends ExceptionHandler
 
 
     public function render($request, Throwable $e){
+        
+        
+        Transactions::kill();
         if(App::environment() === 'local' && class_basename($e) !== "ContabiliumException"){
             return response()->json($e->getMessage());       
         }
