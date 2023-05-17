@@ -14,6 +14,22 @@ class ComboConceptResource extends JsonResource
      */
     public function toArray($request)
     {
-        return parent::toArray($request);
+        return $this->mapResource();
+    }
+
+    private function mapResource(){
+        $map = $this->map();
+        $resource = collect([]);
+
+        foreach($map as $key => $value){
+            $resource->put($map[$key], $this->{$key});
+        }
+
+        return $resource->toArray();
+    }
+
+    private function map(){
+        $map = require(app_path("Validations/combo-items.php"));
+        return array_merge($map['map'], $map['aditional-map'] ?? []);
     }
 }

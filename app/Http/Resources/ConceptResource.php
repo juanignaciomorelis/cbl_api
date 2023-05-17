@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Http\Resources\ComboConceptResource;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class ConceptResource extends JsonResource
@@ -24,7 +25,7 @@ class ConceptResource extends JsonResource
         }
 
         $resource = $this->mapResource();
-        $resource = array_merge($resource, [$this->mergeWhen($this->Tipo === "C", ["comboItems" => $this->combo])]);
+        $resource = array_merge($resource, [$this->mergeWhen($this->Tipo === "C", ["comboItems" => ComboConceptResource::collection($this->combo)])]);
         
         return $resource;
         
