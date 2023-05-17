@@ -18,6 +18,6 @@ class ContabiliumException extends Exception
 
         if($this->code_error === 'UNAUTHORIZED')
             return response()->json(["code" => $this->code_error, "message" => ''], 403);
-        return response()->json(["code" => $this->code_error, "message" => $message], 400);       
+        return response()->json(["code" => $this->code_error, "message" => $message], 400);  
     }
 }

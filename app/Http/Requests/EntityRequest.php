@@ -29,15 +29,15 @@ class EntityRequest extends FormRequest
             'currencyId'     => ['required', 'integer'],
             'accountPlanId'  => ['nullable', 'integer'],
             'enabled'        => ['required', 'boolean'],
-            'accountName'    => ['required','string'],
-            'initialBalance' => ['required', 'integer'],
+            'accountName'    => ['required', 'string'],
+            'initialBalance' => ['required', 'numeric'],
             'executive'      => ['nullable', 'string'],
             'address'        => ['nullable', 'string'],
             'phone'          => ['nullable', 'string'],
             'email'          => ['nullable', 'string'],
             'observations'   => ['nullable', 'string'],
             'type'           => ['nullable', 'string'],
-            'actualBalance'  => ['required'] //float?
+            'actualBalance'  => ['required', 'numeric']
         ];
     }
     

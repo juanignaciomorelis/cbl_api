@@ -13,7 +13,11 @@ return [
     'ACCOUNTNUMBER_ALREADY_REGISTERED' => 'The account number/name is already registered.',
     'ACCOUNTPLAN_ALREADY_ASSOCIATED' => 'The selected ledger account is already associated with another entity.',
     'ENTITYCURRENCY_DISABLED' => 'Entity currency is disabled.',
-    'SALESCONDITION_ASSOCIATED' => 'The Bank/Entity is associated with 1 or more conditions of sale that are blocking deactivation.'
+    'SALESCONDITION_ASSOCIATED' => 'The Bank/Entity is associated with 1 or more conditions of sale that are blocking deactivation.',
+    'ACCOUNTPLAN_NOT_EXIST' => 'There is no account plan configuration for the user',
+    'USERBANK_NOT_EXIST' => 'The bank configured for the user does not exist',
+    'USERACOOUNTPLAN_NOT_EXIST' => 'The account plan configured for the user does not exist',
+    'BANKPARENT_INCORRECT' => 'Banks parent ledger account is incorrect',
 ];  
 
 

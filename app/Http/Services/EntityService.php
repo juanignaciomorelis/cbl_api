@@ -34,11 +34,24 @@ class EntityService{
     }
     
     public function storeEntity($entity) {
-        
+
         $validate = $this->validateEntity($entity);
         
         if ($validate) {
-            return $this->repository->storeEntity($entity);
+            
+            $entity_created = $this->repository->storeEntity($entity);
+
+            //Crea plan de cuenta en caso de tenerlo activo
+            if ($entity_created && $entity->enabled) {
+                $accountPlan_create = $this->createBankAccount($entity_created->IDBanco, $entity->accountPlanId);  
+            }
+            
+            if ($entity_created && $accountPlan_create) {
+                return true;
+            } else {
+                return false;
+            }
+            
         }                
         
     }
@@ -60,7 +73,7 @@ class EntityService{
         $result['id'] = $entity->IDBanco;
         $result['baseBankId'] = $entity->IDBancoBase;
         $result['currencyId'] = $entity->IDMoneda;
-        $result['accountPlanId'] = ($this->repository->getAccountPlan($entity->IDBanco)->IDPlanDeCuenta ?? null);
+        $result['accountPlanId'] = ($this->repository->getBankAccountPlan($entity->IDBanco)->IDPlanDeCuenta ?? null);
         $result['enabled'] = $entity->Activo;
         $result['accountName'] = $entity->NroCuenta;
         $result['initialBalance'] = $entity->SaldoInicial;
@@ -116,7 +129,7 @@ class EntityService{
     
     private function findAccountPlan($accountPlanId) {
         
-        $accountPlan = $this->repository->getAccountPlan($accountPlanId);
+        $accountPlan = $this->repository->getBankAccountPlan($accountPlanId);
 
         $result = (!is_null($accountPlan)) ? true:false;
 
@@ -142,6 +155,76 @@ class EntityService{
         $result = (!$enabled && $bank->Activo && !is_null($condition)) ? true:false;
 
         return $result;
+        
+    }
+    
+    private function createBankAccount($id, $accountPlanId) {
+
+        $getBankAccountPlan = $this->repository->getBankAccountPlan(null, $id);
+
+        if ($getBankAccountPlan == null || !is_null($accountPlanId)) {
+            
+            //Validaciones
+            $config = $this->repository->getConfigAccountPlan();
+
+            if (is_null($config)) {
+                throw new ContabiliumException('ACCOUNTPLAN_NOT_EXIST');
+            }
+            
+            $bank = $this->repository->getEntity($id);
+
+            if (is_null($bank)) {
+                throw new ContabiliumException('USERBANK_NOT_EXIST');
+            }
+            
+            $accountPlan = $this->repository->getAccountPlan($config->IDCtaBancos);
+
+            if (is_null($accountPlan)) {
+                throw new ContabiliumException('USERACOOUNTPLAN_NOT_EXIST');
+            }
+            
+            $maxCode = $this->repository->getMaxCodePCxIDPadre($accountPlan->IDPlanDeCuenta);
+
+            if (is_null($maxCode)) {
+                throw new ContabiliumException('BANKPARENT_INCORRECT');
+            }
+            
+            $baseBank = $this->repository->getBaseBank($bank->IDBancoBase);
+            
+            $accountName = "Cta cte banco " . $baseBank->Nombre;
+            
+            if ($maxCode->Puntos) {
+                $code = $accountPlan->Codigo . '.' . ($maxCode->Numero + 1);
+            } else {
+                $code = ($maxCode->Numero + 1);
+            }
+            
+            if (is_null($accountPlanId)) {
+
+                $entity = [];
+                $entity['Nombre'] = $accountName;
+                $entity['Codigo'] = $code;
+                $entity['IDPadre'] = $accountPlan->IDPlanDeCuenta;
+                $entity['AdminiteAsientoManual'] = true;
+                $entity['TipoDeCuenta'] = 'ACTIVO';
+                
+                $this->repository->storeAccountPlan($entity);
+                
+            }
+            
+            if (is_null($getBankAccountPlan)) {
+
+                $bankAccountPlan = [];
+                $bankAccountPlan['IDBanco'] = $id;
+                $bankAccountPlan['IDPlanDeCuenta'] = $accountPlanId;
+                
+                $this->repository->storeBankAccountPlan($bankAccountPlan);
+                
+            }
+            
+            return true;
+            
+        }
         
     }
     

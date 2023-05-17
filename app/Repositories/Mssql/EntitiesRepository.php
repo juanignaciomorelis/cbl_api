@@ -3,12 +3,16 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\Bank;
+use App\Models\BaseBank;
+use App\Models\AccountPlan;
 use App\Models\BankAccountPlan;
 use App\Models\Currency;
 use App\Models\SaleCondition;
+use App\Models\ConfigAccountPlan;
 use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
 
 class EntitiesRepository extends Bank{
 
@@ -16,6 +20,7 @@ class EntitiesRepository extends Bank{
 
     public function getEntities() {
         
+        //TODO: este metodo debe ser agregado dentro del modulo de bancos
         $entities = Bank::get();
 
         return $entities;
@@ -24,6 +29,7 @@ class EntitiesRepository extends Bank{
     
     public function getEntity($id){
         
+        //TODO: este metodo debe ser agregado dentro del modulo de bancos
         $entitiy = Bank::where('IDBanco', $id)->first();
 
         return $entitiy;
@@ -32,6 +38,7 @@ class EntitiesRepository extends Bank{
     
     public function getAccountNumber($baseBankId, $accountName, $id) {
 
+        //TODO: este metodo debe ser agregado dentro del modulo de bancos
         $account = Bank::where('IDBancoBase', $baseBankId)
                 ->where('NroCuenta', $accountName)
                 ->where('IDBanco', '<>', $id)
@@ -42,10 +49,46 @@ class EntitiesRepository extends Bank{
     }
     
     public function getAccountPlan($accountPlanId) {
+        
+        $account = AccountPlan::where('IDPlanDeCuenta', $accountPlanId)->first();
+        
+        return $account;
+        
+    }
+    
+    public function storeAccountPlan($entity) {
+        
+        AccountPlan::create([
+            'IDUsuario' => JWTAuth::id(),
+            'Nombre' => $entity['Nombre'],
+            'Codigo' => $entity['Codigo'],
+            'IDPadre' => $entity['IDPadre'],
+            'AdminiteAsientoManual' => $entity['AdminiteAsientoManual'],
+            'TipoDeCuenta' => $entity['TipoDeCuenta'],
+            'Excluir' => 0,
+            'ExcluirOficial' => 0
+        ]);
+    }
+    
+    public function getBankAccountPlan($accountPlanId, $id = null) {
 
-        $account = BankAccountPlan::where('IDPlanDeCuenta', $accountPlanId)->first();
+        if (is_null($id)) {
+            $account = BankAccountPlan::where('IDPlanDeCuenta', $accountPlanId)->first();
+        } else {
+            $account = BankAccountPlan::where('IDBanco', $id)->first();
+        }      
 
         return $account;
+        
+    }
+    
+    public function storeBankAccountPlan($bankAccountPlan) {
+     
+        BankAccountPlan::create([
+            'IDBanco' => $bankAccountPlan['IDBanco'],
+            'IDPlanDeCuenta' => $bankAccountPlan['IDPlanDeCuenta'],
+            'IDUsuario' => JWTAuth::id()
+        ]);
         
     }
     
@@ -65,8 +108,35 @@ class EntitiesRepository extends Bank{
         
     }
     
-    public function storeEntity($entity) {
+    public function getConfigAccountPlan() {
         
+        $config = ConfigAccountPlan::first();
+        
+        return $config;
+        
+    }
+    
+    public function getMaxCodePCxIDPadre($accountPlanId) {
+                
+        $bindings = [ (int)JWTAuth::id(), $accountPlanId ];
+
+        $storeProcedure = DB::select("exec ObtenerMaxCodigoPCxIDPadre ?,?", $bindings);
+
+        return $storeProcedure[0];
+        
+    }
+    
+    public function getBaseBank($id) {
+        
+        //TODO: este metodo debe ser agregado dentro del modulo de bancos
+        $baseBank = BaseBank::where('IDBancoBase', $id)->first();
+        
+        return $baseBank;
+        
+    }
+    
+    public function storeEntity($entity) {
+
         try {
             
             $entity = Bank::create([
@@ -82,7 +152,6 @@ class EntitiesRepository extends Bank{
                 'Email' => $entity->email,
                 'Observaciones' => $entity->observations,
                 'Tipo' => $entity->type,
-                //'IDBanco' => '', //Autoincremental?
                 'TipoTarjeta' => null,
                 'IDMoneda' => $entity->currencyId,
                 'SaldoActual' => $entity->actualBalance,
@@ -90,7 +159,7 @@ class EntitiesRepository extends Bank{
                 'FechaBaja' => null
             ]);
             
-            return true;
+            return $entity;
             
         } catch (Exception $ex) {
             Log::info('storeEntity_code_error', $ex); //Guarda informacion en el LOG
@@ -122,7 +191,7 @@ class EntitiesRepository extends Bank{
 
             //Plan de cuenta
             if (!is_null($request->accountPlanId)) {
-                $accountPlan = $this->repository->getAccountPlan($id);
+                $accountPlan = $this->repository->getBankAccountPlan($id);
                 $accountPlan->IDPlanDeCuenta = $request->accountPlanId;
                 $accountPlan->save();
             }
