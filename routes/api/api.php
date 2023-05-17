@@ -12,6 +12,8 @@ use App\Http\Controllers\MessageController;
 use App\Http\Controllers\QualityAssuranceController;
 use App\Http\Middleware\QualityAssurance;
 use App\Http\Controllers\TreasuryController;
+use App\Http\Controllers\QualityAssuranceController;
+use App\Http\Middleware\QualityAssurance;
 
 /*
 |--------------------------------------------------------------------------
@@ -118,9 +120,10 @@ Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth'])
 //ruta para hacer pruebas.
 Route::get('/example', [LoginController::class, 'example'])->middleware(['auth']);
 
-//Ruta para QA
 Route::controller(QualityAssuranceController::class)->middleware(['auth','qa'])->prefix('qa')->group(function()
 {
-        Route::post('/delpopupkey','delShowPopupKey');
+        Route::post('/delpopupkey', 'delShowPopupKey');
         Route::put('/updateplanexpiration', 'updatePlanExpiration');
+
+
 });

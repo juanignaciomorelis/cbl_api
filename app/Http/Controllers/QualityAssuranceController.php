@@ -37,7 +37,6 @@ class QualityAssuranceController extends Controller
         return $response;
     }
 
-
     public function updatePlanExpiration(Request $request)
     {
         $validator = Validator::make($request->all(), ['days' => 'required|numeric|min:0'],
@@ -54,7 +53,7 @@ class QualityAssuranceController extends Controller
         $jwt        = $this->jsonDecode($request);
         $plan       = new PlanesPagosRepository($jwt->userId, $jwt->country);
         $userPlan   = $jwt->parent_id ? $jwt->parent_id : $jwt->userId;
-        
+
         $response   = response(null,400);
 
         if ($plan->getCurrentPlan($userPlan) && $plan->getCurrentPlan($userPlan)->IDPlanesPagos)
@@ -69,14 +68,12 @@ class QualityAssuranceController extends Controller
             PlanesPagos::on($jwt->country)->with('plan')
                 ->where([['IDUsuario', $userPlan],['IDPlanesPagos', $idPlan]])
                 ->update(['FechaFinPlan' => $date]);
-            
+
             $response = response()->json(['updateFechaFinPlan' => $plan->getCurrentPlan($userPlan)->FechaFinPlan],200);
         }
 
         return $response;
     }
-
-    
 
 
     private function jsonDecode(Request $request)
