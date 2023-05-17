@@ -173,24 +173,25 @@ class HubSpotApi
     public function updateAccountData($user, $origen): void
     {
         $accountData = $this->getAccountData($user->Email);
-        
+
         if ($accountData) {
             $hubSpotContactId = $accountData["vid"];
             $endpoint = $this->baseUrl . '/crm/v3/objects/contacts/' . $hubSpotContactId;
 
             $body = [
                 "properties" => [
-                  "firstname" => $user->RazonSocial,
-                  "origen" => $origen,
-                  "phone" => $user->Telefono,
-                  "pais" => $user->Pais,
-                  "cuenta_verificada" => false
+                  "email" => (string) $user->Email,
+                  "firstname" => (string) $user->RazonSocial,
+                  "origen" => (string) $origen,
+                  "phone" => (string) $user->Telefono,
+                  "pais" => (string) $user->Pais,
+                  "cuenta_verificada" => (boolean) false
                 ]
             ];
 
             try {
-                $response = Http::withHeaders($this->headers)->patch($endpoint, json_encode($body));
-                $responseCode = $response->status();
+                $response = Http::withHeaders($this->headers)->patch($endpoint, $body);
+                $responseCode = $response->body();
                 if(!in_array($responseCode, [200,204])) {
                     Bugsnag::notifyException( 
                         new RuntimeException('[Register][HubSpot] Error ' . $responseCode . ' notify user registration. User: ' . $user->email) 
