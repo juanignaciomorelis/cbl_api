@@ -21,4 +21,12 @@ class HeadingsController extends Controller
         
         return new HeadingColletion($heading);
     }
+
+
+    public function subHeadings(Request $request,$id)
+    {
+        $subHeading    = $this->headingService->getSubHeadings($request->query(),$id);
+        
+        return new HeadingColletion($subHeading);
+    }
 }
