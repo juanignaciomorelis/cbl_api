@@ -13,8 +13,11 @@ class ConceptStockService extends Service{
     ){}
 
     public function createStockConcepts($concept, $payloadStock){
-       foreach ($payloadStock as $stock) {
-        if (($stock['inventary'] ?? null) && !$inventary = Inventario::find($stock['inventary'])) continue;
+       
+        foreach ($payloadStock as $stock) {
+        
+        if(!($stock['inventary'] ?? null)) continue;
+        if(!$inventary = Inventario::find($stock['inventary'])) continue;
         
         $conceptStockPayload = [
             "IDConcepto" => $concept->IDConcepto,
