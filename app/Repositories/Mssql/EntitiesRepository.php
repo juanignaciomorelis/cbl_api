@@ -72,11 +72,30 @@ class EntitiesRepository extends Bank{
     
     public function getBankAccountPlan($accountPlanId, $id = null) {
 
+        /*if (is_null($id)) {
+            $account = BankAccountPlan::where('IDPlanDeCuenta', $accountPlanId)->first();
+        } else if ($accountPlanId && $id) {
+            dd($accountPlanId, $id);
+            $account = BankAccountPlan::where('IDPlanDeCuenta', $accountPlanId)
+                    ->where('IDBanco', '<>', $id)
+                    ->first();
+        }else {
+            $account = BankAccountPlan::where('IDBanco', $id)->first();
+        }*/
+        
         if (is_null($id)) {
             $account = BankAccountPlan::where('IDPlanDeCuenta', $accountPlanId)->first();
-        } else {
+        }
+        
+        if (is_null($accountPlanId)) {
             $account = BankAccountPlan::where('IDBanco', $id)->first();
-        }      
+        }
+        
+        if ($accountPlanId && $id) {
+            $account = BankAccountPlan::where('IDPlanDeCuenta', $accountPlanId)
+                    ->where('IDBanco', '<>', $id)
+                    ->first();
+        }
 
         return $account;
         
@@ -191,12 +210,12 @@ class EntitiesRepository extends Bank{
 
             //Plan de cuenta
             if (!is_null($request->accountPlanId)) {
-                $accountPlan = $this->repository->getBankAccountPlan($id);
+                $accountPlan = $this->getBankAccountPlan(null, $id);
                 $accountPlan->IDPlanDeCuenta = $request->accountPlanId;
                 $accountPlan->save();
             }
 
-            return true;
+            return $entity;
             
         } catch (Exception $ex) {
             Log::info('updateEntity_code_error', $ex); //Guarda informacion en el LOG

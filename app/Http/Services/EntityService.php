@@ -39,14 +39,14 @@ class EntityService{
         
         if ($validate) {
             
-            $entity_created = $this->repository->storeEntity($entity);
+            $entityCreated = $this->repository->storeEntity($entity);
 
             //Crea plan de cuenta en caso de tenerlo activo
-            if ($entity_created && $entity->enabled) {
-                $accountPlan_create = $this->createBankAccount($entity_created->IDBanco, $entity->accountPlanId);  
+            if ($entityCreated && $entity->enabled) {
+                $accountPlanCreate = $this->createBankAccount($entityCreated->IDBanco, $entity->accountPlanId);  
             }
             
-            if ($entity_created && $accountPlan_create) {
+            if ($entityCreated && $accountPlanCreate) {
                 return true;
             } else {
                 return false;
@@ -56,12 +56,25 @@ class EntityService{
         
     }
     
-    public function updateEntity($id, $request) {
+    public function updateEntity($id, $entity) {
         
-        $validate = $this->validateEntity($request, $id);
+        $validate = $this->validateEntity($entity, $id);
         
         if ($validate) {
-            return $this->repository->updateEntity($id, $request);
+            
+            $entityUpdate = $this->repository->updateEntity($id, $entity);
+            
+            //Crea plan de cuenta en caso de tenerlo activo
+            if ($entityUpdate && $entity->enabled) {
+                $accountPlanCreate = $this->createBankAccount($entityUpdate->IDBanco, $entity->accountPlanId);  
+            }
+            
+            if ($entityUpdate && $accountPlanCreate) {
+                return true;
+            } else {
+                return false;
+            } 
+            
         }
         
     }
@@ -94,7 +107,7 @@ class EntityService{
         //Validaciones
 
         $accountNumb = $this->findAccountNumber($entity->baseBankId, $entity->accountName, $id); //Busca numero/nombre de cuenta asociado
-        $accountPlan = $this->findAccountPlan($entity->accountPlanId); //Busca Plan de cuenta asociado
+        $accountPlan = ($entity->enabled && isset($entity->accountPlanId)) ? $this->findAccountPlan($entity->accountPlanId, $id):false; //Busca Plan de cuenta asociado
         $actCurrency = $this->findActiveCurrency($entity->currencyId); //Busca la moneda activa
         $salesConditions = $this->findSalesConditions($id, $entity->enabled); //Busca si tiene condiciones de ventas asociadas
 
@@ -127,9 +140,9 @@ class EntityService{
         
     }
     
-    private function findAccountPlan($accountPlanId) {
-        
-        $accountPlan = $this->repository->getBankAccountPlan($accountPlanId);
+    private function findAccountPlan($accountPlanId, $id) {
+
+        $accountPlan = $this->repository->getBankAccountPlan($accountPlanId, $id);
 
         $result = (!is_null($accountPlan)) ? true:false;
 
@@ -210,6 +223,8 @@ class EntityService{
                 
                 $this->repository->storeAccountPlan($entity);
                 
+            } else {
+                $entity = $this->repository->getAccountPlan($accountPlanId);
             }
             
             if (is_null($getBankAccountPlan)) {
@@ -220,6 +235,8 @@ class EntityService{
                 
                 $this->repository->storeBankAccountPlan($bankAccountPlan);
                 
+            } else {
+                $this->repository->storeAccountPlan($entity);
             }
             
             return true;
