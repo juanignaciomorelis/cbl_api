@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\ContabiliumException;
 use Firebase\JWT\JWT;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Config;
@@ -12,13 +13,13 @@ class SleekPlanController extends Controller
     
     public function generateSso(Request $request){
         $secret = Config::get('sleekplan.secret', null);
-        if(!$secret) return response()->json(["error" => [["code" => "SECRET_NOT_FOUND", "message" => "The secret key is not available."]]]);
+        if(!$secret) throw new ContabiliumException('SECRET_NOT_FOUND');
 
         $userData = [
             'mail' 	=> JWTAuth::user()->Email,
             'id' 	=> JWTAuth::user()->IDUsuario,
         ];
 
-        return JWT::encode($userData, $secret, 'HS256');
+        return response()->json(["token" => JWT::encode($userData, $secret, 'HS256')]);
     }
 }
