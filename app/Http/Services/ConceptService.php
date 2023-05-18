@@ -74,7 +74,7 @@ class ConceptService extends Service{
 
         $this->sanitize($payload);
 
-        if($payload["comboItems"] ?? null ) unset($payload["comboItems"]);
+        unset($payload["comboItems"]);
 
         $concept = $this->createSql($this->repository, $payload);
         
