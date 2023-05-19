@@ -2,20 +2,18 @@
 
 namespace App\Repositories\Mssql;
 
-use App\Exceptions\ContabiliumException;
+use Carbon\Carbon;
 use App\Models\Concept;
-use App\Models\ConfigPublishIntegration;
 use App\Models\Usuario;
 use App\Models\RawsRemoved;
-//use App\Models\Scopes\UserScope;
-use Carbon\Carbon;
 use Illuminate\Support\Arr;
+//use App\Models\Scopes\UserScope;
+use Illuminate\Support\Facades\DB;
+use App\Exceptions\ContabiliumException;
+use App\Models\ConfigPublishIntegration;
 
 
-class ConceptsRepository extends Concept{
-    public function __construct(){
-        parent::__construct();
-    }
+class ConceptsRepository {
 
     public function getConcepts($queryParams){
         $query = Concept::query();
@@ -23,6 +21,8 @@ class ConceptsRepository extends Concept{
         $query->configQuery($queryParams);
         
         $query->when($queryParams["type"] ?? null, fn($q) => $q->whereType(explode(",",$queryParams["type"])));
+
+        $query->when($queryParams["currency"] ?? null, fn($q) => $q->where('IDMoneda', $queryParams["currency"]));
 
         $query->when(!Arr::exists($queryParams,'select') , 
             fn($q) => $q->with('combo')
@@ -34,6 +34,15 @@ class ConceptsRepository extends Concept{
         $concept =  Concept::find($id);
         if($concept) return $concept;
         throw new ContabiliumException('ENTITY_NOT_FOUND');
+    }
+    public function getConceptWithRelations($id){
+        $concept =  Concept::with(['combo', 'stock', 'stock.inventory'])->find($id);
+        if($concept) return $concept;
+        throw new ContabiliumException('ENTITY_NOT_FOUND');
+    }
+
+    public function duplicateCode($code, $id){
+        return Concept::duplicateSku($code)->where('IDConcepto', '<>', $id)->first();
     }
     
     public function deleteConcepts($idConcepto){
@@ -70,8 +79,6 @@ class ConceptsRepository extends Concept{
             
         }else {
             return FALSE;
-        }
-        
+        }   
     }
-    
 }

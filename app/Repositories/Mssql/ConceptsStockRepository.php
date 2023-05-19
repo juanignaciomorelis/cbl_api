@@ -3,11 +3,7 @@ namespace App\Repositories\Mssql;
 
 use App\Models\ConceptStock;
 
-class ConceptsStockRepository extends ConceptStock{
-
-    public function __construct(){
-        parent::__construct();
-    }
+class ConceptsStockRepository{
     
     public function getStockByConcept($concept){
         return ConceptStock::where('IDConcepto', $concept);

@@ -56,9 +56,9 @@ trait ParametersValidations{
     public function checkRouteParameterInteger($parameter){
         if($this->route()->parameter($parameter) ?? null){
             if(!filter_var($this->route()->parameter($parameter), FILTER_VALIDATE_INT))
-                throw new ContabiliumException("INT_PARAMETER_INVALID");    
+                throw new ContabiliumException("ENTITY_NOT_FOUND");    
             if($this->route()->parameter($parameter)  > 2147483647)
-                throw new ContabiliumException("PARAMETER_OUT_RANGE");
+                throw new ContabiliumException("ENTITY_NOT_FOUND");
         }
     }
 

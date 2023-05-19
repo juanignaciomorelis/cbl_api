@@ -8,10 +8,8 @@ use App\Http\Controllers\UserController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\FillableController;
 use App\Http\Controllers\DashboardController;
-use App\Http\Controllers\HeadingsController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\QualityAssuranceController;
-use App\Http\Middleware\QualityAssurance;
 use App\Http\Controllers\TreasuryController;
 
 /*
@@ -119,8 +117,6 @@ Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth'])
 
 //ruta para hacer pruebas.
 Route::get('/example', [LoginController::class, 'example'])->middleware(['auth']);
-
-//Route::fallback(function(){ return response()->json(['message' => 'Page Not Found.'], 404);});
 
 Route::controller(QualityAssuranceController::class)->middleware(['auth','qa'])->prefix('qa')->group(function()
 {

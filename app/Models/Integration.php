@@ -2,8 +2,9 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Scopes\CountryScope;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Integration extends Model
 {
@@ -21,5 +22,9 @@ class Integration extends Model
     public function parameters()
     {
         return $this->hasMany(IntegrationParameter::class);
+    }
+
+    public static function booted(){
+        static::addGlobalScope(new CountryScope);
     }
 }

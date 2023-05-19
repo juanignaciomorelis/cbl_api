@@ -40,7 +40,9 @@ class ConceptRequest extends FormRequest
         return [
             'type' => ['required', Rule::in(['P', 'C', 'S'])],
             'comboItems' => Rule::when($this->type === "C", 'required|array', 'missing'),
-            'stock' => Rule::when($this->type === "S", 'required', 'missing'),
+            'stock' => Rule::when(($this->type === "P" && $this->route()->methods[0] == "POST"), 'required', 'missing'),
+            'stock.*.stock' => Rule::when($this->type === "P", 'required|decimal:0,4'),
+            'stock.*.inventary' => Rule::when($this->type === "P", 'required|integer'),
             'variants' => Rule::when($this->type === "A", 'required', 'missing'),
             'comboItems.*.quantity' => Rule::when($this->type === "C", 'required|decimal:0,4'),
             'comboItems.*.item' => Rule::when($this->type === "C", 'required|integer'),
@@ -108,7 +110,6 @@ class ConceptRequest extends FormRequest
             "currencyId" => "IDMoneda",
             "unitPrice" => "PrecioUnitario",
             "iva" => "Iva",
-            "stock" => "Stock",
             "observations" => "Observaciones",
             "internalCost" => "CostoInterno",
             "minStock" => "StockMinimo",
