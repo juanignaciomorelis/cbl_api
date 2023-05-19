@@ -24,8 +24,9 @@ class InventaryServiceProvider extends ServiceProvider implements DeferrableProv
         $this->app->when(InventariesController::class)
             ->needs(Inventory::class)
             ->give(function($app){
-                if(JWTAuth::isAditional()) return new InventaryAdditionalService(new InventariosAdditionalRepository());
-                if(!JWTAuth::isAditional()) return new InventaryService(new InventariosRepository());
+                if(JWTAuth::check() && JWTAuth::isAditional()) return new InventaryAdditionalService(new InventariosAdditionalRepository());
+                if(JWTAuth::check() && !JWTAuth::isAditional()) return new InventaryService(new InventariosRepository());
+                return new InventaryService(new InventariosRepository());
             });
     }
 
