@@ -12,3 +12,12 @@ return [
     "PARAMETER_OUT_RANGE" => 'The parameter is out of range accepted',
     'PARAMETER_VALUE_NOT_ALLOWED' => "The parameter value it is not allowed to be used on this parameter",
 ];  
+
+
+    
+    
+    
+    
+    
+    
+    
