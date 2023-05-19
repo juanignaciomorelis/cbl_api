@@ -63,6 +63,7 @@ class ConceptService extends Service{
     public function storeConcept($payload){
         
         $comboItems = null;
+        $stock = $payload['stock'] ?? null;
 
         if($this->repository->duplicateSku($payload['Codigo'])->first()) throw new ContabiliumException('SKU_DUPLICATED');
         if($payload['Tipo'] == "C"){
@@ -74,7 +75,11 @@ class ConceptService extends Service{
 
         $this->sanitize($payload);
 
-        if($payload["comboItems"] ?? null ) unset($payload["comboItems"]);
+        if($payload["Tipo"] === "C")
+            $this->setComboValues($payload["ComboItems"], $comboItems);
+
+        unset($payload["ComboItems"]);
+        unset($payload['stock']);
 
         $concept = $this->createSql($this->repository, $payload);
         
@@ -85,7 +90,8 @@ class ConceptService extends Service{
 
         $this->createSql($this->priceHistorical , PriceHistoricalService::setPriceHistorical($concept));
 
-        $this->conceptStock->createStockConcepts($concept);
+        if($stock )
+            $this->conceptStock->createStockConcepts($concept, $stock);
             
         if($concept->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($concept->IDConcepto);
         

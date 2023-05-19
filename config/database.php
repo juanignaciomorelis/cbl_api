@@ -100,7 +100,7 @@ return [
         ],
         'logs' => [
             'driver' => 'mongodb',
-            'dsn' => env('MONGOD2B_CONNECTION_STRING'),
+            'dsn' => env('MONGODB_CONNECTION_STRING'),
             'database' => 'laravel_logs'
         ],
         'ar' => [
