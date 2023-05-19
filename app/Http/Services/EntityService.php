@@ -106,9 +106,9 @@ class EntityService{
 
         //Validaciones
 
-        $accountNumb = $this->findAccountNumber($entity->baseBankId, $entity->accountName, $id); //Busca numero/nombre de cuenta asociado
+        $accountNumb = ($this->repository->getAccountNumber($entity->baseBankId, $entity->accountName, $id)) ? true:false; //Busca numero/nombre de cuenta asociado
         $accountPlan = ($entity->enabled && isset($entity->accountPlanId)) ? $this->findAccountPlan($entity->accountPlanId, $id):false; //Busca Plan de cuenta asociado
-        $actCurrency = $this->findActiveCurrency($entity->currencyId); //Busca la moneda activa
+        $actCurrency = ($this->repository->getActiveCurrency($entity->currencyId)) ? true:false; //Busca la moneda activa
         $salesConditions = $this->findSalesConditions($id, $entity->enabled); //Busca si tiene condiciones de ventas asociadas
 
         if ($accountNumb) {
@@ -128,32 +128,14 @@ class EntityService{
         }
         
         return true;
-    }
-    
-    private function findAccountNumber($baseBankId, $accountName, $id) {
-        
-        $accountNumber = $this->repository->getAccountNumber($baseBankId, $accountName, $id);
-
-        $result = (!is_null($accountNumber)) ? true:false;
-        
-        return $result;
         
     }
-    
+        
     private function findAccountPlan($accountPlanId, $id) {
 
         $accountPlan = $this->repository->getBankAccountPlan($accountPlanId, $id);
 
-        $result = (!is_null($accountPlan)) ? true:false;
-
-        return $result;
-    }
-    
-    private function findActiveCurrency($currencyId) {
-        
-        $actCurrency = $this->repository->getActiveCurrency($currencyId);
-
-        $result = (!is_null($actCurrency)) ? true:false;
+        $result = ($accountPlan) ? true:false;
 
         return $result;
         
