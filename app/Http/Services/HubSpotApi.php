@@ -60,10 +60,14 @@ class HubSpotApi
             $response = Http::withHeaders($this->headers)->post($endpoint, $body);
             $responseCode = $response->status();
 
-            if($responseCode != 200) {
-                Bugsnag::notifyException( 
-                    new RuntimeException('[Register][HubSpot] Error ' . $responseCode . ' notify user registration. User: ' . $user->Email) 
-                );
+            if ($responseCode != 200) {
+                if ($responseCode == 409) {
+                    $this->updateAccountData($user, $origen);
+                } else {
+                    Bugsnag::notifyException( 
+                        new RuntimeException('[Register][HubSpot] Error ' . $responseCode . ' notify user registration. User: ' . $user->Email) 
+                    );
+                }
             }
         } catch (\Exception  $e) {
             Bugsnag::notifyException(
@@ -164,6 +168,46 @@ class HubSpotApi
         }
 
         return $response;
+    }
+
+    public function updateAccountData($user, $origen): void
+    {
+        $accountData = $this->getAccountData($user->Email);
+
+        if ($accountData) {
+            $hubSpotContactId = $accountData["vid"];
+            $endpoint = $this->baseUrl . '/crm/v3/objects/contacts/' . $hubSpotContactId;
+
+            $body = [
+                "properties" => [
+                  "email" => (string) $user->Email,
+                  "firstname" => (string) $user->RazonSocial,
+                  "origen" => (string) $origen,
+                  "phone" => (string) $user->Telefono,
+                  "pais" => (string) $user->Pais,
+                  "cuenta_verificada" => (boolean) false
+                ]
+            ];
+
+            try {
+                $response = Http::withHeaders($this->headers)->patch($endpoint, $body);
+                $responseCode = $response->body();
+                if(!in_array($responseCode, [200,204])) {
+                    Bugsnag::notifyException( 
+                        new RuntimeException('[Register][HubSpot] Error ' . $responseCode . ' notify user registration. User: ' . $user->email) 
+                    );
+                }
+            } catch (\Exception  $e) {
+                Bugsnag::notifyException(
+                    new RuntimeException('[Register][HubSpot] Request fails ' . $responseCode . ' User: ' . $user->email . 'Error message: ' . $e->getMessage())
+                );
+            }
+            
+        } else {
+            Bugsnag::notifyException(
+                new RuntimeException('[Register][HubSpot] No user ' . $user->email)
+            );
+        }
     }
     
 
