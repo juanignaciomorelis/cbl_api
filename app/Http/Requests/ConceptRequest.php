@@ -118,7 +118,7 @@ class ConceptRequest extends FormRequest
             "profitability" => "Rentabilidad",
             "barcode" => "CodigoBarras",
             "headingId" => "IDRubro",
-            "subHeadingID" => "IDSubRubro",
+            "subHeadingId" => "IDSubRubro",
             "purchasePlanId" => "IDPlanDeCuentaCompras",
             "salePlanId" => "IDPlanDeCuentaVentas",
             "merchandisePlanId" => "IDPlanDeCuentaMercaderia",

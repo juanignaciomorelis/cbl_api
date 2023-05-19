@@ -3,6 +3,7 @@ namespace App\Http\Services;
 
 use App\Enums\MoveType;
 use App\Models\Concept;
+use App\Models\Heading;
 use App\Models\ComboConcept;
 use App\Traits\ConceptTrait;
 use App\Http\Services\Service;
@@ -66,6 +67,10 @@ class ConceptService extends Service{
         $stock = $payload['stock'] ?? null;
 
         if($this->repository->duplicateSku($payload['Codigo'])->first()) throw new ContabiliumException('SKU_DUPLICATED');
+        if(!JWTAuth::user()->headings()->get()->contains(fn($item) => $item->IDRubro === $payload['IDRubro'])) throw new ContabiliumException('HEADING_NOT_FOUND');
+        if(!JWTAuth::user()->monedas()->get()->contains(fn($item) => $item->IDMoneda === $payload['IDMoneda'])) throw new ContabiliumException('CURRENCY_NOT_FOUND');
+        if(($payload['IDSubRubro'] ?? null) && Heading::where('IDRubroPadre',$payload['IDRubro'])->get()->contains(fn($item) => $item->IDRubro === $payload['IDSubRubro'])) throw new ContabiliumException('SUBHEADING_NOT_FOUND');
+
         if($payload['Tipo'] == "C"){
             $this->setComboValues($payload["comboItems"], $comboItems);
             $combo = Concept::whereIn('IDConcepto',collect($comboItems)->pluck('IDConceptoItem')->toArray())->get();
@@ -104,6 +109,9 @@ class ConceptService extends Service{
         
         if(!$conceptDb = $this->repository->with(['combo', 'stock', 'stock.inventory'])->find($id)) throw new ContabiliumException('ENTITY_NOT_FOUND');
         if($this->repository->duplicateSku($payload['Codigo'])->where('IDConcepto', '<>', $id)->first()) throw new ContabiliumException('SKU_DUPLICATED');
+        if(!JWTAuth::user()->headings()->get()->contains(fn($item) => $item->IDRubro === $payload['IDRubro'])) throw new ContabiliumException('HEADING_NOT_FOUND');
+        if(!JWTAuth::user()->monedas()->get()->contains(fn($item) => $item->IDMoneda === $payload['IDMoneda'])) throw new ContabiliumException('CURRENCY_NOT_FOUND');
+        if(($payload['IDSubRubro'] ?? null) && Heading::where('IDRubroPadre',$payload['IDRubro'])->get()->contains(fn($item) => $item->IDRubro === $payload['IDSubRubro'])) throw new ContabiliumException('SUBHEADING_NOT_FOUND');
 
         if($payload['Tipo'] == "C"){
             $reservoir = $this->conceptsStockRepository->getStockByConcept($id)->get('Reserva')->sum('Reserva');
