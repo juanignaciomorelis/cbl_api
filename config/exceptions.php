@@ -18,5 +18,3 @@ return [
     'PARAMETER_VALUE_NOT_ALLOWED' => "The parameter value it is not allowed to be used on this parameter",
 ];  
 
-
-
