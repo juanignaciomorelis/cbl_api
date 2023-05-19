@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\MasterModel;
+use App\Models\Scopes\CountryScope;
+use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 
-class Persona extends Model
+class Persona extends MasterModel
 {
     use HasFactory;
 
@@ -46,10 +48,24 @@ class Persona extends Model
      */
     protected $guarded = [];
 
+    public static function booted(){
+        static::addGlobalScope(new CountryScope);
+    }
 
     public function usuario()
     {
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
     }
 
+    public function scopeUser($q){
+        return $q->where('IDUsuario', JWTAuth::id());
+    }
+
+    public function scopeProvider($q){
+        return $q->where('Tipo', "P");
+    }
+
+    public function scopeClient($q){
+        return $q->where('Tipo', "C");
+    }
 }
