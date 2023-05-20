@@ -88,6 +88,8 @@ class JWTAuth{
     
     public function hasRole($role){
 
+        $role = $this->validationNumeric($role) ? $role : $this->map(is_array($role) ? $role : [$role], 'ROLES');
+        dd($this->user);
         if($this->aditional && $this->user->Tipo === "B"){
             $roleFiltered = [];
             $roles = $this->user->roles()->get();
@@ -95,13 +97,41 @@ class JWTAuth{
             if(is_array($role))
                 $roleFiltered = $roles->filter(fn($item) => in_array($item->IDRole, $role));
             else
-                $roleFiltered = $roles->filter(fn($item) => in_array($item->IDRole, [$role]));
+                $roleFiltered = $roles->filter(fn($item) => in_array($item->IDRole,[$role]));
 
             if($roleFiltered->count() > 0) return true;
+        
             return false;
         }
         
         if($this->aditional && $this->user->Tipo === "C") return false;
+        
+        return true;
+    }
+
+
+    private function map($actions, $group)
+    {
+        $permissions = config("permissions.{$group}", []);
+
+        $response = [];
+
+        foreach ($actions as $action) {
+            if($permissions[$action] ?? null) $respons[]= $permissions[$action];
+        }
+        
+        return $response;
+    }
+
+
+    private function validationNumeric($payload)
+    {
+        if(is_array($payload))
+            foreach ($payload as $value) {
+                if (!is_numeric($value)) return false;
+            }
+        
+        if(!is_numeric($payload)) return false;
         
         return true;
     }
