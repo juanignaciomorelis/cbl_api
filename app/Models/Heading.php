@@ -33,4 +33,8 @@ class Heading extends MasterModel
     {
         return $query->where('Activo', 1);
     }
+
+    public function scopeSearch($query, $search){
+        return $query->where('Nombre', 'like', "%{$search}%");
+    }
 }

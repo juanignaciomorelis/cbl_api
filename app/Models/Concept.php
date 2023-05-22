@@ -61,4 +61,8 @@ class Concept extends MasterModel
     public function scopeWhereType($q, $type){
         return $q->whereIn('Tipo', $type);
     }
+
+    public function scopeSearch($query, $search){
+        return $query->where('Nombre', 'like', "%{$search}%");
+    }
 }

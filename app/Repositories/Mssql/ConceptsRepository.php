@@ -20,6 +20,9 @@ class ConceptsRepository {
 
         $query->configQuery($queryParams);
         
+        if($queryParams['search'] ?? null)
+            $query->search($queryParams['search']);
+            
         $query->when($queryParams["type"] ?? null, fn($q) => $q->whereType(explode(",",$queryParams["type"])));
 
         $query->when($queryParams["currency"] ?? null, fn($q) => $q->where('IDMoneda', $queryParams["currency"]));
