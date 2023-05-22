@@ -199,6 +199,7 @@ return [
         App\Providers\RouteServiceProvider::class,
         App\Providers\JWTServiceProvider::class,
         App\Providers\InventaryServiceProvider::class,
+        App\Providers\TransactionsServiceProvider::class
 
 
     ],
