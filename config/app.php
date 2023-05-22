@@ -218,6 +218,7 @@ return [
         // 'ExampleClass' => App\Example\ExampleClass::class,
         'Bugsnag' => Bugsnag\BugsnagLaravel\Facades\Bugsnag::class,
         'Jwtauth' => App\Providers\Addons\Facades\JWTAuth::class,
+        'Transactions' => App\Providers\Addons\Facades\Transactions::class,
     ])->toArray(),
 
 
