@@ -14,7 +14,11 @@ class EntityService{
         $entities = $this->repository->getEntities();
         
         foreach ($entities as $entity) {
-            $result[] = $this->map($entity);
+            
+            $entity->delete = $this->validateEntityDestroy($entity);
+
+            $result[] = $entity; //$this->map($entity);
+            
         }
         
         return $result;
@@ -130,14 +134,29 @@ class EntityService{
         return true;
         
     }
+    
+    private function validateEntityDestroy($entity) {
+
+        $bankingExpenses = ($this->repository->getBankingExpenses($entity->IDBanco)) ? true:false;
+        $bankDetail = ($this->repository->getBankDetail($entity->IDBanco)) ? true:false;
+        $paymentMethods = ($this->repository->getPaymentMethod($entity->IDBanco)) ? true:false;
+        $collectionPayment = ($this->repository->getCollectionPaymentMethod($entity->IDBanco)) ? true:false;
+        $salesConditions = ($this->repository->getSalesConditions($entity->IDBanco, true)) ? true:false;
+        $accountPlan = ($this->repository->getBankAccountPlan(null, $entity->IDBanco)) ? true:false;
+        
+        if ($bankingExpenses ||$bankDetail || $paymentMethods || $collectionPayment || $salesConditions || $accountPlan) {
+            return false;
+        } else {
+            return true;
+        }
+
+    }
         
     private function findAccountPlan($accountPlanId, $id) {
 
         $accountPlan = $this->repository->getBankAccountPlan($accountPlanId, $id);
 
-        $result = ($accountPlan) ? true:false;
-
-        return $result;
+        return ($accountPlan) ? true:false;
         
     }
     
@@ -147,9 +166,7 @@ class EntityService{
 
         $condition = $this->repository->getSalesConditions($id);
 
-        $result = (!$enabled && $bank->Activo && !is_null($condition)) ? true:false;
-
-        return $result;
+        return (!$enabled && $bank->Activo && !is_null($condition)) ? true:false;
         
     }
     

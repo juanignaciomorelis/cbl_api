@@ -9,6 +9,10 @@ use App\Models\BankAccountPlan;
 use App\Models\Currency;
 use App\Models\SaleCondition;
 use App\Models\ConfigAccountPlan;
+use App\Models\BankExpense;
+use App\Models\BankDetail;
+use App\Models\PaymentMethod;
+use App\Models\CollectionPaymentMethod;
 use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -30,135 +34,15 @@ class EntitiesRepository extends Bank{
     public function getEntity($id){
         
         //TODO: este metodo debe ser agregado dentro del modulo de bancos
-        $entitiy = Bank::where('IDBanco', $id)->first();
+        return Bank::where('IDBanco', $id)->first();
 
-        return $entitiy;
-
-    }
-    
-    public function getAccountNumber($baseBankId, $accountName, $id) {
-
-        //TODO: este metodo debe ser agregado dentro del modulo de bancos
-        $account = Bank::where('IDBancoBase', $baseBankId)
-                ->where('NroCuenta', $accountName)
-                ->where('IDBanco', '<>', $id)
-                ->first();
-
-        return $account;
-        
-    }
-    
-    public function getAccountPlan($accountPlanId) {
-        
-        $account = AccountPlan::where('IDPlanDeCuenta', $accountPlanId)->first();
-        
-        return $account;
-        
-    }
-    
-    public function storeAccountPlan($entity) {
-        
-        AccountPlan::create([
-            'IDUsuario' => JWTAuth::id(),
-            'Nombre' => $entity['Nombre'],
-            'Codigo' => $entity['Codigo'],
-            'IDPadre' => $entity['IDPadre'],
-            'AdminiteAsientoManual' => $entity['AdminiteAsientoManual'],
-            'TipoDeCuenta' => $entity['TipoDeCuenta'],
-            'Excluir' => 0,
-            'ExcluirOficial' => 0
-        ]);
-    }
-    
-    public function getBankAccountPlan($accountPlanId, $id = null) {
-
-        /*if (is_null($id)) {
-            $account = BankAccountPlan::where('IDPlanDeCuenta', $accountPlanId)->first();
-        } else if ($accountPlanId && $id) {
-            dd($accountPlanId, $id);
-            $account = BankAccountPlan::where('IDPlanDeCuenta', $accountPlanId)
-                    ->where('IDBanco', '<>', $id)
-                    ->first();
-        }else {
-            $account = BankAccountPlan::where('IDBanco', $id)->first();
-        }*/
-        
-        if (is_null($id)) {
-            $account = BankAccountPlan::where('IDPlanDeCuenta', $accountPlanId)->first();
-        }
-        
-        if (is_null($accountPlanId)) {
-            $account = BankAccountPlan::where('IDBanco', $id)->first();
-        }
-        
-        if ($accountPlanId && $id) {
-            $account = BankAccountPlan::where('IDPlanDeCuenta', $accountPlanId)
-                    ->where('IDBanco', '<>', $id)
-                    ->first();
-        }
-
-        return $account;
-        
-    }
-    
-    public function storeBankAccountPlan($bankAccountPlan) {
-     
-        BankAccountPlan::create([
-            'IDBanco' => $bankAccountPlan['IDBanco'],
-            'IDPlanDeCuenta' => $bankAccountPlan['IDPlanDeCuenta'],
-            'IDUsuario' => JWTAuth::id()
-        ]);
-        
-    }
-    
-    public function getActiveCurrency($currencyId) {
-        
-        //TODO: este metodo debe ser agregado dentro del modulo de monedas una vez mergeado
-        $currency = Currency::where('IDMoneda', $currencyId)->first();
-        
-        return $currency;
-    }
-    
-    public function getSalesConditions($id) {
-
-        $condition = SaleCondition::where('IDBanco', $id)->where('Activa', 1)->first();
-        
-        return $condition;
-        
-    }
-    
-    public function getConfigAccountPlan() {
-        
-        $config = ConfigAccountPlan::first();
-        
-        return $config;
-        
-    }
-    
-    public function getMaxCodePCxIDPadre($accountPlanId) {
-                
-        $bindings = [ (int)JWTAuth::id(), $accountPlanId ];
-
-        $storeProcedure = DB::select("exec ObtenerMaxCodigoPCxIDPadre ?,?", $bindings);
-
-        return $storeProcedure[0];
-        
-    }
-    
-    public function getBaseBank($id) {
-        
-        //TODO: este metodo debe ser agregado dentro del modulo de bancos
-        $baseBank = BaseBank::where('IDBancoBase', $id)->first();
-        
-        return $baseBank;
-        
     }
     
     public function storeEntity($entity) {
 
         try {
             
-            $entity = Bank::create([
+            return Bank::create([
                 'IDUsuario' => JWTAuth::id(), //ID del usuario via JWT
                 'NroCuenta' => $entity->accountName,
                 'Activo' => $entity->enabled,
@@ -177,8 +61,6 @@ class EntitiesRepository extends Bank{
                 'EstadoModificadoPor' => null,
                 'FechaBaja' => null
             ]);
-            
-            return $entity;
             
         } catch (Exception $ex) {
             Log::info('storeEntity_code_error', $ex); //Guarda informacion en el LOG
@@ -222,6 +104,115 @@ class EntitiesRepository extends Bank{
             return false;
         }
 
+    }
+    
+    public function getAccountNumber($baseBankId, $accountName, $id) {
+
+        //TODO: este metodo debe ser agregado dentro del modulo de bancos
+        return Bank::where('IDBancoBase', $baseBankId)
+                ->where('NroCuenta', $accountName)
+                ->where('IDBanco', '<>', $id)
+                ->first();
+
+    }
+    
+    public function getAccountPlan($accountPlanId) {
+        return AccountPlan::where('IDPlanDeCuenta', $accountPlanId)->first();
+    }
+    
+    public function storeAccountPlan($entity) {
+        
+        AccountPlan::create([
+            'IDUsuario' => JWTAuth::id(),
+            'Nombre' => $entity['Nombre'],
+            'Codigo' => $entity['Codigo'],
+            'IDPadre' => $entity['IDPadre'],
+            'AdminiteAsientoManual' => $entity['AdminiteAsientoManual'],
+            'TipoDeCuenta' => $entity['TipoDeCuenta'],
+            'Excluir' => 0,
+            'ExcluirOficial' => 0
+        ]);
+    }
+    
+    public function getBankAccountPlan($accountPlanId, $id = null) {
+        
+        if (is_null($id)) {
+            $account = BankAccountPlan::where('IDPlanDeCuenta', $accountPlanId)->first();
+        }
+        
+        if (is_null($accountPlanId)) {
+            $account = BankAccountPlan::where('IDBanco', $id)->first();
+        }
+        
+        if ($accountPlanId && $id) {
+            $account = BankAccountPlan::where('IDPlanDeCuenta', $accountPlanId)
+                    ->where('IDBanco', '<>', $id)
+                    ->first();
+        }
+
+        return $account;
+        
+    }
+    
+    public function storeBankAccountPlan($bankAccountPlan) {
+     
+        BankAccountPlan::create([
+            'IDBanco' => $bankAccountPlan['IDBanco'],
+            'IDPlanDeCuenta' => $bankAccountPlan['IDPlanDeCuenta'],
+            'IDUsuario' => JWTAuth::id()
+        ]);
+        
+    }
+    
+    public function getActiveCurrency($currencyId) {
+        //TODO: este metodo debe ser agregado dentro del modulo de monedas una vez mergeado
+        return Currency::where('IDMoneda', $currencyId)->first();
+    }
+    
+    public function getSalesConditions($id, $delete = false) {
+
+        if ($delete) {
+            return SaleCondition::where('IDBanco', $id)->first();
+        } else {
+            return SaleCondition::where('IDBanco', $id)->where('Activa', 1)->first();
+        }
+
+    }
+    
+    public function getConfigAccountPlan() {
+        return ConfigAccountPlan::first();
+        
+    }
+    
+    public function getMaxCodePCxIDPadre($accountPlanId) {
+                
+        $bindings = [ (int)JWTAuth::id(), $accountPlanId ];
+
+        $storeProcedure = DB::select("exec ObtenerMaxCodigoPCxIDPadre ?,?", $bindings);
+
+        return $storeProcedure[0];
+        
+    }
+    
+    public function getBaseBank($id) {
+        //TODO: este metodo debe ser agregado dentro del modulo de bancos
+        return BaseBank::where('IDBancoBase', $id)->first();  
+    }
+    
+    public function getBankingExpenses($id) {
+        return BankExpense::where('IDBanco', $id)->first();
+    }
+    
+    public function getBankDetail($id) {
+        return BankDetail::where('IDBanco', $id)->first();
+    }
+    
+    public function getPaymentMethod($id) {
+        return PaymentMethod::where('IDBanco', $id)->first();
+    }
+    
+    public function getCollectionPaymentMethod($id) {
+        return CollectionPaymentMethod::where('IDBanco', $id)->first();
     }
 
 }
