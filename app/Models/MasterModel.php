@@ -7,8 +7,6 @@ use App\Providers\Addons\Facades\JWTAuth;
 
 class MasterModel extends Model{
     
-/*     protected $columns = []; */
-    
     public function scopeSearch($query, $search){
         return $query->where('Nombre', 'like', "%{$search}%");
     }
@@ -19,7 +17,7 @@ class MasterModel extends Model{
         return $query->select(explode(',',$select['select']));
     }
 
-    public function scopeDistinct($query, $distinct){
+    public function scopeDistinctColumn($query, $distinct){
         $distinct = explode(":",$distinct);
         return $query->whereNotIn($distinct[0], explode(",",$distinct[1]));
     }
@@ -38,7 +36,7 @@ class MasterModel extends Model{
 
         //if we dont need some id, we set this config
         $query->when($queryParams['distinct'] ?? null,
-            fn($q) => $q->distinct($queryParams['distinct'])
+            fn($q) => $q->distinctColumn($queryParams['distinct'])
         );
     
         //if we don't have a pagination configuration and we have a limit set, we define the limit

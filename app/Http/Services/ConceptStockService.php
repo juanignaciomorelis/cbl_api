@@ -2,6 +2,8 @@
 namespace App\Http\Services;
 
 use App\Models\Inventario;
+use App\Models\ConceptStock;
+use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\ConceptsStockRepository;
 
@@ -27,7 +29,7 @@ class ConceptStockService extends Service{
             "StockMinimo" => $concept->StockMinimo,
         ];
 
-        $this->createSql($this->repository, $conceptStockPayload);        
+        Transactions::createSql(new ConceptStock(), $conceptStockPayload);        
        }
     }
 }

@@ -45,15 +45,21 @@ class JWTAuth{
     }
 
     public function isAditional(){
-        return $this->decode->is_additional;
+        if($this->decode)
+            return $this->decode->is_additional;
+        return null;
     }
 
     public function aditionalId(){
-        return $this->decode->additional_id;
+        if($this->decode)
+            return $this->decode->additional_id;
+        return null;
     }
 
     public function country(){
-        return $this->decode->country;
+        if($this->decode)
+            return $this->decode->country;
+        return null;
     }
 
     public function id(){

@@ -3,10 +3,13 @@
 namespace App\Exceptions;
 
 use Throwable;
+use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use App\Models\ErrorLog;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\App;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Providers\Addons\Facades\Transactions;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
 
 class Handler extends ExceptionHandler
@@ -73,8 +76,9 @@ class Handler extends ExceptionHandler
     }
 
 
-    public function render($request, Throwable $e)
-    {
+    public function render($request, Throwable $e){
+        
+        Transactions::kill();
 
         if ($e instanceof \Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException)
             return response(null, 405);
@@ -82,8 +86,7 @@ class Handler extends ExceptionHandler
         if((class_basename($e) !== "ContabiliumException") && (class_basename($e) !== "ContabiliumValidatorException")) 
             return response(["code" => Str::upper( Str::of(class_basename($e))->snake()),"message" => App::environment() == "local" ? $e->getMessage() : null], 400);
         
-        return parent::render($request, $e);
-        
+       return parent::render($request, $e);
     }
 }
 
