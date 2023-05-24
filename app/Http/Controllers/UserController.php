@@ -2,11 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Usuario;
+use App\Models\UsuarioView;
 use Illuminate\Http\Request;
 use App\Http\Services\JwtService;
-use App\Models\Usuario;
-use App\Http\Services\ValidationCodeService;
 use App\Http\Services\UserService;
+use App\Http\Resources\AuthResource;
+use App\Providers\Addons\Facades\JWTAuth;
+use App\Http\Services\ValidationCodeService;
+
 
 class UserController extends Controller
 {
@@ -117,4 +121,11 @@ class UserController extends Controller
         return new ValidationCodeService($userId, $country);
     }
     
+
+    public function showAuthenticated(Request $request){
+        if(JWTAuth::guest()) return false;
+        if(JWTAuth::parentId())
+            return new AuthResource(Usuario::on(JWTAuth::country())->where('IDUsuario', JWTAuth::id())->with(['plan', 'plan.plan', 'rounding'])->first());
+        return new AuthResource(UsuarioView::on(JWTAuth::country())->where('Email', JWTAuth::emailJwt())->with(['plan', 'plan.plan', 'usuario', 'usuario.rounding', 'rounding'])->first());
+    }   
 }
