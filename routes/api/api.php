@@ -10,6 +10,8 @@ use App\Http\Controllers\FillableController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\QualityAssuranceController;
+use App\Http\Middleware\QualityAssurance;
+use App\Providers\Addons\Facades\JWTAuth;
 use App\Http\Controllers\TreasuryController;
 
 /*
@@ -116,7 +118,9 @@ Route::controller(MessageController::class)->middleware(['auth'])->prefix('messa
 Route::post('/logout', [LoginController::class, 'logout'])->middleware(['auth']);
 
 //ruta para hacer pruebas.
-Route::get('/example', [LoginController::class, 'example'])->middleware(['auth']);
+Route::get('/example', function(){
+        dd(JWTAuth::hasRole([2,3, "afasfa"]));
+})->middleware(['auth']);
 
 Route::controller(QualityAssuranceController::class)->middleware(['auth','qa'])->prefix('qa')->group(function()
 {
