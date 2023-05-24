@@ -14,12 +14,22 @@ class SleekPlanController extends Controller
     public function generateSso(Request $request){
         $secret = Config::get('sleekplan.secret', null);
         if(!$secret) throw new ContabiliumException('SECRET_NOT_FOUND');
-
+        $user = JWTAuth::user();
+        
         $userData = [
-            'mail' 	=> JWTAuth::user()->Email,
-            'id' 	=> JWTAuth::user()->IDUsuario,
+            'mail' 	=> $user->Email,
+            'id' 	=> $user->IDUsuario,
+            'name' => str_replace(" ", "", $user->RazonSocial),
+            'meta' => [
+                'companyName' => $user->RazonSocial,
+			    'plan' => JWTAuth::decode()->plan_name,
+			    'pais' => config("countries.name")[JWTAuth::decode()->country],
+			    'usuarioadicional' => JWTAuth::isAditional(),
+			    'padre' => JWTAuth::decode()->parent_id,
+            ]
         ];
 
+        dd($userData);
         return response()->json(["token" => JWT::encode($userData, $secret, 'HS256')]);
     }
 }

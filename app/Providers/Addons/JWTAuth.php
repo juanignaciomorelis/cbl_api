@@ -39,8 +39,6 @@ class JWTAuth{
     }
 
     public function user(){
-        if($this->aditional)
-            return UsuariosAdicionales::find($this->id());
         return Usuario::find($this->id());
     }
 
@@ -57,12 +55,10 @@ class JWTAuth{
     }
 
     public function id(){
-        if($this->aditional)
-            return $this->aditionalId();
         return $this->decode->userId;
     }
 
-    private function decode(){
+    public function decode(){
         $jwt = new JwtService();
         return $jwt->decode($this->token);
     }
