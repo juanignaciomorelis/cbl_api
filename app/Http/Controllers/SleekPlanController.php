@@ -29,7 +29,6 @@ class SleekPlanController extends Controller
             ]
         ];
 
-        dd($userData);
         return response()->json(["token" => JWT::encode($userData, $secret, 'HS256')]);
     }
 }
