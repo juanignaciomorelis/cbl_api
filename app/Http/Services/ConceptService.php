@@ -70,7 +70,7 @@ class ConceptService extends Service{
         $comboItems = null;
         $stock = $payload['stock'] ?? null;
 
-        if($this->repository->duplicateSku($payload['Codigo'])->first()) throw new ContabiliumException('SKU_DUPLICATED');
+        if(Concept::duplicateSku($payload['Codigo'])->first()) throw new ContabiliumException('SKU_DUPLICATED');
         if(!JWTAuth::user()->headings()->get()->contains(fn($item) => $item->IDRubro === $payload['IDRubro'])) throw new ContabiliumException('HEADING_NOT_FOUND');
         if(!JWTAuth::user()->monedas()->get()->contains(fn($item) => $item->IDMoneda === $payload['IDMoneda'])) throw new ContabiliumException('CURRENCY_NOT_FOUND');
         if(($payload['IDSubRubro'] ?? null) && Heading::where('IDRubroPadre',$payload['IDRubro'])->get()->contains(fn($item) => $item->IDRubro === $payload['IDSubRubro'])) throw new ContabiliumException('SUBHEADING_NOT_FOUND');
@@ -115,8 +115,8 @@ class ConceptService extends Service{
         
         $comboItems = null;
         
-        if(!$conceptDb = $this->repository->with(['combo', 'stock', 'stock.inventory'])->find($id)) throw new ContabiliumException('ENTITY_NOT_FOUND');
-        if($this->repository->duplicateSku($payload['Codigo'])->where('IDConcepto', '<>', $id)->first()) throw new ContabiliumException('SKU_DUPLICATED');
+        if(!$conceptDb = $this->repository->getConceptWithRelations($id)) throw new ContabiliumException('ENTITY_NOT_FOUND');
+        if($this->repository->duplicateCode($payload['Codigo'], $id)) throw new ContabiliumException('SKU_DUPLICATED');
         if(!JWTAuth::user()->headings()->get()->contains(fn($item) => $item->IDRubro === $payload['IDRubro'])) throw new ContabiliumException('HEADING_NOT_FOUND');
         if(!JWTAuth::user()->monedas()->get()->contains(fn($item) => $item->IDMoneda === $payload['IDMoneda'])) throw new ContabiliumException('CURRENCY_NOT_FOUND');
         if(($payload['IDSubRubro'] ?? null) && Heading::where('IDRubroPadre',$payload['IDRubro'])->get()->contains(fn($item) => $item->IDRubro === $payload['IDSubRubro'])) throw new ContabiliumException('SUBHEADING_NOT_FOUND');
