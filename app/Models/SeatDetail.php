@@ -34,4 +34,8 @@ class SeatDetail extends Model
         "Importe" => "float",
         "IDCategoria" => 'integer'
     ];
+    
+    /*public function seat() {
+        return $this->belongsTo(Seat::class, 'IDAsiento', 'IDAsiento');
+    }*/
 }

@@ -5,7 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Scopes\CountryScope;
-use App\Models\Scopes\UserScope;
+//use App\Models\Scopes\UserScope;
 
 class Seat extends Model
 {
@@ -25,7 +25,7 @@ class Seat extends Model
     
     public static function booted(): void{
         static::addGlobalScope(new CountryScope);
-        static::addGlobalScope(new UserScope);
+        //static::addGlobalScope(new UserScope);
     }
     
     protected $casts = [
@@ -54,4 +54,8 @@ class Seat extends Model
         "FechaAlta" => 'datetime',
         "FechaModificacion" => 'datetime'
     ];
+    
+    /*public function details() {
+        return $this->hasMany(SeatDetail::class, 'IDAsiento', 'IDAsiento');
+    }*/
 }

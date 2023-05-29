@@ -12,17 +12,17 @@ class EntityService{
     public function getEntities() {
         
         $entities = $this->repository->getEntities();
-        
-        foreach ($entities as $entity) {
-            
-            $entity->delete = $this->validateEntityDestroy($entity);
 
-            $result[] = $entity; //$this->map($entity);
+        foreach ($entities as $entity) {
+
+            $entity->delete = ($entity->count() > 1) ? $this->validateEntityDestroy($entity):false;
+
+            $result[] = $this->mapEntities($entity);
             
         }
-        
-        return $result;
-        
+
+        return array('data' => $result, 'meta' => array());
+
     }
     
     public function getEntity($id) {
@@ -33,7 +33,7 @@ class EntityService{
             throw new ContabiliumException('ENTITY_NOT_FOUND');
         }
         
-        return $this->map($entity);
+        return $this->mapEntity($entity);
 
     }
     
@@ -83,10 +83,9 @@ class EntityService{
         
     }
     
-    private function map($entity) {
+    private function mapEntity($entity) {
         
-        //Metodo que mapea el array de entidades
-        
+        //Metodo que mapea el array de entidad
         $result['id'] = $entity->IDBanco;
         $result['baseBankId'] = $entity->IDBancoBase;
         $result['currencyId'] = $entity->IDMoneda;
@@ -101,7 +100,22 @@ class EntityService{
         $result['observations'] = $entity->Observaciones;
         $result['type'] = $entity->Tipo;
         $result['actualBalance'] = $entity->SaldoActual;
-     
+            
+        return $result;
+        
+    }
+    
+    private function mapEntities($entity) {
+        
+        //Metodo que mapea el array de entidades
+        $result['id'] = $entity->IDBanco;
+        $result['type'] = $entity->Tipo;
+        $result['financialInstitution'] = $entity->Nombre;
+        $result['enabled'] = $entity->Activo;
+        $result['accountName'] = $entity->NroCuenta;
+        $result['currencySymbol'] = $this->repository->getCurrencySimbol($entity->IDMoneda)->CodigoMoneda;
+        $result['currentBalance'] = $entity->SaldoActual;
+            
         return $result;
         
     }
@@ -113,7 +127,7 @@ class EntityService{
         $accountNumb = ($this->repository->getAccountNumber($entity->baseBankId, $entity->accountName, $id)) ? true:false; //Busca numero/nombre de cuenta asociado
         $accountPlan = ($entity->enabled && isset($entity->accountPlanId)) ? $this->findAccountPlan($entity->accountPlanId, $id):false; //Busca Plan de cuenta asociado
         $actCurrency = ($this->repository->getActiveCurrency($entity->currencyId)) ? true:false; //Busca la moneda activa
-        $salesConditions = $this->findSalesConditions($id, $entity->enabled); //Busca si tiene condiciones de ventas asociadas
+        $salesConditions = (!is_null($id)) ? $this->findSalesConditions($id, $entity->enabled):false; //Busca si tiene condiciones de ventas asociadas
 
         if ($accountNumb) {
             throw new ContabiliumException('ACCOUNTNUMBER_ALREADY_REGISTERED');
@@ -137,14 +151,20 @@ class EntityService{
     
     private function validateEntityDestroy($entity) {
 
+        //Validaciones
         $bankingExpenses = ($this->repository->getBankingExpenses($entity->IDBanco)) ? true:false;
         $bankDetail = ($this->repository->getBankDetail($entity->IDBanco)) ? true:false;
         $paymentMethods = ($this->repository->getPaymentMethod($entity->IDBanco)) ? true:false;
         $collectionPayment = ($this->repository->getCollectionPaymentMethod($entity->IDBanco)) ? true:false;
-        $salesConditions = ($this->repository->getSalesConditions($entity->IDBanco, true)) ? true:false;
-        $accountPlan = ($this->repository->getBankAccountPlan(null, $entity->IDBanco)) ? true:false;
+        $salesConditions = ($this->repository->getSalesConditions($entity->IDBanco, true)) ? true:false;        
+        $accountPlan = $this->repository->getBankAccountPlan(null, $entity->IDBanco);
+        $seatDetail = false;
         
-        if ($bankingExpenses ||$bankDetail || $paymentMethods || $collectionPayment || $salesConditions || $accountPlan) {
+        if ($accountPlan) {
+            $seatDetail = ($this->repository->getSeatDetail($accountPlan->IDPlanDeCuenta)) ? true:false;
+        }
+
+        if ($bankingExpenses ||$bankDetail || $paymentMethods || $collectionPayment || $salesConditions || $seatDetail) {
             return false;
         } else {
             return true;

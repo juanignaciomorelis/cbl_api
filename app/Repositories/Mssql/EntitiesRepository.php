@@ -13,6 +13,7 @@ use App\Models\BankExpense;
 use App\Models\BankDetail;
 use App\Models\PaymentMethod;
 use App\Models\CollectionPaymentMethod;
+use App\Models\Seat;
 use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
@@ -23,19 +24,13 @@ class EntitiesRepository extends Bank{
     //public function __construct(){parent::__construct();}    
 
     public function getEntities() {
-        
         //TODO: este metodo debe ser agregado dentro del modulo de bancos
-        $entities = Bank::get();
-
-        return $entities;
-        
+        return Bank::join('BancosBase', 'BancosBase.IDBancoBase', '=', 'Bancos.IDBancoBase')->get();        
     }
     
     public function getEntity($id){
-        
         //TODO: este metodo debe ser agregado dentro del modulo de bancos
         return Bank::where('IDBanco', $id)->first();
-
     }
     
     public function storeEntity($entity) {
@@ -88,14 +83,16 @@ class EntitiesRepository extends Bank{
             $entity->SaldoActual = $request->actualBalance;
             $entity->EstadoModificadoPor = JWTAuth::user()->Email;            
             $entity->FechaBaja = ($request->enabled && $request->enabled != $entity->Activo) ? null:Carbon::now()->toDateTimeString();
+            
             $entity->save();
 
             //Plan de cuenta
-            if (!is_null($request->accountPlanId)) {
+            /*if (!is_null($request->accountPlanId)) {
                 $accountPlan = $this->getBankAccountPlan(null, $id);
                 $accountPlan->IDPlanDeCuenta = $request->accountPlanId;
+                
                 $accountPlan->save();
-            }
+            }*/
 
             return $entity;
             
@@ -169,6 +166,12 @@ class EntitiesRepository extends Bank{
         return Currency::where('IDMoneda', $currencyId)->first();
     }
     
+    public function getCurrencySimbol($currencyId) {
+        //TODO: este metodo debe ser agregado dentro del modulo de monedas una vez mergeado
+        return Currency::join('MonedasBase', 'MonedasBase.IDMonedaBase', '=', 'Monedas.IDMonedaBase')
+                ->where('IDMoneda', $currencyId)->first();
+    }
+    
     public function getSalesConditions($id, $delete = false) {
 
         if ($delete) {
@@ -186,7 +189,7 @@ class EntitiesRepository extends Bank{
     
     public function getMaxCodePCxIDPadre($accountPlanId) {
                 
-        $bindings = [ (int)JWTAuth::id(), $accountPlanId ];
+        $bindings = [(int)JWTAuth::id(), $accountPlanId];
 
         $storeProcedure = DB::select("exec ObtenerMaxCodigoPCxIDPadre ?,?", $bindings);
 
@@ -213,6 +216,15 @@ class EntitiesRepository extends Bank{
     
     public function getCollectionPaymentMethod($id) {
         return CollectionPaymentMethod::where('IDBanco', $id)->first();
+    }
+    
+    public function getSeatDetail($idAccountPlan) {
+
+        return Seat::join('AsientoDetalle', 'AsientoDetalle.IDAsiento', '=', 'Asientos.IDAsiento')
+                ->where('Asientos.IDUsuario', (int)JWTAuth::id())
+                ->where('AsientoDetalle.IDPlanDeCuenta', $idAccountPlan)
+                ->first();
+        
     }
 
 }
