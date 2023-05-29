@@ -85,12 +85,9 @@ class ConceptService extends Service{
         
         $this->sanitize($payload);
 
-        if($payload["Tipo"] === "C")
-            $this->setComboValues($payload["comboItems"], $comboItems);
-
         unset($payload["comboItems"]);
         unset($payload['stock']);
-
+        
         $concept = Transactions::createSql(new Concept, $payload);    
         
         if($payload["Tipo"] === "C")
