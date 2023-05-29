@@ -115,7 +115,8 @@ class EntityService{
         $result['accountName'] = $entity->NroCuenta;
         $result['currencySymbol'] = $this->repository->getCurrencySimbol($entity->IDMoneda)->CodigoMoneda;
         $result['currentBalance'] = $entity->SaldoActual;
-            
+        $result['delete'] = $entity->delete;
+        
         return $result;
         
     }
