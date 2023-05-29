@@ -69,8 +69,7 @@ class ConceptRequest extends FormRequest
             'visible' => 'boolean',
             'showDetailed' => 'boolean',
             'withDispatched' => 'boolean',
-            'RG5329' => 'boolean',
-
+            'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'boolean', 'missing'),
         ];
     }
     public function messages(){

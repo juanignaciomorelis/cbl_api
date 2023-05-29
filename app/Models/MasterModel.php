@@ -7,6 +7,13 @@ use App\Providers\Addons\Facades\JWTAuth;
 
 class MasterModel extends Model{
     
+
+    public function __construct()
+    {
+        $this->connection = JWTAuth::country();
+        parent::__construct();
+    }
+
     public function scopeSearch($query, $search){
         return $query->where('Nombre', 'like', "%{$search}%");
     }

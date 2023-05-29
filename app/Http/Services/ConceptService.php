@@ -42,6 +42,7 @@ class ConceptService extends Service{
         public ConceptPriceService $conceptPrice,
         public SubscriptionService $subscription,
         public PriceService $price,
+        public Concept $concept,
         ){}
         
 
@@ -88,7 +89,7 @@ class ConceptService extends Service{
         unset($payload["comboItems"]);
         unset($payload['stock']);
         
-        $concept = Transactions::createSql(new Concept, $payload);    
+        $concept = Transactions::createSql($this->concept, $payload);    
         
         if($payload["Tipo"] === "C")
             $concept->combo()->createMany($comboItems);
@@ -227,9 +228,12 @@ class ConceptService extends Service{
         $payload["Stock"] = 0;
         $payload["Observaciones"] = $payload["Observaciones"] ?? '';
         $payload["CodigoBarras"] = $payload["CodigoBarras"] ?? '';
-        $payload["AplicaRG5329"] = $payload["AplicaRG5329"] ?? false;
         $payload["ConDespacho"] = $payload["ConDespacho"] ?? false;
         $payload["StockMinimo"] = $payload["StockMinimo"] ?? 0;
+        $payload["AplicaRG5329"] = $payload["AplicaRG5329"] ?? false;
+
+        if(JWTAuth::country() !== 'ar')
+            unset($payload["AplicaRG5329"]);
     }
 
     protected function setComboValues($combo, &$items){
