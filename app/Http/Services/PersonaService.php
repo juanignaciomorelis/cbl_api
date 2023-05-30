@@ -2,16 +2,21 @@
 
 namespace App\Http\Services;
 
+use App\Contracts\Person;
 use Illuminate\Http\Request;
 use App\Repositories\Mssql\PersonaRepository;
 
-class PersonaService
+class PersonaService implements Person
 {
     private $user_id;
     private PersonaRepository $persona_repository;
 
-    public function __construct($country_db, $user_id)
-    {
+    public function __construct(
+        public $country_db = null, 
+        $user_id = null,
+        public PersonaRepository $personRepo
+
+        ){
         $this->country_db = $country_db;
         $this->user_id = $user_id;
         $this->persona_repository = new PersonaRepository($country_db, $user_id);
@@ -56,6 +61,13 @@ class PersonaService
        
     }
 
+    public function get($queryParams){
+        $query = $this->personRepo->getAll($queryParams);
+    
+        if($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
+            return $query->paginate($queryParams['limit']??15);
 
+            return $query->get();
+    }
 
 }

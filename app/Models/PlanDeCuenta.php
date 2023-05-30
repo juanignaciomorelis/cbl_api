@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\MasterModel;
+use App\Models\Scopes\UserScope;
+use App\Models\Scopes\CountryScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 
-class PlanDeCuenta extends Model
+class PlanDeCuenta extends MasterModel
 {
     use HasFactory;
 
@@ -50,5 +52,10 @@ class PlanDeCuenta extends Model
     public function usuario()
     {
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
+    }
+
+    public static function booted(): void{
+        static::addGlobalScope(new CountryScope);
+        static::addGlobalScope(new UserScope);
     }
 }

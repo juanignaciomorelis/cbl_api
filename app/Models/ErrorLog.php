@@ -1,0 +1,15 @@
+<?php
+
+namespace App\Models;
+
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Jenssegers\Mongodb\Eloquent\Model;
+
+class ErrorLog extends Model
+{
+    use HasFactory;
+    protected $connection= 'logs';
+    protected $table = 'error_logs';
+    protected $guarded = [];
+    
+}

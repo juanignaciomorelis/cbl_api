@@ -2,8 +2,9 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
+use App\Models\Scopes\CountryScope;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Planes extends Model
 {
@@ -27,4 +28,8 @@ class Planes extends Model
      */
     protected $keyType = 'int';
 
+    public static function booted(): void{
+        static::addGlobalScope(new CountryScope);
+    }
+    
 }

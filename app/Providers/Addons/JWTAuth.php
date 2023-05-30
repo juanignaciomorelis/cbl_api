@@ -40,20 +40,26 @@ class JWTAuth{
 
     public function user(){
         if($this->aditional)
-            return UsuariosAdicionales::find($this->id());
-        return Usuario::find($this->id());
+            return ($this->user ?? UsuariosAdicionales::on($this->country())->find($this->id()));
+        return ($this->user ?? Usuario::on($this->country())->find($this->id()));
     }
 
     public function isAditional(){
-        return $this->decode->is_additional;
+        if($this->decode)
+            return $this->decode->is_additional;
+        return null;
     }
 
     public function aditionalId(){
-        return $this->decode->additional_id;
+        if($this->decode)
+            return $this->decode->additional_id;
+        return null;
     }
 
     public function country(){
-        return $this->decode->country;
+        if($this->decode)
+            return $this->decode->country;
+        return null;
     }
 
     public function id(){
