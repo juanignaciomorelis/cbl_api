@@ -30,9 +30,9 @@ class AuthResource extends JsonResource
         ];
 
         $originalPayload = [
-            'preferenceRounding' => $parent?->rounding->Numero ?? $this?->usuario?->rounding->Numero ?? $this?->rounding->Numero,
-            'amountRounding' => $this->config()->where("Nombre", "CantidadDecimalesImporte")->first() ?? 2,
-            'stockRounding' => $this->config()->where("Nombre", "CantidadDecimalesStock")->first() ?? 2,
+            'preferenceRounding' => $this?->rounding->Numero,
+            'amountRounding' => $this->config()->where("Nombre", "CantidadDecimalesImporte")->first()?->Valor ?? 2,
+            'stockRounding' => $this->config()->where("Nombre", "CantidadDecimalesStock")->first()?->Valor ?? 2,
             'useFinalPriceWithIva' => $this->UsaPrecioFinalConIVA,
 
         ];

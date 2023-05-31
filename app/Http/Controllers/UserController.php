@@ -123,9 +123,8 @@ class UserController extends Controller
     
 
     public function showAuthenticated(Request $request){
-        if(JWTAuth::guest()) return false;
-        if(JWTAuth::parentId())
-            return new AuthResource(Usuario::on(JWTAuth::country())->where('IDUsuario', JWTAuth::id())->with(['plan', 'plan.plan', 'rounding'])->first());
-        return new AuthResource(UsuarioView::on(JWTAuth::country())->where('Email', JWTAuth::emailJwt())->with(['plan', 'plan.plan', 'usuario', 'usuario.rounding', 'rounding'])->first());
+        if(JWTAuth::guest()) return;
+        return new AuthResource(Usuario::on(JWTAuth::country())->where('IDUsuario', JWTAuth::id())->with(['plan', 'plan.plan', 'rounding'])->first());
+        
     }   
 }
