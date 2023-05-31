@@ -26,7 +26,7 @@ class ConceptsController extends Controller
     
     public function destroy(ConceptParameterRequest $request, $concept){
             $concept = $this->conceptService->deleteConcept($concept);
-            return response()->json('', 204);
+            return response()->json('', 200);
     }
     
     public function store(ConceptRequest $request){

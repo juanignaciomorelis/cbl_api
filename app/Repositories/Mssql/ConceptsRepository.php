@@ -2,12 +2,13 @@
 
 namespace App\Repositories\Mssql;
 
+use Exception;
 use Carbon\Carbon;
 use App\Models\Concept;
 use App\Models\Usuario;
 use App\Models\RawsRemoved;
-use Illuminate\Support\Arr;
 //use App\Models\Scopes\UserScope;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use App\Exceptions\ContabiliumException;
 use App\Models\ConfigPublishIntegration;
@@ -55,21 +56,24 @@ class ConceptsRepository {
     public function deleteConcept($concept){
         
         $configIntegrations = ConfigPublishIntegration::where('IDConcepto', $concept->id)->get();
-
-        if ($configIntegrations->count() > 0) ConfigPublishIntegration::where('IDConcepto', $concept->id)->update(['IDConcepto' => null]);
-                
-        //Guarda el historial en RawsEliminados 
-        $raws = new RawsRemoved();
-        $raws->IDUsuario = $concept->IDUsuario;
-        $raws->Tipo = 'Conceptos';
-        $raws->ReferenciaId = $concept->IDConcepto;
-        $raws->ReferenciaText = $concept->Codigo;
-        $raws->Fecha = Carbon::now();
-        $raws->save();
-                
-        //Generar a futuro la parte del borrado de foto del concepto
-        //$archivo = $concept->Foto;
-        $concept->delete();    
+        try{
+            if ($configIntegrations->count() > 0) ConfigPublishIntegration::where('IDConcepto', $concept->id)->update(['IDConcepto' => null]);
+                    
+            //Guarda el historial en RawsEliminados 
+            $raws = new RawsRemoved();
+            $raws->IDUsuario = $concept->IDUsuario;
+            $raws->Tipo = 'Conceptos';
+            $raws->ReferenciaId = $concept->IDConcepto;
+            $raws->ReferenciaText = $concept->Codigo;
+            $raws->Fecha = Carbon::now();
+            $raws->save();
+                    
+            //Generar a futuro la parte del borrado de foto del concepto
+            //$archivo = $concept->Foto;
+            $concept->delete();    
+        }catch(Exception $e){
+            throw new ContabiliumException("SQL_FAILED", $e->getMessage());
+        }
         
     }
 }
