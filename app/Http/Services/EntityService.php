@@ -51,7 +51,7 @@ class EntityService{
             }
             
             if ($entityCreated && $accountPlanCreate) {
-                return true;
+                return $entityCreated;
             } else {
                 return false;
             }
@@ -131,7 +131,7 @@ class EntityService{
         $salesConditions = (!is_null($id)) ? $this->findSalesConditions($id, $entity->enabled):false; //Busca si tiene condiciones de ventas asociadas
 
         if ($accountNumb) {
-            throw new ContabiliumException('ACCOUNTNUMBER_ALREADY_REGISTERED');
+            throw new ContabiliumException('ACCOUNTNAME_ALREADY_REGISTERED');
         }
         
         if ($accountPlan) {

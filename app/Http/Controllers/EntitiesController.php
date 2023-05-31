@@ -50,9 +50,9 @@ class EntitiesController extends Controller
         //Metodo que guarda una entidad
         
         $entity = $this->entityService->storeEntity($request);
-        
+
         if ($entity) {
-            return response()->json('', 200);
+            return response()->json(['id' => $entity->IDBanco], 201);
         } else {
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
