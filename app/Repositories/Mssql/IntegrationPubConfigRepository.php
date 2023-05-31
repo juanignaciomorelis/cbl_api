@@ -3,11 +3,7 @@ namespace App\Repositories\Mssql;
 
 use App\Models\IntegrationPubConfig;
 
-class IntegrationPubConfigRepository extends IntegrationPubConfig{
-
-    public function __construct(){
-        parent::__construct();
-    }
+class IntegrationPubConfigRepository{
 
     public function getIntegration($conceptId){
         return IntegrationPubConfig::where('IDConcepto', $conceptId)->where('Estado', 'A');

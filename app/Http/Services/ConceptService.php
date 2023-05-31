@@ -15,6 +15,9 @@ use App\Http\Services\ConceptStockService;
 use App\Http\Services\SubscriptionService;
 use App\Repositories\Mssql\KardexRepository;
 use App\Http\Services\PriceHistoricalService;
+use App\Integrations\OpnIntegration;
+use App\Models\PriceHistorical;
+use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\PriceListRepository;
 use App\Repositories\Mssql\InventariosRepository;
@@ -39,6 +42,7 @@ class ConceptService extends Service{
         public SubscriptionService $subscription,
         public PriceService $price,
         ){}
+        
 
     public function getConcepts($queryParams){
         $query = $this->repository->getConcepts($queryParams);
@@ -63,8 +67,9 @@ class ConceptService extends Service{
     public function storeConcept($payload){
         
         $comboItems = null;
+        $stock = $payload['stock'] ?? null;
 
-        if($this->repository->duplicateSku($payload['Codigo'])->first()) throw new ContabiliumException('SKU_DUPLICATED');
+        if(Concept::duplicateSku($payload['Codigo'])->first()) throw new ContabiliumException('SKU_DUPLICATED');
         if($payload['Tipo'] == "C"){
             $this->setComboValues($payload["comboItems"], $comboItems);
             $combo = Concept::whereIn('IDConcepto',collect($comboItems)->pluck('IDConceptoItem')->toArray())->get();
@@ -72,32 +77,42 @@ class ConceptService extends Service{
             if($combo->map(fn($item) => $item->IDMoneda)->unique()->count() > 1) throw new ContabiliumException('DIFF_CURRENCY_COMBO');
         }
 
+        $this->transactionOn();
+        
         $this->sanitize($payload);
 
-        if($payload["comboItems"] ?? null ) unset($payload["comboItems"]);
+        if($payload["Tipo"] === "C")
+            $this->setComboValues($payload["ComboItems"], $comboItems);
 
-        $concept = $this->createSql($this->repository, $payload);
+        unset($payload["ComboItems"]);
+        unset($payload['stock']);
+
+        $concept = Transactions::createSql(new Concept, $payload);    
         
         if($payload["Tipo"] === "C")
             $concept->combo()->createMany($comboItems);
 
         $this->priceList->insertConceptProcedure($concept->IDConcepto);
 
-        $this->createSql($this->priceHistorical , PriceHistoricalService::setPriceHistorical($concept));
+        Transactions::createSql(new PriceHistorical(), PriceHistoricalService::setPriceHistorical($concept));
 
-        $this->conceptStock->createStockConcepts($concept);
+        if($stock )
+            $this->conceptStock->createStockConcepts($concept, $stock);
             
         if($concept->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($concept->IDConcepto);
         
+        $this->commit();
+
         return ["id" => $concept->IDConcepto];
+        
     }
 
     public function updateConcept($payload, $id){
-
+        
         $comboItems = null;
         
-        if(!$conceptDb = $this->repository->with(['combo', 'stock', 'stock.inventory'])->find($id)) throw new ContabiliumException('ENTITY_NOT_FOUND');
-        if($this->repository->duplicateSku($payload['Codigo'])->where('IDConcepto', '<>', $id)->first()) throw new ContabiliumException('SKU_DUPLICATED');
+        if(!$conceptDb = $this->repository->getConceptWithRelations($id)) throw new ContabiliumException('ENTITY_NOT_FOUND');
+        if($this->repository->duplicateCode($payload['Codigo'], $id)) throw new ContabiliumException('SKU_DUPLICATED');
 
         if($payload['Tipo'] == "C"){
             $reservoir = $this->conceptsStockRepository->getStockByConcept($id)->get('Reserva')->sum('Reserva');
@@ -120,19 +135,21 @@ class ConceptService extends Service{
         foreach($payload as $key => $value){
             if($conceptDb->{$key} != $value) $conceptDb->{$key} = $value;
         }
+
+        $this->transactionOn();
         
         if($updatePrice = $conceptDb->isDirty('CostoInterno', 'PrecioUnitario', 'Rentabilidad', 'PrecioFinal')){
             $conceptDb->FechaModificacionPrecio = date('Y-m-d H:i:s');
-            $this->createSql($this->priceHistorical , PriceHistoricalService::setPriceHistorical($conceptDb));
+            Transactions::createSql(new PriceHistorical(), PriceHistoricalService::setPriceHistorical($conceptDb));
         }
-
+        
         if($payload["Tipo"] === "C"){
             $conceptDb->combo()->upsert(collect($comboItems)->map(fn($item) => array_merge($item, ["IDConceptoCombo" => $id]))->toArray(), ["IDConceptoItem", "IDConceptoCombo"]);
             ComboConcept::where("IDConceptoCombo", $id)->whereNotIn("IDConceptoItem", collect($comboItems)->pluck('IDConceptoItem'))->delete();
         }
 
         if($payload["Tipo"] !== "C") ComboConcept::where("IDConceptoCombo", $id)->delete();
-
+        
         if($payload["StockMinimo"]){
             $upsertStock = [
                 "StockMinimo" => $payload["StockMinimo"], "IDConcepto" => $id
@@ -140,14 +157,14 @@ class ConceptService extends Service{
 
             $conceptDb->stock()->upsert([$upsertStock], ["IDConcepto"]);
         }
-        
+
         $this->kardex->saveKardex(
             concept: $conceptDb,
             moveType: MoveType::ACT->value
         );
-
+        
         $this->kardex->reprocessPPP($conceptDb->IDConcepto);
-
+        
         if($updatePrice){
             $this->conceptPrice->updateConcept($conceptDb->IDConcepto);
             if($conceptDb->Tipo != "C"){
@@ -161,7 +178,8 @@ class ConceptService extends Service{
                 $this->updateComboInternalCost($combos);
                 $combos->each(fn($combo) => $this->conceptPrice->updateConcept($combo->IDConceptoCombo));
             }
-            //OPN ln 332 
+            //REFACTOR (INJECTION NEEDED)
+            (new OpnIntegration(MoveType::ACT->value))->queueIntegrationSimple($id, true);
         }
 
         if($conceptDb->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($conceptDb->IDConcepto);
@@ -169,7 +187,7 @@ class ConceptService extends Service{
         $this->subscription->recalculateSubscription($conceptDb->IDConcepto, $conceptDb->PrecioUnitario);
 
         $conceptDb->save();
-
+        $this->commit();
         return ["id" => $conceptDb->IDConcepto];
     }
 
