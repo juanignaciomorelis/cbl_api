@@ -14,7 +14,7 @@ class JWTServiceProvider extends ServiceProvider
      */
     public function register()
     {
-        $this->app->bind('Jwtauth', fn($app) => new JWTAuth($app->make('request')));
+        $this->app->bind('JWTAuth', fn($app) => new JWTAuth($app->make('request')));
     }
 
     /**

@@ -15,7 +15,6 @@ class Inventario extends Model
 
     public static function booted(): void{
         static::addGlobalScope(new CountryScope);
-        static::addGlobalScope(new UserScope);
     }
 
     /**
@@ -66,5 +65,10 @@ class Inventario extends Model
         return $this->belongsTo(PuntosDeVenta::class, 'IDPuntoVenta', 'IDPuntoVenta');
     }
 
+
+    public function scopeActive($query)
+    {
+        return $query->where('Activo', 1);
+    }
     
 }
