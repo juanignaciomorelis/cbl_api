@@ -15,6 +15,7 @@ return [
     'PARAMETER_VALUE_NOT_ALLOWED' => "The parameter value it is not allowed to be used on this parameter",
     "INT_PARAMETER_INVALID" => 'The parameter needs to be a number',
     "PARAMETER_OUT_RANGE" => 'The parameter is out of range accepted',
+    "SECRET_NOT_FOUND" => 'The secret key is not available.',
     'PARAMETER_VALUE_NOT_ALLOWED' => "The parameter value it is not allowed to be used on this parameter",
     "SECRET_NOT_FOUND" => 'The secret key is not available.',
 ];
