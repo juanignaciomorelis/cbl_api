@@ -24,16 +24,9 @@ class ConceptsController extends Controller
         return new ConceptCollection($concepts);
     }
     
-    public function destroy(ConceptDeleteRequest $request, int $idConcepto){
-        //Si pasa las rules del FormRequest continua
-        try {
-            $concept = $this->conceptService->deleteConcepts($idConcepto);
-            return ($concept) ? response()->json('', 200):
-                                response()->json(['code' => 'concept_not_found', 'message' => 'Concept not found.'], 404);
-        } catch (Exception $exc) {
-            Log::info('concept_delete_error', [$exc]); //Guardar informacion en el LOG
-            return response()->json(['code' => 'badrequest', 'message' => 'Bad Request.'], 400);
-        }
+    public function destroy(ConceptParameterRequest $request, $concept){
+            $concept = $this->conceptService->deleteConcept($concept);
+            return response()->json('', 200);
     }
     
     public function store(ConceptRequest $request){
