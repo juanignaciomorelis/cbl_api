@@ -39,9 +39,9 @@ class ComboRequest extends FormRequest
             'comboItems' => 'required|array',
             'stock' => Rule::when($this->route()->methods[0] == "POST", 'required', 'missing'),
             'stock.*.stock' => 'required|decimal:0,4',
-            'stock.*.inventary' => 'required|integer',
+            'stock.*.inventary' => 'required|integer|distinct',
             'comboItems.*.quantity' => 'required|decimal:0,4',
-            'comboItems.*.item' => 'required|integer',
+            'comboItems.*.item' => 'required|integer|distinct',
             'code' => 'required|regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/',
             'headingId' => 'required|integer',
             'name' => 'required|regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/',
@@ -65,7 +65,7 @@ class ComboRequest extends FormRequest
             'visible' => 'boolean',
             'showDetailed' => 'boolean',
             'withDispatched' => 'boolean',
-            'RG5329' => 'boolean',
+            'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'boolean', 'missing'),
 
         ];
     }
