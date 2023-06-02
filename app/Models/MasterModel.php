@@ -7,13 +7,10 @@ use App\Providers\Addons\Facades\JWTAuth;
 
 class MasterModel extends Model{
     
+
     public function __construct(){
         $this->connection = JWTAuth::country();
         parent::__construct();
-    }
-
-    public function scopeSearch($query, $search){
-        return $query->where('Nombre', 'like', "%{$search}%");
     }
 
     public function scopeSetSelect($query, $select){
@@ -28,11 +25,6 @@ class MasterModel extends Model{
     }
 
     public function scopeConfigQuery($query, $queryParams){
-        
-        //search call an scope to set who whant search
-        $query->when($queryParams['search'] ?? null,
-            fn($q) => $q->search($queryParams['search'])
-        );
         
         //select define with an scope what columns of the database we need
         $query->when($queryParams['select'] ?? null, 

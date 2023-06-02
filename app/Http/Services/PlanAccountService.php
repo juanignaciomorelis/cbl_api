@@ -20,6 +20,8 @@ class PlanAccountService extends Service{
 
         $query = PlanDeCuenta::whereIn('IDPlanDeCuenta', explode(',', $planConfig->{$this->plansType($type)}));
         $query->configQuery($queryParams);
+        if($queryParams['search'] ?? null)
+            $query->search($queryParams['search']);
         
         if($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
             return $query->paginate($queryParams['limit']??15);
