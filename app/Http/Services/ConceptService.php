@@ -53,8 +53,24 @@ class ConceptService extends Service{
         return $query->get();
     }
     
-    public function deleteConcepts($idConcepto){
-        return $deleteConcepts = $this->repository->deleteConcepts($idConcepto);
+    public function deleteConcept($id){
+        
+        if(!$concept = $this->repository->getConceptToDelete($id)) throw new ContabiliumException('ENTITY_NOT_FOUND');
+        $errors = [];
+        
+        if($concept->purchaseRetail->count() > 0) $errors = [...$errors, 'PURCHASE_RETAIL_COUNT'];
+        if($concept->budgetDetail->count() > 0) $errors = [...$errors, 'BUDGET_DETAIL_COUNT'];
+        if($concept->vouchersDetail->count() > 0) $errors = [...$errors, 'VOUCHERS_DETAIL_COUNT'];
+        if($concept->saleOrderDetail->count() > 0) $errors = [...$errors, 'SALE_ORDER_DETAIL_COUNT'];
+        if($concept->paymentsDetail->count() > 0) $errors = [...$errors, 'PAYMENTS_DETAIL_COUNT'];
+        if($concept->combo->count() > 0) $errors = [...$errors, 'COMBO_COUNT'];
+        if($concept->deliveryNoteDetail->count() > 0) $errors = [...$errors, 'DELIVERY_NOTE_DETAIL_COUNT'];
+        if($concept->purchaseOrdersDetail->count() > 0) $errors = [...$errors, 'PURCHASE_ORDERS_DETAIL_COUNT'];
+
+        if(count($errors) > 0) throw new ContabiliumException($errors);
+        
+        if (!$concept = Concept::find($id)) throw new ContabiliumException("ENTITY_NOT_FOUND");
+        $this->repository->deleteConcept($concept);
     }
     
 

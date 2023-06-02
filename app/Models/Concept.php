@@ -41,17 +41,35 @@ class Concept extends MasterModel
         "PrecioFinal" => "float",
     ];
 
-    public function user()
-    {
+    public function user(){
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
     }
-
     public function combo(){
         return $this->hasMany(ComboConcept::class, 'IDConceptoCombo', 'IDConcepto');
     }
-
     public function stock(){
         return $this->hasMany(ConceptStock::class, 'IDConcepto', 'IDConcepto');
+    }
+    public function purchaseRetail(){
+        return $this->hasMany(PurchaseRetail::class, 'IDConcepto', 'IDConcepto');
+    }
+    public function budgetDetail(){
+        return $this->hasMany(BudgetDetail::class, 'IDConcepto', 'IDConcepto');
+    }
+    public function vouchersDetail(){
+        return $this->hasMany(VouchersDetail::class, 'IDConcepto', 'IDConcepto');
+    }
+    public function saleOrderDetail(){
+        return $this->hasMany(SaleOrderDetail::class, 'IDConcepto', 'IDConcepto');
+    }
+    public function paymentsDetail(){
+        return $this->hasMany(PaymentsDetail::class, 'IDConcepto', 'IDConcepto');
+    }
+    public function deliveryNoteDetail(){
+        return $this->hasMany(DeliveryNoteDetail::class, 'IDConcepto', 'IDConcepto');
+    }
+    public function purchaseOrdersDetail(){
+        return $this->hasMany(PurchaseOrdersDetail::class, 'IDConcepto', 'IDConcepto');
     }
 
     public function scopeDuplicateSku($q, $code){

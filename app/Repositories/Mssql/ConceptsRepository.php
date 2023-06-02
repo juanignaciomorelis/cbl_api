@@ -2,12 +2,13 @@
 
 namespace App\Repositories\Mssql;
 
+use Exception;
 use Carbon\Carbon;
 use App\Models\Concept;
 use App\Models\Usuario;
 use App\Models\RawsRemoved;
-use Illuminate\Support\Arr;
 //use App\Models\Scopes\UserScope;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use App\Exceptions\ContabiliumException;
 use App\Models\ConfigPublishIntegration;
@@ -38,8 +39,15 @@ class ConceptsRepository {
         if($concept) return $concept;
         throw new ContabiliumException('ENTITY_NOT_FOUND');
     }
+
     public function getConceptWithRelations($id){
         $concept =  Concept::with(['combo', 'stock', 'stock.inventory'])->find($id);
+        if($concept) return $concept;
+        throw new ContabiliumException('ENTITY_NOT_FOUND');
+    }
+
+    public function getConceptToDelete($id){
+        $concept =  Concept::with(['purchaseOrdersDetail', 'purchaseRetail', 'budgetDetail', 'vouchersDetail', 'saleOrderDetail', 'paymentsDetail', 'deliveryNoteDetail', 'combo'])->find($id);
         if($concept) return $concept;
         throw new ContabiliumException('ENTITY_NOT_FOUND');
     }
@@ -48,40 +56,27 @@ class ConceptsRepository {
         return Concept::duplicateSku($code)->where('IDConcepto', '<>', $id)->first();
     }
     
-    public function deleteConcepts($idConcepto){
+    public function deleteConcept($concept){
         
-        $query = Concept::query();
-        //$query->withoutGlobalScope(UserScope::class); //Para no usar el GlobalScope que trae la id del usuario por defecto
-        $concepto = $query->where('IDConcepto', $idConcepto)->first(); //Busca y trae el concepto
-
-        if (!empty($concepto)) {
-            //Busca si existe el concepto en la tabla ConfiguracionPublicacionIntegracion
-            $query = ConfigPublishIntegration::query();
-            $search = $query->where('IDConcepto', $idConcepto)->get();
-
-            if (!empty($search)) {
-                //Borrado logico del concepto en la tabla ConfiguracionPublicacionIntegracion
-                $update = ConfigPublishIntegration::where('IDConcepto', $idConcepto)->update(['IDConcepto' => null]);
-                
-                //Guarda el historial en RawsEliminados
-                $raws = new RawsRemoved();
-                $raws->IDUsuario = $concepto->IDUsuario;
-                $raws->Tipo = 'Conceptos';
-                $raws->ReferenciaId = $concepto->IDConcepto;
-                $raws->ReferenciaText = $concepto->Codigo;
-                $raws->Fecha = Carbon::now();
-                $raws->save();
-                
-                //Generar a futuro la parte del borrado de foto del concepto
-                //$archivo = $concepto->Foto;
-                
-                $concepto->delete(); //Elimina el concepto
-                
-                return TRUE;
-            }
-            
-        }else {
-            return FALSE;
-        }   
+        $configIntegrations = ConfigPublishIntegration::where('IDConcepto', $concept->id)->get();
+        try{
+            if ($configIntegrations->count() > 0) ConfigPublishIntegration::where('IDConcepto', $concept->id)->update(['IDConcepto' => null]);
+                    
+            //Guarda el historial en RawsEliminados 
+            $raws = new RawsRemoved();
+            $raws->IDUsuario = $concept->IDUsuario;
+            $raws->Tipo = 'Conceptos';
+            $raws->ReferenciaId = $concept->IDConcepto;
+            $raws->ReferenciaText = $concept->Codigo;
+            $raws->Fecha = Carbon::now();
+            $raws->save();
+                    
+            //Generar a futuro la parte del borrado de foto del concepto
+            //$archivo = $concept->Foto;
+            $concept->delete();    
+        }catch(Exception $e){
+            throw new ContabiliumException("SQL_FAILED", $e->getMessage());
+        }
+        
     }
 }
