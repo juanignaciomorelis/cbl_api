@@ -18,7 +18,7 @@ class CountryScope implements Scope
      */
     public function apply(Builder $builder, Model $model)
     {
-        if(JWTAuth::guest()) $model->setConnection(request()->country);
-        if(JWTAuth::check()) $model->setConnection(JWTAuth::country());
+        if(JWTAuth::guest()) $model->on(request()->country);
+        if(JWTAuth::check()) $model->on(JWTAuth::country());
     }
 }

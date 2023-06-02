@@ -8,7 +8,9 @@ use App\Providers\Addons\Facades\JWTAuth;
 class MasterModel extends Model{
     
 
-    public function __construct(){
+
+    public function __construct()
+    {
         $this->connection = JWTAuth::country();
         parent::__construct();
     }

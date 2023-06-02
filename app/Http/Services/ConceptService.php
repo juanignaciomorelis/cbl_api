@@ -4,6 +4,7 @@ namespace App\Http\Services;
 
 use App\Enums\MoveType;
 use App\Models\Concept;
+use App\Models\Heading;
 use App\Models\ComboConcept;
 use App\Traits\ConceptTrait;
 use App\Http\Services\Service;
@@ -42,9 +43,9 @@ class ConceptService extends Service
         public ConceptPriceService $conceptPrice,
         public SubscriptionService $subscription,
         public PriceService $price,
-    ) {
-    }
-
+        public Concept $concept,
+        ){}
+        
 
     public function filter($queryParams)
     {
@@ -181,9 +182,12 @@ class ConceptService extends Service
         $payload["Stock"] = 0;
         $payload["Observaciones"] = $payload["Observaciones"] ?? '';
         $payload["CodigoBarras"] = $payload["CodigoBarras"] ?? '';
-        $payload["AplicaRG5329"] = $payload["AplicaRG5329"] ?? false;
         $payload["ConDespacho"] = $payload["ConDespacho"] ?? false;
         $payload["StockMinimo"] = $payload["StockMinimo"] ?? 0;
+        $payload["AplicaRG5329"] = $payload["AplicaRG5329"] ?? false;
+
+        if(JWTAuth::country() !== 'ar')
+            unset($payload["AplicaRG5329"]);
     }
 
     protected function setComboValues($combo, &$items)

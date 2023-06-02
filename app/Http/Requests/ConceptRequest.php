@@ -42,10 +42,10 @@ class ConceptRequest extends FormRequest
             'comboItems' => Rule::when($this->type === "C", 'required|array', 'missing'),
             'stock' => Rule::when(($this->type === "P" && $this->route()->methods[0] == "POST"), 'required', 'missing'),
             'stock.*.stock' => Rule::when($this->type === "P", 'required|decimal:0,4'),
-            'stock.*.inventary' => Rule::when($this->type === "P", 'required|integer'),
+            'stock.*.inventary' => Rule::when($this->type === "P", 'required|integer|distinct'),
             'variants' => Rule::when($this->type === "A", 'required', 'missing'),
             'comboItems.*.quantity' => Rule::when($this->type === "C", 'required|decimal:0,4'),
-            'comboItems.*.item' => Rule::when($this->type === "C", 'required|integer'),
+            'comboItems.*.item' => Rule::when($this->type === "C", 'required|integer|distinct'),
             'code' => 'required|regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/',
             'headingId' => 'required|integer',
             'name' => 'required|regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/',
@@ -69,8 +69,7 @@ class ConceptRequest extends FormRequest
             'visible' => 'boolean',
             'showDetailed' => 'boolean',
             'withDispatched' => 'boolean',
-            'RG5329' => 'boolean',
-
+            'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'boolean', 'missing'),
         ];
     }
     public function messages(){
@@ -118,7 +117,7 @@ class ConceptRequest extends FormRequest
             "profitability" => "Rentabilidad",
             "barcode" => "CodigoBarras",
             "headingId" => "IDRubro",
-            "subHeadingID" => "IDSubRubro",
+            "subHeadingId" => "IDSubRubro",
             "purchasePlanId" => "IDPlanDeCuentaCompras",
             "salePlanId" => "IDPlanDeCuentaVentas",
             "merchandisePlanId" => "IDPlanDeCuentaMercaderia",

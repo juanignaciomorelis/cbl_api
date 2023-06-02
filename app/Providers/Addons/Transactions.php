@@ -47,6 +47,7 @@ class Transactions{
 
     public function updateSql($entity){
         try{
+            //$entity->setConnection(JWTAuth::country());
             return $entity->save();
         }catch(Exception $e){
             $this->kill();
