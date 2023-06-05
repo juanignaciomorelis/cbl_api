@@ -24,4 +24,5 @@ return [
     'ASSOCIATED_BANK_COLLECTIONS' => 'The bank cannot be deleted, because it has associated collections',
     'ASSOCIATED_BANK_AUTOMATIC' => 'The bank cannot be deleted because it is associated with an automatic collection',
     'ASSOCIATED_ACCOUNTING_ENTRIES' => 'It cannot be deleted because it has associated accounting entries',
-];  
+    'ENTITIES_COUNT_NOT_DELETE' => 'To delete an entity the user must have more than one entity',
+];

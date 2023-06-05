@@ -13,9 +13,11 @@ class EntityService{
         
         $entities = $this->repository->getEntities();
 
+        $entities_count = $entities->count();
+
         foreach ($entities as $entity) {
 
-            $entity->delete = ($entity->count() > 1) ? $this->validateEntityDestroy($entity->IDBanco):false;
+            $entity->delete = ($entities_count > 1) ? $this->validateEntityDestroy($entity->IDBanco):false;
 
             $result[] = $this->mapEntities($entity);
             
@@ -89,6 +91,13 @@ class EntityService{
 
         if (is_null($entity)) { //No existe la entidad
             throw new ContabiliumException('ENTITY_NOT_FOUND');
+        }
+        
+        //Si el usuario solo tiene una entidad asignada no permite el borrado
+        $entities = $this->repository->getEntities();
+        
+        if ($entities->count() <= 1) {
+            throw new ContabiliumException('ENTITIES_COUNT_NOT_DELETE');
         }
         
         if ($this->validateEntityDestroy($id, true)) {
