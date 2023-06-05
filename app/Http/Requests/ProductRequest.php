@@ -46,7 +46,6 @@ class ProductRequest extends FormRequest
             'name' => 'required|regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/',
             'status' => ['required', Rule::in(['A', 'I'])],
             'currencyId' => 'required|integer',
-            'autoPrice' => 'required|boolean',
             'unitPrice' => 'required|decimal:0,4',
             'iva' => 'required|decimal:0,2',
             'description' => 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/',
@@ -70,10 +69,7 @@ class ProductRequest extends FormRequest
     }
     public function messages(){
         return [
-            "comboItems.missing" => 'Only combo can have comboItems key',
             "stock.misssing" => "Service concept hasn't stock",
-            "variants.missing" => "Only variants can have variants key",
-        
         ];  
     }
 
@@ -116,7 +112,6 @@ class ProductRequest extends FormRequest
             "purchasePlanId" => "IDPlanDeCuentaCompras",
             "salePlanId" => "IDPlanDeCuentaVentas",
             "merchandisePlanId" => "IDPlanDeCuentaMercaderia",
-            "autoPrice" => "PrecioAutomatico",
             "visible" => "Visible",
             "showDetailed" => "MostrarDetallado",
             "withDispatched" => "ConDespacho",
