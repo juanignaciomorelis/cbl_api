@@ -3,6 +3,7 @@ namespace App\Http\Services;
 
 use App\Enums\MoveType;
 use App\Models\Concept;
+use App\Models\Heading;
 use App\Models\ComboConcept;
 use App\Traits\ConceptTrait;
 use App\Http\Services\Service;
@@ -41,6 +42,7 @@ class ConceptService extends Service{
         public ConceptPriceService $conceptPrice,
         public SubscriptionService $subscription,
         public PriceService $price,
+        public Concept $concept,
         ){}
         
 
@@ -53,8 +55,24 @@ class ConceptService extends Service{
         return $query->get();
     }
     
-    public function deleteConcepts($idConcepto){
-        return $deleteConcepts = $this->repository->deleteConcepts($idConcepto);
+    public function deleteConcept($id){
+        
+        if(!$concept = $this->repository->getConceptToDelete($id)) throw new ContabiliumException('ENTITY_NOT_FOUND');
+        $errors = [];
+        
+        if($concept->purchaseRetail->count() > 0) $errors = [...$errors, 'PURCHASE_RETAIL_COUNT'];
+        if($concept->budgetDetail->count() > 0) $errors = [...$errors, 'BUDGET_DETAIL_COUNT'];
+        if($concept->vouchersDetail->count() > 0) $errors = [...$errors, 'VOUCHERS_DETAIL_COUNT'];
+        if($concept->saleOrderDetail->count() > 0) $errors = [...$errors, 'SALE_ORDER_DETAIL_COUNT'];
+        if($concept->paymentsDetail->count() > 0) $errors = [...$errors, 'PAYMENTS_DETAIL_COUNT'];
+        if($concept->combo->count() > 0) $errors = [...$errors, 'COMBO_COUNT'];
+        if($concept->deliveryNoteDetail->count() > 0) $errors = [...$errors, 'DELIVERY_NOTE_DETAIL_COUNT'];
+        if($concept->purchaseOrdersDetail->count() > 0) $errors = [...$errors, 'PURCHASE_ORDERS_DETAIL_COUNT'];
+
+        if(count($errors) > 0) throw new ContabiliumException($errors);
+        
+        if (!$concept = Concept::find($id)) throw new ContabiliumException("ENTITY_NOT_FOUND");
+        $this->repository->deleteConcept($concept);
     }
     
 
@@ -70,24 +88,24 @@ class ConceptService extends Service{
         $stock = $payload['stock'] ?? null;
 
         if(Concept::duplicateSku($payload['Codigo'])->first()) throw new ContabiliumException('SKU_DUPLICATED');
+        if(!JWTAuth::user()->headings()->get()->contains(fn($item) => $item->IDRubro === $payload['IDRubro'])) throw new ContabiliumException('HEADING_NOT_FOUND');
+        if(!JWTAuth::user()->monedas()->get()->contains(fn($item) => $item->IDMoneda === $payload['IDMoneda'])) throw new ContabiliumException('CURRENCY_NOT_FOUND');
+        if(($payload['IDSubRubro'] ?? null) && Heading::where('IDRubroPadre',$payload['IDRubro'])->get()->contains(fn($item) => $item->IDRubro === $payload['IDSubRubro'])) throw new ContabiliumException('SUBHEADING_NOT_FOUND');
+
         if($payload['Tipo'] == "C"){
             $this->setComboValues($payload["comboItems"], $comboItems);
             $combo = Concept::whereIn('IDConcepto',collect($comboItems)->pluck('IDConceptoItem')->toArray())->get();
             if($combo->filter(fn($item) => $item->Tipo === "C")->count() > 0) throw new ContabiliumException('COMBO_IN_COMBO');
             if($combo->map(fn($item) => $item->IDMoneda)->unique()->count() > 1) throw new ContabiliumException('DIFF_CURRENCY_COMBO');
         }
-
         $this->transactionOn();
         
         $this->sanitize($payload);
 
-        if($payload["Tipo"] === "C")
-            $this->setComboValues($payload["ComboItems"], $comboItems);
-
-        unset($payload["ComboItems"]);
+        unset($payload["comboItems"]);
         unset($payload['stock']);
-
-        $concept = Transactions::createSql(new Concept, $payload);    
+        
+        $concept = Transactions::createSql($this->concept, $payload);    
         
         if($payload["Tipo"] === "C")
             $concept->combo()->createMany($comboItems);
@@ -113,6 +131,9 @@ class ConceptService extends Service{
         
         if(!$conceptDb = $this->repository->getConceptWithRelations($id)) throw new ContabiliumException('ENTITY_NOT_FOUND');
         if($this->repository->duplicateCode($payload['Codigo'], $id)) throw new ContabiliumException('SKU_DUPLICATED');
+        if(!JWTAuth::user()->headings()->get()->contains(fn($item) => $item->IDRubro === $payload['IDRubro'])) throw new ContabiliumException('HEADING_NOT_FOUND');
+        if(!JWTAuth::user()->monedas()->get()->contains(fn($item) => $item->IDMoneda === $payload['IDMoneda'])) throw new ContabiliumException('CURRENCY_NOT_FOUND');
+        if(($payload['IDSubRubro'] ?? null) && Heading::where('IDRubroPadre',$payload['IDRubro'])->get()->contains(fn($item) => $item->IDRubro === $payload['IDSubRubro'])) throw new ContabiliumException('SUBHEADING_NOT_FOUND');
 
         if($payload['Tipo'] == "C"){
             $reservoir = $this->conceptsStockRepository->getStockByConcept($id)->get('Reserva')->sum('Reserva');
@@ -223,9 +244,12 @@ class ConceptService extends Service{
         $payload["Stock"] = 0;
         $payload["Observaciones"] = $payload["Observaciones"] ?? '';
         $payload["CodigoBarras"] = $payload["CodigoBarras"] ?? '';
-        $payload["AplicaRG5329"] = $payload["AplicaRG5329"] ?? false;
         $payload["ConDespacho"] = $payload["ConDespacho"] ?? false;
         $payload["StockMinimo"] = $payload["StockMinimo"] ?? 0;
+        $payload["AplicaRG5329"] = $payload["AplicaRG5329"] ?? false;
+
+        if(JWTAuth::country() !== 'ar')
+            unset($payload["AplicaRG5329"]);
     }
 
     protected function setComboValues($combo, &$items){

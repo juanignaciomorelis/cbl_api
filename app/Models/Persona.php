@@ -68,4 +68,9 @@ class Persona extends MasterModel
     public function scopeClient($q){
         return $q->where('Tipo', "C");
     }
+
+    public function scopeSearch($query, $search){
+        return $query->where('RazonSocial', 'like', "%{$search}%")
+                    ->orWhere('NroDocumento', 'like', "%{$search}%");
+    }
 }

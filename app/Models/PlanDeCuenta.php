@@ -58,4 +58,8 @@ class PlanDeCuenta extends MasterModel
         static::addGlobalScope(new CountryScope);
         static::addGlobalScope(new UserScope);
     }
+
+    public function scopeSearch($query, $search){
+        return $query->where('Nombre', 'like', "%{$search}%");
+    }
 }
