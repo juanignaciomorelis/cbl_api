@@ -19,7 +19,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
 
-class EntitiesRepository extends Bank{
+//class EntitiesRepository extends Bank{
+class EntitiesRepository{
 
     //public function __construct(){parent::__construct();}    
 
@@ -103,6 +104,10 @@ class EntitiesRepository extends Bank{
 
     }
     
+    public function destroyEntity($entity) {
+        return $entity->delete();
+    }
+    
     public function getAccountNumber($baseBankId, $accountName, $id) {
 
         //TODO: este metodo debe ser agregado dentro del modulo de bancos
@@ -129,6 +134,7 @@ class EntitiesRepository extends Bank{
             'Excluir' => 0,
             'ExcluirOficial' => 0
         ]);
+        
     }
     
     public function getBankAccountPlan($accountPlanId, $id = null) {
@@ -226,5 +232,13 @@ class EntitiesRepository extends Bank{
                 ->first();
         
     }
+    
+    public function destroyBankAccountPlan($bankAccountPlan) {
+        return $bankAccountPlan->delete();
+    }
 
+    public function destroyAccountPlan($accountPlan) {
+        return $accountPlan->delete(); 
+    }
+    
 }

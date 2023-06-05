@@ -27,4 +27,16 @@ class AccountPlan extends Model
         static::addGlobalScope(new CountryScope);
         static::addGlobalScope(new UserScope);
     }
+    
+    protected $casts = [
+        "IDPlanDeCuenta" => "integer",
+        "IDUsuario" => 'integer',
+        "Nombre" => "string",
+        "Codigo" => "string",
+        "IDPadre" => "integer",
+        "AdminiteAsientoManual" => "bool",
+        "TipoDeCuenta" => "string",
+        "Excluir" => "bool",
+        "ExcluirOficial" => "bool"
+    ];
 }

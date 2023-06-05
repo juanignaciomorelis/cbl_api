@@ -72,5 +72,19 @@ class EntitiesController extends Controller
         }
         
     }
+    
+    public function destroy(int $id) {
+        
+        //Metodo que elimina una entidad
+        
+        $entity = $this->entityService->destroyEntity($id);
+        
+        if ($entity) {
+            return response()->json('', 204);
+        } else {
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+        
+    }
      
 }

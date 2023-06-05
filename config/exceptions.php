@@ -18,13 +18,10 @@ return [
     'USERBANK_NOT_EXIST' => 'The bank configured for the user does not exist',
     'USERACOOUNTPLAN_NOT_EXIST' => 'The account plan configured for the user does not exist',
     'BANKPARENT_INCORRECT' => 'Banks parent ledger account is incorrect',
+    'ASSOCIATED_BANK_CHARGES' => 'The bank cannot be deleted because it has associated bank charge',
+    'ASSOCIATED_BANK_DETAILS' => 'Cannot delete bank because it has associated details',
+    'ASSOCIATED_BANK_PAYMENT' => 'The bank cannot be deleted, because it has associated payments',
+    'ASSOCIATED_BANK_COLLECTIONS' => 'The bank cannot be deleted, because it has associated collections',
+    'ASSOCIATED_BANK_AUTOMATIC' => 'The bank cannot be deleted because it is associated with an automatic collection',
+    'ASSOCIATED_ACCOUNTING_ENTRIES' => 'It cannot be deleted because it has associated accounting entries',
 ];  
-
-
-    
-    
-    
-    
-    
-    
-    

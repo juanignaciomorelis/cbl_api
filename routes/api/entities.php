@@ -12,5 +12,6 @@ Route::apiResource('treasury/financialinstitutions', EntitiesController::class)-
     'index',
     'show',
     'store',
-    'update'
+    'update',
+    'destroy'
 ]);

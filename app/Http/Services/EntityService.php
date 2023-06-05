@@ -15,7 +15,7 @@ class EntityService{
 
         foreach ($entities as $entity) {
 
-            $entity->delete = ($entity->count() > 1) ? $this->validateEntityDestroy($entity):false;
+            $entity->delete = ($entity->count() > 1) ? $this->validateEntityDestroy($entity->IDBanco):false;
 
             $result[] = $this->mapEntities($entity);
             
@@ -80,6 +80,36 @@ class EntityService{
             } 
             
         }
+        
+    }
+    
+    public function destroyEntity($id) {
+        
+        $entity = $this->repository->getEntity($id);
+
+        if (is_null($entity)) { //No existe la entidad
+            throw new ContabiliumException('ENTITY_NOT_FOUND');
+        }
+        
+        if ($this->validateEntityDestroy($id, true)) {
+            
+            $bankAccountPlan = $this->repository->getBankAccountPlan(null, $id);
+            
+            if ($bankAccountPlan) {
+                
+                $accountPlan = $this->repository->getAccountPlan($bankAccountPlan->IDPlanDeCuenta);
+                
+                //todo: aca se puede hacer el rollback
+                $this->repository->destroyBankAccountPlan($bankAccountPlan);
+                $this->repository->destroyAccountPlan($accountPlan);
+            }
+            
+            $destroy_entity = $this->repository->destroyEntity($entity);
+            
+            return $destroy_entity;
+        }
+        
+        return false;
         
     }
     
@@ -150,19 +180,43 @@ class EntityService{
         
     }
     
-    private function validateEntityDestroy($entity) {
+    private function validateEntityDestroy($id, $delete = false) {
 
         //Validaciones
-        $bankingExpenses = ($this->repository->getBankingExpenses($entity->IDBanco)) ? true:false;
-        $bankDetail = ($this->repository->getBankDetail($entity->IDBanco)) ? true:false;
-        $paymentMethods = ($this->repository->getPaymentMethod($entity->IDBanco)) ? true:false;
-        $collectionPayment = ($this->repository->getCollectionPaymentMethod($entity->IDBanco)) ? true:false;
-        $salesConditions = ($this->repository->getSalesConditions($entity->IDBanco, true)) ? true:false;        
-        $accountPlan = $this->repository->getBankAccountPlan(null, $entity->IDBanco);
+        $bankingExpenses = ($this->repository->getBankingExpenses($id)) ? true:false;
+        $bankDetail = ($this->repository->getBankDetail($id)) ? true:false;
+        $paymentMethods = ($this->repository->getPaymentMethod($id)) ? true:false;
+        $collectionPayment = ($this->repository->getCollectionPaymentMethod($id)) ? true:false;
+        $salesConditions = ($this->repository->getSalesConditions($id, true)) ? true:false;        
+        $bankAccountPlan = $this->repository->getBankAccountPlan(null, $id);
         $seatDetail = false;
         
-        if ($accountPlan) {
-            $seatDetail = ($this->repository->getSeatDetail($accountPlan->IDPlanDeCuenta)) ? true:false;
+        if ($bankAccountPlan) {
+            $seatDetail = ($this->repository->getSeatDetail($bankAccountPlan->IDPlanDeCuenta)) ? true:false;
+        }
+        
+        if ($delete && $bankingExpenses) {
+            throw new ContabiliumException('ASSOCIATED_BANK_CHARGES');
+        }
+        
+        if ($delete && $bankDetail) {
+            throw new ContabiliumException('ASSOCIATED_BANK_DETAILS');
+        }
+        
+        if ($delete && $paymentMethods) {
+            throw new ContabiliumException('ASSOCIATED_BANK_PAYMENT');
+        }
+        
+        if ($delete && $collectionPayment) {
+            throw new ContabiliumException('ASSOCIATED_BANK_COLLECTIONS');
+        }
+        
+        if ($delete && $salesConditions) {
+            throw new ContabiliumException('ASSOCIATED_BANK_AUTOMATIC');
+        }
+              
+        if ($delete && $seatDetail) {
+            throw new ContabiliumException('ASSOCIATED_ACCOUNTING_ENTRIES');
         }
 
         if ($bankingExpenses ||$bankDetail || $paymentMethods || $collectionPayment || $salesConditions || $seatDetail) {
