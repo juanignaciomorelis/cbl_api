@@ -10,6 +10,8 @@ use App\Http\Controllers\FillableController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\QualityAssuranceController;
+use App\Http\Middleware\QualityAssurance;
+use App\Providers\Addons\Facades\JWTAuth;
 use App\Http\Controllers\TreasuryController;
 
 /*

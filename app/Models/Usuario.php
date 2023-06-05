@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Caja;
+use App\Models\Heading;
 use App\Models\Monedas;
 use App\Models\Rounding;
 use App\Models\PlanesPagos;
@@ -159,5 +160,9 @@ class Usuario extends Model
         return $this->hasOne(Usuario::class, 'IDUsuario',  'IDUsuarioPadre');
     }
 
+    public function headings()
+    {
+        return $this->hasMany(Heading::class, 'IDUsuario', 'IDUsuario');
+    }
 
 }

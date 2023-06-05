@@ -3,8 +3,6 @@
 return [
     'ENTITY_NOT_FOUND' => 'ENTITY_NOT_FOUND',
     'JSON_NOT_VALID' => 'The JSON send on payload is invalid.',    
-    'ENTITY_NOT_FOUND' => 'ENTITY_NOT_FOUND',
-    'CURRENT_RESERVATIONS_COMBO' => 'CURRENT_RESERVATIONS_COMBO',
     'SKU_DUPLICATED' => 'The SKU is already exists on other concept',
     'CURRENT_RESERVATIONS_COMBO' => "Can't change the quantity of the items if the combo have reservations",
     'PARENT_CONCEPT_ITEM' => 'The concept exist on combo',
@@ -15,6 +13,7 @@ return [
     'PARAMETER_VALUE_NOT_ALLOWED' => "The parameter value it is not allowed to be used on this parameter",
     "INT_PARAMETER_INVALID" => 'The parameter needs to be a number',
     "PARAMETER_OUT_RANGE" => 'The parameter is out of range accepted',
-    'PARAMETER_VALUE_NOT_ALLOWED' => "The parameter value it is not allowed to be used on this parameter",
-];  
-
+    'HEADING_NOT_FOUND' => "The heading doesn't not exist or the user don't have this heading",
+    'CURRENCY_NOT_FOUND' => "The currency doesn't not exist or the user don't have this currency",
+    'SUBHEADING_NOT_FOUND' => "The sub heading doesn't not exist or the user don't have this sub heading",
+];
