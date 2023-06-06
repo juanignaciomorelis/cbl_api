@@ -4,20 +4,25 @@ namespace App\Providers\Addons;
 use Exception;
 use Illuminate\Support\Facades\DB;
 use App\Exceptions\ContabiliumException;
+use App\Providers\Addons\Facades\JWTAuth;
 
 class Transactions{
     
+    public function __construct(public $db = null){
+        $this->db = DB::connection(JWTAuth::country());
+    }
+
     public function startTransactions(){
-        DB::beginTransaction();
+        $this->db->beginTransaction();
     }
 
     public function checkTransactions(){
-        $transactions = DB::transactionLevel();
+        $transactions = $this->db->transactionLevel();
         if($transactions > 0) throw new ContabiliumException('TRANSACTION_RUNNING');
     }
 
     public function transaction($finish = false, $break = false){
-        $transactions = DB::transactionLevel();
+        $transactions = $this->db->transactionLevel();
         if($break) $this->kill();
         if($transactions == 0 && !$finish) $this->startTransactions();
         if($transactions == 1 && $finish) $this->finish();
@@ -28,12 +33,12 @@ class Transactions{
     }
 
     public function finish(){
-        DB::commit();
+        $this->db->commit();
     }
 
     public function kill(){
-        if(DB::transactionLevel() > 0)
-            DB::rollback();
+        if($this->db->transactionLevel() > 0)
+            $this->db->rollback();
     }
 
     public function createSql($entity, array $payload){
@@ -57,7 +62,7 @@ class Transactions{
 
     public function runProcedure($procedure, $payload){
         try{
-            return DB::statement($procedure, $payload);
+            return $this->db->statement($procedure, $payload);
         }catch(Exception $e){
             $this->kill();
             throw new ContabiliumException('SQL_FAILED', $e->getMessage());
@@ -66,7 +71,7 @@ class Transactions{
 
     public function selectProcedure($procedure, $payload){
         try{
-            return DB::statement($procedure, $payload);
+            return $this->db->statement($procedure, $payload);
         }catch(Exception $e){
             $this->kill();
             throw new ContabiliumException('SQL_FAILED', $e->getMessage());
