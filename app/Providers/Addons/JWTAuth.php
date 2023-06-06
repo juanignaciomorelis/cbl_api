@@ -39,8 +39,6 @@ class JWTAuth{
     }
 
     public function user(){
-        if($this->aditional)
-            return ($this->user ?? UsuariosAdicionales::on($this->country())->find($this->id()));
         return ($this->user ?? Usuario::on($this->country())->find($this->id()));
     }
 
@@ -63,8 +61,6 @@ class JWTAuth{
     }
 
     public function id(){
-        if($this->aditional)
-            return $this->aditionalId();
         return $this->decode->userId;
     }
 

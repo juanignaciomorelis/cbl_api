@@ -23,5 +23,9 @@ class Service{
             throw new ContabiliumException('SQL_FAILED', $e->getMessage());
         }
     }
-    
+
+    public function checkErrors($errors){
+        if(count($errors) > 0)
+            throw new ContabiliumException($errors);
+    }
 }

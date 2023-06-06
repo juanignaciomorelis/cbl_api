@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use App\Models\Scopes\CountryScope;
 use App\Models\Scopes\UserScope;
 
-class Currency extends Model
+class Currency extends MasterModel
 {
     use HasFactory;
 
