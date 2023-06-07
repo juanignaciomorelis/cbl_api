@@ -3,6 +3,7 @@ namespace App\Http\Services;
 
 use App\Models\Concept;
 use App\Models\Heading;
+use App\Models\Persona;
 use App\Models\Currency;
 use App\Models\ComboConcept;
 use App\Models\PlanDeCuenta;
@@ -38,7 +39,8 @@ Class ComboService extends Service{
         if(!Heading::where('IDRubro', $payload['IDRubro'])->first()) $errors = [...$errors, 'HEADING_NOT_FOUND'];
         if(($payload['IDSubRubro'] ?? null) && !Heading::where('IDRubro', $payload['IDSubRubro'])->where('IDRubroPadre', $payload['IDRubro'])->first()) $errors = [...$errors, 'SUBHEADING_NOT_FOUND'];
         if(!Currency::where('IDMoneda', $payload['IDMoneda'])->first()) $errors = [...$errors, 'CURRENCY_NOT_FOUND'];
-
+        if(!Persona::where('IDPersona', $payload['IDPersona'])->user()->first()) $errors = [...$errors, 'PROVIDER_NOT_FOUND'];
+        
         if(JWTAuth::user()->UsaPlanCorporativo){
             if($payload['IDPlanDeCuentaCompras'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaCompras'])->first()) $errors = [...$errors, 'PURCHASE_PLAN_NOT_FOUND'];
             if($payload['IDPlanDeCuentaVentas'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
@@ -94,6 +96,7 @@ Class ComboService extends Service{
         if(!Heading::where('IDRubro', $payload['IDRubro'])->first()) $errors = [...$errors, 'HEADING_NOT_FOUND'];
         if(($payload['IDSubRubro'] ?? null) && !Heading::where('IDRubro', $payload['IDSubRubro'])->where('IDRubroPadre', $payload['IDRubro'])->first()) $errors = [...$errors, 'SUBHEADING_NOT_FOUND'];
         if(!Currency::where('IDMoneda', $payload['IDMoneda'])->first()) $errors = [...$errors, 'CURRENCY_NOT_FOUND'];
+        if(!Persona::where('IDPersona', $payload['IDPersona'])->user()->first()) $errors = [...$errors, 'PROVIDER_NOT_FOUND'];
 
         if(JWTAuth::user()->UsaPlanCorporativo){
             if($payload['IDPlanDeCuentaCompras'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaCompras'])->first()) $errors = [...$errors, 'PURCHASE_PLAN_NOT_FOUND'];
