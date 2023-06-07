@@ -153,7 +153,7 @@ class ConceptService extends Service
     {
         if ($concepts->count() > 0) {
             $concepts = implode(',', $concepts->toArray());
-            if ($rounding = JWTAuth::user()->rounding()->first()) {
+            if ($rounding = JWTAuth::user()->rounding()->first()?->Numero) {
                 DB::statement("exec ActualizarPreciosCombosMasivoConRedondeo ?,?,?", [JWTAuth::id(), $concepts, $rounding]);
                 return;
             }
