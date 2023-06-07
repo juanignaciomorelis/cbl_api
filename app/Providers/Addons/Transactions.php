@@ -8,21 +8,17 @@ use App\Providers\Addons\Facades\JWTAuth;
 
 class Transactions{
     
-    public function __construct(public $db = null){
-        $this->db = DB::connection(JWTAuth::country());
-    }
-
     public function startTransactions(){
-        $this->db->beginTransaction();
+        DB::connection(JWTAuth::country())->beginTransaction();
     }
 
     public function checkTransactions(){
-        $transactions = $this->db->transactionLevel();
+        $transactions = DB::connection(JWTAuth::country())->transactionLevel();
         if($transactions > 0) throw new ContabiliumException('TRANSACTION_RUNNING');
     }
 
     public function transaction($finish = false, $break = false){
-        $transactions = $this->db->transactionLevel();
+        $transactions = DB::connection(JWTAuth::country())->transactionLevel();
         if($break) $this->kill();
         if($transactions == 0 && !$finish) $this->startTransactions();
         if($transactions == 1 && $finish) $this->finish();
@@ -33,12 +29,12 @@ class Transactions{
     }
 
     public function finish(){
-        $this->db->commit();
+        DB::connection(JWTAuth::country())->commit();
     }
 
     public function kill(){
-        if($this->db->transactionLevel() > 0)
-            $this->db->rollback();
+        if(DB::connection(JWTAuth::country())->transactionLevel() > 0)
+            DB::connection(JWTAuth::country())->rollback();
     }
 
     public function createSql($entity, array $payload){
@@ -62,7 +58,7 @@ class Transactions{
 
     public function runProcedure($procedure, $payload){
         try{
-            return $this->db->statement($procedure, $payload);
+            return DB::connection(JWTAuth::country())->statement($procedure, $payload);
         }catch(Exception $e){
             $this->kill();
             throw new ContabiliumException('SQL_FAILED', $e->getMessage());
@@ -71,7 +67,7 @@ class Transactions{
 
     public function selectProcedure($procedure, $payload){
         try{
-            return $this->db->statement($procedure, $payload);
+            return DB::connection(JWTAuth::country())->statement($procedure, $payload);
         }catch(Exception $e){
             $this->kill();
             throw new ContabiliumException('SQL_FAILED', $e->getMessage());
