@@ -3,22 +3,29 @@ namespace App\Providers\Addons;
 
 use Exception;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\App;
 use App\Exceptions\ContabiliumException;
+use Illuminate\Database\DatabaseManager;
 use App\Providers\Addons\Facades\JWTAuth;
 
 class Transactions{
     
+    public function __construct(public $db = null){
+        if(JWTAuth::country() == 'ar') $this->db = App::make(DatabaseManager::class);;
+        if(JWTAuth::country() != 'ar') $this->db = DB::connection(JWTAuth::country());
+    }
+
     public function startTransactions(){
-        DB::connection(JWTAuth::country())->beginTransaction();
+        $this->db->beginTransaction();
     }
 
     public function checkTransactions(){
-        $transactions = DB::connection(JWTAuth::country())->transactionLevel();
+        $transactions = $this->db->transactionLevel();
         if($transactions > 0) throw new ContabiliumException('TRANSACTION_RUNNING');
     }
 
     public function transaction($finish = false, $break = false){
-        $transactions = DB::connection(JWTAuth::country())->transactionLevel();
+        $transactions = $this->db->transactionLevel();
         if($break) $this->kill();
         if($transactions == 0 && !$finish) $this->startTransactions();
         if($transactions == 1 && $finish) $this->finish();
@@ -29,12 +36,12 @@ class Transactions{
     }
 
     public function finish(){
-        DB::connection(JWTAuth::country())->commit();
+        $this->db->commit();
     }
 
     public function kill(){
-        if(DB::connection(JWTAuth::country())->transactionLevel() > 0)
-            DB::connection(JWTAuth::country())->rollback();
+        if($this->db->transactionLevel() > 0)
+            $this->db->rollback();
     }
 
     public function createSql($entity, array $payload){
@@ -48,8 +55,7 @@ class Transactions{
 
     public function updateSql($entity){
         try{
-            //$entity->setConnection(JWTAuth::country());
-            return $entity->save();
+            //$entity->set            return $entity->save();
         }catch(Exception $e){
             $this->kill();
             throw new ContabiliumException('SQL_FAILED', $e->getMessage());
@@ -58,7 +64,7 @@ class Transactions{
 
     public function runProcedure($procedure, $payload){
         try{
-            return DB::connection(JWTAuth::country())->statement($procedure, $payload);
+            return $this->db->statement($procedure, $payload);
         }catch(Exception $e){
             $this->kill();
             throw new ContabiliumException('SQL_FAILED', $e->getMessage());
@@ -67,7 +73,7 @@ class Transactions{
 
     public function selectProcedure($procedure, $payload){
         try{
-            return DB::connection(JWTAuth::country())->statement($procedure, $payload);
+            return $this->db->statement($procedure, $payload);
         }catch(Exception $e){
             $this->kill();
             throw new ContabiliumException('SQL_FAILED', $e->getMessage());

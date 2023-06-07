@@ -9,8 +9,6 @@ use App\Models\ComboConcept;
 use App\Models\PlanDeCuenta;
 use App\Traits\ConceptTrait;
 use App\Http\Services\Service;
-use App\Models\PriceHistorical;
-use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Mssql\ConceptsRepository;
