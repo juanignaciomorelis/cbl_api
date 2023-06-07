@@ -49,7 +49,6 @@ class ProductService extends Service
         $payload = [...$payload, ...["Tipo" => "P"]];
         $errors = [];
 
-        dd(Concept::duplicateSku($payload['Codigo'])->toSql());
         if(Concept::duplicateSku($payload['Codigo'])->first()) $errors = [...$errors, 'SKU_DUPLICATED'];
 
         if(!Heading::where('IDRubro', $payload['IDRubro'])->first()) $errors = [...$errors, 'HEADING_NOT_FOUND'];
