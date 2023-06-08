@@ -144,11 +144,11 @@ class EntitiesRepository{
     
     public function getBankAccountPlan($accountPlanId, $id = null) {
         
-        if (is_null($id)) {
+        if (!$id) {
             $account = BankAccountPlan::where('IDPlanDeCuenta', $accountPlanId)->first();
         }
         
-        if (is_null($accountPlanId)) {
+        if (!$accountPlanId) {
             $account = BankAccountPlan::where('IDBanco', $id)->first();
         }
         

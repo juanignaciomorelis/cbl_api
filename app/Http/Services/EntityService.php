@@ -128,7 +128,7 @@ class EntityService{
         $result['id'] = $entity->IDBanco;
         $result['baseBankId'] = $entity->IDBancoBase;
         $result['currencyId'] = $entity->IDMoneda;
-        $result['accountPlanId'] = ($this->repository->getBankAccountPlan($entity->IDBanco)->IDPlanDeCuenta ?? null);
+        $result['accountPlanId'] = ($this->repository->getBankAccountPlan(null, $entity->IDBanco)->IDPlanDeCuenta ?? null);
         $result['enabled'] = $entity->Activo;
         $result['accountName'] = $entity->NroCuenta;
         $result['initialBalance'] = $entity->SaldoInicial;
