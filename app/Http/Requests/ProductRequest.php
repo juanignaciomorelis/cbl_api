@@ -78,17 +78,21 @@ class ProductRequest extends FormRequest
     }
 
     public function passedValidation(){
-
+        
+        $newMap = [];
         foreach($this->map() as $key => $value){
             if($this?->{$key} !== null){
-                $this->merge([$value => $this->{$key}]);
-                $this->json->remove($key);
+                $newMap[$value] = $this->{$key};
             }else{
-                $this->merge([$value => null]);
+                $newMap[$value] = null;
             };
         }
+        $this->request->replace([]);;
+        $this->json->replace([]);
         
-        $this->request->replace($this->toArray());
+        $this->request->replace($newMap);
+        $this->json->replace($newMap);
+        
     }
 
     private function map(){
@@ -116,6 +120,7 @@ class ProductRequest extends FormRequest
             "showDetailed" => "MostrarDetallado",
             "withDispatched" => "ConDespacho",
             "RG5329" => "AplicaRG5329",
+            "stock" => "stock"
         ];
     }
 
