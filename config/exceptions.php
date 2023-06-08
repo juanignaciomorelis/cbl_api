@@ -12,7 +12,7 @@ return [
     'ENTITY_NOT_FOUND' => 'ENTITY_NOT_FOUND',
     'ACCOUNTNAME_ALREADY_REGISTERED' => 'The account number/name is already registered.',
     'ACCOUNTPLAN_ALREADY_ASSOCIATED' => 'The selected ledger account is already associated with another entity.',
-    'ENTITYCURRENCY_DISABLED' => 'Entity currency is disabled.',
+    'ENTITY_CURRENCY_DISABLED' => 'Entity currency is disabled or not exist',
     'SALESCONDITION_ASSOCIATED' => 'The Bank/Entity is associated with 1 or more conditions of sale that are blocking deactivation.',
     'ACCOUNTPLAN_NOT_EXIST' => 'There is no account plan configuration for the user',
     'USERBANK_NOT_EXIST' => 'The bank configured for the user does not exist',
@@ -25,4 +25,6 @@ return [
     'ASSOCIATED_BANK_AUTOMATIC' => 'The bank cannot be deleted because it is associated with an automatic collection',
     'ASSOCIATED_ACCOUNTING_ENTRIES' => 'It cannot be deleted because it has associated accounting entries',
     'ENTITIES_COUNT_NOT_DELETE' => 'To delete an entity the user must have more than one entity',
+    'ACCOUNTPLAN_NOT_ASSOCIATED_USER' => 'The account plan not available for this entity',
+    'BANK_SELECTED_NOT_FOUND' => 'The selected bank does not exist',
 ];

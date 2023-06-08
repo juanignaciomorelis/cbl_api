@@ -164,29 +164,42 @@ class EntityService{
 
         //Validaciones
 
-        $accountNumb = ($this->repository->getAccountNumber($entity->baseBankId, $entity->accountName, $id)) ? true:false; //Busca numero/nombre de cuenta asociado
-        $accountPlan = ($entity->enabled && isset($entity->accountPlanId)) ? $this->findAccountPlan($entity->accountPlanId, $id):false; //Busca Plan de cuenta asociado
-        $actCurrency = ($this->repository->getActiveCurrency($entity->currencyId)) ? true:false; //Busca la moneda activa
-        $salesConditions = (!is_null($id)) ? $this->findSalesConditions($id, $entity->enabled):false; //Busca si tiene condiciones de ventas asociadas
+        //Valida si existe el banco seleccionado
+        if (!$this->repository->getBaseBank($entity->baseBankId)) {
+            throw new ContabiliumException('BANK_SELECTED_NOT_FOUND');
+        }
+        
+        //Valida la moneda activa
+        if (!$this->repository->getActiveCurrency($entity->currencyId)) {
+            throw new ContabiliumException('ENTITY_CURRENCY_DISABLED');
+        }
+        
+        //Valida si existe el accountPlan relacionado al usuario
+        if ($this->getAccountPlan($entity->accountPlanId)) {
+            throw new ContabiliumException('ACCOUNTPLAN_NOT_ASSOCIATED_USER');
+        }
 
-        if ($accountNumb) {
+        //Valida numero/nombre de cuenta asociado
+        if ($this->repository->getAccountNumber($entity->baseBankId, $entity->accountName, $id)) {
             throw new ContabiliumException('ACCOUNTNAME_ALREADY_REGISTERED');
         }
-        
-        if ($accountPlan) {
-            throw new ContabiliumException('ACCOUNTPLAN_ALREADY_ASSOCIATED');
+
+        //Valida Plan de cuenta asociado
+        if ($entity->enabled && isset($entity->accountPlanId)) {
+            if ($this->findBankAccountPlan($entity->accountPlanId, $id)) {
+                throw new ContabiliumException('ACCOUNTPLAN_ALREADY_ASSOCIATED');
+            }
         }
-        
-        if (!$actCurrency) {
-            throw new ContabiliumException('ENTITYCURRENCY_DISABLED');
+
+        //Valida si tiene condiciones de ventas asociadas
+        if (!is_null($id)) {
+            if ($this->findSalesConditions($id, $entity->enabled)) {
+                throw new ContabiliumException('SALESCONDITION_ASSOCIATED');
+            }
         }
-        
-        if ($salesConditions) {
-            throw new ContabiliumException('SALESCONDITION_ASSOCIATED');
-        }
-        
+
         return true;
-        
+ 
     }
     
     private function validateEntityDestroy($id, $delete = false) {
@@ -235,8 +248,16 @@ class EntityService{
         }
 
     }
+    
+    private function getAccountPlan($accountPlanId) {
         
-    private function findAccountPlan($accountPlanId, $id) {
+        $accountPlan = $this->repository->getAccountPlan($accountPlanId, $this->repository->getConfigAccountPlan()->IDCtaBancos);
+        
+        return (!$accountPlan) ? true:false;
+
+    }
+        
+    private function findBankAccountPlan($accountPlanId, $id) {
 
         $accountPlan = $this->repository->getBankAccountPlan($accountPlanId, $id);
 
