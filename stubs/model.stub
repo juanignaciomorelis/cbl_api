@@ -3,9 +3,9 @@
 namespace {{ namespace }};
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
+use App\Models\MasterModel;
 
-class {{ class }} extends Model
+class {{ class }} extends MasterModel
 {
     use HasFactory;
 }
