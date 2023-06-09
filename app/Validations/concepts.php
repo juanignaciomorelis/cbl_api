@@ -12,6 +12,7 @@ return [
     "select" => ["id", "name", "code", "type", "description"],
     "distinct" => ["id"],
     "filter" => [
+        "IDConcepto" => "id",
         "Nombre" => "name",
         "Codigo" => "code",
         "Tipo" => "type",
@@ -20,6 +21,7 @@ return [
         "CostoInterno" => "internalCost",
         "IDPersona" => "personId",
         "Rentabilidad" => "profitability",
+        "Descripcion" => "description",
     ],
     "map" => [
         "Nombre" => "name",
