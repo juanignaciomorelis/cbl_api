@@ -9,6 +9,7 @@ use App\Models\ComboConcept;
 use App\Models\PlanDeCuenta;
 use App\Traits\ConceptTrait;
 use App\Http\Services\Service;
+use Illuminate\Support\Facades\DB;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\ProductRepository;
@@ -45,17 +46,19 @@ Class ServiceConceptService extends Service{
         }    
 
         $this->checkErrors($errors);
-
-        $this->transactionOn();
         
-        $this->conceptService->sanitize($payload);
-
-        $concept = Transactions::createSql(new Concept, $payload);    
+        $concept = DB::connection(JWTAuth::country())->transaction(function() use ($payload) {
         
-        $this->conceptService->store($concept);
+            $this->conceptService->sanitize($payload);
 
-        $this->commit();
+            $concept = Transactions::createSql(new Concept, $payload);    
+            
+            $this->conceptService->store($concept);
+            
+            return $concept;
 
+        });
+        
         return ["id" => $concept->IDConcepto];
         
     }
@@ -92,12 +95,13 @@ Class ServiceConceptService extends Service{
         
         $this->conceptService->sanitize($payload);
         
-        $conceptDb->combo()->upsert(collect($comboItems)->map(fn($item) => array_merge($item, ["IDConceptoCombo" => $id]))->toArray(), ["IDConceptoItem", "IDConceptoCombo"]);
-        ComboConcept::where("IDConceptoCombo", $id)->whereNotIn("IDConceptoItem", collect($comboItems)->pluck('IDConceptoItem'))->delete();
-        
-        $this->conceptService->update($conceptDb, $payload, $id);
+        DB::connection(JWTAuth::country())->transaction(function() use ($conceptDb, $payload, $id){
 
-        $this->commit();
+            ComboConcept::where("IDConceptoCombo", $id)->delete();
+            
+            $this->conceptService->update($conceptDb, $payload, $id);
+        });
+
         return ["id" => $conceptDb->IDConcepto];
     }
 

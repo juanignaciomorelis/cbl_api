@@ -87,7 +87,7 @@ class ConceptService extends Service
     public function store($concept)
     {
         $this->priceList->insertConceptProcedure($concept->IDConcepto);
-
+        
         Transactions::createSql(new PriceHistorical(), PriceHistoricalService::setPriceHistorical($concept));
 
         if ($concept->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($concept->IDConcepto);
@@ -100,14 +100,10 @@ class ConceptService extends Service
             if ($conceptDb->{$key} != $value) $conceptDb->{$key} = $value;
         }
 
-        $this->transactionOn();
-
         if ($updatePrice = $conceptDb->isDirty('CostoInterno', 'PrecioUnitario', 'Rentabilidad', 'PrecioFinal')) {
             $conceptDb->FechaModificacionPrecio = date('Y-m-d H:i:s');
             Transactions::createSql(new PriceHistorical(), PriceHistoricalService::setPriceHistorical($conceptDb));
         }
-
-        //if($payload["Tipo"] !== "C") ComboConcept::where("IDConceptoCombo", $id)->delete();
 
         if ($payload["StockMinimo"]) {
             $upsertStock = [
@@ -169,8 +165,17 @@ class ConceptService extends Service
         $payload["MostrarDetallado"] = ($payload["MostrarDetallado"] ?? null && $payload["Tipo"] === "C")  ? true : false;
         $payload["Visible"] = ($payload["Visible"] ?? null)  ? true : false;
         $payload["CostoInterno"] = $payload["CostoInterno"] ?? 0;
-        $payload["PrecioFinal"] = $finalPriceIVA ? $payload["PrecioUnitario"] : $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"], true);
-        $payload["PrecioUnitario"] = $finalPriceIVA ? $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"]) : $payload["PrecioUnitario"];
+        
+        if($payload["Tipo"] == "C" && ($payload["PrecioAutomatico"] ?? null)){
+            $payload["PrecioFinal"] = 0;
+            $payload["PrecioUnitario"] = 0;
+        }
+        
+        if(!($payload["PrecioAutomatico"] ?? null)){
+            $payload["PrecioFinal"] = $finalPriceIVA ? $payload["PrecioUnitario"] : $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"], true);
+            $payload["PrecioUnitario"] = $finalPriceIVA ? $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"]) : $payload["PrecioUnitario"];
+        }
+
         $payload["Rentabilidad"] = $payload["Rentabilidad"] ?? 0;
         $payload["Nombre"] = strtoupper($payload["Nombre"]);
         $payload["Codigo"] = strtoupper($payload["Codigo"]);

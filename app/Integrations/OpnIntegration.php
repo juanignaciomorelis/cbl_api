@@ -42,7 +42,7 @@ class OpnIntegration extends RedisIntegration implements Integration{
             $this->addQueue($key, $value);
 
             if($withCombo){
-                $combos = ComboConcept::select('IDConceptoCombo')->where('IDConceptoItem', $idConcept)->distinc()->get();
+                $combos = ComboConcept::select('IDConceptoCombo')->where('IDConceptoItem', $idConcept)->distinct()->get();
                 foreach($combos as $combo){
                     $value = Str::slug("{$this->getType($item->Tipo)} {$userId} {$combo->IDConceptoCombo} {$item->IDIntegracion} {$publication}", "_");
                     $this->addQueue($key, $value);
