@@ -4,10 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\MasterModel;
 use App\Models\Scopes\CountryScope;
 use App\Models\Scopes\UserScope;
 
-class Currency extends Model
+class Currency extends MasterModel
 {
     use HasFactory;
 

@@ -4,9 +4,10 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\MasterModel;
 use App\Models\Scopes\CountryScope;
 
-class CollectionPaymentMethod extends Model
+class CollectionPaymentMethod extends MasterModel
 {
     use HasFactory;
 
