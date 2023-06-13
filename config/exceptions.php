@@ -27,4 +27,5 @@ return [
     'ENTITIES_COUNT_NOT_DELETE' => 'To delete an entity the user must have more than one entity',
     'ACCOUNTPLAN_NOT_ASSOCIATED_USER' => 'The account plan not available for this entity',
     'BANK_SELECTED_NOT_FOUND' => 'The selected bank does not exist',
+    
 ];
