@@ -68,7 +68,7 @@ class JWTAuth{
         return $this->decode->userId;
     }
 
-    private function decode(){
+    public function decode(){
         $jwt = new JwtService();
         return $jwt->decode($this->token);
     }
