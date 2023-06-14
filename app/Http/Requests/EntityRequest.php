@@ -3,6 +3,8 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
+use App\Providers\Addons\Facades\JWTAuth;
+use App\Exceptions\ContabiliumException;
 
 class EntityRequest extends FormRequest
 {
@@ -15,30 +17,76 @@ class EntityRequest extends FormRequest
     {
         return true;
     }
+    
+    public function rules() {
+         
+        return match($this->method()){
+            'POST'   => $this->store(),
+            'PUT'    => $this->update(),
+            'DELETE' => $this->destroy(),
+            default  => $this->view()
+        };
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, mixed>
-     */
-    public function rules()
+    }
+    
+     public function view()
     {
+        $this->financialIsNumeric($this->financialinstitution);
         return [
-            'id'             => ['integer'],
+        ];
+    }
+    
+    public function store() {
+        //dd(JWTAuth::accountPlan());
+        return [            
             'baseBankId'     => ['required', 'integer'],
             'currencyId'     => ['required', 'integer'],
             'accountPlanId'  => ['nullable', 'integer'],
             'enabled'        => ['required', 'boolean'],
             'accountName'    => ['required', 'string'],
             'initialBalance' => ['required', 'numeric'],
-            'executive'      => ['nullable', 'string'],
-            'address'        => ['nullable', 'string'],
-            'phone'          => ['nullable', 'string'],
-            'email'          => ['nullable', 'string'],
-            'observations'   => ['nullable', 'string'],
-            'type'           => ['nullable', 'string'],
+            'executive'      => ['nullable'],
+            'address'        => ['nullable'],
+            'phone'          => ['nullable'],
+            'email'          => ['nullable'],
+            'observations'   => ['nullable', 'max:300'],
+            'type'           => ['nullable'],
+            'actualBalance'  => ['nullable', 'numeric']
+        ];
+        
+    }
+    
+    public function update() {
+        
+        $this->financialIsNumeric($this->financialinstitution);
+
+        return [
+            'baseBankId'     => ['required', 'integer'],
+            'currencyId'     => ['required', 'integer'],
+            'accountPlanId'  => ['nullable', 'integer'],
+            'enabled'        => ['required', 'boolean'],
+            'accountName'    => ['required'],
+            'initialBalance' => ['required', 'numeric'],
+            'executive'      => ['nullable'],
+            'address'        => ['nullable'],
+            'phone'          => ['nullable'],
+            'email'          => ['nullable'],
+            'observations'   => ['nullable', 'max:300'],
+            'type'           => ['nullable'],
             'actualBalance'  => ['required', 'numeric']
         ];
+
+    }
+    
+    public function destroy() {
+        $this->financialIsNumeric($this->financialinstitution);
+        return [];
+    }
+    
+    private function financialIsNumeric($financialinstitution) {
+        if (!is_numeric($financialinstitution)) {
+            throw new ContabiliumException('PARAMETER_VALUE_NOT_ALLOWED');
+        }
     }
     
 }

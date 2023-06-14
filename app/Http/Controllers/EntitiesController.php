@@ -29,7 +29,7 @@ class EntitiesController extends Controller
         
     }
     
-    public function show(int $id) {
+    public function show(EntityRequest $request, int $id) {
 
         //Metodo que devuelve una entidad
         
@@ -73,8 +73,8 @@ class EntitiesController extends Controller
         
     }
     
-    public function destroy(int $id) {
-        
+    public function destroy(EntityRequest $request, int $id) {
+
         //Metodo que elimina una entidad
         
         $entity = $this->entityService->destroyEntity($id);

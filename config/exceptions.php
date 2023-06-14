@@ -8,6 +8,7 @@ return [
     'PARENT_CONCEPT_ITEM' => 'The concept exist on combo',
     'PRODUCT_ON_COMBO' => "The product was in other combo, it can't be transform in combo",
     'DIFF_CURRENCY_COMBO' => 'The currency of items on combo was different, you need use the same currency for all items on combo',
+    'PARAMETER_VALUE_NOT_ALLOWED' => "The parameter value it is not allowed to be used on this endpoint",
     //Entidades
     'ENTITY_NOT_FOUND' => 'ENTITY_NOT_FOUND',
     'ACCOUNTNAME_ALREADY_REGISTERED' => 'The account number/name is already registered.',
@@ -27,5 +28,5 @@ return [
     'ENTITIES_COUNT_NOT_DELETE' => 'To delete an entity the user must have more than one entity',
     'ACCOUNTPLAN_NOT_ASSOCIATED_USER' => 'The account plan not available for this entity',
     'BANK_SELECTED_NOT_FOUND' => 'The selected bank does not exist',
-    
+    'ENTITY_PARAM_INT' => 'The entity ID must be integer',
 ];
