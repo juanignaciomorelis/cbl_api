@@ -37,7 +37,7 @@ class EntityRequest extends FormRequest
     }
     
     public function store() {
-        //dd(JWTAuth::accountPlan());
+
         return [            
             'baseBankId'     => ['required', 'integer'],
             'currencyId'     => ['required', 'integer'],
