@@ -48,6 +48,8 @@ Class ComboService extends Service{
         
         $this->setComboValues($payload["comboItems"], $comboItems);
         $combo = Concept::whereIn('IDConcepto',collect($comboItems)->pluck('IDConceptoItem')->toArray())->get();
+
+        if($combo->count() != collect($comboItems)->count()) $errors = [...$errors, 'COMBO_ITEM_NOT_EXIST'];
         if($combo->filter(fn($item) => $item->Tipo === "C")->count() > 0) $errors = [...$errors, 'COMBO_IN_COMBO'];
         if($combo->map(fn($item) => $item->IDMoneda)->unique()->count() > 1) $errors = [...$errors, 'DIFF_CURRENCY_COMBO'];
         
@@ -123,12 +125,15 @@ Class ComboService extends Service{
 
         $reservoir = $this->conceptsStockRepository->getStockByConcept($id)->get('Reserva')->sum('Reserva');
         $this->setComboValues($payload["comboItems"], $comboItems);
-           
+        $comboItemsId = collect($comboItems)->map(fn($item) => $item["IDConceptoItem"]);
+
         $comboDb = $conceptDb->combo->map(fn($item) => [$item->IDConceptoItem, $item->Cantidad]); 
         $comboDiff = $this->diffCombo($comboItems, $comboDb->toArray());
-           
+        $comboExists = Concept::whereIn('IDConcepto', $comboItemsId->toArray())->count();
+
+        if($comboExists != $comboItemsId->count()) [...$errors, 'COMBO_ITEM_NOT_EXIST'];
         if($reservoir > 0 && $comboDiff) $errors = [...$errors, 'CURRENT_RESERVATIONS_COMBO'];
-        if(collect($comboItems)->first(fn($item) => $item["IDConceptoItem"] == $id) > 0) $errors = [...$errors, 'PARENT_CONCEPT_ITEM'];
+        if($comboItemsId->contains($id)) $errors = [...$errors, 'PARENT_CONCEPT_ITEM'];
         if($conceptDb->Tipo == "P" && ComboConcept::where('IDConceptoItem', $id)->first()) $errors = [...$errors, 'PRODUCT_ON_COMBO'];
         if($conceptDb->combo()->get()->filter(fn($item) => $item->item()->first()?->Tipo === "C")->count() > 0) $errors = [...$errors, 'COMBO_IN_COMBO'];
         if($conceptDb->combo()->get()->map(fn($item) => $item->item()->first()?->IDMoneda)->unique()->count() > 1) $errors = [...$errors, 'DIFF_CURRENCY_COMBO'];
