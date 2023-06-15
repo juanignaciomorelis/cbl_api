@@ -121,7 +121,7 @@ class EntityService{
         return false;
         
     }
-    
+
     private function mapEntity($entity) {
         
         //Metodo que mapea el array de entidad
@@ -132,18 +132,18 @@ class EntityService{
         $result['enabled'] = $entity->Activo;
         $result['accountName'] = $entity->NroCuenta;
         $result['initialBalance'] = $entity->SaldoInicial;
-        $result['executive'] = $entity->Ejecutivo;
-        $result['address'] = $entity->Direccion;
-        $result['phone'] = $entity->Telefono;
-        $result['email'] = $entity->Email;
-        $result['observations'] = $entity->Observaciones;
+        $result['executive'] = ($entity->Ejecutivo) ? $entity->Ejecutivo:"";
+        $result['address'] = ($entity->Direccion) ? $entity->Direccion:"";
+        $result['phone'] = ($entity->Telefono) ? $entity->Telefono:"";
+        $result['email'] = ($entity->Email) ? $entity->Email:"";
+        $result['observations'] = ($entity->Observaciones) ? $entity->Observaciones:"";
         $result['type'] = $entity->Tipo;
         $result['actualBalance'] = $entity->SaldoActual;
             
         return $result;
         
     }
-    
+
     private function mapEntities($entity) {
         
         //Metodo que mapea el array de entidades
@@ -159,7 +159,7 @@ class EntityService{
         return $result;
         
     }
-    
+
     private function validateEntity($entity, $useCorporatePlan, $id = null) {
 
         //Validaciones
