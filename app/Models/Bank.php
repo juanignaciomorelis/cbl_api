@@ -21,14 +21,14 @@ class Bank extends MasterModel
     public $incrementing = true;
     
     protected $keyType = 'int';
-    
+
     protected $guarded = [];
     
     public static function booted(): void{
         static::addGlobalScope(new CountryScope);
         static::addGlobalScope(new UserScope);
     }
-    
+
     protected $casts = [
         "IDBanco" => "integer",
         "IDUsuario" => 'integer',
@@ -49,5 +49,4 @@ class Bank extends MasterModel
         "EstadoModificadoPor" => "string",
         "FechaBaja" => "datetime",
     ];
-    
 }
