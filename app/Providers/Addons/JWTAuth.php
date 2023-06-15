@@ -63,7 +63,7 @@ class JWTAuth{
     }
 
     public function accountPlan(){
-        dd($this->decode->account_plan);
+        return $this->decode->account_plan;
     }
     
     private function decode(){

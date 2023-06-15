@@ -19,7 +19,6 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
 
-//class EntitiesRepository extends Bank{
 class EntitiesRepository{
 
     //public function __construct(){parent::__construct();}    

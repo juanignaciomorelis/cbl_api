@@ -49,7 +49,7 @@ class EntitiesController extends Controller
         
         //Metodo que guarda una entidad
         
-        $entity = $this->entityService->storeEntity($request);
+        $entity = $this->entityService->storeEntity($request, JWTAuth::accountPlan());
 
         if ($entity) {
             return response()->json(['id' => $entity->IDBanco], 201);
@@ -63,7 +63,7 @@ class EntitiesController extends Controller
         
         //Metodo que actualiza una entidad
         
-        $entity = $this->entityService->updateEntity($id, $request);
+        $entity = $this->entityService->updateEntity($id, $request, JWTAuth::accountPlan());
         
         if ($entity) {
             return response()->json('', 204);

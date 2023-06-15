@@ -39,20 +39,20 @@ class EntityService{
 
     }
     
-    public function storeEntity($entity) {
+    public function storeEntity($entity, $useCorporatePlan) {
 
-        $validate = $this->validateEntity($entity);
+        $validate = $this->validateEntity($entity, $useCorporatePlan);
         
         if ($validate) {
-            
+
             $entityCreated = $this->repository->storeEntity($entity);
 
             //Crea plan de cuenta en caso de tenerlo activo
-            if ($entityCreated && $entity->enabled) {
+            if ($entityCreated && $useCorporatePlan) {
                 $accountPlanCreate = $this->createBankAccount($entityCreated->IDBanco, $entity->accountPlanId);  
             }
             
-            if ($entityCreated && $accountPlanCreate) {
+            if ($entityCreated) {
                 return $entityCreated;
             } else {
                 return false;
@@ -62,9 +62,9 @@ class EntityService{
         
     }
     
-    public function updateEntity($id, $entity) {
+    public function updateEntity($id, $entity, $useCorporatePlan) {
         
-        $validate = $this->validateEntity($entity, $id);
+        $validate = $this->validateEntity($entity, $useCorporatePlan, $id);
         
         if ($validate) {
             
@@ -160,7 +160,7 @@ class EntityService{
         
     }
     
-    private function validateEntity($entity, $id = null) {
+    private function validateEntity($entity, $useCorporatePlan, $id = null) {
 
         //Validaciones
 
@@ -174,9 +174,11 @@ class EntityService{
             throw new ContabiliumException('ENTITY_CURRENCY_DISABLED');
         }
         
-        //Valida si existe el accountPlan relacionado al usuario
-        if ($this->getAccountPlan($entity->accountPlanId)) {
-            throw new ContabiliumException('ACCOUNTPLAN_NOT_ASSOCIATED_USER');
+        //Valida si tiene accountPlan y esta relacionado al usuario
+        if ($useCorporatePlan && $entity->accountPlanId) {
+            if ($this->getAccountPlan($entity->accountPlanId)) {
+                throw new ContabiliumException('ACCOUNTPLAN_NOT_ASSOCIATED_USER');
+            }
         }
 
         //Valida numero/nombre de cuenta asociado
@@ -185,7 +187,7 @@ class EntityService{
         }
 
         //Valida Plan de cuenta asociado
-        if ($entity->enabled && isset($entity->accountPlanId)) {
+        if ($useCorporatePlan && $entity->accountPlanId) {
             if ($this->findBankAccountPlan($entity->accountPlanId, $id)) {
                 throw new ContabiliumException('ACCOUNTPLAN_ALREADY_ASSOCIATED');
             }

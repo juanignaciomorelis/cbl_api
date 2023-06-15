@@ -41,7 +41,7 @@ class EntityRequest extends FormRequest
         return [            
             'baseBankId'     => ['required', 'integer'],
             'currencyId'     => ['required', 'integer'],
-            'accountPlanId'  => ['nullable', 'integer'],
+            'accountPlanId'  => $this->accountPlanRequired(),
             'enabled'        => ['required', 'boolean'],
             'accountName'    => ['required', 'string'],
             'initialBalance' => ['required', 'numeric'],
@@ -57,13 +57,13 @@ class EntityRequest extends FormRequest
     }
     
     public function update() {
-        
+
         $this->financialIsNumeric($this->financialinstitution);
 
         return [
             'baseBankId'     => ['required', 'integer'],
             'currencyId'     => ['required', 'integer'],
-            'accountPlanId'  => ['nullable', 'integer'],
+            'accountPlanId'  => $this->accountPlanRequired(),
             'enabled'        => ['required', 'boolean'],
             'accountName'    => ['required'],
             'initialBalance' => ['required', 'numeric'],
@@ -87,6 +87,10 @@ class EntityRequest extends FormRequest
         if (!is_numeric($financialinstitution)) {
             throw new ContabiliumException('PARAMETER_VALUE_NOT_ALLOWED');
         }
+    }
+    
+    private function accountPlanRequired() {
+        return (JWTAuth::accountPlan()) ? 'required|integer':'nullable'; //JWT account_plan = true/false
     }
     
 }

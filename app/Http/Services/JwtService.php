@@ -58,7 +58,7 @@ class JwtService
         } catch (\Exception $e) {
             return null;
         }
-dd($decoded->data);
+        
         return $decoded->data;
     }
 
@@ -150,7 +150,6 @@ dd($decoded->data);
 
         $idUserPlan = $user->IDUsuarioPadre ? $user->IDUsuarioPadre : $userId;
         $actualPlan = $planespagos_repository->getCurrentPlan($idUserPlan);
-
 
         $actualDay      = new DateTime();
         $expiredPlanDay = new DateTime($actualPlan->FechaFinPlan);
