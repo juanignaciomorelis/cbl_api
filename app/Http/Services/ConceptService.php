@@ -4,7 +4,6 @@ namespace App\Http\Services;
 
 use App\Enums\MoveType;
 use App\Models\Concept;
-use App\Models\Heading;
 use App\Models\ComboConcept;
 use App\Traits\ConceptTrait;
 use App\Http\Services\Service;
@@ -13,7 +12,6 @@ use App\Http\Services\PriceService;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Http\Services\ConceptPriceService;
-use App\Http\Services\ConceptStockService;
 use App\Http\Services\SubscriptionService;
 use App\Repositories\Mssql\KardexRepository;
 use App\Http\Services\PriceHistoricalService;
@@ -163,7 +161,7 @@ class ConceptService extends Service
         $finalPriceIVA = JWTAuth::user()->UsaPrecioFinalConIVA;
         $payload["PrecioAutomatico"] = ($payload["PrecioAutomatico"] ?? null && $payload["Tipo"] === "C") ? true : false;
         $payload["MostrarDetallado"] = ($payload["MostrarDetallado"] ?? null && $payload["Tipo"] === "C")  ? true : false;
-        $payload["Visible"] = ($payload["Visible"] ?? null)  ? true : false;
+        $payload["Visible"] = !($payload["Visible"] ?? null)  ? true : false;
         $payload["CostoInterno"] = $payload["CostoInterno"] ?? 0;
         
         if($payload["Tipo"] == "C" && ($payload["PrecioAutomatico"] ?? null)){
@@ -188,7 +186,7 @@ class ConceptService extends Service
         $payload["Observaciones"] = $payload["Observaciones"] ?? '';
         $payload["CodigoBarras"] = $payload["CodigoBarras"] ?? '';
         $payload["ConDespacho"] = $payload["ConDespacho"] ?? false;
-        $payload["StockMinimo"] = $payload["StockMinimo"] ?? 0;
+        $payload["StockMinimo"] = $payload["StockMinimo"] ?? null;
         $payload["AplicaRG5329"] = $payload["AplicaRG5329"] ?? false;
 
         if(JWTAuth::country() !== 'ar')
