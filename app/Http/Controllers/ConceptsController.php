@@ -2,13 +2,13 @@
 namespace App\Http\Controllers;
 
 use Exception;
-use Illuminate\Http\Request;
 use App\Http\Requests\ConceptRequest;
 use App\Http\Services\ConceptService;
 use App\Http\Resources\ConceptResource;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Http\Requests\ConceptDeleteRequest;
+use App\Http\Requests\ConceptParameterRequest;
 use App\Http\Resources\Collection\ConceptCollection;
 use Illuminate\Support\Facades\Log; //log de errores
 
@@ -19,21 +19,14 @@ class ConceptsController extends Controller
         if(!JWTAuth::hasRole(2) || !JWTAuth::hasPermission([38,39])) throw new ContabiliumException('UNAUTHORIZED');
     }
 
-    public function index(Request $request){
+    public function index(ConceptParameterRequest $request){
         $concepts = $this->conceptService->getConcepts($request->query());
         return new ConceptCollection($concepts);
     }
     
-    public function destroy(ConceptDeleteRequest $request, int $idConcepto){
-        //Si pasa las rules del FormRequest continua
-        try {
-            $concept = $this->conceptService->deleteConcepts($idConcepto);
-            return ($concept) ? response()->json('', 200):
-                                response()->json(['code' => 'concept_not_found', 'message' => 'Concept not found.'], 404);
-        } catch (Exception $exc) {
-            Log::info('concept_delete_error', [$exc]); //Guardar informacion en el LOG
-            return response()->json(['code' => 'badrequest', 'message' => 'Bad Request.'], 400);
-        }
+    public function destroy(ConceptParameterRequest $request, $concept){
+            $concept = $this->conceptService->deleteConcept($concept);
+            return response()->json('', 200);
     }
     
     public function store(ConceptRequest $request){
@@ -44,7 +37,7 @@ class ConceptsController extends Controller
         return response()->json($result, 201);
     }
 
-    public function show($concept){
+    public function show(ConceptParameterRequest $request, $concept){
         $concept = $this->conceptService->getConcept($concept);
         return new ConceptResource($concept);
     }

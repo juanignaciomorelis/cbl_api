@@ -1,8 +1,6 @@
 <?php
-
 namespace App\Models;
 
-use App\Models\Inventario;
 use App\Models\MasterModel;
 use App\Models\ComboConcept;
 use App\Models\ConceptStock;
@@ -43,20 +41,46 @@ class Concept extends MasterModel
         "PrecioFinal" => "float",
     ];
 
-    public function user()
-    {
+    public function user(){
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
     }
-
     public function combo(){
         return $this->hasMany(ComboConcept::class, 'IDConceptoCombo', 'IDConcepto');
     }
-
     public function stock(){
         return $this->hasMany(ConceptStock::class, 'IDConcepto', 'IDConcepto');
+    }
+    public function purchaseRetail(){
+        return $this->hasMany(PurchaseRetail::class, 'IDConcepto', 'IDConcepto');
+    }
+    public function budgetDetail(){
+        return $this->hasMany(BudgetDetail::class, 'IDConcepto', 'IDConcepto');
+    }
+    public function vouchersDetail(){
+        return $this->hasMany(VouchersDetail::class, 'IDConcepto', 'IDConcepto');
+    }
+    public function saleOrderDetail(){
+        return $this->hasMany(SaleOrderDetail::class, 'IDConcepto', 'IDConcepto');
+    }
+    public function paymentsDetail(){
+        return $this->hasMany(PaymentsDetail::class, 'IDConcepto', 'IDConcepto');
+    }
+    public function deliveryNoteDetail(){
+        return $this->hasMany(DeliveryNoteDetail::class, 'IDConcepto', 'IDConcepto');
+    }
+    public function purchaseOrdersDetail(){
+        return $this->hasMany(PurchaseOrdersDetail::class, 'IDConcepto', 'IDConcepto');
     }
 
     public function scopeDuplicateSku($q, $code){
         return $q->where('Codigo', $code);
+    }
+
+    public function scopeWhereType($q, $type){
+        return $q->whereIn('Tipo', $type);
+    }
+
+    public function scopeSearch($query, $search){
+        return $query->where('Nombre', 'like', "%{$search}%");
     }
 }
