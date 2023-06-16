@@ -23,7 +23,7 @@ class Bank extends MasterModel
     protected $keyType = 'int';
 
     protected $guarded = [];
-    
+ 
     public static function booted(): void{
         static::addGlobalScope(new CountryScope);
         static::addGlobalScope(new UserScope);
