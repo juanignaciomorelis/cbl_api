@@ -3,11 +3,13 @@ namespace App\Http\Services;
 
 use App\Models\Concept;
 use App\Models\Heading;
+use App\Models\Persona;
 use App\Models\Currency;
 use App\Models\ComboConcept;
 use App\Models\PlanDeCuenta;
 use App\Traits\ConceptTrait;
 use App\Http\Services\Service;
+use Illuminate\Support\Facades\DB;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\ProductRepository;
@@ -32,29 +34,31 @@ Class ServiceConceptService extends Service{
         $payload = [...$payload, ...["Tipo" => "S"]];
         if(Concept::duplicateSku($payload['Codigo'])->first()) $errors = [...$errors, 'SKU_DUPLICATED'];
 
-        if(!Heading::where('IDRubro', $payload['IDRubro'])->first()) $errors = [...$errors, 'HEADING_NOT_FOUND'];
+        if(!Heading::where('IDRubro', $payload['IDRubro'])->whereNull('IDRubroPadre')->first()) $errors = [...$errors, 'HEADING_NOT_FOUND'];
         if(($payload['IDSubRubro'] ?? null) && !Heading::where('IDRubro', $payload['IDSubRubro'])->where('IDRubroPadre', $payload['IDRubro'])->first()) $errors = [...$errors, 'SUBHEADING_NOT_FOUND'];
         if(!Currency::where('IDMoneda', $payload['IDMoneda'])->first()) $errors = [...$errors, 'CURRENCY_NOT_FOUND'];
-
+        if(($payload['IDPersona'] ?? null) && !Persona::where('IDPersona', $payload['IDPersona'])->user()->first()) $errors = [...$errors, 'PROVIDER_NOT_FOUND'];
+        
         if(JWTAuth::user()->UsaPlanCorporativo){
             if($payload['IDPlanDeCuentaCompras'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaCompras'])->first()) $errors = [...$errors, 'PURCHASE_PLAN_NOT_FOUND'];
             if($payload['IDPlanDeCuentaVentas'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
             if($payload['IDPlanDeCuentaMercaderia'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
-        }
-        
+        }    
 
         $this->checkErrors($errors);
-
-        $this->transactionOn();
         
-        $this->conceptService->sanitize($payload);
-
-        $concept = Transactions::createSql(new Concept, $payload);    
+        $concept = DB::connection(JWTAuth::country())->transaction(function() use ($payload) {
         
-        $this->conceptService->store($concept);
+            $this->conceptService->sanitize($payload);
 
-        $this->commit();
+            $concept = Transactions::createSql(new Concept, $payload);    
+            
+            $this->conceptService->store($concept);
+            
+            return $concept;
 
+        });
+        
         return ["id" => $concept->IDConcepto];
         
     }
@@ -76,9 +80,10 @@ Class ServiceConceptService extends Service{
         if(!$conceptDb = $this->repository->getConceptWithRelations($id)) $errors = [...$errors, 'ENTITY_NOT_FOUND'];
         if($this->repository->duplicateCode($payload['Codigo'], $id))  $errors = [...$errors, 'SKU_DUPLICATED'];    
 
-        if(!Heading::where('IDRubro', $payload['IDRubro'])->first()) $errors = [...$errors, 'HEADING_NOT_FOUND'];
+        if(!Heading::where('IDRubro', $payload['IDRubro'])->whereNull('IDRubroPadre')->first()) $errors = [...$errors, 'HEADING_NOT_FOUND'];
         if(($payload['IDSubRubro'] ?? null) && !Heading::where('IDRubro', $payload['IDSubRubro'])->where('IDRubroPadre', $payload['IDRubro'])->first()) $errors = [...$errors, 'SUBHEADING_NOT_FOUND'];
         if(!Currency::where('IDMoneda', $payload['IDMoneda'])->first()) $errors = [...$errors, 'CURRENCY_NOT_FOUND'];
+        if(($payload['IDPersona'] ?? null) && !Persona::where('IDPersona', $payload['IDPersona'])->user()->first()) $errors = [...$errors, 'PROVIDER_NOT_FOUND'];
 
         if(JWTAuth::user()->UsaPlanCorporativo){
             if($payload['IDPlanDeCuentaCompras'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaCompras'])->first()) $errors = [...$errors, 'PURCHASE_PLAN_NOT_FOUND'];
@@ -90,12 +95,13 @@ Class ServiceConceptService extends Service{
         
         $this->conceptService->sanitize($payload);
         
-        $conceptDb->combo()->upsert(collect($comboItems)->map(fn($item) => array_merge($item, ["IDConceptoCombo" => $id]))->toArray(), ["IDConceptoItem", "IDConceptoCombo"]);
-        ComboConcept::where("IDConceptoCombo", $id)->whereNotIn("IDConceptoItem", collect($comboItems)->pluck('IDConceptoItem'))->delete();
-        
-        $this->conceptService->update($conceptDb, $payload, $id);
+        DB::connection(JWTAuth::country())->transaction(function() use ($conceptDb, $payload, $id){
 
-        $this->commit();
+            ComboConcept::where("IDConceptoCombo", $id)->delete();
+            
+            $this->conceptService->update($conceptDb, $payload, $id);
+        });
+
         return ["id" => $conceptDb->IDConcepto];
     }
 

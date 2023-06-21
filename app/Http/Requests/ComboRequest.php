@@ -40,22 +40,22 @@ class ComboRequest extends FormRequest
             'stock' => 'missing',
             'comboItems.*.quantity' => 'required|decimal:0,4',
             'comboItems.*.item' => 'required|integer|distinct',
-            'code' => 'required|regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/',
+            'code' => 'required|regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/|max:50',
             'headingId' => 'required|integer',
-            'name' => 'required|regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/',
+            'name' => 'required|regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/|max:500',
             'status' => ['required', Rule::in(['A', 'I'])],
             'currencyId' => 'required|integer',
             'autoPrice' => 'required|boolean',
-            'unitPrice' => 'required|decimal:0,4',
-            'iva' => [Rule::in($this->ivaByCountry()), 'required','decimal:0,2'],
-            'description' => 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/',
+            'unitPrice' => Rule::when(!$this->autoPrice, 'required|decimal:0,3|max_digits:18', 'decimal:0,4'),
+            'iva' => [Rule::in($this->ivaByCountry()), 'required','decimal:0,3', 'max_digits:5'],
+            'description' => 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/|max:500',
             'observations' => 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/',
-            'internalCost' => 'decimal:0,4',
-            'minStock' => 'integer',
-            'oemCode' => 'alpha_num',
+            'internalCost' => 'decimal:0,3|max_digits:18',
+            'minStock' => 'integer|max_digits:10',
+            'oemCode' => 'alpha_num|max:50',
             'personId' => 'integer',
-            'profitability' => 'decimal:0,4',
-            'barcode' => 'alpha_num',
+            'profitability' => 'decimal:0,3|max_digits:18',
+            'barcode' => 'alpha_num|max:128',
             'subHeadingId' => 'integer',
             'purchasePlanId' => 'integer',
             'salePlanId' => 'integer',
@@ -80,20 +80,25 @@ class ComboRequest extends FormRequest
 
     public function passedValidation(){
 
+        $newMap = [];
         foreach($this->map() as $key => $value){
             if($this?->{$key} !== null){
-                $this->merge([$value => $this->{$key}]);
-                $this->json->remove($key);
+                $newMap[$value] = $this->{$key};
             }else{
-                $this->merge([$value => null]);
+                $newMap[$value] = null;
             };
         }
+        $this->request->replace([]);;
+        $this->json->replace([]);
         
-        $this->request->replace($this->toArray());
+        $this->request->replace($newMap);
+        $this->json->replace($newMap);
+        
     }
 
     private function map(){
         return [
+            "comboItems" => "comboItems",
             "name" => "Nombre",
             "code" => "Codigo",
             "type" => "Tipo",

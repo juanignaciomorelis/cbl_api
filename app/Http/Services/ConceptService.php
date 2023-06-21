@@ -4,7 +4,6 @@ namespace App\Http\Services;
 
 use App\Enums\MoveType;
 use App\Models\Concept;
-use App\Models\Heading;
 use App\Models\ComboConcept;
 use App\Traits\ConceptTrait;
 use App\Http\Services\Service;
@@ -13,7 +12,6 @@ use App\Http\Services\PriceService;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Http\Services\ConceptPriceService;
-use App\Http\Services\ConceptStockService;
 use App\Http\Services\SubscriptionService;
 use App\Repositories\Mssql\KardexRepository;
 use App\Http\Services\PriceHistoricalService;
@@ -87,7 +85,7 @@ class ConceptService extends Service
     public function store($concept)
     {
         $this->priceList->insertConceptProcedure($concept->IDConcepto);
-
+        
         Transactions::createSql(new PriceHistorical(), PriceHistoricalService::setPriceHistorical($concept));
 
         if ($concept->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($concept->IDConcepto);
@@ -100,14 +98,10 @@ class ConceptService extends Service
             if ($conceptDb->{$key} != $value) $conceptDb->{$key} = $value;
         }
 
-        $this->transactionOn();
-
         if ($updatePrice = $conceptDb->isDirty('CostoInterno', 'PrecioUnitario', 'Rentabilidad', 'PrecioFinal')) {
             $conceptDb->FechaModificacionPrecio = date('Y-m-d H:i:s');
             Transactions::createSql(new PriceHistorical(), PriceHistoricalService::setPriceHistorical($conceptDb));
         }
-
-        //if($payload["Tipo"] !== "C") ComboConcept::where("IDConceptoCombo", $id)->delete();
 
         if ($payload["StockMinimo"]) {
             $upsertStock = [
@@ -153,7 +147,7 @@ class ConceptService extends Service
     {
         if ($concepts->count() > 0) {
             $concepts = implode(',', $concepts->toArray());
-            if ($rounding = JWTAuth::user()->rounding()->first()) {
+            if ($rounding = JWTAuth::user()->rounding()->first()?->Numero) {
                 DB::statement("exec ActualizarPreciosCombosMasivoConRedondeo ?,?,?", [JWTAuth::id(), $concepts, $rounding]);
                 return;
             }
@@ -167,10 +161,19 @@ class ConceptService extends Service
         $finalPriceIVA = JWTAuth::user()->UsaPrecioFinalConIVA;
         $payload["PrecioAutomatico"] = ($payload["PrecioAutomatico"] ?? null && $payload["Tipo"] === "C") ? true : false;
         $payload["MostrarDetallado"] = ($payload["MostrarDetallado"] ?? null && $payload["Tipo"] === "C")  ? true : false;
-        $payload["Visible"] = ($payload["Visible"] ?? null)  ? true : false;
+        $payload["Visible"] = !($payload["Visible"] ?? null)  ? true : false;
         $payload["CostoInterno"] = $payload["CostoInterno"] ?? 0;
-        $payload["PrecioFinal"] = $finalPriceIVA ? $payload["PrecioUnitario"] : $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"], true);
-        $payload["PrecioUnitario"] = $finalPriceIVA ? $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"]) : $payload["PrecioUnitario"];
+        
+        if($payload["Tipo"] == "C" && ($payload["PrecioAutomatico"] ?? null)){
+            $payload["PrecioFinal"] = 0;
+            $payload["PrecioUnitario"] = 0;
+        }
+        
+        if(!($payload["PrecioAutomatico"] ?? null)){
+            $payload["PrecioFinal"] = $finalPriceIVA ? $payload["PrecioUnitario"] : $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"], true);
+            $payload["PrecioUnitario"] = $finalPriceIVA ? $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"]) : $payload["PrecioUnitario"];
+        }
+
         $payload["Rentabilidad"] = $payload["Rentabilidad"] ?? 0;
         $payload["Nombre"] = strtoupper($payload["Nombre"]);
         $payload["Codigo"] = strtoupper($payload["Codigo"]);
@@ -183,8 +186,9 @@ class ConceptService extends Service
         $payload["Observaciones"] = $payload["Observaciones"] ?? '';
         $payload["CodigoBarras"] = $payload["CodigoBarras"] ?? '';
         $payload["ConDespacho"] = $payload["ConDespacho"] ?? false;
-        $payload["StockMinimo"] = $payload["StockMinimo"] ?? 0;
+        $payload["StockMinimo"] = $payload["StockMinimo"] ?? null;
         $payload["AplicaRG5329"] = $payload["AplicaRG5329"] ?? false;
+        $payload['Descripcion'] = $payload["Descripcion"] ?? "";
 
         if(JWTAuth::country() !== 'ar')
             unset($payload["AplicaRG5329"]);
