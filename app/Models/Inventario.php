@@ -3,13 +3,14 @@
 namespace App\Models;
 
 use App\Models\Usuario;
+use App\Models\MasterModel;
 use App\Models\PuntosDeVenta;
 use App\Models\Scopes\UserScope;
 use App\Models\Scopes\CountryScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
-class Inventario extends Model
+class Inventario extends MasterModel
 {
     use HasFactory;
 

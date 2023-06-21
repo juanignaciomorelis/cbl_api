@@ -1,0 +1,114 @@
+<?php
+namespace App\Http\Services;
+
+use App\Models\Concept;
+use App\Models\Heading;
+use App\Models\Persona;
+use App\Models\Currency;
+use App\Models\ComboConcept;
+use App\Models\PlanDeCuenta;
+use App\Traits\ConceptTrait;
+use App\Http\Services\Service;
+use Illuminate\Support\Facades\DB;
+use App\Exceptions\ContabiliumException;
+use App\Providers\Addons\Facades\JWTAuth;
+use App\Repositories\Mssql\ProductRepository;
+use App\Providers\Addons\Facades\Transactions;
+use App\Repositories\Mssql\ConceptsRepository;
+use App\Repositories\Mssql\ConceptsStockRepository;
+
+Class ServiceConceptService extends Service{
+    
+    public function __construct(
+        public ConceptService $conceptService,
+        public ConceptStockService $conceptStock,
+        public ConceptsRepository $repository,
+        public ConceptsStockRepository $conceptsStockRepository,
+        ) {}
+
+    use ConceptTrait;
+    
+    public function store($payload){
+            
+        $errors = [];
+        $payload = [...$payload, ...["Tipo" => "S"]];
+        if(Concept::duplicateSku($payload['Codigo'])->first()) $errors = [...$errors, 'SKU_DUPLICATED'];
+
+        if(!Heading::where('IDRubro', $payload['IDRubro'])->whereNull('IDRubroPadre')->first()) $errors = [...$errors, 'HEADING_NOT_FOUND'];
+        if(($payload['IDSubRubro'] ?? null) && !Heading::where('IDRubro', $payload['IDSubRubro'])->where('IDRubroPadre', $payload['IDRubro'])->first()) $errors = [...$errors, 'SUBHEADING_NOT_FOUND'];
+        if(!Currency::where('IDMoneda', $payload['IDMoneda'])->first()) $errors = [...$errors, 'CURRENCY_NOT_FOUND'];
+        if(($payload['IDPersona'] ?? null) && !Persona::where('IDPersona', $payload['IDPersona'])->user()->first()) $errors = [...$errors, 'PROVIDER_NOT_FOUND'];
+        
+        if(JWTAuth::user()->UsaPlanCorporativo){
+            if($payload['IDPlanDeCuentaCompras'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaCompras'])->first()) $errors = [...$errors, 'PURCHASE_PLAN_NOT_FOUND'];
+            if($payload['IDPlanDeCuentaVentas'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
+            if($payload['IDPlanDeCuentaMercaderia'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
+        }    
+
+        $this->checkErrors($errors);
+        
+        $concept = DB::connection(JWTAuth::country())->transaction(function() use ($payload) {
+        
+            $this->conceptService->sanitize($payload);
+
+            $concept = Transactions::createSql(new Concept, $payload);    
+            
+            $this->conceptService->store($concept);
+            
+            return $concept;
+
+        });
+        
+        return ["id" => $concept->IDConcepto];
+        
+    }
+
+    public function index($queryParams){
+        $query = $this->repository->getServices($queryParams);
+
+        if($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
+            return $query->paginate($queryParams['limit']??15);
+
+        return $query->get();
+    }
+
+    public function update($payload, $id){
+        $comboItems = null;
+        $errors = [];
+        $payload = [...$payload, ...["Tipo" => "S"]];
+        
+        if(!$conceptDb = $this->repository->getConceptWithRelations($id)) $errors = [...$errors, 'ENTITY_NOT_FOUND'];
+        if($this->repository->duplicateCode($payload['Codigo'], $id))  $errors = [...$errors, 'SKU_DUPLICATED'];    
+
+        if(!Heading::where('IDRubro', $payload['IDRubro'])->whereNull('IDRubroPadre')->first()) $errors = [...$errors, 'HEADING_NOT_FOUND'];
+        if(($payload['IDSubRubro'] ?? null) && !Heading::where('IDRubro', $payload['IDSubRubro'])->where('IDRubroPadre', $payload['IDRubro'])->first()) $errors = [...$errors, 'SUBHEADING_NOT_FOUND'];
+        if(!Currency::where('IDMoneda', $payload['IDMoneda'])->first()) $errors = [...$errors, 'CURRENCY_NOT_FOUND'];
+        if(($payload['IDPersona'] ?? null) && !Persona::where('IDPersona', $payload['IDPersona'])->user()->first()) $errors = [...$errors, 'PROVIDER_NOT_FOUND'];
+
+        if(JWTAuth::user()->UsaPlanCorporativo){
+            if($payload['IDPlanDeCuentaCompras'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaCompras'])->first()) $errors = [...$errors, 'PURCHASE_PLAN_NOT_FOUND'];
+            if($payload['IDPlanDeCuentaVentas'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
+            if($payload['IDPlanDeCuentaMercaderia'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
+        }
+
+        $this->checkErrors($errors);
+        
+        $this->conceptService->sanitize($payload);
+        
+        DB::connection(JWTAuth::country())->transaction(function() use ($conceptDb, $payload, $id){
+
+            ComboConcept::where("IDConceptoCombo", $id)->delete();
+            
+            $this->conceptService->update($conceptDb, $payload, $id);
+        });
+
+        return ["id" => $conceptDb->IDConcepto];
+    }
+
+    protected function setComboValues($combo, &$items){
+        foreach($combo as $comboItem){
+            $items[] = ["IDConceptoItem" => $comboItem["item"], "Cantidad" => $comboItem["quantity"]];
+        }
+    }
+
+}

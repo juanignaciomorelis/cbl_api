@@ -21,7 +21,7 @@ class Integration extends Model
 
     public function parameters()
     {
-        return $this->hasMany(IntegrationParameter::class);
+        return $this->hasMany(IntegrationParameter::class, 'IDIntegracion', 'IDIntegracion');
     }
 
     public static function booted(){
