@@ -39,7 +39,7 @@ class JWTAuth{
     }
 
     public function user(){
-        return Usuario::find($this->id());
+        return ($this->user ?? Usuario::on($this->country())->find($this->id()));
     }
 
     public function isAditional(){
@@ -54,6 +54,18 @@ class JWTAuth{
         return null;
     }
 
+    public function parentId(){
+        if($this->decode)
+            return $this->decode->parent_id;
+        return null;
+    }
+
+    public function emailJwt(){
+        if($this->decode)
+            return $this->decode->email;
+        return null;
+    }
+
     public function country(){
         if($this->decode)
             return $this->decode->country;
@@ -61,7 +73,9 @@ class JWTAuth{
     }
 
     public function id(){
-        return $this->decode->userId;
+        if($this->decode)
+            return $this->decode->userId;
+        return null;
     }
 
     public function decode(){
