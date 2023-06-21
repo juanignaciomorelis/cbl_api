@@ -42,10 +42,8 @@ class JWTAuth
         return false;
     }
 
-    public function user()
-    {
-        if ($this->aditional)
-            return ($this->user ?? UsuariosAdicionales::on($this->country())->find($this->id()));
+
+    public function user(){
         return ($this->user ?? Usuario::on($this->country())->find($this->id()));
     }
 
@@ -63,22 +61,33 @@ class JWTAuth
         return null;
     }
 
-    public function country()
-    {
-        if ($this->decode)
+  
+    public function parentId(){
+        if($this->decode)
+            return $this->decode->parent_id;
+        return null;
+    }
+
+    public function emailJwt(){
+        if($this->decode)
+            return $this->decode->email;
+        return null;
+    }
+
+    public function country(){
+        if($this->decode)
             return $this->decode->country;
         return null;
     }
 
-    public function id()
-    {
-        if ($this->aditional)
-            return $this->aditionalId();
-        return $this->decode->userId;
+
+    public function id(){
+        if($this->decode)
+            return $this->decode->userId;
+        return null;
     }
 
-    private function decode()
-    {
+    public function decode(){
         $jwt = new JwtService();
         return $jwt->decode($this->token);
     }

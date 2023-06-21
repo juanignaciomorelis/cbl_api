@@ -49,7 +49,10 @@ class UsuariosAdicionales extends Model
      */
     protected $guarded = [];
 
-
+    protected $hidden = [
+        'Pwd'
+    ];
+    
     public function usuario()
     {
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
