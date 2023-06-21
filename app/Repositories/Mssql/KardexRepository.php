@@ -42,7 +42,7 @@ class KardexRepository{
         $pmpFinal = $concept->CostoInterno;
         
         if($totalStock > 0)
-            $pmpFinal = round(($pmp + $concept->CostoInterno) / 2, JWTAuth::user()->config()->where("Nombre", "CantidadDecimalesImporte")->first() );  
+            $pmpFinal = round(($pmp + $concept->CostoInterno) / 2, JWTAuth::user()->config()->where("Nombre", "CantidadDecimalesImporte")->first()?->Valor );  
         
         Transactions::createSql(new Kardex,[
             "Fecha" => date("Y-m-d H:i:s"),
