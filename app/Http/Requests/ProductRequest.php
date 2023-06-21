@@ -37,9 +37,9 @@ class ProductRequest extends FormRequest
     {
         return [
             'comboItems' =>  'missing',
-            'stock' => Rule::when($this->route()->methods[0] == "POST", 'required', 'missing'),
-            'stock.*.stock' =>  'required|decimal:0,4',
-            'stock.*.inventary' =>  'required|integer|distinct',
+            'stock' => Rule::when(($this->route()->methods[0] == "POST") && (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required', 'missing'),
+            'stock.*.stock' =>  Rule::when(($this->route()->methods[0] == "POST") && (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")) , 'required|decimal:0,4', "missing"),
+            'stock.*.inventary' =>  Rule::when(($this->route()->methods[0] == "POST") && (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|integer|distinct', "missing"),
             'variants' => 'missing',
             'code' => 'required|regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/|max:50',
             'headingId' => 'required|integer',
