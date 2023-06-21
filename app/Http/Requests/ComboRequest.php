@@ -37,9 +37,7 @@ class ComboRequest extends FormRequest
     {
         return [
             'comboItems' => 'required|array',
-            'stock' => Rule::when($this->route()->methods[0] == "POST", 'required', 'missing'),
-            'stock.*.stock' => 'required|decimal:0,4',
-            'stock.*.inventary' => 'required|integer|distinct',
+            'stock' => 'missing',
             'comboItems.*.quantity' => 'required|decimal:0,4',
             'comboItems.*.item' => 'required|integer|distinct',
             'code' => 'required|regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/',
@@ -49,7 +47,7 @@ class ComboRequest extends FormRequest
             'currencyId' => 'required|integer',
             'autoPrice' => 'required|boolean',
             'unitPrice' => 'required|decimal:0,4',
-            'iva' => 'required|decimal:0,2',
+            'iva' => [Rule::in($this->ivaByCountry()), 'required','decimal:0,2'],
             'description' => 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/',
             'observations' => 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/',
             'internalCost' => 'decimal:0,4',
@@ -122,5 +120,11 @@ class ComboRequest extends FormRequest
             "withDispatched" => "ConDespacho",
             "RG5329" => "AplicaRG5329",
         ];
+    }
+
+    private function ivaByCountry(){
+        if(JWTAuth::country() == "ar") return [0, 2.5, 5, 10.5, 21, 27];
+        if(JWTAuth::country() == "cl") return [0, 11.5, 19];
+        if(JWTAuth::country() == "uy") return [0, 10, 22];
     }
 }

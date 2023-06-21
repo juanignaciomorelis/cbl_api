@@ -7,6 +7,10 @@ use App\Models\Product;
 use App\Models\ComboConcept;
 use App\Traits\ConceptTrait;
 use App\Exceptions\ContabiliumException;
+use App\Models\Currency;
+use App\Models\Heading;
+use App\Models\Inventario;
+use App\Models\PlanDeCuenta;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\ProductRepository;
 use App\Providers\Addons\Facades\Transactions;
@@ -44,13 +48,21 @@ class ProductService extends Service
         $payload = [...$payload, ...["Tipo" => "P"]];
         $errors = [];
 
-        if(Concept::duplicateSku($payload['Codigo'])->first()) throw new ContabiliumException('SKU_DUPLICATED');
+        if(Concept::duplicateSku($payload['Codigo'])->first()) $errors = [...$errors, 'SKU_DUPLICATED'];
+        if(!Heading::where('IDRubro', $payload['IDRubro'])->first()) $errors = [...$errors, 'HEADING_NOT_FOUND'];
+        if(($payload['IDSubRubro'] ?? null) && !Heading::where('IDRubro', $payload['IDSubRubro'])->where('IDRubroPadre', $payload['IDRubro'])->first()) $errors = [...$errors, 'SUBHEADING_NOT_FOUND'];
+        if(!Currency::where('IDMoneda', $payload['IDMoneda'])->first()) $errors = [...$errors, 'CURRENCY_NOT_FOUND'];
+
         if(JWTAuth::user()->UsaPlanCorporativo){
-            if($payload['IDPlanDeCuentaCompras'] ?? null) ;
-            if($payload['IDPlanDeCuentaVentas'] ?? null);
-            if($payload['IDPlanDeCuentaMercaderia'] ?? null);
+            if($payload['IDPlanDeCuentaCompras'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaCompras'])->first()) $errors = [...$errors, 'PURCHASE_PLAN_NOT_FOUND'];
+            if($payload['IDPlanDeCuentaVentas'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
+            if($payload['IDPlanDeCuentaMercaderia'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
         }
-        
+
+        if(Inventario::whereIn('IDInventario', collect($stock)->pluck('inventary'))->active()->count() != count($stock)) $errors = [...$errors, 'INVENTARY_NOT_FOUND'];
+
+        $this->checkErrors($errors);
+
         $this->transactionOn();
         
         $this->conceptService->sanitize($payload);
@@ -82,10 +94,23 @@ class ProductService extends Service
     public function update($payload, $id){
         $comboItems = null;
         $payload = [...$payload, ...["Tipo" => "P"]];
+        $errors = [];
         
-        if(!$conceptDb = $this->repository->getConceptWithRelations($id)) throw new ContabiliumException('ENTITY_NOT_FOUND');
-        if($this->repository->duplicateCode($payload['Codigo'], $id)) throw new ContabiliumException('SKU_DUPLICATED');    
-    
+        if(!$conceptDb = $this->repository->getConceptWithRelations($id))  $errors = [...$errors, 'ENTITY_NOT_FOUND'];
+        if($this->repository->duplicateCode($payload['Codigo'], $id))  $errors = [...$errors, 'SKU_DUPLICATED'];    
+
+        if(!Heading::where('IDRubro', $payload['IDRubro'])->first()) $errors = [...$errors, 'HEADING_NOT_FOUND'];
+        if(($payload['IDSubRubro'] ?? null) && !Heading::where('IDRubro', $payload['IDSubRubro'])->where('IDRubroPadre', $payload['IDRubro'])->first()) $errors = [...$errors, 'SUBHEADING_NOT_FOUND'];
+        if(!Currency::where('IDMoneda', $payload['IDMoneda'])->first()) $errors = [...$errors, 'CURRENCY_NOT_FOUND'];
+
+        if(JWTAuth::user()->UsaPlanCorporativo){
+            if($payload['IDPlanDeCuentaCompras'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaCompras'])->first()) $errors = [...$errors, 'PURCHASE_PLAN_NOT_FOUND'];
+            if($payload['IDPlanDeCuentaVentas'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
+            if($payload['IDPlanDeCuentaMercaderia'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
+        }
+
+        $this->checkErrors($errors);
+
         $this->conceptService->sanitize($payload);
         
         $conceptDb->combo()->upsert(collect($comboItems)->map(fn($item) => array_merge($item, ["IDConceptoCombo" => $id]))->toArray(), ["IDConceptoItem", "IDConceptoCombo"]);

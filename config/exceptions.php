@@ -19,4 +19,8 @@ return [
     'HEADING_NOT_FOUND' => "The heading doesn't not exist or the user don't have this heading",
     'CURRENCY_NOT_FOUND' => "The currency doesn't not exist or the user don't have this currency",
     'SUBHEADING_NOT_FOUND' => "The sub heading doesn't not exist or the user don't have this sub heading",
+    'INVENTARY_NOT_FOUND' =>  "Some inventary doesn't exist or it is inactive",
+    'PURCHASE_PLAN_NOT_FOUND' => "The plan doesn't exist or the user doesn't have this plan",
+    'SALE_PLAN_NOT_FOUND' => "The plan doesn't exist or the user doesn't have this plan",
+    'MERCHANDISE_PLAN_NOT_FOUND' => "The plan doesn't exist or the user doesn't have this plan",
 ];

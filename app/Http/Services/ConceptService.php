@@ -175,9 +175,9 @@ class ConceptService extends Service
         $payload["Nombre"] = strtoupper($payload["Nombre"]);
         $payload["Codigo"] = strtoupper($payload["Codigo"]);
         $payload["IDUsuario"] = JWTAuth::id();
-        $payload["IDPlanDeCuentaVentas"] = $payload["IDPlanDeCuentaVentas"] ??  null;
-        $payload["IDPlanDeCuentaCompras"] = $payload["IDPlanDeCuentaCompras"] ??  null;
-        $payload["IDPlanDeCuentaMercaderia"] = $payload["IDPlanDeCuentaMercaderia"] ??  null;
+        $payload["IDPlanDeCuentaVentas"] = ($payload["IDPlanDeCuentaVentas"] ??  null && JWTAuth::user()->UsaPlanCorporativo) ? $payload["IDPlanDeCuentaVentas"] : null;
+        $payload["IDPlanDeCuentaCompras"] = ($payload["IDPlanDeCuentaCompras"] ??  null && JWTAuth::user()->UsaPlanCorporativo) ? $payload["IDPlanDeCuentaCompras"] : null;
+        $payload["IDPlanDeCuentaMercaderia"] = ($payload["IDPlanDeCuentaMercaderia"] ??  null && JWTAuth::user()->UsaPlanCorporativo) ? $payload["IDPlanDeCuentaMercaderia"] : null;
         $payload["FechaModificacionPrecio"] = date("Y-m-d H:i:s");
         $payload["Stock"] = 0;
         $payload["Observaciones"] = $payload["Observaciones"] ?? '';

@@ -45,7 +45,7 @@ class ServiceRequest extends FormRequest
             'status' => ['required', Rule::in(['A', 'I'])],
             'currencyId' => 'required|integer',
             'unitPrice' => 'required|decimal:0,4',
-            'iva' => 'required|decimal:0,2',
+            'iva' => [Rule::in($this->ivaByCountry()), 'required','decimal:0,2'],
             'description' => 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/',
             'observations' => 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/',
             'internalCost' => 'decimal:0,4',
@@ -109,5 +109,11 @@ class ServiceRequest extends FormRequest
             "withDispatched" => "ConDespacho",
             "RG5329" => "AplicaRG5329",
         ];
+    }
+
+    private function ivaByCountry(){
+        if(JWTAuth::country() == "ar") return [0, 2.5, 5, 10.5, 21, 27];
+        if(JWTAuth::country() == "cl") return [0, 11.5, 19];
+        if(JWTAuth::country() == "uy") return [0, 10, 22];
     }
 }
