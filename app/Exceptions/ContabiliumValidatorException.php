@@ -9,25 +9,36 @@ class ContabiliumValidatorException extends Exception
 {
     public function __construct(public Object $validation, public $errors = []){}
 
-    protected function map(){
+    protected function map($request){
+        $module = $this->module($request);
+
         $errors = (new ValidationException($this->validation))->errors();
+        
         foreach($this->validation->failed() as $field => $rule){
             $listError = [];
             $errorsItems = [];
             $i = 0;
             foreach($rule as $keyRule => $valueRule){
-                $errorsItems[] = array_merge($listError, ["code" => config("validation.{$keyRule}") ?? $keyRule, "message" => $errors[$field][$i]]);
+                
+                $errorsItems[] = array_merge($listError, [
+                    "code" => $module."_".config("validation.{$keyRule}") ?? $keyRule, 
+                    "message" => config("exceptions.".$module."_".config("validation.{$keyRule}"))]);
                 ++$i;
             }
             $this->errors[$field] = $errorsItems;
         }
     }
 
-    public function render(){
-        $this->map();
+    public function render($request){
+
+        $this->map($request);
         return response()->json($this->errors,400);
     }
 
+    private function module($request){
+        if($request->is('api/concepts') || $request->is('api/products') || $request->is('api/combos') || $request->is('api/services'))
+            return "CONCEPT";
+    }
 
 
 }
