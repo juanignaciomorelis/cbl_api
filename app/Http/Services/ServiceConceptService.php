@@ -54,7 +54,8 @@ Class ServiceConceptService extends Service{
             $concept = Transactions::createSql(new Concept, $payload);    
             
             $this->conceptService->store($concept);
-            
+            $this->conceptStock->createZeroStock($concept);
+                        
             return $concept;
 
         });

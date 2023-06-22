@@ -46,7 +46,8 @@ class ProductService extends Service
     
     public function store($payload){
         
-        $stock = $payload['stock'] ?? null;
+        $stock = $payload['stock'] ?? [];
+        unset($payload['stock']);
         $payload = [...$payload, ...["Tipo" => "P"]];
         $errors = [];
 
@@ -63,7 +64,8 @@ class ProductService extends Service
             if($payload['IDPlanDeCuentaMercaderia'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
         }
 
-        if(Inventario::whereIn('IDInventario', collect($stock)->pluck('inventary'))->active()->count() != count($stock)) $errors = [...$errors, 'INVENTARY_NOT_FOUND'];
+        if(count($stock) > 0)
+            if(Inventario::whereIn('IDInventario', collect($stock)->pluck('inventary'))->active()->count() != count($stock)) $errors = [...$errors, 'INVENTARY_NOT_FOUND'];
 
         $this->checkErrors($errors);
 
@@ -71,13 +73,12 @@ class ProductService extends Service
         
             $this->conceptService->sanitize($payload);
             
-            unset($payload['stock']);
-
             $concept = Transactions::createSql(new Concept, $payload);    
             
             $this->conceptService->store($concept);
 
-            if($stock)
+            $this->conceptStock->createZeroStock($concept);
+            if(count($stock) > 0)
                 $this->conceptStock->createStockConcepts($concept, $stock);
             
             return $concept;
