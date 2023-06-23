@@ -62,6 +62,7 @@ class ServiceRequest extends FormRequest
             'showDetailed' => 'boolean',
             'withDispatched' => 'boolean',
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'boolean', 'missing'),
+            'autoPrice' => 'missing',
         ];
     }
 

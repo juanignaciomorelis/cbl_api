@@ -43,7 +43,7 @@ return [
         "IDConceptoPadre" => "parentConceptId",
         "PrecioFinal" => "finalPrice",
         "FechaModificacion" => "updatedAt",
-        "FechaModificacionPrecio" => "umpdatedAtPrice",
+        "FechaModificacionPrecio" => "updatedAtPrice",
         "CodigoProveedor" => "providerCode",
         "AplicaRG5329" => "RG5329",
     ],
