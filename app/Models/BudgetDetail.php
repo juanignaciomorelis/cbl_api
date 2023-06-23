@@ -4,8 +4,9 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\MasterModel;
 
-class BudgetDetail extends Model
+class BudgetDetail extends MasterModel
 {
     use HasFactory;
     

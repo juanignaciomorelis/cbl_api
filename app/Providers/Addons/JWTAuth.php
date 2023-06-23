@@ -87,6 +87,10 @@ class JWTAuth
         return null;
     }
 
+    public function accountPlan(){
+        return $this->decode->account_plan;
+    }
+
     public function decode(){
         $jwt = new JwtService();
         return $jwt->decode($this->token);

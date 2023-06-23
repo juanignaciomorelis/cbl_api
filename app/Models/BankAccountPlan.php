@@ -4,8 +4,11 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use App\Models\MasterModel;
+use App\Models\Scopes\CountryScope;
+use App\Models\Scopes\UserScope;
 
-class BankAccountPlan extends Model
+class BankAccountPlan extends MasterModel
 {
     use HasFactory;
 
@@ -20,6 +23,11 @@ class BankAccountPlan extends Model
     protected $keyType = 'int';
 
     protected $guarded = [];
+    
+    public static function booted(): void{
+        static::addGlobalScope(new CountryScope);
+        static::addGlobalScope(new UserScope);
+    }
     
     protected $casts = [
         "IDBancoPlanDeCuenta" => "integer",
