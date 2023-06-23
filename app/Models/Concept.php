@@ -72,12 +72,22 @@ class Concept extends MasterModel
         return $this->hasMany(PurchaseOrdersDetail::class, 'IDConcepto', 'IDConcepto');
     }
 
+    public function purchasePlan(){
+        return $this->belongsTo(Usuario::class, 'IDPlanDeCuenta', 'IDPlanDeCuentaCompras');
+    }
+    public function salePlan(){
+        return $this->belongsTo(Usuario::class, 'IDPlanDeCuenta', 'IDPlanDeCuentaVentas');
+    }
+    public function merchandisePlan(){
+        return $this->belongsTo(Usuario::class, 'IDPlanDeCuenta', 'IDPlanDeCuentaMercaderia');
+    }
+
     public function scopeDuplicateSku($q, $code){
         return $q->where('Codigo', $code);
     }
 
     public function scopeWhereType($q, $type){
-        return $q->whereIn('Tipo', $type);
+        return $q->where('Tipo', $type);
     }
 
     public function scopeSearch($query, $search){

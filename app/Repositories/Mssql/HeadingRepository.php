@@ -14,12 +14,10 @@ class HeadingRepository extends Heading{
 
     
     public function getHeadings($queryParams){
-        $query = Heading::query();
+        $query = Heading::query()->where('IDRubroPadre', null);
         $query = $query->configQuery($queryParams);
         if($queryParams['search'] ?? null)
             $query->search($queryParams['search']);
-        
-        $query->active();
 
         return $query;
     }
@@ -27,7 +25,7 @@ class HeadingRepository extends Heading{
     
     public function getSubHeagins($queryParams, int $id)
     {
-        $query = Heading::where('IDRubroPadre', $id)->active();
+        $query = Heading::where('IDRubroPadre', $id);
 
         $query = $query->configQuery($queryParams);
         if($queryParams['search'] ?? null)

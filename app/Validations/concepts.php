@@ -4,7 +4,6 @@ use Illuminate\Validation\Rule;
 
 return [
     "params" =>[
-        "type" => ['regex:/(C|S|P)(,(C|S|P)){0,2}$/i'],
         "currency" => ['integer'],
         "search" => ['regex:/^[A-Za-z0-9\s]+[A-Za-z0-9\s]+$(\.0-9+)?/i'],
         "paginate" => ['boolean'],
@@ -12,6 +11,18 @@ return [
     ],
     "select" => ["id", "name", "code", "type", "description"],
     "distinct" => ["id"],
+    "filter" => [
+        "IDConcepto" => "id",
+        "Nombre" => "name",
+        "Codigo" => "code",
+        "Tipo" => "type",
+        "PrecioUnitario" => "unitPrice",
+        "Iva" => "iva",
+        "CostoInterno" => "internalCost",
+        "IDPersona" => "personId",
+        "Rentabilidad" => "profitability",
+        "Descripcion" => "description",
+    ],
     "map" => [
         "Nombre" => "name",
         "Codigo" => "code",

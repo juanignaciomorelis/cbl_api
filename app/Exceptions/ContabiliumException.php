@@ -16,16 +16,19 @@ class ContabiliumException extends Exception
                 $this->message = $isLocal ? $this->message ?? config("exceptions.{$code}") : config("exceptions.{$code}");
                 $this->arrayError = [...$this->arrayError, ["code" => $code, "message" => $message]];
             }
+        }else{
+            $this->message = $isLocal ? $this->message ?? config("exceptions.{$code_error}") : config("exceptions.{$code_error}");
         }
     }
 
     public function render($request)
     {
- 
-        $error = count($this->arrayError) == 0 ? ["code" => $this->code_error, "message" => $this->message] : $this->arrayError;
+
+        $error = count($this->arrayError) == 0 ? [["code" => $this->code_error, "message" => $this->message]] : $this->arrayError;
         
         if($this->code_error === 'UNAUTHORIZED')
             return response()->json(["code" => $this->code_error, "message" => ''], 403);
-        return response()->json($error, 400);       
+        return response()->json(["error" => $error], 400);       
     }
+
 }

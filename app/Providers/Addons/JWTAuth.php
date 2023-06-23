@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Providers\Addons;
 
 use App\Models\Usuario;
@@ -7,52 +8,69 @@ use Illuminate\Http\Request;
 use App\Http\Services\JwtService;
 use App\Models\UsuariosAdicionales;
 
-class JWTAuth{
-    
+class JWTAuth
+{
+
     public function __construct(
         private Request $request,
         private $token = null,
         private $user = null,
         private $aditional = false,
         private $decode = null,
-    ){
-        if($request->hasHeader('Authorization')) {
+    ) {
+        if ($request->hasHeader('Authorization')) {
             $this->token =  trim(str_replace("Bearer", "", $request->header('Authorization')));
             $this->decode = $this->decode();
-            if($this->decode){
+            if ($this->decode) {
                 $this->aditional = $this->isAditional();
                 $this->user = $this->user();
             }
         }
     }
 
-    public function guest(){
-        if(!$this->user)
+    public function guest()
+    {
+        if (!$this->user)
             return true;
         return false;
     }
 
-    public function check(){
-        if($this->user)
+    public function check()
+    {
+        if ($this->user)
             return true;
         return false;
     }
+
 
     public function user(){
-        if($this->aditional)
-            return ($this->user ?? UsuariosAdicionales::on($this->country())->find($this->id()));
         return ($this->user ?? Usuario::on($this->country())->find($this->id()));
     }
 
-    public function isAditional(){
-        if($this->decode)
+    public function isAditional()
+    {
+        if ($this->decode)
             return $this->decode->is_additional;
         return null;
     }
 
-    public function aditionalId(){
-        if($this->decode)
+    public function aditionalId()
+    {
+        if ($this->decode)
             return $this->decode->additional_id;
+        return null;
+    }
+
+  
+    public function parentId(){
+        if($this->decode)
+            return $this->decode->parent_id;
+        return null;
+    }
+
+    public function emailJwt(){
+        if($this->decode)
+            return $this->decode->email;
         return null;
     }
 
@@ -62,63 +80,66 @@ class JWTAuth{
         return null;
     }
 
+
     public function id(){
-        if($this->aditional)
-            return $this->aditionalId();
-        return $this->decode->userId;
+        if($this->decode)
+            return $this->decode->userId;
+        return null;
     }
 
     public function accountPlan(){
         return $this->decode->account_plan;
     }
-    
-    private function decode(){
+
+    public function decode(){
         $jwt = new JwtService();
         return $jwt->decode($this->token);
     }
 
-    public function hasPermission($permission){
+    public function hasPermission($permission)
+    {
         $payload = is_array($permission) ? $permission : [$permission];
         $permission = $this->validationNumeric($permission) ? $permission : $this->map($payload, 'FORMS');
 
-        if($this->aditional && $this->user->Tipo === "C"){
+        if ($this->aditional && $this->user->Tipo === "C") {
             $permissionFiltered = [];
             $permissions = $this->user->permissions()->get();
-            
-            if(is_array($permission))
-                $permissionFiltered = $permissions->filter(fn($item) => in_array($item->IDFormulario, $permission));
-            else
-                $permissionFiltered = $permissions->filter(fn($item) => in_array($item->IDFormulario, [$permission]));
 
-            if($permissionFiltered->count() > 0) return true;
+            if (is_array($permission))
+                $permissionFiltered = $permissions->filter(fn ($item) => in_array($item->IDFormulario, $permission));
+            else
+                $permissionFiltered = $permissions->filter(fn ($item) => in_array($item->IDFormulario, [$permission]));
+
+            if ($permissionFiltered->count() > 0) return true;
             return false;
         }
 
-        if($this->aditional && $this->user->Tipo === "B") return false;
-        
+        if ($this->aditional && $this->user->Tipo === "B") return false;
+
         return true;
-     }
-    
-    public function hasRole($role){
+    }
+
+    public function hasRole($role)
+    {
         $payload = is_array($role) ? $role : [$role];
         $role = $this->validationNumeric($role) ? $role : $this->map($payload, 'ROLES');
 
-        if($this->aditional && $this->user->Tipo === "B"){
+        if ($this->aditional && $this->user->Tipo === "B") {
             $roleFiltered = [];
             $roles = $this->user->roles()->get();
-            
-            if(is_array($role))
-                $roleFiltered = $roles->filter(fn($item) => in_array($item->IDRol, $role));
-            else
-                $roleFiltered = $roles->filter(fn($item) => in_array($item->IDRol,[$role]));
 
-            if($roleFiltered->count() > 0) return true;
-        
+            if (is_array($role))
+                $roleFiltered = $roles->filter(fn ($item) => in_array($item->IDRol, $role));
+            else
+                $roleFiltered = $roles->filter(fn ($item) => in_array($item->IDRol, [$role]));
+
+            if ($roleFiltered->count() > 0) return true;
+
             return false;
         }
-        
-        if($this->aditional && $this->user->Tipo === "C") return false;
-        
+
+        if ($this->aditional && $this->user->Tipo === "C") return false;
+
         return true;
     }
 
@@ -128,22 +149,22 @@ class JWTAuth{
         $payload = is_array($action) ? $action : [$action];
         $action = $this->validationNumeric($action) ? $action : $this->map($payload, 'ACTIONS');
 
-        if($this->aditional && $this->user->Tipo === config("permissions.ACCESS.PERSONALIZED", false)){
+        if ($this->aditional && $this->user->Tipo === config("permissions.ACCESS.PERSONALIZED", false)) {
             $actionFiltered = [];
             $actions = $this->user->actions()->get();
 
-            if(is_array($action))
-                $actionFiltered = $actions->filter(fn($item) => in_array($item->IDPermiso, $action));
+            if (is_array($action))
+                $actionFiltered = $actions->filter(fn ($item) => in_array($item->IDPermiso, $action));
             else
-                $actionFiltered = $actions->filter(fn($item) => in_array($item->IDPermiso,[$action]));
+                $actionFiltered = $actions->filter(fn ($item) => in_array($item->IDPermiso, [$action]));
 
-            if($actionFiltered->count() > 0) return true;
-        
+            if ($actionFiltered->count() > 0) return true;
+
             return false;
         }
-        
-        if($this->aditional && $this->user->Tipo === config("permissions.ACCESS.RESTRICTED", false)) return false;
-        
+
+        if ($this->aditional && $this->user->Tipo === config("permissions.ACCESS.RESTRICTED", false)) return false;
+
         return true;
     }
 
@@ -154,22 +175,22 @@ class JWTAuth{
         $response = [];
 
         foreach ($actions as $action) {
-            if($permissions[$action] ?? null) $response[]= $permissions[$action];
+            if ($permissions[$action] ?? null) $response[] = $permissions[$action];
         }
-        
+
         return $response;
     }
 
 
     private function validationNumeric($payload)
     {
-        if(is_array($payload))
+        if (is_array($payload))
             foreach ($payload as $value) {
                 if (!is_numeric($value)) return false;
             }
         else
-            if(!is_numeric($payload)) return false;
-        
+            if (!is_numeric($payload)) return false;
+
         return true;
     }
 }
