@@ -41,6 +41,8 @@ class Concept extends MasterModel
         "ConDespacho" => "boolean",
         "AplicaRG5329" => "boolean",
         "PrecioFinal" => "float",
+        "StockMinimo" => "integer",
+        
     ];
 
     public function getFechaAltaAttribute($value)
