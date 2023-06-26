@@ -4,6 +4,7 @@ namespace App\Http\Services;
 
 use App\Repositories\Mssql\EntitiesRepository;
 use App\Exceptions\ContabiliumException;
+use App\Exceptions\ContabiliumValidatorException;
 
 class EntityService{
 

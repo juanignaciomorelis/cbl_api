@@ -17,6 +17,7 @@ class ConceptResource extends JsonResource
     {
         $keys = null;
         if($request->query('select')) $keys = $this->queryParams($request->query('select'));
+        if($request->route()->uri === "api/concepts/filter") $keys = $this->filterMap();
         if($keys){
             $resource = $this->mapWithQueryParams($keys);
             return $resource->toArray();
@@ -64,6 +65,11 @@ class ConceptResource extends JsonResource
     private function map(){
         $map = require(app_path("Validations/concepts.php"));
         return array_merge($map['map'], $map['aditional-map'] ?? []);
+    }
+
+    private function filterMap(){
+        $map = require(app_path("Validations/concepts.php"));
+        return array_flip(array_merge($map['filter'] ?? []));
     }
      
 

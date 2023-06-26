@@ -3,10 +3,11 @@
 namespace App\Models;
 
 use App\Models\Inventario;
+use App\Models\MasterModel;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
-class ConceptStock extends Model
+class ConceptStock extends MasterModel
 {
     use HasFactory;
 

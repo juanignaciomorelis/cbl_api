@@ -24,13 +24,44 @@ class ConceptsRepository {
         if($queryParams['search'] ?? null)
             $query->search($queryParams['search']);
             
-        $query->when($queryParams["type"] ?? null, fn($q) => $q->whereType(explode(",",$queryParams["type"])));
+        $query->when($queryParams["currency"] ?? null, fn($q) => $q->where('IDMoneda', $queryParams["currency"]));
+
+        return $query;
+    }
+
+    public function getCombos($queryParams){
+        $query = Concept::query();
+
+        $query->configQuery($queryParams);
+        
+        $query->whereType("C");
 
         $query->when($queryParams["currency"] ?? null, fn($q) => $q->where('IDMoneda', $queryParams["currency"]));
 
-        $query->when(!Arr::exists($queryParams,'select') , 
-            fn($q) => $q->with('combo')
-        );
+        return $query;
+    }
+
+    public function getServices($queryParams){
+        $query = Concept::query();
+
+        $query->configQuery($queryParams);
+        
+        $query->whereType("S");
+
+        $query->when($queryParams["currency"] ?? null, fn($q) => $q->where('IDMoneda', $queryParams["currency"]));
+
+        return $query;
+    }
+
+    public function getProducts($queryParams){
+        $query = Concept::query();
+
+        $query->configQuery($queryParams);
+        
+        $query->whereType("P");
+
+        $query->when($queryParams["currency"] ?? null, fn($q) => $q->where('IDMoneda', $queryParams["currency"]));
+        
         return $query;
     }
 

@@ -23,7 +23,7 @@ class ConceptPriceService extends Service {
             else
                 $item->Precio = ($price - ($price * ($percent * -1) / 100));
 
-            if($rounding = JWTAuth::user()->rounding()->first()->Numero)
+            if($rounding = JWTAuth::user()->rounding()->first()?->Numero)
                 $item->Precio = (round($item->Precio / $rounding) * $rounding);
             
             $item->PrecioFinal = $this->price->finalPrice($item->Precio, $item->concept->Iva, true);

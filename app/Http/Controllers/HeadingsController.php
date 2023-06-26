@@ -12,7 +12,11 @@ use Illuminate\Support\Facades\Log; //log de errores
 class HeadingsController extends Controller
 {
     public function __construct(public HeadingService $headingService){
-        //if(!JWTAuth::hasRole(2) || !JWTAuth::hasPermission([38,39])) throw new ContabiliumException('UNAUTHORIZED');
+        /* Queda pendiente validar los permisos de los roles
+        if( !JWTAuth::hasRole("CUSTOMERS_SALES") && 
+            (!JWTAuth::hasPermission("MODIFICATION_STOCK") || !JWTAuth::hasPermission("HEADINGS"))
+        ) throw new ContabiliumException('UNAUTHORIZED');
+        */
     }
 
 

@@ -14,7 +14,7 @@ class InventariesController extends Controller
 {
     
     public function __construct( public Inventory $inventory){
-        //if(!JWTAuth::hasRole(2) || !JWTAuth::hasPermission([38,39])) throw new ContabiliumException('UNAUTHORIZED');
+        if((!JWTAuth::hasRole("INVENTORIES") || !JWTAuth::hasPermission("MODIFICATION_STOCK"))) throw new ContabiliumException('UNAUTHORIZED');
     }
 
     public function index(Request $request){
