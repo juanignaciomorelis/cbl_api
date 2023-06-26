@@ -270,7 +270,8 @@ class DashboardService {
                     //NotificarProductosEnMonedaSecundaria (ACHE.Negocio/Integraciones/IntegracionCommon.cs) encola notificaciones en opn
                     //hay que revisar bien.
 
-                    $productService = new ProductService($userId, $dbCountry);
+                    //ProductService se migro a concepts
+                    $productService = new ConceptService($userId, $dbCountry);
                     $products = $productService->getProductsIdsByCurrency($secondaryCurrency->IDMoneda);
 
                     $integrationService = new IntegrationService($userId, $dbCountry);

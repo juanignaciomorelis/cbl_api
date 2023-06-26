@@ -8,14 +8,12 @@ use App\Traits\CrudTrait;
 use App\Models\PriceHistorical;
 use Illuminate\Support\Facades\DB;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Mssql\ConceptsStockRepository;
 
 class KardexRepository{
 
     use CrudTrait;
-
-    public function __construct(
-        public ConceptsStockRepository $stockRepository) {}
 
     public function saveKardex(
         $concept = null, 
@@ -30,8 +28,9 @@ class KardexRepository{
             $pmp = $procedure("ObtenerPrecioMedioPonderado");
         if($concept->Tipo === "C")
             $pmp = $procedure("ObtenerPrecioMedioPonderadoCombo");
-
-        $totalStock = $this->stockRepository->getTotalStock($concept)["stock"];
+        
+        $stockRepository = new ConceptsStockRepository;
+        $totalStock = $stockRepository->getTotalStock($concept)["stock"];
 
         if($moveType === "ActualizacionCosto")
             $this->updateCost($totalStock, $concept, $pmp);
@@ -43,9 +42,9 @@ class KardexRepository{
         $pmpFinal = $concept->CostoInterno;
         
         if($totalStock > 0)
-            $pmpFinal = round(($pmp + $concept->CostoInterno) / 2, JWTAuth::user()->config()->where("Nombre", "CantidadDecimalesImporte")->first() );  
+            $pmpFinal = round(($pmp + $concept->CostoInterno) / 2, JWTAuth::user()->config()->where("Nombre", "CantidadDecimalesImporte")->first()?->Valor );  
         
-        $this->createModel(new Kardex,[
+        Transactions::createSql(new Kardex,[
             "Fecha" => date("Y-m-d H:i:s"),
             "IDUsuario" => JWTAuth::id(),
             "IDConcepto" => $concept->IDConcepto,
@@ -63,9 +62,8 @@ class KardexRepository{
             ->where('Fecha', '>=', date('Y-m-d H:i:s'))
             ->orderBy('Fecha')
             ->get();
-
+    
         if($kardex->count() > 0){
-
 
             $historicalPrice = PriceHistorical::where('IDConcepto', $conceptId)->user()->get();
             $internalCost = Concept::where('IDConcepto', $conceptId)->first()?->CostoInterno;
@@ -75,20 +73,20 @@ class KardexRepository{
             $quantity = null;
             $unitPrice = null;
             $totalAux = null;
-
+                   
             $previousKardex = Kardex::where('IDConcepto', $conceptId)
                 ->where('Fecha', '<', date('Y-m-d H:i:s'))
                 ->orderBy('Fecha', 'desc')
                 ->first();
-
-            $kardex->each(function($item) use ($previousKardex, $quantity, $total, $pmp, $unitPrice, $totalAux, $historicalPrice, $internalCost) {
+            
+            foreach($kardex as $item) {
                 if(!$previousKardex){
                     $quantity = $item->Cantidad;
                     $total = $item->StockGlobal;
                     $pmp = $item->PPP;
                     $unitPrice = $item->PrecioUnitario;
                 }
-
+                
                 if($previousKardex){
                     $quantity = $previousKardex->Cantidad;
                     $total = $previousKardex->StockGlobal;
@@ -120,13 +118,17 @@ class KardexRepository{
                         $pmp = $internalCost;
                     }
                 }
-
+                
                 $item->StockGlobal = $total;
                 $item->PrecioUnitario = $unitPrice;
                 $item->PPP = $pmp;
-
-                $item->save();
-            });
+                
+                Kardex::where('IDKardex', $item->IDKardex)->update([
+                    "StockGlobal" => $total,
+                    "PrecioUnitario" => $unitPrice,
+                    "PPP" => $pmp,
+                ]);
+            }
         }
     }
 }

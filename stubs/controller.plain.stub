@@ -1,0 +1,16 @@
+<?php
+
+namespace {{ namespace }};
+
+use {{ rootNamespace }}Http\Controllers\Controller;
+use Illuminate\Http\Request;
+use App\Providers\Addons\Facades\JWTAuth;
+
+class {{ class }} extends Controller
+{
+    public function __construct(public ConceptService $conceptService){
+        //if(!JWTAuth::hasRole(2) || !JWTAuth::hasPermission([38,39])) throw new ContabiliumException('UNAUTHORIZED');
+    }
+    
+    //
+}
