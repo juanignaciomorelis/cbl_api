@@ -7,6 +7,7 @@ use Carbon\Carbon;
 use App\Models\Concept;
 use App\Models\Usuario;
 use App\Models\RawsRemoved;
+use App\Models\Scopes\UserScope;
 //use App\Models\Scopes\UserScope;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -110,4 +111,14 @@ class ConceptsRepository {
         }
         
     }
+
+
+    public function getProductsIdsByCurrency(int $currencyId)
+    {
+        return Concept::select('IDConcepto')->where([
+            'IDMoneda' => $currencyId,
+            'Estado' => 'A'
+        ])->get();
+    }
+    
 }
