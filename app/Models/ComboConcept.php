@@ -24,6 +24,10 @@ class ComboConcept extends MasterModel
         return $this->belongsTo(Concept::class, "IDConceptoCombo", "IDConcepto");
     }
 
+    public function item(){
+        return $this->belongsTo(Concept::class, "IDConceptoItem", "IDConcepto");
+    }
+
     public static function booted(): void{
         static::addGlobalScope(new CountryScope);
     }

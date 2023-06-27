@@ -2,12 +2,13 @@
 
 namespace App\Models;
 
+use App\Models\MasterModel;
 use App\Models\Scopes\UserScope;
 use App\Models\Scopes\CountryScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
-class Kardex extends Model
+class Kardex extends MasterModel
 {
     use HasFactory;
 

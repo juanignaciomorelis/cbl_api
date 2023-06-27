@@ -5,12 +5,10 @@ namespace App\Repositories\Mssql;
 use App\Models\Inventario;
 use App\Providers\Addons\Facades\JWTAuth;
 
-class InventariosRepository extends Inventario
+class InventariosRepository
 {   
 
-    public function __construct(private $user_id = null, private $puntoventa_id = null, private $country = null){
-        parent::__construct();
-    }
+    public function __construct(private $user_id = null, private $puntoventa_id = null, private $country = null){}
 
     public function create(int $provincia_id, int $ciudad_id, string $telefono) : Inventario
     {
@@ -33,7 +31,7 @@ class InventariosRepository extends Inventario
     }
 
     public function getInventoriesByUser(){
-        return Inventario::get();
+        return Inventario::where('IDUsuario', JWTAuth::id())->active()->get();
     }
 
 }

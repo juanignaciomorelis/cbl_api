@@ -151,11 +151,10 @@ class JwtService
         $idUserPlan = $user->IDUsuarioPadre ? $user->IDUsuarioPadre : $userId;
         $actualPlan = $planespagos_repository->getCurrentPlan($idUserPlan);
 
-
         $actualDay      = new DateTime();
         $expiredPlanDay = new DateTime($actualPlan->FechaFinPlan);
         $daysExpired    = null;
-        
+
         if ($actualDay->format('Y-m-d') > $expiredPlanDay->format('Y-m-d')) 
         {
             $dayDiff        = $actualDay->diff($expiredPlanDay);
@@ -167,9 +166,9 @@ class JwtService
 
         $userEmail = $user->Email;
 
-
         if (isset($user->originalLoginEmail) && $user->originalLoginEmail != $user->Email){
             $userEmail = $user->originalLoginEmail;
+
         }
         
         if ($user->IDUsuarioAdicional > 0) {
@@ -215,7 +214,6 @@ class JwtService
                 $user_type = $user->additionalType;
                 $isAdditional = true;
                 $additionalId = $user->additionalId;
-
             }
 
         $userPhone  = null;
@@ -237,6 +235,8 @@ class JwtService
             }
         }
 
+        $accountingModule = $this->accountingModule($user,$actualPlan->plan);
+
         return [
             'data' => [
                 'userId'            =>  $userId,
@@ -245,7 +245,9 @@ class JwtService
                 'logo'              =>  $user->Logo,
                 'plan_id'           =>  $actualPlan->plan->IDPlan,
                 'plan_name'         =>  $actualPlan->plan->Nombre,
+                'account_plan'      =>  $accountingModule,
                 'plan_days_expired' =>  $daysExpired,
+                'plan_name'         =>  $actualPlan->plan->Nombre,
                 'annual_plan'       =>  (int) $actualPlan->PagoAnual,
                 'email'             =>  $userEmail,
                 'phone'             =>  $userPhone,
@@ -285,6 +287,12 @@ class JwtService
     public function hasPhone($user) : bool
     {
         return $user->Telefono ? true : false;
+    }
+    
+
+    public function accountingModule($user, $plan) : bool
+    {
+        return $plan->Nombre == "Full" && $user->UsaPlanCorporativo ? true : false;
     }
 
 

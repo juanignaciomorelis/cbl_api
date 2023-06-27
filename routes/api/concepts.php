@@ -1,12 +1,34 @@
 <?php
 
-use App\Http\Controllers\ConceptsController;
 use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\ComboController;
+use App\Http\Controllers\ProductController;
+use App\Http\Controllers\ServiceController;
+use App\Http\Controllers\ConceptsController;
+
+Route::controller(ConceptsController::class)->middleware(['auth'])->prefix('concepts')->group(function () {
+    Route::get('/filter', 'filter');
+});
 
 Route::apiResource('concepts', ConceptsController::class)->middleware(['auth'])->only([
-    'index',
     'destroy',
-    'store',
     'show',
-    'update',
 ]);
+
+Route::controller(ProductController::class)->middleware(['auth'])->prefix('products')->group(function () {
+    Route::post('', 'store');
+    Route::put('/{concept}', 'update');
+    Route::get('', 'index');
+});
+
+Route::controller(ComboController::class)->middleware(['auth'])->prefix('combos')->group(function () {
+    Route::post('', 'store');
+    Route::put('/{concept}', 'update');
+    Route::get('', 'index');
+});
+
+Route::controller(ServiceController::class)->middleware(['auth'])->prefix('services')->group(function () {
+    Route::post('', 'store');
+    Route::put('/{concept}', 'update');
+    Route::get('', 'index');
+});

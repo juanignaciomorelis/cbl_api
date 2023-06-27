@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Caja;
+use App\Models\Heading;
 use App\Models\Monedas;
 use App\Models\Rounding;
 use App\Models\PlanesPagos;
@@ -98,6 +99,10 @@ class Usuario extends Model
         return $this->hasMany(Monedas::class, 'IDUsuario', 'IDUsuario');
     }
 
+    public function currencies()
+    {
+        return $this->hasMany(Monedas::class, 'IDUsuario', 'IDUsuario');
+    }
 
     public function cajas()
     {
@@ -142,4 +147,22 @@ class Usuario extends Model
     public function rounding(){
         return $this->hasOne(Rounding::class, "IDRedondeo", "IDRedondeo");
     }
+
+    public function plan(){
+        return $this->hasOne(PlanesPagos::class, "IDUsuario", "IDUsuario");
+    }
+
+    public function parent(){
+        return $this->belongsTo(Usuario::class, 'IDUsuarioPadre');
+    }
+
+    public function principal(){
+        return $this->hasOne(Usuario::class, 'IDUsuario',  'IDUsuarioPadre');
+    }
+
+    public function headings()
+    {
+        return $this->hasMany(Heading::class, 'IDUsuario', 'IDUsuario');
+    }
+
 }

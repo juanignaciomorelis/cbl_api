@@ -261,6 +261,7 @@ class DashboardService {
                 $userChangeTypeService->saveUserChangeType($secondaryCurrency->IDMoneda, $changeTypeValue);
                 
                 /*  INTEGRACIONES A REVISAR
+                // Se paso la logica de ProductService a ConceptService
                 if($updateIntegrations) {
                     $logMassiveProcess = new LogMassiveProcessService($userId, $dbCountry);
                     $startProcessLog = $logMassiveProcess->startProcess(0, 'ActualizarTipoDeCambioGlobal', '');
@@ -269,7 +270,8 @@ class DashboardService {
                     //NotificarProductosEnMonedaSecundaria (ACHE.Negocio/Integraciones/IntegracionCommon.cs) encola notificaciones en opn
                     //hay que revisar bien.
 
-                    $productService = new ProductService($userId, $dbCountry);
+                    //ProductService se migro a concepts
+                    $productService = new ConceptService($userId, $dbCountry);
                     $products = $productService->getProductsIdsByCurrency($secondaryCurrency->IDMoneda);
 
                     $integrationService = new IntegrationService($userId, $dbCountry);

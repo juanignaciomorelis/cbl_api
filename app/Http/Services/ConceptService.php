@@ -1,7 +1,9 @@
 <?php
+
 namespace App\Http\Services;
 
 use App\Enums\MoveType;
+use App\Models\Concept;
 use App\Models\ComboConcept;
 use App\Traits\ConceptTrait;
 use App\Http\Services\Service;
@@ -10,10 +12,12 @@ use App\Http\Services\PriceService;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Http\Services\ConceptPriceService;
-use App\Http\Services\ConceptStockService;
 use App\Http\Services\SubscriptionService;
 use App\Repositories\Mssql\KardexRepository;
 use App\Http\Services\PriceHistoricalService;
+use App\Integrations\OpnIntegration;
+use App\Models\PriceHistorical;
+use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\PriceListRepository;
 use App\Repositories\Mssql\InventariosRepository;
@@ -21,7 +25,8 @@ use App\Repositories\Mssql\ConceptsStockRepository;
 use App\Repositories\Mssql\PriceHistoricalRepository;
 use App\Repositories\Mssql\IntegrationPubConfigRepository;
 
-class ConceptService extends Service{
+class ConceptService extends Service
+{
 
     use ConceptTrait;
 
@@ -30,112 +35,82 @@ class ConceptService extends Service{
         public InventariosRepository $inventories,
         public PriceListRepository $priceList,
         public PriceHistoricalRepository $priceHistorical,
-        public ConceptStockService $conceptStock,
         public IntegrationPubConfigRepository $integrationPubConfig,
         public ConceptsStockRepository $conceptsStockRepository,
         public KardexRepository $kardex,
         public ConceptPriceService $conceptPrice,
         public SubscriptionService $subscription,
         public PriceService $price,
+        public Concept $concept,
         ){}
+        
 
-    public function getConcepts($queryParams){
+    public function filter($queryParams)
+    {
         $query = $this->repository->getConcepts($queryParams);
 
-        if($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
-            return $query->paginate($queryParams['limit']??15);
+        if ($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
+            return $query->paginate($queryParams['limit'] ?? 15);
 
         return $query->get();
     }
     
-    public function deleteConcepts($idConcepto){
-        return $deleteConcepts = $this->repository->deleteConcepts($idConcepto);
-    }
-    
+    public function deleteConcept($id){
+        
+        if(!$concept = $this->repository->getConceptToDelete($id)) throw new ContabiliumException('ENTITY_NOT_FOUND');
+        $errors = [];
+        
+        if($concept->purchaseRetail->count() > 0) $errors = [...$errors, 'PURCHASE_RETAIL_COUNT'];
+        if($concept->budgetDetail->count() > 0) $errors = [...$errors, 'BUDGET_DETAIL_COUNT'];
+        if($concept->vouchersDetail->count() > 0) $errors = [...$errors, 'VOUCHERS_DETAIL_COUNT'];
+        if($concept->saleOrderDetail->count() > 0) $errors = [...$errors, 'SALE_ORDER_DETAIL_COUNT'];
+        if($concept->paymentsDetail->count() > 0) $errors = [...$errors, 'PAYMENTS_DETAIL_COUNT'];
+        if($concept->combo->count() > 0) $errors = [...$errors, 'COMBO_COUNT'];
+        if($concept->deliveryNoteDetail->count() > 0) $errors = [...$errors, 'DELIVERY_NOTE_DETAIL_COUNT'];
+        if($concept->purchaseOrdersDetail->count() > 0) $errors = [...$errors, 'PURCHASE_ORDERS_DETAIL_COUNT'];
 
-    public function getConcept($id){
+        if(count($errors) > 0) throw new ContabiliumException($errors);
+        
+        if (!$concept = Concept::find($id)) throw new ContabiliumException("ENTITY_NOT_FOUND");
+        $this->repository->deleteConcept($concept);
+    }
+
+    public function getConcept($id)
+    {
         $concept = $this->repository->getConcept($id);
-        if(!$concept) throw new ContabiliumException('ENTITY_NOT_FOUND');
+        if (!$concept) throw new ContabiliumException('ENTITY_NOT_FOUND');
         return $concept;
     }
 
-    public function storeConcept($payload){
-
-        if($this->repository->duplicateSku($payload['Codigo'])->first()) throw new ContabiliumException('SKU_DUPLICATED');
-
-        $comboItems = null;
-
-        $this->sanitize($payload);
-
-        if($payload["Tipo"] === "C")
-            $this->setComboValues($payload["ComboItems"], $comboItems);
-
-        if($payload["ComboItems"] ?? null ) unset($payload["ComboItems"]);
-
-        $concept = $this->createSql($this->repository, $payload);
-        
-        if($payload["Tipo"] === "C")
-            $concept->combo()->createMany($comboItems);
-
+    public function store($concept)
+    {
         $this->priceList->insertConceptProcedure($concept->IDConcepto);
-
-        $this->createSql($this->priceHistorical , PriceHistoricalService::setPriceHistorical($concept));
-
-        $this->conceptStock->createStockConcepts($concept);
-            
-        if($concept->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($concept->IDConcepto);
         
-        return ["id" => $concept->IDConcepto];
+        Transactions::createSql(new PriceHistorical(), PriceHistoricalService::setPriceHistorical($concept));
+
+        if ($concept->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($concept->IDConcepto);
     }
 
-    public function updateConcept($payload, $id){
+    public function update($conceptDb, $payload, $id)
+    {
 
-        $comboItems = null;
-        
-        if(!$conceptDb = $this->repository->with(['combo', 'stock', 'stock.inventory'])->find($id)) throw new ContabiliumException('ENTITY_NOT_FOUND');
-        if($this->repository->duplicateSku($payload['Codigo'])->where('IDConcepto', '<>', $id)->first()) throw new ContabiliumException('SKU_DUPLICATED');
-
-        if($payload['Tipo'] == "C"){
-            $reservoir = $this->conceptsStockRepository->getStockByConcept($id)->get('Reserva')->sum('Reserva');
-            $this->setComboValues($payload["ComboItems"], $comboItems);
-           
-            $comboDb = $conceptDb->combo->map(fn($item) => [$item->IDConceptoItem, $item->Cantidad]); 
-            $comboDiff = $this->diffCombo($comboItems, $comboDb->toArray());
-              
-            if($reservoir > 0 && $comboDiff) throw new ContabiliumException('CURRENT_RESERVATIONS_COMBO');
-            if(collect($comboItems)->first(fn($item) => $item["IDConceptoItem"] == $id) > 0) throw new ContabiliumException('PARENT_CONCEPT_ITEM');
-            if($conceptDb->Tipo == "P" && ComboConcept::where('IDConceptoItem', $id)->first()) throw new ContabiliumException('PRODUCT_ON_COMBO');
-            if($conceptDb->combo()->get()->map(fn($item) => $item->concept()->first()->IDMoneda)->unique()->count() > 1) throw new ContabiliumException('DIFF_CURRENCY_COMBO');
-
-            unset($payload["ComboItems"]);
+        foreach ($payload as $key => $value) {
+            if ($conceptDb->{$key} != $value) $conceptDb->{$key} = $value;
         }
-        
-        $this->sanitize($payload);
-        
-        foreach($payload as $key => $value){
-            if($conceptDb->{$key} != $value) $conceptDb->{$key} = $value;
-        }
-        
-        if($updatePrice = $conceptDb->isDirty('CostoInterno', 'PrecioUnitario', 'Rentabilidad', 'PrecioFinal')){
+
+        if ($updatePrice = $conceptDb->isDirty('CostoInterno', 'PrecioUnitario', 'Rentabilidad', 'PrecioFinal')) {
             $conceptDb->FechaModificacionPrecio = date('Y-m-d H:i:s');
-            $this->createSql($this->priceHistorical , PriceHistoricalService::setPriceHistorical($conceptDb));
+            Transactions::createSql(new PriceHistorical(), PriceHistoricalService::setPriceHistorical($conceptDb));
         }
 
-        if($payload["Tipo"] === "C"){
-            $conceptDb->combo()->upsert(collect($comboItems)->map(fn($item) => array_merge($item, ["IDConceptoCombo" => $id]))->toArray(), ["IDConceptoItem", "IDConceptoCombo"]);
-            ComboConcept::where("IDConceptoCombo", $id)->whereNotIn("IDConceptoItem", collect($comboItems)->pluck('IDConceptoItem'))->delete();
-        }
-
-        if($payload["Tipo"] !== "C") ComboConcept::where("IDConceptoCombo", $id)->delete();
-
-        if($payload["StockMinimo"]){
+        if ($payload["StockMinimo"]) {
             $upsertStock = [
                 "StockMinimo" => $payload["StockMinimo"], "IDConcepto" => $id
             ];
 
             $conceptDb->stock()->upsert([$upsertStock], ["IDConcepto"]);
         }
-        
+
         $this->kardex->saveKardex(
             concept: $conceptDb,
             moveType: MoveType::ACT->value
@@ -143,71 +118,93 @@ class ConceptService extends Service{
 
         $this->kardex->reprocessPPP($conceptDb->IDConcepto);
 
-        if($updatePrice){
+        if ($updatePrice) {
             $this->conceptPrice->updateConcept($conceptDb->IDConcepto);
-            if($conceptDb->Tipo != "C"){
+            if ($conceptDb->Tipo != "C") {
                 $combos = ComboConcept::with("concept")
                     ->where("IDConceptoItem", $conceptDb->IDConcepto)
-                    ->whereHas("concept", fn($q) => $q->where("Estado", "A"))
+                    ->whereHas("concept", fn ($q) => $q->where("Estado", "A"))
                     ->select('IDConceptoCombo')
                     ->distinct()
                     ->get();
-                    
+
                 $this->updateComboInternalCost($combos);
-                $combos->each(fn($combo) => $this->conceptPrice->updateConcept($combo->IDConceptoCombo));
+                $combos->each(fn ($combo) => $this->conceptPrice->updateConcept($combo->IDConceptoCombo));
             }
-            //OPN ln 332 
+            //REFACTOR (INJECTION NEEDED)
+            
+            (new OpnIntegration(MoveType::ACT->value))->queueIntegrationSimple($id, $payload["Tipo"] === "C" ? true : false);
         }
 
-        if($conceptDb->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($conceptDb->IDConcepto);
+        if ($conceptDb->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($conceptDb->IDConcepto);
 
         $this->subscription->recalculateSubscription($conceptDb->IDConcepto, $conceptDb->PrecioUnitario);
 
         $conceptDb->save();
-
-        return ["id" => $conceptDb->IDConcepto];
     }
 
     public function updateComboInternalCost($concepts)
     {
-        if ($concepts->count() > 0){
+        if ($concepts->count() > 0) {
             $concepts = implode(',', $concepts->toArray());
-            if ($rounding = JWTAuth::user()->rounding()->first()){
+            if ($rounding = JWTAuth::user()->rounding()->first()?->Numero) {
                 DB::statement("exec ActualizarPreciosCombosMasivoConRedondeo ?,?,?", [JWTAuth::id(), $concepts, $rounding]);
-                return;    
+                return;
             }
 
             DB::statement("exec ActualizarPreciosCombosMasivo ?,?", [JWTAuth::id(), $concepts]);
-        }    
+        }
     }
 
-    protected function sanitize(&$payload){
+    public function sanitize(&$payload)
+    {
         $finalPriceIVA = JWTAuth::user()->UsaPrecioFinalConIVA;
         $payload["PrecioAutomatico"] = ($payload["PrecioAutomatico"] ?? null && $payload["Tipo"] === "C") ? true : false;
         $payload["MostrarDetallado"] = ($payload["MostrarDetallado"] ?? null && $payload["Tipo"] === "C")  ? true : false;
-        $payload["Visible"] = ($payload["Visible"] ?? null)  ? true : false;
+        $payload["Visible"] = !($payload["Visible"] ?? null)  ? true : false;
         $payload["CostoInterno"] = $payload["CostoInterno"] ?? 0;
-        $payload["PrecioFinal"] = $finalPriceIVA ? $payload["PrecioUnitario"] : $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"], true);
-        $payload["PrecioUnitario"] = $finalPriceIVA ? $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"]) : $payload["PrecioUnitario"];
-        $payload["Rentabilidad"] = $payload["Rentabilidad"] ?? 0; 
+        
+        if($payload["Tipo"] == "C" && ($payload["PrecioAutomatico"] ?? null)){
+            $payload["PrecioFinal"] = 0;
+            $payload["PrecioUnitario"] = 0;
+        }
+        
+        if(!($payload["PrecioAutomatico"] ?? null)){
+            $payload["PrecioFinal"] = $finalPriceIVA ? $payload["PrecioUnitario"] : $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"], true);
+            $payload["PrecioUnitario"] = $finalPriceIVA ? $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"]) : $payload["PrecioUnitario"];
+        }
+
+        $payload["Rentabilidad"] = $payload["Rentabilidad"] ?? 0;
         $payload["Nombre"] = strtoupper($payload["Nombre"]);
         $payload["Codigo"] = strtoupper($payload["Codigo"]);
         $payload["IDUsuario"] = JWTAuth::id();
-        $payload["IDPlanDeCuentaVentas"] = $payload["IDPlanDeCuentaVentas"] ??  null;
-        $payload["IDPlanDeCuentaCompras"] = $payload["IDPlanDeCuentaCompras"] ??  null;
-        $payload["IDPlanDeCuentaMercaderia"] = $payload["IDPlanDeCuentaMercaderia"] ??  null;
+        $payload["IDPlanDeCuentaVentas"] = ($payload["IDPlanDeCuentaVentas"] ??  null && JWTAuth::user()->UsaPlanCorporativo) ? $payload["IDPlanDeCuentaVentas"] : null;
+        $payload["IDPlanDeCuentaCompras"] = ($payload["IDPlanDeCuentaCompras"] ??  null && JWTAuth::user()->UsaPlanCorporativo) ? $payload["IDPlanDeCuentaCompras"] : null;
+        $payload["IDPlanDeCuentaMercaderia"] = ($payload["IDPlanDeCuentaMercaderia"] ??  null && JWTAuth::user()->UsaPlanCorporativo) ? $payload["IDPlanDeCuentaMercaderia"] : null;
         $payload["FechaModificacionPrecio"] = date("Y-m-d H:i:s");
         $payload["Stock"] = 0;
         $payload["Observaciones"] = $payload["Observaciones"] ?? '';
         $payload["CodigoBarras"] = $payload["CodigoBarras"] ?? '';
-        $payload["AplicaRG5329"] = $payload["AplicaRG5329"] ?? false;
         $payload["ConDespacho"] = $payload["ConDespacho"] ?? false;
-        $payload["StockMinimo"] = $payload["StockMinimo"] ?? 0;
+        $payload["StockMinimo"] = $payload["StockMinimo"] ?? null;
+        $payload["AplicaRG5329"] = $payload["AplicaRG5329"] ?? false;
+        $payload['Descripcion'] = $payload["Descripcion"] ?? "";
+
+        if(JWTAuth::country() !== 'ar')
+            unset($payload["AplicaRG5329"]);
     }
 
-    protected function setComboValues($combo, &$items){
-        foreach($combo as $comboItem){
+    protected function setComboValues($combo, &$items)
+    {
+        foreach ($combo as $comboItem) {
             $items[] = ["IDConceptoItem" => $comboItem["item"], "Cantidad" => $comboItem["quantity"]];
         }
     }
+
+
+    public function getProductsIdsByCurrency(int $currencyId): \Illuminate\Database\Eloquent\Collection
+    {   
+        return $this->repository->getProductsIdsByCurrency($currencyId);
+    }
 }
+

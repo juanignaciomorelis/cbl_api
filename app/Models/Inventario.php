@@ -3,19 +3,19 @@
 namespace App\Models;
 
 use App\Models\Usuario;
+use App\Models\MasterModel;
 use App\Models\PuntosDeVenta;
 use App\Models\Scopes\UserScope;
 use App\Models\Scopes\CountryScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
-class Inventario extends Model
+class Inventario extends MasterModel
 {
     use HasFactory;
 
     public static function booted(): void{
         static::addGlobalScope(new CountryScope);
-        static::addGlobalScope(new UserScope);
     }
 
     /**
@@ -66,5 +66,10 @@ class Inventario extends Model
         return $this->belongsTo(PuntosDeVenta::class, 'IDPuntoVenta', 'IDPuntoVenta');
     }
 
+
+    public function scopeActive($query)
+    {
+        return $query->where('Activo', 1);
+    }
     
 }
