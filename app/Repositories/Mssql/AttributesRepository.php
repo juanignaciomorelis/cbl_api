@@ -11,23 +11,33 @@ class AttributesRepository
 {
     function saveAttribute($attribute)
     {
-        if (Attributes::duplicateName($attribute['Nombre'])->first()) {
-            return 'The name is already in use';
+        $deleted = $this->isDeleted($attribute);
+        if (!$deleted) {
+            try {
+                return Attributes::create([...$attribute, 'IDUsuario' => JWTAuth::id()])->IDAtributo;
+            }catch(Exception $e){
+                throw new ContabiliumException("SQL_FAILED", $e->getMessage());
+            }
         }
-
-        $deleted = Attributes::withTrashed()->where('Nombre', $attribute['Nombre'])->first();
-        if($deleted) return $deleted->restore();
-
-        if (!$attribute['Descripcion']) {
-            unset($attribute['Descripcion']);
-        }
-
-        try {
-            return Attributes::create([...$attribute, 'IDUsuario' => JWTAuth::id()]);
-        }catch(Exception $e){
-            throw new ContabiliumException("SQL_FAILED", $e->getMessage());
-        }
+        
+        return $deleted;
     }
 
 
+    public function getByName($name){
+        return Attributes::duplicateName($name)->first();
+    }
+
+
+    public function isDeleted(array $attribute){
+        $response = false;
+
+        $deleted = Attributes::onlyTrashed()->where('Nombre', $attribute['Nombre'])->first();
+        if($deleted){
+            $deleted->restore();
+            $response = $this->getByName($attribute['Nombre'])->IDAtributo;
+        }
+        
+        return $response;        
+    }
 }

@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\MasterModel;
 use App\Models\Attributes;
 use App\Models\Scopes\CountryScope;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -36,7 +37,7 @@ class ItemsAttribute extends MasterModel
      * Table primary key.
      * @var string.
      */
-    protected $primaryKey = 'IDItem';
+    protected $primaryKey = 'IDItemsAtributos';
 
     /**
      * Table primary key autoincrementing?.
@@ -63,13 +64,19 @@ class ItemsAttribute extends MasterModel
     }
 
 
-    public function scopeDuplicateName($q, $name){
-        return $q->where('Nombre', $name);
+    public function scopeGetByName($q, $name,$id){
+        return $q->where([['Nombre', $name], ['IDAtributo', $id]]);
     }
 
 
     public function scopeActive($query)
     {
         return $query->where('Activo', 1);
-    }    
+    }
+    
+    
+    public function fromDateTime($value)
+    {
+        return Carbon::parse(parent::fromDateTime($value))->format('Y-d-m H:i:s');
+    }
 }

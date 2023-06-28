@@ -2,6 +2,7 @@
 
 namespace App\Http\Services;
 
+use App\Models\Attributes;
 use App\Repositories\Mssql\AttributesRepository;
 use App\Repositories\Mssql\ItemsAttributesRepository;
 
@@ -12,27 +13,32 @@ class AttributeService extends Service
         public ItemsAttributesRepository $itemsRepository,
         ){}
 
-    function save($payload){
-        $status = 400;
-        $body   = 'Undefined error';
+    public function save($payload){ 
+        $response = response()->json(['code' => 'This name already exist'],400);
         
         $items = $payload['items'];
-        $attribute = [
-            'Nombre' => $payload['Nombre'],
-            'Descripcion' => $payload['Descripcion'],
-        ];
+        unset($payload['items']);
         
-        $saveAttribute = $this->repository->saveAttribute($attribute);
-        $body = $saveAttribute;
+        if (!$this->repository->getByName($payload['Nombre'])) {
+            $saveAttribute = $this->repository->saveAttribute($payload);
+        }
         
-        if ($saveAttribute['IDAtributo']){
-            $errors = [];
-            foreach ($items as $item) {
-                if ($this->itemsRepository->duplicateName($item['name'])) $errors[] = $item['name'].' already exists';
-            }            
+        if (isset($saveAttribute)){
+            $this->saveItemAttribute($items, $saveAttribute);
+            $response = response(null,200);       
         }
 
-        return response()->json($body,$status);
+        return $response;
     }
 
+    public function saveItemAttribute(array $items, int $idAttribute){       
+        foreach ($items as $item){
+            $itemAttribute = [
+                'Nombre' => $item['name'],
+                'Descripcion' => isset($item['description']) ? $item['description'] : null,
+            ];
+
+            $this->itemsRepository->saveItemAttribute($itemAttribute, $idAttribute);
+        }       
+    }
 }

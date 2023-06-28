@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Models\MasterModel;
 use App\Models\Scopes\CountryScope;
 use App\Models\Scopes\UserScope;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
 
@@ -72,5 +73,10 @@ class Attributes extends MasterModel
     public function scopeActive($query)
     {
         return $query->where('Activo', 1);
+    }
+
+    public function fromDateTime($value)
+    {
+        return Carbon::parse(parent::fromDateTime($value))->format('Y-d-m H:i:s');
     }
 }

@@ -16,7 +16,6 @@ class AttributeController extends Controller
     
     public function saveAttribute(AttributeRequest $request)
     {
-        $attribute = $this->attributeService->save($request);
-        return true;
+        return $this->attributeService->save($request->all());
     }
 }
