@@ -124,6 +124,6 @@ class PlanesPagosRepository
 
     public function getCurrentPlan( int $userId)
     {
-        return PlanesPagos::on($this->country)->with('plan')->where('IDUsuario', $userId)->orderBy('FechaFinPlan','DESC')->first();
+        return PlanesPagos::on($this->country)->with('plan')->where([['IDUsuario', $userId],['Estado', 'Aceptado']])->orderBy('FechaFinPlan','DESC')->first();
     }
 }

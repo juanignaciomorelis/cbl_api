@@ -3,7 +3,7 @@
 namespace App\Http\Services;
 
 use App\Models\Product;
-use App\Repositories\Mssql\ProductRepository;
+use App\Repositories\Mssql\ProductComboRepository;
 
 class ProductComboService
 {
@@ -18,7 +18,7 @@ class ProductComboService
 
     public function getComboIdsByProductId(int $productId)
     {   
-        $productRepository = new ProductRepository($this->userId, $this->dbCountry);
+        $productRepository = new ProductComboRepository($this->userId, $this->dbCountry);
         return $productRepository->getComboIdsByProductId($productId);
     }
 }

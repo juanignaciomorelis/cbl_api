@@ -36,12 +36,6 @@ class ProductService extends Service
         $this->dbCountry = $dbCountry;
     }
 
-    public function getProductsIdsByCurrency(int $currencyId): \Illuminate\Database\Eloquent\Collection
-    {   
-        $productRepository = new ProductRepository($this->userId, $this->dbCountry);
-        return $productRepository->getProductsIdsByCurrency($currencyId);
-    }
-
     use ConceptTrait;
     
     public function store($payload){
