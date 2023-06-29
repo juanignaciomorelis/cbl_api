@@ -47,12 +47,13 @@ class ConceptService extends Service
 
     public function filter($queryParams)
     {
+        $this->defaultLimit($queryParams['limit'] ?? null);
         $query = $this->repository->getConcepts($queryParams);
 
         if ($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
-            return $query->paginate($queryParams['limit'] ?? 15);
+            return $query->paginate($this->limit);
 
-        return $query->get();
+        return $query->limit($this->limit)->get();
     }
     
     public function deleteConcept($id){

@@ -64,12 +64,13 @@ Class ServiceConceptService extends Service{
     }
 
     public function index($queryParams){
+        $this->defaultLimit($queryParams['limit'] ?? null);
         $query = $this->repository->getServices($queryParams);
 
         if($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
-            return $query->paginate($queryParams['limit']??15);
+            return $query->paginate($this->limit);
 
-        return $query->get();
+        return $query->limit($this->limit)->get();
     }
 
     public function update($payload, $id){
