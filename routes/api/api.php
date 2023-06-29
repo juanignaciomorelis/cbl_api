@@ -98,7 +98,7 @@ Route::controller(CompanyController::class)->middleware(['auth'])->prefix('compa
         Route::post('/changecompany', 'changeCompany');
 });
 
-Route::controller(TreasuryController::class)->middleware(['auth'])->prefix('treasury')->group(function()
+/* Route::controller(TreasuryController::class)->middleware(['auth'])->prefix('treasury')->group(function()
 {
         Route::post('/financialinstitutions','financialInstitutions');
         Route::get('/financialinstitutions/{http_code?}','showFinancialInstitutions');
@@ -107,7 +107,7 @@ Route::controller(TreasuryController::class)->middleware(['auth'])->prefix('trea
         Route::get('/currencies/{http_code?}','currencies');
         Route::get('/banks/{http_code?}','banks');
         Route::get('/accountsplan/{http_code?}','accountsPlan');
-});
+}); */
 
 Route::controller(MessageController::class)->middleware(['auth'])->prefix('message')->group(function()
 {
@@ -124,6 +124,5 @@ Route::controller(QualityAssuranceController::class)->middleware(['auth','qa'])-
 {
         Route::post('/delpopupkey', 'delShowPopupKey');
         Route::put('/updateplanexpiration', 'updatePlanExpiration');
-
 
 });

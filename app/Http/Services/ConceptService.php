@@ -200,4 +200,11 @@ class ConceptService extends Service
             $items[] = ["IDConceptoItem" => $comboItem["item"], "Cantidad" => $comboItem["quantity"]];
         }
     }
+
+
+    public function getProductsIdsByCurrency(int $currencyId): \Illuminate\Database\Eloquent\Collection
+    {   
+        return $this->repository->getProductsIdsByCurrency($currencyId);
+    }
 }
+
