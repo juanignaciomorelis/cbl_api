@@ -19,7 +19,6 @@ return [
         "PrecioUnitario" => "unitPrice",
         "Iva" => "iva",
         "CostoInterno" => "internalCost",
-        "IDPersona" => "personId",
         "Rentabilidad" => "profitability",
         "Descripcion" => "description",
     ],
