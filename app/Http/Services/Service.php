@@ -8,6 +8,10 @@ use App\Providers\Addons\Facades\Transactions;
 
 class Service{
 
+    public function __construct(
+        public $limit = null
+    ){}
+
     public function transactionOn(){
         Transactions::transaction();   
     }
@@ -27,5 +31,21 @@ class Service{
     public function checkErrors($errors){
         if(count($errors) > 0)
             throw new ContabiliumException($errors);
+    }
+
+    public function parseTimestamp($value)
+    {
+        return Carbon::createFromTimestamp(strtotime($value))
+            ->timezone(Config::get('app.timezone'))
+            ->toDateTimeString();
+    }
+
+    public function defaultLimit($limit = null){
+        $limit = $limit ?? config('contabilium.pagination.default');
+        $this->maxLimit($limit);
+    }
+
+    public function maxLimit($limit){
+        $this->limit = $limit > config('contabilium.pagination.max-limit') ? config('contabilium.pagination.max-limit') : $limit;
     }
 }
