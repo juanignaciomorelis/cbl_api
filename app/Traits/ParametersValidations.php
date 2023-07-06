@@ -9,7 +9,9 @@ trait ParametersValidations{
 
 
     public function __construct(public $map = null){
-        $this->map = require(app_path("Validations/{$this->entity}.php"));
+        if ($this->entity) {
+            $this->map = require(app_path("Validations/{$this->entity}.php"));
+        }
     }
 
     public function checkType(){
