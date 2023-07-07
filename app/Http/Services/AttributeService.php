@@ -41,4 +41,14 @@ class AttributeService extends Service
             $this->itemsRepository->saveItemAttribute($itemAttribute, $idAttribute);
         }       
     }
+
+    public function get($queryParams){
+        $query = $this->repository->getAttribute($queryParams);
+
+        if($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
+            return $query->paginate($queryParams['limit']??15);
+        
+        return $query->get();
+        
+    }
 }
