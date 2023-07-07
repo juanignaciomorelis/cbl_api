@@ -30,4 +30,8 @@ class ItemsAttributesRepository
         }
         return $response;
     }
+
+    public function deleteByAttribute($idAttribute){
+        return ItemsAttribute::where('IDAtributo', $idAttribute)->delete();
+    }
 }

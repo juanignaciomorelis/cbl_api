@@ -6,4 +6,5 @@ use Illuminate\Support\Facades\Route;
 
 Route::controller(AttributeController::class)->middleware(['auth'])->prefix('attributes')->group(function () {
     Route::post('', 'saveAttribute');
+    Route::delete('/{attribute}', 'delete');
 });

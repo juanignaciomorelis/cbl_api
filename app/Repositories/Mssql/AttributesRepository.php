@@ -40,4 +40,9 @@ class AttributesRepository
         
         return $response;        
     }
+
+
+    public function getById($id){
+        return Attributes::where('IDAtributo',$id)->first();
+    }
 }
