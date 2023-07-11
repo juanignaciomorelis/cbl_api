@@ -61,7 +61,7 @@ class ProductService extends Service
 
         $this->checkErrors($errors);
 
-        $concept = DB::connection(JWTAuth::country())->transaction(function() use ($stock, $payload){
+        //$concept = DB::connection(JWTAuth::country())->transaction(function() use ($stock, $payload){
         
             $this->conceptService->sanitize($payload);
             
@@ -74,8 +74,8 @@ class ProductService extends Service
             if($stock)
                 $this->conceptStock->createStockConcepts($concept, $stock);
             
-            return $concept;
-        });
+            //return $concept;
+        //});
 
         return ["id" => $concept->IDConcepto];
         
@@ -113,12 +113,12 @@ class ProductService extends Service
 
         $this->conceptService->sanitize($payload);
         
-        DB::connection(JWTAuth::country())->transaction(function() use ($conceptDb, $payload, $id){
+        //DB::connection(JWTAuth::country())->transaction(function() use ($conceptDb, $payload, $id){
 
             ComboConcept::where("IDConceptoCombo", $id)->delete();
                         
             $this->conceptService->update($conceptDb, $payload, $id);
-        });
+        //});
 
         return ["id" => $conceptDb->IDConcepto];
     }

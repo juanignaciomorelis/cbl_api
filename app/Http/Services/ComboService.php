@@ -60,7 +60,7 @@ Class ComboService extends Service{
         unset($payload["comboItems"]);
         unset($payload['stock']);
 
-        $concept = DB::transaction(function() use($payload,$comboItems){
+        //$concept = DB::transaction(function() use($payload,$comboItems){
 
             $concept = Transactions::createSql(new Concept, $payload);    
             
@@ -85,8 +85,8 @@ Class ComboService extends Service{
 
             $this->conceptService->store($concept);
             
-            return $concept;
-        });
+            //return $concept;
+        //});
 
         return ["id" => $concept->IDConcepto];
         
@@ -144,7 +144,7 @@ Class ComboService extends Service{
 
         $this->conceptService->sanitize($payload);
 
-        DB::transaction(function() use($payload,$comboItems, $id, $conceptDb){
+        //DB::transaction(function() use($payload,$comboItems, $id, $conceptDb){
             $conceptDb->combo()->upsert(collect($comboItems)->map(fn($item) => array_merge($item, ["IDConceptoCombo" => $id]))->toArray(), ["IDConceptoItem", "IDConceptoCombo"]);
             ComboConcept::where("IDConceptoCombo", $id)->whereNotIn("IDConceptoItem", collect($comboItems)->pluck('IDConceptoItem'))->delete();
             
@@ -166,7 +166,7 @@ Class ComboService extends Service{
             }
 
             $this->conceptService->update($conceptDb, $payload, $id);
-        });
+        //});
 
         return ["id" => $conceptDb->IDConcepto];
     }
