@@ -2,9 +2,9 @@
 
 namespace App\Models;
 
+use App\Models\MasterModel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use App\Models\MasterModel;
 
 class ConfigPublishIntegration extends MasterModel
 {

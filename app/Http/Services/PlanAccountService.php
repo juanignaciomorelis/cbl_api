@@ -27,10 +27,10 @@ class PlanAccountService extends Service{
         if($queryParams['search'] ?? null)
             $query->search($queryParams['search']);
         
-        if($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
-            return $query->paginate($queryParams['limit']??15);
+        if ($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
+            return $query->paginate($this->limit);
 
-        return $query->get();
+        return $query->limit($this->limit)->get();
         
     }
 

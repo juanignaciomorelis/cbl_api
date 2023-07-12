@@ -1,11 +1,13 @@
 <?php
 namespace App\Models;
 
+use Carbon\Carbon;
 use App\Models\MasterModel;
 use App\Models\ComboConcept;
 use App\Models\ConceptStock;
 use App\Models\Scopes\UserScope;
 use App\Models\Scopes\CountryScope;
+use Illuminate\Support\Facades\Config;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Concept extends MasterModel
@@ -39,7 +41,24 @@ class Concept extends MasterModel
         "ConDespacho" => "boolean",
         "AplicaRG5329" => "boolean",
         "PrecioFinal" => "float",
+        "StockMinimo" => "integer",
+        
     ];
+
+    public function getFechaAltaAttribute($value)
+    {
+        return Carbon::create($value)->tz(Config::get('app.timezone'))->toDateTimeString();
+    }
+
+    public function getFechaModificacionAttribute($value)
+    {
+        return Carbon::create($value)->toDateTimeString();
+    }
+
+    public function getFechaModificacionPrecioAttribute($value)
+    {
+        return Carbon::create($value)->toDateTimeString();
+    }
 
     public function user(){
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');

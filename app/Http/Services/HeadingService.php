@@ -14,10 +14,10 @@ class HeadingService extends Service{
     public function getHeadings($queryParams){
         $query = $this->repository->getHeadings($queryParams);
 
-        if($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
-            return $query->paginate($queryParams['limit']??15);
-        
-        return $query->get();
+        if ($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
+            return $query->paginate($this->limit);
+
+        return $query->limit($this->limit)->get();
     }
 
 

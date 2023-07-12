@@ -26,8 +26,31 @@ class ItemsAttributesRepository
         $deleted = ItemsAttribute::onlyTrashed()->where([['Nombre', $item['Nombre']],['IDAtributo', $idAttribute]])->first();
         if ($deleted) {
             $deleted->restore();
-            $response = ItemsAttribute::getByName($item['Nombre'], $idAttribute)->first()->IDItemsAtributos;
+            $response = $this->getByName($item['Nombre'], $idAttribute);
         }
         return $response;
+    }
+
+    public function deleteByAttribute($idAttribute){
+        return ItemsAttribute::where('IDAtributo', $idAttribute)->delete();
+    }
+
+    public function updateItemAttribute($item, array $payload){
+        $item->Nombre = $payload['Nombre'];
+        $item->Descripcion = $payload['Descripcion'];
+        $item->save();
+    }
+
+    public function getByName(string $name, int $idAttribute){
+        return ItemsAttribute::getByName($name, $idAttribute)->first()->IDItemsAtributos;        
+    }
+
+
+    public function getItemsAttribute(int $idAttribute){
+        return ItemsAttribute::withTrashed()->where('IDAtributo', $idAttribute)->get();
+    }
+
+    public function deleteByName(array $name){
+        return ItemsAttribute::whereIn('Nombre', $name);
     }
 }
