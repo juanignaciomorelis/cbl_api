@@ -47,12 +47,13 @@ class ConceptService extends Service
 
     public function filter($queryParams)
     {
+        $this->defaultLimit($queryParams['limit'] ?? null);
         $query = $this->repository->getConcepts($queryParams);
 
         if ($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
-            return $query->paginate($queryParams['limit'] ?? 15);
+            return $query->paginate($this->limit);
 
-        return $query->get();
+        return $query->limit($this->limit)->get();
     }
     
     public function deleteConcept($id){
@@ -68,10 +69,9 @@ class ConceptService extends Service
         if($concept->combo->count() > 0) $errors = [...$errors, 'COMBO_COUNT'];
         if($concept->deliveryNoteDetail->count() > 0) $errors = [...$errors, 'DELIVERY_NOTE_DETAIL_COUNT'];
         if($concept->purchaseOrdersDetail->count() > 0) $errors = [...$errors, 'PURCHASE_ORDERS_DETAIL_COUNT'];
-
+        
         if(count($errors) > 0) throw new ContabiliumException($errors);
         
-        if (!$concept = Concept::find($id)) throw new ContabiliumException("ENTITY_NOT_FOUND");
         $this->repository->deleteConcept($concept);
     }
 
@@ -99,7 +99,7 @@ class ConceptService extends Service
         }
 
         if ($updatePrice = $conceptDb->isDirty('CostoInterno', 'PrecioUnitario', 'Rentabilidad', 'PrecioFinal')) {
-            $conceptDb->FechaModificacionPrecio = date('Y-m-d H:i:s');
+            $conceptDb->FechaModificacionPrecio = $this->parseTimestamp(date('Y-m-d H:i:s'));
             Transactions::createSql(new PriceHistorical(), PriceHistoricalService::setPriceHistorical($conceptDb));
         }
 
@@ -161,9 +161,9 @@ class ConceptService extends Service
         $finalPriceIVA = JWTAuth::user()->UsaPrecioFinalConIVA;
         $payload["PrecioAutomatico"] = ($payload["PrecioAutomatico"] ?? null && $payload["Tipo"] === "C") ? true : false;
         $payload["MostrarDetallado"] = ($payload["MostrarDetallado"] ?? null && $payload["Tipo"] === "C")  ? true : false;
-        $payload["Visible"] = !($payload["Visible"] ?? null)  ? true : false;
+        $payload["Visible"] = $payload["Visible"] ?? true; 
         $payload["CostoInterno"] = $payload["CostoInterno"] ?? 0;
-        
+
         if($payload["Tipo"] == "C" && ($payload["PrecioAutomatico"] ?? null)){
             $payload["PrecioFinal"] = 0;
             $payload["PrecioUnitario"] = 0;
@@ -181,7 +181,7 @@ class ConceptService extends Service
         $payload["IDPlanDeCuentaVentas"] = ($payload["IDPlanDeCuentaVentas"] ??  null && JWTAuth::user()->UsaPlanCorporativo) ? $payload["IDPlanDeCuentaVentas"] : null;
         $payload["IDPlanDeCuentaCompras"] = ($payload["IDPlanDeCuentaCompras"] ??  null && JWTAuth::user()->UsaPlanCorporativo) ? $payload["IDPlanDeCuentaCompras"] : null;
         $payload["IDPlanDeCuentaMercaderia"] = ($payload["IDPlanDeCuentaMercaderia"] ??  null && JWTAuth::user()->UsaPlanCorporativo) ? $payload["IDPlanDeCuentaMercaderia"] : null;
-        $payload["FechaModificacionPrecio"] = date("Y-m-d H:i:s");
+        $payload["FechaModificacionPrecio"] = $this->parseTimestamp(date("Y-m-d H:i:s"));
         $payload["Stock"] = 0;
         $payload["Observaciones"] = $payload["Observaciones"] ?? '';
         $payload["CodigoBarras"] = $payload["CodigoBarras"] ?? '';

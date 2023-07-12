@@ -16,7 +16,12 @@ class InventaryService extends Service implements Inventory{
         ){}
 
     public function getInventaries($queryParams){
-        return $this->repository->getInventoriesByUser($queryParams);
+        $query = $this->repository->getInventoriesByUser($queryParams);
+        
+        if ($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
+            return $query->paginate($this->limit);
+
+        return $query->limit($this->limit)->get();
     }
     
 }
