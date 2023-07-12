@@ -31,7 +31,7 @@ class InventariosRepository
     }
 
     public function getInventoriesByUser(){
-        return Inventario::where('IDUsuario', JWTAuth::id())->active()->get();
+        return Inventario::where('IDUsuario', JWTAuth::id())->active();
     }
 
 }

@@ -2,16 +2,9 @@
 
 namespace App\Providers;
 
-use App\Models\BudgetDetail;
-use App\Models\ComboConcept;
-use App\Models\PaymentsDetail;
-use App\Models\PurchaseRetail;
-use App\Models\VouchersDetail;
-use App\Models\SaleOrderDetail;
-use App\Models\DeliveryNoteDetail;
-use App\Models\PurchaseOrdersDetail;
+use Illuminate\Support\Collection;
 use Illuminate\Support\ServiceProvider;
-use Illuminate\Support\Facades\Validator;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class AppServiceProvider extends ServiceProvider
@@ -33,8 +26,21 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot()
     {
-
         JsonResource::withoutWrapping();
+        Collection::macro('paginate', function ($perPage, $total = null, $page = null, $pageName = 'page') {
+            $page = $page ?: LengthAwarePaginator::resolveCurrentPage($pageName);
+
+            return new LengthAwarePaginator(
+                $total ? $this : $this->forPage($page, $perPage)->values(),
+                $total ?: $this->count(),
+                $perPage,
+                $page,
+                [
+                    'path' => LengthAwarePaginator::resolveCurrentPath(),
+                    'pageName' => $pageName,
+                ]
+            );
+        });
 
     }
 }
