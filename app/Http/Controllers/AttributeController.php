@@ -19,7 +19,11 @@ class AttributeController extends Controller
     {
         return $this->attributeService->save($request->all());
     }
+    
 
+    public function delete($attribute){
+        return $this->attributeService->delete($attribute);        
+    }
 
     public function update(AttributeRequest $request, $attribute){
         return $this->attributeService->updateAttribute($request->all(), $attribute);    

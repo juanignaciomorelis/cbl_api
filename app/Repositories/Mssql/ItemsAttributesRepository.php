@@ -31,6 +31,9 @@ class ItemsAttributesRepository
         return $response;
     }
 
+    public function deleteByAttribute($idAttribute){
+        return ItemsAttribute::where('IDAtributo', $idAttribute)->delete();
+    }
 
     public function updateItemAttribute($item, array $payload){
         $item->Nombre = $payload['Nombre'];
