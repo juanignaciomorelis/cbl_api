@@ -71,7 +71,7 @@ Class ComboService extends Service{
                 $internalCost = 0;
                 $price = $combos->map(fn($item) => $item->item()->first()->PrecioUnitario)->sum();
                 if(!$combos->map(fn($item) => $item->item()->first()->Rentabilidad)->contains(0))
-                    $profitability = $combos->map(fn($item) => $item->item()->first()->Rentabilidad)->contains(0);
+                    $profitability = $combos->map(fn($item) => $item->item()->first()->Rentabilidad)->sum();
                 if(!$combos->map(fn($item) => $item->item()->first()->CostoInterno)->contains(0))
                     $internalCost = $combos->map(fn($item) => $item->item()->first()->CostoInterno)->sum();
                 
@@ -112,8 +112,6 @@ Class ComboService extends Service{
 
         if(!$conceptDb = $this->repository->getConceptWithRelations($id)) $errors = [...$errors, 'ENTITY_NOT_FOUND'];
         if($this->repository->duplicateCode($payload['Codigo'], $id)) $errors = [...$errors, 'SKU_DUPLICATED'];
-
-        if($this->repository->duplicateCode($payload['Codigo'], $id))  $errors = [...$errors, 'SKU_DUPLICATED'];    
 
         if(!Heading::where('IDRubro', $payload['IDRubro'])->whereNull('IDRubroPadre')->first()) $errors = [...$errors, 'HEADING_NOT_FOUND'];
         if(($payload['IDSubRubro'] ?? null) && !Heading::where('IDRubro', $payload['IDSubRubro'])->where('IDRubroPadre', $payload['IDRubro'])->first()) $errors = [...$errors, 'SUBHEADING_NOT_FOUND'];
@@ -157,7 +155,7 @@ Class ComboService extends Service{
                 $internalCost = 0;
                 $price = $combos->map(fn($item) => $item->item()->first()->PrecioUnitario)->sum();
                 if(!$combos->map(fn($item) => $item->item()->first()->Rentabilidad)->contains(0))
-                    $profitability = $combos->map(fn($item) => $item->item()->first()->Rentabilidad)->contains(0);
+                    $profitability = $combos->map(fn($item) => $item->item()->first()->Rentabilidad)->sum();
                 if(!$combos->map(fn($item) => $item->item()->first()->CostoInterno)->contains(0))
                     $internalCost = $combos->map(fn($item) => $item->item()->first()->CostoInterno)->sum();
                 

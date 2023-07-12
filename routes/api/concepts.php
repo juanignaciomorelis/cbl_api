@@ -8,6 +8,7 @@ use App\Http\Controllers\ConceptsController;
 
 Route::controller(ConceptsController::class)->middleware(['auth'])->prefix('concepts')->group(function () {
     Route::get('/filter', 'filter');
+    Route::put('/change/{concept}/{type}', 'changeTypeConcept');
 });
 
 Route::apiResource('concepts', ConceptsController::class)->middleware(['auth'])->only([
