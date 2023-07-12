@@ -45,6 +45,15 @@ class AttributeService extends Service
         }       
     }
 
+    public function get($queryParams){
+        $query = $this->repository->getAttribute($queryParams);
+
+        if($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
+            return $query->paginate($queryParams['limit']??15);
+        
+        return $query->get();
+    }
+        
     public function delete(int $idAttribute){
         $attribute = $this->repository->getById($idAttribute);
         if (!$attribute) return response()->json(['code' => 'Attribute does not exist'],400);

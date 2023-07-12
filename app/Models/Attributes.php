@@ -64,6 +64,10 @@ class Attributes extends MasterModel
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
     }
 
+    public function items(){
+        return $this->hasMany(ItemsAttribute::class,'IDAtributo', 'IDAtributo');
+    }
+
 
     public function scopeDuplicateName($q, $name){
         return $q->where('Nombre', $name);

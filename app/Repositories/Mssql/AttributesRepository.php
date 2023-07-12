@@ -41,6 +41,14 @@ class AttributesRepository
         return $response;        
     }
 
+    public function getAttribute($queryParams){
+        $query = Attributes::query()->with('items');
+        $query = $query->configQuery($queryParams);
+        if($queryParams['search'] ?? null)
+            $query->search($queryParams['search']);
+
+        return $query;
+    }
 
     public function getById($id){
         return Attributes::where('IDAtributo',$id)->first();

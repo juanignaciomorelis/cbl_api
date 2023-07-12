@@ -50,4 +50,7 @@ class MasterModel extends Model{
         return $q->where('IDUsuario', JWTAuth::id());
     }
 
+    public function scopeSearch($query, $search){
+        return $query->where('Nombre', 'like', "%{$search}%");
+    }
 }
