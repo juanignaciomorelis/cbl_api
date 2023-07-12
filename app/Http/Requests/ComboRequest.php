@@ -47,7 +47,7 @@ class ComboRequest extends FormRequest
             'currencyId' => 'required|integer',
             'autoPrice' => 'required|boolean',
             'unitPrice' => Rule::when(!$this->autoPrice, 'required|decimal:0,3|max_digits:18', 'decimal:0,4'),
-            'iva' => [Rule::in($this->ivaByCountry()), 'required','decimal:0,3', 'max_digits:5'],
+            'iva' => [Rule::in($this->ivaByCountry()), 'required','decimal:0,3'],
             'description' => 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/|max:500',
             'observations' => 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/',
             'internalCost' => 'decimal:0,3|max_digits:18',

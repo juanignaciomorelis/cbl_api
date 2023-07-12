@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\ContabiliumException;
 use App\Http\Requests\AttributeRequest;
+use App\Http\Requests\RestoreAttributeRequest;
 use App\Http\Services\AttributeService;
 use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Http\Request;
@@ -22,5 +23,13 @@ class AttributeController extends Controller
 
     public function delete($attribute){
         return $this->attributeService->delete($attribute);        
+    }
+
+    public function update(AttributeRequest $request, $attribute){
+        return $this->attributeService->updateAttribute($request->all(), $attribute);    
+    }
+
+    public function restore(RestoreAttributeRequest $request){
+        return $this->attributeService->restoreAttribute($request->all());
     }
 }
