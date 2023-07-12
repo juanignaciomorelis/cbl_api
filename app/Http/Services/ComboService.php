@@ -84,7 +84,9 @@ Class ComboService extends Service{
             }
 
             $this->conceptService->store($concept);
-            
+            $this->conceptStock->createZeroStock($concept);
+            $this->conceptStock->updateComboStock($concept->IDConcepto);
+
             return $concept;
         });
 
@@ -166,6 +168,8 @@ Class ComboService extends Service{
             }
 
             $this->conceptService->update($conceptDb, $payload, $id);
+            $this->conceptStock->updateComboStock($conceptDb->IDConcepto);
+
         });
 
         return ["id" => $conceptDb->IDConcepto];
