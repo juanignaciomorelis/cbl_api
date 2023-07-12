@@ -10,10 +10,13 @@ use Illuminate\Contracts\Validation\Validator;
 use App\Exceptions\ContabiliumValidatorException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Exceptions\ContabiliumException;
+use App\Traits\ParametersValidations;
 use App\Models\Attributes;
 
 class AttributeRequest extends FormRequest
 {
+    #use ParametersValidations;
+
     /**
      * Determine if the user is authorized to make this request.
      *
@@ -21,12 +24,13 @@ class AttributeRequest extends FormRequest
      */
     public function authorize()
     {
-        if(!JWTAuth::hasRole(2) || !JWTAuth::hasPermission([38,39])) throw new ContabiliumException('UNAUTHORIZED');
+        if(!JWTAuth::hasRole('CUSTOMERS_SALES') || !JWTAuth::hasPermission('CONCEPTS')) throw new ContabiliumException('UNAUTHORIZED');
         return true;
     }
 
     public function prepareForValidation(){
         if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
+        //$this->checkRouteParameterInteger('attribute');
 
         $this->merge([
             'name' => strtoupper($this->name),

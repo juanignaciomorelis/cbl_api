@@ -40,4 +40,37 @@ class AttributesRepository
         
         return $response;        
     }
+
+
+    public function updateAttribute($attribute, $id){
+        $exist = $this->isExist($attribute['Nombre'], $id);
+        if (!$exist) {
+            try {
+                return Attributes::where('IDAtributo', $id)->update([...$attribute]);
+            } catch (Exception $e) {
+                throw new ContabiliumException("SQL_FAILED", $e->getMessage());
+            }
+        }
+        
+        if ($exist) return [
+                'code' => 'Attribute exist',
+                'Attribute' => [
+                    'id'    => $exist->IDAtributo,
+                    'name'  => $exist->Nombre,
+                ]
+            ];
+    }
+
+
+    public function isExist($name, $attributeID){
+        $exist = Attributes::withTrashed()->where([['Nombre', $name],['IDAtributo','!=', $attributeID]])->first();
+        if ($exist) return $exist;
+        return false;
+    }
+    
+
+    public function deleteAttribute($id){
+        $attribute = Attributes::find($id);
+        return$attribute->delete($id);
+    }
 }
