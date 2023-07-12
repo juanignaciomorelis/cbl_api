@@ -60,7 +60,7 @@ Class ComboService extends Service{
         unset($payload["comboItems"]);
         unset($payload['stock']);
 
-        $concept = DB::transaction(function() use($payload,$comboItems){
+        //$concept = DB::transaction(function() use($payload,$comboItems){
 
             $concept = Transactions::createSql(new Concept, $payload);    
             
@@ -71,7 +71,7 @@ Class ComboService extends Service{
                 $internalCost = 0;
                 $price = $combos->map(fn($item) => $item->item()->first()->PrecioUnitario)->sum();
                 if(!$combos->map(fn($item) => $item->item()->first()->Rentabilidad)->contains(0))
-                    $profitability = $combos->map(fn($item) => $item->item()->first()->Rentabilidad)->contains(0);
+                    $profitability = $combos->map(fn($item) => $item->item()->first()->Rentabilidad)->sum();
                 if(!$combos->map(fn($item) => $item->item()->first()->CostoInterno)->contains(0))
                     $internalCost = $combos->map(fn($item) => $item->item()->first()->CostoInterno)->sum();
                 
@@ -84,21 +84,24 @@ Class ComboService extends Service{
             }
 
             $this->conceptService->store($concept);
-            
-            return $concept;
-        });
+            $this->conceptStock->createZeroStock($concept);
+            $this->conceptStock->updateComboStock($concept->IDConcepto);
+
+        //    return $concept;
+        //});
 
         return ["id" => $concept->IDConcepto];
         
     }
 
     public function index($queryParams){
+        $this->defaultLimit($queryParams['limit'] ?? null);
         $query = $this->repository->getCombos($queryParams);
 
         if($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
-            return $query->paginate($queryParams['limit']??15);
+            return $query->paginate($this->limit);
 
-        return $query->get();
+        return $query->limit($this->limit)->get();
     }
 
     public function update($payload, $id){
@@ -109,8 +112,6 @@ Class ComboService extends Service{
 
         if(!$conceptDb = $this->repository->getConceptWithRelations($id)) $errors = [...$errors, 'ENTITY_NOT_FOUND'];
         if($this->repository->duplicateCode($payload['Codigo'], $id)) $errors = [...$errors, 'SKU_DUPLICATED'];
-
-        if($this->repository->duplicateCode($payload['Codigo'], $id))  $errors = [...$errors, 'SKU_DUPLICATED'];    
 
         if(!Heading::where('IDRubro', $payload['IDRubro'])->whereNull('IDRubroPadre')->first()) $errors = [...$errors, 'HEADING_NOT_FOUND'];
         if(($payload['IDSubRubro'] ?? null) && !Heading::where('IDRubro', $payload['IDSubRubro'])->where('IDRubroPadre', $payload['IDRubro'])->first()) $errors = [...$errors, 'SUBHEADING_NOT_FOUND'];
@@ -144,7 +145,7 @@ Class ComboService extends Service{
 
         $this->conceptService->sanitize($payload);
 
-        DB::transaction(function() use($payload,$comboItems, $id, $conceptDb){
+        //DB::transaction(function() use($payload,$comboItems, $id, $conceptDb){
             $conceptDb->combo()->upsert(collect($comboItems)->map(fn($item) => array_merge($item, ["IDConceptoCombo" => $id]))->toArray(), ["IDConceptoItem", "IDConceptoCombo"]);
             ComboConcept::where("IDConceptoCombo", $id)->whereNotIn("IDConceptoItem", collect($comboItems)->pluck('IDConceptoItem'))->delete();
             
@@ -154,7 +155,7 @@ Class ComboService extends Service{
                 $internalCost = 0;
                 $price = $combos->map(fn($item) => $item->item()->first()->PrecioUnitario)->sum();
                 if(!$combos->map(fn($item) => $item->item()->first()->Rentabilidad)->contains(0))
-                    $profitability = $combos->map(fn($item) => $item->item()->first()->Rentabilidad)->contains(0);
+                    $profitability = $combos->map(fn($item) => $item->item()->first()->Rentabilidad)->sum();
                 if(!$combos->map(fn($item) => $item->item()->first()->CostoInterno)->contains(0))
                     $internalCost = $combos->map(fn($item) => $item->item()->first()->CostoInterno)->sum();
                 
@@ -166,7 +167,9 @@ Class ComboService extends Service{
             }
 
             $this->conceptService->update($conceptDb, $payload, $id);
-        });
+            $this->conceptStock->updateComboStock($conceptDb->IDConcepto);
+
+        //});
 
         return ["id" => $conceptDb->IDConcepto];
     }

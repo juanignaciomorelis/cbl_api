@@ -14,7 +14,7 @@ class ContabiliumException extends Exception
         if(is_array($code_error)){
             foreach($code_error as $code){
                 $this->message = $isLocal ? $this->message ?? config("exceptions.{$code}") : config("exceptions.{$code}");
-                $this->arrayError = [...$this->arrayError, ["code" => $code, "message" => $message]];
+                $this->arrayError = [...$this->arrayError, ["code" => $code, "message" => $this->message]];       
             }
         }else{
             $this->message = $isLocal ? $this->message ?? config("exceptions.{$code_error}") : config("exceptions.{$code_error}");
