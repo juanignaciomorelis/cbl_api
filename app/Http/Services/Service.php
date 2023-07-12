@@ -2,7 +2,9 @@
 namespace App\Http\Services;
 
 use Exception;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Config;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\Transactions;
 
@@ -28,4 +30,11 @@ class Service{
         if(count($errors) > 0)
             throw new ContabiliumException($errors);
     }
+
+    public function parseTimestamp($value)
+{
+    return Carbon::createFromTimestamp(strtotime($value))
+        ->timezone(Config::get('app.timezone'))
+        ->toDateTimeString();
+}
 }

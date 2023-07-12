@@ -62,6 +62,15 @@ class Transactions{
         }
     }
 
+    public function updateOrCreateSql($entity, $params, $payload){
+        try{
+            $entity::updateOrCreate($params, $payload);
+        }catch(Exception $e){
+            $this->kill();
+            throw new ContabiliumException('SQL_FAILED', $e->getMessage());
+        }
+    }
+
     public function runProcedure($procedure, $payload){
         try{
             return $this->db->statement($procedure, $payload);

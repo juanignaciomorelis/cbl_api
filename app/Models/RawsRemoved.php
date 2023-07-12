@@ -2,10 +2,10 @@
 
 namespace App\Models;
 
+use App\Models\MasterModel;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
 
-class RawsRemoved extends Model
+class RawsRemoved extends MasterModel
 {
     use HasFactory;
     

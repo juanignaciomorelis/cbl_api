@@ -55,7 +55,7 @@ Class ServiceConceptService extends Service{
             
             $this->conceptService->store($concept);
             
-            //return $concept;
+            return $concept;
 
         //});
         
