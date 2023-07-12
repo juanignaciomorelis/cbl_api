@@ -38,6 +38,8 @@ class ContabiliumValidatorException extends Exception
     private function module($request){
         if($request->is('api/concepts') || $request->is('api/products') || $request->is('api/combos') || $request->is('api/services'))
             return "CONCEPT";
+        if($request->is('api/treasury/*'))
+            return "ENTITY";
     }
 
 

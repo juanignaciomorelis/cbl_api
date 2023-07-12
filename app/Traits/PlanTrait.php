@@ -8,6 +8,7 @@ trait PlanTrait{
             "purchase" => "CtasFiltroCompras",
             "sale" => "CtasFiltroVentas",
             "merchandise" => "IDCtaMercaderia",
+            "banks" => "IDCtaBancos"
         ];
 
         if($plan)
