@@ -10,4 +10,5 @@ Route::controller(AttributeController::class)->middleware(['auth'])->prefix('att
     Route::delete('/{attribute}', 'delete');
     Route::put('/{attribute}', 'update');
     Route::post('/restore', 'restore');
+    Route::put('/activate/{attribute}', 'activateAttribute');
 });
