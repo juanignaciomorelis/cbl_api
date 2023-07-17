@@ -125,4 +125,9 @@ class AttributeService extends Service
         if ($deleted) return response(null, 200);
         return response()->json(['code' => 'Attribute name not found'], 400);
     }
+
+
+    public function getById($attribute){
+        return $this->repository->getById($attribute)->with('items')->get();
+    }
 }

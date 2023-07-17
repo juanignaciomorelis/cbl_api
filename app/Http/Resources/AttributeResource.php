@@ -16,7 +16,6 @@ class AttributeResource extends JsonResource
     {
         $keys = null;
         if($request->query('select')) $keys = $this->queryParams($request->query('select'));
-
         if($keys){
             $resource = $this->mapWithQueryParams($keys);
             return $resource->toArray();

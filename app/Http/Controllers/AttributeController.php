@@ -37,4 +37,9 @@ class AttributeController extends Controller
     public function restore(RestoreAttributeRequest $request){
         return $this->attributeService->restoreAttribute($request->all());
     }
+
+    public function getById(Request $request, $attribute){
+        $getAttribute =$this->attributeService->getById($attribute);
+        return new AttributeCollection($getAttribute);
+    }
 }
