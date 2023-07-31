@@ -94,5 +94,7 @@
     "Url" : "URL_ERROR",
     "Ulid" : "ULID_ERROR",
     "Uuid" : "UUID_ERROR",
-    "Regex" : "REGEX_ERROR"
-}
+    "Regex" : "REGEX_ERROR",
+    "MaxDecimals" : "MAX_DECIMALS"
+
+}   

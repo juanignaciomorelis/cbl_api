@@ -55,11 +55,5 @@
     "ACCOUNTPLAN_NOT_ASSOCIATED_USER" : "The account plan not available for this entity",
     "BANK_SELECTED_NOT_FOUND" : "The selected bank does not exist",
     "ENTITY_PARAM_INT" : "The entity ID must be integer",
-    "TRANSACTION_RUNNING" : "There are transactions running",
-    "TOO_MANY_TRANSACTIONS" : "More than one transaction running",
-    "INT_PARAMETER_INVALID" : "The parameter needs to be a number",
-    "PARAMETER_OUT_RANGE" : "The parameter is out of range accepted",
-    "HEADING_NOT_FOUND" : "The heading doesnt not exist or the user dont have this heading",
-    "CURRENCY_NOT_FOUND" : "The currency doesnt not exist or the user dont have this currency",
-    "SUBHEADING_NOT_FOUND" : "The sub heading doesnt not exist or the user dont have this sub heading"
+    "CONCEPT_MAX_DECIMALS" : "The value of field need a correct integer and decimal number"
 }
