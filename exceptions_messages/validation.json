@@ -95,6 +95,6 @@
     "Ulid" : "ULID_ERROR",
     "Uuid" : "UUID_ERROR",
     "Regex" : "REGEX_ERROR",
-    "MaxDecimals" : "MAX_DECIMALS"
-
-}   
+    "MaxDecimals" : "MAX_DECIMALS",
+    "WithoutSpaces" : "WITHOUT_SPACES"
+}

@@ -52,10 +52,10 @@ class ProductRequest extends FormRequest
             'observations' => 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/',
             'internalCost' => 'decimal:0,3|max_decimals:15,3',
             'minStock' => 'integer|max_digits:10',
-            'oemCode' => 'nullable|alpha_num|max:50',
+            'oemCode' => 'nullable|without_spaces|alpha_num|max:50',
             'personId' => 'integer',
             'profitability' => 'decimal:0,3|max_decimals:15,3',
-            'barcode' => 'nullable|alpha_num|max:128',
+            'barcode' => 'nullable|without_spaces|alpha_num|max:128',
             'subHeadingId' => 'integer',
             'purchasePlanId' => 'integer',
             'salePlanId' => 'integer',
@@ -64,8 +64,7 @@ class ProductRequest extends FormRequest
             'showDetailed' => 'boolean',
             'withDispatched' => 'boolean',
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'boolean', 'missing'),
-            'autoPrice' => 'missing',
-
+            'autoPrice' => 'missing'
         ];
     }
     public function messages(){

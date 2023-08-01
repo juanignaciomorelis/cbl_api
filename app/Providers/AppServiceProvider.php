@@ -44,6 +44,11 @@ class AppServiceProvider extends ServiceProvider
             return preg_match('/^(?!0\d)\d{1,'.$integer.'}(?:\.\d{1,'.$decimal.'})?$/u', $value);
         });
 
+        //Validacion que no acepta string con espacios
+        Validator::extend('without_spaces', function($attribute, $value){
+            return preg_match('/^\S*$/u', $value);
+        });
+
         Collection::macro('paginate', function ($perPage, $total = null, $page = null, $pageName = 'page') {
             $page = $page ?: LengthAwarePaginator::resolveCurrentPage($pageName);
 
