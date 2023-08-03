@@ -39,26 +39,20 @@ Class ServiceConceptService extends Service{
         if(!Currency::where('IDMoneda', $payload['IDMoneda'])->first()) $errors = [...$errors, 'CURRENCY_NOT_FOUND'];
         if(($payload['IDPersona'] ?? null) && !Persona::where('IDPersona', $payload['IDPersona'])->user()->first()) $errors = [...$errors, 'PROVIDER_NOT_FOUND'];
         
-        if(JWTAuth::user()->UsaPlanCorporativo){
-            if($payload['IDPlanDeCuentaCompras'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaCompras'])->first()) $errors = [...$errors, 'PURCHASE_PLAN_NOT_FOUND'];
-            if($payload['IDPlanDeCuentaVentas'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
-            if($payload['IDPlanDeCuentaMercaderia'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
+        if(JWTAuth::user()->UsaPlanCorporativo){            
+            if(($payload['IDPlanDeCuentaCompras'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaCompras'])->first()) $errors = [...$errors, 'PURCHASE_PLAN_NOT_FOUND'];
+            if(($payload['IDPlanDeCuentaVentas'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
+            if(($payload['IDPlanDeCuentaMercaderia'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
         }    
 
         $this->checkErrors($errors);
         
-        //$concept = DB::connection(JWTAuth::country())->transaction(function() use ($payload) {
-        
-            $this->conceptService->sanitize($payload);
+        $this->conceptService->sanitize($payload);
 
-            $concept = Transactions::createSql(new Concept, $payload);    
-            
-            $this->conceptService->store($concept);
-            
-            return $concept;
+        $concept = Transactions::createSql(new Concept, $payload);    
 
-        //});
-        
+        $this->conceptService->store($concept);
+
         return ["id" => $concept->IDConcepto];
         
     }
