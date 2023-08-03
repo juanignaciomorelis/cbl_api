@@ -6,6 +6,7 @@
     "AfterOrEqual" : "AFTER_OR_EQUAL_ERROR",
     "Alpha" : "ALPHABETIC_ERROR",
     "AlphaDash" : "ALPHABETIC_ASCII_ERROR",
+    "AlphaNum": "ALPHABETIC_NUMERIC_ERROR",
     "AlphaNumeric" : "ALPHABETIC_NUMERIC_ERROR",
     "Array" : "ARRAY_ERROR",
     "Ascii" : "ASCII_ERROR",
