@@ -185,7 +185,8 @@ class HubSpotApi
                   "origen" => (string) $origen,
                   "phone" => (string) $user->Telefono,
                   "pais" => (string) $user->Pais,
-                  "cuenta_verificada" => (boolean) false
+                  "cuenta_verificada" => (boolean) false,
+                  "fecharegistroadmin" => date('Y-m-d')
                 ]
             ];
 
