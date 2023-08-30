@@ -6,6 +6,7 @@ use App\Exceptions\ContabiliumException;
 use App\Http\Requests\AttributeRequest;
 use App\Http\Resources\Collection\AttributeCollection;
 use App\Http\Requests\RestoreAttributeRequest;
+use App\Http\Resources\AttributeResource;
 use App\Http\Services\AttributeService;
 use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Http\Request;
@@ -23,7 +24,7 @@ class AttributeController extends Controller
 
     public function get(Request $request){
         $getAttribute =$this->attributeService->get($request->query());
-        return new AttributeCollection($getAttribute);
+        return new AttributeResource($getAttribute);
     }
 
     public function delete($attribute){
