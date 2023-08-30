@@ -132,8 +132,8 @@ class AttributeService extends Service
         $attribute  = $this->repository->getById($idAttribute);
 
         if ($attribute) {
-            $active     = (int)$attribute->pluck('Activo')[0];
-            $activate   = $active === 1 ? 0 : 1;
+            $active     = $attribute->Activo;
+            $activate   = $active == 1 ? 0 : 1;
                         
             $activeAttribute    = $this->repository->activateAttribute($idAttribute, $activate);
             $activeItem         = $this->itemsRepository->activateItem($idAttribute, $activate);
