@@ -34,6 +34,15 @@ class AppServiceProvider extends ServiceProvider
             // If you want to accept hyphens use: /^[\pL\s-]+$/u.
             return preg_match('/^[\pN\pL\s]+$/u', $value);
         });
+        
+        Validator::extend('max_decimals', function ($attribute, $value, $parameters) {
+
+            $integer = $parameters[0];
+            $decimal = $parameters[1] ?? 3;
+            // This will only accept alpha and spaces.
+            // If you want to accept hyphens use: /^[\pL\s-]+$/u.
+            return preg_match('/^(?!0\d)\d{1,'.$integer.'}(?:\.\d{1,'.$decimal.'})?$/u', $value);
+        });
 
         Collection::macro('paginate', function ($perPage, $total = null, $page = null, $pageName = 'page') {
             $page = $page ?: LengthAwarePaginator::resolveCurrentPage($pageName);
