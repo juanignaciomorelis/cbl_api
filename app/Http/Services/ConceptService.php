@@ -139,6 +139,7 @@ class ConceptService extends Service
         if ($conceptDb->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($conceptDb->IDConcepto);
 
         $this->subscription->recalculateSubscription($conceptDb->IDConcepto, $conceptDb->PrecioUnitario);
+        //unset($conceptDb->stock);
 
         $conceptDb->save();
     }

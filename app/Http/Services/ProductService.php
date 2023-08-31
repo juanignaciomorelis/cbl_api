@@ -94,6 +94,8 @@ class ProductService extends Service
 
     public function update($payload, $id){
         
+        $stock = $payload['stock'] ?? [];
+        unset($payload['stock']);
         $payload = [...$payload, ...["Tipo" => "P"]];
         $errors = [];
         
@@ -106,9 +108,9 @@ class ProductService extends Service
         if(($payload['IDPersona'] ?? null) && !Persona::where('IDPersona', $payload['IDPersona'])->user()->first()) $errors = [...$errors, 'PROVIDER_NOT_FOUND'];
 
         if(JWTAuth::user()->UsaPlanCorporativo){
-            if($payload['IDPlanDeCuentaCompras'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaCompras'])->first()) $errors = [...$errors, 'PURCHASE_PLAN_NOT_FOUND'];
-            if($payload['IDPlanDeCuentaVentas'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
-            if($payload['IDPlanDeCuentaMercaderia'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
+            if(($payload['IDPlanDeCuentaCompras'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaCompras'])->first()) $errors = [...$errors, 'PURCHASE_PLAN_NOT_FOUND'];
+            if(($payload['IDPlanDeCuentaVentas'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
+            if(($payload['IDPlanDeCuentaMercaderia'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
         }
 
         $this->checkErrors($errors);
@@ -118,8 +120,11 @@ class ProductService extends Service
         //DB::connection(JWTAuth::country())->transaction(function() use ($conceptDb, $payload, $id){
 
             ComboConcept::where("IDConceptoCombo", $id)->delete();
-                        
+            
             $this->conceptService->update($conceptDb, $payload, $id);
+
+            if(count($stock) > 0)
+                $this->conceptStock->createStockConcepts($conceptDb, $stock);
         //});
 
         return ["id" => $conceptDb->IDConcepto];
