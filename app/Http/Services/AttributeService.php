@@ -129,6 +129,6 @@ class AttributeService extends Service
 
 
     public function getById($attribute){
-        return $this->repository->getById($attribute) ?? throw new ContabiliumException('ENTITY_NOT_FOUND')  ;
+        return $this->repository->getByIdWhitItems($attribute) ?? throw new ContabiliumException('ENTITY_NOT_FOUND')  ;
     }
 }
