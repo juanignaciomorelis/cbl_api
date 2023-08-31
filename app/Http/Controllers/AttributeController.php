@@ -24,7 +24,7 @@ class AttributeController extends Controller
 
     public function get(Request $request){
         $getAttribute =$this->attributeService->get($request->query());
-        return new AttributeResource($getAttribute);
+        return new AttributeCollection($getAttribute);
     }
 
     public function delete($attribute){
@@ -41,6 +41,6 @@ class AttributeController extends Controller
 
     public function getById(Request $request, $attribute){
         $getAttribute =$this->attributeService->getById($attribute);
-        return new AttributeCollection($getAttribute);
+        return new AttributeResource($getAttribute);
     }
 }

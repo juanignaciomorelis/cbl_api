@@ -2,6 +2,7 @@
 
 namespace App\Http\Services;
 
+use App\Exceptions\ContabiliumException;
 use App\Models\Attributes;
 use App\Repositories\Mssql\AttributesRepository;
 use App\Repositories\Mssql\ConceptsAttributesRepository;
@@ -128,6 +129,6 @@ class AttributeService extends Service
 
 
     public function getById($attribute){
-        return $this->repository->getById($attribute)->with('items')->get();
+        return $this->repository->getById($attribute) ?? throw new ContabiliumException('ENTITY_NOT_FOUND')  ;
     }
 }

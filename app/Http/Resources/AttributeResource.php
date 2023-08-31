@@ -54,7 +54,6 @@ class AttributeResource extends JsonResource
         foreach($map as $key => $value){
             $resource->put($map[$key], $this->{$key});
         }
-
         return $resource->toArray();
     }
 
