@@ -356,15 +356,33 @@ class RegisterController extends Controller
         }
 
         
-        if(is_null($request->input('phone')) || ($request->input('phone') == ''))
-        {
+        if(is_null($request->input('phone')) || ($request->input('phone') == '')) {
             return ['code'=>'phone_empty_error','message'=> 'Phone field is required'];
-        } elseif ($request->country == "cl" || $request->country == "uy") 
+        } else {
+
+            $phone_msj_error = ['code'=>'phone_wrong_format','message'=> 'Phone wrong format'];
+            
+            if ($request->country == "cl" || $request->country == "Chile") {
+                if (!(strlen($request->phone) >= 11 && strlen($request->phone) <= 12)) {
+                    return $phone_msj_error;
+                }
+            }
+            
+            if ($request->country == "uy" || $request->country == "Uruguay") {
+                if (strlen($request->phone) != 11) {
+                    return $phone_msj_error;
+                }
+            }
+            
+        }
+        
+        /*elseif ($request->country == "cl" || $request->country == "uy") 
         {            
             if (strlen($request->phone) != 11 ) {
                 return ['code'=>'phone_wrong_format','message'=> 'Phone wrong format'];
             }
-        }
+        }*/
+        
         /*else {
             $phone_country = $request->input('country');
 
