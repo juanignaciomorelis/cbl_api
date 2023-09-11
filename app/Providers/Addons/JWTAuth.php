@@ -17,6 +17,7 @@ class JWTAuth
         private $user = null,
         private $aditional = false,
         private $decode = null,
+        private $aditionalUser = null
     ) {
         if ($request->hasHeader('Authorization')) {
             $this->token =  trim(str_replace("Bearer", "", $request->header('Authorization')));
@@ -24,8 +25,13 @@ class JWTAuth
             if ($this->decode) {
                 $this->aditional = $this->isAditional();
                 $this->user = $this->user();
+                $this->aditionalUser = $this->aditionalUser();
             }
         }
+    }
+    
+    public function aditionalUser(){
+        return ($this->aditionalUser ?? UsuariosAdicionales::on($this->country())->find($this->aditionalId()));
     }
 
     public function guest()
@@ -101,9 +107,9 @@ class JWTAuth
         $payload = is_array($permission) ? $permission : [$permission];
         $permission = $this->validationNumeric($permission) ? $permission : $this->map($payload, 'FORMS');
 
-        if ($this->aditional && $this->user->Tipo === "C") {
+        if ($this->aditional && $this->aditionalUser?->Tipo === "C") {
             $permissionFiltered = [];
-            $permissions = $this->user->permissions()->get();
+            $permissions = $this->aditionalUser->permissions()->get();
 
             if (is_array($permission))
                 $permissionFiltered = $permissions->filter(fn ($item) => in_array($item->IDFormulario, $permission));
@@ -114,7 +120,7 @@ class JWTAuth
             return false;
         }
 
-        if ($this->aditional && $this->user->Tipo === "B") return false;
+        if ($this->aditional && $this->aditionalUser?->Tipo === "B") return false;
 
         return true;
     }
@@ -124,9 +130,9 @@ class JWTAuth
         $payload = is_array($role) ? $role : [$role];
         $role = $this->validationNumeric($role) ? $role : $this->map($payload, 'ROLES');
 
-        if ($this->aditional && $this->user->Tipo === "B") {
+        if ($this->aditional && $this->aditionalUser?->Tipo === "B") {
             $roleFiltered = [];
-            $roles = $this->user->roles()->get();
+            $roles = $this->aditionalUser->roles()->get();
 
             if (is_array($role))
                 $roleFiltered = $roles->filter(fn ($item) => in_array($item->IDRol, $role));
@@ -138,7 +144,7 @@ class JWTAuth
             return false;
         }
 
-        if ($this->aditional && $this->user->Tipo === "C") return false;
+        if ($this->aditional && $this->aditionalUser?->Tipo === "C") return false;
 
         return true;
     }
@@ -149,9 +155,9 @@ class JWTAuth
         $payload = is_array($action) ? $action : [$action];
         $action = $this->validationNumeric($action) ? $action : $this->map($payload, 'ACTIONS');
 
-        if ($this->aditional && $this->user->Tipo === config("permissions.ACCESS.PERSONALIZED", false)) {
+        if ($this->aditional && $this->aditionalUser?->Tipo === config("permissions.ACCESS.PERSONALIZED", false)) {
             $actionFiltered = [];
-            $actions = $this->user->actions()->get();
+            $actions = $this->aditionalUser->actions()->get();
 
             if (is_array($action))
                 $actionFiltered = $actions->filter(fn ($item) => in_array($item->IDPermiso, $action));
@@ -163,7 +169,7 @@ class JWTAuth
             return false;
         }
 
-        if ($this->aditional && $this->user->Tipo === config("permissions.ACCESS.RESTRICTED", false)) return false;
+        if ($this->aditional && $this->aditionalUser?->Tipo === config("permissions.ACCESS.RESTRICTED", false)) return false;
 
         return true;
     }

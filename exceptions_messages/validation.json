@@ -6,6 +6,7 @@
     "AfterOrEqual" : "AFTER_OR_EQUAL_ERROR",
     "Alpha" : "ALPHABETIC_ERROR",
     "AlphaDash" : "ALPHABETIC_ASCII_ERROR",
+    "AlphaNum": "ALPHABETIC_NUMERIC_ERROR",
     "AlphaNumeric" : "ALPHABETIC_NUMERIC_ERROR",
     "Array" : "ARRAY_ERROR",
     "Ascii" : "ASCII_ERROR",
@@ -95,6 +96,6 @@
     "Ulid" : "ULID_ERROR",
     "Uuid" : "UUID_ERROR",
     "Regex" : "REGEX_ERROR",
-    "MaxDecimals" : "MAX_DECIMALS"
-
-}   
+    "MaxDecimals" : "MAX_DECIMALS",
+    "WithoutSpaces" : "WITHOUT_SPACES"
+}
