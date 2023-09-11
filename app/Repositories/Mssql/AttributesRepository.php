@@ -53,6 +53,10 @@ class AttributesRepository
     public function getById($id){
         return Attributes::where('IDAtributo',$id)->first();
     }
+
+    public function getByIdWhitItems($id){
+        return Attributes::where('IDAtributo',$id)->with('items')->first();        
+    }
     
     public function updateAttribute($attribute, $id){
         $exist = $this->isExist($attribute['Nombre'], $id);

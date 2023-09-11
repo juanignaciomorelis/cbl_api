@@ -2,6 +2,7 @@
 
 namespace App\Http\Services;
 
+use App\Exceptions\ContabiliumException;
 use App\Models\Attributes;
 use App\Repositories\Mssql\AttributesRepository;
 use App\Repositories\Mssql\ConceptsAttributesRepository;
@@ -119,13 +120,11 @@ class AttributeService extends Service
         $this->itemsRepository->deleteByName($payloadItem);
     }
 
-
     public function restoreAttribute(array $attribute){
         $deleted = $this->repository->isDeleted($attribute);
         if ($deleted) return response(null, 200);
         return response()->json(['code' => 'Attribute name not found'], 400);
     }
-
 
     public function activateAttribute($idAttribute){
         $response   = response()->json(['code' => 'Attribute not found'], 400);
@@ -142,5 +141,9 @@ class AttributeService extends Service
         }
 
         return $response;
+    }
+
+    public function getById($attribute){
+        return $this->repository->getByIdWhitItems($attribute) ?? throw new ContabiliumException('ENTITY_NOT_FOUND')  ;
     }
 }
