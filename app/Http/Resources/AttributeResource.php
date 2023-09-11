@@ -16,7 +16,6 @@ class AttributeResource extends JsonResource
     {
         $keys = null;
         if($request->query('select')) $keys = $this->queryParams($request->query('select'));
-
         if($keys){
             $resource = $this->mapWithQueryParams($keys);
             return $resource->toArray();
@@ -55,7 +54,6 @@ class AttributeResource extends JsonResource
         foreach($map as $key => $value){
             $resource->put($map[$key], $this->{$key});
         }
-
         return $resource->toArray();
     }
 

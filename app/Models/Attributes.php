@@ -18,6 +18,14 @@ class Attributes extends MasterModel
         static::addGlobalScope(new UserScope);
     }
 
+    protected $casts = [
+        "IDAtributo"    =>  "integer",
+        "IDUsuario"     =>  "ingeter",
+        "Nombre"        =>  "string",
+        "Descripcion"   =>  "string",
+        "Activo"        =>  "boolean",
+    ];
+
     const DELETED_AT = 'FechaDeBaja';
 
 

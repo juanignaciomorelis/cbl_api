@@ -52,10 +52,10 @@ class ComboRequest extends FormRequest
             'observations' => 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/',
             'internalCost' => 'decimal:0,3|max_decimals:15,3',
             'minStock' => 'integer|max_digits:10',
-            'oemCode' => 'nullable|alpha_num|max:50',
+            'oemCode' => 'nullable|without_spaces|alpha_num|max:50',
             'personId' => 'integer',
             'profitability' => 'decimal:0,3|max_decimals:15,3',
-            'barcode' => 'nullable|alpha_num|max:128',
+            'barcode' => 'nullable|without_spaces|alpha_num|max:128',
             'subHeadingId' => 'integer',
             'purchasePlanId' => 'integer',
             'salePlanId' => 'integer',
@@ -128,8 +128,8 @@ class ComboRequest extends FormRequest
     }
 
     private function ivaByCountry(){
-        if(JWTAuth::country() == "ar") return [0, 2.5, 5, 10.5, 21, 27];
-        if(JWTAuth::country() == "cl") return [0, 11.5, 19];
-        if(JWTAuth::country() == "uy") return [0, 10, 22];
+        if(JWTAuth::country() == "ar") return config('iva.ar');
+        if(JWTAuth::country() == "cl") return config('iva.cl');
+        if(JWTAuth::country() == "uy") return config('iva.uy');
     }
 }
