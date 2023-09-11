@@ -85,4 +85,9 @@ class AttributesRepository
         $attribute = Attributes::find($id);
         return$attribute->delete($id);
     }
+
+
+    public function activateAttribute($id, $activate){
+        return Attributes::where('IDAtributo', $id)->update(['Activo' => $activate]);
+    }
 }

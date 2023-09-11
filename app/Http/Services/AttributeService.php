@@ -125,4 +125,22 @@ class AttributeService extends Service
         if ($deleted) return response(null, 200);
         return response()->json(['code' => 'Attribute name not found'], 400);
     }
+
+
+    public function activateAttribute($idAttribute){
+        $response   = response()->json(['code' => 'Attribute not found'], 400);
+        $attribute  = $this->repository->getById($idAttribute);
+
+        if ($attribute) {
+            $active     = $attribute->Activo;
+            $activate   = $active ? false : true;
+                        
+            $activeAttribute    = $this->repository->activateAttribute($idAttribute, $activate);
+            $activeItem         = $this->itemsRepository->activateItem($idAttribute, $activate);
+
+            $response = response(null,200);
+        }
+
+        return $response;
+    }
 }
