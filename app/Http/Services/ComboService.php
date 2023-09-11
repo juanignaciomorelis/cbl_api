@@ -46,7 +46,7 @@ Class ComboService extends Service{
             if(($payload['IDPlanDeCuentaMercaderia'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
         }
         
-        $this->setComboValues($payload["comboItems"], $comboItems);
+        $comboItems = $this->setComboValues($payload["comboItems"], $comboItems);
         $combo = Concept::whereIn('IDConcepto',collect($comboItems)->pluck('IDConceptoItem')->toArray())->get();
 
         if($combo->count() != collect($comboItems)->count()) $errors = [...$errors, 'COMBO_ITEM_NOT_EXIST'];
@@ -125,7 +125,7 @@ Class ComboService extends Service{
         }
 
         $reservoir = $this->conceptsStockRepository->getStockByConcept($id)->get('Reserva')->sum('Reserva');
-        $this->setComboValues($payload["comboItems"], $comboItems);
+        $comboItems = $this->setComboValues($payload["comboItems"], $comboItems);
         $comboItemsId = collect($comboItems)->map(fn($item) => $item["IDConceptoItem"]);
 
         $comboDb = $conceptDb->combo->map(fn($item) => [$item->IDConceptoItem, $item->Cantidad]); 
@@ -174,10 +174,12 @@ Class ComboService extends Service{
         return ["id" => $conceptDb->IDConcepto];
     }
 
-    protected function setComboValues($combo, &$items){
+    protected function setComboValues($combo, $items){
         foreach($combo as $comboItem){
             $items[] = ["IDConceptoItem" => $comboItem["item"], "Cantidad" => $comboItem["quantity"]];
         }
+        
+        return $items;
     }
     
 }

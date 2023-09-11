@@ -28,7 +28,7 @@ class KardexRepository{
             $pmp = $procedure("ObtenerPrecioMedioPonderado");
         if($concept->Tipo === "C")
             $pmp = $procedure("ObtenerPrecioMedioPonderadoCombo");
-        
+
         $stockRepository = new ConceptsStockRepository;
         $totalStock = $stockRepository->getTotalStock($concept)["stock"];
 
@@ -43,7 +43,7 @@ class KardexRepository{
         
         if($totalStock > 0)
             $pmpFinal = round(($pmp + $concept->CostoInterno) / 2, JWTAuth::user()->config()->where("Nombre", "CantidadDecimalesImporte")->first()?->Valor );  
-        
+
         Transactions::createSql(new Kardex,[
             "Fecha" => date("Y-m-d H:i:s"),
             "IDUsuario" => JWTAuth::id(),
@@ -54,7 +54,7 @@ class KardexRepository{
             "StockGlobal" => $totalStock,
             "PrecioUnitario" => $concept->CostoInterno,
             "PPP" => $pmpFinal
-        ]);
+        ]);   
     }
 
     public function reprocessPPP($conceptId){
