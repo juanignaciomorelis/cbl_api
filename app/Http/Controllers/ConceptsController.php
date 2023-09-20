@@ -29,7 +29,8 @@ class ConceptsController extends Controller
         public ServiceConceptService $service,
         public ComboService $combo,
         ){
-        if(!JWTAuth::hasRole(2) || !JWTAuth::hasPermission([38,39])) throw new ContabiliumException('UNAUTHORIZED');
+        if(JWTAuth::hasRole(2) || JWTAuth::hasPermission([38,39])) return true;
+        else throw new ContabiliumException('UNAUTHORIZED');
     }
 
     public function filter(ConceptParameterRequest $request){

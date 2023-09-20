@@ -13,7 +13,8 @@ use App\Http\Resources\Collection\ServiceCollection;
 class ServiceController extends Controller
 {
     public function __construct(public ServiceConceptService $service){
-        if(!JWTAuth::hasRole(2) || !JWTAuth::hasPermission([38,39])) throw new ContabiliumException('UNAUTHORIZED');
+        if(JWTAuth::hasRole(2) || JWTAuth::hasPermission([38,39])) return true;
+        else throw new ContabiliumException('UNAUTHORIZED');
     }
 
     public function store(ServiceRequest $request){
