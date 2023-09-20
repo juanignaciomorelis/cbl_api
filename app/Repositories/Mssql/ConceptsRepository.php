@@ -21,11 +21,18 @@ class ConceptsRepository {
         $query = Concept::query();
 
         $query->configQuery($queryParams);
+
+        if($queryParams['distinct'] ?? null) $query->DistinctColumn($queryParams['distinct']); 
+
+        if($queryParams['search'] ?? null) $query->search($queryParams['search']);
         
-        if($queryParams['search'] ?? null)
-            $query->search($queryParams['search']);
-            
+        $query->when($queryParams["type"] ?? null, fn($q) => $q->whereType(explode(",",$queryParams["type"])));
+
         $query->when($queryParams["currency"] ?? null, fn($q) => $q->where('IDMoneda', $queryParams["currency"]));
+
+        $query->when(!Arr::exists($queryParams,'select') , 
+            fn($q) => $q->with('combo')
+        );
 
         return $query;
     }

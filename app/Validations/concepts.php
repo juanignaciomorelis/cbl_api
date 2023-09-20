@@ -10,7 +10,7 @@ return [
         "limit" => ['integer'],    
     ],
     "select" => ["id", "name", "code", "type", "description"],
-    "distinct" => ["id"],
+    "distinct" => ["id", "type"],
     "filter" => [
         "IDConcepto" => "id",
         "Nombre" => "name",
