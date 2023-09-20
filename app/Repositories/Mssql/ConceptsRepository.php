@@ -90,9 +90,10 @@ class ConceptsRepository {
     
     public function deleteConcept($concept){
         
-        $configIntegrations = ConfigPublishIntegration::where('IDConcepto', $concept->id)->get();
+        $configIntegrations = ConfigPublishIntegration::where('IDConcepto', $concept->IDConcepto)->get();
+        
         try{
-            if ($configIntegrations->count() > 0) ConfigPublishIntegration::where('IDConcepto', $concept->id)->update(['IDConcepto' => null]);
+            if ($configIntegrations->count() > 0) ConfigPublishIntegration::where('IDConcepto', $concept->IDConcepto)->update(['IDConcepto' => null]);
                     
             //Guarda el historial en RawsEliminados 
             $raws = new RawsRemoved();

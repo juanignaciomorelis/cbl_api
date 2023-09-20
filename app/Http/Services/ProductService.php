@@ -40,7 +40,8 @@ class ProductService extends Service
     
     public function store($payload){
         
-        $stock = $payload['stock'] ?? null;
+        $stock = $payload['stock'] ?? [];
+        unset($payload['stock']);
         $payload = [...$payload, ...["Tipo" => "P"]];
         $errors = [];
 
@@ -52,46 +53,49 @@ class ProductService extends Service
         if(($payload['IDPersona'] ?? null) && !Persona::where('IDPersona', $payload['IDPersona'])->user()->first()) $errors = [...$errors, 'PROVIDER_NOT_FOUND'];
 
         if(JWTAuth::user()->UsaPlanCorporativo){
-            if($payload['IDPlanDeCuentaCompras'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaCompras'])->first()) $errors = [...$errors, 'PURCHASE_PLAN_NOT_FOUND'];
-            if($payload['IDPlanDeCuentaVentas'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
-            if($payload['IDPlanDeCuentaMercaderia'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
+            if(($payload['IDPlanDeCuentaCompras'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaCompras'])->first()) $errors = [...$errors, 'PURCHASE_PLAN_NOT_FOUND'];
+            if(($payload['IDPlanDeCuentaVentas'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
+            if(($payload['IDPlanDeCuentaMercaderia'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
         }
 
-        if(Inventario::whereIn('IDInventario', collect($stock)->pluck('inventary'))->active()->count() != count($stock)) $errors = [...$errors, 'INVENTARY_NOT_FOUND'];
+        if(count($stock) > 0)
+            if(Inventario::whereIn('IDInventario', collect($stock)->pluck('inventary'))->active()->count() != count($stock)) $errors = [...$errors, 'INVENTARY_NOT_FOUND'];
 
         $this->checkErrors($errors);
 
-        $concept = DB::connection(JWTAuth::country())->transaction(function() use ($stock, $payload){
+        //$concept = DB::connection(JWTAuth::country())->transaction(function() use ($stock, $payload){
         
             $this->conceptService->sanitize($payload);
             
-            unset($payload['stock']);
-
             $concept = Transactions::createSql(new Concept, $payload);    
             
             $this->conceptService->store($concept);
 
-            if($stock)
+            $this->conceptStock->createZeroStock($concept);
+            if(count($stock) > 0)
                 $this->conceptStock->createStockConcepts($concept, $stock);
             
-            return $concept;
-        });
+            //return $concept;
+        //});
 
         return ["id" => $concept->IDConcepto];
         
     }
 
     public function index($queryParams){
+        $this->defaultLimit($queryParams['limit'] ?? null);
         $query = $this->repository->getProducts($queryParams);
 
         if($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
-            return $query->paginate($queryParams['limit']??15);
+            return $query->paginate($this->limit);
 
-        return $query->get();
+        return $query->limit($this->limit)->get();
     }
 
     public function update($payload, $id){
         
+        $stock = $payload['stock'] ?? [];
+        unset($payload['stock']);
         $payload = [...$payload, ...["Tipo" => "P"]];
         $errors = [];
         
@@ -104,21 +108,24 @@ class ProductService extends Service
         if(($payload['IDPersona'] ?? null) && !Persona::where('IDPersona', $payload['IDPersona'])->user()->first()) $errors = [...$errors, 'PROVIDER_NOT_FOUND'];
 
         if(JWTAuth::user()->UsaPlanCorporativo){
-            if($payload['IDPlanDeCuentaCompras'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaCompras'])->first()) $errors = [...$errors, 'PURCHASE_PLAN_NOT_FOUND'];
-            if($payload['IDPlanDeCuentaVentas'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
-            if($payload['IDPlanDeCuentaMercaderia'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
+            if(($payload['IDPlanDeCuentaCompras'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaCompras'])->first()) $errors = [...$errors, 'PURCHASE_PLAN_NOT_FOUND'];
+            if(($payload['IDPlanDeCuentaVentas'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
+            if(($payload['IDPlanDeCuentaMercaderia'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
         }
 
         $this->checkErrors($errors);
 
         $this->conceptService->sanitize($payload);
         
-        DB::connection(JWTAuth::country())->transaction(function() use ($conceptDb, $payload, $id){
+        //DB::connection(JWTAuth::country())->transaction(function() use ($conceptDb, $payload, $id){
 
             ComboConcept::where("IDConceptoCombo", $id)->delete();
-                        
+            
             $this->conceptService->update($conceptDb, $payload, $id);
-        });
+
+            if(count($stock) > 0)
+                $this->conceptStock->createStockConcepts($conceptDb, $stock);
+        //});
 
         return ["id" => $conceptDb->IDConcepto];
     }

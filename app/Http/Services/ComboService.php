@@ -41,12 +41,12 @@ Class ComboService extends Service{
         if(($payload['IDPersona'] ?? null) && !Persona::where('IDPersona', $payload['IDPersona'])->user()->first()) $errors = [...$errors, 'PROVIDER_NOT_FOUND'];
         
         if(JWTAuth::user()->UsaPlanCorporativo){
-            if($payload['IDPlanDeCuentaCompras'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaCompras'])->first()) $errors = [...$errors, 'PURCHASE_PLAN_NOT_FOUND'];
-            if($payload['IDPlanDeCuentaVentas'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
-            if($payload['IDPlanDeCuentaMercaderia'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
+            if(($payload['IDPlanDeCuentaCompras'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaCompras'])->first()) $errors = [...$errors, 'PURCHASE_PLAN_NOT_FOUND'];
+            if(($payload['IDPlanDeCuentaVentas'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
+            if(($payload['IDPlanDeCuentaMercaderia'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
         }
         
-        $this->setComboValues($payload["comboItems"], $comboItems);
+        $comboItems = $this->setComboValues($payload["comboItems"], $comboItems);
         $combo = Concept::whereIn('IDConcepto',collect($comboItems)->pluck('IDConceptoItem')->toArray())->get();
 
         if($combo->count() != collect($comboItems)->count()) $errors = [...$errors, 'COMBO_ITEM_NOT_EXIST'];
@@ -60,7 +60,7 @@ Class ComboService extends Service{
         unset($payload["comboItems"]);
         unset($payload['stock']);
 
-        $concept = DB::transaction(function() use($payload,$comboItems){
+        //$concept = DB::transaction(function() use($payload,$comboItems){
 
             $concept = Transactions::createSql(new Concept, $payload);    
             
@@ -71,7 +71,7 @@ Class ComboService extends Service{
                 $internalCost = 0;
                 $price = $combos->map(fn($item) => $item->item()->first()->PrecioUnitario)->sum();
                 if(!$combos->map(fn($item) => $item->item()->first()->Rentabilidad)->contains(0))
-                    $profitability = $combos->map(fn($item) => $item->item()->first()->Rentabilidad)->contains(0);
+                    $profitability = $combos->map(fn($item) => $item->item()->first()->Rentabilidad)->sum();
                 if(!$combos->map(fn($item) => $item->item()->first()->CostoInterno)->contains(0))
                     $internalCost = $combos->map(fn($item) => $item->item()->first()->CostoInterno)->sum();
                 
@@ -84,21 +84,24 @@ Class ComboService extends Service{
             }
 
             $this->conceptService->store($concept);
-            
-            return $concept;
-        });
+            $this->conceptStock->createZeroStock($concept);
+            $this->conceptStock->updateComboStock($concept->IDConcepto);
+
+        //    return $concept;
+        //});
 
         return ["id" => $concept->IDConcepto];
         
     }
 
     public function index($queryParams){
+        $this->defaultLimit($queryParams['limit'] ?? null);
         $query = $this->repository->getCombos($queryParams);
 
         if($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
-            return $query->paginate($queryParams['limit']??15);
+            return $query->paginate($this->limit);
 
-        return $query->get();
+        return $query->limit($this->limit)->get();
     }
 
     public function update($payload, $id){
@@ -110,21 +113,19 @@ Class ComboService extends Service{
         if(!$conceptDb = $this->repository->getConceptWithRelations($id)) $errors = [...$errors, 'ENTITY_NOT_FOUND'];
         if($this->repository->duplicateCode($payload['Codigo'], $id)) $errors = [...$errors, 'SKU_DUPLICATED'];
 
-        if($this->repository->duplicateCode($payload['Codigo'], $id))  $errors = [...$errors, 'SKU_DUPLICATED'];    
-
         if(!Heading::where('IDRubro', $payload['IDRubro'])->whereNull('IDRubroPadre')->first()) $errors = [...$errors, 'HEADING_NOT_FOUND'];
         if(($payload['IDSubRubro'] ?? null) && !Heading::where('IDRubro', $payload['IDSubRubro'])->where('IDRubroPadre', $payload['IDRubro'])->first()) $errors = [...$errors, 'SUBHEADING_NOT_FOUND'];
         if(!Currency::where('IDMoneda', $payload['IDMoneda'])->first()) $errors = [...$errors, 'CURRENCY_NOT_FOUND'];
         if(($payload['IDPersona'] ?? null) && !Persona::where('IDPersona', $payload['IDPersona'])->user()->first()) $errors = [...$errors, 'PROVIDER_NOT_FOUND'];
 
         if(JWTAuth::user()->UsaPlanCorporativo){
-            if($payload['IDPlanDeCuentaCompras'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaCompras'])->first()) $errors = [...$errors, 'PURCHASE_PLAN_NOT_FOUND'];
-            if($payload['IDPlanDeCuentaVentas'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
-            if($payload['IDPlanDeCuentaMercaderia'] ?? null && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
+            if(($payload['IDPlanDeCuentaCompras'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaCompras'])->first()) $errors = [...$errors, 'PURCHASE_PLAN_NOT_FOUND'];
+            if(($payload['IDPlanDeCuentaVentas'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
+            if(($payload['IDPlanDeCuentaMercaderia'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
         }
 
         $reservoir = $this->conceptsStockRepository->getStockByConcept($id)->get('Reserva')->sum('Reserva');
-        $this->setComboValues($payload["comboItems"], $comboItems);
+        $comboItems = $this->setComboValues($payload["comboItems"], $comboItems);
         $comboItemsId = collect($comboItems)->map(fn($item) => $item["IDConceptoItem"]);
 
         $comboDb = $conceptDb->combo->map(fn($item) => [$item->IDConceptoItem, $item->Cantidad]); 
@@ -144,7 +145,7 @@ Class ComboService extends Service{
 
         $this->conceptService->sanitize($payload);
 
-        DB::transaction(function() use($payload,$comboItems, $id, $conceptDb){
+        //DB::transaction(function() use($payload,$comboItems, $id, $conceptDb){
             $conceptDb->combo()->upsert(collect($comboItems)->map(fn($item) => array_merge($item, ["IDConceptoCombo" => $id]))->toArray(), ["IDConceptoItem", "IDConceptoCombo"]);
             ComboConcept::where("IDConceptoCombo", $id)->whereNotIn("IDConceptoItem", collect($comboItems)->pluck('IDConceptoItem'))->delete();
             
@@ -154,7 +155,7 @@ Class ComboService extends Service{
                 $internalCost = 0;
                 $price = $combos->map(fn($item) => $item->item()->first()->PrecioUnitario)->sum();
                 if(!$combos->map(fn($item) => $item->item()->first()->Rentabilidad)->contains(0))
-                    $profitability = $combos->map(fn($item) => $item->item()->first()->Rentabilidad)->contains(0);
+                    $profitability = $combos->map(fn($item) => $item->item()->first()->Rentabilidad)->sum();
                 if(!$combos->map(fn($item) => $item->item()->first()->CostoInterno)->contains(0))
                     $internalCost = $combos->map(fn($item) => $item->item()->first()->CostoInterno)->sum();
                 
@@ -166,15 +167,19 @@ Class ComboService extends Service{
             }
 
             $this->conceptService->update($conceptDb, $payload, $id);
-        });
+            $this->conceptStock->updateComboStock($conceptDb->IDConcepto);
+
+        //});
 
         return ["id" => $conceptDb->IDConcepto];
     }
 
-    protected function setComboValues($combo, &$items){
+    protected function setComboValues($combo, $items){
         foreach($combo as $comboItem){
             $items[] = ["IDConceptoItem" => $comboItem["item"], "Cantidad" => $comboItem["quantity"]];
         }
+        
+        return $items;
     }
     
 }
