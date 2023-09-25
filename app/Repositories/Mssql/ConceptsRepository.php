@@ -76,7 +76,7 @@ class ConceptsRepository {
     }
 
     public function getConcept($id){
-        $concept =  Concept::find($id);
+        $concept =  Concept::with(["combo","combo.item:IDConcepto,CostoInterno,PrecioFinal"])->find($id);
         if($concept) return $concept;
         throw new ContabiliumException('ENTITY_NOT_FOUND');
     }

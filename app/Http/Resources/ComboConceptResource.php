@@ -24,7 +24,10 @@ class ComboConceptResource extends JsonResource
         foreach($map as $key => $value){
             $resource->put($map[$key], $this->{$key});
         }
-
+        $resource= $resource->merge([
+            "internalCost" => $this->item?->CostoInterno,
+            "finalPrice" => $this->item?->PrecioFinal,
+        ]);
         return $resource->toArray();
     }
 
