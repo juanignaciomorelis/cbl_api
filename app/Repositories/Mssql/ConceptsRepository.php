@@ -29,11 +29,13 @@ class ConceptsRepository {
         $query->when($queryParams["type"] ?? null, fn($q) => $q->whereType(explode(",",$queryParams["type"])));
 
         $query->when($queryParams["currency"] ?? null, fn($q) => $q->where('IDMoneda', $queryParams["currency"]));
-
+        
+        $query->when($queryParams["visible"] ?? null, fn($q) => $q->where('Visible', $queryParams["visible"]));
+        
         $query->when(!Arr::exists($queryParams,'select') , 
             fn($q) => $q->with('combo')
         );
-
+        
         return $query;
     }
 
