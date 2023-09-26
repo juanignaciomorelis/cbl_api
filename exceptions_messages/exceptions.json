@@ -14,6 +14,7 @@
     "PARAMETER_OUT_RANGE" : "The parameter is out of range accepted",
     "HEADING_NOT_FOUND" : "The heading doesn't not exist or the user don`t have this heading",
     "CURRENCY_NOT_FOUND" : "The currency doesn't not exist or the user don`t have this currency",
+    "CURRENCY_NOT_ACTIVATE" : "The currency is inactive",
     "SUBHEADING_NOT_FOUND" : "The sub heading doesn't not exist or the user don`t have this sub heading",
     "CONCEPT_MISSING_ERROR" : "The field doesn't be set on the payload",
     "CONCEPT_IN_ERROR" : "The field doesn't have an accepted value",
