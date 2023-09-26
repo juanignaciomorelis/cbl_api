@@ -28,6 +28,7 @@ class ComboConceptResource extends JsonResource
             "name"          => $this->item?->Nombre,
             "sku"           => $this->item?->Codigo,
             "internalCost"  => $this->item?->CostoInterno,
+            "unitPrice"     => $this->item?->PrecioUnitario,
             "finalPrice"    => $this->item?->PrecioFinal,
         ]);
         return $resource->toArray();
