@@ -40,7 +40,7 @@ class PersonaRepository
     public function getAll($queryParams){
         $query = Persona::user();
         $query->configQuery($queryParams);
-        if($queryParams['provider'] ?? null) $query->provider()->where('IDPersona', $queryParams['provider']);
+        if($queryParams['id'] ?? null) $query->where('IDPersona', $queryParams['id']);
         if($queryParams['search'] ?? null)
             $query->search($queryParams['search']);
         return $query;
