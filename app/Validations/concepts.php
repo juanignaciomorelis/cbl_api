@@ -5,7 +5,7 @@ use Illuminate\Validation\Rule;
 return [
     "params" =>[
         "currency" => ['integer'],
-        "search" => ['regex:/^[A-Za-z0-9\s]+[A-Za-z0-9\s]+$(\.0-9+)?/i'],
+        //"search" => ['regex:/^[A-Za-z0-9\s]+[A-Za-z0-9\s]+$(\.0-9+)?/i'],
         "paginate" => ['boolean'],
         "limit" => ['integer'],    
     ],
