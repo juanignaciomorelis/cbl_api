@@ -21,7 +21,6 @@ class ContabiliumException extends Exception
 
     public function render($request)
     {
-
         $error = count($this->arrayError) == 0 ? [["code" => $this->code_error, "message" => $this->message]] : $this->arrayError;
         
         if($this->code_error === 'UNAUTHORIZED')
