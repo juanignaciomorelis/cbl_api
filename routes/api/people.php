@@ -5,4 +5,5 @@ use App\Http\Controllers\PersonController;
 
 Route::apiResource('people', PersonController::class)->middleware(['auth'])->only([
     'index',
+    'show'
 ]);
