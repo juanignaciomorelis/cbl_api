@@ -58,5 +58,6 @@
     "ACCOUNTPLAN_NOT_ASSOCIATED_USER" : "The account plan not available for this entity",
     "BANK_SELECTED_NOT_FOUND" : "The selected bank does not exist",
     "ENTITY_PARAM_INT" : "The entity ID must be integer",
-    "CONCEPT_MAX_DECIMALS" : "The value of field need a correct integer and decimal number"
+    "CONCEPT_MAX_DECIMALS" : "The value of field need a correct integer and decimal number",
+    "PROVIDER_NOT_FOUND" : "Provider 'PersonId' not found"
 }
