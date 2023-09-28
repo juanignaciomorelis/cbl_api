@@ -70,4 +70,8 @@ class PersonaService implements Person
             return $query->get();
     }
 
+    public function show($id){
+        return $this->personRepo->getById($id)->get();
+    }
+
 }

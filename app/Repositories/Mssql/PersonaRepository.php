@@ -45,4 +45,8 @@ class PersonaRepository
             $query->search($queryParams['search']);
         return $query;
     }
+
+    public function getById($id){
+        return Persona::user()->person($id);
+    }
 }
