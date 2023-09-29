@@ -41,21 +41,21 @@ class ProductRequest extends FormRequest
             'stock.*.stock' =>  Rule::when(($this->route()->methods[0] == "POST" || $this->route()->methods[0] == "PUT") && (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")) , 'required|decimal:0,4', "missing"),
             'stock.*.inventary' =>  Rule::when(($this->route()->methods[0] == "POST" || $this->route()->methods[0] == "PUT") && (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|integer|distinct', "missing"),
             'variants' => 'missing',
-            'code' => 'required|max:50',//|regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/
+            'code' => 'required|max:50',
             'headingId' => 'required|integer',
-            'name' => 'required|max:500',//|regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/
+            'name' => 'required|max:500',
             'status' => ['required', Rule::in(['A', 'I'])],
             'currencyId' => 'required|integer',
-            'unitPrice' => 'required|decimal:0,3|max_decimals:15,3',
+            'unitPrice' => 'required|numeric|decimal:0,3',
             'iva' => [Rule::in($this->ivaByCountry()), 'required','decimal:0,3'],
-            'description' => 'max:500', //regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/|
-            'observations' => 'string', //regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/
-            'internalCost' => 'decimal:0,3|max_decimals:15,3',
+            'description' => 'max:500',
+            'observations' => 'string',
+            'internalCost' => 'numeric|decimal:0,3',
             'minStock' => 'integer|max_digits:10',
-            'oemCode' => 'nullable|max:50', //|without_spaces|alpha_num
+            'oemCode' => 'nullable|max:50',
             'personId' => 'integer',
-            'profitability' => 'decimal:0,3|max_decimals:15,3',
-            'barcode' => 'nullable|max:128', //|without_spaces|alpha_num
+            'profitability' => 'numeric|decimal:0,3',
+            'barcode' => 'nullable|max:128',
             'subHeadingId' => 'integer',
             'purchasePlanId' => 'integer',
             'salePlanId' => 'integer',

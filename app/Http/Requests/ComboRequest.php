@@ -40,22 +40,22 @@ class ComboRequest extends FormRequest
             'stock' => 'missing',
             'comboItems.*.quantity' => 'required|decimal:0,4',
             'comboItems.*.item' => 'required|integer|distinct',
-            'code' => 'required|max:50',//|regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/
+            'code' => 'required|max:50',
             'headingId' => 'required|integer',
-            'name' => 'required|max:500',//|regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/
+            'name' => 'required|max:500',
             'status' => ['required', Rule::in(['A', 'I'])],
             'currencyId' => 'required|integer',
             'autoPrice' => 'required|boolean',
-            'unitPrice' => Rule::when(!$this->autoPrice, 'required|decimal:0,3|max_decimals:15,3', 'decimal:0,4'),
+            'unitPrice' => Rule::when(!$this->autoPrice, 'required|numeric', 'numeric'),
             'iva' => [Rule::in($this->ivaByCountry()), 'required','decimal:0,3'],
-            'description' => 'max:500',//regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/|
-            'observations' => 'string',//regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/
-            'internalCost' => 'decimal:0,3|max_decimals:15,3',
+            'description' => 'max:500',
+            'observations' => 'string',
+            'internalCost' => 'numeric|decimal:0,3',
             'minStock' => 'integer|max_digits:10',
-            'oemCode' => 'nullable|max:50', // |without_spaces|alpha_num
+            'oemCode' => 'nullable|max:50',
             'personId' => 'integer',
-            'profitability' => 'decimal:0,3|max_decimals:15,3',
-            'barcode' => 'nullable|max:128',//|without_spaces|alpha_num
+            'profitability' => 'numeric|decimal:0,3',
+            'barcode' => 'nullable|max:128',
             'subHeadingId' => 'integer',
             'purchasePlanId' => 'integer',
             'salePlanId' => 'integer',
@@ -64,7 +64,6 @@ class ComboRequest extends FormRequest
             'showDetailed' => 'boolean',
             'withDispatched' => 'boolean',
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'boolean', 'missing'),
-
         ];
     }
     public function messages(){

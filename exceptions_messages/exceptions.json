@@ -22,6 +22,7 @@
     "CONCEPT_REQUIRED_ERROR" : "The field must be required",
     "CONCEPT_ARRAY_ERROR" : "The field must be an array",
     "CONCEPT_DECIMAL_ERROR" : "The field must be an decimal",
+    "CONCEPT_NUMERIC_ERROR" : "The field must be numeric",
     "COMBO_ITEM_NOT_EXIST" : "An item must exist for add to the combo",
     "COMBO_IN_COMBO" : "A combo is being sent within another combo",
     "CONCEPT_INTEGER_ERROR" : "An item must be a number",
@@ -59,5 +60,6 @@
     "BANK_SELECTED_NOT_FOUND" : "The selected bank does not exist",
     "ENTITY_PARAM_INT" : "The entity ID must be integer",
     "CONCEPT_MAX_DECIMALS" : "The value of field need a correct integer and decimal number",
-    "PROVIDER_NOT_FOUND" : "Provider 'PersonId' not found"
+    "PROVIDER_NOT_FOUND" : "Provider 'PersonId' not found",
+    "INVENTARY_NOT_FOUND" : "The user is not assigned this inventory"
 }
