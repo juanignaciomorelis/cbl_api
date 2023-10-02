@@ -29,6 +29,8 @@
     "CONCEPT_ALPHABETIC_NUMERIC_ERROR" : "An item must be a number or string",
     "CONCEPT_DISTINC_ERROR" : "An item must be different from another item on the same list",
     "CONCEPT_WITHOUT_SPACES": "There should be no spaces",
+    "CONCEPT_MAX_DECIMALS" : "The value of field need a correct integer and decimal number",
+    "CONCEPT_MIN_ERROR" : "The value must not be negative",
     "ENTITY_MISSING_ERROR" : "The field doesn't be set on the payload",
     "ENTITY_IN_ERROR" : "The field doesn't have an accepted value",
     "ENTITY_REGEX_ERROR" : "The pattern accepted for this field is not accepted",
@@ -59,7 +61,6 @@
     "ACCOUNTPLAN_NOT_ASSOCIATED_USER" : "The account plan not available for this entity",
     "BANK_SELECTED_NOT_FOUND" : "The selected bank does not exist",
     "ENTITY_PARAM_INT" : "The entity ID must be integer",
-    "CONCEPT_MAX_DECIMALS" : "The value of field need a correct integer and decimal number",
     "PROVIDER_NOT_FOUND" : "Provider 'PersonId' not found",
     "INVENTARY_NOT_FOUND" : "The user is not assigned this inventory"
 }
