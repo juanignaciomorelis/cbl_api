@@ -27,7 +27,7 @@
     "COMBO_IN_COMBO" : "A combo is being sent within another combo",
     "CONCEPT_INTEGER_ERROR" : "An item must be a number",
     "CONCEPT_ALPHABETIC_NUMERIC_ERROR" : "An item must be a number or string",
-    "CONCEPT_DISTINC_ERROR" : "An item must be different from another item on the same list",
+    "CONCEPT_DISTINCT_ERROR" : "An item must be different from another item on the same list",
     "CONCEPT_WITHOUT_SPACES": "There should be no spaces",
     "CONCEPT_MAX_DECIMALS" : "The value of field need a correct integer and decimal number",
     "CONCEPT_MIN_ERROR" : "The value must not be negative",
