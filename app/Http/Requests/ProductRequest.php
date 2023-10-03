@@ -37,9 +37,9 @@ class ProductRequest extends FormRequest
     {
         return [
             'comboItems' =>  'missing',
-            'stock' => Rule::when(($this->route()->methods[0] == "POST" || $this->route()->methods[0] == "PUT") && (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required', 'missing'),
-            'stock.*.stock' =>  Rule::when(($this->route()->methods[0] == "POST" || $this->route()->methods[0] == "PUT") && (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")) , 'required|numeric|min:0|decimal:0,4', "missing"),
-            'stock.*.inventary' =>  Rule::when(($this->route()->methods[0] == "POST" || $this->route()->methods[0] == "PUT") && (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|integer|distinct', "missing"),
+            'stock' => Rule::when($this->route()->methods[0] == "POST" && (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required', 'missing'),
+            'stock.*.stock' =>  Rule::when($this->route()->methods[0] == "POST" && (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")) , 'required|numeric|min:0|decimal:0,4', "missing"),
+            'stock.*.inventary' =>  Rule::when($this->route()->methods[0] == "POST" && (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|integer|distinct', "missing"),
             'variants' => 'missing',
             'code' => 'required|max:50',
             'headingId' => 'required|integer',

@@ -97,12 +97,11 @@ class ProductService extends Service
     }
 
     public function update($payload, $id){
-        
-        $stock = $payload['stock'] ?? [];
+
         unset($payload['stock']);
         $payload = [...$payload, ...["Tipo" => "P"]];
         $errors = [];
-        
+
         if(!$conceptDb = $this->repository->getConceptWithRelations($id))  $errors = [...$errors, 'ENTITY_NOT_FOUND'];
         if($this->repository->duplicateCode($payload['Codigo'], $id))  $errors = [...$errors, 'SKU_DUPLICATED'];    
 
@@ -125,18 +124,13 @@ class ProductService extends Service
         $this->checkErrors($errors);
 
         $this->conceptService->sanitize($payload);
-        
-        //DB::connection(JWTAuth::country())->transaction(function() use ($conceptDb, $payload, $id){
 
-            ComboConcept::where("IDConceptoCombo", $id)->delete();
-            
-            $this->conceptService->update($conceptDb, $payload, $id);
+        ComboConcept::where("IDConceptoCombo", $id)->delete();
 
-            if(count($stock) > 0)
-                $this->conceptStock->createStockConcepts($conceptDb, $stock);
-        //});
+        $this->conceptService->update($conceptDb, $payload, $id);
 
         return ["id" => $conceptDb->IDConcepto];
+
     }
 
     protected function setComboValues($combo, &$items){
