@@ -27,6 +27,7 @@ class Concept extends MasterModel
     }
 
     protected $casts = [
+        "IDConcepto" => 'integer',
         "Iva" => "float",
         "IDMoneda" => 'integer',
         "PrecioUnitario" => "float",
@@ -42,7 +43,10 @@ class Concept extends MasterModel
         "AplicaRG5329" => "boolean",
         "PrecioFinal" => "float",
         "StockMinimo" => "integer",
-        
+        "IDPersona" => 'integer',
+        "IDPlanDeCuentaVentas" => 'integer',
+        "IDPlanDeCuentaCompras" => 'integer',
+        "IDPlanDeCuentaMercaderia" => 'integer'
     ];
 
     public function getFechaAltaAttribute($value)

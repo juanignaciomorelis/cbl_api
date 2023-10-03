@@ -34,7 +34,7 @@ return [
         "Iva" => "iva",
         "Observaciones" => "observations",
         "CostoInterno" => "internalCost",
-        "StockMinino" => "minStock",
+        "StockMinimo" => "minStock",
         "CodigoOEM" => "oemCode",
         "IDPersona" => "personId",
         "Rentabilidad" => "profitability",
