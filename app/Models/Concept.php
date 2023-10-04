@@ -1,6 +1,7 @@
 <?php
 namespace App\Models;
 
+use App\Http\Helper\DataBaseHelper;
 use Carbon\Carbon;
 use App\Models\MasterModel;
 use App\Models\ComboConcept;
@@ -114,6 +115,7 @@ class Concept extends MasterModel
     }
 
     public function scopeSearch($query, $search){
+        $search = DataBaseHelper::productSearchEscape($search);
         return $query->where('Nombre', 'like', "%{$search}%");
     }
 }
