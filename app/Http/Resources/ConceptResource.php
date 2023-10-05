@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Http\Resources\ComboConceptResource;
+use App\Http\Resources\ConceptStockResource;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class ConceptResource extends JsonResource
@@ -25,7 +26,15 @@ class ConceptResource extends JsonResource
 
         $resource = $this->mapResource();
         $resource = array_merge($resource, [$this->mergeWhen($this->Tipo === "C", ["comboItems" => ComboConceptResource::collection($this->combo)])]);
-        
+        if ($this->Tipo === "P") {
+            $resource = array_merge($resource, ['conceptStock' => ConceptStockResource::collection($this->stock)]);
+            
+            $conceptStock = collect($this->stock)->toArray();
+            $resource = array_merge($resource,[
+                'minStock' => $conceptStock['0']['StockMinimo'],
+            ]);
+            
+        }
         return $resource;
         
     }
