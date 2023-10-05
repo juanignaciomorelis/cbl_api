@@ -52,7 +52,7 @@ class ProductRequest extends FormRequest
             'minStock' => 'nullable|integer|min:0|max_digits:10',
             'oemCode' => 'nullable|string|max:50',
             'personId' => 'nullable|integer',
-            'profitability' => 'numeric|min:0|decimal:0,3',
+            'profitability' => 'nullable|numeric|min:0|decimal:0,3',
             'barcode' => 'nullable|string|max:128',
             'subHeadingId' => 'nullable|integer',
             'purchasePlanId' => 'nullable|integer',
