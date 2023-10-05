@@ -5,8 +5,10 @@ class DataBaseHelper
 {
     public static function productSearchEscape(string $search) : string
     {
-        $search = preg_replace('/\[(.*?)\]/', '[[\1]]', $search);
+        $search = str_replace ('[','[[]',$search);
+        $search = str_replace ('_','[_]',$search);
+        $search = str_replace ('%','[%]',$search);
 
-        return str_replace(['%','_'],['[%]','[_]'], $search);
+        return $search;
     }
 }
