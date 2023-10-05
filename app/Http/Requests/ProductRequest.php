@@ -36,43 +36,35 @@ class ProductRequest extends FormRequest
     public function rules()
     {
         return [
-            'comboItems' =>  'missing',
             'stock' => Rule::when($this->route()->methods[0] == "POST" && (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required', 'missing'),
-            'stock.*.stock' =>  Rule::when($this->route()->methods[0] == "POST" && (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")) , 'required|numeric|min:0|decimal:0,4', "missing"),
-            'stock.*.inventary' =>  Rule::when($this->route()->methods[0] == "POST" && (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|integer|distinct', "missing"),
-            'variants' => 'missing',
-            'code' => 'required|max:50',
+            'stock.*.stock' =>  Rule::when($this->route()->methods[0] == "POST" && (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")) , 'required|numeric|min:0|decimal:0,4', 'missing'),
+            'stock.*.inventary' =>  Rule::when($this->route()->methods[0] == "POST" && (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|integer|distinct', 'missing'),
+            'code' => 'required|string|max:50',
             'headingId' => 'required|integer',
-            'name' => 'required|max:500',
+            'name' => 'required|string|max:500',
             'status' => ['required', Rule::in(['A', 'I'])],
             'currencyId' => 'required|integer',
             'unitPrice' => 'required|numeric|min:0|decimal:0,3',
             'iva' => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
-            'description' => 'max:500',
-            'observations' => 'string',
-            'internalCost' => 'numeric|min:0|decimal:0,3',
-            'minStock' => 'integer|min:0|max_digits:10',
-            'oemCode' => 'nullable|max:50',
-            'personId' => 'integer',
+            'description' => 'nullable|string|max:500',
+            'observations' => 'nullable|string',
+            'internalCost' => 'nullable|numeric|min:0|decimal:0,3',
+            'minStock' => 'nullable|integer|min:0|max_digits:10',
+            'oemCode' => 'nullable|string|max:50',
+            'personId' => 'nullable|integer',
             'profitability' => 'numeric|min:0|decimal:0,3',
-            'barcode' => 'nullable|max:128',
-            'subHeadingId' => 'integer',
-            'purchasePlanId' => 'integer',
-            'salePlanId' => 'integer',
-            'merchandisePlanId' => 'integer',
-            'visible' => 'boolean',
-            'showDetailed' => 'boolean',
-            'withDispatched' => 'boolean',
-            'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'boolean', 'nullable'),
-            'autoPrice' => 'missing'
+            'barcode' => 'nullable|string|max:128',
+            'subHeadingId' => 'nullable|integer',
+            'purchasePlanId' => 'nullable|integer',
+            'salePlanId' => 'nullable|integer',
+            'merchandisePlanId' => 'nullable|integer',
+            'visible' => 'required|boolean',
+            'showDetailed' => 'required|boolean',
+            'withDispatched' => 'required|boolean',
+            'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable')
         ];
     }
-    public function messages(){
-        return [
-            "stock.misssing" => "Service concept hasn't stock",
-        ];  
-    }
-
+ 
     public function failedValidation(Validator $validator){
         throw new ContabiliumValidatorException($validator);
     }

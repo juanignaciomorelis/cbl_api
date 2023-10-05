@@ -69,7 +69,7 @@ class ComboRequest extends FormRequest
     public function messages(){
         return [
             "comboItems.missing" => 'Only combo can have comboItems key',
-            "stock.misssing" => "Service concept hasn't stock",
+            "stock.missing" => "Service concept hasn't stock",
         ];  
     }
 
