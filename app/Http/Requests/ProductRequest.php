@@ -59,8 +59,8 @@ class ProductRequest extends FormRequest
             'salePlanId' => 'nullable|integer',
             'merchandisePlanId' => 'nullable|integer',
             'visible' => 'required|boolean',
-            'showDetailed' => 'required|boolean',
-            'withDispatched' => 'required|boolean',
+            //'showDetailed' => 'required|boolean',
+            //'withDispatched' => 'required|boolean',
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable')
         ];
     }
