@@ -36,7 +36,7 @@ return [
         "PrecioAutomatico" => "autoPrice",
         "Visible" => "visible",
         "MostrarDetallado" => "showDetailed",
-        "ConDespacho" => "whitDispatched",
+        "ConDespacho" => "withDispatched",
         "AplicaRG5329" => "RG5329",
         "FechaAlta" => "createdAt",    
         "Foto" => "image",
