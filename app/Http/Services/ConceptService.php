@@ -147,13 +147,21 @@ class ConceptService extends Service
     public function updateComboInternalCost($concepts)
     {
         if ($concepts->count() > 0) {
-            $concepts = implode(',', $concepts->toArray());
+
+            $IDConceptoCombo = [];
+            
+            foreach($concepts as $value) {
+                $IDConceptoCombo[] = $value->IDConceptoCombo;
+            }
+
+            $ids = implode(',', $IDConceptoCombo);
+
             if ($rounding = JWTAuth::user()->rounding()->first()?->Numero) {
-                DB::statement("exec ActualizarPreciosCombosMasivoConRedondeo ?,?,?", [JWTAuth::id(), $concepts, $rounding]);
+                DB::statement("exec ActualizarPreciosCombosMasivoConRedondeo ?,?,?", [JWTAuth::id(), $ids, $rounding]);
                 return;
             }
 
-            DB::statement("exec ActualizarPreciosCombosMasivo ?,?", [JWTAuth::id(), $concepts]);
+            DB::statement("exec ActualizarPreciosCombosMasivo ?,?", [JWTAuth::id(), $ids]);
         }
     }
 
