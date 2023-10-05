@@ -23,6 +23,7 @@ class ConceptStock extends MasterModel
         "IDInventario"  => 'integer',
         "IDConcepto"    => 'integer',
         "StockMinimo"   => 'integer',
+        "Stock" => 'float',
         "Reserva" => "decimal:4"
     ];
 

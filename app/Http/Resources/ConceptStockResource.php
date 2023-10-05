@@ -34,8 +34,9 @@ class ConceptStockResource extends JsonResource
     private function map(){
         return [
             'IDInventario'  => 'inventaryId',
-            'IDConcepto'    => 'conceptId',
-            'StockMinimo'   => 'minStock',
+            'StockMinimo'   =>  'minStock',
+            'Stock'         =>  'stock',
+            'Reserva'       =>  'reservation',
         ];
     }
 }

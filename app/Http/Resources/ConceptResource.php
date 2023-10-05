@@ -26,7 +26,15 @@ class ConceptResource extends JsonResource
 
         $resource = $this->mapResource();
         $resource = array_merge($resource, [$this->mergeWhen($this->Tipo === "C", ["comboItems" => ComboConceptResource::collection($this->combo)])]);
-        $resource = array_merge($resource, [$this->mergeWhen($this->Tipo === "P",['conceptStock' => ConceptStockResource::collection($this->stock)])]);
+        if ($this->Tipo === "P") {
+            $resource = array_merge($resource, ['conceptStock' => ConceptStockResource::collection($this->stock)]);
+            
+            $conceptStock = collect($this->stock)->toArray();
+            $resource = array_merge($resource,[
+                'minStock' => $conceptStock['0']['StockMinimo'],
+            ]);
+            
+        }
         return $resource;
         
     }
