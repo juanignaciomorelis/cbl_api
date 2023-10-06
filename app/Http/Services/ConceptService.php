@@ -179,8 +179,8 @@ class ConceptService extends Service
         }
         
         if(!($payload["PrecioAutomatico"] ?? null)){
-            $payload["PrecioFinal"] = $finalPriceIVA ? $payload["PrecioUnitario"] : $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"], true);
-            $payload["PrecioUnitario"] = $finalPriceIVA ? $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"]) : $payload["PrecioUnitario"];
+            $payload["PrecioFinal"] = $finalPriceIVA ? $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"], true) : $payload["PrecioUnitario"];
+            $payload["PrecioUnitario"] = $finalPriceIVA ? $payload["PrecioUnitario"] : $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"], true);
         }
 
         $payload["Rentabilidad"] = $payload["Rentabilidad"] ?? 0;
