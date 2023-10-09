@@ -16,8 +16,9 @@ class PriceService extends Service {
             $constIva = $constIva + $iva / 100;
 
         $finalPrice = $priceWithIva ? ($price * $constIva) : ($price / $constIva);
-        return round($finalPrice, $decimals);
+        // Se quito el redondeo : round($finalPrice, $decimals).
 
+        return $finalPrice;
     }
     
 }
