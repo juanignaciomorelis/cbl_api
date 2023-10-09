@@ -167,7 +167,7 @@ class ConceptService extends Service
 
     public function sanitize(&$payload)
     {
-        $finalPriceIVA = JWTAuth::user()->UsaPrecioFinalConIVA;
+        $finalPriceIVA = JWTAuth::user()->UsaPrecioFinalConIVA; //precio unitario con el IVA incluído
         $payload["PrecioAutomatico"] = ($payload["PrecioAutomatico"] ?? null && $payload["Tipo"] === "C") ? true : false;
         $payload["MostrarDetallado"] = ($payload["MostrarDetallado"] ?? null && $payload["Tipo"] === "C")  ? true : false;
         $payload["Visible"] = $payload["Visible"] ?? true; 
@@ -179,9 +179,10 @@ class ConceptService extends Service
         }
         
         if(!($payload["PrecioAutomatico"] ?? null)){
-            $payload["PrecioFinal"] = $finalPriceIVA ? $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"], true) : $payload["PrecioUnitario"];
-            $payload["PrecioUnitario"] = $finalPriceIVA ? $payload["PrecioUnitario"] : $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"], true);
+            $payload["PrecioFinal"] = $finalPriceIVA ? $payload["PrecioUnitario"] : $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"], true);
+            $payload["PrecioUnitario"] = $finalPriceIVA ? $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"]) : $payload["PrecioUnitario"];
         }
+
 
         $payload["Rentabilidad"] = $payload["Rentabilidad"] ?? 0;
         $payload["Nombre"] = strtoupper($payload["Nombre"]);
