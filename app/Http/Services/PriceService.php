@@ -15,9 +15,12 @@ class PriceService extends Service {
         if($iva > 0) 
             $constIva = $constIva + $iva / 100;
 
-        $finalPrice = $priceWithIva ? ($price * $constIva) : ($price / $constIva);
+        $finalPrice = $priceWithIva ? ($price * $constIva) : ($price / $constIva); 
 
         return round($finalPrice, $decimals);
     }
-    
+
+    public function profitability($unitPrice, $profitability){
+        return $unitPrice * ($profitability / 100 + 1);        
+    }    
 }

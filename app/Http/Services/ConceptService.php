@@ -172,10 +172,15 @@ class ConceptService extends Service
         $payload["MostrarDetallado"] = ($payload["MostrarDetallado"] ?? null && $payload["Tipo"] === "C")  ? true : false;
         $payload["Visible"] = $payload["Visible"] ?? true; 
         $payload["CostoInterno"] = $payload["CostoInterno"] ?? 0;
+        $payload["Rentabilidad"] = $payload["Rentabilidad"] ?? 0;
 
         if($payload["Tipo"] == "C" && ($payload["PrecioAutomatico"] ?? null)){
             $payload["PrecioFinal"] = 0;
             $payload["PrecioUnitario"] = 0;
+        }
+
+        if (!($payload["PrecioAutomatico"] ?? null) && $payload["Rentabilidad"] > 0){
+            $payload["PrecioUnitario"] = $this->price->profitability($payload["PrecioUnitario"], $payload["Rentabilidad"]);
         }
         
         if(!($payload["PrecioAutomatico"] ?? null)){
@@ -183,8 +188,8 @@ class ConceptService extends Service
             $payload["PrecioUnitario"] = $finalPriceIVA ? $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"]) : $payload["PrecioUnitario"];
         }
 
+        
 
-        $payload["Rentabilidad"] = $payload["Rentabilidad"] ?? 0;
         $payload["Nombre"] = strtoupper($payload["Nombre"]);
         $payload["Codigo"] = strtoupper($payload["Codigo"]);
         $payload["IDUsuario"] = JWTAuth::id();
