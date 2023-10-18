@@ -188,7 +188,10 @@ class ConceptService extends Service
             $payload["PrecioUnitario"] = $finalPriceIVA ? $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"]) : $payload["PrecioUnitario"];
         }
 
-        
+        if (!($payload["PrecioAutomatico"] ?? null) && $payload["Rentabilidad"] > 0){
+            $payload["PrecioFinal"] = $this->price->finalPriceRound($payload["PrecioFinal"]);
+        }
+           
 
         $payload["Nombre"] = strtoupper($payload["Nombre"]);
         $payload["Codigo"] = strtoupper($payload["Codigo"]);
