@@ -10,8 +10,6 @@ use App\Exceptions\ContabiliumValidatorException;
 
 class CalculateRequest extends FormRequest
 {
-    private $uri;
-
     public function authorize()
     {
         return true;
