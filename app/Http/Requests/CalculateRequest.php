@@ -4,6 +4,8 @@ namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
+use Illuminate\Validation\Rule;
+use App\Providers\Addons\Facades\JWTAuth;
 use App\Exceptions\ContabiliumValidatorException;
 
 class CalculateRequest extends FormRequest
@@ -15,43 +17,23 @@ class CalculateRequest extends FormRequest
         return true;
     }
 
-    public function prepareForValidation()
-    {
-        if (stristr($this->route()->uri, 'finalprice')) {
-            $this->uri = 'finalprice';
-        }
-        
-        if (stristr($this->route()->uri, 'profitability')) {
-            $this->uri = 'profitability';
-        }
-    }
-
     public function rules()
     {
-        return match($this->uri){
-            'finalprice'   => $this->financialprice(),
-            'profitability'    => $this->profitability()
-        };
-    }
-    
-    public function financialprice() 
-    {
-        return [
-            'price'   => ['required', 'numeric', 'min:0', 'decimal:0,3'],
-            'iva'     => ['required', 'numeric', 'min:0', 'decimal:0,3'],
-            'whitiva' => ['required', 'boolean']
-        ];
-    }
-    
-    public function profitability() 
-    {
-       return [
+         return [
             'price'         => ['required', 'numeric', 'min:0', 'decimal:0,3'],
-            'profitability' => ['required', 'numeric', 'min:0', 'decimal:0,3']
+            'iva'           => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,1'],
+            'profitability' => ['nullable', 'integer', 'min:0'],
+            'whitiva'       => ['required', 'boolean']
         ]; 
     }
     
     public function failedValidation(Validator $validator){
         throw new ContabiliumValidatorException($validator);
+    }
+    
+    private function ivaByCountry(){
+        if(JWTAuth::country() == "ar") return config('iva.ar');
+        if(JWTAuth::country() == "cl") return config('iva.cl');
+        if(JWTAuth::country() == "uy") return config('iva.uy');
     }
 }
