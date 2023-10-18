@@ -180,7 +180,7 @@ class ConceptService extends Service
         }
 
         if (!($payload["PrecioAutomatico"] ?? null) && $payload["Rentabilidad"] > 0){
-            $payload["PrecioUnitario"] = $this->price->profitability($payload["CostoInterno"], $payload["Rentabilidad"]);
+            $payload["PrecioUnitario"] = $this->price->profitability($payload["CostoInterno"], $payload["Rentabilidad"], $payload["Iva"], $finalPriceIVA);
         }
         
         if(!($payload["PrecioAutomatico"] ?? null)){
