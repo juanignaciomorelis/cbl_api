@@ -22,9 +22,9 @@ class PriceService extends Service {
         return $finalPrice;
     }
 
-    public function profitability($unitPrice, $profitability){
-        return $unitPrice * ($profitability / 100 + 1);        
-    }
+    public function profitability($internalCost, $profitability){
+        return $internalCost * ($profitability / 100 + 1);        
+    }   
     
     public function finalPriceRound($finalPrice){
         $roundConfig   = Usuario::select('IDRedondeo')->where('IDUsuario', JWTAuth::id())->with('rounding', 'rounding:IDRedondeo,Numero')->first();
@@ -32,5 +32,5 @@ class PriceService extends Service {
 
         if (($multiple = $roundConfig->rounding->Numero ?? 0) > 0) return (round($finalPrice / $multiple)) * $multiple;
         return round($finalPrice, $decimals);
-    }
+    } 
 }
