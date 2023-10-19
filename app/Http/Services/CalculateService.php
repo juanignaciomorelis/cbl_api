@@ -34,8 +34,12 @@ class CalculateService extends Service
     }
     
     private function roundWithMultiple($price) {
-
-        $multiple = Usuario::select('IDRedondeo')->where('IDUsuario', JWTAuth::id())->with('rounding', 'rounding:IDRedondeo,Numero')->first()->rounding->Numero;
+        
+        $multiple = Usuario::on(JWTAuth::country())
+                ->select('IDRedondeo')
+                ->where('IDUsuario', JWTAuth::id())
+                ->with('rounding', 'rounding:IDRedondeo,Numero')
+                ->first()->rounding->Numero;
         
         return ($multiple > 0) ? round($price / $multiple) * $multiple : $price;
 
