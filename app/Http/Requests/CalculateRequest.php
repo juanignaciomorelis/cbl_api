@@ -22,7 +22,7 @@ class CalculateRequest extends FormRequest
             'iva'           => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,1'],
             'profitability' => ['nullable', 'integer', 'min:0'],
             'whitiva'       => ['required', 'boolean']
-        ]; 
+        ];
     }
     
     public function failedValidation(Validator $validator){
