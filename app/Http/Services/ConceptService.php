@@ -8,7 +8,6 @@ use App\Models\ComboConcept;
 use App\Traits\ConceptTrait;
 use App\Http\Services\Service;
 use Illuminate\Support\Facades\DB;
-use App\Http\Services\PriceService;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Http\Services\ConceptPriceService;
@@ -24,6 +23,7 @@ use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\ConceptsStockRepository;
 use App\Repositories\Mssql\PriceHistoricalRepository;
 use App\Repositories\Mssql\IntegrationPubConfigRepository;
+use App\Http\Services\CalculateService;
 
 class ConceptService extends Service
 {
@@ -40,7 +40,7 @@ class ConceptService extends Service
         public KardexRepository $kardex,
         public ConceptPriceService $conceptPrice,
         public SubscriptionService $subscription,
-        public PriceService $price,
+        public CalculateService $calculateService,
         public Concept $concept,
         ){}
         
@@ -167,7 +167,7 @@ class ConceptService extends Service
 
     public function sanitize(&$payload)
     {
-        $finalPriceIVA = JWTAuth::user()->UsaPrecioFinalConIVA; //precio unitario con el IVA incluído
+        $withIva = JWTAuth::user()->UsaPrecioFinalConIVA; //precio unitario con el IVA incluído
         $payload["PrecioAutomatico"] = ($payload["PrecioAutomatico"] ?? null && $payload["Tipo"] === "C") ? true : false;
         $payload["MostrarDetallado"] = ($payload["MostrarDetallado"] ?? null && $payload["Tipo"] === "C")  ? true : false;
         $payload["Visible"] = $payload["Visible"] ?? true; 
@@ -180,18 +180,13 @@ class ConceptService extends Service
         }
 
         if (!($payload["PrecioAutomatico"] ?? null) && $payload["Rentabilidad"] > 0){
-            $payload["PrecioUnitario"] = $this->price->profitability($payload["CostoInterno"], $payload["Rentabilidad"], $payload["Iva"], $finalPriceIVA);
-        }
-        
-        if(!($payload["PrecioAutomatico"] ?? null)){
-            $payload["PrecioFinal"] = $finalPriceIVA ? $payload["PrecioUnitario"] : $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"], true);
-            $payload["PrecioUnitario"] = $finalPriceIVA ? $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"]) : $payload["PrecioUnitario"];
+            $payload["PrecioUnitario"] = $this->calculateService->calculatePrice($payload["CostoInterno"], $payload["Iva"], $payload["Rentabilidad"], $withIva);
         }
 
-        if (!($payload["PrecioAutomatico"] ?? null) && $payload["Rentabilidad"] > 0){
-            $payload["PrecioFinal"] = $this->price->finalPriceRound($payload["PrecioFinal"]);
-        }
-           
+        if(!($payload["PrecioAutomatico"] ?? null)){
+            $payload["PrecioFinal"] = $withIva ? $payload["PrecioUnitario"] : $this->calculateService->calculatePrice($payload["PrecioUnitario"], $iva, null, $withIva);
+            $payload["PrecioUnitario"] = $withIva ? $this->calculateService->calculatePrice($payload["PrecioUnitario"], $payload["Iva"], null) : $payload["PrecioUnitario"];
+        }  
 
         $payload["Nombre"] = strtoupper($payload["Nombre"]);
         $payload["Codigo"] = strtoupper($payload["Codigo"]);

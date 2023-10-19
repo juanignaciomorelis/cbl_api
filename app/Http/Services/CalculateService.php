@@ -2,51 +2,42 @@
 
 namespace App\Http\Services;
 use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
+use App\Providers\Addons\Facades\JWTAuth;
+use App\Models\Usuario;
 
 class CalculateService extends Service
 {
-    //Service de testing para los calculos de precio
+    //Service para los calculos de precio
     
     public function __construct(public ConfiguracionUsuarioRepository $userConfig){}
     
-    /*public function priceWithIva($unitPrice, $iva) {
-        return $unitPrice * $this->calculatePercent($iva);
-    }
-    
-    public function priceWithoutIva($unitPrice, $iva) {
-        return $unitPrice / $this->calculatePercent($iva);
-    }
-    
-    public function priceWithIvaAndProfitability($internalCost, $profitability, $iva) {
-        $priceWithOutIva = $internalCost * $this->calculatePercent($profitability) + $internalCost;
-        return $priceWithOutIva * $this->calculatePercent($iva);
-    }
-    
-    public function priceWithoutIvaAndProfitability($internalCost, $profitability, $iva) {
-        return $internalCost * $this->calculatePercent($profitability) + $internalCost;
-    }*/
-    
-    public function calculatePrice($price, $iva, $profitability = null, $withIva = false) {
+    public function calculatePrice($price, $iva, $profitability, $withIva = false) {
+
         //Metodo que calcula el precio con/sin IVA o precio con rentabilidad con/sin IVA
         $decimals = $this->userConfig->getImportDecimals();
         
         if ($profitability) { //Con rentabilidad
             $priceWithOutIva = $price * $this->calculatePercent($profitability) + $price; //Rentabilidad sin IVA
-            $price = $withIva ? $priceWithOutIva * $this->calculatePercent($iva, true) : $price * $this->calculatePercent($profitability) + $price; //Rentabilidad con IVA
+            $price = $this->roundWithMultiple($withIva ? $priceWithOutIva * $this->calculatePercent($iva, true) : $priceWithOutIva); //Rentabilidad con IVA
         } else { //Sin rentabilidad
-            $price =  $withIva ? $price * $this->calculatePercent($iva, true) : $price / $this->calculatePercent($iva, true);
+            $price =  round($withIva ? $price * $this->calculatePercent($iva, true) : $price / $this->calculatePercent($iva, true), $decimals);
         }
 
-        return round($price, $decimals); //Redondea con 2 o 3 decimales segun la config del usuario
+        return $price; //Redondea con 2 o 3 decimales segun la config del usuario
         
         //TODO: Falta implementar la parte de combos
 
     }
-    
-    //TODO: Para combos se debe redondear con multiplos (investigar)
         
     private function calculatePercent($number, $iva = false){
-        
         return $iva ? $number / 100 + 1 : $number / 100; # IVA / Rentabilidad
+    }
+    
+    private function roundWithMultiple($price) {
+
+        $multiple = Usuario::select('IDRedondeo')->where('IDUsuario', JWTAuth::id())->with('rounding', 'rounding:IDRedondeo,Numero')->first()->rounding->Numero;
+        
+        return ($multiple > 0) ? round($price / $multiple) * $multiple : $price;
+
     }
 }
