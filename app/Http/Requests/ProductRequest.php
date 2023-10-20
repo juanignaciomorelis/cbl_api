@@ -12,11 +12,6 @@ use App\Exceptions\ContabiliumValidatorException;
 
 class ProductRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     *
-     * @return bool
-     */
     public function authorize()
     {
         if(JWTAuth::hasRole(2) || JWTAuth::hasPermission([38,39])) return true;
@@ -28,21 +23,15 @@ class ProductRequest extends FormRequest
         if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, mixed>
-     */
     public function rules()
     {
         return match($this->method()) {
-            'POST' => $this->createProduct(),
-            'PUT'  => $this->editProduct()
+            'POST' => $this->store(),
+            'PUT'  => $this->update()
         };
     }
     
-    public function createProduct() {
-        dd('CREAR');
+    public function store() {
         return [
             'stock' => Rule::when(JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK"), 'required', 'nullable'),
             'stock.*.stock' =>  Rule::when(JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK") , 'required|numeric|min:0|decimal:0,4', 'nullable'),
@@ -71,8 +60,7 @@ class ProductRequest extends FormRequest
         ];
     }
     
-    public function editProduct() {
-        dd('EDITAR');
+    public function update() {
         return [
             'code' => 'required|string|max:50',
             'headingId' => 'required|integer',
