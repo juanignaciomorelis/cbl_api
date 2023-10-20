@@ -12,11 +12,6 @@ use App\Exceptions\ContabiliumValidatorException;
 
 class ServiceRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     *
-     * @return bool
-     */
     public function authorize()
     {
         if(JWTAuth::hasRole(2) || JWTAuth::hasPermission([38,39])) return true;
@@ -28,12 +23,15 @@ class ServiceRequest extends FormRequest
         if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, mixed>
-     */
     public function rules()
+    {
+        return match($this->method()) {
+            'POST' => $this->store(),
+            'PUT'  => $this->update()
+        };
+    }
+    
+    public function store()
     {
         return [
             'code' => 'required|string|max:50',
@@ -56,8 +54,33 @@ class ServiceRequest extends FormRequest
             'salePlanId' => 'nullable|integer',
             'merchandisePlanId' => 'nullable|integer',
             'visible' => 'required|boolean',
-            //'showDetailed' => 'required|boolean',
-            //'withDispatched' => 'required|boolean',
+            'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable')
+        ];
+    }
+    
+    public function update()
+    {
+        return [
+            'code' => 'required|string|max:50',
+            'headingId' => 'required|integer',
+            'name' => 'required|string|max:500',
+            'status' => ['required', Rule::in(['A', 'I'])],
+            'currencyId' => 'required|integer',
+            'unitPrice' => 'required|numeric|min:0|decimal:0,3',
+            'iva' => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
+            'description' => 'nullable|string|max:500',
+            'observations' => 'nullable|string',
+            'internalCost' => 'nullable|numeric|min:0|decimal:0,3',
+            'minStock' => 'nullable|integer|min:0|max_digits:10',
+            'oemCode' => 'nullable|string|max:50',
+            'personId' => 'nullable|integer',
+            'profitability' => 'nullable|numeric|min:0|decimal:0,3',
+            'barcode' => 'nullable|string|max:128',
+            'subHeadingId' => 'nullable|integer',
+            'purchasePlanId' => 'nullable|integer',
+            'salePlanId' => 'nullable|integer',
+            'merchandisePlanId' => 'nullable|integer',
+            'visible' => 'required|boolean',
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable')
         ];
     }
