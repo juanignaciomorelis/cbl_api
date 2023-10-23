@@ -51,12 +51,13 @@ class AttributeService extends Service
 
     public function get($queryParams)
     {
+        $this->defaultLimit($queryParams['limit'] ?? null);
         $query = $this->repository->getAttribute($queryParams);
 
-        if ($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
-            return $query->paginate($queryParams['limit'] ?? 15);
+        if($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
+            return $query->paginate($this->limit);
 
-        return $query->get();
+        return $query->limit($this->limit)->get();
     }
 
     public function delete(int $idAttribute)

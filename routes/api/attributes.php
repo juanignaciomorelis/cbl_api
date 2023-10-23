@@ -3,13 +3,15 @@
 use App\Http\Controllers\AttributeController;
 use Illuminate\Support\Facades\Route;
 
+Route::apiResource('attributes', AttributeController::class)->middleware(['auth'])->only([
+    'index',
+    'show',
+    'store',
+    'update',
+    'destroy',
+]);
 
 Route::controller(AttributeController::class)->middleware(['auth'])->prefix('attributes')->group(function () {
-    Route::post('', 'saveAttribute');
-    Route::get('/{attribute}', 'getById');
-    Route::get('', 'get');
-    Route::delete('/{attribute}', 'delete');
-    Route::put('/{attribute}', 'update');
     Route::post('/restore', 'restore');
     Route::put('/activate/{attribute}', 'activateAttribute');
 });
