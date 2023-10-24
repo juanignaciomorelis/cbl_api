@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\ContabiliumException;
+use App\Http\Requests\AttributeParametersRequest;
 use App\Http\Requests\AttributeRequest;
 use App\Http\Resources\Collection\AttributeCollection;
 use App\Http\Requests\RestoreAttributeRequest;
@@ -22,7 +23,7 @@ class AttributeController extends Controller
         return $this->attributeService->save($request->all());
     }
 
-    public function index(Request $request){
+    public function index(AttributeParametersRequest $request){
         $getAttribute =$this->attributeService->get($request->query());
         return new AttributeCollection($getAttribute);
     }

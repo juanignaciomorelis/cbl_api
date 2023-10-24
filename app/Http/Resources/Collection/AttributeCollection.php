@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources\Collection;
 
+use App\Http\Resources\AttributeResource;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 class AttributeCollection extends ResourceCollection
@@ -14,6 +15,6 @@ class AttributeCollection extends ResourceCollection
      */
     public function toArray($request)
     {
-        return parent::toArray($request);
+        return AttributeResource::collection($this->collection);
     }
 }

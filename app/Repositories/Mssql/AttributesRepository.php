@@ -44,6 +44,9 @@ class AttributesRepository
     public function getAttribute($queryParams){
         $query = Attributes::query()->with('items');
         $query = $query->configQuery($queryParams);
+
+        if($queryParams['active'] ?? null) $query->where('Activo', $queryParams['active']);
+
         if($queryParams['search'] ?? null)
             $query->search($queryParams['search']);
 
