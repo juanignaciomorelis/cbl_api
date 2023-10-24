@@ -20,7 +20,7 @@ class Attributes extends MasterModel
 
     protected $casts = [
         "IDAtributo"    =>  "integer",
-        "IDUsuario"     =>  "ingeter",
+        "IDUsuario"     =>  "integer",
         "Nombre"        =>  "string",
         "Descripcion"   =>  "string",
         "Activo"        =>  "boolean",
