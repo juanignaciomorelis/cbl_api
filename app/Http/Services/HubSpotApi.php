@@ -52,6 +52,10 @@ class HubSpotApi
                 [
                     "property" => "cuenta_verificada",
                     "value" => false
+                ],
+                [
+                    "properties" => "fecharegistroadmin", 
+                    "value" => (strtotime(date("Y-m-d 00:00:00")) * 1000)
                 ]
             ]
         ];
