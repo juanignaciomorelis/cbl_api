@@ -80,7 +80,7 @@ Class ComboService extends Service{
                 if(!$combos->map(fn($item) => $item->item()->first()->CostoInterno)->contains(0))
                     $internalCost = $combos->map(fn($item) => $item->item()->first()->CostoInterno)->sum();
                 
-                $concept->PrecioFinal = $this->conceptService->price->finalPrice($price, $concept->Iva, true);
+                $concept->PrecioFinal = $this->conceptService->calculateService->calculatePrice($price, $concept->Iva, null, true);
                 $concept->Rentabilidad = $profitability;
                 $concept->CostoInterno = $internalCost;
                 $concept->PrecioUnitario = $price;
