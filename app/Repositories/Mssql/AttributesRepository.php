@@ -50,7 +50,7 @@ class AttributesRepository
         if($queryParams['search'] ?? null)
             $query->search($queryParams['search']);
 
-        return $query;
+        return $query->orderBy('IDAtributo', 'DESC');
     }
 
     public function getById($id){
