@@ -4,7 +4,7 @@ use Illuminate\Validation\Rule;
 
 return [
     "params" =>[
-        "active" => ['boolean'],
+        "active" => [Rule::in(['true', 'false'])],
         "paginate" => ['boolean'],   
     ],
     "select" => [],
