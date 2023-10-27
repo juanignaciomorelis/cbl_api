@@ -9,18 +9,21 @@ class CalculateService extends Service
 {
     //Service para los calculos de precio
     
-    public function __construct(public ConfiguracionUsuarioRepository $userConfig){}
+    public $decimals = 0;
+    
+    public function __construct(public ConfiguracionUsuarioRepository $userConfig){
+        $this->decimals = $this->userConfig->getImportDecimals();
+    }
     
     public function calculatePrice($price, $iva, $profitability, $withIva = false) {
 
         //Metodo que calcula el precio con/sin IVA o precio con rentabilidad con/sin IVA
-        $decimals = $this->userConfig->getImportDecimals();
         
         if ($profitability) { //Con rentabilidad
             $priceWithOutIva = $price * $this->calculatePercent($profitability) + $price; //Rentabilidad sin IVA
             $price = $this->roundWithMultiple($withIva ? $priceWithOutIva * $this->calculatePercent($iva, true) : $priceWithOutIva); //Rentabilidad con IVA
         } else { //Sin rentabilidad
-            $price =  round($withIva ? $price * $this->calculatePercent($iva, true) : $price / $this->calculatePercent($iva, true), $decimals);
+            $price =  round($withIva ? $price * $this->calculatePercent($iva, true) : $price / $this->calculatePercent($iva, true), $this->decimals);
         }
 
         return $price; //Redondea con 2 o 3 decimales segun la config del usuario
@@ -33,7 +36,7 @@ class CalculateService extends Service
         return $iva ? $number / 100 + 1 : $number / 100; # IVA / Rentabilidad
     }
     
-    private function roundWithMultiple($price) {
+    public function roundWithMultiple($price) {
         
         $multiple = Usuario::on(JWTAuth::country())
                 ->select('IDRedondeo')
