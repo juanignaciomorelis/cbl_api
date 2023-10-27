@@ -57,46 +57,39 @@ Class ComboService extends Service{
         if($combo->count() != collect($comboItems)->count()) $errors = [...$errors, 'COMBO_ITEM_NOT_EXIST'];
         if($combo->filter(fn($item) => $item->Tipo === "C")->count() > 0) $errors = [...$errors, 'COMBO_IN_COMBO'];
         if($combo->map(fn($item) => $item->IDMoneda)->unique()->count() > 1) $errors = [...$errors, 'DIFF_CURRENCY_COMBO'];
-        
+
         $this->checkErrors($errors);
 
         $this->conceptService->sanitize($payload);
-        
+
         unset($payload["comboItems"]);
         unset($payload['stock']);
 
-        //$concept = DB::transaction(function() use($payload,$comboItems){
+        $concept = Transactions::createSql(new Concept, $payload);
 
-            $concept = Transactions::createSql(new Concept, $payload);    
-            
-            $combos = $concept->combo()->createMany($comboItems);
-            
-            if($concept->PrecioAutomatico) {
-                $profitability = 0;
-                $internalCost = 0;
-                $price = $combos->map(fn($item) => $item->item()->first()->PrecioUnitario)->sum();
-                if(!$combos->map(fn($item) => $item->item()->first()->Rentabilidad)->contains(0))
-                    $profitability = $combos->map(fn($item) => $item->item()->first()->Rentabilidad)->sum();
-                if(!$combos->map(fn($item) => $item->item()->first()->CostoInterno)->contains(0))
-                    $internalCost = $combos->map(fn($item) => $item->item()->first()->CostoInterno)->sum();
-                
-                $concept->PrecioFinal = $this->conceptService->calculateService->calculatePrice($price, $concept->Iva, null, true);
-                $concept->Rentabilidad = $profitability;
-                $concept->CostoInterno = $internalCost;
-                $concept->PrecioUnitario = $price;
-                $concept->save();
+        $combos = $concept->combo()->createMany($comboItems);
 
-            }
+        if($concept->PrecioAutomatico) {
+            $withIva = JWTAuth::user()->UsaPrecioFinalConIVA; //precio unitario con el IVA incluído
+            $internalCost = 0;
+            $price = $combos->map(fn($item) => $item->item()->first()->PrecioUnitario)->sum();
 
-            $this->conceptService->store($concept);
-            $this->conceptStock->createZeroStock($concept);
-            $this->conceptStock->updateComboStock($concept->IDConcepto);
+            if(!$combos->map(fn($item) => $item->item()->first()->CostoInterno)->contains(0))
+                $internalCost = $combos->map(fn($item) => $item->item()->first()->CostoInterno)->sum();
 
-        //    return $concept;
-        //});
+            $concept->CostoInterno = $internalCost;
+            if($concept->Rentabilidad > 0) $price = $this->conceptService->calculateService->calculatePrice($internalCost, $concept->Iva, $concept->Rentabilidad, $withIva);
+            $concept->PrecioFinal = $this->conceptService->calculateService->calculatePrice($price, $concept->Iva, null, true);
+            $concept->PrecioUnitario = $withIva ? $this->conceptService->calculateService->calculatePrice($price, $concept->Iva, null) : $price;
+            $concept->save();
+        }
+
+        $this->conceptService->store($concept);
+        $this->conceptStock->createZeroStock($concept);
+        $this->conceptStock->updateComboStock($concept->IDConcepto);
 
         return ["id" => $concept->IDConcepto];
-        
+
     }
 
     public function index($queryParams){
