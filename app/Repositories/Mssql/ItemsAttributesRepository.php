@@ -51,7 +51,7 @@ class ItemsAttributesRepository
     }
 
     public function deleteByName(array $name){
-        return ItemsAttribute::whereIn('Nombre', $name);
+        return ItemsAttribute::whereIn('Nombre', $name);//->delete()
     }
 
     public function activateItem($idAttribute, $activate){

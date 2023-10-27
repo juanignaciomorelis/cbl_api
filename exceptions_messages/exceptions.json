@@ -63,5 +63,7 @@
     "BANK_SELECTED_NOT_FOUND" : "The selected bank does not exist",
     "ENTITY_PARAM_INT" : "The entity ID must be integer",
     "PROVIDER_NOT_FOUND" : "Provider 'PersonId' not found",
-    "INVENTARY_NOT_FOUND" : "The user is not assigned this inventory"
+    "INVENTARY_NOT_FOUND" : "The user is not assigned this inventory",
+    "ATTRIBUTE_EXISTS" : "This name is already in use",
+    "ATTRIBUTE_IN_USE" : "This attribute is in use"
 }

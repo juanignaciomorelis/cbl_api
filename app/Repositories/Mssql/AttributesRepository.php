@@ -60,24 +60,16 @@ class AttributesRepository
     public function getByIdWhitItems($id){
         return Attributes::where('IDAtributo',$id)->with('items')->first();        
     }
-    
+
     public function updateAttribute($attribute, $id){
         $exist = $this->isExist($attribute['Nombre'], $id);
-        if (!$exist) {
-            try {
-                return Attributes::where('IDAtributo', $id)->update([...$attribute]);
-            } catch (Exception $e) {
-                throw new ContabiliumException("SQL_FAILED", $e->getMessage());
-            }
+        if ($exist) throw new ContabiliumException('ATTRIBUTE_EXISTS', (object)['id' => $exist->IDAtributo, 'name' => $exist->Nombre]);
+
+        try {
+            return Attributes::where('IDAtributo', $id)->update([...$attribute]);
+        } catch (Exception $e) {
+            throw new ContabiliumException("SQL_FAILED", $e->getMessage());
         }
-        
-        if ($exist) return [
-                'code' => 'Attribute exist',
-                'Attribute' => [
-                    'id'    => $exist->IDAtributo,
-                    'name'  => $exist->Nombre,
-                ]
-            ];
     }
 
 
