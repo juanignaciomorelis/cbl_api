@@ -79,7 +79,7 @@ Class ComboService extends Service{
 
             $concept->CostoInterno = $internalCost;
             if($concept->Rentabilidad > 0) $price = $this->conceptService->calculateService->calculatePrice($internalCost, $concept->Iva, $concept->Rentabilidad, $withIva);
-            $concept->PrecioFinal = $this->conceptService->calculateService->roundWithMultiple($this->conceptService->calculateService->calculatePrice($price, $concept->Iva, 1, $withIva));
+            $concept->PrecioFinal = $this->conceptService->calculateService->roundWithMultiple($this->conceptService->calculateService->calculatePrice($price, $concept->Iva, null, $withIva));
             $concept->PrecioUnitario = round($price, $this->conceptService->calculateService->decimals);
             $concept->save();
         }
