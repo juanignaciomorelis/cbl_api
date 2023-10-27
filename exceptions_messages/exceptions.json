@@ -25,6 +25,8 @@
     "CONCEPT_NUMERIC_ERROR" : "The field must be numeric",
     "COMBO_ITEM_NOT_EXIST" : "An item must exist for add to the combo",
     "COMBO_IN_COMBO" : "A combo is being sent within another combo",
+    "COMBO_ITEM_MIN" : "Minimum items out of range",
+    "COMBO_ITEM_MAX" : "Maximum items out of range",
     "CONCEPT_INTEGER_ERROR" : "An item must be a number",
     "CONCEPT_STRING_ERROR": "An item must be a string",
     "CONCEPT_ALPHABETIC_NUMERIC_ERROR" : "An item must be a number or string",
