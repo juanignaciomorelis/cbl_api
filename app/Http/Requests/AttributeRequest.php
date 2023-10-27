@@ -43,7 +43,8 @@ class AttributeRequest extends FormRequest
             'description' =>['nullable', 'max:2400','alpha_spaces'],
             'items' =>['required', 'array','max:200'],
             'items.*.name' => ['required','max:50','distinct','alpha_spaces'],
-            'items.*.description' =>['nullable', 'max:2400','alpha_spaces']
+            'items.*.description' =>['nullable', 'max:2400','alpha_spaces'],
+            'active' =>['required','bool'],
         ];
     }
 
@@ -77,6 +78,7 @@ class AttributeRequest extends FormRequest
             'name' => 'Nombre',
             'description' => 'Descripcion',
             'items' => 'items',
+            'active' => 'Activo',
         ];        
     }
 
