@@ -87,8 +87,4 @@ class Attributes extends MasterModel
         return $query->where('Activo', 1);
     }
 
-    public function fromDateTime($value)
-    {
-        return Carbon::parse(parent::fromDateTime($value))->format('Y-d-m H:i:s');
-    }
 }
