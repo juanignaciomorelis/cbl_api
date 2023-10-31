@@ -51,9 +51,15 @@ Class ComboService extends Service{
             if(($payload['IDPlanDeCuentaMercaderia'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
         }
 
-        if(count($payload["comboItems"]) < 2) $errors = [...$errors, 'COMBO_ITEM_MIN'];
+        if(count($payload["comboItems"]) < 1) $errors = [...$errors, 'COMBO_ITEM_MIN'];
+        if(count($payload["comboItems"]) == 1 && $payload["comboItems"][0]['quantity'] < 2) $errors = [...$errors, 'COMBO_ITEM_QUANTITY_MIN'];
+        if(count($payload["comboItems"]) > 1) {
+            foreach($payload["comboItems"] as $item) {
+                if($item['quantity'] < 1) $errors = [...$errors, 'COMBO_ITEM_QUANTITY_MIN'];
+            }
+        }
         if(count($payload["comboItems"]) > 10) $errors = [...$errors, 'COMBO_ITEM_MAX'];
-        
+
         $comboItems = $this->setComboValues($payload["comboItems"], $comboItems);
         $combo = Concept::whereIn('IDConcepto',collect($comboItems)->pluck('IDConceptoItem')->toArray())->get();
 
