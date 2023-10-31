@@ -28,6 +28,7 @@
     "COMBO_IN_COMBO" : "A combo is being sent within another combo",
     "COMBO_ITEM_MIN" : "Minimum items out of range",
     "COMBO_ITEM_MAX" : "Maximum items out of range",
+    "COMBO_ITEM_QUANTITY_MIN" : "Minimum quantity item out of range",
     "CONCEPT_INTEGER_ERROR" : "An item must be a number",
     "CONCEPT_STRING_ERROR": "An item must be a string",
     "CONCEPT_ALPHABETIC_NUMERIC_ERROR" : "An item must be a number or string",
