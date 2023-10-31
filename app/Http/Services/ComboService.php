@@ -14,6 +14,7 @@ use App\Providers\Addons\Facades\JWTAuth;
 use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\ConceptsStockRepository;
+Use App\Repositories\Redis\OpnRedis;
 
 Class ComboService extends Service{
     
@@ -24,6 +25,7 @@ Class ComboService extends Service{
         public ConceptStockService $conceptStock,
         public ConceptsRepository $repository,
         public ConceptsStockRepository $conceptsStockRepository,
+        public OpnRedis $redis,
         ){    
     }
 
@@ -185,6 +187,7 @@ Class ComboService extends Service{
 
         //});
 
+        $this->redis->notifyChange($conceptDb->IDConcepto);
         return ["id" => $conceptDb->IDConcepto];
     }
 
