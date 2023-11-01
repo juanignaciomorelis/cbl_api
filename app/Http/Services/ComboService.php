@@ -142,9 +142,20 @@ Class ComboService extends Service{
         $comboItems = $this->setComboValues($payload["comboItems"], $comboItems);
         $comboItemsId = collect($comboItems)->map(fn($item) => $item["IDConceptoItem"]);
 
-        $comboDb = $conceptDb->combo->map(fn($item) => [$item->IDConceptoItem, $item->Cantidad]); 
+        $comboDb = $conceptDb->combo->map(fn($item) => [$item->IDConceptoItem, $item->Cantidad]);
         $comboDiff = $this->diffCombo($comboItems, $comboDb->toArray());
         $comboExists = Concept::whereIn('IDConcepto', $comboItemsId->toArray())->count();
+        
+        //
+        if(count($payload["comboItems"]) < 1) $errors = [...$errors, 'COMBO_ITEM_MIN'];
+        if(count($payload["comboItems"]) == 1 && $payload["comboItems"][0]['quantity'] < 2) $errors = [...$errors, 'COMBO_ITEM_QUANTITY_MIN'];
+        if(count($payload["comboItems"]) > 1) {
+            foreach($payload["comboItems"] as $item) {
+                if($item['quantity'] < 1) $errors = [...$errors, 'COMBO_ITEM_QUANTITY_MIN'];
+            }
+        }
+        if(count($payload["comboItems"]) > 10) $errors = [...$errors, 'COMBO_ITEM_MAX'];
+        //
 
         if($comboExists != $comboItemsId->count()) [...$errors, 'COMBO_ITEM_NOT_EXIST'];
         if($reservoir > 0 && $comboDiff) $errors = [...$errors, 'CURRENT_RESERVATIONS_COMBO'];
@@ -152,7 +163,35 @@ Class ComboService extends Service{
         if($conceptDb->Tipo == "P" && ComboConcept::where('IDConceptoItem', $id)->first()) $errors = [...$errors, 'PRODUCT_ON_COMBO'];
         if($conceptDb->combo()->get()->filter(fn($item) => $item->item()->first()?->Tipo === "C")->count() > 0) $errors = [...$errors, 'COMBO_IN_COMBO'];
         if($conceptDb->combo()->get()->map(fn($item) => $item->item()->first()?->IDMoneda)->unique()->count() > 1) $errors = [...$errors, 'DIFF_CURRENCY_COMBO'];
-    
+        
+        /*foreach($combo as $item) {
+            if($item->IDMoneda != $payload['IDMoneda']) $errors = [...$errors, 'DIFF_CURRENCY_COMBO_ITEMS'];
+        }*/
+
+        dd($comboExists);
+        //
+        /*
+        if(count($payload["comboItems"]) < 1) $errors = [...$errors, 'COMBO_ITEM_MIN'];
+        if(count($payload["comboItems"]) == 1 && $payload["comboItems"][0]['quantity'] < 2) $errors = [...$errors, 'COMBO_ITEM_QUANTITY_MIN'];
+        if(count($payload["comboItems"]) > 1) {
+            foreach($payload["comboItems"] as $item) {
+                if($item['quantity'] < 1) $errors = [...$errors, 'COMBO_ITEM_QUANTITY_MIN'];
+            }
+        }
+        if(count($payload["comboItems"]) > 10) $errors = [...$errors, 'COMBO_ITEM_MAX'];
+
+        $comboItems = $this->setComboValues($payload["comboItems"], $comboItems);
+        $combo = Concept::whereIn('IDConcepto',collect($comboItems)->pluck('IDConceptoItem')->toArray())->get();
+
+        if($combo->count() != collect($comboItems)->count()) $errors = [...$errors, 'COMBO_ITEM_NOT_EXIST'];
+        if($combo->filter(fn($item) => $item->Tipo === "C")->count() > 0) $errors = [...$errors, 'COMBO_IN_COMBO'];
+
+        foreach($combo as $item) {
+            if($item->IDMoneda != $payload['IDMoneda']) $errors = [...$errors, 'DIFF_CURRENCY_COMBO_ITEMS'];
+        }
+        */ 
+        //
+
         $this->checkErrors($errors);
 
         if($payload["comboItems"] ?? null ) unset($payload["comboItems"]);
@@ -173,7 +212,8 @@ Class ComboService extends Service{
                 if(!$combos->map(fn($item) => $item->item()->first()->CostoInterno)->contains(0))
                     $internalCost = $combos->map(fn($item) => $item->item()->first()->CostoInterno)->sum();
                 
-                $payload["PrecioFinal"] = $this->conceptService->price->finalPrice($price, $payload["Iva"], true);
+                $payload["PrecioFinal"] = $this->conceptService->calculateService->roundWithMultiple($this->conceptService->calculateService->calculatePrice($price, $payload["Iva"], null, true));
+                //$this->conceptService->calculateService->roundWithMultiple($this->conceptService->calculateService->calculatePrice($price, $concept->Iva, null, $withIva));
                 $payload["Rentabilidad"] = $profitability;
                 $payload["CostoInterno"] = $internalCost;
                 $payload["PrecioUnitario"] = $price;
