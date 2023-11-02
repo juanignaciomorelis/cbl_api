@@ -100,8 +100,8 @@ class ComboRequest extends FormRequest
         throw new ContabiliumValidatorException($validator);
     }
 
-    public function passedValidation(){
-
+    public function passedValidation()
+    {
         $newMap = [];
         foreach($this->map() as $key => $value){
             if($this?->{$key} !== null){
@@ -114,8 +114,7 @@ class ComboRequest extends FormRequest
         $this->json->replace([]);
         
         $this->request->replace($newMap);
-        $this->json->replace($newMap);
-        
+        $this->json->replace($newMap); 
     }
 
     private function map(){
@@ -149,9 +148,12 @@ class ComboRequest extends FormRequest
         ];
     }
 
-    private function ivaByCountry(){
-        if(JWTAuth::country() == "ar") return config('iva.ar');
-        if(JWTAuth::country() == "cl") return config('iva.cl');
-        if(JWTAuth::country() == "uy") return config('iva.uy');
+    private function ivaByCountry()
+    {
+        return match(JWTAuth::country()) {
+            'ar' => config('iva.ar'),
+            'cl' => config('iva.cl'),
+            'uy' => config('iva.uy')
+        };
     }
 }

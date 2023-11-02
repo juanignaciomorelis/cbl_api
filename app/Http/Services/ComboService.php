@@ -30,7 +30,7 @@ Class ComboService extends Service{
     }
 
     public function store($payload){
-            
+  
         $comboItems = null;
         $payload = [...$payload, ...["Tipo" => "C"]];
 
@@ -53,14 +53,14 @@ Class ComboService extends Service{
             if(($payload['IDPlanDeCuentaMercaderia'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
         }
 
-        if(count($payload["comboItems"]) < 1) $errors = [...$errors, 'COMBO_ITEM_MIN'];
-        if(count($payload["comboItems"]) == 1 && $payload["comboItems"][0]['quantity'] < 2) $errors = [...$errors, 'COMBO_ITEM_QUANTITY_MIN'];
-        if(count($payload["comboItems"]) > 1) {
+        if(count($payload["comboItems"]) < config('concepts.combo.item.min')) $errors = [...$errors, 'COMBO_ITEM_MIN'];
+        if(count($payload["comboItems"]) == config('concepts.combo.item.min') && $payload["comboItems"][0]['quantity'] < config('concepts.combo.item.quantity_combo_min')) $errors = [...$errors, 'COMBO_ITEM_QUANTITY_MIN'];
+        if(count($payload["comboItems"]) > config('concepts.combo.item.min')) {
             foreach($payload["comboItems"] as $item) {
-                if($item['quantity'] < 1) $errors = [...$errors, 'COMBO_ITEM_QUANTITY_MIN'];
+                if($item['quantity'] < config('concepts.combo.item.quantity_min')) $errors = [...$errors, 'COMBO_ITEM_QUANTITY_MIN'];
             }
         }
-        if(count($payload["comboItems"]) > 10) $errors = [...$errors, 'COMBO_ITEM_MAX'];
+        if(count($payload["comboItems"]) > config('concepts.combo.item.max')) $errors = [...$errors, 'COMBO_ITEM_MAX'];
 
         $comboItems = $this->setComboValues($payload["comboItems"], $comboItems);
         $combo = Concept::whereIn('IDConcepto',collect($comboItems)->pluck('IDConceptoItem')->toArray())->get();
@@ -84,7 +84,6 @@ Class ComboService extends Service{
         $combos = $concept->combo()->createMany($comboItems);
 
         if($concept->PrecioAutomatico) {
-            $withIva = JWTAuth::user()->UsaPrecioFinalConIVA; //precio unitario con el IVA incluído
             $internalCost = 0;
             $price = $combos->map(fn($item) => $item->item()->first()->PrecioUnitario * $item->Cantidad)->sum();
 
@@ -92,7 +91,7 @@ Class ComboService extends Service{
                 $internalCost = $combos->map(fn($item) => $item->item()->first()->CostoInterno * $item->Cantidad)->sum();
 
             $concept->CostoInterno = $internalCost;
-            $concept->PrecioFinal = $this->conceptService->calculateService->roundWithMultiple($this->conceptService->calculateService->calculatePrice($price, $concept->Iva, null, $withIva));
+            $concept->PrecioFinal = $this->conceptService->calculateService->roundWithMultiple($this->conceptService->calculateService->calculatePrice($price, $concept->Iva, null, $this->priceWithIva()));
             $concept->PrecioUnitario = round($price, $this->conceptService->calculateService->decimals);
             $concept->save();
         }
@@ -116,6 +115,7 @@ Class ComboService extends Service{
     }
 
     public function update($payload, $id){
+
         $comboItems = null;
         $payload = [...$payload, ...["Tipo" => "C"]];
 
@@ -140,14 +140,14 @@ Class ComboService extends Service{
             if(($payload['IDPlanDeCuentaMercaderia'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
         }
 
-        if(count($payload["comboItems"]) < 1) $errors = [...$errors, 'COMBO_ITEM_MIN'];
-        if(count($payload["comboItems"]) == 1 && $payload["comboItems"][0]['quantity'] < 2) $errors = [...$errors, 'COMBO_ITEM_QUANTITY_MIN'];
-        if(count($payload["comboItems"]) > 1) {
+        if(count($payload["comboItems"]) < config('concepts.combo.item.min')) $errors = [...$errors, 'COMBO_ITEM_MIN'];
+        if(count($payload["comboItems"]) == config('concepts.combo.item.min') && $payload["comboItems"][0]['quantity'] < config('concepts.combo.item.quantity_combo_min')) $errors = [...$errors, 'COMBO_ITEM_QUANTITY_MIN'];
+        if(count($payload["comboItems"]) > config('concepts.combo.item.min')) {
             foreach($payload["comboItems"] as $item) {
-                if($item['quantity'] < 1) $errors = [...$errors, 'COMBO_ITEM_QUANTITY_MIN'];
+                if($item['quantity'] < config('concepts.combo.item.quantity_min')) $errors = [...$errors, 'COMBO_ITEM_QUANTITY_MIN'];
             }
         }
-        if(count($payload["comboItems"]) > 10) $errors = [...$errors, 'COMBO_ITEM_MAX'];
+        if(count($payload["comboItems"]) > config('concepts.combo.item.max')) $errors = [...$errors, 'COMBO_ITEM_MAX'];
         
         $reservoir = $this->conceptsStockRepository->getStockByConcept($id)->get('Reserva')->sum('Reserva');
         $comboItems = $this->setComboValues($payload["comboItems"], $comboItems);
@@ -185,11 +185,10 @@ Class ComboService extends Service{
             if(!$combos->map(fn($item) => $item->item()->first()->CostoInterno)->contains(0))
                 $internalCost = $combos->map(fn($item) => $item->item()->first()->CostoInterno * $item->Cantidad)->sum();
                 
-                $payload["PrecioFinal"] = $this->conceptService->calculateService->roundWithMultiple($this->conceptService->calculateService->calculatePrice($price, $payload["Iva"], null, true));
+                $payload["PrecioFinal"] = $this->conceptService->calculateService->roundWithMultiple($this->conceptService->calculateService->calculatePrice($price, $payload["Iva"], null, $this->priceWithIva()));
                 $payload["Rentabilidad"] = $profitability;
                 $payload["CostoInterno"] = $internalCost;
                 $payload["PrecioUnitario"] = round($price, $this->conceptService->calculateService->decimals);
-
         }
 
         $this->conceptService->update($conceptDb, $payload, $id);
@@ -197,6 +196,7 @@ Class ComboService extends Service{
         $this->redis->notifyChange($conceptDb->IDConcepto);
 
         return ["id" => $conceptDb->IDConcepto];
+
     }
 
     protected function setComboValues($combo, $items){
@@ -206,5 +206,9 @@ Class ComboService extends Service{
         
         return $items;
     }
-    
+
+    private function priceWithIva() {
+        return (bool)JWTAuth::user()->UsaPrecioFinalConIVA; //precio con o sin IVA incluido
+    }
+
 }
