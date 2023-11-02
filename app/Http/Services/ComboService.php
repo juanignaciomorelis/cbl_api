@@ -14,6 +14,7 @@ use App\Providers\Addons\Facades\JWTAuth;
 use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\ConceptsStockRepository;
+Use App\Repositories\Redis\OpnRedis;
 
 Class ComboService extends Service{
     
@@ -24,6 +25,7 @@ Class ComboService extends Service{
         public ConceptStockService $conceptStock,
         public ConceptsRepository $repository,
         public ConceptsStockRepository $conceptsStockRepository,
+        public OpnRedis $redis,
         ){    
     }
 
@@ -84,10 +86,10 @@ Class ComboService extends Service{
         if($concept->PrecioAutomatico) {
             $withIva = JWTAuth::user()->UsaPrecioFinalConIVA; //precio unitario con el IVA incluído
             $internalCost = 0;
-            $price = $combos->map(fn($item) => $item->item()->first()->PrecioUnitario)->sum();
+            $price = $combos->map(fn($item) => $item->item()->first()->PrecioUnitario * $item->Cantidad)->sum();
 
             if(!$combos->map(fn($item) => $item->item()->first()->CostoInterno)->contains(0))
-                $internalCost = $combos->map(fn($item) => $item->item()->first()->CostoInterno)->sum();
+                $internalCost = $combos->map(fn($item) => $item->item()->first()->CostoInterno * $item->Cantidad)->sum();
 
             $concept->CostoInterno = $internalCost;
             $concept->PrecioFinal = $this->conceptService->calculateService->roundWithMultiple($this->conceptService->calculateService->calculatePrice($price, $concept->Iva, null, $withIva));
@@ -225,6 +227,7 @@ Class ComboService extends Service{
 
         //});
 
+        $this->redis->notifyChange($conceptDb->IDConcepto);
         return ["id" => $conceptDb->IDConcepto];
     }
 
