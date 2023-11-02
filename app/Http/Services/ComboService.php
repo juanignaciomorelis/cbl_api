@@ -140,15 +140,6 @@ Class ComboService extends Service{
             if(($payload['IDPlanDeCuentaMercaderia'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
         }
 
-        $reservoir = $this->conceptsStockRepository->getStockByConcept($id)->get('Reserva')->sum('Reserva');
-        $comboItems = $this->setComboValues($payload["comboItems"], $comboItems);
-        $comboItemsId = collect($comboItems)->map(fn($item) => $item["IDConceptoItem"]);
-
-        $comboDb = $conceptDb->combo->map(fn($item) => [$item->IDConceptoItem, $item->Cantidad]);
-        $comboDiff = $this->diffCombo($comboItems, $comboDb->toArray());
-        $comboExists = Concept::whereIn('IDConcepto', $comboItemsId->toArray())->count();
-        
-        //
         if(count($payload["comboItems"]) < 1) $errors = [...$errors, 'COMBO_ITEM_MIN'];
         if(count($payload["comboItems"]) == 1 && $payload["comboItems"][0]['quantity'] < 2) $errors = [...$errors, 'COMBO_ITEM_QUANTITY_MIN'];
         if(count($payload["comboItems"]) > 1) {
@@ -157,7 +148,14 @@ Class ComboService extends Service{
             }
         }
         if(count($payload["comboItems"]) > 10) $errors = [...$errors, 'COMBO_ITEM_MAX'];
-        //
+        
+        $reservoir = $this->conceptsStockRepository->getStockByConcept($id)->get('Reserva')->sum('Reserva');
+        $comboItems = $this->setComboValues($payload["comboItems"], $comboItems);
+        $comboItemsId = collect($comboItems)->map(fn($item) => $item["IDConceptoItem"]);
+
+        $comboDb = $conceptDb->combo->map(fn($item) => dd($item), [$item->IDConceptoItem, $item->Cantidad]);
+        $comboDiff = $this->diffCombo($comboItems, $comboDb->toArray());
+        $comboExists = Concept::whereIn('IDConcepto', $comboItemsId->toArray())->count();
 
         if($comboExists != $comboItemsId->count()) [...$errors, 'COMBO_ITEM_NOT_EXIST'];
         if($reservoir > 0 && $comboDiff) $errors = [...$errors, 'CURRENT_RESERVATIONS_COMBO'];
@@ -166,11 +164,10 @@ Class ComboService extends Service{
         if($conceptDb->combo()->get()->filter(fn($item) => $item->item()->first()?->Tipo === "C")->count() > 0) $errors = [...$errors, 'COMBO_IN_COMBO'];
         if($conceptDb->combo()->get()->map(fn($item) => $item->item()->first()?->IDMoneda)->unique()->count() > 1) $errors = [...$errors, 'DIFF_CURRENCY_COMBO'];
         
-        /*foreach($combo as $item) {
+        foreach($combo as $item) {
             if($item->IDMoneda != $payload['IDMoneda']) $errors = [...$errors, 'DIFF_CURRENCY_COMBO_ITEMS'];
-        }*/
+        }
 
-        dd($comboExists);
         //
         /*
         if(count($payload["comboItems"]) < 1) $errors = [...$errors, 'COMBO_ITEM_MIN'];
@@ -195,6 +192,8 @@ Class ComboService extends Service{
         //
 
         $this->checkErrors($errors);
+
+        dd($comboExists);
 
         if($payload["comboItems"] ?? null ) unset($payload["comboItems"]);
 
