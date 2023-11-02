@@ -153,80 +153,49 @@ Class ComboService extends Service{
         $comboItems = $this->setComboValues($payload["comboItems"], $comboItems);
         $comboItemsId = collect($comboItems)->map(fn($item) => $item["IDConceptoItem"]);
 
-        $comboDb = $conceptDb->combo->map(fn($item) => dd($item), [$item->IDConceptoItem, $item->Cantidad]);
+        $comboDb = $conceptDb->combo->map(fn($item) => [$item->IDConceptoItem, $item->Cantidad]);
         $comboDiff = $this->diffCombo($comboItems, $comboDb->toArray());
-        $comboExists = Concept::whereIn('IDConcepto', $comboItemsId->toArray())->count();
+        $combo = Concept::whereIn('IDConcepto',collect($comboItems)->pluck('IDConceptoItem')->toArray())->get();
 
-        if($comboExists != $comboItemsId->count()) [...$errors, 'COMBO_ITEM_NOT_EXIST'];
+        if($combo->count() != $comboItemsId->count()) [...$errors, 'COMBO_ITEM_NOT_EXIST'];
         if($reservoir > 0 && $comboDiff) $errors = [...$errors, 'CURRENT_RESERVATIONS_COMBO'];
         if($comboItemsId->contains($id)) $errors = [...$errors, 'PARENT_CONCEPT_ITEM'];
         if($conceptDb->Tipo == "P" && ComboConcept::where('IDConceptoItem', $id)->first()) $errors = [...$errors, 'PRODUCT_ON_COMBO'];
         if($conceptDb->combo()->get()->filter(fn($item) => $item->item()->first()?->Tipo === "C")->count() > 0) $errors = [...$errors, 'COMBO_IN_COMBO'];
-        if($conceptDb->combo()->get()->map(fn($item) => $item->item()->first()?->IDMoneda)->unique()->count() > 1) $errors = [...$errors, 'DIFF_CURRENCY_COMBO'];
-        
-        foreach($combo as $item) {
-            if($item->IDMoneda != $payload['IDMoneda']) $errors = [...$errors, 'DIFF_CURRENCY_COMBO_ITEMS'];
-        }
-
-        //
-        /*
-        if(count($payload["comboItems"]) < 1) $errors = [...$errors, 'COMBO_ITEM_MIN'];
-        if(count($payload["comboItems"]) == 1 && $payload["comboItems"][0]['quantity'] < 2) $errors = [...$errors, 'COMBO_ITEM_QUANTITY_MIN'];
-        if(count($payload["comboItems"]) > 1) {
-            foreach($payload["comboItems"] as $item) {
-                if($item['quantity'] < 1) $errors = [...$errors, 'COMBO_ITEM_QUANTITY_MIN'];
-            }
-        }
-        if(count($payload["comboItems"]) > 10) $errors = [...$errors, 'COMBO_ITEM_MAX'];
-
-        $comboItems = $this->setComboValues($payload["comboItems"], $comboItems);
-        $combo = Concept::whereIn('IDConcepto',collect($comboItems)->pluck('IDConceptoItem')->toArray())->get();
-
-        if($combo->count() != collect($comboItems)->count()) $errors = [...$errors, 'COMBO_ITEM_NOT_EXIST'];
-        if($combo->filter(fn($item) => $item->Tipo === "C")->count() > 0) $errors = [...$errors, 'COMBO_IN_COMBO'];
 
         foreach($combo as $item) {
             if($item->IDMoneda != $payload['IDMoneda']) $errors = [...$errors, 'DIFF_CURRENCY_COMBO_ITEMS'];
         }
-        */ 
-        //
 
         $this->checkErrors($errors);
-
-        dd($comboExists);
 
         if($payload["comboItems"] ?? null ) unset($payload["comboItems"]);
 
         $this->conceptService->sanitize($payload);
 
-        //DB::transaction(function() use($payload,$comboItems, $id, $conceptDb){
-            $conceptDb->combo()->upsert(collect($comboItems)->map(fn($item) => array_merge($item, ["IDConceptoCombo" => $id]))->toArray(), ["IDConceptoItem", "IDConceptoCombo"]);
-            ComboConcept::where("IDConceptoCombo", $id)->whereNotIn("IDConceptoItem", collect($comboItems)->pluck('IDConceptoItem'))->delete();
+        $conceptDb->combo()->upsert(collect($comboItems)->map(fn($item) => array_merge($item, ["IDConceptoCombo" => $id]))->toArray(), ["IDConceptoItem", "IDConceptoCombo"]);
+        ComboConcept::where("IDConceptoCombo", $id)->whereNotIn("IDConceptoItem", collect($comboItems)->pluck('IDConceptoItem'))->delete();
             
-            if($payload["PrecioAutomatico"]) {
-                $combos = $conceptDb->combo()->get();
-                $profitability = 0;
-                $internalCost = 0;
-                $price = $combos->map(fn($item) => $item->item()->first()->PrecioUnitario)->sum();
-                if(!$combos->map(fn($item) => $item->item()->first()->Rentabilidad)->contains(0))
-                    $profitability = $combos->map(fn($item) => $item->item()->first()->Rentabilidad)->sum();
-                if(!$combos->map(fn($item) => $item->item()->first()->CostoInterno)->contains(0))
-                    $internalCost = $combos->map(fn($item) => $item->item()->first()->CostoInterno)->sum();
+        if($payload["PrecioAutomatico"]) {
+            $combos = $conceptDb->combo()->get();
+            $profitability = 0;
+            $internalCost = 0;
+            $price = $combos->map(fn($item) => $item->item()->first()->PrecioUnitario * $item->Cantidad)->sum();
+
+            if(!$combos->map(fn($item) => $item->item()->first()->CostoInterno)->contains(0))
+                $internalCost = $combos->map(fn($item) => $item->item()->first()->CostoInterno * $item->Cantidad)->sum();
                 
                 $payload["PrecioFinal"] = $this->conceptService->calculateService->roundWithMultiple($this->conceptService->calculateService->calculatePrice($price, $payload["Iva"], null, true));
-                //$this->conceptService->calculateService->roundWithMultiple($this->conceptService->calculateService->calculatePrice($price, $concept->Iva, null, $withIva));
                 $payload["Rentabilidad"] = $profitability;
                 $payload["CostoInterno"] = $internalCost;
-                $payload["PrecioUnitario"] = $price;
+                $payload["PrecioUnitario"] = round($price, $this->conceptService->calculateService->decimals);
 
-            }
+        }
 
-            $this->conceptService->update($conceptDb, $payload, $id);
-            $this->conceptStock->updateComboStock($conceptDb->IDConcepto);
-
-        //});
-
+        $this->conceptService->update($conceptDb, $payload, $id);
+        $this->conceptStock->updateComboStock($conceptDb->IDConcepto);
         $this->redis->notifyChange($conceptDb->IDConcepto);
+
         return ["id" => $conceptDb->IDConcepto];
     }
 
