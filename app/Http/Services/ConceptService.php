@@ -224,8 +224,8 @@ class ConceptService extends Service
     }
 
 
-    public function disableCombo($id){
-        $combos = ComboConcept::select('IDConceptoCombo')->where('IDConceptoItem', $id)->pluck('IDConceptoCombo')->toArray();
+    private function disableCombo($id){
+        $combos = ComboConcept::where('IDConceptoItem', $id)->pluck('IDConceptoCombo')->toArray();
         if ($combos) {
            return Concept::whereIn('IDConcepto', $combos)->update(['Estado' => 'I']);
         }
