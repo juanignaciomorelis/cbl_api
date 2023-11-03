@@ -172,7 +172,7 @@ Class ComboService extends Service{
         if($payload["comboItems"] ?? null ) unset($payload["comboItems"]);
 
         $this->conceptService->sanitize($payload);
-
+        //dd($payload['PrecioAutomatico'], $payload['CostoInterno'], $payload['PrecioUnitario'], $payload['PrecioFinal']);
         $conceptDb->combo()->upsert(collect($comboItems)->map(fn($item) => array_merge($item, ["IDConceptoCombo" => $id]))->toArray(), ["IDConceptoItem", "IDConceptoCombo"]);
         ComboConcept::where("IDConceptoCombo", $id)->whereNotIn("IDConceptoItem", collect($comboItems)->pluck('IDConceptoItem'))->delete();
             

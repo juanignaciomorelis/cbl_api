@@ -175,8 +175,9 @@ class ConceptService extends Service
         $payload["Rentabilidad"] = $payload["Rentabilidad"] ?? 0;
 
         if($payload["Tipo"] == "C" && ($payload["PrecioAutomatico"] ?? null)){
-            $payload["PrecioFinal"] = 0;
+            $payload["CostoInterno"] = 0;
             $payload["PrecioUnitario"] = 0;
+            $payload["PrecioFinal"] = 0;
         }
 
         if (!($payload["PrecioAutomatico"] ?? null) && $payload["Rentabilidad"] > 0){
