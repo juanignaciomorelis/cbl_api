@@ -201,7 +201,7 @@ Class ComboService extends Service{
 
     protected function setComboValues($combo, $items){
         foreach($combo as $comboItem){
-            $items[] = ["IDConceptoItem" => $comboItem["item"], "Cantidad" => $comboItem["quantity"]];
+            $items[] = ["IDConceptoItem" => $comboItem["item"], "Cantidad" => (float)$comboItem["quantity"]];
         }
         
         return $items;

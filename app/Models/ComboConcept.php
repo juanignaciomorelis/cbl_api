@@ -17,9 +17,9 @@ class ComboConcept extends MasterModel
     public $timestamps = false;
     
     protected $casts =[
-        "Cantidad" => "double",
+        "Cantidad" => "float",
         "IDConceptoItem" => "integer",
-        "IDConceptoCombo" => "integer",
+        "IDConceptoCombo" => "integer"
     ];
 
     public function concept(){
