@@ -22,11 +22,20 @@ class ConceptsRepository {
 
         $query->configQuery($queryParams);
         
-        if($queryParams['search'] ?? null)
-            $query->search($queryParams['search']);
-            
+        if($queryParams['status'] ?? null) $query->where('Estado', $queryParams['status']);
+        
+        if($queryParams['distinct'] ?? null) $query->DistinctColumn($queryParams['distinct']); 
+        
+        if($queryParams['search'] ?? null) $query->search($queryParams['search']);
+        
+        $query->when($queryParams["type"] ?? null, fn($q) => $q->whereType(explode(",",$queryParams["type"])));
+        
         $query->when($queryParams["currency"] ?? null, fn($q) => $q->where('IDMoneda', $queryParams["currency"]));
-
+        
+        $query->when(!Arr::exists($queryParams,'select') , 
+            fn($q) => $q->with('combo')
+        );
+        
         return $query;
     }
 
@@ -67,7 +76,11 @@ class ConceptsRepository {
     }
 
     public function getConcept($id){
-        $concept =  Concept::find($id);
+        $concept =  Concept::with([
+            "combo",
+            "combo.item:IDConcepto,Codigo,Nombre,PrecioUnitario,CostoInterno,PrecioFinal",
+            'stock'
+            ])->find($id);
         if($concept) return $concept;
         throw new ContabiliumException('ENTITY_NOT_FOUND');
     }

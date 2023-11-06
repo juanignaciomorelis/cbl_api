@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Traits\ParametersValidations;
 use Illuminate\Foundation\Http\FormRequest;
+use App\Exceptions\ContabiliumException;
 
 class PersonParameterRequest extends FormRequest
 {
@@ -25,6 +26,7 @@ class PersonParameterRequest extends FormRequest
         if($this->query()["type"] ?? null)
             $this->checkType();
         
+        $this->checkRouteParameterInteger('person');
     }
 
     /**
@@ -37,5 +39,11 @@ class PersonParameterRequest extends FormRequest
         return [
             //
         ];
+    }
+
+    private function financialIsNumeric($id) {
+        if (!is_numeric($id)) {
+            throw new ContabiliumException('PARAMETER_VALUE_NOT_ALLOWED');
+        }
     }
 }

@@ -5,6 +5,7 @@ return [
         "type" => [
             "accept" => ["C", "P"],
         ],
+        "id" => ['integer'],
     ],
     "map" => [
         "Tipo" => "type",

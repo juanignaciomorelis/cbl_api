@@ -1,6 +1,7 @@
 <?php
 namespace App\Models;
 
+use App\Http\Helper\DataBaseHelper;
 use Carbon\Carbon;
 use App\Models\MasterModel;
 use App\Models\ComboConcept;
@@ -27,6 +28,7 @@ class Concept extends MasterModel
     }
 
     protected $casts = [
+        "IDConcepto" => 'integer',
         "Iva" => "float",
         "IDMoneda" => 'integer',
         "PrecioUnitario" => "float",
@@ -42,7 +44,10 @@ class Concept extends MasterModel
         "AplicaRG5329" => "boolean",
         "PrecioFinal" => "float",
         "StockMinimo" => "integer",
-        
+        "IDPersona" => 'integer',
+        "IDPlanDeCuentaVentas" => 'integer',
+        "IDPlanDeCuentaCompras" => 'integer',
+        "IDPlanDeCuentaMercaderia" => 'integer'
     ];
 
     public function getFechaAltaAttribute($value)
@@ -110,6 +115,7 @@ class Concept extends MasterModel
     }
 
     public function scopeSearch($query, $search){
+        $search = DataBaseHelper::productSearchEscape($search);
         return $query->where('Nombre', 'like', "%{$search}%");
     }
 }

@@ -19,8 +19,8 @@ class ComboRequest extends FormRequest
      */
     public function authorize()
     {
-        if(!JWTAuth::hasRole(2) || !JWTAuth::hasPermission([38,39])) throw new ContabiliumException('UNAUTHORIZED');
-        return true;
+        if(JWTAuth::hasRole(2) || JWTAuth::hasPermission([38,39])) return true;
+        else throw new ContabiliumException('UNAUTHORIZED');
     }
 
 
@@ -38,24 +38,24 @@ class ComboRequest extends FormRequest
         return [
             'comboItems' => 'required|array',
             'stock' => 'missing',
-            'comboItems.*.quantity' => 'required|decimal:0,4',
+            'comboItems.*.quantity' => 'required|numeric|min:0|decimal:0,4',
             'comboItems.*.item' => 'required|integer|distinct',
-            'code' => 'required|regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/|max:50',
+            'code' => 'required|max:50',
             'headingId' => 'required|integer',
-            'name' => 'required|regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/|max:500',
+            'name' => 'required|max:500',
             'status' => ['required', Rule::in(['A', 'I'])],
             'currencyId' => 'required|integer',
             'autoPrice' => 'required|boolean',
-            'unitPrice' => Rule::when(!$this->autoPrice, 'required|decimal:0,3|max_decimals:15,3', 'decimal:0,4'),
-            'iva' => [Rule::in($this->ivaByCountry()), 'required','decimal:0,3'],
-            'description' => 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/|max:500',
-            'observations' => 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/',
-            'internalCost' => 'decimal:0,3|max_decimals:15,3',
-            'minStock' => 'integer|max_digits:10',
-            'oemCode' => 'nullable|without_spaces|alpha_num|max:50',
+            'unitPrice' => Rule::when(!$this->autoPrice, 'required', 'numeric', 'min:0'),
+            'iva' => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
+            'description' => 'max:500',
+            'observations' => 'string',
+            'internalCost' => 'numeric|min:0|decimal:0,3',
+            'minStock' => 'integer|min:0|max_digits:10',
+            'oemCode' => 'nullable|max:50',
             'personId' => 'integer',
-            'profitability' => 'decimal:0,3|max_decimals:15,3',
-            'barcode' => 'nullable|without_spaces|alpha_num|max:128',
+            'profitability' => 'numeric|min:0|decimal:0,3',
+            'barcode' => 'nullable|max:128',
             'subHeadingId' => 'integer',
             'purchasePlanId' => 'integer',
             'salePlanId' => 'integer',
@@ -63,14 +63,13 @@ class ComboRequest extends FormRequest
             'visible' => 'boolean',
             'showDetailed' => 'boolean',
             'withDispatched' => 'boolean',
-            'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'boolean', 'missing'),
-
+            'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'boolean', 'nullable'),
         ];
     }
     public function messages(){
         return [
             "comboItems.missing" => 'Only combo can have comboItems key',
-            "stock.misssing" => "Service concept hasn't stock",
+            "stock.missing" => "Service concept hasn't stock",
         ];  
     }
 

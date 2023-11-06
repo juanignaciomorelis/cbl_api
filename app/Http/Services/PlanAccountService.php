@@ -22,6 +22,8 @@ class PlanAccountService extends Service{
             $query = PlanDeCuenta::whereIn('IDPadre', explode(',', $planConfig->{$this->plansType($type)}))->orderBy('Codigo');
         else
             $query = PlanDeCuenta::whereIn('IDPlanDeCuenta', explode(',', $planConfig->{$this->plansType($type)}));
+        
+        if ($type == 'merchandise') $query = PlanDeCuenta::query()->orderBy('Codigo');
 
         $query->configQuery($queryParams);
         if($queryParams['search'] ?? null)
