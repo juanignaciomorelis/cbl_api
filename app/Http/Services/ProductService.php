@@ -65,8 +65,9 @@ class ProductService extends Service
         }
 
         if(count($stock) > 0)
-            if(Inventario::where('IDUsuario', JWTAuth::id())->whereIn('IDInventario', collect($stock)->pluck('inventary'))->active()->count() != count($stock)) $errors = [...$errors, 'INVENTARY_NOT_FOUND'];
-
+            //if(Inventario::where('IDUsuario', JWTAuth::id())->whereIn('IDInventario', collect($stock)->pluck('inventary'))->active()->count() != count($stock)) $errors = [...$errors, 'INVENTARY_NOT_FOUND'];
+            if(Inventario::whereIn('IDInventario', collect($stock)->pluck('inventary'))->active()->count() != count($stock)) $errors = [...$errors, 'INVENTARY_NOT_FOUND'];
+            
         $this->checkErrors($errors);
 
         //$concept = DB::connection(JWTAuth::country())->transaction(function() use ($stock, $payload){
