@@ -43,7 +43,7 @@ class HubSpotApi
                 ],
                 [
                     "property" => "phone",
-                    "value" => $user->Telefono,
+                    "value" => '+' . ltrim($user->Telefono, '+'),
                 ],
                 [
                     "property" => "pais",
@@ -52,6 +52,10 @@ class HubSpotApi
                 [
                     "property" => "cuenta_verificada",
                     "value" => false
+                ],
+                [
+                    "property" => "fecharegistroadmin", 
+                    "value" => (strtotime(date("Y-m-d 00:00:00 GMT-3")) * 1000)
                 ]
             ]
         ];
@@ -183,7 +187,7 @@ class HubSpotApi
                   "email" => (string) $user->Email,
                   "firstname" => (string) $user->RazonSocial,
                   "origen" => (string) $origen,
-                  "phone" => (string) $user->Telefono,
+                  "phone" => '+' . ltrim((string) $user->Telefono, '+'),
                   "pais" => (string) $user->Pais,
                   "cuenta_verificada" => (boolean) false,
                   "fecharegistroadmin" => date('Y-m-d')
