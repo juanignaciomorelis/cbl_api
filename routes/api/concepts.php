@@ -5,6 +5,7 @@ use App\Http\Controllers\ComboController;
 use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\ConceptsController;
+use App\Http\Controllers\VariantController;
 
 Route::controller(ConceptsController::class)->middleware(['auth'])->prefix('concepts')->group(function () {
     Route::get('/filter', 'filter');
@@ -33,3 +34,11 @@ Route::controller(ServiceController::class)->middleware(['auth'])->prefix('servi
     Route::put('/{concept}', 'update');
     Route::get('', 'index');
 });
+
+Route::apiResource('variants', VariantController::class)->middleware(['auth'])->only([
+    'index',
+    'show',
+    'store',
+    'update',
+    'destroy',
+]);
