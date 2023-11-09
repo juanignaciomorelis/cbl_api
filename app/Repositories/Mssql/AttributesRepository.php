@@ -20,6 +20,8 @@ class AttributesRepository
             }
         }
         
+        Attributes::where('IDAtributo', $deleted)->update([...$attribute]);
+        
         return $deleted;
     }
 
