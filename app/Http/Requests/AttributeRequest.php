@@ -19,15 +19,15 @@ class AttributeRequest extends FormRequest
      */
     public function authorize()
     {
-        if(!JWTAuth::hasRole('CUSTOMERS_SALES') || !JWTAuth::hasPermission('CONCEPTS')) throw new ContabiliumException('UNAUTHORIZED');
-        return true;
+        if(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39])) return true;
+        else throw new ContabiliumException('UNAUTHORIZED'); 
     }
 
     public function prepareForValidation(){
         if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
 
         $this->merge([
-            'name' => strtoupper($this->name),
+            'name' => mb_strtoupper($this->name,'UTF-8'),
         ]);
     }
 
@@ -61,7 +61,7 @@ class AttributeRequest extends FormRequest
             if($key == 'items'){
                 $newItems = [];
                 foreach ($this?->{$key} as $items => $item) {
-                    $newItems[$items] = array_merge($this->{$key}[$items],['name' => strtoupper($item['name'])]);
+                    $newItems[$items] = array_merge($this->{$key}[$items],['name' => mb_strtoupper($item['name'],'UTF-8')]);
                 }
                 $newMap[$value] = $newItems;
             }
