@@ -20,6 +20,8 @@ class AttributesRepository
             }
         }
         
+        Attributes::where('IDAtributo', $deleted)->update([...$attribute]);
+        
         return $deleted;
     }
 
@@ -42,7 +44,7 @@ class AttributesRepository
     }
 
     public function getAttribute($queryParams){
-        $query = Attributes::query()->with('items');
+        $query = Attributes::query()->with(['items' => fn ($query) => $query->orderBy('Nombre')]);
         $query = $query->configQuery($queryParams);
 
         if($queryParams['active'] ?? null) $query->where('Activo', $queryParams['active']);
@@ -50,7 +52,7 @@ class AttributesRepository
         if($queryParams['search'] ?? null)
             $query->search($queryParams['search']);
 
-        return $query->orderBy('IDAtributo', 'DESC');
+        return $query->orderBy('Nombre');
     }
 
     public function getById($id){
@@ -58,7 +60,7 @@ class AttributesRepository
     }
 
     public function getByIdWhitItems($id){
-        return Attributes::where('IDAtributo',$id)->with('items')->first();        
+        return Attributes::where('IDAtributo',$id)->with(['items' => fn ($query) => $query->orderBy('Nombre')])->first();        
     }
 
     public function updateAttribute($attribute, $id){
