@@ -15,7 +15,8 @@ use Illuminate\Http\Request;
 class AttributeController extends Controller
 {
     public function __construct(public AttributeService $attributeService){
-        if(!JWTAuth::hasRole('CUSTOMERS_SALES') || !JWTAuth::hasPermission('CONCEPTS')) throw new ContabiliumException('UNAUTHORIZED');
+        if(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39])) return true;
+        else throw new ContabiliumException('UNAUTHORIZED');       
     }
     
     public function store(AttributeRequest $request)
