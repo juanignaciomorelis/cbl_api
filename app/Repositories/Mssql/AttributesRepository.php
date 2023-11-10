@@ -44,7 +44,7 @@ class AttributesRepository
     }
 
     public function getAttribute($queryParams){
-        $query = Attributes::query()->with('items');
+        $query = Attributes::query()->with(['items' => fn ($query) => $query->orderBy('Nombre')]);
         $query = $query->configQuery($queryParams);
 
         if($queryParams['active'] ?? null) $query->where('Activo', $queryParams['active']);
@@ -60,7 +60,7 @@ class AttributesRepository
     }
 
     public function getByIdWhitItems($id){
-        return Attributes::where('IDAtributo',$id)->with('items')->first();        
+        return Attributes::where('IDAtributo',$id)->with(['items' => fn ($query) => $query->orderBy('Nombre')])->first();        
     }
 
     public function updateAttribute($attribute, $id){
