@@ -17,7 +17,7 @@ class InventariosAdditionalRepository extends InventarioAdicionales
     public function getInventoriesByUser(){
         $inventaryAdditional = InventarioAdicionales::where('IDUsuarioAdicional', JWTAuth::aditionalId())->get()->pluck('IDInventario');
         
-        return Inventario::wherein('IDInventario',$inventaryAdditional)->active();
+        return Inventario::where('IDUsuario', JWTAuth::id())->wherein('IDInventario',$inventaryAdditional)->active();
     }
 
 }
