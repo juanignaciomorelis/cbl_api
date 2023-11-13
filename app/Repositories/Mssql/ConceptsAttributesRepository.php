@@ -9,4 +9,8 @@ class ConceptsAttributesRepository
     public function getByIdAttribute(int $id){
         return ConceptsAttributes::where('IDAtributo', $id)->get();
     }
+
+    public function getByIdItemAttribute(array $id){
+        return ConceptsAttributes::whereIn('IDItemsAtributo', $id)->first();        
+    }
 }
