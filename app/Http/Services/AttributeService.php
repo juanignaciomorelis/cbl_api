@@ -76,8 +76,8 @@ class AttributeService extends Service
         $items = $payload['items'];
         unset($payload['items']);
 
-        $this->repository->updateAttribute($payload, $idAttribute);
         $this->updateItemAttribute($items, $idAttribute);
+        $this->repository->updateAttribute($payload, $idAttribute);
 
         return response()->json(['id' => (int)$idAttribute], 200);
     }
