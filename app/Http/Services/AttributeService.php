@@ -4,6 +4,7 @@ namespace App\Http\Services;
 
 use App\Exceptions\ContabiliumException;
 use App\Models\Attributes;
+use App\Models\ItemsAttribute;
 use App\Repositories\Mssql\AttributesRepository;
 use App\Repositories\Mssql\ConceptsAttributesRepository;
 use App\Repositories\Mssql\ItemsAttributesRepository;
@@ -75,18 +76,31 @@ class AttributeService extends Service
         $items = $payload['items'];
         unset($payload['items']);
 
-        $this->repository->updateAttribute($payload, $idAttribute);
         $this->updateItemAttribute($items, $idAttribute);
+        $this->repository->updateAttribute($payload, $idAttribute);
 
         return response()->json(['id' => (int)$idAttribute], 200);
     }
 
     public function updateItemAttribute(array $items, int $idAttribute)
     {
-        $itemsDB        = $this->itemsRepository->getItemsAttribute($idAttribute);
-        $itemsNameDB    = $itemsDB->pluck('Nombre')->toArray();
+        $itemsDB = $this->itemsRepository->getItemsAttribute($idAttribute);
+        $itemsIdDB = $itemsDB->pluck('IDItemsAtributos')->toArray();
+        $deleteItems = array_diff($itemsIdDB, array_column($items, 'id'));
+        
+        if($this->conceptsAttributesRepository->getByIdItemAttribute($deleteItems))
+            throw new ContabiliumException('ATTRIBUTE_IN_USE');
 
-        $payloadItem = array_diff($itemsNameDB, array_column($items, 'name'));   
+        foreach ($items as $item) {
+            $existingItem = ItemsAttribute::getByName($item['name'], $idAttribute);
+
+            if ((isset($item['id']) && $existingItem->firstWhere('IDItemsAtributos', '!=', $item['id'])) || (empty($item['id']) && $existingItem->first()))
+                throw new ContabiliumException('ATTRIBUTE_EXISTS');
+    
+        }
+        
+        $this->itemsRepository->deleteById($deleteItems);
+
 
         foreach($items as $item){
             $itemAttribute = [
@@ -94,21 +108,14 @@ class AttributeService extends Service
                 'Descripcion' => isset($item['description']) ? $item['description'] : null,
             ];
 
-            $exist = $itemsDB->filter(function ($item) use ($itemAttribute){
-                return $item->Nombre == $itemAttribute['Nombre'];
-            })->first();
-
-            if ($exist){
-                if ($exist->Trashed()) $exist->restore();
-                $this->itemsRepository->updateItemAttribute($exist, $itemAttribute);
+            if (isset($item['id'])){
+                $this->itemsRepository->updateItemAttribute($item['id'],$idAttribute, $itemAttribute);                
             }
-            
-            if (!$exist){
-                $this->itemsRepository->saveItemAttribute($itemAttribute, $idAttribute);
+
+            if (empty($item['id'])){
+                $this->itemsRepository->saveItemAttribute($itemAttribute,$idAttribute);
             }
         }
-
-        $this->itemsRepository->deleteByName($payloadItem);
     }
 
 

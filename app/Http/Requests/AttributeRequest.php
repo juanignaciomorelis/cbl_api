@@ -38,7 +38,7 @@ class AttributeRequest extends FormRequest
      */
     public function rules()
     {
-        return [
+        $rules = [
             'name' => ['required','max:50'], //,'alpha_spaces'
             'description' =>['nullable', 'max:2400'],//,'alpha_spaces'
             'items' =>['required', 'array','max:50'],
@@ -46,6 +46,12 @@ class AttributeRequest extends FormRequest
             'items.*.description' =>['nullable', 'max:2400'],//,'alpha_spaces'
             'active' =>['required','bool'],
         ];
+
+        if ($this->method() === 'PUT') {
+            $rules['items.*.id'] = ['nullable','integer','min:1','max:2147483647'];
+        }
+
+        return $rules;
     }
 
 
