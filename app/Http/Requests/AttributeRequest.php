@@ -48,7 +48,7 @@ class AttributeRequest extends FormRequest
         ];
 
         if ($this->method() === 'PUT') {
-            $rules['id'] = ['nullable','integer','min:1','max:2147483647'];
+            $rules['items.*.id'] = ['nullable','integer','min:1','max:2147483647'];
         }
 
         return $rules;
