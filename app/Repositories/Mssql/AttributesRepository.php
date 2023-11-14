@@ -20,6 +20,8 @@ class AttributesRepository
             }
         }
         
+        Attributes::where('IDAtributo', $deleted)->update([...$attribute]);
+        
         return $deleted;
     }
 
@@ -42,12 +44,15 @@ class AttributesRepository
     }
 
     public function getAttribute($queryParams){
-        $query = Attributes::query()->with('items');
+        $query = Attributes::query()->with(['items' => fn ($query) => $query->orderBy('Nombre')]);
         $query = $query->configQuery($queryParams);
+
+        if($queryParams['active'] ?? null) $query->where('Activo', $queryParams['active']);
+
         if($queryParams['search'] ?? null)
             $query->search($queryParams['search']);
 
-        return $query;
+        return $query->orderBy('Nombre');
     }
 
     public function getById($id){
@@ -55,26 +60,18 @@ class AttributesRepository
     }
 
     public function getByIdWhitItems($id){
-        return Attributes::where('IDAtributo',$id)->with('items')->first();        
+        return Attributes::where('IDAtributo',$id)->with(['items' => fn ($query) => $query->orderBy('Nombre')])->first();        
     }
-    
+
     public function updateAttribute($attribute, $id){
         $exist = $this->isExist($attribute['Nombre'], $id);
-        if (!$exist) {
-            try {
-                return Attributes::where('IDAtributo', $id)->update([...$attribute]);
-            } catch (Exception $e) {
-                throw new ContabiliumException("SQL_FAILED", $e->getMessage());
-            }
+        if ($exist) throw new ContabiliumException('ATTRIBUTE_EXISTS', (object)['id' => $exist->IDAtributo, 'name' => $exist->Nombre]);
+
+        try {
+            return Attributes::where('IDAtributo', $id)->update([...$attribute]);
+        } catch (Exception $e) {
+            throw new ContabiliumException("SQL_FAILED", $e->getMessage());
         }
-        
-        if ($exist) return [
-                'code' => 'Attribute exist',
-                'Attribute' => [
-                    'id'    => $exist->IDAtributo,
-                    'name'  => $exist->Nombre,
-                ]
-            ];
     }
 
 

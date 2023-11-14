@@ -116,6 +116,6 @@ class Concept extends MasterModel
 
     public function scopeSearch($query, $search){
         $search = DataBaseHelper::productSearchEscape($search);
-        return $query->where('Nombre', 'like', "%{$search}%");
+        return $query->where('Nombre', 'like', "%{$search}%")->orWhere('Codigo', 'like', "%{$search}%");
     }
 }

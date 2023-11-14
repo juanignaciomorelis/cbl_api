@@ -141,6 +141,8 @@ class ConceptService extends Service
         $this->subscription->recalculateSubscription($conceptDb->IDConcepto, $conceptDb->PrecioUnitario);
         //unset($conceptDb->stock);
 
+        if($payload["Estado"] === "I" && $payload["Tipo"] != "C") $this->disableCombo($id);
+
         $conceptDb->save();
     }
 
@@ -175,8 +177,9 @@ class ConceptService extends Service
         $payload["Rentabilidad"] = $payload["Rentabilidad"] ?? 0;
 
         if($payload["Tipo"] == "C" && ($payload["PrecioAutomatico"] ?? null)){
-            $payload["PrecioFinal"] = 0;
+            $payload["CostoInterno"] = 0;
             $payload["PrecioUnitario"] = 0;
+            $payload["PrecioFinal"] = 0;
         }
 
         if (!($payload["PrecioAutomatico"] ?? null) && $payload["Rentabilidad"] > 0){
@@ -218,6 +221,14 @@ class ConceptService extends Service
     public function getProductsIdsByCurrency(int $currencyId): \Illuminate\Database\Eloquent\Collection
     {   
         return $this->repository->getProductsIdsByCurrency($currencyId);
+    }
+
+
+    private function disableCombo($id){
+        $combos = ComboConcept::where('IDConceptoItem', $id)->pluck('IDConceptoCombo')->toArray();
+        if ($combos) {
+           return Concept::whereIn('IDConcepto', $combos)->update(['Estado' => 'I']);
+        }
     }
 }
 

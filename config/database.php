@@ -216,6 +216,15 @@ return [
             'database' => env('REDIS_CACHE_DB', '1'),
         ],
 
+        'opn' => [
+            'url' => env('REDIS_URL_OPN'),
+            'host' => env('REDIS_HOST_OPN'),
+            'username' => env('REDIS_USERNAME_OPN'),
+            'password' => env('REDIS_PASSWORD_OPN'),
+            'port' => env('REDIS_PORT_OPN', '6379'),
+            'database' => env('REDIS_DB_OPN', '0'),
+        ],
+
     ],
 
 ];

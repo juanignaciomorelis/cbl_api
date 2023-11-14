@@ -18,6 +18,7 @@ use App\Repositories\Mssql\ProductRepository;
 use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\ConceptsStockRepository;
+use App\Repositories\Redis\OpnRedis;
 
 class ProductService extends Service
 {
@@ -30,6 +31,7 @@ class ProductService extends Service
         public ConceptStockService $conceptStock,
         public ConceptsRepository $repository,
         public ConceptsStockRepository $conceptsStockRepository,
+        public OpnRedis $redis,
         $userId = null, $dbCountry = null,
         ) {
         $this->userId = $userId;
@@ -63,8 +65,7 @@ class ProductService extends Service
         }
 
         if(count($stock) > 0)
-            //if(Inventario::where('IDUsuario', JWTAuth::id())->whereIn('IDInventario', collect($stock)->pluck('inventary'))->active()->count() != count($stock)) $errors = [...$errors, 'INVENTARY_NOT_FOUND'];
-            if(Inventario::whereIn('IDInventario', collect($stock)->pluck('inventary'))->active()->count() != count($stock)) $errors = [...$errors, 'INVENTARY_NOT_FOUND'];
+            if(Inventario::where('IDUsuario', JWTAuth::id())->whereIn('IDInventario', collect($stock)->pluck('inventary'))->active()->count() != count($stock)) $errors = [...$errors, 'INVENTARY_NOT_FOUND'];
             
         $this->checkErrors($errors);
 
@@ -130,6 +131,7 @@ class ProductService extends Service
 
         $this->conceptService->update($conceptDb, $payload, $id);
 
+        $this->redis->notifyChange($conceptDb->IDConcepto);
         return ["id" => $conceptDb->IDConcepto];
 
     }

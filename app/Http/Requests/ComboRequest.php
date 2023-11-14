@@ -12,73 +12,96 @@ use App\Exceptions\ContabiliumValidatorException;
 
 class ComboRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     *
-     * @return bool
-     */
     public function authorize()
     {
         if(JWTAuth::hasRole(2) || JWTAuth::hasPermission([38,39])) return true;
         else throw new ContabiliumException('UNAUTHORIZED');
     }
 
-
     public function prepareForValidation(){
         if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, mixed>
-     */
     public function rules()
+    {
+        return match($this->method()) {
+            'POST' => $this->store(),
+            'PUT'  => $this->update()
+        };
+    }
+
+    public function store()
     {
         return [
             'comboItems' => 'required|array',
-            'stock' => 'missing',
             'comboItems.*.quantity' => 'required|numeric|min:0|decimal:0,4',
             'comboItems.*.item' => 'required|integer|distinct',
-            'code' => 'required|max:50',
+            'code' => 'required|string|max:50',
             'headingId' => 'required|integer',
-            'name' => 'required|max:500',
+            'name' => 'required|string|max:500',
             'status' => ['required', Rule::in(['A', 'I'])],
             'currencyId' => 'required|integer',
             'autoPrice' => 'required|boolean',
-            'unitPrice' => Rule::when(!$this->autoPrice, 'required', 'numeric', 'min:0'),
+            'unitPrice' => Rule::when(!$this->autoPrice, 'required|numeric|min:0|decimal:0,3', 'nullable'),
             'iva' => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
-            'description' => 'max:500',
-            'observations' => 'string',
-            'internalCost' => 'numeric|min:0|decimal:0,3',
-            'minStock' => 'integer|min:0|max_digits:10',
-            'oemCode' => 'nullable|max:50',
-            'personId' => 'integer',
-            'profitability' => 'numeric|min:0|decimal:0,3',
-            'barcode' => 'nullable|max:128',
-            'subHeadingId' => 'integer',
-            'purchasePlanId' => 'integer',
-            'salePlanId' => 'integer',
-            'merchandisePlanId' => 'integer',
-            'visible' => 'boolean',
-            'showDetailed' => 'boolean',
-            'withDispatched' => 'boolean',
-            'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'boolean', 'nullable'),
+            'description' => 'nullable|string|max:500',
+            'observations' => 'nullable|string',
+            'internalCost' => 'nullable|numeric|min:0|decimal:0,3',
+            'minStock' => 'nullable|integer|min:0|max_digits:10',
+            'oemCode' => 'nullable|string|max:50',
+            'personId' => 'nullable|integer',
+            'profitability' => 'nullable|numeric|min:0|decimal:0,3',
+            'barcode' => 'nullable|string|max:128',
+            'subHeadingId' => 'nullable|integer',
+            'purchasePlanId' => 'nullable|integer',
+            'salePlanId' => 'nullable|integer',
+            'merchandisePlanId' => 'nullable|integer',
+            'visible' => 'required|boolean',
+            'showDetailed' => 'nullable|boolean',
+            'withDispatched' => 'nullable|boolean',
+            'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable')
         ];
     }
-    public function messages(){
+
+    public function update()
+    {
         return [
-            "comboItems.missing" => 'Only combo can have comboItems key',
-            "stock.missing" => "Service concept hasn't stock",
-        ];  
+            'comboItems' => 'required|array',
+            'comboItems.*.quantity' => 'required|numeric|min:0|decimal:0,4',
+            'comboItems.*.item' => 'required|integer|distinct',
+            'code' => 'required|string|max:50',
+            'headingId' => 'required|integer',
+            'name' => 'required|string|max:500',
+            'status' => ['required', Rule::in(['A', 'I'])],
+            'currencyId' => 'required|integer',
+            'autoPrice' => 'required|boolean',
+            'unitPrice' => Rule::when(!$this->autoPrice, 'required|numeric|min:0|decimal:0,3', 'nullable'),
+            'iva' => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
+            'description' => 'nullable|string|max:500',
+            'observations' => 'nullable|string',
+            'internalCost' => 'nullable|numeric|min:0|decimal:0,3',
+            'minStock' => 'nullable|integer|min:0|max_digits:10',
+            'oemCode' => 'nullable|string|max:50',
+            'personId' => 'nullable|integer',
+            'profitability' => 'nullable|numeric|min:0|decimal:0,3',
+            'barcode' => 'nullable|string|max:128',
+            'subHeadingId' => 'nullable|integer',
+            'purchasePlanId' => 'nullable|integer',
+            'salePlanId' => 'nullable|integer',
+            'merchandisePlanId' => 'nullable|integer',
+            'visible' => 'required|boolean',
+            'showDetailed' => 'nullable|boolean',
+            'withDispatched' => 'nullable|boolean',
+            'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable')
+        ];
     }
 
     public function failedValidation(Validator $validator){
         throw new ContabiliumValidatorException($validator);
     }
 
-    public function passedValidation(){
-
+    public function passedValidation()
+    {
         $newMap = [];
         foreach($this->map() as $key => $value){
             if($this?->{$key} !== null){
@@ -91,8 +114,7 @@ class ComboRequest extends FormRequest
         $this->json->replace([]);
         
         $this->request->replace($newMap);
-        $this->json->replace($newMap);
-        
+        $this->json->replace($newMap); 
     }
 
     private function map(){
@@ -126,9 +148,12 @@ class ComboRequest extends FormRequest
         ];
     }
 
-    private function ivaByCountry(){
-        if(JWTAuth::country() == "ar") return config('iva.ar');
-        if(JWTAuth::country() == "cl") return config('iva.cl');
-        if(JWTAuth::country() == "uy") return config('iva.uy');
+    private function ivaByCountry()
+    {
+        return match(JWTAuth::country()) {
+            'ar' => config('iva.ar'),
+            'cl' => config('iva.cl'),
+            'uy' => config('iva.uy')
+        };
     }
 }

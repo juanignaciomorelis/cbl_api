@@ -16,6 +16,7 @@ use App\Repositories\Mssql\ProductRepository;
 use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\ConceptsStockRepository;
+use App\Repositories\Redis\OpnRedis;
 
 Class ServiceConceptService extends Service{
     
@@ -24,6 +25,7 @@ Class ServiceConceptService extends Service{
         public ConceptStockService $conceptStock,
         public ConceptsRepository $repository,
         public ConceptsStockRepository $conceptsStockRepository,
+        public OpnRedis $redis,
         ) {}
 
     use ConceptTrait;
@@ -106,7 +108,8 @@ Class ServiceConceptService extends Service{
             
             $this->conceptService->update($conceptDb, $payload, $id);
         //});
-
+        
+        $this->redis->notifyChange($conceptDb->IDConcepto);
         return ["id" => $conceptDb->IDConcepto];
     }
 

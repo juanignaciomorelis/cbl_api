@@ -7,6 +7,7 @@
     "PARENT_CONCEPT_ITEM" : "The concept exist on combo",
     "PRODUCT_ON_COMBO" : "The product was in other combo, it can`t be transform in combo",
     "DIFF_CURRENCY_COMBO" : "The currency of items on combo was different, you need use the same currency for all items on combo",
+    "DIFF_CURRENCY_COMBO_ITEMS" : "The currency of the combo items must be equal to the currency selected in the combo",
     "TRANSACTION_RUNNING" : "There are transactions running",
     "TOO_MANY_TRANSACTIONS" : "More than one transaction running",
     "PARAMETER_VALUE_NOT_ALLOWED" : "The parameter value it is not allowed to be used on this parameter",
@@ -25,6 +26,10 @@
     "CONCEPT_NUMERIC_ERROR" : "The field must be numeric",
     "COMBO_ITEM_NOT_EXIST" : "An item must exist for add to the combo",
     "COMBO_IN_COMBO" : "A combo is being sent within another combo",
+    "COMBO_ITEM_MIN" : "Minimum items out of range",
+    "COMBO_ITEM_MAX" : "Maximum items out of range",
+    "COMBO_ITEM_QUANTITY_MIN" : "Minimum quantity item out of range",
+    "COMBO_ITEM_QUANTITY_MAX" : "Maximum quantity item out of range",
     "CONCEPT_INTEGER_ERROR" : "An item must be a number",
     "CONCEPT_STRING_ERROR": "An item must be a string",
     "CONCEPT_ALPHABETIC_NUMERIC_ERROR" : "An item must be a number or string",
@@ -63,5 +68,7 @@
     "BANK_SELECTED_NOT_FOUND" : "The selected bank does not exist",
     "ENTITY_PARAM_INT" : "The entity ID must be integer",
     "PROVIDER_NOT_FOUND" : "Provider 'PersonId' not found",
-    "INVENTARY_NOT_FOUND" : "The user is not assigned this inventory"
+    "INVENTARY_NOT_FOUND" : "The user is not assigned this inventory",
+    "ATTRIBUTE_EXISTS" : "This name is already in use",
+    "ATTRIBUTE_IN_USE" : "This attribute is in use"
 }
