@@ -23,8 +23,6 @@ class VariantService extends Service
         $this->errors = [];
     }
     
-    //TODO: Revisar inventario que se modifico
-    
     public function store($payload) {
         
         try{
@@ -37,16 +35,17 @@ class VariantService extends Service
 
             $payload["PrecioUnitario"] = 0;
 
-            //Validations
+            //Validation
             $this->conceptsValidations($payload);
             $this->attributes($attributes, null);
             $this->childconcepts($variants, null, $payload);
 
             $this->checkErrors($this->errors);
 
+            //Create
             $parentConcept = $this->productService->store($payload)['id']; #Concepto Padre
-            $childConcepts = $this->storeChildconcept($variants, $parentConcept, $payload, $save); #Conceptos Hijos/Variantes
-            $attributes = $this->attributes($atributes, $parentConcept, $save); #Atributos
+            $childConcepts = $this->childconcepts($variants, $parentConcept, $payload, true); #Conceptos Hijos/Variantes
+            $attributes = $this->attributes($attributes, $parentConcept, true); #Atributos
                  
             return ['concept' => $parentConcept, 'atributes' => $attributes, 'variants' => $childConcepts];
             
