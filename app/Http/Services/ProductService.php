@@ -18,6 +18,7 @@ use App\Repositories\Mssql\ProductRepository;
 use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\ConceptsStockRepository;
+use App\Repositories\Redis\OpnRedis;
 
 class ProductService extends Service
 {
@@ -30,6 +31,7 @@ class ProductService extends Service
         public ConceptStockService $conceptStock,
         public ConceptsRepository $repository,
         public ConceptsStockRepository $conceptsStockRepository,
+        public OpnRedis $redis,
         $userId = null, $dbCountry = null,
         ) {
         $this->userId = $userId;
@@ -46,10 +48,14 @@ class ProductService extends Service
         $errors = [];
 
         if(Concept::duplicateSku($payload['Codigo'])->first()) $errors = [...$errors, 'SKU_DUPLICATED'];
-
         if(!Heading::where('IDRubro', $payload['IDRubro'])->whereNull('IDRubroPadre')->first()) $errors = [...$errors, 'HEADING_NOT_FOUND'];
         if(($payload['IDSubRubro'] ?? null) && !Heading::where('IDRubro', $payload['IDSubRubro'])->where('IDRubroPadre', $payload['IDRubro'])->first()) $errors = [...$errors, 'SUBHEADING_NOT_FOUND'];
-        if(!Currency::where('IDMoneda', $payload['IDMoneda'])->first()) $errors = [...$errors, 'CURRENCY_NOT_FOUND'];
+
+        if (!Currency::where('IDMoneda', $payload['IDMoneda'])->first())
+            $errors = [...$errors, 'CURRENCY_NOT_FOUND'];
+        else
+            if(!Currency::where('IDMoneda', $payload['IDMoneda'])->first()->Activa) $errors = [...$errors, 'CURRENCY_NOT_ACTIVATE'];
+
         if(($payload['IDPersona'] ?? null) && !Persona::where('IDPersona', $payload['IDPersona'])->user()->first()) $errors = [...$errors, 'PROVIDER_NOT_FOUND'];
 
         if(JWTAuth::user()->UsaPlanCorporativo){
@@ -59,8 +65,8 @@ class ProductService extends Service
         }
 
         if(count($stock) > 0)
-            if(Inventario::whereIn('IDInventario', collect($stock)->pluck('inventary'))->active()->count() != count($stock)) $errors = [...$errors, 'INVENTARY_NOT_FOUND'];
-
+            if(Inventario::where('IDUsuario', JWTAuth::id())->whereIn('IDInventario', collect($stock)->pluck('inventary'))->active()->count() != count($stock)) $errors = [...$errors, 'INVENTARY_NOT_FOUND'];
+            
         $this->checkErrors($errors);
 
         //$concept = DB::connection(JWTAuth::country())->transaction(function() use ($stock, $payload){
@@ -93,18 +99,22 @@ class ProductService extends Service
     }
 
     public function update($payload, $id){
-        
-        $stock = $payload['stock'] ?? [];
+
         unset($payload['stock']);
         $payload = [...$payload, ...["Tipo" => "P"]];
         $errors = [];
-        
+
         if(!$conceptDb = $this->repository->getConceptWithRelations($id))  $errors = [...$errors, 'ENTITY_NOT_FOUND'];
         if($this->repository->duplicateCode($payload['Codigo'], $id))  $errors = [...$errors, 'SKU_DUPLICATED'];    
 
         if(!Heading::where('IDRubro', $payload['IDRubro'])->whereNull('IDRubroPadre')->first()) $errors = [...$errors, 'HEADING_NOT_FOUND'];
         if(($payload['IDSubRubro'] ?? null) && !Heading::where('IDRubro', $payload['IDSubRubro'])->where('IDRubroPadre', $payload['IDRubro'])->first()) $errors = [...$errors, 'SUBHEADING_NOT_FOUND'];
-        if(!Currency::where('IDMoneda', $payload['IDMoneda'])->first()) $errors = [...$errors, 'CURRENCY_NOT_FOUND'];
+
+        if (!Currency::where('IDMoneda', $payload['IDMoneda'])->first())
+            $errors = [...$errors, 'CURRENCY_NOT_FOUND'];
+        else
+            if(!Currency::where('IDMoneda', $payload['IDMoneda'])->first()->Activa) $errors = [...$errors, 'CURRENCY_NOT_ACTIVATE'];
+
         if(($payload['IDPersona'] ?? null) && !Persona::where('IDPersona', $payload['IDPersona'])->user()->first()) $errors = [...$errors, 'PROVIDER_NOT_FOUND'];
 
         if(JWTAuth::user()->UsaPlanCorporativo){
@@ -116,18 +126,14 @@ class ProductService extends Service
         $this->checkErrors($errors);
 
         $this->conceptService->sanitize($payload);
-        
-        //DB::connection(JWTAuth::country())->transaction(function() use ($conceptDb, $payload, $id){
 
-            ComboConcept::where("IDConceptoCombo", $id)->delete();
-            
-            $this->conceptService->update($conceptDb, $payload, $id);
+        ComboConcept::where("IDConceptoCombo", $id)->delete();
 
-            if(count($stock) > 0)
-                $this->conceptStock->createStockConcepts($conceptDb, $stock);
-        //});
+        $this->conceptService->update($conceptDb, $payload, $id);
 
+        $this->redis->notifyChange($conceptDb->IDConcepto);
         return ["id" => $conceptDb->IDConcepto];
+
     }
 
     protected function setComboValues($combo, &$items){

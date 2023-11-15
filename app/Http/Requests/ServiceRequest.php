@@ -12,15 +12,10 @@ use App\Exceptions\ContabiliumValidatorException;
 
 class ServiceRequest extends FormRequest
 {
-    /**
-     * Determine if the user is authorized to make this request.
-     *
-     * @return bool
-     */
     public function authorize()
     {
-        if(!JWTAuth::hasRole(2) || !JWTAuth::hasPermission([38,39])) throw new ContabiliumException('UNAUTHORIZED');
-        return true;
+        if(JWTAuth::hasRole(2) || JWTAuth::hasPermission([38,39])) return true;
+        else throw new ContabiliumException('UNAUTHORIZED');
     }
 
 
@@ -28,41 +23,65 @@ class ServiceRequest extends FormRequest
         if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
     }
 
-    /**
-     * Get the validation rules that apply to the request.
-     *
-     * @return array<string, mixed>
-     */
     public function rules()
     {
+        return match($this->method()) {
+            'POST' => $this->store(),
+            'PUT'  => $this->update()
+        };
+    }
+    
+    public function store()
+    {
         return [
-            'comboItems' =>  'missing',
-            'stock' => 'missing',
-            'variants' => 'missing',
-            'code' => 'required|regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/|max:50',
+            'code' => 'required|string|max:50',
             'headingId' => 'required|integer',
-            'name' => 'required|regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/|max:500',
+            'name' => 'required|string|max:500',
             'status' => ['required', Rule::in(['A', 'I'])],
             'currencyId' => 'required|integer',
-            'unitPrice' => 'required|decimal:0,3|max_decimals:15,3',
-            'iva' => [Rule::in($this->ivaByCountry()), 'required','decimal:0,3'],
-            'description' => 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/|max:500',
-            'observations' => 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/',
-            'internalCost' => 'decimal:0,3|max_decimals:15,3',
-            'minStock' => 'integer|max_digits:10',
-            'oemCode' => 'nullable|without_spaces|alpha_num|max:50',
-            'personId' => 'integer',
-            'profitability' => 'decimal:0,3|max_decimals:15,3',
-            'barcode' => 'nullable|without_spaces|alpha_num|max:128',
-            'subHeadingId' => 'integer',
-            'purchasePlanId' => 'integer',
-            'salePlanId' => 'integer',
-            'merchandisePlanId' => 'integer',
-            'visible' => 'boolean',
-            'showDetailed' => 'boolean',
-            'withDispatched' => 'boolean',
-            'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'boolean', 'missing'),
-            'autoPrice' => 'missing',
+            'unitPrice' => 'required|numeric|min:0|decimal:0,3',
+            'iva' => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
+            'description' => 'nullable|string|max:500',
+            'observations' => 'nullable|string',
+            'internalCost' => 'nullable|numeric|min:0|decimal:0,3',
+            'minStock' => 'nullable|integer|min:0|max_digits:10',
+            'oemCode' => 'nullable|string|max:50',
+            'personId' => 'nullable|integer',
+            'profitability' => 'nullable|numeric|min:0|decimal:0,3',
+            'barcode' => 'nullable|string|max:128',
+            'subHeadingId' => 'nullable|integer',
+            'purchasePlanId' => 'nullable|integer',
+            'salePlanId' => 'nullable|integer',
+            'merchandisePlanId' => 'nullable|integer',
+            'visible' => 'required|boolean',
+            'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable')
+        ];
+    }
+    
+    public function update()
+    {
+        return [
+            'code' => 'required|string|max:50',
+            'headingId' => 'required|integer',
+            'name' => 'required|string|max:500',
+            'status' => ['required', Rule::in(['A', 'I'])],
+            'currencyId' => 'required|integer',
+            'unitPrice' => 'required|numeric|min:0|decimal:0,3',
+            'iva' => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
+            'description' => 'nullable|string|max:500',
+            'observations' => 'nullable|string',
+            'internalCost' => 'nullable|numeric|min:0|decimal:0,3',
+            'minStock' => 'nullable|integer|min:0|max_digits:10',
+            'oemCode' => 'nullable|string|max:50',
+            'personId' => 'nullable|integer',
+            'profitability' => 'nullable|numeric|min:0|decimal:0,3',
+            'barcode' => 'nullable|string|max:128',
+            'subHeadingId' => 'nullable|integer',
+            'purchasePlanId' => 'nullable|integer',
+            'salePlanId' => 'nullable|integer',
+            'merchandisePlanId' => 'nullable|integer',
+            'visible' => 'required|boolean',
+            'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable')
         ];
     }
 

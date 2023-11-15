@@ -3,20 +3,15 @@
 namespace App\Http\Requests;
 
 use Illuminate\Support\Str;
-use Illuminate\Validation\Rule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
 
 use App\Exceptions\ContabiliumValidatorException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Exceptions\ContabiliumException;
-use App\Traits\ParametersValidations;
-use App\Models\Attributes;
 
 class AttributeRequest extends FormRequest
 {
-    #use ParametersValidations;
-
     /**
      * Determine if the user is authorized to make this request.
      *
@@ -24,16 +19,15 @@ class AttributeRequest extends FormRequest
      */
     public function authorize()
     {
-        if(!JWTAuth::hasRole('CUSTOMERS_SALES') || !JWTAuth::hasPermission('CONCEPTS')) throw new ContabiliumException('UNAUTHORIZED');
-        return true;
+        if(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39])) return true;
+        else throw new ContabiliumException('UNAUTHORIZED'); 
     }
 
     public function prepareForValidation(){
         if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
-        //$this->checkRouteParameterInteger('attribute');
 
         $this->merge([
-            'name' => strtoupper($this->name),
+            'name' => mb_strtoupper($this->name,'UTF-8'),
         ]);
     }
 
@@ -44,13 +38,20 @@ class AttributeRequest extends FormRequest
      */
     public function rules()
     {
-        return [
-            'name' => ['required','max:50','alpha_spaces'],
-            'description' =>['nullable', 'max:2400','alpha_spaces'],
-            'items' =>['required', 'array','max:200'],
-            'items.*.name' => ['required','max:50','distinct','alpha_spaces'],
-            'items.*.description' =>['nullable', 'max:2400','alpha_spaces']
+        $rules = [
+            'name' => ['required','max:50'], //,'alpha_spaces'
+            'description' =>['nullable', 'max:2400'],//,'alpha_spaces'
+            'items' =>['required', 'array','max:50'],
+            'items.*.name' => ['required','max:50','distinct'],//,'alpha_spaces'
+            'items.*.description' =>['nullable', 'max:2400'],//,'alpha_spaces'
+            'active' =>['required','bool'],
         ];
+
+        if ($this->method() === 'PUT') {
+            $rules['items.*.id'] = ['nullable','integer','min:1','max:2147483647'];
+        }
+
+        return $rules;
     }
 
 
@@ -66,7 +67,7 @@ class AttributeRequest extends FormRequest
             if($key == 'items'){
                 $newItems = [];
                 foreach ($this?->{$key} as $items => $item) {
-                    $newItems[$items] = array_merge($this->{$key}[$items],['name' => strtoupper($item['name'])]);
+                    $newItems[$items] = array_merge($this->{$key}[$items],['name' => mb_strtoupper($item['name'],'UTF-8')]);
                 }
                 $newMap[$value] = $newItems;
             }
@@ -83,6 +84,7 @@ class AttributeRequest extends FormRequest
             'name' => 'Nombre',
             'description' => 'Descripcion',
             'items' => 'items',
+            'active' => 'Activo',
         ];        
     }
 

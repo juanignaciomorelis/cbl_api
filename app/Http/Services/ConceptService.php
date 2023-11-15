@@ -8,7 +8,6 @@ use App\Models\ComboConcept;
 use App\Traits\ConceptTrait;
 use App\Http\Services\Service;
 use Illuminate\Support\Facades\DB;
-use App\Http\Services\PriceService;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Http\Services\ConceptPriceService;
@@ -24,6 +23,7 @@ use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\ConceptsStockRepository;
 use App\Repositories\Mssql\PriceHistoricalRepository;
 use App\Repositories\Mssql\IntegrationPubConfigRepository;
+use App\Http\Services\CalculateService;
 
 class ConceptService extends Service
 {
@@ -40,7 +40,7 @@ class ConceptService extends Service
         public KardexRepository $kardex,
         public ConceptPriceService $conceptPrice,
         public SubscriptionService $subscription,
-        public PriceService $price,
+        public CalculateService $calculateService,
         public Concept $concept,
         ){}
         
@@ -103,7 +103,7 @@ class ConceptService extends Service
             Transactions::createSql(new PriceHistorical(), PriceHistoricalService::setPriceHistorical($conceptDb));
         }
 
-        if ($payload["StockMinimo"]) {
+        if ($conceptDb->isDirty('StockMinimo')) {
             $upsertStock = [
                 "StockMinimo" => $payload["StockMinimo"], "IDConcepto" => $id
             ];
@@ -141,41 +141,56 @@ class ConceptService extends Service
         $this->subscription->recalculateSubscription($conceptDb->IDConcepto, $conceptDb->PrecioUnitario);
         //unset($conceptDb->stock);
 
+        if($payload["Estado"] === "I" && $payload["Tipo"] != "C") $this->disableCombo($id);
+
         $conceptDb->save();
     }
 
     public function updateComboInternalCost($concepts)
     {
         if ($concepts->count() > 0) {
-            $concepts = implode(',', $concepts->toArray());
+
+            $IDConceptoCombo = [];
+            
+            foreach($concepts as $value) {
+                $IDConceptoCombo[] = $value->IDConceptoCombo;
+            }
+
+            $ids = implode(',', $IDConceptoCombo);
+
             if ($rounding = JWTAuth::user()->rounding()->first()?->Numero) {
-                DB::statement("exec ActualizarPreciosCombosMasivoConRedondeo ?,?,?", [JWTAuth::id(), $concepts, $rounding]);
+                DB::statement("exec ActualizarPreciosCombosMasivoConRedondeo ?,?,?", [JWTAuth::id(), $ids, $rounding]);
                 return;
             }
 
-            DB::statement("exec ActualizarPreciosCombosMasivo ?,?", [JWTAuth::id(), $concepts]);
+            DB::statement("exec ActualizarPreciosCombosMasivo ?,?", [JWTAuth::id(), $ids]);
         }
     }
 
     public function sanitize(&$payload)
     {
-        $finalPriceIVA = JWTAuth::user()->UsaPrecioFinalConIVA;
+        $withIva = JWTAuth::user()->UsaPrecioFinalConIVA; //precio unitario con el IVA incluído
         $payload["PrecioAutomatico"] = ($payload["PrecioAutomatico"] ?? null && $payload["Tipo"] === "C") ? true : false;
         $payload["MostrarDetallado"] = ($payload["MostrarDetallado"] ?? null && $payload["Tipo"] === "C")  ? true : false;
         $payload["Visible"] = $payload["Visible"] ?? true; 
         $payload["CostoInterno"] = $payload["CostoInterno"] ?? 0;
+        $payload["Rentabilidad"] = $payload["Rentabilidad"] ?? 0;
 
         if($payload["Tipo"] == "C" && ($payload["PrecioAutomatico"] ?? null)){
-            $payload["PrecioFinal"] = 0;
+            $payload["CostoInterno"] = 0;
             $payload["PrecioUnitario"] = 0;
-        }
-        
-        if(!($payload["PrecioAutomatico"] ?? null)){
-            $payload["PrecioFinal"] = $finalPriceIVA ? $payload["PrecioUnitario"] : $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"], true);
-            $payload["PrecioUnitario"] = $finalPriceIVA ? $this->price->finalPrice($payload["PrecioUnitario"], $payload["Iva"]) : $payload["PrecioUnitario"];
+            $payload["PrecioFinal"] = 0;
         }
 
-        $payload["Rentabilidad"] = $payload["Rentabilidad"] ?? 0;
+        if (!($payload["PrecioAutomatico"] ?? null) && $payload["Rentabilidad"] > 0){
+            $payload["PrecioUnitario"] = $this->calculateService->calculatePrice($payload["CostoInterno"], $payload["Iva"], $payload["Rentabilidad"], $withIva);
+        }
+
+        if(!($payload["PrecioAutomatico"] ?? null)){
+            $payload["PrecioFinal"] = $withIva ? $payload["PrecioUnitario"] : $this->calculateService->calculatePrice($payload["PrecioUnitario"], $payload["Iva"], null, true);
+            $payload["PrecioUnitario"] = $withIva ? $this->calculateService->calculatePrice($payload["PrecioUnitario"], $payload["Iva"], null) : $payload["PrecioUnitario"];
+        }
+
         $payload["Nombre"] = strtoupper($payload["Nombre"]);
         $payload["Codigo"] = strtoupper($payload["Codigo"]);
         $payload["IDUsuario"] = JWTAuth::id();
@@ -206,6 +221,14 @@ class ConceptService extends Service
     public function getProductsIdsByCurrency(int $currencyId): \Illuminate\Database\Eloquent\Collection
     {   
         return $this->repository->getProductsIdsByCurrency($currencyId);
+    }
+
+
+    private function disableCombo($id){
+        $combos = ComboConcept::where('IDConceptoItem', $id)->pluck('IDConceptoCombo')->toArray();
+        if ($combos) {
+           return Concept::whereIn('IDConcepto', $combos)->update(['Estado' => 'I']);
+        }
     }
 }
 

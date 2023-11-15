@@ -14,4 +14,9 @@ class PersonController extends Controller
         $response = $this->person->get($request->query->all());
         return new PersonCollection($response);
     }
+
+    public function show(PersonParameterRequest $request, $id){
+        $response = $this->person->show($id);
+        return new PersonCollection($response);
+    }
 }

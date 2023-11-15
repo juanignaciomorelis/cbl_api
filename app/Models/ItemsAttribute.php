@@ -16,6 +16,7 @@ class ItemsAttribute extends MasterModel
     public static function booted(): void{
         static::addGlobalScope(new CountryScope);
     }
+    //protected  $dateFormat = 'Y-m-d H:i:s' ;
 
     const DELETED_AT = 'FechaDeBaja';
 
@@ -73,10 +74,5 @@ class ItemsAttribute extends MasterModel
     {
         return $query->where('Activo', 1);
     }
-    
-    
-    public function fromDateTime($value)
-    {
-        return Carbon::parse(parent::fromDateTime($value))->format('Y-d-m H:i:s');
-    }
+
 }

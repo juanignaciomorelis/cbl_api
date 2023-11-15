@@ -18,4 +18,8 @@ class ProviderService extends Service implements Person{
 
             return $query->get();
     }
+
+    public function show($id){
+        return $this->personRepo->getById($id)->provider()->get();
+    }
 }
