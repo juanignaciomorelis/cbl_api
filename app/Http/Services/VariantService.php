@@ -140,7 +140,14 @@ class VariantService extends Service
     }
     
     private function attributesValidations($attribute){
+        
         $this->repositoryAttributes->getByIdWhitItems($attribute['IDAtributo']) ?? $this->errors = [...$this->errors, 'ATTRIBUTE_NOT_EXISTS'];
         $this->repositoryItemsAttributes->getItemsAttribute($attribute['IDItemsAtributo']) ?? $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_NOT_EXISTS'];
+
+        $attributes = $this->repositoryItemsAttributes->getItemsAttribute($attribute['IDAtributo']);
+
+        if(!collect($attributes)->pluck('IDItemsAtributos')->contains($attribute['IDItemsAtributo'])) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_UNLINKED'];
+        if(collect($attributes)->pluck('Activo')->contains(0)) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_DISABLED'];
+ 
     }
 }
