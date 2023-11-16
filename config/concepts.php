@@ -11,5 +11,37 @@ return [
             'quantity_max' => 999999.99,
             'quantity_combo_min' => 2 //Si el combo tiene 1 solo item su quantity debe ser minimo 2
         ]
+    ],
+    'variant' => [
+        'map' => [
+            'name' => 'Nombre',
+            'code' => 'Codigo',
+            'description' => 'Descripcion',
+            'status' => 'Estado',
+            'currencyId' => 'IDMoneda',
+            'unitPrice' => 'PrecioUnitario',
+            'iva' => 'Iva',
+            'observations' => 'Observaciones',
+            'internalCost' => 'CostoInterno',
+            'minStock' => 'StockMinimo',
+            'oemCode' => 'CodigoOEM',
+            'personId' => 'IDPersona',
+            'profitability' => 'Rentabilidad',
+            'barcode' => 'CodigoBarras',
+            'headingId' => 'IDRubro',
+            'subHeadingId' => 'IDSubRubro',
+            'purchasePlanId' => 'IDPlanDeCuentaCompras',
+            'salePlanId' => 'IDPlanDeCuentaVentas',
+            'merchandisePlanId' => 'IDPlanDeCuentaMercaderia',
+            'visible' => 'Visible',
+            'showDetailed' => 'MostrarDetallado',
+            'withDispatched' => 'ConDespacho',
+            'RG5329' => 'AplicaRG5329',
+            'stock' => 'stock',
+            'tipe' => 'Tipo',
+            'step' => 'step',
+            'attribute' => 'Atributo',
+            'variant' => 'Variante'
+        ]
     ]
 ];

@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Log;
 
 class VariantService extends Service
 {
-    private $errors;
+    public $errors;
     
     public function __construct(
             public ProductService $productService,
@@ -114,7 +114,7 @@ class VariantService extends Service
         
     }
     
-    private function conceptsValidations($concept){
+    public function conceptsValidations($concept){
 
         if(\App\Models\Concept::duplicateSku($concept['Codigo'])->first()) $this->errors = [...$this->errors, 'SKU_DUPLICATED'];
         if(!\App\Models\Heading::where('IDRubro', $concept['IDRubro'])->whereNull('IDRubroPadre')->first()) $this->errors = [...$this->errors, 'HEADING_NOT_FOUND'];
@@ -144,10 +144,10 @@ class VariantService extends Service
         $this->repositoryAttributes->getByIdWhitItems($attribute['IDAtributo']) ?? $this->errors = [...$this->errors, 'ATTRIBUTE_NOT_EXISTS'];
         $this->repositoryItemsAttributes->getItemsAttribute($attribute['IDItemsAtributo']) ?? $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_NOT_EXISTS'];
 
-        $attributes = $this->repositoryItemsAttributes->getItemsAttribute($attribute['IDAtributo']);
+        $itemAttributes = $this->repositoryItemsAttributes->getItemsAttribute($attribute['IDAtributo']);
 
-        if(!collect($attributes)->pluck('IDItemsAtributos')->contains($attribute['IDItemsAtributo'])) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_UNLINKED'];
-        if(collect($attributes)->pluck('Activo')->contains(0)) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_DISABLED'];
+        if(!collect($itemAttributes)->pluck('IDItemsAtributos')->contains($attribute['IDItemsAtributo'])) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_UNLINKED'];
+        if(collect($itemAttributes)->pluck('Activo')->contains(0)) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_DISABLED'];
  
     }
 }

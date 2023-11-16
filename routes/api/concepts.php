@@ -6,6 +6,7 @@ use App\Http\Controllers\ProductController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\ConceptsController;
 use App\Http\Controllers\VariantController;
+use App\Http\Controllers\StepController;
 
 Route::controller(ConceptsController::class)->middleware(['auth'])->prefix('concepts')->group(function () {
     Route::get('/filter', 'filter');
@@ -42,3 +43,7 @@ Route::apiResource('variants', VariantController::class)->middleware(['auth'])->
     'update',
     'destroy',
 ]);
+
+Route::controller(StepController::class)->middleware(['auth'])->prefix('step')->group(function() {
+    Route::post('','validation');
+});
