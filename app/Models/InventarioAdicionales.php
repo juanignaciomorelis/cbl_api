@@ -8,7 +8,7 @@ use App\Models\Scopes\CountryScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
-class InventarioAdicionales extends Model
+class InventarioAdicionales extends MasterModel
 {
     use HasFactory;
 
