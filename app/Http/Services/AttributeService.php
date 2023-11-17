@@ -3,12 +3,10 @@
 namespace App\Http\Services;
 
 use App\Exceptions\ContabiliumException;
-use App\Models\Attributes;
-use App\Models\ItemsAttribute;
 use App\Repositories\Mssql\AttributesRepository;
 use App\Repositories\Mssql\ConceptsAttributesRepository;
 use App\Repositories\Mssql\ItemsAttributesRepository;
-use Attribute;
+use Exception;
 
 class AttributeService extends Service
 {
@@ -16,6 +14,7 @@ class AttributeService extends Service
         public AttributesRepository $repository,
         public ItemsAttributesRepository $itemsRepository,
         public ConceptsAttributesRepository $conceptsAttributesRepository,
+        public ItemsAttributeService $itemService,
     ) {
     }
 
@@ -70,39 +69,34 @@ class AttributeService extends Service
 
     public function updateAttribute($payload, $idAttribute)
     {
-        if (Attributes::where([['IDAtributo', '!=', $idAttribute], ['Nombre', $payload['Nombre']]])->first())
-            throw new ContabiliumException('ATTRIBUTE_EXISTS');
+        if ($exist = $this->repository->isExist($payload['Nombre'], $idAttribute))
+            return response()->json([
+                'code' => 'ATTRIBUTE_EXISTS', 
+                'Attribute' => [
+                        'id' => $exist->IDAtributo, 
+                        'name' => $exist->Nombre
+                    ]
+                ],
+                400
+            );
 
         $items = $payload['items'];
         unset($payload['items']);
 
-        $this->updateItemAttribute($items, $idAttribute);
+        $items = $this->itemService->sanatize($items, $idAttribute);
+
         $this->repository->updateAttribute($payload, $idAttribute);
+        $this->updateItemAttribute($items, $idAttribute);
 
         return response()->json(['id' => (int)$idAttribute], 200);
     }
 
     public function updateItemAttribute(array $items, int $idAttribute)
     {
-        $itemsDB = $this->itemsRepository->getItemsAttribute($idAttribute);
-        $itemsIdDB = $itemsDB->pluck('IDItemsAtributos')->toArray();
-        $deleteItems = array_diff($itemsIdDB, array_column($items, 'id'));
-        
-        if($this->conceptsAttributesRepository->getByIdItemAttribute($deleteItems))
-            throw new ContabiliumException('ATTRIBUTE_IN_USE');
+        $delete = $items['delete'];
+        unset($items['delete']);
 
-        foreach ($items as $item) {
-            $existingItem = ItemsAttribute::getByName($item['name'], $idAttribute);
-
-            if ((isset($item['id']) && $existingItem->firstWhere('IDItemsAtributos', '!=', $item['id'])) || (empty($item['id']) && $existingItem->first()))
-                throw new ContabiliumException('ATTRIBUTE_EXISTS');
-    
-        }
-        
-        $this->itemsRepository->deleteById($deleteItems);
-
-
-        foreach($items as $item){
+        foreach($items['save'] as $item){
             $itemAttribute = [
                 'Nombre' => $item['name'],
                 'Descripcion' => isset($item['description']) ? $item['description'] : null,
@@ -116,6 +110,8 @@ class AttributeService extends Service
                 $this->itemsRepository->saveItemAttribute($itemAttribute,$idAttribute);
             }
         }
+        
+        $this->itemsRepository->deleteById($delete);
     }
 
 
