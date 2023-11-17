@@ -93,6 +93,9 @@ class VariantService extends Service
     public function attributes($attributes, $concept, $save = false){
 
         $attributesSave = [];
+        $attributesKey = [];
+        $attributesKeyItems = [];
+        $attributesTotalItems = [];
 
         foreach($attributes as $attribute){
 
@@ -100,9 +103,12 @@ class VariantService extends Service
             $attribute['IDAtributo'] = $attribute['id'];
             $attribute['IDItemsAtributo'] = $attribute['item'];
             $atribute['FechaCreado'] = $this->parseTimestamp(date("Y-m-d H:i:s"));
+
+            $attributesKey[] = $attribute['id'];
+     
             unset($attribute['id']);
             unset($attribute['item']);
-            
+
             if($save)
                 $attributesSave[] = Transactions::createSql(new ConceptsAttributes, $attribute)->IDConceptosAtributos;
             else
@@ -110,8 +116,12 @@ class VariantService extends Service
 
         }
 
+        if (!$save) {
+            if(count(array_unique($attributesKey)) > 3) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_MAX'];
+        }
+
         return $attributesSave;
-        
+
     }
     
     public function conceptsValidations($concept){

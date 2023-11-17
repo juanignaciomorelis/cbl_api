@@ -75,6 +75,7 @@
     "ATTRIBUTE_ITEM_NOT_EXISTS" : "This item to attribute not exist",
     "ATTRIBUTE_ITEM_UNLINKED" : "This item to attribute unlinked",
     "ATTRIBUTE_ITEM_DISABLED" : "This item to attribute disabled",
+    "ATTRIBUTE_ITEM_MAX" : "Only a maximum of 3 attributes are allowed",
     "STEP_INT" : "The step ID must be integer",
     "STEP_RANGE" : "Parameter out of range"
 }
