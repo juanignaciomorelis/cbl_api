@@ -72,7 +72,7 @@ Class ComboService extends Service{
                 $internalCost = $combos->map(fn($item) => $item->item()->first()->CostoInterno * $item->Cantidad)->sum();
 
             $concept->CostoInterno = $internalCost;
-            $concept->PrecioFinal = $this->conceptService->calculateService->roundWithMultiple($this->conceptService->calculateService->calculatePrice($price, $concept->Iva, null, $this->priceWithIva()));
+            $concept->PrecioFinal = $this->conceptService->calculateService->roundWithMultiple($this->conceptService->calculateService->calculatePrice($price, $concept->Iva, null, true));
             $concept->PrecioUnitario = round($price, $this->conceptService->calculateService->decimals);
             $concept->save();
         }
@@ -141,7 +141,7 @@ Class ComboService extends Service{
             if(!$combos->map(fn($item) => $item->item()->first()->CostoInterno)->contains(0))
                 $internalCost = $combos->map(fn($item) => $item->item()->first()->CostoInterno * $item->Cantidad)->sum();
                 
-                $payload["PrecioFinal"] = $this->conceptService->calculateService->roundWithMultiple($this->conceptService->calculateService->calculatePrice($price, $payload["Iva"], null, $this->priceWithIva()));
+                $payload["PrecioFinal"] = $this->conceptService->calculateService->roundWithMultiple($this->conceptService->calculateService->calculatePrice($price, $payload["Iva"], null, true));
                 $payload["Rentabilidad"] = $profitability;
                 $payload["CostoInterno"] = $internalCost;
                 $payload["PrecioUnitario"] = round($price, $this->conceptService->calculateService->decimals);
@@ -191,10 +191,6 @@ Class ComboService extends Service{
         }
         
         return $items;
-    }
-
-    private function priceWithIva() {
-        return (bool)JWTAuth::user()->UsaPrecioFinalConIVA; //precio con o sin IVA incluido
     }
 
 }
