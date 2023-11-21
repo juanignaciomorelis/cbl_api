@@ -75,5 +75,4 @@ class ItemsAttributesRepository
     private function getDeletedByName($name){
         return ItemsAttribute::onlyTrashed()->where('Nombre', $name)->first();       
     }
-
 }

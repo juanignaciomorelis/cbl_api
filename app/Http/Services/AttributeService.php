@@ -6,7 +6,6 @@ use App\Exceptions\ContabiliumException;
 use App\Repositories\Mssql\AttributesRepository;
 use App\Repositories\Mssql\ConceptsAttributesRepository;
 use App\Repositories\Mssql\ItemsAttributesRepository;
-use Exception;
 
 class AttributeService extends Service
 {
