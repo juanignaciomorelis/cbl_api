@@ -40,7 +40,7 @@ class RestoreAttributeRequest extends FormRequest
     public function rules()
     {
         return [
-            'name' => ['required','max:50','alpha_spaces']
+            'name' => ['required','max:50']//,'alpha_spaces'
         ];
     }
 
