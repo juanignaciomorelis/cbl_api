@@ -64,9 +64,6 @@ class AttributesRepository
     }
 
     public function updateAttribute($attribute, $id){
-        $exist = $this->isExist($attribute['Nombre'], $id);
-        if ($exist) throw new ContabiliumException('ATTRIBUTE_EXISTS', (object)['id' => $exist->IDAtributo, 'name' => $exist->Nombre]);
-
         try {
             return Attributes::where('IDAtributo', $id)->update([...$attribute]);
         } catch (Exception $e) {
