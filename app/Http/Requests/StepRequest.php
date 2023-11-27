@@ -37,7 +37,6 @@ class StepRequest extends FormRequest
     public function step1()
     {
        return [
-           'tipe' => ['required', Rule::in(['P', 'S'])],
            'step' => 'required|integer',
            'name' => 'required|string|max:500',
            'code' => 'required|string|max:50',
@@ -53,19 +52,19 @@ class StepRequest extends FormRequest
     public function step2()
     {
        return [
-           'tipe' => ['required', Rule::in(['P', 'S'])],
            'step' => 'required|integer',
+           'code' => 'required|string|max:50',
            'attribute' => 'required',
            'attribute.*.id' => 'required|integer',
-           'attribute.*.item' => 'required|integer'
+           'attribute.*.item' => 'required|integer|distinct'
        ]; 
     }
     
     public function step3()
     {
        return [
-           'tipe' => ['required', Rule::in(['P', 'S'])],
            'step' => 'required|integer',
+           'tipe' => ['required', Rule::in(['P', 'S'])],
            'variant' => 'required',
            'variant.*.name' => 'required|string|max:500',
            'variant.*.status' => ['required', Rule::in(['A', 'I'])],
@@ -86,7 +85,6 @@ class StepRequest extends FormRequest
     public function step4()
     {
        return [
-           'tipe' => ['required', Rule::in(['P', 'S'])],
            'step' => 'required|integer',
            'personId' => 'nullable|integer',
            'purchasePlanId' => 'nullable|integer',

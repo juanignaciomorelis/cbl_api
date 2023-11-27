@@ -46,4 +46,5 @@ Route::apiResource('variants', VariantController::class)->middleware(['auth'])->
 
 Route::controller(StepController::class)->middleware(['auth'])->prefix('step')->group(function() {
     Route::post('','validation');
+    Route::get('', 'childConcept');
 });
