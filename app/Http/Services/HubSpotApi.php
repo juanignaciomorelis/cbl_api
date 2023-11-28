@@ -55,7 +55,7 @@ class HubSpotApi
                 ],
                 [
                     "property" => "fecharegistroadmin", 
-                    "value" => (strtotime(date("Y-m-d 00:00:00 GMT-3")) * 1000)
+                    "value" => strtotime(date("Y-m-d 00:00:00") . " GMT-3") * 1000
                 ]
             ]
         ];
