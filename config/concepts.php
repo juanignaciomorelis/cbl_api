@@ -42,6 +42,13 @@ return [
             'step' => 'step',
             'attribute' => 'Atributo',
             'variant' => 'Variante'
+        ],
+        'step' => [
+            'redis' => [
+                'key' => 'concept'
+            ],
+            'limit' => 10,
+            'codeAutoincrement' => '-0001'
         ]
     ]
 ];

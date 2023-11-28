@@ -38,7 +38,7 @@ class StepService extends Service
             }
 
             $concepts = $this->createChildConcept($payload->Codigo, $attributes_array);
-            $redis = $this->saveRedis($concepts);
+            $redis = $this->storeRedis($concepts);
 
             if($redis) return [];
 
@@ -49,30 +49,33 @@ class StepService extends Service
     }
     
     public function getChildConcepts(){
-        
-        //TODO: Traer los conceptos hijos guardados
-        //transformarlos en una collection y paginarlos
+
+        $concepts = $this->getRedis();
+        return $concepts ? collect($concepts[0])->paginate(config('concepts.variant.step.limit')):[];
 
     }
     
     private function createChildConcept($code, $attributes){
 
         $result = [];
-
+        $id = 0;
         //El modelo de negocio indica que hay minimo 1 y maximo 3 atributos
         foreach($attributes[0] as $param0) { #Attribute 1
             if (isset($attributes[1])) {
                 foreach($attributes[1] as $param1) { #Attribute 2
                     if (isset($attributes[2])) {
                         foreach($attributes[2] as $param2) { #Attribute 3
-                            $result[] = $this->sanitizeChildConcept($code, $this->itemsRepository->getById($param0['item'])->Nombre, $this->itemsRepository->getById($param1['item'])->Nombre, $this->itemsRepository->getById($param2['item'])->Nombre);
+                            $result[] = $this->sanitizeChildConcept($id, $code, $this->itemsRepository->getById($param0['item'])->Nombre, $this->itemsRepository->getById($param1['item'])->Nombre, $this->itemsRepository->getById($param2['item'])->Nombre);
+                            $id++;
                         }
                     } else {
-                        $result[] = $this->sanitizeChildConcept($code, $this->itemsRepository->getById($param0['item'])->Nombre, $this->itemsRepository->getById($param1)->Nombre);
+                        $result[] = $this->sanitizeChildConcept($id, $code, $this->itemsRepository->getById($param0['item'])->Nombre, $this->itemsRepository->getById($param1)->Nombre);
+                        $id++;
                     }
                 }
             } else {
-                $result[] = $this->sanitizeChildConcept($code, $this->itemsRepository->getById($param0['item'])->Nombre);
+                $result[] = $this->sanitizeChildConcept($id, $code, $this->itemsRepository->getById($param0['item'])->Nombre);
+                $id++;
             }
         }
 
@@ -80,7 +83,7 @@ class StepService extends Service
 
     }
     
-    private function sanitizeChildConcept($concept, $attribute1, $attribute2 = null, $attribute3 = null){
+    private function sanitizeChildConcept($id, $concept, $attribute1, $attribute2 = null, $attribute3 = null){
 
         $attribute2 = ($attribute2) ? ' ' . $attribute2:'';
         $attribute3 = ($attribute3) ? ' ' . $attribute3:'';
@@ -96,7 +99,7 @@ class StepService extends Service
         
         $modelSku = \App\Models\Concept::duplicateSku($conceptCode)->first();
         
-        //En caso de que al autogenerar el SKU e mismo ya exista se deberá crear el SKU un número autoincrementa ej: REME-ROJ-DIB-L-0001
+        //En caso de autogenerar el SKU y el mismo ya exista se deberá crear el SKU un número autoincrementa ej: REME-ROJ-DIB-L-0001
         if ($modelSku){
 
             $skuWithNumber = \App\Models\Concept::where('Codigo', 'LIKE', $conceptCode.'%[1-9]')->orderBy('Codigo', 'DESC')->first();
@@ -105,28 +108,29 @@ class StepService extends Service
                 $skuNumber = (int)substr($skuWithNumber->Codigo, -4) + 1;
                 $conceptCode = substr($skuWithNumber->Codigo, 0, -4) . $skuNumber;
             } else {
-                $conceptCode = $conceptCode . '-0001';
+                $conceptCode = $conceptCode . config('concepts.variant.step.codeAutoincrement');
             }
 
         }
 
         //['name' => 'Remera S rojo Flores', 'sku' => 'REME-roj-S-Flo']
         return [
+            'id' => $id,
             'name' => $conceptName,
             'code' => $conceptCode,
             'unitPrice' => 0,
             'iva' => 0,
-            'status' => 0,
+            'status' => 'I',
             'barcode' => ''
             ];
 
     }
     
-    private function getRedis($key, $step){
-        return json_decode($this->redis->hGet($key, $step));
+    private function getRedis(){
+        return json_decode($this->redis->hGet(config('concepts.variant.step.redis.key'), JWTAuth::id()));
     }
     
-    private function saveRedis($concepts) {
-        return $this->redis->hSet('concept', JWTAuth::id(), json_encode([$concepts]));   
+    private function storeRedis($concepts){
+        return $this->redis->hSet(config('concepts.variant.step.redis.key'), JWTAuth::id(), json_encode([$concepts]));
     }
 }

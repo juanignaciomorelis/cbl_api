@@ -10,12 +10,13 @@ class StepController extends Controller
 {
     public function __construct(public StepService $stepService){}
     
-    public function validation(StepRequest $request){
+    public function validationSteps(StepRequest $request){
         $response = $this->stepService->validateStep($request);
         return response()->json($response, 200);
     }
     
-    public function childConcepts(){
-        
+    public function showChildConcepts(){
+        $response = $this->stepService->getChildConcepts();
+        return response()->json($response, 200);
     }
 }
