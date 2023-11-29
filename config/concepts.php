@@ -41,7 +41,8 @@ return [
             'tipe' => 'Tipo',
             'step' => 'step',
             'attribute' => 'Atributo',
-            'variant' => 'Variante'
+            'variant' => 'Variante',
+            'id' => 'Id'
         ],
         'step' => [
             'redis' => [

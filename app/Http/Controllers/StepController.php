@@ -19,4 +19,9 @@ class StepController extends Controller
         $response = $this->stepService->getChildConcepts();
         return response()->json($response, 200);
     }
+    
+    public function updateChildConcepts(StepRequest $request){
+        $response = $this->stepService->updateChildConcepts($request->Variante);
+        return response()->json($response, 200);
+    }
 }

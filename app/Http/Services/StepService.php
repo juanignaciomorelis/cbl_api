@@ -38,9 +38,7 @@ class StepService extends Service
             }
 
             $concepts = $this->createChildConcept($payload->Codigo, $attributes_array);
-            $redis = $this->storeRedis($concepts);
-
-            if($redis) return [];
+            $this->storeRedis($concepts);
 
         }
 
@@ -50,9 +48,34 @@ class StepService extends Service
     
     public function getChildConcepts(){
 
-        $concepts = $this->getRedis();
+        $concepts = $this->showRedis();
         return $concepts ? collect($concepts[0])->paginate(config('concepts.variant.step.limit')):[];
 
+    }
+    
+    public function updateChildConcepts($variants){
+
+        $concepts = $this->showRedis();
+        
+        if(!$concepts) $this->checkErrors(['STEP_REDIS_NOT_VARIANTS']);
+        
+        $conceptsError = [];
+
+        foreach($variants as $variant){
+
+            if (\App\Models\Concept::duplicateSku($variant['code'])->first()) {
+                $conceptsError[] = $variant['code'];
+            } else {
+                $concepts[0][$variant['id']] = $variant;
+            }
+
+        }
+                
+        if($conceptsError)
+            return ['error' => ['code' => 'DUPLICATE_SKUS', 'message' => $conceptsError]];
+        else
+            return $this->storeRedis($concepts[0]);
+        
     }
     
     private function createChildConcept($code, $attributes){
@@ -117,16 +140,20 @@ class StepService extends Service
         return [
             'id' => $id,
             'name' => $conceptName,
+            'status' => 'A',
             'code' => $conceptCode,
+            'barcode' => null,
+            'oemCode' => null,
+            'internalCost' => null,
+            'profitability' => null,
             'unitPrice' => 0,
             'iva' => 0,
-            'status' => 'I',
-            'barcode' => ''
+            'minStock' => null
             ];
 
     }
     
-    private function getRedis(){
+    private function showRedis(){
         return json_decode($this->redis->hGet(config('concepts.variant.step.redis.key'), JWTAuth::id()));
     }
     
