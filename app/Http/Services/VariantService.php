@@ -9,6 +9,7 @@ use App\Repositories\Mssql\AttributesRepository;
 use App\Repositories\Mssql\ItemsAttributesRepository;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Exceptions\ContabiliumException;
+use App\Repositories\Mssql\VariantRepository;
 use Illuminate\Support\Facades\Log;
 
 class VariantService extends Service
@@ -18,7 +19,8 @@ class VariantService extends Service
     public function __construct(
             public ProductService $productService,
             public AttributesRepository $repositoryAttributes,
-            public ItemsAttributesRepository $repositoryItemsAttributes
+            public ItemsAttributesRepository $repositoryItemsAttributes,
+            public VariantRepository $repositoryVariant,
             ){
         $this->errors = [];
     }
@@ -159,5 +161,21 @@ class VariantService extends Service
         if(!collect($attributes)->pluck('IDItemsAtributos')->contains($attribute['IDItemsAtributo'])) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_UNLINKED'];
         if(collect($attributes)->pluck('Activo')->contains(0)) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_DISABLED'];
  
+    }
+
+    public function index($queryParams){
+        $this->defaultLimit($queryParams['limit'] ?? null);
+        $query = $this->repositoryVariant->getVariants($queryParams);
+
+        if($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
+            return $query->paginate($this->limit);
+
+        return $query->limit($this->limit)->get();   
+    }
+
+    public function show($id){
+        $concept = $this->repositoryVariant->getVariant($id);
+        if(!$concept) throw new ContabiliumException('ENTITY_NOT_FOUND');
+        return $concept;
     }
 }
