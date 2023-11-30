@@ -21,7 +21,7 @@ class StepController extends Controller
     }
     
     public function updateChildConcepts(StepRequest $request){
-        $response = $this->stepService->updateChildConcepts($request->Variante);
+        $response = $this->stepService->updateChildConcepts($request->unitPriceForAll, $request->ivaForAll, $request->Variante);
         return response()->json($response, 200);
     }
 }

@@ -42,7 +42,9 @@ return [
             'step' => 'step',
             'attribute' => 'Atributo',
             'variant' => 'Variante',
-            'id' => 'Id'
+            'id' => 'Id',
+            'unitPriceForAll' => 'unitPriceForAll',
+            'ivaForAll' => 'ivaForAll'
         ],
         'step' => [
             'redis' => [

@@ -4,6 +4,7 @@ namespace App\Http\Services;
 use App\Http\Services\VariantService;
 use App\Repositories\Mssql\AttributesRepository;
 use App\Repositories\Mssql\ItemsAttributesRepository;
+use App\Http\Services\InventaryService;
 use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Support\Facades\Redis;
 
@@ -14,7 +15,8 @@ class StepService extends Service
     public function __construct(
             public VariantService $variantService,
             public AttributesRepository $attributesRepository,
-            public ItemsAttributesRepository $itemsRepository
+            public ItemsAttributesRepository $itemsRepository,
+            public InventaryService $inventaryService
             ){
         $this->redis = Redis::connection(JWTAuth::country());
             }
@@ -53,22 +55,31 @@ class StepService extends Service
 
     }
     
-    public function updateChildConcepts($variants){
+    public function updateChildConcepts($unitPriceForAll, $ivaForAll, $variants){
 
         $concepts = $this->showRedis();
         
         if(!$concepts) $this->checkErrors(['STEP_REDIS_NOT_VARIANTS']);
         
         $conceptsError = [];
-
+        
+        if($ivaForAll && $variants[0]['id'] == 0) $iva = $variants[0]['iva'];
+        if($unitPriceForAll && $variants[0]['id'] == 0) $unitPrice = $variants[0]['unitPrice'];
+        
+        if($ivaForAll || $unitPriceForAll) {
+            foreach($concepts[0] as $concept){
+                if($ivaForAll) $concept->iva = $iva;
+                if($unitPriceForAll) $concept->unitPrice = $unitPrice;
+                $concepts[0][$concept->id] = $concept;
+            }
+        }
+        
         foreach($variants as $variant){
-
             if (\App\Models\Concept::duplicateSku($variant['code'])->first()) {
                 $conceptsError[] = $variant['code'];
             } else {
                 $concepts[0][$variant['id']] = $variant;
             }
-
         }
                 
         if($conceptsError)
@@ -122,7 +133,7 @@ class StepService extends Service
         
         $modelSku = \App\Models\Concept::duplicateSku($conceptCode)->first();
         
-        //En caso de autogenerar el SKU y el mismo ya exista se deberá crear el SKU un número autoincrementa ej: REME-ROJ-DIB-L-0001
+        //En caso de autogenerar el SKU y el mismo ya exista se deberá crear el SKU un número autoincremental ej: REME-ROJ-DIB-L-0001
         if ($modelSku){
 
             $skuWithNumber = \App\Models\Concept::where('Codigo', 'LIKE', $conceptCode.'%[1-9]')->orderBy('Codigo', 'DESC')->first();
@@ -134,6 +145,15 @@ class StepService extends Service
                 $conceptCode = $conceptCode . config('concepts.variant.step.codeAutoincrement');
             }
 
+        }
+        
+        //Traer inventarios/depositos
+        $inventaries = $this->inventaryService->getInventaries(0);
+        
+        $stock = [];
+        
+        foreach($inventaries as $inventary){
+            $stock[] = ['stock' => 0, 'inventary' => $inventary['IDInventario']];
         }
 
         //['name' => 'Remera S rojo Flores', 'sku' => 'REME-roj-S-Flo']
@@ -148,7 +168,8 @@ class StepService extends Service
             'profitability' => null,
             'unitPrice' => 0,
             'iva' => 0,
-            'minStock' => null
+            'minStock' => null,
+            'stock' => $stock
             ];
 
     }
