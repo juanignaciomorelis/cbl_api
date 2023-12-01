@@ -2,30 +2,23 @@
 
 namespace App\Http\Services;
 
-use App\Repositories\Mssql\EntitiesRepository;
+use App\Models\Bank;
+use App\Http\Services\Service;
 use App\Exceptions\ContabiliumException;
+use App\Repositories\Mssql\EntitiesRepository;
 use App\Exceptions\ContabiliumValidatorException;
 
-class EntityService{
+class EntityService extends Service{
 
-    public function __construct(public EntitiesRepository $repository){}
+    public function __construct(public EntitiesRepository $repository, private Bank $entity){}
     
-    public function getEntities() {
+    public function getEntities(array $queryParams = []) {
+        $this->defaultLimit($queryParams["limit"] ?? null);
+
+        $entities = $this->repository->getEntities($queryParams);
         
-        $entities = $this->repository->getEntities();
-
-        $entities_count = $entities->count();
-
-        foreach ($entities as $entity) {
-
-            $entity->delete = ($entities_count > 1) ? $this->validateEntityDestroy($entity->IDBanco):false;
-
-            $result[] = $this->mapEntities($entity);
-            
-        }
-
-        return array('data' => $result, 'meta' => array());
-
+        if($queryParams['paginate'] ?? null) return $entities->paginate($this->limit);
+        return $entities->limit($this->limit)->get();
     }
     
     public function getEntity($id) {
@@ -208,11 +201,7 @@ class EntityService{
     private function validateEntityDestroy($id, $delete = false) {
 
         //Validaciones
-        $bankingExpenses = ($this->repository->getBankingExpenses($id)) ? true:false;
-        $bankDetail = ($this->repository->getBankDetail($id)) ? true:false;
-        $paymentMethods = ($this->repository->getPaymentMethod($id)) ? true:false;
-        $collectionPayment = ($this->repository->getCollectionPaymentMethod($id)) ? true:false;
-        $salesConditions = ($this->repository->getSalesConditions($id, true)) ? true:false;        
+       
         $bankAccountPlan = $this->repository->getBankAccountPlan(null, $id);
         $seatDetail = false;
         

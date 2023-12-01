@@ -2,15 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\EntityRequest;
 use App\Http\Services\EntityService;
 use App\Exceptions\ContabiliumException;
-use App\Http\Requests\ParameterEntityRequest;
-use Knuckles\Scribe\Attributes\Endpoint;
-use Knuckles\Scribe\Attributes\UrlParam;
 use App\Providers\Addons\Facades\JWTAuth;
-use Illuminate\Support\Facades\Log;
-use App\Http\Requests\EntityRequest;
+use App\Http\Requests\ParameterEntityRequest;
+use App\Http\Resources\Entities\EntityCollection;
 
 class EntitiesController extends Controller
 {
@@ -19,10 +16,10 @@ class EntitiesController extends Controller
     }
         
     public function index(ParameterEntityRequest $request) {
-        $entities = $this->entityService->getEntities($request->query());
-        return new EntityCollection($entities);    
+            $entities = $this->entityService->getEntities($request->query());
+            return new EntityCollection($entities);
+            
     }
-    
 
     public function show(EntityRequest $request, int $id) {
 
