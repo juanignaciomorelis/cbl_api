@@ -17,6 +17,7 @@ class EntityResource extends JsonResource
     public function toArray($request)
     {
         $map = [];
+        $resource = parent::toArray($request);
         
         if($request?->net){
             $map = $this->mapNet();

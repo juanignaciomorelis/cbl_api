@@ -3,7 +3,7 @@
 return [
     "params" => [
         "net" => "boolean",
-        "search" => "string",
+        "search" => ["string", "nullable"],
         "paginate" => "boolean",
     ],
     "net" => [

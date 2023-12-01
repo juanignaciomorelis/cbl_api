@@ -25,15 +25,24 @@ class ParameterEntityRequest extends FormRequest
     public function prepareForValidation(){
         $params = [];
         foreach($this->map()['params'] as $param => $validation){
-            if($validation == "boolean"){
-                $params[$param] = (boolean) $this->{$param};
-                continue;
-            }
-            $params[$param] = $this->{$param};;
+                if(is_array($validation)) {
+                    foreach($validation as $validationItem){
+                        $params = $this->castValidation($validationItem, $params, $param);       
+                    }
+                    continue;
+                }
+            $params = $this->castValidation($validation, $params, $param);
+            
         }
 
         $this->query->replace([]);
         $this->query->replace($params);
+    }
+
+    private function castValidation($validation, $params, $param){
+        if($validation == "boolean") $params[$param] = (boolean) $this->{$param};
+
+        return $params;
     }
 
     /**
