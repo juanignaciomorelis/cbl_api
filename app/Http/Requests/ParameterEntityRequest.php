@@ -40,8 +40,12 @@ class ParameterEntityRequest extends FormRequest
     }
 
     private function castValidation($validation, $params, $param){
-        if($validation == "boolean") $params[$param] = (boolean) $this->{$param};
-
+        if($validation == "boolean"){
+            $params[$param] = (boolean) $this->{$param};
+            return $params;
+        }
+        
+        $params[$param] = $this->{$param};
         return $params;
     }
 
