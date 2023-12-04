@@ -46,7 +46,7 @@ class VariantRequest extends FormRequest
             //step2
             'attribute' => 'required',
             'attribute.*.id' => 'required|integer',
-            'attribute.*.item' => 'required|integer',
+            'attribute.*.item' => 'required|integer|distinct',
             //step3
             'variant' => 'required',
             'variant.*.name' => 'required|string|max:500',
