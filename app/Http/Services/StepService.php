@@ -24,7 +24,7 @@ class StepService extends Service
     public function validateStep($payload){
 
         //Validation
-        if(in_array($payload->step, [1,3,4])) $this->variantService->conceptsValidations($payload);
+        if(in_array($payload->step, [1,4])) $this->variantService->conceptsValidations($payload);
         if($payload->step == 2) $this->variantService->attributes($payload->Atributo, null);
         $this->checkErrors($this->variantService->errors);
 
@@ -48,10 +48,11 @@ class StepService extends Service
 
     }
     
-    public function getChildConcepts(){
+    public function getChildConcepts($items){
 
+        $perPage = $items ? $items:config('concepts.variant.step.limit');
         $concepts = $this->showRedis();
-        return $concepts ? collect($concepts[0])->paginate(config('concepts.variant.step.limit')):[];
+        return $concepts ? collect($concepts[0])->paginate($perPage):[];
 
     }
     

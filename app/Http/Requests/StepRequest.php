@@ -21,6 +21,7 @@ class StepRequest extends FormRequest
     public function prepareForValidation(){
         if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
         if(!is_int($this->step)) throw new ContabiliumException("STEP_INT");
+        if($this->method() == 'POST' && $this->step == 3) throw new ContabiliumException("STEP_RANGE");
     }
 
     public function rules()

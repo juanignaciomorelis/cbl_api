@@ -15,8 +15,8 @@ class StepController extends Controller
         return response()->json($response, 200);
     }
     
-    public function showChildConcepts(){
-        $response = $this->stepService->getChildConcepts();
+    public function showChildConcepts(int $items = 0){
+        $response = $this->stepService->getChildConcepts($items);
         return response()->json($response, 200);
     }
     
