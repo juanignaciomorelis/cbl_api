@@ -55,6 +55,7 @@ class StepRequest extends FormRequest
     {
        return [
            'step' => 'required|integer',
+           'tipe' => ['required', Rule::in(['P', 'S'])],
            'code' => 'required|string|max:50',
            'attribute' => 'required',
            'attribute.*.id' => 'required|integer',
@@ -85,43 +86,6 @@ class StepRequest extends FormRequest
            'variant.*.stock.*.stock' => Rule::when($this->tipe == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|numeric|min:0|decimal:0,4', 'nullable'),
            'variant.*.stock.*.inventary' => Rule::when($this->tipe == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|integer', 'nullable')
        ];
-    }
-    
-    public function step4()
-    {
-       return [
-           'step' => 'required|integer',
-           'personId' => 'nullable|integer',
-           'purchasePlanId' => 'nullable|integer',
-           'salePlanId' => 'nullable|integer',
-           'merchandisePlanId' => 'nullable|integer',
-           'visible' => 'required|boolean',
-           'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
-           'observations' => 'nullable|string'
-       ];
-    }
-    
-    public function step5()
-    {
-        return [
-            'step' => 'required|integer',
-            'tipe' => ['required', Rule::in(['P', 'S'])],
-            'variant' => 'required',
-            'variant.*.id' => Rule::when($this->method() == 'PUT', 'required', 'nullable'),
-            'variant.*.name' => 'required|string|max:500',
-            'variant.*.status' => ['required', Rule::in(['A', 'I'])],
-            'variant.*.code' => 'required|string|max:50',
-            'variant.*.barcode' => 'nullable|string|max:128',
-            'variant.*.oemCode' => 'nullable|string|max:50',
-            'variant.*.internalCost' => 'nullable|numeric|min:0|decimal:0,3',
-            'variant.*.profitability' => 'nullable|numeric|min:0|decimal:0,3',
-            'variant.*.unitPrice' => 'required|numeric|min:0|decimal:0,3',
-            'variant.*.iva' => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
-            'variant.*.minStock' => 'nullable|integer|min:0|max_digits:10',
-            'variant.*.stock' => Rule::when($this->tipe == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required', 'nullable'),
-            'variant.*.stock.*.stock' => Rule::when($this->tipe == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|numeric|min:0|decimal:0,4', 'nullable'),
-            'variant.*.stock.*.inventary' => Rule::when($this->tipe == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|integer|distinct', 'nullable')
-        ];
     }
 
     public function failedValidation(Validator $validator){
