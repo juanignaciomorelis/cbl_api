@@ -24,7 +24,7 @@ class StepService extends Service
     public function validateStep($payload){
 
         //Validation
-        if(in_array($payload->step, [1,4])) $this->variantService->conceptsValidations($payload);
+        if($payload->step == 1) $this->variantService->conceptsValidations($payload);
         if($payload->step == 2) $this->variantService->attributes($payload->Atributo, null);
         $this->checkErrors($this->variantService->errors);
 
@@ -39,7 +39,7 @@ class StepService extends Service
                 $attributes_array[] = $items;
             }
 
-            $concepts = $this->createChildConcept($payload->Codigo, $attributes_array);
+            $concepts = $this->createChildConcept($payload->Codigo, $payload->Tipo, $attributes_array);
             $this->storeRedis($concepts);
 
         }
@@ -47,15 +47,19 @@ class StepService extends Service
         return [];
 
     }
-    
+
     public function getChildConcepts($items){
 
-        $perPage = $items ? $items:config('concepts.variant.step.limit');
         $concepts = $this->showRedis();
-        return $concepts ? collect($concepts[0])->paginate($perPage):[];
+
+        if ($concepts) {
+            return $items ? collect($concepts[0])->paginate($items):$concepts[0];
+        } else {
+            return [];
+        }
 
     }
-    
+
     public function updateChildConcepts($unitPriceForAll, $ivaForAll, $variants){
 
         $concepts = $this->showRedis();
@@ -90,7 +94,7 @@ class StepService extends Service
         
     }
     
-    private function createChildConcept($code, $attributes){
+    private function createChildConcept($code, $tipe, $attributes){
 
         $result = [];
         $id = 0;
@@ -100,16 +104,16 @@ class StepService extends Service
                 foreach($attributes[1] as $param1) { #Attribute 2
                     if (isset($attributes[2])) {
                         foreach($attributes[2] as $param2) { #Attribute 3
-                            $result[] = $this->sanitizeChildConcept($id, $code, $this->itemsRepository->getById($param0['item'])->Nombre, $this->itemsRepository->getById($param1['item'])->Nombre, $this->itemsRepository->getById($param2['item'])->Nombre);
+                            $result[] = $this->sanitizeChildConcept($id, $code, $tipe, $this->itemsRepository->getById($param0['item'])->Nombre, $this->itemsRepository->getById($param1['item'])->Nombre, $this->itemsRepository->getById($param2['item'])->Nombre);
                             $id++;
                         }
                     } else {
-                        $result[] = $this->sanitizeChildConcept($id, $code, $this->itemsRepository->getById($param0['item'])->Nombre, $this->itemsRepository->getById($param1)->Nombre);
+                        $result[] = $this->sanitizeChildConcept($id, $code, $tipe, $this->itemsRepository->getById($param0['item'])->Nombre, $this->itemsRepository->getById($param1)->Nombre);
                         $id++;
                     }
                 }
             } else {
-                $result[] = $this->sanitizeChildConcept($id, $code, $this->itemsRepository->getById($param0['item'])->Nombre);
+                $result[] = $this->sanitizeChildConcept($id, $code, $tipe, $this->itemsRepository->getById($param0['item'])->Nombre);
                 $id++;
             }
         }
@@ -118,7 +122,7 @@ class StepService extends Service
 
     }
     
-    private function sanitizeChildConcept($id, $concept, $attribute1, $attribute2 = null, $attribute3 = null){
+    private function sanitizeChildConcept($id, $concept, $tipe, $attribute1, $attribute2 = null, $attribute3 = null){
 
         $attribute2 = ($attribute2) ? ' ' . $attribute2:'';
         $attribute3 = ($attribute3) ? ' ' . $attribute3:'';
@@ -148,13 +152,15 @@ class StepService extends Service
 
         }
         
-        //Traer inventarios/depositos
-        $inventaries = $this->inventaryService->getInventaries(0);
+        if ($tipe == 'P') {
+            //Traer inventarios/depositos
+            $inventaries = $this->inventaryService->getInventaries(0);
         
-        $stock = [];
+            $stock = [];
         
-        foreach($inventaries as $inventary){
-            $stock[] = ['stock' => 0, 'inventary' => $inventary['IDInventario']];
+            foreach($inventaries as $inventary){
+                $stock[] = ['stock' => 0, 'inventary' => $inventary['IDInventario']];
+            }
         }
 
         //['name' => 'Remera S rojo Flores', 'sku' => 'REME-roj-S-Flo']
@@ -170,7 +176,7 @@ class StepService extends Service
             'unitPrice' => 0,
             'iva' => 0,
             'minStock' => null,
-            'stock' => $stock
+            'stock' => ($tipe == 'P') ? $stock:''
             ];
 
     }
