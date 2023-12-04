@@ -51,10 +51,13 @@ class ItemsAttributesRepository
         }
     }
 
+    public function getById(int $IDItemsAtributos){
+        return ItemsAttribute::find($IDItemsAtributos);
+    }
+    
     public function getByName(string $name, int $idAttribute){
         return ItemsAttribute::getByName($name, $idAttribute)->first();        
     }
-
 
     public function getItemsAttribute(int $idAttribute){
         return ItemsAttribute::where('IDAtributo', $idAttribute)->get();

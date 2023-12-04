@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Log;
 
 class VariantService extends Service
 {
-    private $errors;
+    public $errors;
     
     public function __construct(
             public ProductService $productService,
@@ -25,7 +25,7 @@ class VariantService extends Service
         $this->errors = [];
     }
     
-    public function store($payload) {
+    public function store($payload){
         
         try{
 
@@ -126,7 +126,7 @@ class VariantService extends Service
 
     }
     
-    private function conceptsValidations($concept){
+    public function conceptsValidations($concept){
 
         if(\App\Models\Concept::duplicateSku($concept['Codigo'])->first()) $this->errors = [...$this->errors, 'SKU_DUPLICATED'];
         if(!\App\Models\Heading::where('IDRubro', $concept['IDRubro'])->whereNull('IDRubroPadre')->first()) $this->errors = [...$this->errors, 'HEADING_NOT_FOUND'];
@@ -152,14 +152,16 @@ class VariantService extends Service
     }
     
     private function attributesValidations($attribute){
-        
+
         $this->repositoryAttributes->getByIdWhitItems($attribute['IDAtributo']) ?? $this->errors = [...$this->errors, 'ATTRIBUTE_NOT_EXISTS'];
-        $this->repositoryItemsAttributes->getItemsAttribute($attribute['IDItemsAtributo']) ?? $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_NOT_EXISTS'];
+        $this->repositoryItemsAttributes->getById($attribute['IDItemsAtributo']) ?? $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_NOT_EXISTS'];
 
-        $attributes = $this->repositoryItemsAttributes->getItemsAttribute($attribute['IDAtributo']);
+        $itemAttribute = $this->repositoryItemsAttributes->getById($attribute['IDItemsAtributo']);
 
-        if(!collect($attributes)->pluck('IDItemsAtributos')->contains($attribute['IDItemsAtributo'])) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_UNLINKED'];
-        if(collect($attributes)->pluck('Activo')->contains(0)) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_DISABLED'];
+        if ($itemAttribute) {
+            if($attribute['IDAtributo'] != (int)$itemAttribute['IDAtributo']) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_UNLINKED'];
+            if($itemAttribute['Activo'] == 0) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_DISABLED'];
+        }
  
     }
 
