@@ -41,10 +41,10 @@ class ProductService extends Service
     use ConceptTrait;
     
     public function store($payload){
-        
+
         $stock = $payload['stock'] ?? [];
         unset($payload['stock']);
-        $payload = [...$payload, ...["Tipo" => "P"]];
+        if(!isset($payload['Tipo'])) $payload = [...$payload, ...["Tipo" => "P"]];
         $errors = [];
 
         if(Concept::duplicateSku($payload['Codigo'])->first()) $errors = [...$errors, 'SKU_DUPLICATED'];
