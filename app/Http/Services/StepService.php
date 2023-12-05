@@ -105,33 +105,33 @@ class StepService extends Service
                     if (isset($attributes[2])) {
                         foreach($attributes[2] as $param2) { #Attribute 3
                             $result[] = $this->sanitizeChildConcept(
-                                    $id, 
-                                    $payload->Codigo, 
-                                    $payload->Tipo, $payload->Iva, 
-                                    $this->itemsRepository->getById($param0['item'])->Nombre, 
-                                    $this->itemsRepository->getById($param1['item'])->Nombre, 
+                                    $id,
+                                    $payload->Codigo,
+                                    $payload->Tipo, $payload->Iva,
+                                    $this->itemsRepository->getById($param0['item'])->Nombre,
+                                    $this->itemsRepository->getById($param1['item'])->Nombre,
                                     $this->itemsRepository->getById($param2['item'])->Nombre
                                     );
                             $id++;
                         }
                     } else {
                         $result[] = $this->sanitizeChildConcept(
-                                $id, 
-                                $payload->Codigo, 
-                                $payload->Tipo, 
-                                $payload->Iva, 
-                                $this->itemsRepository->getById($param0['item'])->Nombre, 
-                                $this->itemsRepository->getById($param1)->Nombre
+                                $id,
+                                $payload->Codigo,
+                                $payload->Tipo,
+                                $payload->Iva,
+                                $this->itemsRepository->getById($param0['item'])->Nombre,
+                                $this->itemsRepository->getById($param1['item'])->Nombre
                                 );
                         $id++;
                     }
                 }
             } else {
                 $result[] = $this->sanitizeChildConcept(
-                        $id, 
-                        $payload->Codigo, 
-                        $payload->Tipo, 
-                        $payload->Iva, 
+                        $id,
+                        $payload->Codigo,
+                        $payload->Tipo,
+                        $payload->Iva,
                         $this->itemsRepository->getById($param0['item'])->Nombre
                         );
                 $id++;
