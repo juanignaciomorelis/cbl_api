@@ -196,7 +196,7 @@ class StepService extends Service
             'unitPrice' => 0,
             'iva' => $iva,
             'minStock' => null,
-            'stock' => ($tipe == 'P') ? $stock:''
+            'stock' => ($tipe == 'P') ? $stock:null
             ];
 
     }
