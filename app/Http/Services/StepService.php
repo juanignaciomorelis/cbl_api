@@ -39,7 +39,7 @@ class StepService extends Service
                 $attributes_array[] = $items;
             }
 
-            $concepts = $this->createChildConcept($payload->Codigo, $payload->Tipo, $attributes_array);
+            $concepts = $this->createChildConcept($payload, $attributes_array);
             $this->storeRedis($concepts);
 
         }
@@ -94,7 +94,7 @@ class StepService extends Service
         
     }
     
-    private function createChildConcept($code, $tipe, $attributes){
+    private function createChildConcept($payload, $attributes){
 
         $result = [];
         $id = 0;
@@ -104,16 +104,36 @@ class StepService extends Service
                 foreach($attributes[1] as $param1) { #Attribute 2
                     if (isset($attributes[2])) {
                         foreach($attributes[2] as $param2) { #Attribute 3
-                            $result[] = $this->sanitizeChildConcept($id, $code, $tipe, $this->itemsRepository->getById($param0['item'])->Nombre, $this->itemsRepository->getById($param1['item'])->Nombre, $this->itemsRepository->getById($param2['item'])->Nombre);
+                            $result[] = $this->sanitizeChildConcept(
+                                    $id, 
+                                    $payload->Codigo, 
+                                    $payload->Tipo, $payload->Iva, 
+                                    $this->itemsRepository->getById($param0['item'])->Nombre, 
+                                    $this->itemsRepository->getById($param1['item'])->Nombre, 
+                                    $this->itemsRepository->getById($param2['item'])->Nombre
+                                    );
                             $id++;
                         }
                     } else {
-                        $result[] = $this->sanitizeChildConcept($id, $code, $tipe, $this->itemsRepository->getById($param0['item'])->Nombre, $this->itemsRepository->getById($param1)->Nombre);
+                        $result[] = $this->sanitizeChildConcept(
+                                $id, 
+                                $payload->Codigo, 
+                                $payload->Tipo, 
+                                $payload->Iva, 
+                                $this->itemsRepository->getById($param0['item'])->Nombre, 
+                                $this->itemsRepository->getById($param1)->Nombre
+                                );
                         $id++;
                     }
                 }
             } else {
-                $result[] = $this->sanitizeChildConcept($id, $code, $tipe, $this->itemsRepository->getById($param0['item'])->Nombre);
+                $result[] = $this->sanitizeChildConcept(
+                        $id, 
+                        $payload->Codigo, 
+                        $payload->Tipo, 
+                        $payload->Iva, 
+                        $this->itemsRepository->getById($param0['item'])->Nombre
+                        );
                 $id++;
             }
         }
@@ -122,7 +142,7 @@ class StepService extends Service
 
     }
     
-    private function sanitizeChildConcept($id, $concept, $tipe, $attribute1, $attribute2 = null, $attribute3 = null){
+    private function sanitizeChildConcept($id, $concept, $tipe, $iva, $attribute1, $attribute2 = null, $attribute3 = null){
 
         $attribute2 = ($attribute2) ? ' ' . $attribute2:'';
         $attribute3 = ($attribute3) ? ' ' . $attribute3:'';
@@ -174,7 +194,7 @@ class StepService extends Service
             'internalCost' => null,
             'profitability' => null,
             'unitPrice' => 0,
-            'iva' => 0,
+            'iva' => $iva,
             'minStock' => null,
             'stock' => ($tipe == 'P') ? $stock:''
             ];
