@@ -5,6 +5,7 @@ namespace App\Http\Services;
 use App\Models\ConceptsAttributes;
 use App\Providers\Addons\Facades\Transactions;
 use App\Http\Services\ProductService;
+use App\Http\Services\ServiceConceptService;
 use App\Repositories\Mssql\AttributesRepository;
 use App\Repositories\Mssql\ItemsAttributesRepository;
 use App\Providers\Addons\Facades\JWTAuth;
@@ -18,6 +19,7 @@ class VariantService extends Service
     
     public function __construct(
             public ProductService $productService,
+            public ServiceConceptService $conceptService,
             public AttributesRepository $repositoryAttributes,
             public ItemsAttributesRepository $repositoryItemsAttributes,
             public VariantRepository $repositoryVariant,
@@ -45,7 +47,15 @@ class VariantService extends Service
             $this->checkErrors($this->errors);
 
             //Create
+            $tipe = $payload['Tipo'];
+            
+            if($payload['Tipo'] == 'P') $payload['Tipo'] = 'G';
+            if($payload['Tipo'] == 'S') $payload['Tipo'] = 'V';
+            
             $parentConcept = $this->productService->store($payload)['id']; #Concepto Padre
+            
+            $payload['Tipo'] = $tipe;
+            
             $childConcepts = $this->childconcepts($variants, $parentConcept, $payload, true); #Conceptos Hijos/Variantes
             $attributes = $this->attributes($attributes, $parentConcept, true); #Atributos
                  
@@ -78,11 +88,11 @@ class VariantService extends Service
                 $concept['MostrarDetallado'] = $payload['MostrarDetallado'];
                 $concept['ConDespacho'] = $payload['ConDespacho'];
                 $concept['AplicaRG5329'] = $payload['AplicaRG5329'];
-                $concept['Tipo'] = $payload['Tipo'];
+                //$concept['Tipo'] = $payload['Tipo'];
                 $concept['IDConceptoPadre'] = $conceptId;
 
                 if($save)
-                    $childConcepts[] = $this->productService->store($concept)['id'];
+                    $childConcepts[] = $payload['Tipo'] == 'P' ? $this->productService->store($concept)['id']:$this->conceptService->store($concept)['id'];
                 else
                     $this->conceptsValidations($concept);
 
