@@ -22,6 +22,6 @@ class VariantRepository
             "variant",
             "attributes",
             ])->whereIn("Tipo",['G', 'V'])
-            ->where('IDConcepto', $id)->get();                
+            ->where('IDConcepto', $id)->first();                
     }
 }
