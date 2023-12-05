@@ -78,7 +78,7 @@ class StepService extends Service
                 $concepts[0][$concept->id] = $concept;
             }
         }
-        
+
         foreach($variants as $variant){
             if (\App\Models\Concept::duplicateSku($variant['code'])->first()) {
                 $conceptsError[] = $variant['code'];
