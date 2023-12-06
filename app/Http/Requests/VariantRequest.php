@@ -33,7 +33,7 @@ class VariantRequest extends FormRequest
     public function store()
     {
         return [
-            'tipe' => ['required', Rule::in(['P', 'S'])],
+            'type' => ['required', Rule::in(['P', 'S'])],
             'name' => 'required|string|max:500',
             'code' => 'required|string|max:50',
             'headingId' => 'required|integer',
@@ -56,9 +56,9 @@ class VariantRequest extends FormRequest
             'variant.*.unitPrice' => 'required|numeric|min:0|decimal:0,3',
             'variant.*.iva' => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
             'variant.*.minStock' => 'nullable|integer|min:0|max_digits:10',
-            'variant.*.stock' => Rule::when($this->tipe == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required', 'nullable'),
-            'variant.*.stock.*.stock' => Rule::when($this->tipe == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|numeric|min:0|decimal:0,4', 'nullable'),
-            'variant.*.stock.*.inventary' => Rule::when($this->tipe == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|integer|distinct', 'nullable'),
+            'variant.*.stock' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required', 'nullable'),
+            'variant.*.stock.*.stock' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|numeric|min:0|decimal:0,4', 'nullable'),
+            'variant.*.stock.*.inventary' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|integer|distinct', 'nullable'),
             'personId' => 'nullable|integer',
             'purchasePlanId' => 'nullable|integer',
             'salePlanId' => 'nullable|integer',
@@ -130,7 +130,7 @@ class VariantRequest extends FormRequest
             "withDispatched" => "ConDespacho",
             "RG5329" => "AplicaRG5329",
             "stock" => "stock",
-            "tipe" => "Tipo",
+            "type" => "Tipo",
             "attribute" => "Atributo",
             "variant" => "Variante"
         ];

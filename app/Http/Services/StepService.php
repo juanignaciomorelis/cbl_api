@@ -152,7 +152,7 @@ class StepService extends Service
 
     }
     
-    private function sanitizeChildConcept($id, $concept, $tipe, $iva, $attribute1, $attribute2 = null, $attribute3 = null){
+    private function sanitizeChildConcept($id, $concept, $type, $iva, $attribute1, $attribute2 = null, $attribute3 = null){
 
         $attribute2 = ($attribute2) ? ' ' . $attribute2:'';
         $attribute3 = ($attribute3) ? ' ' . $attribute3:'';
@@ -182,7 +182,7 @@ class StepService extends Service
 
         }
         
-        if ($tipe == 'P') {
+        if ($type == 'P') {
             //Traer inventarios/depositos
             $inventaries = $this->inventaryService->getInventaries(0);
         
@@ -206,7 +206,7 @@ class StepService extends Service
             'unitPrice' => 0,
             'iva' => $iva,
             'minStock' => null,
-            'stock' => ($tipe == 'P') ? $stock:null
+            'stock' => ($type == 'P') ? $stock:null
             ];
 
     }
