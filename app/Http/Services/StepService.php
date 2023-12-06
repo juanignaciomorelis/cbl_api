@@ -67,9 +67,9 @@ class StepService extends Service
         if(!$concepts) $this->checkErrors(['STEP_REDIS_NOT_VARIANTS']);
 
         $conceptsError = [];
-        
-        if($ivaForAll && $variants[0]['id'] == 0) $iva = $variants[0]['iva'];
-        if($unitPriceForAll && $variants[0]['id'] == 0) $unitPrice = $variants[0]['unitPrice'];
+
+        if($ivaForAll && isset($variants[1])) $iva = $variants[0]['iva'];
+        if($unitPriceForAll && isset($variants[1])) $unitPrice = $variants[0]['unitPrice'];
 
         if($ivaForAll || $unitPriceForAll) {
             foreach($concepts[0] as $concept){
@@ -80,14 +80,18 @@ class StepService extends Service
         }
 
         //Busca duplicados dentro del obj de front
-        $SKU_duplicated = collect($variants)->map(function ($variant) {
-            return $variant['code'];
-        })->duplicates()->toArray();
+        $this->duplicateSKU($variants);
 
-        if($SKU_duplicated){
-            $this->checkErrors(['SKU_DUPLICATED']);
+        //Busca duplicados dentro de redis
+        foreach($variants as $variant){
+            foreach($concepts[0] as $concept){
+                if($variant['id'] != $concept->id)
+                    if($variant['code'] == $concept->code)
+                        $this->checkErrors(['SKU_DUPLICATED']);
+            }
         }
 
+        //Busca duplicados dentro de la DB
         foreach($variants as $variant){
             if (\App\Models\Concept::duplicateSku($variant['code'])->first()) {
                 $conceptsError[] = $variant['code'];
@@ -164,7 +168,7 @@ class StepService extends Service
         $attr1 = trim((strlen($attribute2) > 3) ? substr($attribute2, 0, 3):$attribute2);
         $attr2 = trim((strlen($attribute3) > 3) ? substr($attribute3, 0, 3):$attribute3);
 
-        $conceptCode = strtoupper($conc . '-' . $attr0 . '-' . $attr1 . '-' . $attr2);
+        $conceptCode = strtoupper($conc . '-' . $attr0 . ($attr1 ? '-':$attr1) . ($attr2 ? '-':$attr2));
         
         $modelSku = \App\Models\Concept::duplicateSku($conceptCode)->first();
         
@@ -217,5 +221,17 @@ class StepService extends Service
     
     private function storeRedis($concepts){
         return $this->redis->hSet(config('concepts.variant.step.redis.key'), JWTAuth::id(), json_encode([$concepts]));
+    }
+    
+    private function duplicateSKU($variants){
+
+        $SKU_duplicated = collect($variants)->map(function ($variant) {
+            return $variant['code'];
+        })->duplicates()->toArray();
+
+        if($SKU_duplicated){
+            $this->checkErrors(['SKU_DUPLICATED']);
+        }
+
     }
 }
