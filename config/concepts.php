@@ -38,7 +38,7 @@ return [
             'withDispatched' => 'ConDespacho',
             'RG5329' => 'AplicaRG5329',
             'stock' => 'stock',
-            'tipe' => 'Tipo',
+            'type' => 'Tipo',
             'step' => 'step',
             'attribute' => 'Atributo',
             'variant' => 'Variante',
@@ -51,7 +51,9 @@ return [
                 'key' => 'concept'
             ],
             'limit' => 10,
-            'codeAutoincrement' => '-0001'
+            'codeAutoincrement' => '-0001',
+            'productType' => 'V',
+            'serviceType' => 'G'
         ]
     ]
 ];

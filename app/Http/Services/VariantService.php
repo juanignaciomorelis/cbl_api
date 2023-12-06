@@ -48,14 +48,14 @@ class VariantService extends Service
             $this->checkErrors($this->errors);
 
             //Create
-            $tipe = $payload['Tipo'];
+            $type = $payload['Tipo'];
             
-            if($payload['Tipo'] == 'P') $payload['Tipo'] = 'G'; //TODO: sacar de la CFG
-            if($payload['Tipo'] == 'S') $payload['Tipo'] = 'V';
+            if($payload['Tipo'] == 'P') $payload['Tipo'] = config('concepts.variant.step.productType');
+            if($payload['Tipo'] == 'S') $payload['Tipo'] = config('concepts.variant.step.serviceType');
 
-            $parentConcept = $tipe == 'P' ? $this->productService->store($payload)['id']:$this->conceptService->store($payload)['id']; #Concepto Padre
+            $parentConcept = $type == 'P' ? $this->productService->store($payload)['id']:$this->conceptService->store($payload)['id']; #Concepto Padre
             
-            $payload['Tipo'] = $tipe;
+            $payload['Tipo'] = $type;
             
             $childConcepts = $this->childconcepts($variants, $parentConcept, $payload, true); #Conceptos Hijos/Variantes
             $attributes = $this->attributes($attributes, $parentConcept, true); #Atributos
