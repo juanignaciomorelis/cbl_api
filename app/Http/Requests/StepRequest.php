@@ -68,7 +68,6 @@ class StepRequest extends FormRequest
     {
        return [
            'step' => 'required|integer',
-           'tipe' => ['required', Rule::in(['P', 'S'])],
            'unitPriceForAll' =>  'required|boolean',
            'ivaForAll' =>  'required|boolean',
            'variant' => 'required',

@@ -36,6 +36,7 @@ class VariantService extends Service
 
             unset($payload['Atributo']);
             unset($payload['Variante']);
+            if($payload['Tipo'] == 'S') unset($payload['stock']);
 
             $payload["PrecioUnitario"] = 0;
 
@@ -49,10 +50,10 @@ class VariantService extends Service
             //Create
             $tipe = $payload['Tipo'];
             
-            if($payload['Tipo'] == 'P') $payload['Tipo'] = 'G';
+            if($payload['Tipo'] == 'P') $payload['Tipo'] = 'G'; //TODO: sacar de la CFG
             if($payload['Tipo'] == 'S') $payload['Tipo'] = 'V';
-            
-            $parentConcept = $this->productService->store($payload)['id']; #Concepto Padre
+
+            $parentConcept = $tipe == 'P' ? $this->productService->store($payload)['id']:$this->conceptService->store($payload)['id']; #Concepto Padre
             
             $payload['Tipo'] = $tipe;
             
@@ -88,8 +89,8 @@ class VariantService extends Service
                 $concept['MostrarDetallado'] = $payload['MostrarDetallado'];
                 $concept['ConDespacho'] = $payload['ConDespacho'];
                 $concept['AplicaRG5329'] = $payload['AplicaRG5329'];
-                //$concept['Tipo'] = $payload['Tipo'];
                 $concept['IDConceptoPadre'] = $conceptId;
+                if($payload['Tipo'] == 'S') unset($concept['stock']);
 
                 if($save)
                     $childConcepts[] = $payload['Tipo'] == 'P' ? $this->productService->store($concept)['id']:$this->conceptService->store($concept)['id'];

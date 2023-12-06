@@ -34,7 +34,6 @@ class VariantRequest extends FormRequest
     {
         return [
             'tipe' => ['required', Rule::in(['P', 'S'])],
-            //step1
             'name' => 'required|string|max:500',
             'code' => 'required|string|max:50',
             'headingId' => 'required|integer',
@@ -43,11 +42,9 @@ class VariantRequest extends FormRequest
             'status' => ['required', Rule::in(['A', 'I'])],
             'description' => 'nullable|string|max:500',
             'iva' => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
-            //step2
             'attribute' => 'required',
             'attribute.*.id' => 'required|integer',
             'attribute.*.item' => 'required|integer|distinct',
-            //step3
             'variant' => 'required',
             'variant.*.name' => 'required|string|max:500',
             'variant.*.status' => ['required', Rule::in(['A', 'I'])],
@@ -62,7 +59,6 @@ class VariantRequest extends FormRequest
             'variant.*.stock' => Rule::when($this->tipe == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required', 'nullable'),
             'variant.*.stock.*.stock' => Rule::when($this->tipe == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|numeric|min:0|decimal:0,4', 'nullable'),
             'variant.*.stock.*.inventary' => Rule::when($this->tipe == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|integer|distinct', 'nullable'),
-            //step4
             'personId' => 'nullable|integer',
             'purchasePlanId' => 'nullable|integer',
             'salePlanId' => 'nullable|integer',

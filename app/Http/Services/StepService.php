@@ -63,14 +63,14 @@ class StepService extends Service
     public function updateChildConcepts($unitPriceForAll, $ivaForAll, $variants){
 
         $concepts = $this->showRedis();
-        
+
         if(!$concepts) $this->checkErrors(['STEP_REDIS_NOT_VARIANTS']);
-        
+
         $conceptsError = [];
         
         if($ivaForAll && $variants[0]['id'] == 0) $iva = $variants[0]['iva'];
         if($unitPriceForAll && $variants[0]['id'] == 0) $unitPrice = $variants[0]['unitPrice'];
-        
+
         if($ivaForAll || $unitPriceForAll) {
             foreach($concepts[0] as $concept){
                 if($ivaForAll) $concept->iva = $iva;
@@ -78,7 +78,16 @@ class StepService extends Service
                 $concepts[0][$concept->id] = $concept;
             }
         }
-        
+
+        //Busca duplicados dentro del obj de front
+        $SKU_duplicated = collect($variants)->map(function ($variant) {
+            return $variant['code'];
+        })->duplicates()->toArray();
+
+        if($SKU_duplicated){
+            return ['error' => ['code' => 'DUPLICATE_SKUS', 'message' => $SKU_duplicated]];
+        }
+
         foreach($variants as $variant){
             if (\App\Models\Concept::duplicateSku($variant['code'])->first()) {
                 $conceptsError[] = $variant['code'];
@@ -86,12 +95,12 @@ class StepService extends Service
                 $concepts[0][$variant['id']] = $variant;
             }
         }
-                
+ 
         if($conceptsError)
             return ['error' => ['code' => 'DUPLICATE_SKUS', 'message' => $conceptsError]];
         else
             return $this->storeRedis($concepts[0]);
-        
+
     }
     
     private function createChildConcept($payload, $attributes){
@@ -196,7 +205,7 @@ class StepService extends Service
             'unitPrice' => 0,
             'iva' => $iva,
             'minStock' => null,
-            'stock' => ($tipe == 'P') ? $stock:''
+            'stock' => ($tipe == 'P') ? $stock:null
             ];
 
     }

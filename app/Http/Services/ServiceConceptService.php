@@ -33,7 +33,7 @@ Class ServiceConceptService extends Service{
     public function store($payload){
 
         $errors = [];
-        $payload = [...$payload, ...["Tipo" => "S"]];
+        if(!isset($payload['Tipo'])) $payload = [...$payload, ...["Tipo" => "S"]];
         if(Concept::duplicateSku($payload['Codigo'])->first()) $errors = [...$errors, 'SKU_DUPLICATED'];
 
         if(!Heading::where('IDRubro', $payload['IDRubro'])->whereNull('IDRubroPadre')->first()) $errors = [...$errors, 'HEADING_NOT_FOUND'];
@@ -53,7 +53,7 @@ Class ServiceConceptService extends Service{
         }    
 
         $this->checkErrors($errors);
-        
+
         $this->conceptService->sanitize($payload);
 
         $concept = Transactions::createSql(new Concept, $payload);    
