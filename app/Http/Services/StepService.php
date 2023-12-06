@@ -85,7 +85,7 @@ class StepService extends Service
         })->duplicates()->toArray();
 
         if($SKU_duplicated){
-            return ['error' => ['code' => 'DUPLICATE_SKUS', 'message' => $SKU_duplicated]];
+            $this->checkErrors(['SKU_DUPLICATED']);
         }
 
         foreach($variants as $variant){
@@ -97,7 +97,8 @@ class StepService extends Service
         }
  
         if($conceptsError)
-            return ['error' => ['code' => 'DUPLICATE_SKUS', 'message' => $conceptsError]];
+            //return ['error' => ['code' => 'DUPLICATE_SKUS', 'message' => $conceptsError]];
+            $this->checkErrors(['SKU_DUPLICATED']);
         else
             return $this->storeRedis($concepts[0]);
 
