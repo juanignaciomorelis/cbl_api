@@ -58,7 +58,7 @@ class VariantRequest extends FormRequest
             'variant.*.minStock' => 'nullable|integer|min:0|max_digits:10',
             'variant.*.stock' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required', 'nullable'),
             'variant.*.stock.*.stock' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|numeric|min:0|decimal:0,4', 'nullable'),
-            'variant.*.stock.*.inventary' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|integer|distinct', 'nullable'),
+            'variant.*.stock.*.inventary' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|integer', 'nullable'),
             'personId' => 'nullable|integer',
             'purchasePlanId' => 'nullable|integer',
             'salePlanId' => 'nullable|integer',
@@ -105,35 +105,7 @@ class VariantRequest extends FormRequest
     }
 
     private function map(){
-        return [
-            "name" => "Nombre",
-            "code" => "Codigo",
-            "description" => "Descripcion",
-            "status" => "Estado",
-            "currencyId" => "IDMoneda",
-            "unitPrice" => "PrecioUnitario",
-            "iva" => "Iva",
-            "observations" => "Observaciones",
-            "internalCost" => "CostoInterno",
-            "minStock" => "StockMinimo",
-            "oemCode" => "CodigoOEM",
-            "personId" => "IDPersona",
-            "profitability" => "Rentabilidad",
-            "barcode" => "CodigoBarras",
-            "headingId" => "IDRubro",
-            "subHeadingId" => "IDSubRubro",
-            "purchasePlanId" => "IDPlanDeCuentaCompras",
-            "salePlanId" => "IDPlanDeCuentaVentas",
-            "merchandisePlanId" => "IDPlanDeCuentaMercaderia",
-            "visible" => "Visible",
-            "showDetailed" => "MostrarDetallado",
-            "withDispatched" => "ConDespacho",
-            "RG5329" => "AplicaRG5329",
-            "stock" => "stock",
-            "type" => "Tipo",
-            "attribute" => "Atributo",
-            "variant" => "Variante"
-        ];
+        return config('concepts.variant.map');
     }
 
     private function ivaByCountry()

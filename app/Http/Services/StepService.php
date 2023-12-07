@@ -168,8 +168,8 @@ class StepService extends Service
         $attr1 = trim((strlen($attribute2) > 3) ? substr($attribute2, 0, 3):$attribute2);
         $attr2 = trim((strlen($attribute3) > 3) ? substr($attribute3, 0, 3):$attribute3);
 
-        $conceptCode = strtoupper($conc . '-' . $attr0 . ($attr1 ? '-':$attr1) . ($attr2 ? '-':$attr2));
-        
+        $conceptCode = strtoupper($conc . '-' . $attr0 . ($attr1 ? '-' . $attr1:'') . ($attr2 ? '-' . $attr2:''));
+
         $modelSku = \App\Models\Concept::duplicateSku($conceptCode)->first();
         
         //En caso de autogenerar el SKU y el mismo ya exista se deberá crear el SKU un número autoincremental ej: REME-ROJ-DIB-L-0001
