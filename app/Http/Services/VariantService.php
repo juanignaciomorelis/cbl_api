@@ -36,6 +36,10 @@ class VariantService extends Service
 
             unset($payload['Atributo']);
             unset($payload['Variante']);
+            unset($payload['Id']);
+            unset($payload['step']);
+            unset($payload['unitPriceForAll']);
+            unset($payload['ivaForAll']);
             if($payload['Tipo'] == 'S') unset($payload['stock']);
 
             $payload["PrecioUnitario"] = 0;
@@ -54,7 +58,7 @@ class VariantService extends Service
             if($payload['Tipo'] == 'S') $payload['Tipo'] = config('concepts.variant.step.serviceType');
 
             $parentConcept = $type == 'P' ? $this->productService->store($payload)['id']:$this->conceptService->store($payload)['id']; #Concepto Padre
-            
+
             $payload['Tipo'] = $type;
             
             $childConcepts = $this->childconcepts($variants, $parentConcept, $payload, true); #Conceptos Hijos/Variantes
@@ -75,6 +79,7 @@ class VariantService extends Service
 
         foreach($concepts as $concept) {
 
+                unset($concept['Id']);
                 $concept['Descripcion'] = $payload['Descripcion'];
                 $concept['IDMoneda'] = $payload['IDMoneda'];
                 $concept['PrecioUnitario'] = $payload['PrecioUnitario'];
