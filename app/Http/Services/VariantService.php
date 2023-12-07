@@ -78,11 +78,10 @@ class VariantService extends Service
         $childConcepts = [];
 
         foreach($concepts as $concept) {
-
+                //Apartir del concepto padre se crea el concepto hijo
                 unset($concept['Id']);
                 $concept['Descripcion'] = $payload['Descripcion'];
                 $concept['IDMoneda'] = $payload['IDMoneda'];
-                $concept['PrecioUnitario'] = $payload['PrecioUnitario'];
                 $concept['Observaciones'] = $payload['Observaciones'];
                 $concept['IDPersona'] = $payload['IDPersona'];
                 $concept['IDRubro'] = $payload['IDRubro'];
