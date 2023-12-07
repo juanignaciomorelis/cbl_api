@@ -66,45 +66,51 @@ class StepService extends Service
 
         if(!$concepts) $this->checkErrors(['STEP_REDIS_NOT_VARIANTS']);
 
-        $conceptsError = [];
-
-        if($ivaForAll && isset($variants[1])) $iva = $variants[0]['iva'];
-        if($unitPriceForAll && isset($variants[1])) $unitPrice = $variants[0]['unitPrice'];
-
-        if($ivaForAll || $unitPriceForAll) {
-            foreach($concepts[0] as $concept){
-                if($ivaForAll) $concept->iva = $iva;
-                if($unitPriceForAll) $concept->unitPrice = $unitPrice;
-                $concepts[0][$concept->id] = $concept;
-            }
-        }
-
-        //Busca duplicados dentro del obj de front
-        $this->duplicateSKU($variants);
-
-        //Busca duplicados dentro de redis
-        foreach($variants as $variant){
-            foreach($concepts[0] as $concept){
-                if($variant['id'] != $concept->id)
-                    if($variant['code'] == $concept->code)
-                        $this->checkErrors(['SKU_DUPLICATED']);
-            }
-        }
-
-        //Busca duplicados dentro de la DB
-        foreach($variants as $variant){
-            if (\App\Models\Concept::duplicateSku($variant['code'])->first()) {
-                $conceptsError[] = $variant['code'];
-            } else {
-                $concepts[0][$variant['id']] = $variant;
-            }
-        }
+        if ($variants) {
  
-        if($conceptsError)
-            //return ['error' => ['code' => 'DUPLICATE_SKUS', 'message' => $conceptsError]];
-            $this->checkErrors(['SKU_DUPLICATED']);
-        else
-            return $this->storeRedis($concepts[0]);
+            $conceptsError = [];
+
+            if($ivaForAll && isset($variants[1])) $iva = $variants[0]['iva'];
+            if($unitPriceForAll && isset($variants[1])) $unitPrice = $variants[0]['unitPrice'];
+
+            if($ivaForAll || $unitPriceForAll) {
+                foreach($concepts[0] as $concept){
+                    if($ivaForAll) $concept->iva = $iva;
+                    if($unitPriceForAll) $concept->unitPrice = $unitPrice;
+                    $concepts[0][$concept->id] = $concept;
+                }
+            }
+
+            //Busca duplicados dentro del obj de front
+            $this->duplicateSKU($variants);
+
+            //Busca duplicados dentro de redis
+            foreach($variants as $variant){
+                foreach($concepts[0] as $concept){
+                    if($variant['id'] != $concept->id)
+                        if($variant['code'] == $concept->code)
+                            $this->checkErrors(['SKU_DUPLICATED']);
+                }
+            }
+
+            //Busca duplicados dentro de la DB
+            foreach($variants as $variant){
+                if (\App\Models\Concept::duplicateSku($variant['code'])->first()) {
+                    $conceptsError[] = $variant['code'];
+                } else {
+                    $concepts[0][$variant['id']] = $variant;
+                }
+            }
+
+            if($conceptsError)
+                //return ['error' => ['code' => 'DUPLICATE_SKUS', 'message' => $conceptsError]];
+                $this->checkErrors(['SKU_DUPLICATED']);
+            else
+                return $this->storeRedis($concepts[0]);
+  
+        }
+        
+        return [];
 
     }
     

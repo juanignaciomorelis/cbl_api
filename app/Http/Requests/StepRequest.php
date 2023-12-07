@@ -70,7 +70,7 @@ class StepRequest extends FormRequest
            'step' => 'required|integer',
            'unitPriceForAll' =>  'required|boolean',
            'ivaForAll' =>  'required|boolean',
-           'variant' => 'required',
+           'variant' => 'nullable',
            'variant.*.id' => 'required',
            'variant.*.name' => 'required|string|max:500',
            'variant.*.status' => ['required', Rule::in(['A', 'I'])],
