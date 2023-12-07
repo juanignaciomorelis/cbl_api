@@ -70,15 +70,23 @@ class StepService extends Service
  
             $conceptsError = [];
 
-            if($ivaForAll && isset($variants[1])) $iva = $variants[0]['iva'];
-            if($unitPriceForAll && isset($variants[1])) $unitPrice = $variants[0]['unitPrice'];
-
+            if($ivaForAll && isset($variants[0])) $iva = $variants[0]['iva'];
+            if($unitPriceForAll && isset($variants[0])) $unitPrice = $variants[0]['unitPrice'];
+            
             if($ivaForAll || $unitPriceForAll) {
+                //Agrega iva y precioUnitario al array editado
+                foreach($variants as $variant){
+                    if($ivaForAll) $variant['iva'] = $iva;
+                    if($unitPriceForAll) $variant['unitPrice'] = $unitPrice;
+                    $variants[$variant['id']] = $variant;
+                }
+                //Agrega iva y precioUnitario al obj redis
                 foreach($concepts[0] as $concept){
                     if($ivaForAll) $concept->iva = $iva;
                     if($unitPriceForAll) $concept->unitPrice = $unitPrice;
                     $concepts[0][$concept->id] = $concept;
                 }
+
             }
 
             //Busca duplicados dentro del obj de front
