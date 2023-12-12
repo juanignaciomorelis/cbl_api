@@ -20,6 +20,7 @@ class VariantRequest extends FormRequest
 
     public function prepareForValidation(){
         if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
+        $this->inventaryUnique();
     }
 
     public function rules()
@@ -115,5 +116,18 @@ class VariantRequest extends FormRequest
             'cl' => config('iva.cl'),
             'uy' => config('iva.uy')
         };
+    }
+
+    private function inventaryUnique(){
+        for ($i=0; $i < count($this->input('variant')); $i++){
+            $ids = [];
+
+            foreach ($this->input('variant.'.$i.'.stock.*.inventary') as $id){
+
+                if(in_array($id, $ids)) throw new ContabiliumException('CONCEPT_DISTINCT_ERROR');
+
+                $ids[]= $id;
+            }
+        }
     }
 }
