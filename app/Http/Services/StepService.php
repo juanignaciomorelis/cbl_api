@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Redis;
 class StepService extends Service
 {
     private $redis;
+    private $result;
 
     public function __construct(
             public VariantService $variantService,
@@ -19,6 +20,7 @@ class StepService extends Service
             public InventaryService $inventaryService
             ){
         $this->redis = Redis::connection(JWTAuth::country());
+        $this->result = [];
             }
 
     public function validateStep($payload){
@@ -40,6 +42,7 @@ class StepService extends Service
             }
 
             $concepts = $this->createChildConcept($payload, $attributes_array);
+            
             $this->storeRedis($concepts);
 
         }
@@ -90,7 +93,11 @@ class StepService extends Service
             }
 
             //Busca duplicados dentro del obj de front
-            $this->duplicateSKU($variants);
+            $SKU_duplicated = $this->duplicateSKU($variants);
+            
+            if($SKU_duplicated){
+                $this->checkErrors(['SKU_DUPLICATED']);
+            }
 
             //Busca duplicados dentro de redis
             foreach($variants as $variant){
@@ -124,7 +131,7 @@ class StepService extends Service
     
     private function createChildConcept($payload, $attributes){
 
-        $result = [];
+        //$result = [];
         $id = 0;
         //El modelo de negocio indica que hay minimo 1 y maximo 3 atributos
         foreach($attributes[0] as $param0) { #Attribute 1
@@ -132,7 +139,7 @@ class StepService extends Service
                 foreach($attributes[1] as $param1) { #Attribute 2
                     if (isset($attributes[2])) {
                         foreach($attributes[2] as $param2) { #Attribute 3
-                            $result[] = $this->sanitizeChildConcept(
+                            $this->result[] = $this->sanitizeChildConcept(
                                     $id,
                                     $payload->Codigo,
                                     $payload->Tipo, $payload->Iva,
@@ -143,7 +150,7 @@ class StepService extends Service
                             $id++;
                         }
                     } else {
-                        $result[] = $this->sanitizeChildConcept(
+                        $this->result[] = $this->sanitizeChildConcept(
                                 $id,
                                 $payload->Codigo,
                                 $payload->Tipo,
@@ -155,7 +162,7 @@ class StepService extends Service
                     }
                 }
             } else {
-                $result[] = $this->sanitizeChildConcept(
+                $this->result[] = $this->sanitizeChildConcept(
                         $id,
                         $payload->Codigo,
                         $payload->Tipo,
@@ -166,7 +173,7 @@ class StepService extends Service
             }
         }
 
-        return $result;
+        return $this->result;
 
     }
     
@@ -183,7 +190,19 @@ class StepService extends Service
         $attr2 = trim((strlen($attribute3) > 3) ? substr($attribute3, 0, 3):$attribute3);
 
         $conceptCode = strtoupper($conc . '-' . $attr0 . ($attr1 ? '-' . $attr1:'') . ($attr2 ? '-' . $attr2:''));
-
+        
+        //Se agrega un int autoincremental si se encuentran sku repetidos
+        foreach($this->result as $childConcept){
+            if($childConcept['code'] === $conceptCode) {
+                if(preg_match("/-[0-9]/", $conceptCode)){
+                    $sku = (int)substr($conceptCode, -1) + 1;
+                    $conceptCode = substr($conceptCode, 0, -1) . $sku;
+                } else {
+                    $conceptCode = $conceptCode . '-' . 1;
+                }
+            }
+        }
+        
         $modelSku = \App\Models\Concept::duplicateSku($conceptCode)->first();
         
         //En caso de autogenerar el SKU y el mismo ya exista se deberá crear el SKU un número autoincremental ej: REME-ROJ-DIB-L-0001
@@ -243,9 +262,7 @@ class StepService extends Service
             return $variant['code'];
         })->duplicates()->toArray();
 
-        if($SKU_duplicated){
-            $this->checkErrors(['SKU_DUPLICATED']);
-        }
+        return $SKU_duplicated;
 
     }
 }
