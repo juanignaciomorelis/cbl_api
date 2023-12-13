@@ -20,7 +20,6 @@ class VariantRequest extends FormRequest
 
     public function prepareForValidation(){
         if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
-        $this->inventaryUnique();
     }
 
     public function rules()
@@ -81,6 +80,8 @@ class VariantRequest extends FormRequest
 
     public function passedValidation()
     {
+        if ($this->type == 'P') $this->inventaryUnique();
+        
         $newMap = [];
         foreach($this->map() as $key => $value){
             if($this?->{$key} !== null){
