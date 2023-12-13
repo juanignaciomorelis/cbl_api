@@ -41,4 +41,10 @@ class SaleCondition extends MasterModel
         "FormaDePago" => "string",
         "PorDefecto" => "boolean"
     ];
+
+    public function budgets()
+    {
+        return $this->hasMany(Budget::class, 'IDCondicionVenta', 'IDCondicionVenta');
+    }
+
 }
