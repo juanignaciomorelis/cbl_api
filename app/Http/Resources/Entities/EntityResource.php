@@ -45,8 +45,6 @@ class EntityResource extends JsonResource
 
     private function mapRelations(Collection $resource, array $relation, string $key) : Collection{
         foreach($relation as $relationKey => $relationValue){
-            
-            
             if(is_array($relationValue)){
                 $key = "$key.$relationKey";
                 $resource = $this->mapRelations($resource, $relationValue, $key);
@@ -60,9 +58,8 @@ class EntityResource extends JsonResource
                 
                 $resource->put($relationValue, $value->$relationKey);
             }
-
-            return $resource;
         }
+        return $resource;
     
     }
 
