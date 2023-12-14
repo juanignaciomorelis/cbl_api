@@ -6,6 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use App\Models\MasterModel;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Scopes\CountryScope;
+use Illuminate\Database\Eloquent\Builder;
 
 class BaseBank extends MasterModel
 {
@@ -23,5 +24,9 @@ class BaseBank extends MasterModel
     
     public static function booted(): void{
         static::addGlobalScope(new CountryScope);
+    }
+
+    public function scopeActive(Builder $q) : Builder{
+        return $q->where('Activo', 1);
     }
 }
