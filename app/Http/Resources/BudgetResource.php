@@ -17,7 +17,7 @@ class BudgetResource extends JsonResource
     public function toArray($request)
     {
         if ($request?->net) {
-            $resource = $this->mapResourceNet($this->mapNet());
+            $resource = $this->formatFields($this->mapResourceNet($this->mapNet()));
         } else {
             $resource = $this->mapResource(array_merge($this->map(),$this->relationsMap()));
         }
@@ -118,6 +118,36 @@ class BudgetResource extends JsonResource
     {
         $map = require(app_path("Validations/budget.php"));
         return $map['relations'] ?? [];
+    }
+
+    private function formatFields($resource)
+    {
+        $resource['Nombre'] = empty($resource['Nombre']) ? null : $resource['Nombre'];
+        $resource['Estado'] = $this->getStatusName($resource['Estado']);
+        $resource['Numero'] = str_pad($resource['Numero'], 8, '0', STR_PAD_LEFT);
+
+        return $resource;
+    }
+
+    private function getStatusName($code){
+        switch ($code) {
+            case 'A':
+                $code = 'Aprobado';
+                break;
+            case 'E':
+                $code = 'Enviado';
+                break;
+            case 'B':
+                $code = 'Borrador';
+                break;
+            case 'R':
+                $code = 'Rechazado';
+            break;
+            case 'F':
+                $code = 'Facturado';
+                break;
+        }
+        return $code;
     }
 
 }
