@@ -52,7 +52,7 @@ class StepService extends Service
                     $skuWithNumber = \App\Models\Concept::where('Codigo', 'LIKE', $concept['code'].'%[0-9][0-9][0-9][0-9]')->orderBy('Codigo', 'DESC')->first();
 
                     if ($skuWithNumber) {
-                        $skuNumber = (int)substr($skuWithNumber->Codigo, -4) + 1;
+                        $skuNumber = str_pad((int)substr($skuWithNumber->Codigo, -4) + 1, 4, "0", STR_PAD_LEFT);
                         $concept['code'] = substr($skuWithNumber->Codigo, 0, -4) . $skuNumber;
                     } else {
                         $concept['code'] = $concept['code'] . config('concepts.variant.step.codeAutoincrement');
