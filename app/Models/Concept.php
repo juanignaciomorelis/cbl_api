@@ -119,7 +119,10 @@ class Concept extends MasterModel
         $search = DataBaseHelper::productSearchEscape($search);
         return $query->where('Nombre', 'like', "%{$search}%")->orWhere('Codigo', 'like', "%{$search}%");
     }
-
+    
+    public function scopeCleanList($q){
+        return $q->whereNotIn('Tipo', ['G', 'V']);
+    }
     public function attributes(){
         return $this->hasMany(ConceptsAttributes::class, 'IDConcepto', 'IDConcepto');
     }
