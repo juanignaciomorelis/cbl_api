@@ -43,6 +43,26 @@ class StepService extends Service
 
             $concepts = $this->createChildConcept($payload, $attributes_array);
             
+            //En caso de autogenerar el SKU y el mismo ya exista se deberá crear el SKU un número autoincremental ej: REME-ROJ-DIB-L-0001
+            foreach($concepts as $id => $concept){
+
+                $modelSku = \App\Models\Concept::duplicateSku($concept['code'])->first();
+
+                if ($modelSku){
+                    $skuWithNumber = \App\Models\Concept::where('Codigo', 'LIKE', $concept['code'].'%[0-9][0-9][0-9][0-9]')->orderBy('Codigo', 'DESC')->first();
+
+                    if ($skuWithNumber) {
+                        $skuNumber = (int)substr($skuWithNumber->Codigo, -4) + 1;
+                        $concept['code'] = substr($skuWithNumber->Codigo, 0, -4) . $skuNumber;
+                    } else {
+                        $concept['code'] = $concept['code'] . config('concepts.variant.step.codeAutoincrement');
+                    }
+                    
+                    $concepts[$id] = $concept;
+                }
+
+            }
+            
             $this->storeRedis($concepts);
 
         }
@@ -201,22 +221,6 @@ class StepService extends Service
                     $conceptCode = $conceptCode . '-' . 1;
                 }
             }
-        }
-        
-        $modelSku = \App\Models\Concept::duplicateSku($conceptCode)->first();
-        
-        //En caso de autogenerar el SKU y el mismo ya exista se deberá crear el SKU un número autoincremental ej: REME-ROJ-DIB-L-0001
-        if ($modelSku){
-
-            $skuWithNumber = \App\Models\Concept::where('Codigo', 'LIKE', $conceptCode.'%[1-9]')->orderBy('Codigo', 'DESC')->first();
-
-            if ($skuWithNumber) {
-                $skuNumber = (int)substr($skuWithNumber->Codigo, -4) + 1;
-                $conceptCode = substr($skuWithNumber->Codigo, 0, -4) . $skuNumber;
-            } else {
-                $conceptCode = $conceptCode . config('concepts.variant.step.codeAutoincrement');
-            }
-
         }
         
         if ($type == 'P') {
