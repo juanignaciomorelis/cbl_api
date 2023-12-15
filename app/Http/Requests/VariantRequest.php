@@ -80,6 +80,8 @@ class VariantRequest extends FormRequest
 
     public function passedValidation()
     {
+        if ($this->type == 'P') $this->inventaryUnique();
+        
         $newMap = [];
         foreach($this->map() as $key => $value){
             if($this?->{$key} !== null){
@@ -115,5 +117,18 @@ class VariantRequest extends FormRequest
             'cl' => config('iva.cl'),
             'uy' => config('iva.uy')
         };
+    }
+
+    private function inventaryUnique(){
+        for ($i=0; $i < count($this->input('variant')); $i++){
+            $ids = [];
+
+            foreach ($this->input('variant.'.$i.'.stock.*.inventary') as $id){
+
+                if(in_array($id, $ids)) throw new ContabiliumException('CONCEPT_DISTINCT_ERROR');
+
+                $ids[]= $id;
+            }
+        }
     }
 }
