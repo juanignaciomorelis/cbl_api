@@ -126,6 +126,9 @@ class AttributeService extends Service
     public function activateAttribute($idAttribute)
     {
         if (!$attribute = $this->repository->getById($idAttribute))throw new ContabiliumException('ENTITY_NOT_FOUND');
+        
+        $conceptAttribute = $this->conceptsAttributesRepository->getByIdAttribute($idAttribute);
+        if ($conceptAttribute->count() > 0) throw new ContabiliumException('ATTRIBUTE_IN_USE');
 
         $this->repository->activateAttribute($idAttribute, !$attribute->Activo);
         $this->itemsRepository->activateItem($idAttribute, !$attribute->Activo);
