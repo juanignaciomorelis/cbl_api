@@ -52,8 +52,8 @@ class StepService extends Service
                     $skuWithNumber = \App\Models\Concept::where('Codigo', 'LIKE', $concept['code'].'%[0-9][0-9][0-9][0-9]')->orderBy('Codigo', 'DESC')->first();
 
                     if ($skuWithNumber) {
-                        $skuNumber = str_pad((int)substr($skuWithNumber->Codigo, -4) + 1, 4, "0", STR_PAD_LEFT);
-                        $concept['code'] = substr($skuWithNumber->Codigo, 0, -4) . $skuNumber;
+                        $skuNumber = str_pad((int)mb_substr($skuWithNumber->Codigo, -4) + 1, 4, "0", STR_PAD_LEFT);
+                        $concept['code'] = mb_substr($skuWithNumber->Codigo, 0, -4) . $skuNumber;
                     } else {
                         $concept['code'] = $concept['code'] . config('concepts.variant.step.codeAutoincrement');
                     }
@@ -90,31 +90,30 @@ class StepService extends Service
         if(!$concepts) $this->checkErrors(['STEP_REDIS_NOT_VARIANTS']);
 
         if ($variants) {
- 
+            
+            if($ivaForAll && $variants[0]['id'] != 0) $this->checkErrors(['FOR_ALL_FIRST_CONCEPT_NOT_EXIST']);
+            if($unitPriceForAll && $variants[0]['id'] != 0) $this->checkErrors(['FOR_ALL_FIRST_CONCEPT_NOT_EXIST']);
+            
             $conceptsError = [];
+            $variantsID = [];
 
-            if($ivaForAll && isset($variants[0])) $iva = $variants[0]['iva'];
-            if($unitPriceForAll && isset($variants[0])) $unitPrice = $variants[0]['unitPrice'];
+            if($ivaForAll) $iva = $variants[0]['iva'];
+            if($unitPriceForAll) $unitPrice = $variants[0]['unitPrice'];
             
             if($ivaForAll || $unitPriceForAll) {
-                //Agrega iva y precioUnitario al array editado
-                foreach($variants as $variant){
-                    if($ivaForAll) $variant['iva'] = $iva;
-                    if($unitPriceForAll) $variant['unitPrice'] = $unitPrice;
-                    $variants[$variant['id']] = $variant;
-                }
+
                 //Agrega iva y precioUnitario al obj redis
                 foreach($concepts[0] as $concept){
                     if($ivaForAll) $concept->iva = $iva;
                     if($unitPriceForAll) $concept->unitPrice = $unitPrice;
-                    $concepts[0][$concept->id] = $concept;
+                    if(!in_array($concept->id, $variantsID)) $concepts[0][$concept->id] = $concept;
                 }
 
             }
 
             //Busca duplicados dentro del obj de front
             $SKU_duplicated = $this->duplicateSKU($variants);
-            
+
             if($SKU_duplicated){
                 $this->checkErrors(['SKU_DUPLICATED']);
             }
@@ -204,10 +203,10 @@ class StepService extends Service
 
         $conceptName = $concept . ' ' . $attribute1 . $attribute2 . $attribute3;
 
-        $conc = (strlen($concept) > 3) ? substr($concept, 0, 4):$concept;
-        $attr0 = trim((strlen($attribute1) > 3) ? substr($attribute1, 0, 3):$attribute1);
-        $attr1 = trim((strlen($attribute2) > 3) ? substr($attribute2, 0, 3):$attribute2);
-        $attr2 = trim((strlen($attribute3) > 3) ? substr($attribute3, 0, 3):$attribute3);
+        $conc = (strlen($concept) > 3) ? mb_substr($concept, 0, 4):$concept;
+        $attr0 = trim((strlen($attribute1) > 3) ? mb_substr($attribute1, 0, 3):$attribute1);
+        $attr1 = trim((strlen($attribute2) > 3) ? mb_substr($attribute2, 0, 3):$attribute2);
+        $attr2 = trim((strlen($attribute3) > 3) ? mb_substr($attribute3, 0, 3):$attribute3);
 
         $conceptCode = strtoupper($conc . '-' . $attr0 . ($attr1 ? '-' . $attr1:'') . ($attr2 ? '-' . $attr2:''));
         
@@ -215,8 +214,8 @@ class StepService extends Service
         foreach($this->result as $childConcept){
             if($childConcept['code'] === $conceptCode) {
                 if(preg_match("/-[0-9]/", $conceptCode)){
-                    $sku = (int)substr($conceptCode, -1) + 1;
-                    $conceptCode = substr($conceptCode, 0, -1) . $sku;
+                    $sku = (int)mb_substr($conceptCode, -1) + 1;
+                    $conceptCode = mb_substr($conceptCode, 0, -1) . $sku;
                 } else {
                     $conceptCode = $conceptCode . '-' . 1;
                 }

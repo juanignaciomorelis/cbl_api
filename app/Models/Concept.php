@@ -123,7 +123,7 @@ class Concept extends MasterModel
     public function scopeCleanList($q){
         return $q->whereNotIn('Tipo', ['G', 'V']);
     }
-    
+
     public function attributes(){
         return $this->hasMany(ConceptsAttributes::class, 'IDConcepto', 'IDConcepto');
     }
