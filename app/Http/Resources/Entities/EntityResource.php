@@ -4,6 +4,7 @@ namespace App\Http\Resources\Entities;
 
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class EntityResource extends JsonResource
@@ -16,15 +17,18 @@ class EntityResource extends JsonResource
      */
     public function toArray($request)
     {
+        
         $map = [];
         $resource = parent::toArray($request);
         
         if($request?->net){
             $map = $this->mapNet();
             $resource = $this->mapResource($map);
+            return $resource;
         }
 
-        
+        $map = $this->map();
+        $resource = $this->mapResource($map);
         return $resource;
     }
 
@@ -35,6 +39,10 @@ class EntityResource extends JsonResource
             if(is_array($value)){
                 $resource = $this->mapRelations($resource, $value, $key);
                 continue;
+            }
+            if(JWTAuth::accountPlan() && $this->bankAccountPlan && $key == "IDPlanDeCuenta"){
+                $resource->put("accountPlanId", $this->bankAccountPlan?->IDPlanDeCuenta);
+                continue;    
             }
 
             $resource->put($value, $this->{$key});
@@ -65,7 +73,7 @@ class EntityResource extends JsonResource
 
     private function map() : array{
         $map = require(app_path("Validations/entities.php"));
-        return array_flip(array_merge($map['map'] ?? [], $map['aditional-map'] ?? []));
+        return array_merge($map['map'] ?? [], $map['aditional-map'] ?? []);
     }
 
     private function mapNet() : array{
