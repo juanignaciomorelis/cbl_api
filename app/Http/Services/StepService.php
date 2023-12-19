@@ -214,8 +214,11 @@ class StepService extends Service
         foreach($this->result as $childConcept){
             if($childConcept['code'] === $conceptCode) {
                 if(preg_match("/-[0-9]/", $conceptCode)){
-                    $sku = (int)mb_substr($conceptCode, -1) + 1;
-                    $conceptCode = mb_substr($conceptCode, 0, -1) . $sku;
+                    $skuSplit = explode('-', $conceptCode);
+                    $skuKeylast = array_key_last($skuSplit);
+                    $skuNumber = $skuSplit[$skuKeylast] + 1;
+                    $skuNumberCount = strlen($skuSplit[$skuKeylast]);
+                    $conceptCode = mb_substr($conceptCode, 0, - $skuNumberCount) . $skuNumber;
                 } else {
                     $conceptCode = $conceptCode . '-' . 1;
                 }
