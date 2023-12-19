@@ -49,7 +49,7 @@ class StepService extends Service
                 $modelSku = \App\Models\Concept::duplicateSku($concept['code'])->first();
 
                 if ($modelSku){
-                    $skuWithNumber = \App\Models\Concept::where('Codigo', 'LIKE', $concept['code'].'%[0-9][0-9][0-9][0-9]')->orderBy('Codigo', 'DESC')->first();
+                    $skuWithNumber = \App\Models\Concept::where('Codigo', 'LIKE', $concept['code'].'-[0-9][0-9][0-9][0-9]')->orderBy('Codigo', 'DESC')->first();
 
                     if ($skuWithNumber) {
                         $skuNumber = str_pad((int)mb_substr($skuWithNumber->Codigo, -4) + 1, 4, "0", STR_PAD_LEFT);
