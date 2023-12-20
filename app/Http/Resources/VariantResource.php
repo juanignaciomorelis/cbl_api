@@ -24,7 +24,7 @@ class VariantResource extends JsonResource
 
         $resource = $this->mapResource();
         $resource = array_merge($resource, ["attributes" => $this->attributeFilter()]);
-        $resource = array_merge($resource, ["variants" => ConceptResource::collection($this->variant)]);
+        $resource = array_merge($resource, ["variant" => ConceptResource::collection($this->variant)]);
         
         return $resource;
     }
