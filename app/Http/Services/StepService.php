@@ -54,6 +54,19 @@ class StepService extends Service
                     if ($skuWithNumber) {
                         $skuNumber = str_pad((int)mb_substr($skuWithNumber->Codigo, -4) + 1, 4, "0", STR_PAD_LEFT);
                         $concept['code'] = mb_substr($skuWithNumber->Codigo, 0, -4) . $skuNumber;
+                        
+                        //Si existe dentro de concepts le agrega una letra del alfabeto para que no se pise
+                        if(array_search($concept['code'], array_column($concepts, 'code'))){
+                            $alphabet = range('A', 'Z');
+                            if(preg_match("/-[0-9][0-9][0-9][0-9]-[A-Z]/", $concept['code'])){
+                                $word = mb_substr($concept['code'], -1);
+                                $wordNumber = array_search($word, $alphabet);
+                                $wordNumberAfter = $wordNumber + 1;
+                                //true = XXXX-XXX-XXX-XXX-[A-Z] | false = XXXX-XXX-XXX-XXX-[A-Z]+[A-Z]
+                                $concept['code'] = mb_substr($test, 0, -1) . ($alphabet[$wordNumberAfter] ?? $alphabet[$wordNumber] . $alphabet[0]);
+                            }
+                            if(preg_match("/-[0-9][0-9][0-9][0-9]*/", $concept['code'])) $concept['code'] = $concept['code'] . '-' . $alphabet[0];
+                        }
                     } else {
                         $concept['code'] = $concept['code'] . config('concepts.variant.step.codeAutoincrement');
                     }
