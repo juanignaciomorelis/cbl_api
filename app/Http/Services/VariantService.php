@@ -96,7 +96,7 @@ class VariantService extends Service
                 if($payload['Tipo'] == 'S') unset($concept['stock']);
 
                 if($save)
-                    $childConcepts[] = $payload['Tipo'] == 'P' ? $this->productService->store($concept)['id']:$this->conceptService->store($concept)['id'];
+                    $childConcepts[] = $payload['Tipo'] == 'P' ? $this->productService->store($concept, true)['id']:$this->conceptService->store($concept, true)['id'];
                 else
                     if($payload['Tipo'] == 'P') $this->stockValidations($concept);
 
