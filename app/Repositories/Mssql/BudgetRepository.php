@@ -1,0 +1,46 @@
+<?php
+
+namespace App\Repositories\Mssql;
+
+use App\Models\Budget;
+use App\Providers\Addons\Facades\JWTAuth;
+
+class BudgetRepository
+{
+    public function getBudgets($queryParams)
+    {
+        $query = Budget::with([
+            'user',
+            'seller',
+            'currency',
+            'currency.currencybase',
+            'saleCondition',
+            'person'
+        ]);
+        $query->where('Presupuestos.IDUsuario', JWTAuth::id());
+        if ($queryParams['status'] ?? null) {
+            $query->where('Presupuestos.Estado', $queryParams['status']);
+        }
+        if ($queryParams['fromDate'] ?? null) {
+            $query->where('Presupuestos.FechaAlta','>=', $queryParams['fromDate']);
+        }
+        if ($queryParams['toDate'] ?? null) {
+            $query->where('Presupuestos.FechaAlta','<=', $queryParams['fromDate']);
+        }
+
+        if (($queryParams['condition'] ?? null)) {
+            $condition = str_replace('-', '', $queryParams['condition']);
+            $query->where(fn($q) =>
+            $q->Where('Presupuestos.Numero', (integer)$condition)
+                ->orWhereHas('person', fn($q) =>
+                $q->where('RazonSocial','like', "%{$queryParams['condition']}%")
+                    ->orWhere('NroDocumento', $condition)
+                    ->orWhere('NombreFantansia','like',"%{$queryParams['condition']}%")));
+
+        }
+
+        $query->configQuery($queryParams);
+
+        return $query;
+    }
+}
