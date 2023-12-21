@@ -23,4 +23,8 @@ class BudgetService extends Service
 
          return $query->limit($this->limit)->get();
      }
+
+     public function getBudget($id){
+        return $this->budgetRepository->getBudget($id);
+     }
 }

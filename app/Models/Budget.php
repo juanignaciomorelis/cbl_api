@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\ReceiptNumber;
 use App\Models\Scopes\CountryScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
@@ -20,8 +21,9 @@ class Budget extends MasterModel
 
     protected $casts = [
         "IDPresupuesto" => "integer",
+        "IDUsuario" => "integer",
         "IDPersona" => "integer",
-        "Numero" => "integer",
+        "Numero" => ReceiptNumber::class,
         "Nombre" => "string",
         "Descripcion" => "string",
         "FechaAlta" => "datetime",
@@ -29,14 +31,14 @@ class Budget extends MasterModel
         "FormaDePago" => "string",
         "Estado" => "string",
         "Observaciones" => "string",
-        "ImporteTotalNeto" => "float",
-        "ImporteTotalBruto" => "float",
+        "ImporteTotalNeto" => "decimal:2",
+        "ImporteTotalBruto" => "decimal:2",
         "UsuarioAlta" => "string",
         "UsuarioModifica" => "string",
         "Tipo" => "integer",
         "IDCondicionVenta" => "integer",
         "IDMoneda" => "integer",
-        "TipoDeCambio" => "float",
+        "TipoDeCambio" => "decimal:2",
         "IdVendedor" => "integer",
     ];
 
@@ -60,5 +62,8 @@ class Budget extends MasterModel
 
     public function saleCondition(){
         return $this->belongsTo(SaleCondition::class, 'IDCondicionVenta', 'IDCondicionVenta');
+    }
+    public function budgetDetails(){
+        return $this->hasMany(BudgetDetail::class, 'IDPresupuesto', 'IDPresupuesto');
     }
 }
