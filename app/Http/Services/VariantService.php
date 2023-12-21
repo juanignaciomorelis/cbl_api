@@ -20,8 +20,6 @@ class VariantService extends Service
     public function __construct(
             public ProductService $productService,
             public ServiceConceptService $conceptService,
-            public AttributesRepository $repositoryAttributes,
-            public ItemsAttributesRepository $repositoryItemsAttributes,
             public VariantRepository $repositoryVariant,
             ){
         $this->errors = [];
@@ -34,8 +32,6 @@ class VariantService extends Service
             $attributes = $payload['Atributo'];
             $variants = $payload['Variante'];
 
-            unset($payload['Atributo']);
-            unset($payload['Variante']);
             unset($payload['Id']);
             unset($payload['step']);
             unset($payload['unitPriceForAll']);
@@ -50,6 +46,9 @@ class VariantService extends Service
             $this->childconcepts($variants, null, $payload);
 
             $this->checkErrors($this->errors);
+            
+            unset($payload['Atributo']);
+            unset($payload['Variante']);
 
             //Create
             $type = $payload['Tipo'];
@@ -57,7 +56,7 @@ class VariantService extends Service
             if($payload['Tipo'] == 'P') $payload['Tipo'] = config('concepts.variant.step.productType');
             if($payload['Tipo'] == 'S') $payload['Tipo'] = config('concepts.variant.step.serviceType');
 
-            $parentConcept = $type == 'P' ? $this->productService->store($payload)['id']:$this->conceptService->store($payload)['id']; #Concepto Padre
+            $parentConcept = $type == 'P' ? $this->productService->store($payload, true)['id']:$this->conceptService->store($payload, true)['id']; #Concepto Padre
 
             $payload['Tipo'] = $type;
             
@@ -99,7 +98,7 @@ class VariantService extends Service
                 if($save)
                     $childConcepts[] = $payload['Tipo'] == 'P' ? $this->productService->store($concept)['id']:$this->conceptService->store($concept)['id'];
                 else
-                    $this->conceptsValidations($concept);
+                    if($payload['Tipo'] == 'P') $this->stockValidations($concept);
 
         }
         
@@ -110,74 +109,92 @@ class VariantService extends Service
     public function attributes($attributes, $concept, $save = false){
 
         $attributesSave = [];
-        $attributesKey = [];
-        $attributesKeyItems = [];
-        $attributesTotalItems = [];
-
+        $attributesId = [];
+        $attributesItemsId = [];
+            
         foreach($attributes as $attribute){
 
-            $attribute['IDConcepto'] = $concept;
-            $attribute['IDAtributo'] = $attribute['id'];
-            $attribute['IDItemsAtributo'] = $attribute['item'];
-            $atribute['FechaCreado'] = $this->parseTimestamp(date("Y-m-d H:i:s"));
+            if (!$save) {
+                $attributesId[] = $attribute['id'];
+                $attributesItemsId[] = $attribute['item'];
+            } else {
+                $attribute['IDAtributo'] = $attribute['id'];
+                $attribute['IDItemsAtributo'] = $attribute['item'];
+                $attribute['IDConcepto'] = $concept;
+                $atribute['FechaCreado'] = $this->parseTimestamp(date("Y-m-d H:i:s"));
 
-            $attributesKey[] = $attribute['id'];
-     
-            unset($attribute['id']);
-            unset($attribute['item']);
+                unset($attribute['id']);
+                unset($attribute['item']);
 
-            if($save)
                 $attributesSave[] = Transactions::createSql(new ConceptsAttributes, $attribute)->IDConceptosAtributos;
-            else
-                $this->attributesValidations($attribute);
+            }
 
         }
-
-        if (!$save) {
-            if(count(array_unique($attributesKey)) > 3) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_MAX'];
-        }
+         
+        if(!$save) $this->attributesValidations($attributesId, $attributesItemsId);
 
         return $attributesSave;
 
     }
     
-    public function conceptsValidations($concept){
+    public function conceptsValidations($payload){
 
-        if(\App\Models\Concept::duplicateSku($concept['Codigo'])->first()) $this->errors = [...$this->errors, 'SKU_DUPLICATED'];
-        if(!\App\Models\Heading::where('IDRubro', $concept['IDRubro'])->whereNull('IDRubroPadre')->first()) $this->errors = [...$this->errors, 'HEADING_NOT_FOUND'];
-        if(($concept['IDSubRubro'] ?? null) && !\App\Models\Heading::where('IDRubro', $concept['IDSubRubro'])->where('IDRubroPadre', $concept['IDRubro'])->first()) $this->errors = [...$this->errors, 'SUBHEADING_NOT_FOUND'];
+        $skus[] = $payload['Codigo'];
+        
+        if ($payload['Variante']) {
+            foreach($payload['Variante'] as $variante){
+                $skus[] = $variante['Codigo'];
+            }
+        }
+        
+        if(\App\Models\Concept::whereIn('Codigo', $skus)->first()) $this->errors = [...$this->errors, 'SKU_DUPLICATED'];
 
-        if (!\App\Models\Currency::where('IDMoneda', $concept['IDMoneda'])->first())
+        if(!\App\Models\Heading::where('IDRubro', $payload['IDRubro'])->whereNull('IDRubroPadre')->first()) $this->errors = [...$this->errors, 'HEADING_NOT_FOUND'];
+        if(($concept['IDSubRubro'] ?? null) && !\App\Models\Heading::where('IDRubro', $payload['IDSubRubro'])->where('IDRubroPadre', $payload['IDRubro'])->first()) $this->errors = [...$this->errors, 'SUBHEADING_NOT_FOUND'];
+
+        if (!\App\Models\Currency::where('IDMoneda', $payload['IDMoneda'])->first())
             $this->errors = [...$this->errors, 'CURRENCY_NOT_FOUND'];
         else
-            if(!\App\Models\Currency::where('IDMoneda', $concept['IDMoneda'])->first()->Activa) $this->errors = [...$this->errors, 'CURRENCY_NOT_ACTIVATE'];
+            if(!\App\Models\Currency::where('IDMoneda', $payload['IDMoneda'])->first()->Activa) $this->errors = [...$this->errors, 'CURRENCY_NOT_ACTIVATE'];
 
-        if(($concept['IDPersona'] ?? null) && !\App\Models\Persona::where('IDPersona', $concept['IDPersona'])->user()->first()) $this->errors = [...$this->errors, 'PROVIDER_NOT_FOUND'];
+        if(($payload['IDPersona'] ?? null) && !\App\Models\Persona::where('IDPersona', $payload['IDPersona'])->user()->first()) $this->errors = [...$this->errors, 'PROVIDER_NOT_FOUND'];
 
         if(JWTAuth::user()->UsaPlanCorporativo){
-            if(($concept['IDPlanDeCuentaCompras'] ?? null) && !\App\Models\PlanDeCuenta::where('IDPlanDeCuenta', $concept['IDPlanDeCuentaCompras'])->first()) $this->errors = [...$this->errors, 'PURCHASE_PLAN_NOT_FOUND'];
-            if(($concept['IDPlanDeCuentaVentas'] ?? null) && !\App\Models\PlanDeCuenta::where('IDPlanDeCuenta', $concept['IDPlanDeCuentaVentas'])->first()) $this->errors = [...$this->errors, 'SALE_PLAN_NOT_FOUND'];
-            if(($concept['IDPlanDeCuentaMercaderia'] ?? null) && !\App\Models\PlanDeCuenta::where('IDPlanDeCuenta', $concept['IDPlanDeCuentaMercaderia'])->first()) $this->errors = [...$this->errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
+            if(($payload['IDPlanDeCuentaCompras'] ?? null) && !\App\Models\PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaCompras'])->first()) $this->errors = [...$this->errors, 'PURCHASE_PLAN_NOT_FOUND'];
+            if(($payload['IDPlanDeCuentaVentas'] ?? null) && !\App\Models\PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $this->errors = [...$this->errors, 'SALE_PLAN_NOT_FOUND'];
+            if(($payload['IDPlanDeCuentaMercaderia'] ?? null) && !\App\Models\PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $this->errors = [...$this->errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
         }
-
-        $stock = $concept['stock'] ?? [];
-        if(count($stock) > 0)
-            if(\App\Models\Inventario::where('IDUsuario', JWTAuth::id())->whereIn('IDInventario', collect($stock)->pluck('inventary'))->active()->count() != count($stock)) $this->errors = [...$this->errors, 'INVENTARY_NOT_FOUND'];
 
     }
     
-    private function attributesValidations($attribute){
+    public function stockValidations($concept){
+        $stock = $concept['stock'] ?? [];
 
-        $this->repositoryAttributes->getByIdWhitItems($attribute['IDAtributo']) ?? $this->errors = [...$this->errors, 'ATTRIBUTE_NOT_EXISTS'];
-        $this->repositoryItemsAttributes->getById($attribute['IDItemsAtributo']) ?? $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_NOT_EXISTS'];
+        if(count($stock) > 0)
+            if(\App\Models\Inventario::where('IDUsuario', JWTAuth::id())->whereIn('IDInventario', collect($stock)->pluck('inventary'))->active()->count() != count($stock)) $this->errors = [...$this->errors, 'INVENTARY_NOT_FOUND'];
+    }
+    
+    private function attributesValidations($attributesId, $attributesItemsId){
 
-        $itemAttribute = $this->repositoryItemsAttributes->getById($attribute['IDItemsAtributo']);
-
-        if ($itemAttribute) {
-            if($attribute['IDAtributo'] != (int)$itemAttribute['IDAtributo']) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_UNLINKED'];
-            if($itemAttribute['Activo'] == 0) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_DISABLED'];
+        $attributesIdUnique = array_unique($attributesId);
+        $countAttributes = count($attributesIdUnique);
+        $countAttributesItems = count($attributesItemsId);
+        $modelAttributes = \App\Models\Attributes::whereIn('IDAtributo', $attributesIdUnique)->get();
+        $modelAttributesItems = \App\Models\ItemsAttribute::whereIn('IDItemsAtributos', $attributesItemsId)->get();
+   
+        if($countAttributes > 3) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_MAX']; //Cantidad maxima de atributos que se pueden tener
+        if($modelAttributes->count() != $countAttributes) $this->errors = [...$this->errors, 'ATTRIBUTE_NOT_EXISTS'];
+        if($modelAttributesItems->count() != $countAttributesItems) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_NOT_EXISTS'];
+        
+        foreach($attributesIdUnique as $attrId){
+            
+            $searchAttributeId = $modelAttributesItems->where('IDAtributo', $attrId);
+            $countAttributeLiked = $searchAttributeId->count();
+            
+            if($countAttributeLiked != array_count_values($attributesId)[$attrId]) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_UNLINKED'];
+            if(array_search(0, $searchAttributeId->pluck('Activo')->toArray())) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_DISABLED'];
         }
- 
+
     }
 
     public function index($queryParams){
