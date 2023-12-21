@@ -230,7 +230,7 @@ class StepService extends Service
                 if(preg_match("/-[0-9]/", $conceptCode)){
                     $skuSplit = explode('-', $conceptCode);
                     $skuKeylast = array_key_last($skuSplit);
-                    $skuNumber = $skuSplit[$skuKeylast] + 1;
+                    $skuNumber = (int)$skuSplit[$skuKeylast] + 1;
                     $skuNumberCount = strlen($skuSplit[$skuKeylast]);
                     $conceptCode = mb_substr($conceptCode, 0, - $skuNumberCount) . $skuNumber;
                 } else {
