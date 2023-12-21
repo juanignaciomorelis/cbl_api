@@ -174,7 +174,8 @@ class StepService extends Service
                             $this->result[] = $this->sanitizeChildConcept(
                                     $id,
                                     $payload->Codigo,
-                                    $payload->Tipo, $payload->Iva,
+                                    $payload->Tipo,
+                                    $payload->Iva,
                                     $this->itemsRepository->getById($param0['item'])->Nombre,
                                     $this->itemsRepository->getById($param1['item'])->Nombre,
                                     $this->itemsRepository->getById($param2['item'])->Nombre
