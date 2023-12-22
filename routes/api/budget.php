@@ -6,4 +6,5 @@ use Illuminate\Support\Facades\Route;
 Route::apiResource('budgets', BudgetController::class)->middleware(['auth'])->only([
     'index',
     'show',
+    'destroy'
 ]);
