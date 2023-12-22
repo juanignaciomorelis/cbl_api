@@ -78,27 +78,28 @@ class VariantService extends Service
 
         foreach($concepts as $concept) {
                 //Apartir del concepto padre se crea el concepto hijo
-                unset($concept['Id']);
-                $concept['Descripcion'] = $payload['Descripcion'];
-                $concept['IDMoneda'] = $payload['IDMoneda'];
-                $concept['Observaciones'] = $payload['Observaciones'];
-                $concept['IDPersona'] = $payload['IDPersona'];
-                $concept['IDRubro'] = $payload['IDRubro'];
-                $concept['IDSubRubro'] = $payload['IDSubRubro'];
-                $concept['IDPlanDeCuentaCompras'] = $payload['IDPlanDeCuentaCompras'];
-                $concept['IDPlanDeCuentaVentas'] = $payload['IDPlanDeCuentaVentas'];
-                $concept['IDPlanDeCuentaMercaderia'] = $payload['IDPlanDeCuentaMercaderia'];
-                $concept['Visible'] = $payload['Visible'];
-                $concept['MostrarDetallado'] = $payload['MostrarDetallado'];
-                $concept['ConDespacho'] = $payload['ConDespacho'];
-                $concept['AplicaRG5329'] = $payload['AplicaRG5329'];
-                $concept['IDConceptoPadre'] = $conceptId;
-                if($payload['Tipo'] == 'S') unset($concept['stock']);
+                if($save) {
+                    unset($concept['Id']);
+                    $concept['Descripcion'] = $payload['Descripcion'];
+                    $concept['IDMoneda'] = $payload['IDMoneda'];
+                    $concept['Observaciones'] = $payload['Observaciones'];
+                    $concept['IDPersona'] = $payload['IDPersona'];
+                    $concept['IDRubro'] = $payload['IDRubro'];
+                    $concept['IDSubRubro'] = $payload['IDSubRubro'];
+                    $concept['IDPlanDeCuentaCompras'] = $payload['IDPlanDeCuentaCompras'];
+                    $concept['IDPlanDeCuentaVentas'] = $payload['IDPlanDeCuentaVentas'];
+                    $concept['IDPlanDeCuentaMercaderia'] = $payload['IDPlanDeCuentaMercaderia'];
+                    $concept['Visible'] = $payload['Visible'];
+                    $concept['MostrarDetallado'] = $payload['MostrarDetallado'];
+                    $concept['ConDespacho'] = $payload['ConDespacho'];
+                    $concept['AplicaRG5329'] = $payload['AplicaRG5329'];
+                    $concept['IDConceptoPadre'] = $conceptId;
+                    if($payload['Tipo'] == 'S') unset($concept['stock']);
 
-                if($save)
                     $childConcepts[] = $payload['Tipo'] == 'P' ? $this->productService->store($concept, true)['id']:$this->conceptService->store($concept, true)['id'];
-                else
-                    if($payload['Tipo'] == 'P') $this->stockValidations($concept);
+                } else {
+                    if($payload['Tipo'] == 'P') $this->stockValidations($concept['stock']);
+                }
 
         }
         
@@ -168,7 +169,7 @@ class VariantService extends Service
     }
     
     public function stockValidations($concept){
-        $stock = $concept['stock'] ?? [];
+        $stock = $concept ?? [];
 
         if(count($stock) > 0)
             if(\App\Models\Inventario::where('IDUsuario', JWTAuth::id())->whereIn('IDInventario', collect($stock)->pluck('inventary'))->active()->count() != count($stock)) $this->errors = [...$this->errors, 'INVENTARY_NOT_FOUND'];
