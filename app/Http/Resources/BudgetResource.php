@@ -160,6 +160,7 @@ class BudgetResource extends JsonResource
         $items = [];
         if ($this->relationLoaded('budgetDetails')) {
             $items = [
+                "currencyCode" => $this->currency->currencybase->CodigoMoneda,
                 "receiptInSecondaryCurrency" => $this->IDMoneda != $defaultCurrency->IDMoneda,
                 "totalNotRecorded" => $this->budgetDetails->where('Iva', 0)->sum(function ($bd){
                     $subtotal = $bd->PrecioUnitario;
