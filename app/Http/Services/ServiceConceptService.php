@@ -33,9 +33,9 @@ Class ServiceConceptService extends Service{
     public function store($payload, $isVariant = false){
 
         $errors = [];
-
+        if(!isset($payload['Tipo'])) $payload = [...$payload, ...["Tipo" => "S"]];
+        
         if (!$isVariant) {
-            if(!isset($payload['Tipo'])) $payload = [...$payload, ...["Tipo" => "S"]];
             if(Concept::duplicateSku($payload['Codigo'])->first()) $errors = [...$errors, 'SKU_DUPLICATED'];
 
             if(!Heading::where('IDRubro', $payload['IDRubro'])->whereNull('IDRubroPadre')->first()) $errors = [...$errors, 'HEADING_NOT_FOUND'];
