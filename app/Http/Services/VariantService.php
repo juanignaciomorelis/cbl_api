@@ -3,30 +3,35 @@
 namespace App\Http\Services;
 
 use App\Models\ConceptsAttributes;
+use App\Models\Concept;
 use App\Providers\Addons\Facades\Transactions;
 use App\Http\Services\ProductService;
 use App\Http\Services\ServiceConceptService;
+use App\Http\Services\ConceptService;
 use App\Repositories\Mssql\AttributesRepository;
 use App\Repositories\Mssql\ItemsAttributesRepository;
+use App\Repositories\Mssql\VariantRepository;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Exceptions\ContabiliumException;
-use App\Repositories\Mssql\VariantRepository;
 use Illuminate\Support\Facades\Log;
 
 class VariantService extends Service
 {
     public $errors;
+    private $debug;
     
     public function __construct(
             public ProductService $productService,
-            public ServiceConceptService $conceptService,
-            public VariantRepository $repositoryVariant,
+            public ServiceConceptService $ServiceConceptService,
+            public ConceptService $conceptService,
+            public VariantRepository $repositoryVariant
             ){
         $this->errors = [];
+        $this->debug = false;
     }
     
     public function store($payload){
-        
+
         try{
 
             $attributes = $payload['Atributo'];
@@ -41,11 +46,26 @@ class VariantService extends Service
             $payload["PrecioUnitario"] = 0;
 
             //Validation
+            $time_start = microtime(true);
             $this->conceptsValidations($payload);
+            $time_end = microtime(true);
+            if($this->debug) $timeValidation1 = ['conceptsValidations' => 'time: ' . $time_end - $time_start];
+            $conceptsValidation = $time_end - $time_start;
+            $time_start = microtime(true);
             $this->attributes($attributes, null);
+            $time_end = microtime(true);
+            if($this->debug) $timeValidation2 = ['attributes' => 'time: ' . $time_end - $time_start];
+            $attributesValidation = $time_end - $time_start;
+            $time_start = microtime(true);
             $this->childconcepts($variants, null, $payload);
-
+            $time_end = microtime(true);
+            if($this->debug) $timeValidation3 = ['childconcepts' => 'time: ' . $time_end - $time_start];
+            $childconceptsValidation = $time_end - $time_start;
+            $time_start = microtime(true);
             $this->checkErrors($this->errors);
+            $time_end = microtime(true);
+            if($this->debug) $timeValidation4 = ['checkErrors' => 'time: ' . $time_end - $time_start];
+            $checkErrorsValidation = $time_end - $time_start;
             
             unset($payload['Atributo']);
             unset($payload['Variante']);
@@ -55,15 +75,38 @@ class VariantService extends Service
             
             if($payload['Tipo'] == 'P') $payload['Tipo'] = config('concepts.variant.step.productType');
             if($payload['Tipo'] == 'S') $payload['Tipo'] = config('concepts.variant.step.serviceType');
-
-            $parentConcept = $type == 'P' ? $this->productService->store($payload, true)['id']:$this->conceptService->store($payload, true)['id']; #Concepto Padre
-
+            $time_start = microtime(true);
+            $parentConcept = $type == 'P' ? $this->productService->store($payload, true)['id']:$this->ServiceConceptService->store($payload, true)['id']; #Concepto Padre
+            $time_end = microtime(true);
+            if($this->debug) $timeValidation5 = ['conceptStore' => 'time: ' . $time_end - $time_start];
+            $conceptStore = $time_end - $time_start;
             $payload['Tipo'] = $type;
-            
+            $time_start = microtime(true);
             $childConcepts = $this->childconcepts($variants, $parentConcept, $payload, true); #Conceptos Hijos/Variantes
+            $time_end = microtime(true);
+            if($this->debug) $timeValidation6 = ['childconcepts' => 'time: ' . $time_end - $time_start];
+            $childconceptsStore = $time_end - $time_start;
+            $time_start = microtime(true);
             $attributes = $this->attributes($attributes, $parentConcept, true); #Atributos
-                 
-            return ['concept' => $parentConcept, 'atributes' => $attributes, 'variants' => $childConcepts];
+            $time_end = microtime(true);
+            if($this->debug) $timeValidation7 = ['attributes' => 'time: ' . $time_end - $time_start];
+            $attributesStore = $time_end - $time_start;
+            
+            if($this->debug) dd($timeValidation1, $timeValidation2, $timeValidation3, $timeValidation4, $timeValidation5, $timeValidation6, $timeValidation7);
+
+            return [
+                'validations' => [
+                    'conceptsValidation' => $conceptsValidation,
+                    'attributesValidation' => $attributesValidation,
+                    'childconceptsValidation' => $childconceptsValidation,
+                    '$checkErrorsValidation' => $checkErrorsValidation
+                    ],
+                'store'       => [
+                    'conceptStore' => $conceptStore,
+                    'childconceptsStore' => $childconceptsStore,
+                    'attributesStore' =>$attributesStore
+                    ]
+            ];
             
         } catch (Exception $ex) {
             Log::info('storeVariants', $ex);
@@ -75,11 +118,14 @@ class VariantService extends Service
     public function childconcepts($concepts, $conceptId, $payload, $save = false){
 
         $childConcepts = [];
+        $stocks = [];
 
         foreach($concepts as $concept) {
                 //Apartir del concepto padre se crea el concepto hijo
                 if($save) {
+                    $id = $concept['Id'];
                     unset($concept['Id']);
+                    $concept['Tipo'] = $payload['Tipo'];
                     $concept['Descripcion'] = $payload['Descripcion'];
                     $concept['IDMoneda'] = $payload['IDMoneda'];
                     $concept['Observaciones'] = $payload['Observaciones'];
@@ -94,17 +140,32 @@ class VariantService extends Service
                     $concept['ConDespacho'] = $payload['ConDespacho'];
                     $concept['AplicaRG5329'] = $payload['AplicaRG5329'];
                     $concept['IDConceptoPadre'] = $conceptId;
-                    if($payload['Tipo'] == 'S') unset($concept['stock']);
+                    $concept['fechaAlta'] = $this->parseTimestamp(date("Y-m-d H:i:s"));
+                    unset($concept['stock']);
 
-                    $childConcepts[] = $payload['Tipo'] == 'P' ? $this->productService->store($concept, true)['id']:$this->conceptService->store($concept, true)['id'];
+                    $this->conceptService->sanitize($concept);
+                    $childConcepts[$id] = $concept;
                 } else {
-                    if($payload['Tipo'] == 'P') $this->stockValidations($concept['stock']);
+                    if($payload['Tipo'] == 'P') {
+                        foreach($concept['stock'] as $stock){
+                            $stocks[$stock['inventary']] = $stock['inventary'];
+                        }
+                    }
                 }
 
         }
+
+        //SQLServer limita BULK INSERT a 2100 parametros
+        //TODO: validar error de DB
         
-        return $childConcepts;
-            
+        if($save) {
+            collect($childConcepts)->chunk(50)->each(function ($concepts) {
+                Concept::insert($concepts->toArray());
+            });
+        }
+        
+        if(!$save)$this->stockValidations($stocks);
+
     }
     
     public function attributes($attributes, $concept, $save = false){
@@ -119,22 +180,16 @@ class VariantService extends Service
                 $attributesId[] = $attribute['id'];
                 $attributesItemsId[] = $attribute['item'];
             } else {
-                $attribute['IDAtributo'] = $attribute['id'];
-                $attribute['IDItemsAtributo'] = $attribute['item'];
-                $attribute['IDConcepto'] = $concept;
-                $atribute['FechaCreado'] = $this->parseTimestamp(date("Y-m-d H:i:s"));
-
-                unset($attribute['id']);
-                unset($attribute['item']);
-
-                $attributesSave[] = Transactions::createSql(new ConceptsAttributes, $attribute)->IDConceptosAtributos;
+                $attributesSave[$attribute['item']]['IDAtributo'] = $attribute['id'];
+                $attributesSave[$attribute['item']]['IDItemsAtributo'] = $attribute['item'];
+                $attributesSave[$attribute['item']]['IDConcepto'] = $concept;
+                $attributesSave[$attribute['item']]['FechaCreado'] = $this->parseTimestamp(date("Y-m-d H:i:s"));
             }
 
         }
-         
-        if(!$save) $this->attributesValidations($attributesId, $attributesItemsId);
 
-        return $attributesSave;
+        if($save) ConceptsAttributes::insert($attributesSave);
+        if(!$save) $this->attributesValidations($attributesId, $attributesItemsId);
 
     }
     
@@ -168,11 +223,9 @@ class VariantService extends Service
 
     }
     
-    public function stockValidations($concept){
-        $stock = $concept ?? [];
-
-        if(count($stock) > 0)
-            if(\App\Models\Inventario::where('IDUsuario', JWTAuth::id())->whereIn('IDInventario', collect($stock)->pluck('inventary'))->active()->count() != count($stock)) $this->errors = [...$this->errors, 'INVENTARY_NOT_FOUND'];
+    public function stockValidations($stock){
+        $stock = $stock ?? [];
+        if(\App\Models\Inventario::where('IDUsuario', JWTAuth::id())->whereIn('IDInventario', $stock)->active()->count() != count($stock)) $this->errors = [...$this->errors, 'INVENTARY_NOT_FOUND'];
     }
     
     private function attributesValidations($attributesId, $attributesItemsId){
@@ -213,4 +266,8 @@ class VariantService extends Service
         if(!$concept) throw new ContabiliumException('ENTITY_NOT_FOUND');
         return $concept;
     }
+    
+    /*private function storeChildConcepts($concepts){
+        return Concept::insert($concepts);
+    }*/
 }
