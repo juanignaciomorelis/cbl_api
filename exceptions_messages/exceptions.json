@@ -72,6 +72,7 @@
     "ATTRIBUTE_EXISTS" : "This name is already in use",
     "ATTRIBUTE_NOT_EXISTS" : "This attribute not exist",
     "ATTRIBUTE_IN_USE" : "This attribute is in use",
+    "ATTRIBUTE_DISABLED" : "This attribute is disabled",
     "ATTRIBUTE_ITEM_NOT_EXISTS" : "This item to attribute not exist",
     "ATTRIBUTE_ITEM_UNLINKED" : "This item to attribute unlinked",
     "ATTRIBUTE_ITEM_DISABLED" : "This item to attribute disabled",
