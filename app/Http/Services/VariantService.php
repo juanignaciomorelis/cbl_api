@@ -95,7 +95,11 @@ class VariantService extends Service
             if($this->debug) dd($timeValidation1, $timeValidation2, $timeValidation3, $timeValidation4, $timeValidation5, $timeValidation6, $timeValidation7);
 
             return [
-                'validations' => [
+                'parentConcept' => $parentConcept,
+                'childConcepts' => $childConcepts,
+                'attributes' => $attributes,
+                'time' => [
+                    'validations' => [
                     'conceptsValidation' => $conceptsValidation,
                     'attributesValidation' => $attributesValidation,
                     'childconceptsValidation' => $childconceptsValidation,
@@ -106,6 +110,7 @@ class VariantService extends Service
                     'childconceptsStore' => $childconceptsStore,
                     'attributesStore' =>$attributesStore
                     ]
+                ]
             ];
             
         } catch (Exception $ex) {
@@ -141,6 +146,7 @@ class VariantService extends Service
                     $concept['AplicaRG5329'] = $payload['AplicaRG5329'];
                     $concept['IDConceptoPadre'] = $conceptId;
                     $concept['fechaAlta'] = $this->parseTimestamp(date("Y-m-d H:i:s"));
+                    $concept['Iva'] = (float)$concept['Iva'];
                     unset($concept['stock']);
 
                     $this->conceptService->sanitize($concept);
@@ -157,15 +163,18 @@ class VariantService extends Service
 
         //SQLServer limita BULK INSERT a 2100 parametros
         //TODO: validar error de DB
-        
+        //TODO: Falta la creacion de ZeroStock y createStockConcepts
+        //TODO: Devolver ID's de los conceptos creados
+
         if($save) {
             collect($childConcepts)->chunk(50)->each(function ($concepts) {
                 Concept::insert($concepts->toArray());
             });
+            
+            return  Concept::where('IDConceptoPadre', $conceptId)->pluck('IDConcepto');
         }
         
         if(!$save)$this->stockValidations($stocks);
-
     }
     
     public function attributes($attributes, $concept, $save = false){
@@ -188,7 +197,11 @@ class VariantService extends Service
 
         }
 
-        if($save) ConceptsAttributes::insert($attributesSave);
+        if($save) {
+            ConceptsAttributes::insert($attributesSave);
+            return ConceptsAttributes::where('IDConcepto', $concept)->pluck('IDConceptoAtributo');
+        }
+
         if(!$save) $this->attributesValidations($attributesId, $attributesItemsId);
 
     }
@@ -203,7 +216,7 @@ class VariantService extends Service
             }
         }
         
-        if(\App\Models\Concept::whereIn('Codigo', $skus)->first()) $this->errors = [...$this->errors, 'SKU_DUPLICATED'];
+        if(Concept::whereIn('Codigo', $skus)->first()) $this->errors = [...$this->errors, 'SKU_DUPLICATED'];
 
         if(!\App\Models\Heading::where('IDRubro', $payload['IDRubro'])->whereNull('IDRubroPadre')->first()) $this->errors = [...$this->errors, 'HEADING_NOT_FOUND'];
         if(($concept['IDSubRubro'] ?? null) && !\App\Models\Heading::where('IDRubro', $payload['IDSubRubro'])->where('IDRubroPadre', $payload['IDRubro'])->first()) $this->errors = [...$this->errors, 'SUBHEADING_NOT_FOUND'];
@@ -235,18 +248,15 @@ class VariantService extends Service
         $countAttributesItems = count($attributesItemsId);
         $modelAttributes = \App\Models\Attributes::whereIn('IDAtributo', $attributesIdUnique)->get();
         $modelAttributesItems = \App\Models\ItemsAttribute::whereIn('IDItemsAtributos', $attributesItemsId)->get();
-   
+
+        if($modelAttributes->where('Activo', false)->first()) $this->errors = [...$this->errors, 'ATTRIBUTE_DISABLED'];
         if($countAttributes > 3) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_MAX']; //Cantidad maxima de atributos que se pueden tener
         if($modelAttributes->count() != $countAttributes) $this->errors = [...$this->errors, 'ATTRIBUTE_NOT_EXISTS'];
         if($modelAttributesItems->count() != $countAttributesItems) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_NOT_EXISTS'];
         
         foreach($attributesIdUnique as $attrId){
-            
-            $searchAttributeId = $modelAttributesItems->where('IDAtributo', $attrId);
-            $countAttributeLiked = $searchAttributeId->count();
-            
-            if($countAttributeLiked != array_count_values($attributesId)[$attrId]) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_UNLINKED'];
-            if(array_search(0, $searchAttributeId->pluck('Activo')->toArray())) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_DISABLED'];
+            if($modelAttributesItems->where('IDAtributo', $attrId)->count() != array_count_values($attributesId)[$attrId]) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_UNLINKED'];
+            if($modelAttributesItems->where('IDAtributo', $attrId)->where('Activo', false)->first()) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_DISABLED'];
         }
 
     }
@@ -266,8 +276,5 @@ class VariantService extends Service
         if(!$concept) throw new ContabiliumException('ENTITY_NOT_FOUND');
         return $concept;
     }
-    
-    /*private function storeChildConcepts($concepts){
-        return Concept::insert($concepts);
-    }*/
+
 }

@@ -46,6 +46,7 @@ class VariantRequest extends FormRequest
             'attribute.*.id' => 'required|integer',
             'attribute.*.item' => 'required|integer|distinct',
             'variant' => 'required',
+            'variant.*.id' => 'required|integer|distinct',
             'variant.*.name' => 'required|string|max:500',
             'variant.*.status' => ['required', Rule::in(['A', 'I'])],
             'variant.*.code' => 'required|string|max:50',
