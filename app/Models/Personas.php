@@ -63,4 +63,9 @@ class Personas extends Model
     {
         return $this->hasMany(AlertasGeneradas::class, 'IDPersona', 'IDPersona');
     }
+
+    public function budget()
+    {
+        return $this->hasMany(Budget::class, 'IDPersona', 'IDPersona');
+    }
 }
