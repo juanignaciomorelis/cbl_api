@@ -76,7 +76,7 @@ class VariantResource extends JsonResource
         foreach ($this->attributes as $attribute) {
             if (!isset($attributes[$attribute->Nombre])) {
                 $items = $attribute->items->map(function ($item) use ($itemInUse) {
-                    $item->id    = $item->IDItemsAtributo;
+                    $item->id    = $item->IDItemsAtributos;
                     $item->name  = $item->Nombre;
                     $item->inUse = $itemInUse->contains($item->IDItemsAtributos) ? 1 : 0;
                     
