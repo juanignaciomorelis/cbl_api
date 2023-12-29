@@ -23,7 +23,7 @@ class ItemsAttributeService extends Service
         $itemsIdDB = $itemsDB->pluck('IDItemsAtributos')->toArray();
         $deleteItems = array_diff($itemsIdDB, array_column($items, 'id'));
 
-        if ($this->conceptsAttributesRepository->getByIdItemAttribute($deleteItems))
+        if ($this->conceptsAttributesRepository->getsByIdsItemAttribute($deleteItems))
             throw new ContabiliumException('ATTRIBUTE_IN_USE');
 
 
@@ -31,15 +31,19 @@ class ItemsAttributeService extends Service
             $existingItem = ItemsAttribute::getByName($item['name'], $idAttribute);
             
             if (isset($item['id'])) {
-                $inUse = ($this->conceptsAttributesRepository->getByIdItemAttribute([$item['id']])->count() > 0);
-                $itemDB = $this->repository->getById($item['id']);
+                $inUse = ($this->conceptsAttributesRepository->getByIdItemAttribute($item['id'])?->count() > 0);
+
+                $modified = false;
+                if ($inUse) {
+                    $itemDB = $this->repository->getById($item['id']);
+
+                    $modified = (
+                        $itemDB->Nombre != $item['name'] || 
+                        (isset($item['description']) && $item['description'] != $itemDB->Descripcion)
+                    );
+                }
                 
-                $modified = (
-                    $itemDB->Nombre != $item['name'] || 
-                    (isset($item['description']) && $item['description'] != $itemDB->Descripcion)
-                );
-                
-                if ($inUse && $modified) throw new ContabiliumException('ATTRIBUTE_IN_USE');
+                if ($modified) throw new ContabiliumException('ATTRIBUTE_IN_USE');
             }
 
             if ((isset($item['id']) && $existingItem->firstWhere('IDItemsAtributos', '!=', $item['id'])) || (empty($item['id']) && $existingItem->first()))
