@@ -29,6 +29,18 @@ class ItemsAttributeService extends Service
 
         foreach ($items as $item) {
             $existingItem = ItemsAttribute::getByName($item['name'], $idAttribute);
+            
+            if (isset($item['id'])) {
+                $inUse = ($this->conceptsAttributesRepository->getByIdItemAttribute([$item['id']])->count() > 0);
+                $itemDB = $this->repository->getById($item['id']);
+                
+                $modified = (
+                    $itemDB->Nombre != $item['name'] || 
+                    (isset($item['description']) && $item['description'] != $itemDB->Descripcion)
+                );
+                
+                if ($inUse && $modified) throw new ContabiliumException('ATTRIBUTE_IN_USE');
+            }
 
             if ((isset($item['id']) && $existingItem->firstWhere('IDItemsAtributos', '!=', $item['id'])) || (empty($item['id']) && $existingItem->first()))
                 throw new ContabiliumException('ATTRIBUTE_EXISTS');
