@@ -62,9 +62,28 @@ class VariantResource extends JsonResource
 
     private function attributeFilter()
     {
-        return collect($this->attributes)->groupBy('IDAtributo')->map(function ($group) {
+        if (isset($this->attributes)) return $this->mapAttributes();
+
+        return collect($this->conceptsAttributes)->groupBy('IDAtributo')->map(function ($group) {
             return $group->pluck('IDItemsAtributo')->toArray();
         });
+    }
+
+    private function mapAttributes(){
+        $itemInUse = $this->conceptsAttributes->pluck('IDItemsAtributo')->unique();
+
+        $attributes = [];
+        foreach ($this->attributes as $attribute) {
+            if (!isset($attributes[$attribute->Nombre])) {
+                $items = $attribute->items->map(function ($item) use ($itemInUse) {
+                    $item['inUse'] =$itemInUse->contains($item->IDItemsAtributos) ? 1 : 0;
+                    return $item;
+                });
+
+                $attributes[$attribute->Nombre] = $items;
+            }
+        }
+        return $attributes;
     }
 
     private function map(){
