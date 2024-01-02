@@ -4,13 +4,19 @@ namespace App\Http\Services;
 
 use App\Models\ConceptsAttributes;
 use App\Models\Concept;
+use App\Models\PriceHistorical;
+use App\Models\Inventario;
+use App\Models\ConceptStock;
 use App\Providers\Addons\Facades\Transactions;
 use App\Http\Services\ProductService;
 use App\Http\Services\ServiceConceptService;
 use App\Http\Services\ConceptService;
+use App\Http\Services\PriceHistoricalService;
 use App\Repositories\Mssql\AttributesRepository;
 use App\Repositories\Mssql\ItemsAttributesRepository;
 use App\Repositories\Mssql\VariantRepository;
+use App\Repositories\Mssql\PriceListRepository;
+use App\Repositories\Mssql\IntegrationPubConfigRepository;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Exceptions\ContabiliumException;
 use Illuminate\Support\Facades\Log;
@@ -25,10 +31,9 @@ class VariantService extends Service
             public ServiceConceptService $ServiceConceptService,
             public ConceptService $conceptService,
             public VariantRepository $repositoryVariant,
-            public AttributesRepository $repositoryAttribute,
+            public PriceListRepository $priceList
             ){
         $this->errors = [];
-        $this->debug = false;
     }
     
     public function store($payload){
@@ -92,8 +97,6 @@ class VariantService extends Service
             $time_end = microtime(true);
             if($this->debug) $timeValidation7 = ['attributes' => 'time: ' . $time_end - $time_start];
             $attributesStore = $time_end - $time_start;
-            
-            if($this->debug) dd($timeValidation1, $timeValidation2, $timeValidation3, $timeValidation4, $timeValidation5, $timeValidation6, $timeValidation7);
 
             return [
                 'parentConcept' => $parentConcept,
@@ -131,6 +134,7 @@ class VariantService extends Service
                 if($save) {
                     $id = $concept['Id'];
                     unset($concept['Id']);
+
                     $concept['Tipo'] = $payload['Tipo'];
                     $concept['Descripcion'] = $payload['Descripcion'];
                     $concept['IDMoneda'] = $payload['IDMoneda'];
@@ -148,6 +152,8 @@ class VariantService extends Service
                     $concept['IDConceptoPadre'] = $conceptId;
                     $concept['fechaAlta'] = $this->parseTimestamp(date("Y-m-d H:i:s"));
                     $concept['Iva'] = (float)$concept['Iva'];
+
+                    $stocks[strtoupper($concept['Codigo'])] = $concept['stock'];
                     unset($concept['stock']);
 
                     $this->conceptService->sanitize($concept);
@@ -162,19 +168,35 @@ class VariantService extends Service
 
         }
 
-        //SQLServer limita BULK INSERT a 2100 parametros
-        //TODO: validar error de DB
-        //TODO: Falta la creacion de ZeroStock y createStockConcepts
-        //TODO: Devolver ID's de los conceptos creados
-
         if($save) {
+            //Guardado de conceptos hijos
             collect($childConcepts)->chunk(50)->each(function ($concepts) {
-                Concept::insert($concepts->toArray());
+                Concept::insert($concepts->toArray()); //SQLServer limita BULK INSERT a 2100 parametros
             });
             
-            return  Concept::where('IDConceptoPadre', $conceptId)->pluck('IDConcepto');
+            $concepts_get = Concept::where('IDConceptoPadre', $conceptId)->get();
+
+            foreach($concepts_get as $concept) {
+
+                //Guardado de lista de precio e historial
+                $this->priceList->insertConceptProcedure($concept->IDConcepto);
+                PriceHistorical::create(PriceHistoricalService::setPriceHistorical($concept));
+
+                if ($concept['Estado'] != "A") IntegrationPubConfigRepository::updateIntegrationByConcept($concept->IDConcepto);
+
+                //Guardado de Stock
+                if($concept->Tipo == 'P') {
+                    ConceptStock::insert($this->createZeroStock($concept));
+
+                    $stock = $stocks[$concept->Codigo];
+                    if(count($stock) > 0) ConceptStock::insert($this->createStock($concept->toArray(), $stock));
+                }
+
+            }
+
+            return  $concepts_get->pluck('IDConcepto');
         }
-        
+
         if(!$save)$this->stockValidations($stocks);
     }
     
@@ -220,7 +242,7 @@ class VariantService extends Service
         if(Concept::whereIn('Codigo', $skus)->first()) $this->errors = [...$this->errors, 'SKU_DUPLICATED'];
 
         if(!\App\Models\Heading::where('IDRubro', $payload['IDRubro'])->whereNull('IDRubroPadre')->first()) $this->errors = [...$this->errors, 'HEADING_NOT_FOUND'];
-        if(($concept['IDSubRubro'] ?? null) && !\App\Models\Heading::where('IDRubro', $payload['IDSubRubro'])->where('IDRubroPadre', $payload['IDRubro'])->first()) $this->errors = [...$this->errors, 'SUBHEADING_NOT_FOUND'];
+        if(($payload['IDSubRubro'] ?? null) && !\App\Models\Heading::where('IDRubro', $payload['IDSubRubro'])->where('IDRubroPadre', $payload['IDRubro'])->first()) $this->errors = [...$this->errors, 'SUBHEADING_NOT_FOUND'];
 
         if (!\App\Models\Currency::where('IDMoneda', $payload['IDMoneda'])->first())
             $this->errors = [...$this->errors, 'CURRENCY_NOT_FOUND'];
@@ -237,7 +259,7 @@ class VariantService extends Service
 
     }
     
-    public function stockValidations($stock){
+    private function stockValidations($stock){
         $stock = $stock ?? [];
         if(\App\Models\Inventario::where('IDUsuario', JWTAuth::id())->whereIn('IDInventario', $stock)->active()->count() != count($stock)) $this->errors = [...$this->errors, 'INVENTARY_NOT_FOUND'];
     }
@@ -259,6 +281,44 @@ class VariantService extends Service
             if($modelAttributesItems->where('IDAtributo', $attrId)->count() != array_count_values($attributesId)[$attrId]) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_UNLINKED'];
             if($modelAttributesItems->where('IDAtributo', $attrId)->where('Activo', false)->first()) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_DISABLED'];
         }
+
+    }
+
+    private function createStock($concept, $stocks){
+
+        $conceptStockPayload = [];
+
+        foreach ($stocks as $stock) {
+            $conceptStockPayload[] = [
+                "IDConcepto" => $concept['IDConcepto'],
+                "Stock" => $stock['stock'] ?? 0,
+                "Reserva" => 0,
+                "IDInventario" => $stock['inventary'],
+                "StockMinimo" => $concept['StockMinimo'] ? $concept['StockMinimo']:0
+            ];
+        }
+        
+        return $conceptStockPayload;
+
+    }
+    
+    private function createZeroStock($concept){
+
+        $inventaries = Inventario::where('IDUsuario', $concept['IDUsuario'])->get();
+
+        $conceptStockPayload = [];
+
+        foreach($inventaries as $inventary){
+            $conceptStockPayload = [
+                "IDConcepto" => $concept['IDConcepto'],
+                "Stock" => 0,
+                "Reserva" => 0,
+                "IDInventario" => $inventary->IDInventario,
+                "StockMinimo" => $concept['StockMinimo']
+            ];
+        }
+
+        return $conceptStockPayload;
 
     }
 
