@@ -22,7 +22,6 @@ use Illuminate\Support\Facades\Log;
 class VariantService extends Service
 {
     public $errors;
-    private $debug;
     
     public function __construct(
             public ProductService $productService,
@@ -39,6 +38,8 @@ class VariantService extends Service
 
         try{
 
+            //Payload
+            $time_start = microtime(true);
             $attributes = $payload['Atributo'];
             $variants = $payload['Variante'];
 
@@ -49,59 +50,64 @@ class VariantService extends Service
             if($payload['Tipo'] == 'S') unset($payload['stock']);
 
             $payload["PrecioUnitario"] = 0;
+            $time_end = microtime(true);
+            $readPayload = $time_end - $time_start;
 
             //Validation
             $time_start = microtime(true);
             $this->conceptsValidations($payload);
             $time_end = microtime(true);
-            if($this->debug) $timeValidation1 = ['conceptsValidations' => 'time: ' . $time_end - $time_start];
             $conceptsValidation = $time_end - $time_start;
+
             $time_start = microtime(true);
             $this->attributes($attributes, null);
             $time_end = microtime(true);
-            if($this->debug) $timeValidation2 = ['attributes' => 'time: ' . $time_end - $time_start];
             $attributesValidation = $time_end - $time_start;
+
             $time_start = microtime(true);
             $this->childconcepts($variants, null, $payload);
             $time_end = microtime(true);
-            if($this->debug) $timeValidation3 = ['childconcepts' => 'time: ' . $time_end - $time_start];
             $childconceptsValidation = $time_end - $time_start;
+
             $time_start = microtime(true);
             $this->checkErrors($this->errors);
             $time_end = microtime(true);
-            if($this->debug) $timeValidation4 = ['checkErrors' => 'time: ' . $time_end - $time_start];
             $checkErrorsValidation = $time_end - $time_start;
             
             unset($payload['Atributo']);
             unset($payload['Variante']);
 
             //Create
+            $time_start = microtime(true);
             $type = $payload['Tipo'];
             
             if($payload['Tipo'] == 'P') $payload['Tipo'] = config('concepts.variant.step.productType');
             if($payload['Tipo'] == 'S') $payload['Tipo'] = config('concepts.variant.step.serviceType');
-            $time_start = microtime(true);
+
             $parentConcept = $type == 'P' ? $this->productService->store($payload, true)['id']:$this->ServiceConceptService->store($payload, true)['id']; #Concepto Padre
             $time_end = microtime(true);
-            if($this->debug) $timeValidation5 = ['conceptStore' => 'time: ' . $time_end - $time_start];
             $conceptStore = $time_end - $time_start;
-            $payload['Tipo'] = $type;
+
             $time_start = microtime(true);
+            $payload['Tipo'] = $type;
             $childConcepts = $this->childconcepts($variants, $parentConcept, $payload, true); #Conceptos Hijos/Variantes
             $time_end = microtime(true);
-            if($this->debug) $timeValidation6 = ['childconcepts' => 'time: ' . $time_end - $time_start];
             $childconceptsStore = $time_end - $time_start;
+
             $time_start = microtime(true);
             $attributes = $this->attributes($attributes, $parentConcept, true); #Atributos
             $time_end = microtime(true);
-            if($this->debug) $timeValidation7 = ['attributes' => 'time: ' . $time_end - $time_start];
             $attributesStore = $time_end - $time_start;
 
+            $totalTime = $readPayload + $conceptsValidation + $attributesValidation + $childconceptsValidation +
+                         $checkErrorsValidation + $conceptStore + $childconceptsStore + $attributesStore;
+            
             return [
                 'parentConcept' => $parentConcept,
                 'childConcepts' => $childConcepts,
                 'attributes' => $attributes,
                 'time' => [
+                    'payload' => $readPayload,
                     'validations' => [
                     'conceptsValidation' => $conceptsValidation,
                     'attributesValidation' => $attributesValidation,
@@ -112,7 +118,8 @@ class VariantService extends Service
                     'conceptStore' => $conceptStore,
                     'childconceptsStore' => $childconceptsStore,
                     'attributesStore' =>$attributesStore
-                    ]
+                    ],
+                    'total' => $totalTime
                 ]
             ];
             
