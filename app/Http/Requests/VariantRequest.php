@@ -14,8 +14,8 @@ class VariantRequest extends FormRequest
 {
     public function authorize()
     {
-        if(JWTAuth::hasRole(2) || JWTAuth::hasPermission([38,39])) return true;
-        else throw new ContabiliumException('UNAUTHORIZED');
+        if(!(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39])) || JWTAuth::hasPlan("Basic")) 
+            throw new ContabiliumException('UNAUTHORIZED'); 
     }
 
     public function prepareForValidation(){
