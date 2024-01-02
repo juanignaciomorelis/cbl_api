@@ -70,5 +70,10 @@
     "PROVIDER_NOT_FOUND" : "Provider 'PersonId' not found",
     "INVENTARY_NOT_FOUND" : "The user is not assigned this inventory",
     "ATTRIBUTE_EXISTS" : "This name is already in use",
-    "ATTRIBUTE_IN_USE" : "This attribute is in use"
+    "ATTRIBUTE_IN_USE" : "This attribute is in use",
+    "CUSTOMER_SELECTED_NOT_FOUND" : "The selected customer does not exist",
+    "CURRENCY_SELECTED_NOT_FOUND" : "The selected currency does not exist",
+    "SELLER_SELECTED_NOT_FOUND" : "The selected seller does not exist",
+    "SALE_CONDITION_SELECTED_NOT_FOUND" : "The selected sale condition does not exist",
+    "INVALID_RECEIPT_NUMBER" : "Invalid receipt number"
 }

@@ -2,17 +2,26 @@
 
 namespace App\Http\Services;
 
+use App\Models\Budget;
+use App\Models\SaleCondition;
+use App\Models\UsuariosAdicionales;
+use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\BudgetRepository;
 use App\Exceptions\ContabiliumException;
+use App\Repositories\Mssql\CurrencyRepository;
+use App\Repositories\Mssql\PersonaRepository;
+use App\Repositories\Mssql\UsuarioAdicionalRepository;
 
 class BudgetService extends Service
 {
-    private BudgetRepository $budgetRepository;
 
-    public function __construct(BudgetRepository $budgetRepository)
-     {
-         $this->budgetRepository = $budgetRepository;
-     }
+    public function __construct(
+        public BudgetRepository  $budgetRepository,
+        public PersonaRepository $personaRepository,
+        public CurrencyRepository $currencyRepository
+    )
+    {
+    }
 
      public function getBudgets(array $queryParams = []){
          $this->defaultLimit($queryParams['limit'] ?? null);
@@ -33,5 +42,46 @@ class BudgetService extends Service
          $budget = $this->budgetRepository->getBudget($id);
          if (!$budget) throw new ContabiliumException('ENTITY_NOT_FOUND');
          return $this->budgetRepository->delete($id);
+     }
+
+     public function store(array $queryParams = []){
+        if($this->validate($queryParams)){
+            //  dd($queryParams);
+            $budget = $this->budgetRepository->store($queryParams);
+            dd($budget);
+        }else{
+
+            dd($queryParams);
+        }
+     }
+
+     private function validate($budget){
+         //Valida si existe el cliente seleccionado
+         if (!$this->personaRepository->getById($budget['IDPersona'])->first()) {
+             throw new ContabiliumException('CUSTOMER_SELECTED_NOT_FOUND');
+         }
+         //Valida si existe el moneda seleccionado
+         if (!$this->currencyRepository->getCurrency($budget['IDMoneda'])) {
+             throw new ContabiliumException('CURRENCY_SELECTED_NOT_FOUND');
+         }
+
+         //Valida si existe el vendedor de venta seleccionado
+         if (!UsuariosAdicionales::where(['IDUsuarioAdicional' => $budget['IdVendedor'], 'IDUsuario' => JWTAuth::id()])->first()) {
+             throw new ContabiliumException('SELLER_SELECTED_NOT_FOUND');
+         }
+
+         //Valida si existe la condicion de venta seleccionado
+         if (!SaleCondition::where(['IDCondicionVenta' => $budget['IDCondicionVenta'], 'IDUsuario' => JWTAuth::id()])->first()) {
+             throw new ContabiliumException('SALE_CONDITION_SELECTED_NOT_FOUND');
+         }
+
+         //Valida numero del presupuesto
+         $lastBudget = Budget::where(['IDUsuario' => JWTAuth::id()])
+             ->orderBy('Numero','desc')->limit(1)->first();
+         if ($lastBudget && str_pad($lastBudget->Numero+1, 8, '0', STR_PAD_LEFT) != $budget['Numero']) {
+             throw new ContabiliumException('INVALID_RECEIPT_NUMBER');
+         }
+
+         return true;
      }
 }

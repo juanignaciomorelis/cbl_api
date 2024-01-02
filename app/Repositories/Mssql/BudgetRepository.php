@@ -4,6 +4,7 @@ namespace App\Repositories\Mssql;
 
 use App\Models\Budget;
 use App\Providers\Addons\Facades\JWTAuth;
+use Illuminate\Support\Facades\Log;
 
 class BudgetRepository
 {
@@ -65,5 +66,35 @@ class BudgetRepository
     public function delete($id){
         $budget = Budget::find($id);
         $budget->delete();
+    }
+
+    public function store($q){
+        try{
+
+            return Budget::create([
+                "IDPersona" => $q["IDPersona"],
+                "Numero" => $q["Numero"],
+                "Nombre" => $q["Nombre"],
+                "Descripcion" => $q["Descripcion"],
+                "FechaAlta" => $q["FechaAlta"],
+                "FechaValidez" => $q["FechaValidez"],
+                "FormaDePago" => $q["FormaDePago"],
+                "Estado" => $q["Estado"],
+                "Observaciones" => $q["Observaciones"],
+                "ImporteTotalNeto" => $q["ImporteTotalNeto"],
+                "ImporteTotalBruto" => $q["ImporteTotalBruto"],
+                "UsuarioAlta" => $q["UsuarioAlta"],
+                "UsuarioModifica" => $q["UsuarioModifica"],
+                "Tipo" => $q["Tipo"],
+                "IDCondicionVenta" => $q["IDCondicionVenta"],
+                "IDMoneda" => $q["IDMoneda"],
+                "TipoDeCambio" => $q["TipoDeCambio"],
+                "IdVendedor" => $q["IdVendedor"],
+                "IDUsuario" => JWTAuth::id(),
+            ]);
+        }catch (Exeption $ex){
+            //Log::info('storeEntity_code_error', $ex); //Guarda informacion en el LOG
+            return $ex;
+        }
     }
 }

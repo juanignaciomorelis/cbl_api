@@ -13,6 +13,7 @@ class Budget extends MasterModel
     protected $table = 'Presupuestos';
     public $timestamps = false;
     protected $primaryKey = 'IDPresupuesto';
+    protected $guarded = [];
 
     public static function booted(): void
     {
