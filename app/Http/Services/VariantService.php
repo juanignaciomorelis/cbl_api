@@ -7,13 +7,11 @@ use App\Models\Concept;
 use App\Models\PriceHistorical;
 use App\Models\Inventario;
 use App\Models\ConceptStock;
-use App\Providers\Addons\Facades\Transactions;
 use App\Http\Services\ProductService;
 use App\Http\Services\ServiceConceptService;
 use App\Http\Services\ConceptService;
 use App\Http\Services\PriceHistoricalService;
 use App\Repositories\Mssql\AttributesRepository;
-use App\Repositories\Mssql\ItemsAttributesRepository;
 use App\Repositories\Mssql\VariantRepository;
 use App\Repositories\Mssql\PriceListRepository;
 use App\Repositories\Mssql\IntegrationPubConfigRepository;
@@ -31,6 +29,7 @@ class VariantService extends Service
             public ServiceConceptService $ServiceConceptService,
             public ConceptService $conceptService,
             public VariantRepository $repositoryVariant,
+            public AttributesRepository $repositoryAttribute,
             public PriceListRepository $priceList
             ){
         $this->errors = [];
