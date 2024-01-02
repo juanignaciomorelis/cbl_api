@@ -159,8 +159,9 @@ class VariantService extends Service
                     $concept['fechaAlta'] = $this->parseTimestamp(date("Y-m-d H:i:s"));
                     $concept['Iva'] = (float)$concept['Iva'];
 
-                    $stocks[strtoupper($concept['Codigo'])] = $concept['stock'];
-                    unset($concept['stock']);
+                    if($payload['Tipo'] == 'P') $stocks[strtoupper($concept['Codigo'])] = $concept['stock'];
+                    if($payload['Tipo'] == 'P') unset($concept['stock']);
+                    if($payload['Tipo'] == 'S' && isset($concept['stock'])) unset($concept['stock']);
 
                     $this->conceptService->sanitize($concept);
                     $childConcepts[$id] = $concept;
