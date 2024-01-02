@@ -24,7 +24,8 @@ class VariantService extends Service
             public ProductService $productService,
             public ServiceConceptService $ServiceConceptService,
             public ConceptService $conceptService,
-            public VariantRepository $repositoryVariant
+            public VariantRepository $repositoryVariant,
+            public AttributesRepository $repositoryAttribute,
             ){
         $this->errors = [];
         $this->debug = false;
@@ -274,7 +275,11 @@ class VariantService extends Service
     public function show($id){
         $concept = $this->repositoryVariant->getVariant($id);
         if(!$concept) throw new ContabiliumException('ENTITY_NOT_FOUND');
+
+        $attributesIds = $concept->conceptsAttributes->pluck('IDAtributo')->unique();
+        $attributes = $this->repositoryAttribute->getsByIdsWhitItems($attributesIds)->get();
+        $concept->attributes = $attributes;
+        
         return $concept;
     }
-
 }
