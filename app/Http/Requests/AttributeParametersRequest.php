@@ -4,6 +4,8 @@ namespace App\Http\Requests;
 
 use App\Traits\ParametersValidations;
 use Illuminate\Foundation\Http\FormRequest;
+use App\Providers\Addons\Facades\JWTAuth;
+use App\Exceptions\ContabiliumException;
 
 class AttributeParametersRequest extends FormRequest
 {
@@ -17,6 +19,9 @@ class AttributeParametersRequest extends FormRequest
      */
     public function authorize()
     {
+        if(!(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39])) || JWTAuth::hasPlan("Basic")) 
+            throw new ContabiliumException('UNAUTHORIZED');
+        
         return true;
     }
 
