@@ -32,20 +32,25 @@ class BudgetRequest extends FormRequest
     public function store()
     {
         return [
-            "saleConditionId" => 'required|integer', //condicionesPago
-            "status" => ['required',Rule::in(['A','E','B','R','F'])], //estado
-            "dateValidity" => 'required|date_format:d/m/Y', //fecha
-            "createdAt" => 'required|date_format:d/m/Y', //fechaAlta
-            "currencyId" => 'required|integer', //idMoneda
-//            "defaultCurrencyId" => 'required|integer', //idMoneda
+            "saleConditionId" => 'required|integer',
+            "status" => ['required', Rule::in(['A', 'E', 'B', 'R', 'F'])],
+            "dateValidity" => 'required|date_format:d/m/Y',
+            "createdAt" => 'required|date_format:d/m/Y',
+            "currencyId" => 'required|integer',
             "personId" => 'required|integer',
             "sellerId" => 'required|integer',
             "name" => 'required|string|max:255',
-            "number" => 'required|string|max:255',
+            "number" => 'required|integer',
             "observations" => 'required|string|max:500',
             "type" => 'required|integer',
             "exchangeRate" => 'required|numeric',
-            'items' => 'required|array',
+            'items' => ['required', 'array', 'max:50'],
+            'items.*.total' => ['required', 'integer'],
+            'items.*.concept' => ['required', 'max:250'],
+            'items.*.unitPrice' => ['required', 'numeric'],
+            'items.*.iva' => ['nullable', 'numeric'],
+            'items.*.bonus' => ['nullable', 'numeric'],
+            'items.*.conceptId' => ['required', 'integer'],
         ];
     }
 
@@ -62,6 +67,20 @@ class BudgetRequest extends FormRequest
             }else{
                 $newMap[$value] = null;
             };
+            if($key == 'items'){
+                $newItems = [];
+                foreach ($this?->{$key} as $items => $item) {
+                    $newItems[$items] = [
+                            "Cantidad" => $item['total'],
+                            "Concepto" => mb_strtoupper($item['concept'],'UTF-8'),
+                            "PrecioUnitario" => $item['unitPrice'],
+                            "Iva" => $item['iva'],
+                            "Bonificacion" => $item['bonus'],
+                            "IDConcepto" => $item['conceptId']
+                        ];
+                }
+                $newMap[$value] = $newItems;
+            }
         }
         $this->request->replace([]);;
         $this->json->replace([]);
@@ -90,6 +109,7 @@ class BudgetRequest extends FormRequest
             "currencyId" => "IDMoneda",
             "exchangeRate" => "TipoDeCambio",
             "sellerId" => "IdVendedor",
+            'items' => 'items'
         ];
     }
 

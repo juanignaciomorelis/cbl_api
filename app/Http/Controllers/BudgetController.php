@@ -8,7 +8,6 @@ use App\Http\Resources\BudgetResource;
 use App\Http\Resources\Collection\BudgetCollection;
 use App\Http\Services\BudgetService;
 use App\Http\Services\JwtService;
-
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 

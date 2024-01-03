@@ -3,6 +3,7 @@
 namespace App\Http\Services;
 
 use App\Models\Budget;
+use App\Models\Concept;
 use App\Models\SaleCondition;
 use App\Models\UsuariosAdicionales;
 use App\Providers\Addons\Facades\JWTAuth;
@@ -10,15 +11,14 @@ use App\Repositories\Mssql\BudgetRepository;
 use App\Exceptions\ContabiliumException;
 use App\Repositories\Mssql\CurrencyRepository;
 use App\Repositories\Mssql\PersonaRepository;
-use App\Repositories\Mssql\UsuarioAdicionalRepository;
 
 class BudgetService extends Service
 {
 
     public function __construct(
-        public BudgetRepository  $budgetRepository,
-        public PersonaRepository $personaRepository,
-        public CurrencyRepository $currencyRepository
+        public BudgetRepository   $budgetRepository,
+        public PersonaRepository  $personaRepository,
+        public CurrencyRepository $currencyRepository,
     )
     {
     }
@@ -44,14 +44,11 @@ class BudgetService extends Service
          return $this->budgetRepository->delete($id);
      }
 
-     public function store(array $queryParams = []){
-        if($this->validate($queryParams)){
-            //  dd($queryParams);
-            $budget = $this->budgetRepository->store($queryParams);
-            dd($budget);
+    public function store(array $payload = []){
+        if($this->validate($payload) && $this->validateItem($payload['items'])){
+            return $this->budgetRepository->store($payload);
         }else{
-
-            dd($queryParams);
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
      }
 
@@ -83,5 +80,14 @@ class BudgetService extends Service
          }
 
          return true;
+     }
+
+     private function validateItem($items){
+        foreach ($items as $item){
+            if (!Concept::where(['IDConcepto' => $item['IDConcepto'], 'IDUsuario' => JWTAuth::id()])->first()) {
+                throw new ContabiliumException('CONCEPT_SELECTED_NOT_FOUND');
+            }
+        }
+        return true;
      }
 }
