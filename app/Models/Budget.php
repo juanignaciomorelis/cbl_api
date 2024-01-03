@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Scopes\CountryScope;
+use App\Models\Scopes\UserScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Budget extends MasterModel
@@ -16,6 +17,7 @@ class Budget extends MasterModel
     public static function booted(): void
     {
         static::addGlobalScope(new CountryScope);
+        static::addGlobalScope(new UserScope);
     }
 
     protected $casts = [
