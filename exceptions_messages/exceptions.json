@@ -71,7 +71,7 @@
     "INVENTARY_NOT_FOUND" : "The user is not assigned this inventory",
     "ATTRIBUTE_EXISTS" : "This name is already in use",
     "ATTRIBUTE_IN_USE" : "This attribute is in use",
-    "BUDGET_NOT_FOUND" : "Budget does not exist"
+    "BUDGET_NOT_FOUND" : "Budget does not exist",
     "CUSTOMER_SELECTED_NOT_FOUND" : "The selected customer does not exist",
     "CURRENCY_SELECTED_NOT_FOUND" : "The selected currency does not exist",
     "SELLER_SELECTED_NOT_FOUND" : "The selected seller does not exist",
