@@ -14,7 +14,7 @@ class BudgetRequest extends FormRequest
 {
     public function authorize()
     {
-        if(JWTAuth::hasRole(2) || JWTAuth::hasPermission([38,39])) return true;
+        if(JWTAuth::hasRole(2) || JWTAuth::hasPermission([54,55])) return true;
         else throw new ContabiliumException('UNAUTHORIZED');
     }
 
@@ -40,7 +40,7 @@ class BudgetRequest extends FormRequest
             "personId" => 'required|integer',
             "sellerId" => 'required|integer',
             "name" => 'required|string|max:255',
-            "number" => 'required|integer',
+            "number" => 'required|integer|min:1|max:3' ,
             "observations" => 'required|string|max:500',
             "type" => 'required|integer',
             "exchangeRate" => 'required|numeric',
