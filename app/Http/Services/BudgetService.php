@@ -50,6 +50,7 @@ class BudgetService extends Service
 
     public function store(array $payload = []){
         if($this->validate($payload) && $this->validateItem($payload['items'])){
+            $payload['Numero'] = $this->getNextNumber();
             return $this->budgetRepository->store($payload);
         }else{
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
@@ -77,9 +78,7 @@ class BudgetService extends Service
          }
 
          //Valida numero del presupuesto
-         $lastBudget = Budget::where(['IDUsuario' => JWTAuth::id()])
-             ->orderBy('Numero','desc')->limit(1)->first();
-         if ($lastBudget && str_pad($lastBudget->Numero+1, 8, '0', STR_PAD_LEFT) != $budget['Numero']) {
+         if ($this->getNextNumber() > $budget['Numero']) {
              throw new ContabiliumException('INVALID_RECEIPT_NUMBER');
          }
 
@@ -94,4 +93,11 @@ class BudgetService extends Service
         }
         return true;
      }
+
+    private function getNextNumber()
+    {
+        $lastBudget = Budget::where(['IDUsuario' => JWTAuth::id()])
+            ->orderBy('Numero', 'desc')->limit(1)->first();
+        return $lastBudget ? $lastBudget->Numero + 1 : 1;
+    }
 }
