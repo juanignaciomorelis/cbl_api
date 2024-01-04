@@ -48,8 +48,8 @@ class BudgetRequest extends FormRequest
             'items.*.total' => ['required', 'integer'],
             'items.*.concept' => ['required', 'max:250'],
             'items.*.unitPrice' => ['required', 'numeric'],
-            'items.*.iva' => ['nullable', 'numeric'],
-            'items.*.bonus' => ['nullable', 'numeric'],
+            'items.*.iva' => ['required', 'numeric'],
+            'items.*.bonus' => ['required', 'numeric'],
             'items.*.conceptId' => ['required', 'integer'],
         ];
     }
