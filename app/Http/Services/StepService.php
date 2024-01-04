@@ -40,21 +40,30 @@ class StepService extends Service
             foreach($attributes as $items) {
                 $attributes_array[] = $items;
             }
-
-            $concepts = $this->createChildConcept($payload, $attributes_array);
             
-            //En caso de autogenerar el SKU y el mismo ya exista se deberá crear el SKU un número autoincremental ej: REME-ROJ-DIB-L-0001
+            $time_start = microtime(true);
+            $concepts = $this->createChildConcept($payload, $attributes_array);
+            $time_end = microtime(true);
+            $createChildConcept = $time_end - $time_start;
+
+            $time_start = microtime(true);
+            $conceptModel = new \App\Models\Concept;
+            $repeatedSkus = $conceptModel->whereIn('Codigo', collect($concepts)->pluck('code')->toArray())->pluck('Codigo'); //SKUs repetidos encontrados en la DB
+            $time_end = microtime(true);
+            $conceptsModelTime = $time_end - $time_start;
+
+            $time_start = microtime(true);
             foreach($concepts as $id => $concept){
 
-                $modelSku = \App\Models\Concept::duplicateSku($concept['code'])->first();
+                $repeatedSku = $repeatedSkus->search($concept['code']); //busca match del SKU del concepto hijo con los SKU repetidos encontrados
 
-                if ($modelSku){
-                    $skuWithNumber = \App\Models\Concept::where('Codigo', 'LIKE', $concept['code'].'-[0-9][0-9][0-9][0-9]')->orderBy('Codigo', 'DESC')->first();
+                if ($repeatedSku >= 0){ //SKU Repetido en DB
+                    $skuWithNumber = $conceptModel->where('Codigo', 'LIKE', $concept['code'] . '-[0-9][0-9][0-9][0-9]')->orderBy('Codigo', 'DESC')->first();
 
-                    if ($skuWithNumber) {
+                    if ($skuWithNumber) { //Si en la DB existe el SKU con el numero autoincremental
                         $skuNumber = str_pad((int)mb_substr($skuWithNumber->Codigo, -4) + 1, 4, "0", STR_PAD_LEFT);
                         $concept['code'] = mb_substr($skuWithNumber->Codigo, 0, -4) . $skuNumber;
-                        
+
                         //Si existe dentro de concepts le agrega una letra del alfabeto para que no se pise
                         if(array_search($concept['code'], array_column($concepts, 'code'))){
                             $alphabet = range('A', 'Z');
@@ -63,11 +72,11 @@ class StepService extends Service
                                 $wordNumber = array_search($word, $alphabet);
                                 $wordNumberAfter = $wordNumber + 1;
                                 //true = XXXX-XXX-XXX-XXX-[A-Z] | false = XXXX-XXX-XXX-XXX-[A-Z]+[A-Z]
-                                $concept['code'] = mb_substr($test, 0, -1) . ($alphabet[$wordNumberAfter] ?? $alphabet[$wordNumber] . $alphabet[0]);
+                                $concept['code'] = mb_substr($concept['code'], 0, -1) . ($alphabet[$wordNumberAfter] ?? $alphabet[$wordNumber] . $alphabet[0]);
                             }
                             if(preg_match("/-[0-9][0-9][0-9][0-9]*/", $concept['code'])) $concept['code'] = $concept['code'] . '-' . $alphabet[0];
                         }
-                    } else {
+                    } else { //En caso de autogenerar el SKU y el mismo ya exista se deberá crear el SKU con un número autoincremental ej: REME-ROJ-DIB-L-0001
                         $concept['code'] = $concept['code'] . config('concepts.variant.step.codeAutoincrement');
                     }
                     
@@ -75,12 +84,24 @@ class StepService extends Service
                 }
 
             }
+            $time_end = microtime(true);
+            $conceptLoop = $time_end - $time_start;
             
+            $time_start = microtime(true);
             $this->storeRedis($concepts);
+            $time_end = microtime(true);
+            $storeRedis = $time_end - $time_start;
 
         }
 
-        return [];
+        return [
+            'time' => [
+                'createChildConcept' => $createChildConcept,
+                'conceptModel' => $conceptsModelTime,
+                'conceptLoop' => $conceptLoop,
+                'storeRedis' => $storeRedis
+                ]
+        ];
 
     }
 
