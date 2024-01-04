@@ -2,6 +2,8 @@
 
 namespace App\Http\Requests;
 
+use App\Exceptions\ContabiliumException;
+use App\Providers\Addons\Facades\JWTAuth;
 use App\Traits\CuitTrait;
 use App\Traits\ParametersValidations;
 use Carbon\Carbon;
@@ -21,7 +23,8 @@ class BudgetParameterRequest extends FormRequest
      */
     public function authorize()
     {
-        return true;
+        if(JWTAuth::hasRole(2) || JWTAuth::hasPermission([54,55])) return true;
+        else throw new ContabiliumException('UNAUTHORIZED');
     }
 
     public function __construct(public $map = null)
