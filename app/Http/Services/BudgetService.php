@@ -28,17 +28,14 @@ class BudgetService extends Service
     public function getBudget($id)
     {
         $budget = $this->budgetRepository->getBudget($id);
-        if ($budget) {
-            return $budget;
-        } else {
-            throw new ContabiliumException('BUDGET_NOT_FOUND');
-        }
+        if (!$budget) throw new ContabiliumException('BUDGET_NOT_FOUND');
+        return $budget;
     }
 
     public function delete($id)
     {
         $budget = $this->budgetRepository->getBudget($id);
-        if (!$budget) throw new ContabiliumException('ENTITY_NOT_FOUND');
+        if (!$budget) throw new ContabiliumException('BUDGET_NOT_FOUND');
         return $this->budgetRepository->delete($id);
     }
 }

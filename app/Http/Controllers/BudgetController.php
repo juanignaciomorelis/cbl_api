@@ -31,7 +31,7 @@ class BudgetController extends Controller
         return new BudgetResource($this->budgetService->getBudget($budget));
     }
 
-    public function destroy($budget){
+    public function destroy(BudgetParameterRequest $request, $budget){
         $entity = $this->budgetService->delete($budget);
         if (is_null($entity)) {
             return response()->json('', 204);
