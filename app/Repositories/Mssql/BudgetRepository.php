@@ -6,6 +6,7 @@ use App\Models\Budget;
 use App\Models\BudgetDetail;
 use App\Models\Concept;
 use App\Providers\Addons\Facades\JWTAuth;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
 use PHPUnit\Util\Exception;
@@ -84,8 +85,8 @@ class BudgetRepository
                 "Numero" => $q["Numero"],
                 "Nombre" => $q["Nombre"],
                 "Descripcion" => $q["Descripcion"],
-                "FechaAlta" => $q["FechaAlta"],
-                "FechaValidez" => $q["FechaValidez"],
+                "FechaAlta" => Carbon::createFromFormat('d/m/Y', $q["FechaAlta"]),
+                "FechaValidez" => Carbon::createFromFormat('d/m/Y', $q["FechaValidez"]),
                 "FormaDePago" => "",
                 "Estado" => $q["Estado"],
                 "Observaciones" => $q["Observaciones"],
