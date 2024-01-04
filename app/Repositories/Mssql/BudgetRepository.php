@@ -25,7 +25,7 @@ class BudgetRepository
             $query->where('Presupuestos.FechaAlta','>=', $queryParams['fromDate']);
         }
         if ($queryParams['toDate'] ?? null) {
-            $query->where('Presupuestos.FechaAlta','<=', $queryParams['fromDate']);
+            $query->where('Presupuestos.FechaAlta','<=', $queryParams['toDate']);
         }
 
         if (($queryParams['condition'] ?? null)) {
@@ -38,7 +38,7 @@ class BudgetRepository
                     ->orWhere('NombreFantansia','like',"%{$queryParams['condition']}%")));
 
         }
-
+        $query->orderBy('Presupuestos.Numero', 'DESC');
         $query->configQuery($queryParams);
 
         return $query;
