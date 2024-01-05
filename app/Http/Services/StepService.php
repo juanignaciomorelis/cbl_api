@@ -27,7 +27,10 @@ class StepService extends Service
 
         //Validation
         if($payload->step == 1) $this->variantService->conceptsValidations($payload);
+        $time_start = microtime(true);
         if($payload->step == 2) $this->variantService->attributes($payload->Atributo, null);
+        $time_end = microtime(true);
+        $validationAttributes = $time_end - $time_start;
         $this->checkErrors($this->variantService->errors);
 
         //Create schema of child concepts
@@ -85,7 +88,7 @@ class StepService extends Service
 
             }
             $time_end = microtime(true);
-            $conceptLoop = $time_end - $time_start;
+            $createSku = $time_end - $time_start;
             
             $time_start = microtime(true);
             $this->storeRedis($concepts);
@@ -94,14 +97,16 @@ class StepService extends Service
 
         }
 
-        return [
-            'time' => [
-                'createChildConcept' => $createChildConcept,
-                'conceptModel' => $conceptsModelTime,
-                'conceptLoop' => $conceptLoop,
-                'storeRedis' => $storeRedis
+        return $payload->step != 2 ? []:
+            [
+                'time' => [
+                    'validationAttributes' => $validationAttributes,
+                    'createChildConcept' => $createChildConcept,
+                    'conceptModel' => $conceptsModelTime,
+                    'createSku' => $createSku,
+                    'storeRedis' => $storeRedis
                 ]
-        ];
+            ];
 
     }
 
