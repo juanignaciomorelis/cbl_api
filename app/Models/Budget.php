@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Casts\ReceiptNumber;
 use App\Models\Scopes\CountryScope;
 use App\Models\Scopes\UserScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -23,7 +24,7 @@ class Budget extends MasterModel
     protected $casts = [
         "IDPresupuesto" => "integer",
         "IDPersona" => "integer",
-        "Numero" => "integer",
+        "Numero" => ReceiptNumber::class,
         "Nombre" => "string",
         "Descripcion" => "string",
         "FechaAlta" => "datetime",
