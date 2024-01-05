@@ -60,7 +60,7 @@ class StepService extends Service
 
                 $repeatedSku = $repeatedSkus->search($concept['code']); //busca match del SKU del concepto hijo con los SKU repetidos encontrados
 
-                if ($repeatedSku >= 0){ //SKU Repetido en DB
+                if ($repeatedSku != false){ //SKU Repetido en DB
                     $skuWithNumber = $conceptModel->where('Codigo', 'LIKE', $concept['code'] . '-[0-9][0-9][0-9][0-9]')->orderBy('Codigo', 'DESC')->first();
 
                     if ($skuWithNumber) { //Si en la DB existe el SKU con el numero autoincremental
@@ -249,7 +249,7 @@ class StepService extends Service
         $attr2 = trim((strlen($attribute3) > 3) ? mb_substr($attribute3, 0, 3):$attribute3);
 
         $conceptCode = strtoupper($conc . '-' . $attr0 . ($attr1 ? '-' . $attr1:'') . ($attr2 ? '-' . $attr2:''));
-        
+
         //Se agrega un int autoincremental si se encuentran sku repetidos
         foreach($this->result as $childConcept){
             if($childConcept['code'] === $conceptCode) {
