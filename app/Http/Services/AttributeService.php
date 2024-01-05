@@ -68,11 +68,12 @@ class AttributeService extends Service
 
     public function updateAttribute($payload, $idAttribute)
     {
-        if (!$this->repository->getById($idAttribute)) throw new ContabiliumException('ENTITY_NOT_FOUND');
+        if (!$attribute = $this->repository->getById($idAttribute)) throw new ContabiliumException('ENTITY_NOT_FOUND');
 
-        $inUse = ($this->conceptsAttributesRepository->getByIdAttribute($idAttribute)->count() > 0);
+        $inUse      = ($this->conceptsAttributesRepository->getByIdAttribute($idAttribute)->count() > 0);
+        $modified   = (!$payload['Activo'] || $payload['Nombre'] !== $attribute->Nombre);
         
-        if ($inUse && !$payload['Activo']) throw new ContabiliumException('ATTRIBUTE_IN_USE');
+        if ($inUse && $modified ) throw new ContabiliumException('ATTRIBUTE_IN_USE');
 
         if ($exist = $this->repository->isExist($payload['Nombre'], $idAttribute))
             return response()->json([
