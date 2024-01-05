@@ -26,6 +26,7 @@ class BudgetRequest extends FormRequest
     {
         return match($this->method()) {
             'POST' => $this->store(),
+            'PUT' => $this->update(),
         };
     }
 
@@ -41,6 +42,31 @@ class BudgetRequest extends FormRequest
             "sellerId" => 'required|integer',
             "name" => 'required|string|max:255',
             "number" => 'required|integer' ,
+            "observations" => 'required|string|max:500',
+            "type" => 'required|integer|min:1|max:3',
+            "exchangeRate" => 'required|numeric',
+            'items' => ['required', 'array', 'max:50'],
+            'items.*.total' => ['required', 'integer'],
+            'items.*.concept' => ['required', 'max:250'],
+            'items.*.unitPrice' => ['required', 'numeric'],
+            'items.*.iva' => ['required', 'numeric'],
+            'items.*.bonus' => ['required', 'numeric'],
+            'items.*.conceptId' => ['required', 'integer'],
+        ];
+    }
+
+    public function update()
+    {
+        return [
+            //"number" => 'required|integer' ,
+            "saleConditionId" => 'required|integer',
+            "status" => ['required', Rule::in(['A', 'E', 'B', 'R', 'F'])],
+            "dateValidity" => 'required|date_format:d/m/Y',
+            "createdAt" => 'required|date_format:d/m/Y',
+            "currencyId" => 'required|integer',
+            "personId" => 'required|integer',
+            "sellerId" => 'required|integer',
+            "name" => 'required|string|max:255',
             "observations" => 'required|string|max:500',
             "type" => 'required|integer|min:1|max:3',
             "exchangeRate" => 'required|numeric',

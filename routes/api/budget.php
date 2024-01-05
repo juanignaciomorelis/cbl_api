@@ -7,5 +7,6 @@ Route::apiResource('budgets', BudgetController::class)->middleware(['auth'])->on
     'index',
     'show',
     'destroy',
-    'store'
+    'store',
+    'update'
 ]);

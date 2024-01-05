@@ -43,4 +43,10 @@ class BudgetController extends Controller
         $response = $this->budgetService->store($request->all());
         return response()->json($response, 201);
     }
+
+    public function update(BudgetRequest $request, int $id)
+    {
+        $response = $this->budgetService->update($request->all(), $id);
+        return response()->json($response, 201);
+    }
 }

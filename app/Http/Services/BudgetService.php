@@ -57,6 +57,14 @@ class BudgetService extends Service
         }
      }
 
+    public function update(array $payload = [] , $id){
+        if($this->validate($payload) && $this->validateItem($payload['items'])){
+            return $this->budgetRepository->update($payload, $id);
+        }else{
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
      private function validate($budget){
          //Valida si existe el cliente seleccionado
          if (!$this->personaRepository->getById($budget['IDPersona'])->first()) {
