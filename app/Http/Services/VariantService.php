@@ -164,8 +164,12 @@ class VariantService extends Service
                     if($payload['Tipo'] == 'S' && isset($concept['stock'])) unset($concept['stock']);
 
                     $this->conceptService->sanitize($concept);
-                    $concept["PrecioFinal"] = (float)$concept["PrecioFinal"];
-                    $concept["Rentabilidad"] = (float)$concept["Rentabilidad"];
+
+                    $concept['CostoInterno'] = (float)$concept['CostoInterno'];
+                    $concept['Rentabilidad'] = (float)$concept['Rentabilidad'];
+                    $concept['PrecioUnitario'] = (float)$concept['PrecioUnitario'];
+                    $concept['PrecioFinal'] = (float)$concept['PrecioFinal'];
+
                     $childConcepts[$id] = $concept;
                 } else {
                     if($payload['Tipo'] == 'P') {
