@@ -300,7 +300,7 @@ class VariantService extends Service
         foreach ($stocks as $stock) {
             $conceptStockPayload[] = [
                 "IDConcepto" => $concept['IDConcepto'],
-                "Stock" => $stock['stock'] ?? 0,
+                "Stock" => (float)$stock['stock'] ?? 0,
                 "Reserva" => 0,
                 "IDInventario" => $stock['inventary'],
                 "StockMinimo" => $concept['StockMinimo'] ? $concept['StockMinimo']:0
