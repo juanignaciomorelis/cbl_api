@@ -24,6 +24,7 @@ class Budget extends MasterModel
     protected $casts = [
         "IDPresupuesto" => "integer",
         "IDPersona" => "integer",
+        "IDUsuario" => "integer",
         "Numero" => ReceiptNumber::class,
         "Nombre" => "string",
         "Descripcion" => "string",
