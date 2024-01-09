@@ -64,9 +64,9 @@ class VariantRequest extends FormRequest
             'variant.*.stock' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required', 'nullable'),
             'variant.*.stock.*.stock' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|numeric|min:0|decimal:0,4', 'nullable'),
             'variant.*.stock.*.inventary' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|integer', 'nullable'),
-            'variant.*.childrenAttributes' => 'nullable', // e' requerido
+            'variant.*.childrenAttributes' => 'required',
             'variant.*.childrenAttributes.*.id' => 'nullable|integer',
-            'variant.*.childrenAttributes.*.item' =>'nullable|integer', // e' iunik
+            'variant.*.childrenAttributes.*.item' =>'nullable|integer|distinct',
             'personId' => 'nullable|integer',
             'purchasePlanId' => 'nullable|integer',
             'salePlanId' => 'nullable|integer',
