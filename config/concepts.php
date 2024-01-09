@@ -42,6 +42,7 @@ return [
             'step' => 'step',
             'attribute' => 'Atributo',
             'variant' => 'Variante',
+            'childrenAttributes' => 'ChildrenAttributes',
             'id' => 'Id',
             'unitPriceForAll' => 'unitPriceForAll',
             'ivaForAll' => 'ivaForAll'
