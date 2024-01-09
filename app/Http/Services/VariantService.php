@@ -137,10 +137,11 @@ class VariantService extends Service
         foreach($concepts as $concept) {
                 //Apartir del concepto padre se crea el concepto hijo
                 if($save) {
-                    $childrenAttributes = $concept['ChildrenAttributes'];
-                    unset($concept['ChildrenAttributes']);
                     $id = $concept['Id'];
                     unset($concept['Id']);
+
+                    $childrenAttributes[$id] = $concept['ChildrenAttributes'];
+                    unset($concept['ChildrenAttributes']);
 
                     $concept['Tipo'] = $payload['Tipo'];
                     $concept['Descripcion'] = isset($concept['Descripcion']) ? $concept['Descripcion'] : null;
@@ -191,9 +192,11 @@ class VariantService extends Service
             
             $concepts_get = Concept::where('IDConceptoPadre', $conceptId)->get();
 
+            $i = 0;
             foreach($concepts_get as $concept) {
                 //Guardado de ConceptoAtributo 
-                $this->attributes($childrenAttributes, $conceptId,$concept->IDConcepto, true);
+                $this->attributes($childrenAttributes[$i], $conceptId,$concept->IDConcepto, true);
+                $i++;
 
                 //Guardado de lista de precio e historial
                 $this->priceList->insertConceptProcedure($concept->IDConcepto);

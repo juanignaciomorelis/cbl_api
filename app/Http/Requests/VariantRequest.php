@@ -66,7 +66,7 @@ class VariantRequest extends FormRequest
             'variant.*.stock.*.inventary' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|integer', 'nullable'),
             'variant.*.childrenAttributes' => 'required',
             'variant.*.childrenAttributes.*.id' => 'nullable|integer',
-            'variant.*.childrenAttributes.*.item' =>'nullable|integer|distinct',
+            'variant.*.childrenAttributes.*.item' =>'nullable|integer',
             'personId' => 'nullable|integer',
             'purchasePlanId' => 'nullable|integer',
             'salePlanId' => 'nullable|integer',
@@ -88,6 +88,7 @@ class VariantRequest extends FormRequest
 
     public function passedValidation()
     {
+        $this->childItemUnique();
         if ($this->type == 'P') $this->inventaryUnique();
         
         $newMap = [];
@@ -134,6 +135,19 @@ class VariantRequest extends FormRequest
             foreach ($this->input('variant.'.$i.'.stock.*.inventary') as $id){
 
                 if(in_array($id, $ids)) throw new ContabiliumException('CONCEPT_DISTINCT_ERROR');
+
+                $ids[]= $id;
+            }
+        }
+    }
+
+    private function childItemUnique(){
+        for ($i=0; $i < count($this->input('variant')); $i++){
+            $ids = [];
+
+            foreach ($this->input("variant.$i.childrenAttributes.*.item") as $id){
+
+                if(in_array($id, $ids)) throw new ContabiliumException('ATTRIBUTE_ITEM_DISTINCT');
 
                 $ids[]= $id;
             }
