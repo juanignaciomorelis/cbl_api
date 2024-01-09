@@ -77,6 +77,7 @@
     "ATTRIBUTE_ITEM_UNLINKED" : "This item to attribute unlinked",
     "ATTRIBUTE_ITEM_DISABLED" : "This item to attribute disabled",
     "ATTRIBUTE_ITEM_MAX" : "Only a maximum of 3 attributes are allowed",
+    "ATTRIBUTE_ITEM_DISTINCT": "An item must be different from another item on the same list",
     "STEP_INT" : "The step ID must be integer",
     "STEP_RANGE" : "Parameter out of range",
     "STEP_REDIS_NOT_VARIANTS" : "there are no variants",
