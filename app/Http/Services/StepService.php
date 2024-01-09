@@ -28,7 +28,7 @@ class StepService extends Service
         //Validation
         if($payload->step == 1) $this->variantService->conceptsValidations($payload);
         $time_start = microtime(true);
-        if($payload->step == 2) $this->variantService->attributes($payload->Atributo, null);
+        if($payload->step == 2) $this->variantService->attributes($payload->Atributo, null, null);
         $time_end = microtime(true);
         $validationAttributes = $time_end - $time_start;
         $this->checkErrors($this->variantService->errors);
@@ -202,6 +202,7 @@ class StepService extends Service
                                     $payload->Codigo,
                                     $payload->Tipo,
                                     $payload->Iva,
+                                    [$param0,$param1, $param2],
                                     $this->itemsRepository->getById($param0['item'])->Nombre,
                                     $this->itemsRepository->getById($param1['item'])->Nombre,
                                     $this->itemsRepository->getById($param2['item'])->Nombre
@@ -214,6 +215,7 @@ class StepService extends Service
                                 $payload->Codigo,
                                 $payload->Tipo,
                                 $payload->Iva,
+                                [$param0,$param1],
                                 $this->itemsRepository->getById($param0['item'])->Nombre,
                                 $this->itemsRepository->getById($param1['item'])->Nombre
                                 );
@@ -226,6 +228,7 @@ class StepService extends Service
                         $payload->Codigo,
                         $payload->Tipo,
                         $payload->Iva,
+                        [$param0],
                         $this->itemsRepository->getById($param0['item'])->Nombre
                         );
                 $id++;
@@ -236,7 +239,7 @@ class StepService extends Service
 
     }
     
-    private function sanitizeChildConcept($id, $concept, $type, $iva, $attribute1, $attribute2 = null, $attribute3 = null){
+    private function sanitizeChildConcept($id, $concept, $type, $iva, $attributeInfo, $attribute1, $attribute2 = null, $attribute3 = null){
 
         $attribute2 = ($attribute2) ? ' ' . $attribute2:'';
         $attribute3 = ($attribute3) ? ' ' . $attribute3:'';
@@ -289,7 +292,8 @@ class StepService extends Service
             'unitPrice' => 0,
             'iva' => $iva,
             'minStock' => null,
-            'stock' => ($type == 'P') ? $stock:null
+            'stock' => ($type == 'P') ? $stock:null,
+            'childrenAttributes' => $attributeInfo
             ];
 
     }

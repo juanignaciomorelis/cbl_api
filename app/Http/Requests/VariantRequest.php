@@ -50,6 +50,8 @@ class VariantRequest extends FormRequest
             'variant' => 'required',
             'variant.*.id' => 'required|integer|distinct',
             'variant.*.name' => 'required|string|max:500',
+            'variant.*.description' => 'nullable|string|max:500',
+            'variant.*.observations' => 'nullable|string',
             'variant.*.status' => ['required', Rule::in(['A', 'I'])],
             'variant.*.code' => 'required|string|max:50',
             'variant.*.barcode' => 'nullable|string|max:128',
@@ -62,6 +64,9 @@ class VariantRequest extends FormRequest
             'variant.*.stock' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required', 'nullable'),
             'variant.*.stock.*.stock' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|numeric|min:0|decimal:0,4', 'nullable'),
             'variant.*.stock.*.inventary' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|integer', 'nullable'),
+            'variant.*.childrenAttributes' => 'nullable', // e' requerido
+            'variant.*.childrenAttributes.*.id' => 'nullable|integer',
+            'variant.*.childrenAttributes.*.item' =>'nullable|integer', // e' iunik
             'personId' => 'nullable|integer',
             'purchasePlanId' => 'nullable|integer',
             'salePlanId' => 'nullable|integer',
@@ -97,7 +102,7 @@ class VariantRequest extends FormRequest
         foreach($newMap['Variante'] as $key => $value){
             foreach($value as $keyVariante => $valueVariante){
                 $newMap['Variante'][$key][$this->map()[$keyVariante]] = $valueVariante;
-                if($keyVariante != 'stock') unset($newMap['Variante'][$key][$keyVariante]);
+                if($keyVariante != 'stock') unset($newMap['Variante'][$key][$keyVariante]);                
             }
         }
         
