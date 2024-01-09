@@ -19,8 +19,10 @@ class RestoreAttributeRequest extends FormRequest
      */
     public function authorize()
     {
-        if(!JWTAuth::hasRole('CUSTOMERS_SALES') || !JWTAuth::hasPermission('CONCEPTS')) throw new ContabiliumException('UNAUTHORIZED');
-        return true;
+        if(!(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39])) || JWTAuth::hasPlan("Basic")) 
+            throw new ContabiliumException('UNAUTHORIZED');
+        
+        return true; 
     }
 
     public function prepareForValidation(){

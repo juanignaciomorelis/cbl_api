@@ -14,8 +14,10 @@ class VariantRequest extends FormRequest
 {
     public function authorize()
     {
-        if(JWTAuth::hasRole(2) || JWTAuth::hasPermission([38,39])) return true;
-        else throw new ContabiliumException('UNAUTHORIZED');
+        if(!(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39])) || JWTAuth::hasPlan("Basic")) 
+            throw new ContabiliumException('UNAUTHORIZED'); 
+
+        return true;
     }
 
     public function prepareForValidation(){
@@ -46,6 +48,7 @@ class VariantRequest extends FormRequest
             'attribute.*.id' => 'required|integer',
             'attribute.*.item' => 'required|integer|distinct',
             'variant' => 'required',
+            'variant.*.id' => 'required|integer|distinct',
             'variant.*.name' => 'required|string|max:500',
             'variant.*.status' => ['required', Rule::in(['A', 'I'])],
             'variant.*.code' => 'required|string|max:50',
@@ -114,6 +117,8 @@ class VariantRequest extends FormRequest
 
     public function passedValidation()
     {
+        if ($this->type == 'P') $this->inventaryUnique();
+        
         $newMap = [];
         foreach($this->map() as $key => $value){
             if($this?->{$key} !== null){
@@ -149,5 +154,18 @@ class VariantRequest extends FormRequest
             'cl' => config('iva.cl'),
             'uy' => config('iva.uy')
         };
+    }
+
+    private function inventaryUnique(){
+        for ($i=0; $i < count($this->input('variant')); $i++){
+            $ids = [];
+
+            foreach ($this->input('variant.'.$i.'.stock.*.inventary') as $id){
+
+                if(in_array($id, $ids)) throw new ContabiliumException('CONCEPT_DISTINCT_ERROR');
+
+                $ids[]= $id;
+            }
+        }
     }
 }

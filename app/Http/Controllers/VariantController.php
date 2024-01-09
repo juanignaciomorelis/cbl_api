@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Services\VariantService;
 use App\Http\Requests\VariantRequest;
 use App\Http\Resources\Collection\VariantCollection;
+use App\Http\Resources\VariantResource;
 use Illuminate\Http\Request;
 
 class VariantController extends Controller
@@ -24,7 +25,7 @@ class VariantController extends Controller
 
     public function show($id){
         $response = $this->service->show($id);
-        return new VariantCollection($response);
+        return new VariantResource($response);
     }
     
     public function update(VariantRequest $request, $id){

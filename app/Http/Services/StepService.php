@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\Redis;
 class StepService extends Service
 {
     private $redis;
+    private $result;
 
     public function __construct(
             public VariantService $variantService,
@@ -19,13 +20,17 @@ class StepService extends Service
             public InventaryService $inventaryService
             ){
         $this->redis = Redis::connection(JWTAuth::country());
+        $this->result = [];
             }
 
     public function validateStep($payload){
 
         //Validation
         if($payload->step == 1) $this->variantService->conceptsValidations($payload);
+        $time_start = microtime(true);
         if($payload->step == 2) $this->variantService->attributes($payload->Atributo, null);
+        $time_end = microtime(true);
+        $validationAttributes = $time_end - $time_start;
         $this->checkErrors($this->variantService->errors);
 
         //Create schema of child concepts
@@ -38,13 +43,70 @@ class StepService extends Service
             foreach($attributes as $items) {
                 $attributes_array[] = $items;
             }
-
+            
+            $time_start = microtime(true);
             $concepts = $this->createChildConcept($payload, $attributes_array);
+            $time_end = microtime(true);
+            $createChildConcept = $time_end - $time_start;
+
+            $time_start = microtime(true);
+            $conceptModel = new \App\Models\Concept;
+            $repeatedSkus = $conceptModel->whereIn('Codigo', collect($concepts)->pluck('code')->toArray())->pluck('Codigo'); //SKUs repetidos encontrados en la DB
+            $time_end = microtime(true);
+            $conceptsModelTime = $time_end - $time_start;
+
+            $time_start = microtime(true);
+            foreach($concepts as $id => $concept){
+
+                $repeatedSku = $repeatedSkus->search($concept['code']); //busca match del SKU del concepto hijo con los SKU repetidos encontrados
+
+                if ($repeatedSku !== false){ //SKU Repetido en DB
+                    $skuWithNumber = $conceptModel->where('Codigo', 'LIKE', $concept['code'] . '-[0-9][0-9][0-9][0-9]')->orderBy('Codigo', 'DESC')->first();
+
+                    if ($skuWithNumber) { //Si en la DB existe el SKU con el numero autoincremental
+                        $skuNumber = str_pad((int)mb_substr($skuWithNumber->Codigo, -4) + 1, 4, "0", STR_PAD_LEFT);
+                        $concept['code'] = mb_substr($skuWithNumber->Codigo, 0, -4) . $skuNumber;
+
+                        //Si existe dentro de concepts le agrega una letra del alfabeto para que no se pise
+                        if(array_search($concept['code'], array_column($concepts, 'code'))){
+                            $alphabet = range('A', 'Z');
+                            if(preg_match("/-[0-9][0-9][0-9][0-9]-[A-Z]/", $concept['code'])){
+                                $word = mb_substr($concept['code'], -1);
+                                $wordNumber = array_search($word, $alphabet);
+                                $wordNumberAfter = $wordNumber + 1;
+                                //true = XXXX-XXX-XXX-XXX-[A-Z] | false = XXXX-XXX-XXX-XXX-[A-Z]+[A-Z]
+                                $concept['code'] = mb_substr($concept['code'], 0, -1) . ($alphabet[$wordNumberAfter] ?? $alphabet[$wordNumber] . $alphabet[0]);
+                            }
+                            if(preg_match("/-[0-9][0-9][0-9][0-9]*/", $concept['code'])) $concept['code'] = $concept['code'] . '-' . $alphabet[0];
+                        }
+                    } else { //En caso de autogenerar el SKU y el mismo ya exista se deberá crear el SKU con un número autoincremental ej: REME-ROJ-DIB-L-0001
+                        $concept['code'] = $concept['code'] . config('concepts.variant.step.codeAutoincrement');
+                    }
+                    
+                    $concepts[$id] = $concept;
+                }
+
+            }
+            $time_end = microtime(true);
+            $createSku = $time_end - $time_start;
+            
+            $time_start = microtime(true);
             $this->storeRedis($concepts);
+            $time_end = microtime(true);
+            $storeRedis = $time_end - $time_start;
 
         }
 
-        return [];
+        return $payload->step != 2 ? []:
+            [
+                'time' => [
+                    'validationAttributes' => $validationAttributes,
+                    'createChildConcept' => $createChildConcept,
+                    'conceptModel' => $conceptsModelTime,
+                    'createSku' => $createSku,
+                    'storeRedis' => $storeRedis
+                ]
+            ];
 
     }
 
@@ -67,30 +129,33 @@ class StepService extends Service
         if(!$concepts) $this->checkErrors(['STEP_REDIS_NOT_VARIANTS']);
 
         if ($variants) {
- 
+            
+            if($ivaForAll && $variants[0]['id'] != 0) $this->checkErrors(['FOR_ALL_FIRST_CONCEPT_NOT_EXIST']);
+            if($unitPriceForAll && $variants[0]['id'] != 0) $this->checkErrors(['FOR_ALL_FIRST_CONCEPT_NOT_EXIST']);
+            
             $conceptsError = [];
+            $variantsID = [];
 
-            if($ivaForAll && isset($variants[0])) $iva = $variants[0]['iva'];
-            if($unitPriceForAll && isset($variants[0])) $unitPrice = $variants[0]['unitPrice'];
+            if($ivaForAll) $iva = $variants[0]['iva'];
+            if($unitPriceForAll) $unitPrice = $variants[0]['unitPrice'];
             
             if($ivaForAll || $unitPriceForAll) {
-                //Agrega iva y precioUnitario al array editado
-                foreach($variants as $variant){
-                    if($ivaForAll) $variant['iva'] = $iva;
-                    if($unitPriceForAll) $variant['unitPrice'] = $unitPrice;
-                    $variants[$variant['id']] = $variant;
-                }
+
                 //Agrega iva y precioUnitario al obj redis
                 foreach($concepts[0] as $concept){
                     if($ivaForAll) $concept->iva = $iva;
                     if($unitPriceForAll) $concept->unitPrice = $unitPrice;
-                    $concepts[0][$concept->id] = $concept;
+                    if(!in_array($concept->id, $variantsID)) $concepts[0][$concept->id] = $concept;
                 }
 
             }
 
             //Busca duplicados dentro del obj de front
-            $this->duplicateSKU($variants);
+            $SKU_duplicated = $this->duplicateSKU($variants);
+
+            if($SKU_duplicated){
+                $this->checkErrors(['SKU_DUPLICATED']);
+            }
 
             //Busca duplicados dentro de redis
             foreach($variants as $variant){
@@ -124,7 +189,7 @@ class StepService extends Service
     
     private function createChildConcept($payload, $attributes){
 
-        $result = [];
+        //$result = [];
         $id = 0;
         //El modelo de negocio indica que hay minimo 1 y maximo 3 atributos
         foreach($attributes[0] as $param0) { #Attribute 1
@@ -132,10 +197,11 @@ class StepService extends Service
                 foreach($attributes[1] as $param1) { #Attribute 2
                     if (isset($attributes[2])) {
                         foreach($attributes[2] as $param2) { #Attribute 3
-                            $result[] = $this->sanitizeChildConcept(
+                            $this->result[] = $this->sanitizeChildConcept(
                                     $id,
                                     $payload->Codigo,
-                                    $payload->Tipo, $payload->Iva,
+                                    $payload->Tipo,
+                                    $payload->Iva,
                                     $this->itemsRepository->getById($param0['item'])->Nombre,
                                     $this->itemsRepository->getById($param1['item'])->Nombre,
                                     $this->itemsRepository->getById($param2['item'])->Nombre
@@ -143,7 +209,7 @@ class StepService extends Service
                             $id++;
                         }
                     } else {
-                        $result[] = $this->sanitizeChildConcept(
+                        $this->result[] = $this->sanitizeChildConcept(
                                 $id,
                                 $payload->Codigo,
                                 $payload->Tipo,
@@ -155,7 +221,7 @@ class StepService extends Service
                     }
                 }
             } else {
-                $result[] = $this->sanitizeChildConcept(
+                $this->result[] = $this->sanitizeChildConcept(
                         $id,
                         $payload->Codigo,
                         $payload->Tipo,
@@ -166,7 +232,7 @@ class StepService extends Service
             }
         }
 
-        return $result;
+        return $this->result;
 
     }
     
@@ -177,27 +243,26 @@ class StepService extends Service
 
         $conceptName = $concept . ' ' . $attribute1 . $attribute2 . $attribute3;
 
-        $conc = (strlen($concept) > 3) ? substr($concept, 0, 4):$concept;
-        $attr0 = trim((strlen($attribute1) > 3) ? substr($attribute1, 0, 3):$attribute1);
-        $attr1 = trim((strlen($attribute2) > 3) ? substr($attribute2, 0, 3):$attribute2);
-        $attr2 = trim((strlen($attribute3) > 3) ? substr($attribute3, 0, 3):$attribute3);
+        $conc = (strlen($concept) > 3) ? mb_substr($concept, 0, 4):$concept;
+        $attr0 = trim((strlen($attribute1) > 3) ? mb_substr($attribute1, 0, 3):$attribute1);
+        $attr1 = trim((strlen($attribute2) > 3) ? mb_substr($attribute2, 0, 3):$attribute2);
+        $attr2 = trim((strlen($attribute3) > 3) ? mb_substr($attribute3, 0, 3):$attribute3);
 
         $conceptCode = strtoupper($conc . '-' . $attr0 . ($attr1 ? '-' . $attr1:'') . ($attr2 ? '-' . $attr2:''));
 
-        $modelSku = \App\Models\Concept::duplicateSku($conceptCode)->first();
-        
-        //En caso de autogenerar el SKU y el mismo ya exista se deberá crear el SKU un número autoincremental ej: REME-ROJ-DIB-L-0001
-        if ($modelSku){
-
-            $skuWithNumber = \App\Models\Concept::where('Codigo', 'LIKE', $conceptCode.'%[1-9]')->orderBy('Codigo', 'DESC')->first();
-
-            if ($skuWithNumber) {
-                $skuNumber = (int)substr($skuWithNumber->Codigo, -4) + 1;
-                $conceptCode = substr($skuWithNumber->Codigo, 0, -4) . $skuNumber;
-            } else {
-                $conceptCode = $conceptCode . config('concepts.variant.step.codeAutoincrement');
+        //Se agrega un int autoincremental si se encuentran sku repetidos
+        foreach($this->result as $childConcept){
+            if($childConcept['code'] === $conceptCode) {
+                if(preg_match("/-[0-9]/", $conceptCode)){
+                    $skuSplit = explode('-', $conceptCode);
+                    $skuKeylast = array_key_last($skuSplit);
+                    $skuNumber = (int)$skuSplit[$skuKeylast] + 1;
+                    $skuNumberCount = strlen($skuSplit[$skuKeylast]);
+                    $conceptCode = mb_substr($conceptCode, 0, - $skuNumberCount) . $skuNumber;
+                } else {
+                    $conceptCode = $conceptCode . '-' . 1;
+                }
             }
-
         }
         
         if ($type == 'P') {
@@ -243,9 +308,7 @@ class StepService extends Service
             return $variant['code'];
         })->duplicates()->toArray();
 
-        if($SKU_duplicated){
-            $this->checkErrors(['SKU_DUPLICATED']);
-        }
+        return $SKU_duplicated;
 
     }
 }

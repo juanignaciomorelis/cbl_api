@@ -9,7 +9,7 @@ class VariantRepository
     public function getVariants($queryParams){
         $query = Concept::with([
             "variant",
-            "attributes",
+            "conceptsAttributes",
             ])->whereIn("Tipo",['G', 'V']);
 
         $query->configQuery($queryParams);
@@ -20,8 +20,8 @@ class VariantRepository
     public function getVariant($id){
         return Concept::with([
             "variant",
-            "attributes",
+            "conceptsAttributes",
             ])->whereIn("Tipo",['G', 'V'])
-            ->where('IDConcepto', $id)->get();                
+            ->where('IDConcepto', $id)->first();                
     }
 }

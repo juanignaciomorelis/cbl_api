@@ -21,6 +21,7 @@ class ConceptsRepository {
         $query = Concept::query();
 
         $query->configQuery($queryParams);
+        $query->cleanList();
         
         if($queryParams['status'] ?? null) $query->where('Estado', $queryParams['status']);
         
