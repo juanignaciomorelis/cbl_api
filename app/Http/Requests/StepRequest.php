@@ -94,6 +94,8 @@ class StepRequest extends FormRequest
 
     public function passedValidation()
     {
+        if ($this->input('step') == 2) $this->attributeLimitation();
+
         $newMap = [];
         foreach($this->map() as $key => $value){
             if($this?->{$key} !== null){
@@ -132,5 +134,17 @@ class StepRequest extends FormRequest
             'cl' => config('iva.cl'),
             'uy' => config('iva.uy')
         };
+    }
+
+    private function attributeLimitation(){
+        $attributes = [];
+        
+        foreach ($this->input('attribute') as $attribute){
+            $attributes[$attribute['id']][] = $attribute['item'];
+
+            if (count($attributes) > 2) throw new ContabiliumException('ATTRIBUTE_ITEM_MAX');
+
+            if (count($attributes[$attribute['id']]) > 10) throw new ContabiliumException('ATTRIBUTE_ITEM_MAX_ITEM');
+        }
     }
 }
