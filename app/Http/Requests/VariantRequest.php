@@ -88,6 +88,7 @@ class VariantRequest extends FormRequest
 
     public function passedValidation()
     {
+        $this->attributeLimitation();
         $this->childItemUnique();
         if ($this->type == 'P') $this->inventaryUnique();
         
@@ -153,4 +154,17 @@ class VariantRequest extends FormRequest
             }
         }
     }
+
+    private function attributeLimitation(){
+        $attributes = [];
+        
+        foreach ($this->input('attribute') as $attribute){
+            $attributes[$attribute['id']][] = $attribute['item'];
+
+            if (count($attributes) > 2) throw new ContabiliumException('ATTRIBUTE_ITEM_MAX');
+
+            if (count($attributes[$attribute['id']]) > 10) throw new ContabiliumException('ATTRIBUTE_ITEM_MAX_ITEM');
+        }
+    }
+    
 }
