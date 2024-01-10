@@ -40,7 +40,6 @@ class BudgetRequest extends FormRequest
             "personId" => 'required|integer',
             "sellerId" => 'required|integer',
             "name" => 'required|string|max:255',
-            "number" => 'required|integer' ,
             "observations" => 'required|string|max:500',
             "type" => 'required|integer|min:1|max:3',
             "exchangeRate" => 'required|numeric',

@@ -77,11 +77,6 @@ class BudgetService extends Service
              throw new ContabiliumException('SALE_CONDITION_SELECTED_NOT_FOUND');
          }
 
-         //Valida numero del presupuesto
-         if ($this->getNextNumber() > $budget['Numero']) {
-             throw new ContabiliumException('INVALID_RECEIPT_NUMBER');
-         }
-
          return true;
      }
 

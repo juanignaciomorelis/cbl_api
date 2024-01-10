@@ -76,6 +76,5 @@
     "CURRENCY_SELECTED_NOT_FOUND" : "The selected currency does not exist",
     "SELLER_SELECTED_NOT_FOUND" : "The selected seller does not exist",
     "SALE_CONDITION_SELECTED_NOT_FOUND" : "The selected sale condition does not exist",
-    "INVALID_RECEIPT_NUMBER" : "Invalid receipt number",
     "CONCEPT_SELECTED_NOT_FOUND" : "The selected concept does not exist"
 }

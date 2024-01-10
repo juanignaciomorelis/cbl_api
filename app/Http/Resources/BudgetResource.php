@@ -177,11 +177,26 @@ class BudgetResource extends JsonResource
                 "iva" => $this->budgetDetails->sum(function ($x) {
                     return (($x->PrecioUnitario * (1 - $x->Bonificacion / 100)) * ($x->Iva / 100)) * $x->Cantidad;
                 }),
-                "items" => BudgetDetailsResource::collection($this->whenLoaded('budgetDetails'))
+                "items" => BudgetDetailsResource::collection($this->whenLoaded('budgetDetails')),
+                "netoGravado" => $this->budgetDetails->where('Iva','>', 0)->sum(function ($bd){
+                    $subtotal = $bd->PrecioUnitario;
+                    if ($bd->Bonificacion > 0) {
+                        $subtotal = $subtotal - ($subtotal * $bd->Bonificacion / 100);
+                    }
+                    return $bd->Cantidad * $subtotal;
+                }),
+                "noGravado" =>$this->budgetDetails->where('Iva', 0)->sum(function ($bd){
+                    $subtotal = $bd->PrecioUnitario;
+                    if ($bd->Bonificacion > 0) {
+                        $subtotal = $subtotal - ($subtotal * $bd->Bonificacion / 100);
+                    }
+                    return $bd->Cantidad * $subtotal;
+                }),
+                "total" => 0,
+
             ];
         }
         return $items;
     }
 
 }
-
