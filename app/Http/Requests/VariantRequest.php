@@ -53,6 +53,7 @@ class VariantRequest extends FormRequest
             'variant.*.description' => 'nullable|string|max:500',
             'variant.*.observations' => 'nullable|string',
             'variant.*.status' => ['required', Rule::in(['A', 'I'])],
+            'variant.*.visible' => "boolean",
             'variant.*.code' => 'required|string|max:50',
             'variant.*.barcode' => 'nullable|string|max:128',
             'variant.*.oemCode' => 'nullable|string|max:50',
@@ -71,7 +72,6 @@ class VariantRequest extends FormRequest
             'purchasePlanId' => 'nullable|integer',
             'salePlanId' => 'nullable|integer',
             'merchandisePlanId' => 'nullable|integer',
-            'visible' => 'required|boolean',
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
             'observations' => 'nullable|string'
         ];

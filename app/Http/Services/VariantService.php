@@ -50,6 +50,7 @@ class VariantService extends Service
             if($payload['Tipo'] == 'S') unset($payload['stock']);
 
             $payload["PrecioUnitario"] = 0;
+            $payload["Visible"] = true;
             $time_end = microtime(true);
             $readPayload = $time_end - $time_start;
 
@@ -153,7 +154,6 @@ class VariantService extends Service
                     $concept['IDPlanDeCuentaCompras'] = $payload['IDPlanDeCuentaCompras'];
                     $concept['IDPlanDeCuentaVentas'] = $payload['IDPlanDeCuentaVentas'];
                     $concept['IDPlanDeCuentaMercaderia'] = $payload['IDPlanDeCuentaMercaderia'];
-                    $concept['Visible'] = $payload['Visible'];
                     $concept['MostrarDetallado'] = $payload['MostrarDetallado'];
                     $concept['ConDespacho'] = $payload['ConDespacho'];
                     $concept['AplicaRG5329'] = $payload['AplicaRG5329'];
