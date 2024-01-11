@@ -77,14 +77,16 @@ class AttributeService extends Service
 
         if ($exist = $this->repository->isExist($payload['Nombre'], $idAttribute))
             return response()->json([
-                'code' => 'ATTRIBUTE_EXISTS', 
-                'Attribute' => [
-                        'id' => $exist->IDAtributo, 
-                        'name' => $exist->Nombre
-                    ]
-                ],
-                400
-            );
+                    'error' => [
+                        [
+                            'code' => 'ATTRIBUTE_EXISTS',
+                            'attribute' => [
+                                'id' => $exist->IDAtributo,
+                                'name' => $exist->Nombre,
+                            ],
+                        ],
+                    ],
+                ], 400);
 
         $items = $payload['items'];
         unset($payload['items']);
