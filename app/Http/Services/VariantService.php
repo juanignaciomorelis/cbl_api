@@ -160,6 +160,7 @@ class VariantService extends Service
                     $concept['IDConceptoPadre'] = $conceptId;
                     $concept['fechaAlta'] = $this->parseTimestamp(date("Y-m-d H:i:s"));
                     $concept['Iva'] = (float)$concept['Iva'];
+                    $concept['Estado'] = $payload['Estado'] == 'I' ? $payload['Estado'] :  $concept['Estado'];
 
                     if($payload['Tipo'] == 'P') $stocks[strtoupper($concept['Codigo'])] = $concept['stock'];
                     if($payload['Tipo'] == 'P') unset($concept['stock']);
@@ -202,7 +203,10 @@ class VariantService extends Service
                 $this->priceList->insertConceptProcedure($concept->IDConcepto);
                 PriceHistorical::create(PriceHistoricalService::setPriceHistorical($concept));
 
-                if ($concept['Estado'] != "A") IntegrationPubConfigRepository::updateIntegrationByConcept($concept->IDConcepto);
+                if ($concept['Estado'] != "A"){
+                    $integrationPubConfig = new IntegrationPubConfigRepository();
+                    $integrationPubConfig->updateIntegrationByConcept($concept->IDConcepto);                    
+                }
 
                 //Guardado de Stock
                 if($concept->Tipo == 'P') {
