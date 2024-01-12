@@ -5,7 +5,7 @@ use Illuminate\Validation\Rule;
 return [
     "params" =>[
         'condition' => ['string','max:255'],
-        'period' => ['integer','between:1,60'],
+        'period' => ['integer','between:0,60'],
         "fromDate" => ['date_format:d/m/Y'],
         "toDate" => ['date_format:d/m/Y','after_or_equal:fromDate'],
         "status" => [Rule::in(['A','E','B','R','F'])],
@@ -74,7 +74,20 @@ return [
             "IDPersona" => "personId",
             "RazonSocial" => "socialReason",
             "NroDocumento" => "identificacionNumber",
-            "TipoDocumento" => "identificacionType"
+            "TipoDocumento" => "identificacionType",
+            "Domicilio" => "address",
+            "country" => [
+                "IDPais" => "countryId",
+                "Nombre" => "country"
+            ],
+            "province" => [
+                "IDProvincia" => "provinceId",
+                "Nombre" => "province"
+            ],
+            "city" => [
+                "IDCiudad" => "cityId",
+                "Nombre" => "city"
+            ]
         ],
         "currency" => [
             "IDMoneda" => "currencyId",

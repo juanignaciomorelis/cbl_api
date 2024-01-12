@@ -195,7 +195,7 @@ class VariantService extends Service
                     $concept['Tipo'] = $payload['Tipo'];
                     $concept['Descripcion'] = isset($concept['Descripcion']) ? $concept['Descripcion'] : null;
                     $concept['IDMoneda'] = $payload['IDMoneda'];
-                    $concept['Observaciones'] = isset($concept['Observaciones']) ? $concept['Descripcion'] : null;;
+                    $concept['Observaciones'] = isset($concept['Observaciones']) ? $concept['Observaciones'] : null;;
                     $concept['IDPersona'] = $payload['IDPersona'];
                     $concept['IDRubro'] = $payload['IDRubro'];
                     $concept['IDSubRubro'] = $payload['IDSubRubro'];
@@ -413,12 +413,12 @@ class VariantService extends Service
         $conceptStockPayload = [];
 
         foreach($inventaries as $inventary){
-            $conceptStockPayload = [
+            $conceptStockPayload[] = [
                 "IDConcepto" => $concept['IDConcepto'],
                 "Stock" => 0,
                 "Reserva" => 0,
                 "IDInventario" => $inventary->IDInventario,
-                "StockMinimo" => $concept['StockMinimo']
+                "StockMinimo" => $concept['StockMinimo'] ?? 0,
             ];
         }
 
