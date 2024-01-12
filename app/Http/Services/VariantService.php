@@ -147,7 +147,7 @@ class VariantService extends Service
                     $concept['Tipo'] = $payload['Tipo'];
                     $concept['Descripcion'] = isset($concept['Descripcion']) ? $concept['Descripcion'] : null;
                     $concept['IDMoneda'] = $payload['IDMoneda'];
-                    $concept['Observaciones'] = isset($concept['Observaciones']) ? $concept['Descripcion'] : null;;
+                    $concept['Observaciones'] = isset($concept['Observaciones']) ? $concept['Observaciones'] : null;;
                     $concept['IDPersona'] = $payload['IDPersona'];
                     $concept['IDRubro'] = $payload['IDRubro'];
                     $concept['IDSubRubro'] = $payload['IDSubRubro'];
