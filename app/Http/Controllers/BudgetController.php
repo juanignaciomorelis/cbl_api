@@ -8,6 +8,8 @@ use App\Http\Resources\Collection\BudgetCollection;
 use App\Http\Services\BudgetService;
 use App\Http\Services\JwtService;
 
+use App\Exceptions\ContabiliumException;
+
 class BudgetController extends Controller
 {
     private BudgetService $budgetService;
@@ -27,5 +29,14 @@ class BudgetController extends Controller
 
     public function show(BudgetParameterRequest $request, $budget){
         return new BudgetResource($this->budgetService->getBudget($budget));
+    }
+
+    public function destroy(BudgetParameterRequest $request, $budget){
+        $entity = $this->budgetService->delete($budget);
+        if (is_null($entity)) {
+            return response()->json('', 204);
+        } else {
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
     }
 }

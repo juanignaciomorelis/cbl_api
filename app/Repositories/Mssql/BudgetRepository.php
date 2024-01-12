@@ -61,4 +61,9 @@ class BudgetRepository
             'budgetDetails.currency.currencybase'
         ])->find($id);
     }
+
+    public function delete($id){
+        $budget = Budget::find($id);
+        $budget->delete();
+    }
 }
