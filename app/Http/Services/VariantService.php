@@ -35,13 +35,13 @@ class VariantService extends Service
     }
     
     public function store($payload){
-
         try{
 
             //Payload
             $time_start = microtime(true);
             $attributes = $payload['Atributo'];
             $variants = $payload['Variante'];
+            unset($payload['ChildrenAttributes']);
 
             unset($payload['Id']);
             unset($payload['step']);
@@ -50,6 +50,7 @@ class VariantService extends Service
             if($payload['Tipo'] == 'S') unset($payload['stock']);
 
             $payload["PrecioUnitario"] = 0;
+            $payload["Visible"] = true;
             $time_end = microtime(true);
             $readPayload = $time_end - $time_start;
 
@@ -60,7 +61,7 @@ class VariantService extends Service
             $conceptsValidation = $time_end - $time_start;
 
             $time_start = microtime(true);
-            $this->attributes($attributes, null);
+            $this->attributes($attributes, null, null);
             $time_end = microtime(true);
             $attributesValidation = $time_end - $time_start;
 
@@ -95,10 +96,9 @@ class VariantService extends Service
             $childconceptsStore = $time_end - $time_start;
 
             $time_start = microtime(true);
-            $attributes = $this->attributes($attributes, $parentConcept, true); #Atributos
+            //$attributes = $this->attributes($attributes, $parentConcept, true); #Atributos
             $time_end = microtime(true);
             $attributesStore = $time_end - $time_start;
-
             $totalTime = $readPayload + $conceptsValidation + $attributesValidation + $childconceptsValidation +
                          $checkErrorsValidation + $conceptStore + $childconceptsStore + $attributesStore;
             
@@ -141,23 +141,26 @@ class VariantService extends Service
                     $id = $concept['Id'];
                     unset($concept['Id']);
 
+                    $childrenAttributes[$id] = $concept['ChildrenAttributes'];
+                    unset($concept['ChildrenAttributes']);
+
                     $concept['Tipo'] = $payload['Tipo'];
-                    $concept['Descripcion'] = $payload['Descripcion'];
+                    $concept['Descripcion'] = isset($concept['Descripcion']) ? $concept['Descripcion'] : null;
                     $concept['IDMoneda'] = $payload['IDMoneda'];
-                    $concept['Observaciones'] = $payload['Observaciones'];
+                    $concept['Observaciones'] = isset($concept['Observaciones']) ? $concept['Descripcion'] : null;;
                     $concept['IDPersona'] = $payload['IDPersona'];
                     $concept['IDRubro'] = $payload['IDRubro'];
                     $concept['IDSubRubro'] = $payload['IDSubRubro'];
                     $concept['IDPlanDeCuentaCompras'] = $payload['IDPlanDeCuentaCompras'];
                     $concept['IDPlanDeCuentaVentas'] = $payload['IDPlanDeCuentaVentas'];
                     $concept['IDPlanDeCuentaMercaderia'] = $payload['IDPlanDeCuentaMercaderia'];
-                    $concept['Visible'] = $payload['Visible'];
                     $concept['MostrarDetallado'] = $payload['MostrarDetallado'];
                     $concept['ConDespacho'] = $payload['ConDespacho'];
                     $concept['AplicaRG5329'] = $payload['AplicaRG5329'];
                     $concept['IDConceptoPadre'] = $conceptId;
                     $concept['fechaAlta'] = $this->parseTimestamp(date("Y-m-d H:i:s"));
                     $concept['Iva'] = (float)$concept['Iva'];
+                    $concept['Estado'] = $payload['Estado'] == 'I' ? $payload['Estado'] :  $concept['Estado'];
 
                     if($payload['Tipo'] == 'P') $stocks[strtoupper($concept['Codigo'])] = $concept['stock'];
                     if($payload['Tipo'] == 'P') unset($concept['stock']);
@@ -185,17 +188,25 @@ class VariantService extends Service
             //Guardado de conceptos hijos
             collect($childConcepts)->chunk(50)->each(function ($concepts) {
                 Concept::insert($concepts->toArray()); //SQLServer limita BULK INSERT a 2100 parametros
+
             });
             
             $concepts_get = Concept::where('IDConceptoPadre', $conceptId)->get();
 
+            $i = 0;
             foreach($concepts_get as $concept) {
+                //Guardado de ConceptoAtributo 
+                $this->attributes($childrenAttributes[$i], $conceptId,$concept->IDConcepto, true);
+                $i++;
 
                 //Guardado de lista de precio e historial
                 $this->priceList->insertConceptProcedure($concept->IDConcepto);
                 PriceHistorical::create(PriceHistoricalService::setPriceHistorical($concept));
 
-                if ($concept['Estado'] != "A") IntegrationPubConfigRepository::updateIntegrationByConcept($concept->IDConcepto);
+                if ($concept['Estado'] != "A"){
+                    $integrationPubConfig = new IntegrationPubConfigRepository();
+                    $integrationPubConfig->updateIntegrationByConcept($concept->IDConcepto);                    
+                }
 
                 //Guardado de Stock
                 if($concept->Tipo == 'P') {
@@ -213,24 +224,25 @@ class VariantService extends Service
         if(!$save)$this->stockValidations($stocks);
     }
     
-    public function attributes($attributes, $concept, $save = false){
-
+    public function attributes($attributes, $concept, $childrenId, $save = false){
         $attributesSave = [];
         $attributesId = [];
         $attributesItemsId = [];
             
         foreach($attributes as $attribute){
 
-            if (!$save) {
+            if(!$save) {
                 $attributesId[] = $attribute['id'];
                 $attributesItemsId[] = $attribute['item'];
             } else {
-                $attributesSave[$attribute['item']]['IDAtributo'] = $attribute['id'];
-                $attributesSave[$attribute['item']]['IDItemsAtributo'] = $attribute['item'];
-                $attributesSave[$attribute['item']]['IDConcepto'] = $concept;
-                $attributesSave[$attribute['item']]['FechaCreado'] = $this->parseTimestamp(date("Y-m-d H:i:s"));
+                $attributesSave[] = [
+                    'IDAtributo' => $attribute['id'],
+                    'IDItemsAtributo' => $attribute['item'],
+                    'IDConcepto' => $concept,
+                    'FechaCreado' => $this->parseTimestamp(date("Y-m-d H:i:s")),
+                    'IDConceptoHijo' => $childrenId
+                ];       
             }
-
         }
 
         if($save) {

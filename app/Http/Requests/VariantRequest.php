@@ -50,7 +50,10 @@ class VariantRequest extends FormRequest
             'variant' => 'required',
             'variant.*.id' => 'required|integer|distinct',
             'variant.*.name' => 'required|string|max:500',
+            'variant.*.description' => 'nullable|string|max:500',
+            'variant.*.observations' => 'nullable|string',
             'variant.*.status' => ['required', Rule::in(['A', 'I'])],
+            'variant.*.visible' => "boolean",
             'variant.*.code' => 'required|string|max:50',
             'variant.*.barcode' => 'nullable|string|max:128',
             'variant.*.oemCode' => 'nullable|string|max:50',
@@ -62,11 +65,13 @@ class VariantRequest extends FormRequest
             'variant.*.stock' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required', 'nullable'),
             'variant.*.stock.*.stock' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|numeric|min:0|decimal:0,4', 'nullable'),
             'variant.*.stock.*.inventary' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|integer', 'nullable'),
+            'variant.*.childrenAttributes' => 'required',
+            'variant.*.childrenAttributes.*.id' => 'nullable|integer',
+            'variant.*.childrenAttributes.*.item' =>'nullable|integer',
             'personId' => 'nullable|integer',
             'purchasePlanId' => 'nullable|integer',
             'salePlanId' => 'nullable|integer',
             'merchandisePlanId' => 'nullable|integer',
-            'visible' => 'required|boolean',
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
             'observations' => 'nullable|string'
         ];
@@ -117,6 +122,8 @@ class VariantRequest extends FormRequest
 
     public function passedValidation()
     {
+        $this->attributeLimitation();
+        $this->childItemUnique();
         if ($this->type == 'P') $this->inventaryUnique();
         
         $newMap = [];
@@ -131,7 +138,7 @@ class VariantRequest extends FormRequest
         foreach($newMap['Variante'] as $key => $value){
             foreach($value as $keyVariante => $valueVariante){
                 $newMap['Variante'][$key][$this->map()[$keyVariante]] = $valueVariante;
-                if($keyVariante != 'stock') unset($newMap['Variante'][$key][$keyVariante]);
+                if($keyVariante != 'stock') unset($newMap['Variante'][$key][$keyVariante]);                
             }
         }
         
@@ -168,4 +175,30 @@ class VariantRequest extends FormRequest
             }
         }
     }
+
+    private function childItemUnique(){
+        for ($i=0; $i < count($this->input('variant')); $i++){
+            $ids = [];
+
+            foreach ($this->input("variant.$i.childrenAttributes.*.item") as $id){
+
+                if(in_array($id, $ids)) throw new ContabiliumException('ATTRIBUTE_ITEM_DISTINCT');
+
+                $ids[]= $id;
+            }
+        }
+    }
+
+    private function attributeLimitation(){
+        $attributes = [];
+        
+        foreach ($this->input('attribute') as $attribute){
+            $attributes[$attribute['id']][] = $attribute['item'];
+
+            if (count($attributes) > 2) throw new ContabiliumException('ATTRIBUTE_ITEM_MAX');
+
+            if (count($attributes[$attribute['id']]) > 10) throw new ContabiliumException('ATTRIBUTE_ITEM_MAX_ITEM');
+        }
+    }
+    
 }
