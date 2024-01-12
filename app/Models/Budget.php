@@ -2,7 +2,9 @@
 
 namespace App\Models;
 
+use App\Casts\ReceiptNumber;
 use App\Models\Scopes\CountryScope;
+use App\Models\Scopes\UserScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class Budget extends MasterModel
@@ -16,12 +18,14 @@ class Budget extends MasterModel
     public static function booted(): void
     {
         static::addGlobalScope(new CountryScope);
+        static::addGlobalScope(new UserScope);
     }
 
     protected $casts = [
         "IDPresupuesto" => "integer",
+        "IDUsuario" => "integer",
         "IDPersona" => "integer",
-        "Numero" => "integer",
+        "Numero" => ReceiptNumber::class,
         "Nombre" => "string",
         "Descripcion" => "string",
         "FechaAlta" => "datetime",
@@ -60,5 +64,8 @@ class Budget extends MasterModel
 
     public function saleCondition(){
         return $this->belongsTo(SaleCondition::class, 'IDCondicionVenta', 'IDCondicionVenta');
+    }
+    public function budgetDetails(){
+        return $this->hasMany(BudgetDetail::class, 'IDPresupuesto', 'IDPresupuesto');
     }
 }
