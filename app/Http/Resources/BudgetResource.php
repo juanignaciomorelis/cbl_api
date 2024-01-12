@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -19,7 +20,11 @@ class BudgetResource extends JsonResource
         if ($request?->net) {
             $resource = $this->formatFields($this->mapResourceNet($this->mapNet()));
         } else {
-            $resource = $this->mapResource(array_merge($this->map(),$this->relationsMap()));
+            $resource = $this->mapResource(array_merge(
+                $this->map(),
+                $this->relationsMap(),
+            ))->merge($this->getItems());
+
         }
 
         return $resource->toArray();
@@ -124,7 +129,6 @@ class BudgetResource extends JsonResource
     {
         $resource['Nombre'] = empty($resource['Nombre']) ? null : $resource['Nombre'];
         $resource['Estado'] = $this->getStatusName($resource['Estado']);
-        $resource['Numero'] = str_pad($resource['Numero'], 8, '0', STR_PAD_LEFT);
 
         return $resource;
     }
@@ -148,6 +152,50 @@ class BudgetResource extends JsonResource
                 break;
         }
         return $code;
+    }
+
+    private function getItems(){
+        $defaultCurrency = JWTAuth::user()->currencies->where('PorDefecto',1)->first();
+
+        $items = [];
+        if ($this->relationLoaded('budgetDetails')) {
+            $items = [
+                "currencyCode" => $this->currency->currencybase->CodigoMoneda,
+                "receiptInSecondaryCurrency" => $this->IDMoneda != $defaultCurrency->IDMoneda,
+                "totalNotRecorded" => $this->budgetDetails->where('Iva', 0)->sum(function ($bd){
+                    $subtotal = $bd->PrecioUnitario;
+                    if ($bd->Bonificacion > 0) {
+                        $subtotal = $subtotal - (($subtotal * $bd->Bonificacion) / 100);
+                    }
+
+                    if ($bd->Iva > 0) {
+                        $subtotal = $subtotal + (($subtotal * $bd->Iva) / 100);
+                    }
+
+                    return $bd->Cantidad * $subtotal;
+                }),
+                "iva" => $this->budgetDetails->sum(function ($x) {
+                    return (($x->PrecioUnitario * (1 - $x->Bonificacion / 100)) * ($x->Iva / 100)) * $x->Cantidad;
+                }),
+                "items" => BudgetDetailsResource::collection($this->whenLoaded('budgetDetails')),
+                "netoGravado" => $this->budgetDetails->where('Iva','>', 0)->sum(function ($bd){
+                    $subtotal = $bd->PrecioUnitario;
+                    if ($bd->Bonificacion > 0) {
+                        $subtotal = $subtotal - ($subtotal * $bd->Bonificacion / 100);
+                    }
+                    return $bd->Cantidad * $subtotal;
+                }),
+                "noGravado" =>$this->budgetDetails->where('Iva', 0)->sum(function ($bd){
+                    $subtotal = $bd->PrecioUnitario;
+                    if ($bd->Bonificacion > 0) {
+                        $subtotal = $subtotal - ($subtotal * $bd->Bonificacion / 100);
+                    }
+                    return $bd->Cantidad * $subtotal;
+                }),
+                "total" => $this->ImporteTotalNeto,
+            ];
+        }
+        return $items;
     }
 
 }

@@ -3,6 +3,7 @@
 namespace App\Http\Services;
 
 use App\Repositories\Mssql\BudgetRepository;
+use App\Exceptions\ContabiliumException;
 
 class BudgetService extends Service
 {
@@ -23,4 +24,18 @@ class BudgetService extends Service
 
          return $query->limit($this->limit)->get();
      }
+
+    public function getBudget($id)
+    {
+        $budget = $this->budgetRepository->getBudget($id);
+        if (!$budget) throw new ContabiliumException('BUDGET_NOT_FOUND');
+        return $budget;
+    }
+
+    public function delete($id)
+    {
+        $budget = $this->budgetRepository->getBudget($id);
+        if (!$budget) throw new ContabiliumException('BUDGET_NOT_FOUND');
+        return $this->budgetRepository->delete($id);
+    }
 }
