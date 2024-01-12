@@ -28,7 +28,8 @@ class VariantController extends Controller
         return new VariantResource($response);
     }
     
-    public function update(VariantRequest $request, $id){
-        
+    public function update(VariantRequest $request, int $id){
+        $response = $this->service->update($request->all(), $id);
+        return response()->json($response, 201);
     }
 }

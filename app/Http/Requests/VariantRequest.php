@@ -80,7 +80,7 @@ class VariantRequest extends FormRequest
     public function update()
     {
         return [
-            'type' => ['required', Rule::in(['P', 'S'])],
+            'type' => ['required', Rule::in([config('concepts.variant.step.productType'), config('concepts.variant.step.serviceType')])],
             'name' => 'required|string|max:500',
             'code' => 'required|string|max:50',
             'headingId' => 'required|integer',
@@ -93,8 +93,12 @@ class VariantRequest extends FormRequest
             'attribute.*.id' => 'required|integer',
             'attribute.*.item' => 'required|integer|distinct',
             'variant' => 'required',
+            'variant.*.id' => 'required|integer|distinct',
             'variant.*.name' => 'required|string|max:500',
+            'variant.*.description' => 'nullable|string|max:500',
+            'variant.*.observations' => 'nullable|string',
             'variant.*.status' => ['required', Rule::in(['A', 'I'])],
+            'variant.*.visible' => "boolean",
             'variant.*.code' => 'required|string|max:50',
             'variant.*.barcode' => 'nullable|string|max:128',
             'variant.*.oemCode' => 'nullable|string|max:50',
@@ -106,11 +110,13 @@ class VariantRequest extends FormRequest
             'variant.*.stock' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required', 'nullable'),
             'variant.*.stock.*.stock' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|numeric|min:0|decimal:0,4', 'nullable'),
             'variant.*.stock.*.inventary' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|integer', 'nullable'),
+            'variant.*.childrenAttributes' => 'required',
+            'variant.*.childrenAttributes.*.id' => 'nullable|integer',
+            'variant.*.childrenAttributes.*.item' =>'nullable|integer',
             'personId' => 'nullable|integer',
             'purchasePlanId' => 'nullable|integer',
             'salePlanId' => 'nullable|integer',
             'merchandisePlanId' => 'nullable|integer',
-            'visible' => 'required|boolean',
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
             'observations' => 'nullable|string'
         ];

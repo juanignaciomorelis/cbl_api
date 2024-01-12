@@ -43,6 +43,12 @@ return [
             'attribute' => 'Atributo',
             'variant' => 'Variante',
             'childrenAttributes' => 'ChildrenAttributes',
+            'image' => 'Foto',
+            'autoPrice' => 'PrecioAutomatico',
+            'finalPrice' => 'PrecioFinal',
+            'parentConceptId' => 'IDConceptoPadre',
+            'providerCode' => 'CodigoProveedor',
+            'userId' => 'IDUsuario',
             'id' => 'Id',
             'unitPriceForAll' => 'unitPriceForAll',
             'ivaForAll' => 'ivaForAll'
