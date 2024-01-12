@@ -23,8 +23,8 @@ class Budget extends MasterModel
 
     protected $casts = [
         "IDPresupuesto" => "integer",
-        "IDPersona" => "integer",
         "IDUsuario" => "integer",
+        "IDPersona" => "integer",
         "Numero" => ReceiptNumber::class,
         "Nombre" => "string",
         "Descripcion" => "string",
@@ -64,5 +64,8 @@ class Budget extends MasterModel
 
     public function saleCondition(){
         return $this->belongsTo(SaleCondition::class, 'IDCondicionVenta', 'IDCondicionVenta');
+    }
+    public function budgetDetails(){
+        return $this->hasMany(BudgetDetail::class, 'IDPresupuesto', 'IDPresupuesto');
     }
 }

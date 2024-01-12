@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\BudgetParameterRequest;
+use App\Http\Resources\BudgetResource;
 use App\Http\Resources\Collection\BudgetCollection;
 use App\Http\Services\BudgetService;
 use App\Http\Services\JwtService;
@@ -22,5 +23,9 @@ class BudgetController extends Controller
         $budgets =  $this->budgetService->getBudgets($request->query());
 
         return new BudgetCollection($budgets);
+    }
+
+    public function show(BudgetParameterRequest $request, $budget){
+        return new BudgetResource($this->budgetService->getBudget($budget));
     }
 }

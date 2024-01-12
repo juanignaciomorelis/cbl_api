@@ -74,7 +74,20 @@ return [
             "IDPersona" => "personId",
             "RazonSocial" => "socialReason",
             "NroDocumento" => "identificacionNumber",
-            "TipoDocumento" => "identificacionType"
+            "TipoDocumento" => "identificacionType",
+            "Domicilio" => "address",
+            "country" => [
+                "IDPais" => "countryId",
+                "Nombre" => "country"
+            ],
+            "province" => [
+                "IDProvincia" => "provinceId",
+                "Nombre" => "province"
+            ],
+            "city" => [
+                "IDCiudad" => "cityId",
+                "Nombre" => "city"
+            ]
         ],
         "currency" => [
             "IDMoneda" => "currencyId",
