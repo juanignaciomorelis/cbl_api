@@ -83,7 +83,7 @@ class BudgetRepository
             $budget = Budget::create([
                 "IDPersona" => $q["IDPersona"],
                 "Numero" => $q["Numero"],
-                "Nombre" => $q["Nombre"],
+                "Nombre" =>  is_null($q["Nombre"])?'':$q["Nombre"],
                 "Descripcion" => $q["Descripcion"],
                 "FechaAlta" => Carbon::createFromFormat('d/m/Y', $q["FechaAlta"]),
                 "FechaValidez" => Carbon::createFromFormat('d/m/Y', $q["FechaValidez"]),
