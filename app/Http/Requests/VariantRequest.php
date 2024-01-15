@@ -113,6 +113,7 @@ class VariantRequest extends FormRequest
             'variant.*.childrenAttributes' => 'required',
             'variant.*.childrenAttributes.*.id' => 'nullable|integer',
             'variant.*.childrenAttributes.*.item' =>'nullable|integer',
+            'variant.*.edit' => 'nullable|boolean',
             'personId' => 'nullable|integer',
             'purchasePlanId' => 'nullable|integer',
             'salePlanId' => 'nullable|integer',

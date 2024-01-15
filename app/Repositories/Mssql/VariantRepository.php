@@ -26,7 +26,7 @@ class VariantRepository
     }
     
     public function updateVariant($id, $variant){
-        
+
         $concept = Concept::find($id);
                 
         $concept->Nombre = $variant['Nombre'];

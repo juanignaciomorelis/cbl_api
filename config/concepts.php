@@ -51,7 +51,8 @@ return [
             'userId' => 'IDUsuario',
             'id' => 'Id',
             'unitPriceForAll' => 'unitPriceForAll',
-            'ivaForAll' => 'ivaForAll'
+            'ivaForAll' => 'ivaForAll',
+            'edit' => 'Edit' //Parametro para el PUT para diferenciar variante nueva
         ],
         'step' => [
             'redis' => [

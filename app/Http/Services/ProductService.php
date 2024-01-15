@@ -75,7 +75,7 @@ class ProductService extends Service
         
             $this->conceptService->sanitize($payload);
             
-            $concept = Transactions::createSql(new Concept, $payload);    
+            $concept = Transactions::createSql(new Concept, $payload);  
             
             $this->conceptService->store($concept);
 
