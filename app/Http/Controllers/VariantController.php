@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\VariantParameterRequest;
 use App\Http\Services\VariantService;
 use App\Http\Requests\VariantRequest;
 use App\Http\Resources\Collection\VariantCollection;
@@ -23,7 +24,7 @@ class VariantController extends Controller
         return new VariantCollection($response);
     }
 
-    public function show($id){
+    public function show(VariantParameterRequest $request, $id){
         $response = $this->service->show($id);
         return new VariantResource($response);
     }
