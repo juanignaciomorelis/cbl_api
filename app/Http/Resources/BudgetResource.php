@@ -192,8 +192,7 @@ class BudgetResource extends JsonResource
                     }
                     return $bd->Cantidad * $subtotal;
                 }),
-                "total" => 0,
-
+                "total" => $this->ImporteTotalNeto,
             ];
         }
         return $items;
