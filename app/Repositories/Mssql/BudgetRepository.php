@@ -128,7 +128,7 @@ class BudgetRepository
             return ["id" => $budget->IDPresupuesto];
         }catch (Exeption $ex){
             DB::rollBack();
-            //Log::info('storeEntity_code_error', $ex); //Guarda informacion en el LOG
+            Log::info('storeBudget_code_error', $ex);
             return false;
         }
     }
