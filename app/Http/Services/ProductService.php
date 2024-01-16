@@ -104,7 +104,6 @@ class ProductService extends Service
 
         unset($payload['stock']);
         if(!isset($payload['Tipo'])) $payload = [...$payload, ...["Tipo" => "P"]];
-        //$payload = [...$payload, ...["Tipo" => "P"]];
         $errors = [];
 
         if (!$isVariant) {
