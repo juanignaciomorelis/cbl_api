@@ -205,6 +205,8 @@ class ConceptService extends Service
         $payload["StockMinimo"] = $payload["StockMinimo"] ?? null;
         $payload["AplicaRG5329"] = $payload["AplicaRG5329"] ?? false;
         $payload['Descripcion'] = $payload["Descripcion"] ?? "";
+        $payload['Foto'] = $payload["Foto"] ?? null;
+        $payload['CodigoProveedor'] = $payload["CodigoProveedor"] ?? null;
 
         if(JWTAuth::country() !== 'ar')
             unset($payload["AplicaRG5329"]);
