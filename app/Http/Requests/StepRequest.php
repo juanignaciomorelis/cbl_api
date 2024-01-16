@@ -60,7 +60,8 @@ class StepRequest extends FormRequest
            'iva' => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
            'attribute' => 'required',
            'attribute.*.id' => 'required|integer',
-           'attribute.*.item' => 'required|integer|distinct'
+           'attribute.*.item' => 'required|integer|distinct',
+           'attribute.*.edit' => 'nulleable|boolean'
        ]; 
     }
     
