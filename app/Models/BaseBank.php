@@ -4,7 +4,6 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use App\Models\MasterModel;
-use Illuminate\Database\Eloquent\Model;
 use App\Models\Scopes\CountryScope;
 use Illuminate\Database\Eloquent\Builder;
 

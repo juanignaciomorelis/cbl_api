@@ -119,12 +119,12 @@ class EntitiesRepository{
     }
     
     public function getAccountPlan($accountPlanId, $parentId = null) {
+        if(!$parentId)
+            return AccountPlan::where('IDPlanDeCuenta', $accountPlanId)->first();
 
-        return (!$parentId) ? AccountPlan::where('IDPlanDeCuenta', $accountPlanId)->first():
-            AccountPlan::where('IDPlanDeCuenta', $accountPlanId)
-                ->where('IDPadre', $parentId)
-                ->first();
-
+        return AccountPlan::where('IDPlanDeCuenta', $accountPlanId)
+            ->where('IDPadre', $parentId)
+            ->first();
     }
     
     public function storeAccountPlan($entity) {

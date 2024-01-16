@@ -1,4 +1,5 @@
 <?php
+use App\Providers\Addons\Facades\JWTAuth;
 
 return [
     "params" => [
@@ -36,6 +37,18 @@ return [
     ],
     
     "rules" => [
-
+        'baseBankId'     => ['required', 'integer'],
+        'currencyId'     => ['required', 'integer'],
+        'accountPlanId'  => (JWTAuth::accountPlan()) ? 'required|integer':'nullable',
+        'enabled'        => ['required', 'boolean'],
+        'accountName'    => ['required', 'string', 'max:150'],
+        'initialBalance' => ['required', 'numeric'],
+        'executive'      => ['nullable', 'string', 'max:200'],
+        'address'        => ['nullable', 'string', 'max:300'],
+        'phone'          => ['nullable', 'string', 'max:20'],
+        'email'          => ['nullable', 'email:rfc,dns', 'max:200'],
+        'observations'   => ['nullable', 'string', 'max:300'],
+        'type'           => ['required', 'max:1', 'in:B,T'],
+        'actualBalance'  => ['required', 'numeric']
     ],
 ];
