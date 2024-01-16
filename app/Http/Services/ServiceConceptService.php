@@ -80,7 +80,7 @@ Class ServiceConceptService extends Service{
     public function update($payload, $id, $isVariant = false){
         $comboItems = null;
         $errors = [];
-        $payload = [...$payload, ...["Tipo" => "S"]];
+        if(!isset($payload['Tipo'])) $payload = [...$payload, ...["Tipo" => "S"]];
         
         if (!$isVariant) {
             if(!$conceptDb = $this->repository->getConceptWithRelations($id)) $errors = [...$errors, 'ENTITY_NOT_FOUND'];
