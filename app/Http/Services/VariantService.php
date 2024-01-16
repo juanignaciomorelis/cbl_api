@@ -184,6 +184,7 @@ class VariantService extends Service
         $childConceptsEdit = [];
         $childrenAttributes = [];
         $stocks = [];
+        $attresult = [];
         $result = [];
 
         foreach($concepts as $concept) {
@@ -195,6 +196,7 @@ class VariantService extends Service
                     $edit = (isset($concept['Edit']) && $concept['Edit']) ? $concept['Edit']:false;
                     if(isset($concept['Edit'])) unset($concept['Edit']);
                     
+                    //Atributos solamente se guardan cuando son variantes nuevas
                     if(!$edit) $childrenAttributes[$concept['Codigo']] = $concept['ChildrenAttributes'];
                     unset($concept['ChildrenAttributes']);
 
@@ -274,10 +276,7 @@ class VariantService extends Service
 
             foreach($concepts_get as $concept) {
                 //Guardado de ConceptoAtributo
-                if($childConceptsEdit)
-                    $this->attributes($childrenAttributes[$concept->Codigo], $conceptId, $concept->IDConcepto, true, true);
-                else
-                    $this->attributes($childrenAttributes[$concept->Codigo], $conceptId, $concept->IDConcepto, true);
+                $attresult = array_merge($attresult, $this->attributes($childrenAttributes[$concept->Codigo], $conceptId, $concept->IDConcepto, true));
 
                 //Guardado de lista de precio e historial
                 $this->priceList->insertConceptProcedure($concept->IDConcepto);
@@ -297,7 +296,10 @@ class VariantService extends Service
                 }
 
             }
-                
+
+            //Resultado de atributos
+            $this->attributesSave[] = ConceptsAttributes::whereIn('IDConceptoHijo', collect($attresult)->pluck('IDConceptoHijo')->toArray())->pluck('IDConceptoAtributo');
+            //Resultado de variantes/conceptos hijos
             $result = array_merge($result, $concepts_get->pluck('IDConcepto')->toArray());
             
         }
@@ -307,7 +309,7 @@ class VariantService extends Service
         if(!$save)$this->stockValidations($stocks);
     }
     
-    public function attributes($attributes, $concept, $childrenId, $save = false, $isEditSave = false){
+    public function attributes($attributes, $concept, $childrenId, $save = false){
         $attributesSave = [];
         $attributesId = [];
         $attributesItemsId = [];
@@ -329,10 +331,7 @@ class VariantService extends Service
 
         if($save) {
             ConceptsAttributes::insert($attributesSave);
-            if($isEditSave)
-                $this->attributesSave[] = ConceptsAttributes::whereIn('IDConceptoHijo', collect($attributesSave)->pluck('IDConceptoHijo')->toArray())->pluck('IDConceptoAtributo');
-            else
-                $this->attributesSave[] = ConceptsAttributes::where('IDConcepto', $concept)->pluck('IDConceptoAtributo');
+            return $attributesSave;
         }
 
         if(!$save) $this->attributesValidations($attributesId, $attributesItemsId);
