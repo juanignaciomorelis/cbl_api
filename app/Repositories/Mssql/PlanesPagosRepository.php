@@ -126,4 +126,27 @@ class PlanesPagosRepository
     {
         return PlanesPagos::on($this->country)->with('plan')->where([['IDUsuario', $userId],['Estado', 'Aceptado']])->orderBy('FechaFinPlan','DESC')->first();
     }
+
+    public function getFirstPayment(int $userId)
+    {
+        return PlanesPagos::on($this->country)
+            ->with('plan')
+            ->where([
+                ['IDUsuario', $userId],
+                ['IDPlan', '<>', 6]
+            ])
+            ->first();
+    }
+
+    public function getLastPayment(int $userId)
+    {
+        return PlanesPagos::on($this->country)
+            ->with('plan')
+            ->where([
+                ['IDUsuario', $userId],
+                ['IDPlan', '<>', 6]
+            ])
+            ->orderBy('IDPlanesPagos','DESC')
+            ->first();
+    }
 }
