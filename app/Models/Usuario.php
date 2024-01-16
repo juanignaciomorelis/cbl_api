@@ -165,4 +165,8 @@ class Usuario extends Model
         return $this->hasMany(Heading::class, 'IDUsuario', 'IDUsuario');
     }
 
+    public function budgets()
+    {
+        return $this->hasMany(Budget::class, 'IDUsuario', 'IDUsuario');
+    }
 }

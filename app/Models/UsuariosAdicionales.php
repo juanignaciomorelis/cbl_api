@@ -70,4 +70,9 @@ class UsuariosAdicionales extends Model
     {
         return $this->hasMany(PermisosUsuariosAdicionales::class, 'IDUsuarioAdicional', 'IDUsuarioAdicional');
     }
+
+    public function budgets()
+    {
+        return $this->hasMany(Budget::class, 'IdVendedor', 'IDUsuarioAdicional');
+    }
 }

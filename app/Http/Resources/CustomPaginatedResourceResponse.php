@@ -12,7 +12,7 @@ class CustomPaginatedResourceResponse extends PaginatedResourceResponse
     }
 
     protected function paginationLinks($paginated)
-    {   
+    {
         return [
             'prev' => $paginated['prev_page_url'] ?? null,
             'next' => $paginated['next_page_url'] ?? null,
@@ -28,10 +28,16 @@ class CustomPaginatedResourceResponse extends PaginatedResourceResponse
         if ($this->haveDefaultWrapperAndDataIsUnwrapped($data)) {
             $data = [$this->wrapper() => $data];
         } elseif ($this->haveAdditionalInformationAndDataIsUnwrapped($data, $with, $additional)) {
-            $data = [($this->wrapper() ?? 'items') => $data];
+            $data = [($this->wrapper() ?? $this->module()) => $data];
         }
 
         return array_merge_recursive($data, $with, $additional);
+    }
+
+    private function module(){
+        if(request()->is('api/budgets*'))
+            return "Items";
+        return "items";
     }
 
 }

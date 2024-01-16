@@ -73,4 +73,14 @@ class Currency extends MasterModel
     {
         return $this->belongsTo(CurrencyBase::class, 'IDMonedaBase', 'IDMonedaBase');
     }
+
+    public function budgets()
+    {
+        return $this->hasMany(Budget::class, 'IDMoneda', 'IDMoneda');
+    }
+
+    public function budgetDetail()
+    {
+        return $this->hasMany(BudgetDetail::class, 'IDMoneda', 'IDMoneda');
+    }
 }
