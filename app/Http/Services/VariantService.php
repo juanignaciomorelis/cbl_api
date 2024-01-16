@@ -7,6 +7,7 @@ use App\Models\Concept;
 use App\Models\PriceHistorical;
 use App\Models\Inventario;
 use App\Models\ConceptStock;
+use App\Models\ComboConcept;
 use App\Http\Services\ProductService;
 use App\Http\Services\ServiceConceptService;
 use App\Http\Services\ConceptService;
@@ -15,6 +16,8 @@ use App\Repositories\Mssql\AttributesRepository;
 use App\Repositories\Mssql\VariantRepository;
 use App\Repositories\Mssql\PriceListRepository;
 use App\Repositories\Mssql\IntegrationPubConfigRepository;
+use App\Repositories\Mssql\ConceptsRepository;
+use App\Repositories\Redis\OpnRedis;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Exceptions\ContabiliumException;
 use Illuminate\Support\Facades\Log;
@@ -22,16 +25,20 @@ use Illuminate\Support\Facades\Log;
 class VariantService extends Service
 {
     public $errors;
+    private $attributesSave;
     
     public function __construct(
             public ProductService $productService,
             public ServiceConceptService $ServiceConceptService,
             public ConceptService $conceptService,
+            public ConceptsRepository $conceptRepository,
             public VariantRepository $repositoryVariant,
             public AttributesRepository $repositoryAttribute,
-            public PriceListRepository $priceList
+            public PriceListRepository $priceList,
+            public OpnRedis $opnRedis
             ){
         $this->errors = [];
+        $this->attributesSave = [];
     }
     
     public function store($payload){
@@ -47,6 +54,7 @@ class VariantService extends Service
             unset($payload['step']);
             unset($payload['unitPriceForAll']);
             unset($payload['ivaForAll']);
+            unset($payload['Edit']);
             if($payload['Tipo'] == 'S') unset($payload['stock']);
 
             $payload["PrecioUnitario"] = 0;
@@ -74,7 +82,7 @@ class VariantService extends Service
             $this->checkErrors($this->errors);
             $time_end = microtime(true);
             $checkErrorsValidation = $time_end - $time_start;
-            
+
             unset($payload['Atributo']);
             unset($payload['Variante']);
 
@@ -95,17 +103,17 @@ class VariantService extends Service
             $time_end = microtime(true);
             $childconceptsStore = $time_end - $time_start;
 
-            $time_start = microtime(true);
+            //$time_start = microtime(true);
             //$attributes = $this->attributes($attributes, $parentConcept, true); #Atributos
-            $time_end = microtime(true);
-            $attributesStore = $time_end - $time_start;
+            //$time_end = microtime(true);
+            //$attributesStore = $time_end - $time_start;
             $totalTime = $readPayload + $conceptsValidation + $attributesValidation + $childconceptsValidation +
-                         $checkErrorsValidation + $conceptStore + $childconceptsStore + $attributesStore;
+                         $checkErrorsValidation + $conceptStore + $childconceptsStore;
             
             return [
                 'parentConcept' => $parentConcept,
                 'childConcepts' => $childConcepts,
-                'attributes' => $attributes,
+                'conceptAttributes' => $this->attributesSave,
                 'time' => [
                     'payload' => $readPayload,
                     'validations' => [
@@ -114,10 +122,10 @@ class VariantService extends Service
                     'childconceptsValidation' => $childconceptsValidation,
                     '$checkErrorsValidation' => $checkErrorsValidation
                     ],
-                'store'       => [
+                'store' => [
                     'conceptStore' => $conceptStore,
                     'childconceptsStore' => $childconceptsStore,
-                    'attributesStore' =>$attributesStore
+                    //'attributesStore' => $this->attributesSave
                     ],
                     'total' => $totalTime
                 ]
@@ -130,10 +138,54 @@ class VariantService extends Service
         
     }
     
-    public function childconcepts($concepts, $conceptId, $payload, $save = false){
+    public function update($payload, $id) {
+        try{
+            //Payload
+            $attributes = $payload['Atributo'];
+            $variants = $payload['Variante'];
+            unset($payload['ChildrenAttributes']);
 
+            unset($payload['Id']);
+            unset($payload['step']);
+            unset($payload['unitPriceForAll']);
+            unset($payload['ivaForAll']);
+            unset($payload['Edit']);
+
+            $payload["PrecioUnitario"] = 0;
+
+            //Validations
+             $this->conceptsValidations($payload, $id);
+             $this->attributes($attributes, null, null); //attributes($attributes, $concept, $childrenId, $save = false){
+             $this->childconcepts($variants, null, $payload);
+             $this->checkErrors($this->errors);
+             
+            unset($payload['Atributo']);
+            unset($payload['Variante']);
+
+             //Update
+            $parentConcept = $payload['Tipo'] == config('concepts.variant.step.productType') ? $this->productService->update($payload, $id, true)['id']:$this->ServiceConceptService->update($payload, $id, true)['id']; #Concepto Padre
+
+            $childConcepts = $this->childconcepts($variants, $id, $payload, true); #Conceptos Hijos/Variantes
+            
+            return [
+                'parentConcept' => $parentConcept,
+                'childConcepts' => $childConcepts,
+                'conceptAttributes' => $this->attributesSave
+            ];
+
+        } catch (Exception $ex) {
+            Log::info('storeVariants', $ex);
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+    
+    public function childconcepts($concepts, $conceptId, $payload, $save = false){
         $childConcepts = [];
+        $childConceptsEdit = [];
+        $childrenAttributes = [];
         $stocks = [];
+        $attresult = [];
+        $result = [];
 
         foreach($concepts as $concept) {
                 //Apartir del concepto padre se crea el concepto hijo
@@ -141,8 +193,15 @@ class VariantService extends Service
                     $id = $concept['Id'];
                     unset($concept['Id']);
 
-                    $childrenAttributes[$id] = $concept['ChildrenAttributes'];
+                    $edit = (isset($concept['Edit']) && $concept['Edit']) ? $concept['Edit']:false;
+                    if(isset($concept['Edit'])) unset($concept['Edit']);
+                    
+                    //Atributos solamente se guardan cuando son variantes nuevas
+                    if(!$edit) $childrenAttributes[$concept['Codigo']] = $concept['ChildrenAttributes'];
                     unset($concept['ChildrenAttributes']);
+
+                    if($payload['Tipo'] == 'V') $payload['Tipo'] = 'P';
+                    if($payload['Tipo'] == 'G') $payload['Tipo'] = 'S';
 
                     $concept['Tipo'] = $payload['Tipo'];
                     $concept['Descripcion'] = isset($concept['Descripcion']) ? $concept['Descripcion'] : null;
@@ -173,7 +232,11 @@ class VariantService extends Service
                     $concept['PrecioUnitario'] = (float)$concept['PrecioUnitario'];
                     $concept['PrecioFinal'] = (float)$concept['PrecioFinal'];
 
-                    $childConcepts[$id] = $concept;
+                    if($edit)
+                        $childConceptsEdit[$id] = $concept;
+                    else
+                        $childConcepts[$id] = $concept;
+                        
                 } else {
                     if($payload['Tipo'] == 'P') {
                         foreach($concept['stock'] as $stock){
@@ -183,21 +246,37 @@ class VariantService extends Service
                 }
 
         }
+        
+        if ($save) {
 
-        if($save) {
+            //Edicion de conceptos hijos
+            if ($childConceptsEdit) { //Edicion de conceptos hijos
+                foreach($childConceptsEdit as $id => $concept) {
+                    if(isset($concept['stock'])) unset($concept['stock']);
+                    $update = $this->repositoryVariant->updateVariant($id, $concept);
+                    if ($update) {
+                        $result[] = $id;
+                        ComboConcept::where("IDConceptoCombo", $id)->delete();
+                        $conceptDb = $this->conceptRepository->getConceptWithRelations($id);
+                        $this->conceptService->update($conceptDb, $concept, $id);
+                        $this->opnRedis->notifyChange($conceptDb->IDConcepto);
+                    }
+                }
+            }
+
             //Guardado de conceptos hijos
             collect($childConcepts)->chunk(50)->each(function ($concepts) {
                 Concept::insert($concepts->toArray()); //SQLServer limita BULK INSERT a 2100 parametros
-
             });
-            
-            $concepts_get = Concept::where('IDConceptoPadre', $conceptId)->get();
 
-            $i = 0;
+            if($childConceptsEdit)
+                $concepts_get = Concept::whereIn('Codigo', collect($childConcepts)->pluck('Codigo')->toArray())->get();
+            else
+                $concepts_get = Concept::where('IDConceptoPadre', $conceptId)->get();
+
             foreach($concepts_get as $concept) {
-                //Guardado de ConceptoAtributo 
-                $this->attributes($childrenAttributes[$i], $conceptId,$concept->IDConcepto, true);
-                $i++;
+                //Guardado de ConceptoAtributo
+                $attresult = array_merge($attresult, $this->attributes($childrenAttributes[$concept->Codigo], $conceptId, $concept->IDConcepto, true));
 
                 //Guardado de lista de precio e historial
                 $this->priceList->insertConceptProcedure($concept->IDConcepto);
@@ -218,8 +297,14 @@ class VariantService extends Service
 
             }
 
-            return  $concepts_get->pluck('IDConcepto');
+            //Resultado de atributos
+            $this->attributesSave[] = ConceptsAttributes::whereIn('IDConceptoHijo', collect($attresult)->pluck('IDConceptoHijo')->toArray())->pluck('IDConceptoAtributo');
+            //Resultado de variantes/conceptos hijos
+            $result = array_merge($result, $concepts_get->pluck('IDConcepto')->toArray());
+            
         }
+
+        return  $result;
 
         if(!$save)$this->stockValidations($stocks);
     }
@@ -230,7 +315,6 @@ class VariantService extends Service
         $attributesItemsId = [];
             
         foreach($attributes as $attribute){
-
             if(!$save) {
                 $attributesId[] = $attribute['id'];
                 $attributesItemsId[] = $attribute['item'];
@@ -247,24 +331,51 @@ class VariantService extends Service
 
         if($save) {
             ConceptsAttributes::insert($attributesSave);
-            return ConceptsAttributes::where('IDConcepto', $concept)->pluck('IDConceptoAtributo');
+            return $attributesSave;
         }
 
         if(!$save) $this->attributesValidations($attributesId, $attributesItemsId);
 
     }
     
-    public function conceptsValidations($payload){
+    public function conceptsValidations($payload, $id = false){
+        
+        if($id){ //Update
 
-        $skus[] = $payload['Codigo'];
-        
-        if ($payload['Variante']) {
-            foreach($payload['Variante'] as $variante){
-                $skus[] = $variante['Codigo'];
+            if(!$this->conceptRepository->getConceptWithRelations($id)) $this->errors = [...$this->errors, 'ENTITY_NOT_FOUND'];
+            if($this->conceptRepository->duplicateCode($payload['Codigo'], $id)) $this->errors = [...$this->errors, 'SKU_DUPLICATED'];
+
+            if ($payload['Variante']) {
+                
+                $skus = [];
+                
+                foreach($payload['Variante'] as $variante){
+                    if (isset($variante['Edit'])) {
+                        if(!$this->conceptRepository->getConceptWithRelations($variante['Id'])) $this->errors = [...$this->errors, 'ENTITY_NOT_FOUND'];
+                        if($this->conceptRepository->duplicateCode($variante['Codigo'], $variante['Id'])) $this->errors = [...$this->errors, 'SKU_DUPLICATED'];
+                    } else {
+                        $skus[] = $variante['Codigo'];
+                    }
+                }
+                
+                if($skus){
+                    if(Concept::whereIn('Codigo', $skus)->first()) $this->errors = [...$this->errors, 'SKU_DUPLICATED'];
+                }
             }
-        }
+
+        } else { //Store
+
+            $skus[] = $payload['Codigo'];
         
-        if(Concept::whereIn('Codigo', $skus)->first()) $this->errors = [...$this->errors, 'SKU_DUPLICATED'];
+            if ($payload['Variante']) {
+                foreach($payload['Variante'] as $variante){
+                    $skus[] = $variante['Codigo'];
+                }
+            }
+
+            if(Concept::whereIn('Codigo', $skus)->first()) $this->errors = [...$this->errors, 'SKU_DUPLICATED'];
+
+        }
 
         if(!\App\Models\Heading::where('IDRubro', $payload['IDRubro'])->whereNull('IDRubroPadre')->first()) $this->errors = [...$this->errors, 'HEADING_NOT_FOUND'];
         if(($payload['IDSubRubro'] ?? null) && !\App\Models\Heading::where('IDRubro', $payload['IDSubRubro'])->where('IDRubroPadre', $payload['IDRubro'])->first()) $this->errors = [...$this->errors, 'SUBHEADING_NOT_FOUND'];

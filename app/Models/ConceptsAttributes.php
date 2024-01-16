@@ -16,6 +16,10 @@ class ConceptsAttributes extends MasterModel
     public static function booted(): void{
         static::addGlobalScope(new CountryScope);
     }
+    
+    protected $casts = [
+        'IDConceptoAtributo' => 'integer'
+    ];
 
     const DELETED_AT = 'FechaDeBaja';
     const CREATED_AT = 'FechaCreado';
