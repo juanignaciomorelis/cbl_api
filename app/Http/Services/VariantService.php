@@ -150,6 +150,7 @@ class VariantService extends Service
             unset($payload['unitPriceForAll']);
             unset($payload['ivaForAll']);
             unset($payload['Edit']);
+            if($payload['Tipo'] == 'G') unset($payload['stock']);
 
             $payload["PrecioUnitario"] = 0;
 
