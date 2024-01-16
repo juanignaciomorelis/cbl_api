@@ -151,8 +151,8 @@ class JwtService
         $idUserPlan = $user->IDUsuarioPadre ? $user->IDUsuarioPadre : $userId;
         $actualPlan = $planespagos_repository->getCurrentPlan($idUserPlan);
 
-        $firstPayment = planespagos_repository->getFirstPayment($idUserPlan);
-        $lastPayment = planespagos_repository->getLastPayment($idUserPlan);
+        $firstPayment = $planespagos_repository->getFirstPayment($idUserPlan);
+        $lastPayment = $planespagos_repository->getLastPayment($idUserPlan);
 
         $actualDay      = new DateTime();
         $expiredPlanDay = new DateTime($actualPlan->FechaFinPlan);
