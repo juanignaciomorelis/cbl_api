@@ -76,18 +76,13 @@ class BudgetService extends Service
          }
 
          //Valida si existe el vendedor de venta seleccionado
-         if (!UsuariosAdicionales::where(['IDUsuarioAdicional' => $budget['IdVendedor'], 'IDUsuario' => JWTAuth::id()])->first()) {
+         if (!empty($budget['IdVendedor']) && !UsuariosAdicionales::where(['IDUsuarioAdicional' => $budget['IdVendedor'], 'IDUsuario' => JWTAuth::id()])->first()) {
              throw new ContabiliumException('SELLER_SELECTED_NOT_FOUND');
          }
 
          //Valida si existe la condicion de venta seleccionado
          if (!SaleCondition::where(['IDCondicionVenta' => $budget['IDCondicionVenta'], 'IDUsuario' => JWTAuth::id()])->first()) {
              throw new ContabiliumException('SALE_CONDITION_SELECTED_NOT_FOUND');
-         }
-
-         //Valida numero del presupuesto
-         if ($this->getNextNumber() > $budget['Numero']) {
-             throw new ContabiliumException('INVALID_RECEIPT_NUMBER');
          }
 
          return true;

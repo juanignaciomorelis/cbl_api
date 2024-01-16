@@ -83,7 +83,7 @@ class BudgetRepository
             $budget = Budget::create([
                 "IDPersona" => $params["IDPersona"],
                 "Numero" => $params["Numero"],
-                "Nombre" => $params["Nombre"],
+                "Nombre" => is_null($q["Nombre"])?'':$q["Nombre"],
                 "Descripcion" => $params["Descripcion"],
                 "FechaAlta" => Carbon::createFromFormat('d/m/Y', $params["FechaAlta"]),
                 "FechaValidez" => Carbon::createFromFormat('d/m/Y', $params["FechaValidez"]),
@@ -106,7 +106,7 @@ class BudgetRepository
             return ["id" => $budget->IDPresupuesto];
         }catch (Exeption $ex){
             DB::rollBack();
-            //Log::info('storeEntity_code_error', $ex); //Guarda informacion en el LOG
+            Log::info('storeBudget_code_error', $ex);
             return false;
         }
     }
@@ -139,7 +139,7 @@ class BudgetRepository
             return ["id" => $budget->IDPresupuesto];
         }catch (Exeption $ex){
             DB::rollBack();
-            //Log::info('storeEntity_code_error', $ex); //Guarda informacion en el LOG
+            Log::info('storeBudget_code_error', $ex);
             return false;
         }
     }

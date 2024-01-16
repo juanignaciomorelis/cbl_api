@@ -34,14 +34,14 @@ class Budget extends MasterModel
         "FormaDePago" => "string",
         "Estado" => "string",
         "Observaciones" => "string",
-        "ImporteTotalNeto" => "decimal:2",
-        "ImporteTotalBruto" => "decimal:2",
+        "ImporteTotalNeto" => "float",
+        "ImporteTotalBruto" => "float",
         "UsuarioAlta" => "string",
         "UsuarioModifica" => "string",
         "Tipo" => "integer",
         "IDCondicionVenta" => "integer",
         "IDMoneda" => "integer",
-        "TipoDeCambio" => "decimal:2",
+        "TipoDeCambio" => "float",
         "IdVendedor" => "integer",
     ];
 
