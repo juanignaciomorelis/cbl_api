@@ -130,7 +130,6 @@ class PlanesPagosRepository
     public function getFirstPayment(int $userId)
     {
         return PlanesPagos::on($this->country)
-            ->with('plan')
             ->where([
                 ['IDUsuario', $userId],
                 ['IDPlan', '<>', 6]
@@ -141,7 +140,6 @@ class PlanesPagosRepository
     public function getLastPayment(int $userId)
     {
         return PlanesPagos::on($this->country)
-            ->with('plan')
             ->where([
                 ['IDUsuario', $userId],
                 ['IDPlan', '<>', 6]

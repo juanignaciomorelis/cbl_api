@@ -266,10 +266,10 @@ class JwtService
                 'multi_currency'      =>  $multiCurrency,
                 'verified'            =>  $emailVerified,
                 'verification_exp'    =>  $verificationExp,
-                'first_payment_date'  =>  $firstPayment ? $firstPayment->fechaPago : null,
-                'first_payment_status'=>  $firstPayment ? $firstPayment->estado : null,
-                'last_payment_date'   =>  $lastPayment ? $lastPayment->fechaPago : null,
-                'last_payment_status' =>  $lastPayment ? $lastPayment->estado : null
+                'first_payment_date'  =>  $firstPayment ? $firstPayment->FechaDePago : null,
+                'first_payment_status'=>  $firstPayment ? $firstPayment->Estado : null,
+                'last_payment_date'   =>  $lastPayment ? $lastPayment->FechaDePago : null,
+                'last_payment_status' =>  $lastPayment ? $lastPayment->Estado : null
             ],
             "iss" => self::IIS,
             "iat" => time(),
