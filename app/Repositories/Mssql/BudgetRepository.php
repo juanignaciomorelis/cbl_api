@@ -9,7 +9,6 @@ use App\Providers\Addons\Facades\JWTAuth;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
-use PHPUnit\Util\Exception;
 
 class BudgetRepository
 {
@@ -28,20 +27,18 @@ class BudgetRepository
             $query->where('Presupuestos.Estado', $queryParams['status']);
         }
         if ($queryParams['fromDate'] ?? null) {
-            $query->where('Presupuestos.FechaAlta','>=', $queryParams['fromDate']);
+            $query->where('Presupuestos.FechaAlta', '>=', $queryParams['fromDate']);
         }
         if ($queryParams['toDate'] ?? null) {
-            $query->where('Presupuestos.FechaAlta','<=', $queryParams['toDate']);
+            $query->where('Presupuestos.FechaAlta', '<=', $queryParams['toDate']);
         }
 
         if (($queryParams['condition'] ?? null)) {
             $condition = str_replace('-', '', $queryParams['condition']);
-            $query->where(fn($q) =>
-            $q->Where('Presupuestos.Numero', (integer)$condition)
-                ->orWhereHas('person', fn($q) =>
-                $q->where('RazonSocial','like', "%{$queryParams['condition']}%")
+            $query->where(fn($q) => $q->Where('Presupuestos.Numero', (integer)$condition)
+                ->orWhereHas('person', fn($q) => $q->where('RazonSocial', 'like', "%{$queryParams['condition']}%")
                     ->orWhere('NroDocumento', $condition)
-                    ->orWhere('NombreFantansia','like',"%{$queryParams['condition']}%")));
+                    ->orWhere('NombreFantansia', 'like', "%{$queryParams['condition']}%")));
 
         }
         $query->orderBy('Presupuestos.Numero', 'DESC');
@@ -50,7 +47,8 @@ class BudgetRepository
         return $query;
     }
 
-    public function getBudget($id){
+    public function getBudget($id)
+    {
         return Budget::with([
             'user',
             'seller',
@@ -68,7 +66,8 @@ class BudgetRepository
         ])->find($id);
     }
 
-    public function delete($id){
+    public function delete($id)
+    {
         $budget = Budget::find($id);
         $budget->delete();
     }
@@ -77,13 +76,14 @@ class BudgetRepository
      * @param $q
      * @return array|false
      */
-    public function store($params){
-        try{
+    public function store($params)
+    {
+        try {
             DB::beginTransaction();
             $budget = Budget::create([
                 "IDPersona" => $params["IDPersona"],
                 "Numero" => $params["Numero"],
-                "Nombre" => is_null($params["Nombre"])?'':$params["Nombre"],
+                "Nombre" => is_null($params["Nombre"]) ? '' : $params["Nombre"],
                 "Descripcion" => $params["Descripcion"],
                 "FechaAlta" => Carbon::createFromFormat('d/m/Y', $params["FechaAlta"]),
                 "FechaValidez" => Carbon::createFromFormat('d/m/Y', $params["FechaValidez"]),
@@ -104,20 +104,21 @@ class BudgetRepository
             $this->saveItems($params['items'], $budget);
             DB::commit();
             return ["id" => $budget->IDPresupuesto];
-        }catch (Exeption $ex){
+        } catch (\Exception $ex) {
             DB::rollBack();
-            Log::info('storeBudget_code_error', $ex);
+            Log::info('storeBudget_code_error', [$ex->getMessage()]);
             return false;
         }
     }
 
-    public function update($params, $id){
-        try{
+    public function update($params, $id)
+    {
+        try {
             DB::beginTransaction();
             $budget = Budget::find($id);
             $budget->update([
                 "IDPersona" => $params["IDPersona"],
-                "Nombre" => $params["Nombre"],
+                "Nombre" => is_null($params["Nombre"]) ? '' : $params["Nombre"],
                 "Descripcion" => $params["Descripcion"],
                 "FechaAlta" => Carbon::createFromFormat('d/m/Y', $params["FechaAlta"]),
                 "FechaValidez" => Carbon::createFromFormat('d/m/Y', $params["FechaValidez"]),
@@ -137,24 +138,25 @@ class BudgetRepository
             $this->saveItems($params['items'], $budget);
             DB::commit();
             return ["id" => $budget->IDPresupuesto];
-        }catch (Exeption $ex){
+        } catch (\Exception $ex) {
             DB::rollBack();
-            Log::info('storeBudget_code_error', $ex);
+            Log::info('updateBudget_code_error', [$ex->getMessage()]);
             return false;
         }
     }
 
-    private function saveItems($items, $budget){
+    private function saveItems($items, $budget)
+    {
         $totalNetAmount = 0;
         $grossTotalAmount = 0;
-        BudgetDetail::where('IDPresupuesto',$budget->IDPresupuesto)->delete();
-        foreach ($items as $item){
+        BudgetDetail::where('IDPresupuesto', $budget->IDPresupuesto)->delete();
+        foreach ($items as $item) {
             $concept = Concept::find($item['IDConcepto']);
-            $netoGravado = $item['Cantidad']*($item['PrecioUnitario'] - ($item['PrecioUnitario']*$item['Bonificacion']/100));
-            $totalNetAmount += $netoGravado + ($netoGravado * $item['Iva']/100);
+            $netoGravado = $item['Cantidad'] * ($item['PrecioUnitario'] - ($item['PrecioUnitario'] * $item['Bonificacion'] / 100));
+            $totalNetAmount += $netoGravado + ($netoGravado * $item['Iva'] / 100);
             $grossTotalAmount += $netoGravado;
             BudgetDetail::create([
-                "IDPresupuesto"=> $budget->IDPresupuesto,
+                "IDPresupuesto" => $budget->IDPresupuesto,
                 "Cantidad" => $item['Cantidad'],
                 "Concepto" => $item['Concepto'],
                 "PrecioUnitario" => $item['PrecioUnitario'],
@@ -165,8 +167,8 @@ class BudgetRepository
             ]);
         }
         $budget->update([
-            "ImporteTotalNeto" => round($totalNetAmount,2),
-            "ImporteTotalBruto" => round($grossTotalAmount,2)
+            "ImporteTotalNeto" => round($totalNetAmount, 2),
+            "ImporteTotalBruto" => round($grossTotalAmount, 2)
         ]);
     }
 }
