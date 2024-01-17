@@ -27,6 +27,7 @@ class EntitiesRepository{
             fn($q) => $q->where('NroCuenta', 'like', "%{$queryParams["search"]}%")->orWhereHas('baseBank', 
                 fn($w) => $w->where('Nombre', 'like', "%{$queryParams["search"]}%")));
                 
+        $query->orderBy(BaseBank::select('Nombre')->whereColumn('IDBancoBase', 'Bancos.IDBancoBase')->orderBy('Nombre', 'desc')->orderBy('IDBancoBase', 'asc')->limit(1), 'asc');
         return $query;
     }
     

@@ -3,6 +3,7 @@
 namespace App\Http\Services;
 
 use App\Models\Bank;
+use App\Models\BaseBank;
 use App\Http\Services\Service;
 use App\Exceptions\ContabiliumException;
 use App\Repositories\Mssql\EntitiesRepository;
@@ -16,9 +17,11 @@ class EntityService extends Service{
         $this->defaultLimit($queryParams["limit"] ?? null);
 
         $entities = $this->repository->getEntities($queryParams);
-        
+        $entities = $entities->get();
+        $entities = $entities->take($this->limit);
         if($queryParams['paginate'] ?? null) return $entities->paginate($this->limit);
-        return $entities->limit($this->limit)->get();
+        return $entities;
+        
     }
     
     public function getEntity($id) {
