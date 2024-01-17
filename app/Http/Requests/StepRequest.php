@@ -39,6 +39,7 @@ class StepRequest extends FormRequest
     public function step1()
     {
        return [
+           'id' => 'nullable|integer',
            'step' => 'required|integer',
            'name' => 'required|string|max:500',
            'code' => 'required|string|max:50',
@@ -54,14 +55,16 @@ class StepRequest extends FormRequest
     public function step2()
     {
        return [
+           'id' => 'nullable|integer',
            'step' => 'required|integer',
            'type' => ['required', Rule::in(['P', 'S'])],
            'code' => 'required|string|max:50',
            'iva' => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
+           'status' => ['required', Rule::in(['A', 'I'])],
            'attribute' => 'required',
            'attribute.*.id' => 'required|integer',
            'attribute.*.item' => 'required|integer|distinct',
-           'attribute.*.edit' => 'nulleable|boolean'
+           'attribute.*.inUse' => 'nullable|boolean'
        ]; 
     }
     
