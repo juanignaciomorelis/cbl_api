@@ -4,7 +4,7 @@ return [
     "map" => [
         "IDPresupuestoDetalle" => "budgetDetailId",
         "Cantidad" => "total",
-        "Concepto" => "concept",
+        "Concepto" => "description",
         "PrecioUnitario" => "unitPrice",
         "Iva" => "iva",
         "Bonificacion" => "bonus",
