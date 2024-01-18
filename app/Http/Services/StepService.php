@@ -30,7 +30,7 @@ class StepService extends Service
 
         //Validation
         if($payload->step == 1) {
-            if($payload->has('Id'))
+            if(isset($payload->Id) && $payload->Id)
                 $this->variantService->conceptsValidations($payload, $payload->Id);
             else
                 $this->variantService->conceptsValidations($payload);
@@ -53,7 +53,7 @@ class StepService extends Service
             }
             
             $time_start = microtime(true);
-            if($payload->has('Id'))
+            if(isset($payload->Id) && $payload->Id)
                 $concepts = $this->editChildConcept($payload, $attributes_array);
             else
                 $concepts = $this->createChildConcept($payload, $attributes_array);
@@ -253,14 +253,14 @@ class StepService extends Service
     }
     
     private function editChildConcept($payload, $attributes) {
-        
+
         $newAttributes = [];
         $oldAttributes = [];
         
         //Separa atributos nuevos y viejos
         foreach($attributes as $id => $attribute) {
             foreach($attribute as $item) {
-                if(isset($item['inUse'])) {
+                if($item['inUse']) {
                     $oldAttributes[$id][] = $item;
                 } else {
                     $newAttributes[$id][] = $item;
