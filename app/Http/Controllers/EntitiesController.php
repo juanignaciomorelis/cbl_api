@@ -42,18 +42,9 @@ class EntitiesController extends Controller
         
     }
     
-    public function update(EntityRequest $request, int $id) {
-        
-        //Metodo que actualiza una entidad
-        
-        $entity = $this->entityService->updateEntity($id, $request, JWTAuth::accountPlan());
-        
-        if ($entity) {
-            return response()->json('', 204);
-        } else {
-            throw new ContabiliumException('INTERNAL_CODE_ERROR');
-        }
-        
+    public function update(EntityRequest $request, int $financialinstitution) {
+        $entity = $this->entityService->updateEntity($request->all(), $financialinstitution);
+        return response()->json($entity, 201);
     }
     
     public function destroy(EntityRequest $request, int $id) {
