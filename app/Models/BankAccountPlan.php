@@ -7,13 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use App\Models\MasterModel;
 use App\Models\Scopes\CountryScope;
 use App\Models\Scopes\UserScope;
-use Illuminate\Database\Eloquent\Builder;
 
-/** 
- * @method static \Illuminate\Database\Eloquent\Builder CheckBankAccount(array $params)
- * The $params accept the following keys: IDPlanDeCuenta, IDBanco
- * @param string $params[]
- */
 class BankAccountPlan extends MasterModel
 {
     use HasFactory;
@@ -41,15 +35,6 @@ class BankAccountPlan extends MasterModel
         "IDPlanDeCuenta" => "integer",
         "IDUsuario" => "integer",
     ];
-
-    public function scopeCheckBankAccount(Builder $q, array $params) : Builder {
-        
-        $q->where('IDPlanDeCuenta', $params["IDPlanDeCuenta"]);
-        $q->when($param["IDBanco"] ?? null, fn($q) => $q->where('IDBanco', '<>', $params["IDBanco"]));
-        
-        return $q;
-                    
-    }
 
     public function seatDetails(){
         return $this->hasMany(SeatDetail::class, "IDPlanDeCuenta", "IDPlanDeCuenta");

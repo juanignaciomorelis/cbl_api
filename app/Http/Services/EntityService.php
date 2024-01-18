@@ -1,18 +1,12 @@
 <?php
+
 namespace App\Http\Services;
 
-use Exception;
-use Carbon\Carbon;
 use App\Models\Bank;
-use App\Models\BaseBank;
-use App\Models\Currency;
-use App\Models\AccountPlan;
-use App\Models\SaleCondition;
 use App\Http\Services\Service;
-use App\Models\BankAccountPlan;
 use App\Exceptions\ContabiliumException;
-use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\EntitiesRepository;
+use App\Exceptions\ContabiliumValidatorException;
 
 class EntityService extends Service{
 
@@ -22,11 +16,9 @@ class EntityService extends Service{
         $this->defaultLimit($queryParams["limit"] ?? null);
 
         $entities = $this->repository->getEntities($queryParams);
-        $entities = $entities->get();
-        $entities = $entities->take($this->limit);
-        if($queryParams['paginate'] ?? null) return $entities->paginate($this->limit);
-        return $entities;
         
+        if($queryParams['paginate'] ?? null) return $entities->paginate($this->limit);
+        return $entities->limit($this->limit)->get();
     }
     
     public function getEntity($entity) : Bank{
@@ -36,20 +28,27 @@ class EntityService extends Service{
         return $entity;
     }
     
-    public function storeEntity($entity) {
-    
-        $entity = $this->validateEntity($entity);
+    public function storeEntity($entity, $useCorporatePlan) {
 
-        if($idAccountPlan = $entity["IDPlanDeCuenta"] ?? null) unset($entity["IDPlanDeCuenta"]);
+        $validate = $this->validateEntity($entity, $useCorporatePlan);
         
-        $bank = $this->createSql(new Bank, $entity);
+        if ($validate) {
 
-        if (JWTAuth::accountPlan()) {
-            $accountPlanCreate = $this->createBankAccount($bank->IDBanco, $idAccountPlan);  
-            if(!$accountPlanCreate) throw new ContabiliumException('ERROR_CREATE_ACCOUNT_PLAN');
-        }
+            $entityCreated = $this->repository->storeEntity($entity);
+
+            //Crea plan de cuenta en caso de tenerlo activo
+            if ($entityCreated && $useCorporatePlan) {
+                $accountPlanCreate = $this->createBankAccount($entityCreated->IDBanco, $entity->accountPlanId);  
+            }
             
-        return ["id" => $bank->IDBanco]; 
+            if ($entityCreated) {
+                return $entityCreated;
+            } else {
+                return false;
+            }
+            
+        }                
+        
     }
     
     public function updateEntity($id, $entity, $useCorporatePlan) {
@@ -111,38 +110,53 @@ class EntityService extends Service{
         return false;
         
     }
-    /** 
-     * @param array $entity  [IDBancoBase, IDMoneda, Activo, NroCuenta, SaldoInicial, Ejecutivo, Direccion, Telefono, Email, Observaciones, Tipo, SaldoActual, IDPlanDeCuenta]
-    */
-    private function validateEntity($entity, $id = null) {
-    
-        $errors = [];
-        
-        if(!BaseBank::find($entity["IDBancoBase"])) $errors = [...$errors, 'BANK_SELECTED_NOT_FOUND'];
-        if(!Currency::find($entity["IDMoneda"])?->Activa) $errors = [...$errors, 'ENTITY_CURRENCY_DISABLED'];
-        if(JWTAuth::accountPlan() && !AccountPlan::find($entity["IDPlanDeCuenta"])) $errors = [...$errors, 'ACCOUNTPLAN_NOT_ASSOCIATED_USER'];
-        if(Bank::checkAccount(["IDBancoBase" => $entity["IDBancoBase"], "NroCuenta" => $entity["NroCuenta"], "IDBanco" => $id])->first()) $errors = [...$errors, 'ACCOUNTNAME_ALREADY_REGISTERED'];
-        if(JWTAuth::accountPlan() && ($entity["IDPlanDeCuenta"] ?? null) && BankAccountPlan::checkBankAccount(["IDPlanDeCuenta" => $entity["IDPlanDeCuenta"], "IDBanco" => $id])->first()) $errors = [...$errors, 'ACCOUNTPLAN_ALREADY_ASSOCIATED'];
-        
-        if($id){
-            $bank = Bank::find($id);
-            $saleCondition = SaleCondition::where('IDBanco', $id)->where('Activa', 1)->first();
 
-            if(!$bank) throw new ContabiliumException("ENTITY_NOT_FOUND");
-            if(!$entity["Activo"] && $bank->Activo && $saleCondition) $errors = [...$errors, 'SALESCONDITION_ASSOCIATED'];
+    private function validateEntity($entity, $useCorporatePlan, $id = null) {
+
+        //Validaciones
+
+        //Valida si existe el banco seleccionado
+        if (!$this->repository->getBaseBank($entity->baseBankId)) {
+            throw new ContabiliumException('BANK_SELECTED_NOT_FOUND');
         }
         
-        $entity["IDUsuario"] = JWTAuth::id();
-        $entity["SaldoActual"] = (float) $entity["SaldoActual"];
+        //Valida la moneda activa
+        if (!$this->repository->getActiveCurrency($entity->currencyId)) {
+            throw new ContabiliumException('ENTITY_CURRENCY_DISABLED');
+        }
+        
+        //Valida si tiene accountPlan y esta relacionado al usuario
+        if ($useCorporatePlan && $entity->accountPlanId) {
+            if ($this->getAccountPlan($entity->accountPlanId)) {
+                throw new ContabiliumException('ACCOUNTPLAN_NOT_ASSOCIATED_USER');
+            }
+        }
 
-        if($this->checkErrors($errors));
+        //Valida numero/nombre de cuenta asociado
+        if ($this->repository->getAccountNumber($entity->baseBankId, $entity->accountName, $id)) {
+            throw new ContabiliumException('ACCOUNTNAME_ALREADY_REGISTERED');
+        }
 
-        return $entity;
+        //Valida Plan de cuenta asociado
+        if ($useCorporatePlan && $entity->accountPlanId) {
+            if ($this->findBankAccountPlan($entity->accountPlanId, $id)) {
+                throw new ContabiliumException('ACCOUNTPLAN_ALREADY_ASSOCIATED');
+            }
+        }
 
+        //Valida si tiene condiciones de ventas asociadas
+        if (!is_null($id)) {
+            if ($this->findSalesConditions($id, $entity->enabled)) {
+                throw new ContabiliumException('SALESCONDITION_ASSOCIATED');
+            }
+        }
+
+        return true;
+ 
     }
     
     private function validateEntityDestroy($id, $delete = false) {
-/* 
+
         //Validaciones
        
         $bankAccountPlan = $this->repository->getBankAccountPlan(null, $id);
@@ -180,73 +194,108 @@ class EntityService extends Service{
             return false;
         } else {
             return true;
-        } */
+        }
 
     }
     
-    private function createBankAccount(int $bankId, int $accountPlanId) : bool{
-
-        $errors = [];
-        $bankAccountPlan = BankAccountPlan::find($bankId);
-
-        if (!$bankAccountPlan && $accountPlanId) {
+    private function getAccountPlan($accountPlanId) {
         
+        $accountPlan = $this->repository->getAccountPlan($accountPlanId, $this->repository->getConfigAccountPlan()->IDCtaBancos);
+        
+        return (!$accountPlan) ? true:false;
+
+    }
+        
+    private function findBankAccountPlan($accountPlanId, $id) {
+
+        $accountPlan = $this->repository->getBankAccountPlan($accountPlanId, $id);
+
+        return ($accountPlan) ? true:false;
+        
+    }
+    
+    private function findSalesConditions($id, $enabled) {
+        
+        $bank = $this->repository->getEntity($id);
+
+        $condition = $this->repository->getSalesConditions($id);
+
+        return (!$enabled && $bank->Activo && !is_null($condition)) ? true:false;
+        
+    }
+    
+    private function createBankAccount($id, $accountPlanId) {
+
+        $getBankAccountPlan = $this->repository->getBankAccountPlan(null, $id);
+
+        if ($getBankAccountPlan == null || !is_null($accountPlanId)) {
+            
+            //Validaciones
             $config = $this->repository->getConfigAccountPlan();
 
-            if (!$config) $errors = [...$errors, 'ACCOUNTPLAN_NOT_EXIST'];
+            if (is_null($config)) {
+                throw new ContabiliumException('ACCOUNTPLAN_NOT_EXIST');
+            }
             
-            $bank = Bank::find($bankId);
-            
-            if (!$bank) $errors = [...$errors, 'USERBANK_NOT_EXIST'];
-                
-            $parentAccount = $this->repository->getAccountPlan($config->IDCtaBancos);
+            $bank = $this->repository->getEntity($id);
 
-            if (!$parentAccount) $errors = [...$errors, 'USERACOOUNTPLAN_NOT_EXIST'];
+            if (is_null($bank)) {
+                throw new ContabiliumException('USERBANK_NOT_EXIST');
+            }
             
-            $maxCode = $this->repository->getMaxCodePCxIDPadre($parentAccount->IDPlanDeCuenta);
+            $accountPlan = $this->repository->getAccountPlan($config->IDCtaBancos);
 
-            if (!$maxCode) $errors = [...$errors, 'USERACOOUNTPLAN_NOT_EXIST'];
+            if (is_null($accountPlan)) {
+                throw new ContabiliumException('USERACOOUNTPLAN_NOT_EXIST');
+            }
+            
+            $maxCode = $this->repository->getMaxCodePCxIDPadre($accountPlan->IDPlanDeCuenta);
+
+            if (is_null($maxCode)) {
+                throw new ContabiliumException('BANKPARENT_INCORRECT');
+            }
             
             $baseBank = $this->repository->getBaseBank($bank->IDBancoBase);
             
             $accountName = "Cta cte banco " . $baseBank->Nombre;
             
-            if ($maxCode->Puntos)
-                $code = $parentAccount->Codigo . '.' . ($maxCode->Numero + 1);
-            else 
+            if ($maxCode->Puntos) {
+                $code = $accountPlan->Codigo . '.' . ($maxCode->Numero + 1);
+            } else {
                 $code = ($maxCode->Numero + 1);
+            }
             
-            if (!$accountPlanId) {
+            if (is_null($accountPlanId)) {
 
                 $entity = [];
                 $entity['Nombre'] = $accountName;
                 $entity['Codigo'] = $code;
-                $entity['IDPadre'] = $parentAccount->IDPlanDeCuenta;
+                $entity['IDPadre'] = $accountPlan->IDPlanDeCuenta;
                 $entity['AdminiteAsientoManual'] = true;
                 $entity['TipoDeCuenta'] = 'ACTIVO';
                 
-                $accountPlan = AccountPlan::create($entity);
-                
-            }else{
-                $accountPlan = AccountPlan::find($accountPlanId);
-            }
-            
-            if (!$bankAccountPlan) {
-
-                $bankAccountPlan = [];
-                $bankAccountPlan['IDBanco'] = $bankId;
-                $bankAccountPlan['IDPlanDeCuenta'] = $accountPlan->IDPlanDeCuenta;
-                $bankAccountPlan['IDUsuario'] = JWTAuth::id();
-                
-                BankAccountPlan::create($bankAccountPlan);
+                $this->repository->storeAccountPlan($entity);
                 
             } else {
-                $bankAccountPlan->IDPlanDeCuenta = $accountPlan->IDPlanDeCuenta;
-                $bankAccountPlan->save();
+                $entity = $this->repository->getAccountPlan($accountPlanId);
             }
+            
+            if (is_null($getBankAccountPlan)) {
 
+                $bankAccountPlan = [];
+                $bankAccountPlan['IDBanco'] = $id;
+                $bankAccountPlan['IDPlanDeCuenta'] = $accountPlanId;
+                
+                $this->repository->storeBankAccountPlan($bankAccountPlan);
+                
+            } else {
+                $this->repository->storeAccountPlan($entity);
+            }
+            
             return true;
+            
         }
-        return false;
+        
     }
+    
 }

@@ -2,10 +2,9 @@
 
 namespace App\Http\Requests;
 
-use Illuminate\Validation\Rule;
-use App\Exceptions\ContabiliumException;
-use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Foundation\Http\FormRequest;
+use App\Providers\Addons\Facades\JWTAuth;
+use App\Exceptions\ContabiliumException;
 use Illuminate\Contracts\Validation\Validator;
 use App\Exceptions\ContabiliumValidatorException;
 
@@ -31,36 +30,7 @@ class EntityRequest extends FormRequest
         };
 
     }
-
-    public function passedValidation(){
-        
-        $newMap = [];
-        
-        foreach(array_flip($this->map()) as $key => $value){
-            if($this?->{$key} !== null){
-                $newMap[$value] = $this->{$key};
-            }else{
-                $newMap[$value] = null;
-            };
-        }
-        $this->request->replace([]);;
-        $this->json->replace([]);
-        
-        $this->request->replace($newMap);
-        $this->json->replace($newMap);
     
-    }
-
-    private function map() : array{
-        $map = require(app_path("Validations/entities.php"));
-        return $map['map'] ?? [];
-    }
-    
-    private function getRules() : array{
-        $rules = require(app_path("Validations/entities.php"));
-        return $rules['rules'] ?? [];
-    }
-
      public function view()
     {
         $this->financialIsNumeric($this->financialinstitution);
@@ -69,7 +39,22 @@ class EntityRequest extends FormRequest
     }
     
     public function store() {
-         return $this->getRules();
+
+        return [            
+            'baseBankId'     => ['required', 'integer'],
+            'currencyId'     => ['required', 'integer'],
+            'accountPlanId'  => $this->accountPlanRequired(),
+            'enabled'        => ['required', 'boolean'],
+            'accountName'    => ['required', 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/', 'max:150'],
+            'initialBalance' => ['required', 'numeric'],
+            'executive'      => ['nullable', 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/', 'max:200'],
+            'address'        => ['nullable', 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/', 'max:300'],
+            'phone'          => ['nullable', 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/', 'max:20'],
+            'email'          => ['nullable', 'email:rfc,dns', 'max:200'],
+            'observations'   => ['nullable', 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/', 'max:300'],
+            'type'           => ['nullable', 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/', 'max:1'],
+            'actualBalance'  => ['nullable', 'numeric']
+        ];
         
     }
     
@@ -82,14 +67,14 @@ class EntityRequest extends FormRequest
             'currencyId'     => ['required', 'integer'],
             'accountPlanId'  => $this->accountPlanRequired(),
             'enabled'        => ['required', 'boolean'],
-            'accountName'    => ['required', 'string', 'max:150'],
+            'accountName'    => ['required', 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/', 'max:150'],
             'initialBalance' => ['required', 'numeric'],
-            'executive'      => ['nullable', 'string', 'max:200'],
-            'address'        => ['nullable', 'string', 'max:300'],
-            'phone'          => ['nullable', 'string', 'max:20'],
+            'executive'      => ['nullable', 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/', 'max:200'],
+            'address'        => ['nullable', 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/', 'max:300'],
+            'phone'          => ['nullable', 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/', 'max:20'],
             'email'          => ['nullable', 'email:rfc,dns', 'max:200'],
-            'observations'   => ['nullable', 'string', 'max:300'],
-            'type'           => ['required', 'string', 'max:1', Rule::in(['B', 'T'])],
+            'observations'   => ['nullable', 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/', 'max:300'],
+            'type'           => ['nullable', 'regex:/^[a-zA-Z0-9\s\.\,\-\_\\\ ]+$/', 'max:1'],
             'actualBalance'  => ['required', 'numeric']
         ];
 
@@ -108,6 +93,10 @@ class EntityRequest extends FormRequest
         if (!is_numeric($financialinstitution)) {
             throw new ContabiliumException('PARAMETER_VALUE_NOT_ALLOWED');
         }
+    }
+    
+    private function accountPlanRequired() {
+        return (JWTAuth::accountPlan()) ? 'required|integer':'nullable'; //JWT account_plan = true/false
     }
     
 }
