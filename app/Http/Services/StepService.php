@@ -268,9 +268,10 @@ class StepService extends Service
             }
         }
         
-        if ($newAttributes) {
+        if ($newAttributes) { //Generacion de variantes nuevas
 
-            $id = Concept::latest()->first()->IDConcepto + 1; //Trae el ultimo ID de la DB
+            //Generacion de id aleatorio para que no se pise con las variantes a editar
+            $id = \Carbon\Carbon::parse(date("Y/m/d H:i:s"))->timestamp + Concept::latest()->first()->IDConcepto;
 
             foreach($newAttributes as $newAttr) {
 
