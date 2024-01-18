@@ -74,25 +74,7 @@ class EntityRequest extends FormRequest
     }
     
     public function update() {
-
-        $this->financialIsNumeric($this->financialinstitution);
-
-        return [
-            'baseBankId'     => ['required', 'integer'],
-            'currencyId'     => ['required', 'integer'],
-            'accountPlanId'  => $this->accountPlanRequired(),
-            'enabled'        => ['required', 'boolean'],
-            'accountName'    => ['required', 'string', 'max:150'],
-            'initialBalance' => ['required', 'numeric'],
-            'executive'      => ['nullable', 'string', 'max:200'],
-            'address'        => ['nullable', 'string', 'max:300'],
-            'phone'          => ['nullable', 'string', 'max:20'],
-            'email'          => ['nullable', 'email:rfc,dns', 'max:200'],
-            'observations'   => ['nullable', 'string', 'max:300'],
-            'type'           => ['required', 'string', 'max:1', Rule::in(['B', 'T'])],
-            'actualBalance'  => ['required', 'numeric']
-        ];
-
+        return $this->getRules();
     }
     
     public function destroy() {

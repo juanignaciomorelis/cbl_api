@@ -45,7 +45,7 @@ class BankAccountPlan extends MasterModel
     public function scopeCheckBankAccount(Builder $q, array $params) : Builder {
         
         $q->where('IDPlanDeCuenta', $params["IDPlanDeCuenta"]);
-        $q->when($param["IDBanco"] ?? null, fn($q) => $q->where('IDBanco', '<>', $params["IDBanco"]));
+        $q->when($params["IDBanco"] ?? null, fn($q) => $q->where('IDBanco', '<>', $params["IDBanco"]));
         
         return $q;
                     

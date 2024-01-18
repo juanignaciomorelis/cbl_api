@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use Carbon\Carbon;
 use App\Models\BaseBank;
 use App\Models\BancoBase;
 use App\Models\BankDetail;
@@ -10,6 +11,7 @@ use App\Models\SaleCondition;
 use App\Models\BankAccountPlan;
 use App\Models\Scopes\UserScope;
 use App\Models\CollectionPaymentMethod;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
@@ -57,6 +59,19 @@ class Bank extends MasterModel
         return Attribute::make(
             get: fn (string $value) => $value == "B" ? "Banco" : "Tarjeta",
         );
+    }
+
+    public function getCreatedAtAttribute($date)
+    {
+        return Carbon::createFromFormat('Y-m-d H:i:s', $date)->format('Y-m-d H:i:s');
+    }
+
+    public function scopeCheckAccount(Builder $q, array $params){
+
+        $q->where("IDBancoBase",$params["IDBancoBase"])->where("NroCuenta", $params["NroCuenta"]);
+        $q->when($params["IDBanco"] ?? null, fn($w) => $w->where("IDBanco", "<>", $params["IDBanco"]));
+        
+        return $q;
     }
 
     public function baseBank(){
