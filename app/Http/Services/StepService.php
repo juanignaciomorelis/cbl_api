@@ -270,10 +270,11 @@ class StepService extends Service
         
         if ($newAttributes) {
 
-            $id = 0;
+            $id = Concept::latest()->first()->IDConcepto + 1; //Trae el ultimo ID de la DB
+
             foreach($newAttributes as $newAttr) {
 
-                //Contra lo viejo
+                //Items nuevos contra items viejos
                 if ($oldAttributes) {
                     //calculo
                     foreach($newAttr as $attr) {
@@ -364,7 +365,8 @@ class StepService extends Service
                 'iva' => $item->Iva,
                 'minStock' => $item->StockMinimo,
                 'stock' => $stock->toArray(),
-                'childrenAttributes' => $childerAttributes->toArray()
+                'childrenAttributes' => $childerAttributes->toArray(),
+                'edit' => true
             ];
 
         });
