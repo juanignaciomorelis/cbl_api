@@ -31,7 +31,7 @@ class EntitiesRepository{
     }
     
     public function getEntity($id){
-        return Bank::where('IDBanco', $id)->first();
+        return Bank::with(['bankAccountPlan'])->find($id);
     }
     
     public function storeEntity($entity) {
