@@ -63,4 +63,24 @@ class Personas extends Model
     {
         return $this->hasMany(AlertasGeneradas::class, 'IDPersona', 'IDPersona');
     }
+
+    public function budget()
+    {
+        return $this->hasMany(Budget::class, 'IDPersona', 'IDPersona');
+    }
+
+    public function city()
+    {
+        return $this->belongsTo(City::class, 'IDCiudad', 'IDCiudad');
+    }
+
+    public function province()
+    {
+        return $this->belongsTo(Province::class, 'IDProvincia', 'IDProvincia');
+    }
+
+    public function country()
+    {
+        return $this->belongsTo(Country::class, 'IDPais', 'IDPais');
+    }
 }

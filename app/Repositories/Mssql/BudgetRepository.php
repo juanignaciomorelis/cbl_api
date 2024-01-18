@@ -1,0 +1,174 @@
+<?php
+
+namespace App\Repositories\Mssql;
+
+use App\Models\Budget;
+use App\Models\BudgetDetail;
+use App\Models\Concept;
+use App\Providers\Addons\Facades\JWTAuth;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\DB;
+
+class BudgetRepository
+{
+    public function getBudgets($queryParams)
+    {
+        $query = Budget::with([
+            'user',
+            'seller',
+            'currency',
+            'currency.currencybase',
+            'saleCondition',
+            'person'
+        ]);
+        $query->where('Presupuestos.IDUsuario', JWTAuth::id());
+        if ($queryParams['status'] ?? null) {
+            $query->where('Presupuestos.Estado', $queryParams['status']);
+        }
+        if ($queryParams['fromDate'] ?? null) {
+            $query->where('Presupuestos.FechaAlta', '>=', $queryParams['fromDate']);
+        }
+        if ($queryParams['toDate'] ?? null) {
+            $query->where('Presupuestos.FechaAlta', '<=', $queryParams['toDate']);
+        }
+
+        if (($queryParams['condition'] ?? null)) {
+            $condition = str_replace('-', '', $queryParams['condition']);
+            $query->where(fn($q) => $q->Where('Presupuestos.Numero', (integer)$condition)
+                ->orWhereHas('person', fn($q) => $q->where('RazonSocial', 'like', "%{$queryParams['condition']}%")
+                    ->orWhere('NroDocumento', $condition)
+                    ->orWhere('NombreFantansia', 'like', "%{$queryParams['condition']}%")));
+
+        }
+        $query->orderBy('Presupuestos.Numero', 'DESC');
+        $query->configQuery($queryParams);
+
+        return $query;
+    }
+
+    public function getBudget($id)
+    {
+        return Budget::with([
+            'user',
+            'seller',
+            'currency',
+            'currency.currencybase',
+            'saleCondition',
+            'person',
+            'person.city',
+            'person.province',
+            'person.country',
+            'budgetDetails',
+            'budgetDetails.concept',
+            'budgetDetails.currency',
+            'budgetDetails.currency.currencybase'
+        ])->find($id);
+    }
+
+    public function delete($id)
+    {
+        $budget = Budget::find($id);
+        $budget->delete();
+    }
+
+    /**
+     * @param $q
+     * @return array|false
+     */
+    public function store($params)
+    {
+        try {
+            DB::beginTransaction();
+            $budget = Budget::create([
+                "IDPersona" => $params["IDPersona"],
+                "Numero" => $params["Numero"],
+                "Nombre" => is_null($params["Nombre"]) ? '' : $params["Nombre"],
+                "Descripcion" => $params["Descripcion"],
+                "FechaAlta" => Carbon::createFromFormat('d/m/Y', $params["FechaAlta"]),
+                "FechaValidez" => Carbon::createFromFormat('d/m/Y', $params["FechaValidez"]),
+                "FormaDePago" => "",
+                "Estado" => $params["Estado"],
+                "Observaciones" => $params["Observaciones"],
+                "ImporteTotalNeto" => 0,
+                "ImporteTotalBruto" => 0,
+                "UsuarioAlta" => JWTAuth::user()->Email,
+                "UsuarioModifica" => $params["UsuarioModifica"],
+                "Tipo" => $params["Tipo"],
+                "IDCondicionVenta" => $params["IDCondicionVenta"],
+                "IDMoneda" => $params["IDMoneda"],
+                "TipoDeCambio" => $params["TipoDeCambio"],
+                "IdVendedor" => $params["IdVendedor"],
+                "IDUsuario" => JWTAuth::id(),
+            ]);
+            $this->saveItems($params['items'], $budget);
+            DB::commit();
+            return ["id" => $budget->IDPresupuesto];
+        } catch (\Exception $ex) {
+            DB::rollBack();
+            Log::info('storeBudget_code_error', [$ex->getMessage()]);
+            return false;
+        }
+    }
+
+    public function update($params, $id)
+    {
+        try {
+            DB::beginTransaction();
+            $budget = Budget::find($id);
+            $budget->update([
+                "IDPersona" => $params["IDPersona"],
+                "Nombre" => is_null($params["Nombre"]) ? '' : $params["Nombre"],
+                "Descripcion" => $params["Descripcion"],
+                "FechaAlta" => Carbon::createFromFormat('d/m/Y', $params["FechaAlta"]),
+                "FechaValidez" => Carbon::createFromFormat('d/m/Y', $params["FechaValidez"]),
+                "Estado" => $params["Estado"],
+                "Observaciones" => $params["Observaciones"],
+                "ImporteTotalNeto" => 0,
+                "ImporteTotalBruto" => 0,
+                "UsuarioAlta" => JWTAuth::user()->Email,
+                "UsuarioModifica" => $params["UsuarioModifica"],
+                "Tipo" => $params["Tipo"],
+                "IDCondicionVenta" => $params["IDCondicionVenta"],
+                "IDMoneda" => $params["IDMoneda"],
+                "TipoDeCambio" => $params["TipoDeCambio"],
+                "IdVendedor" => $params["IdVendedor"],
+                "IDUsuario" => JWTAuth::id(),
+            ]);
+            $this->saveItems($params['items'], $budget);
+            DB::commit();
+            return ["id" => $budget->IDPresupuesto];
+        } catch (\Exception $ex) {
+            DB::rollBack();
+            Log::info('updateBudget_code_error', [$ex->getMessage()]);
+            return false;
+        }
+    }
+
+    private function saveItems($items, $budget)
+    {
+        $totalNetAmount = 0;
+        $grossTotalAmount = 0;
+        BudgetDetail::where('IDPresupuesto', $budget->IDPresupuesto)->delete();
+        foreach ($items as $item) {
+            $concept = Concept::find($item['IDConcepto']);
+            $netoGravado = $item['Cantidad'] * ($item['PrecioUnitario'] - ($item['PrecioUnitario'] * $item['Bonificacion'] / 100));
+            $totalNetAmount += $netoGravado + ($netoGravado * $item['Iva'] / 100);
+            $grossTotalAmount += $netoGravado;
+            BudgetDetail::create([
+                "IDPresupuesto" => $budget->IDPresupuesto,
+                "Cantidad" => $item['Cantidad'],
+                "Concepto" => $item['Concepto'],
+                "PrecioUnitario" => $item['PrecioUnitario'],
+                "Iva" => $item['Iva'],
+                "Bonificacion" => $item['Bonificacion'],
+                "IDConcepto" => $item['IDConcepto'],
+                "IDMoneda" => $concept->IDMoneda,
+            ]);
+        }
+        $budget->update([
+            "ImporteTotalNeto" => round($totalNetAmount, 2),
+            "ImporteTotalBruto" => round($grossTotalAmount, 2)
+        ]);
+    }
+}

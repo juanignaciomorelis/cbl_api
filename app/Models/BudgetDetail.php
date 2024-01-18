@@ -15,4 +15,27 @@ class BudgetDetail extends MasterModel
     public $timestamps = false;
     
     protected $primaryKey = 'IDPresupuestoDetalle';
+    protected $guarded = [];
+    protected $casts = [
+        "IDPresupuestoDetalle" => "integer",
+        "IDPresupuesto" => "integer",
+        "Cantidad" => "integer",
+        "Concepto" => "string",
+        "PrecioUnitario" => "float",
+        "Iva" => "float",
+        "Bonificacion" => "float",
+        "IDMoneda" => 'integer'
+    ];
+
+    public function budget(){
+        return $this->belongsTo(Budget::class, 'IDPresupuesto', 'IDPresupuesto');
+    }
+
+    public function concept(){
+        return $this->belongsTo(Concept::class, 'IDConcepto', 'IDConcepto');
+    }
+
+    public function currency(){
+        return $this->belongsTo(Currency::class, 'IDMoneda', 'IDMoneda');
+    }
 }

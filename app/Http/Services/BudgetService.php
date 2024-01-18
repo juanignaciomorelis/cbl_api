@@ -1,0 +1,106 @@
+<?php
+
+namespace App\Http\Services;
+
+use App\Models\Budget;
+use App\Models\Concept;
+use App\Models\SaleCondition;
+use App\Models\UsuariosAdicionales;
+use App\Providers\Addons\Facades\JWTAuth;
+use App\Repositories\Mssql\BudgetRepository;
+use App\Exceptions\ContabiliumException;
+use App\Repositories\Mssql\CurrencyRepository;
+use App\Repositories\Mssql\PersonaRepository;
+
+class BudgetService extends Service
+{
+
+    public function __construct(
+        public BudgetRepository   $budgetRepository,
+        public PersonaRepository  $personaRepository,
+        public CurrencyRepository $currencyRepository,
+    )
+    {
+    }
+
+     public function getBudgets(array $queryParams = []){
+         $this->defaultLimit($queryParams['limit'] ?? null);
+
+         $query = $this->budgetRepository->getBudgets($queryParams);
+         if ($queryParams['paginate'] ?? null){
+             return $query->paginate($this->limit);
+         }
+
+         return $query->limit($this->limit)->get();
+     }
+
+    public function getBudget($id)
+    {
+        $budget = $this->budgetRepository->getBudget($id);
+        if (!$budget) throw new ContabiliumException('BUDGET_NOT_FOUND');
+        return $budget;
+    }
+
+    public function delete($id)
+    {
+        $budget = $this->budgetRepository->getBudget($id);
+        if (!$budget) throw new ContabiliumException('BUDGET_NOT_FOUND');
+        return $this->budgetRepository->delete($id);
+    }
+
+    public function store(array $payload = []){
+        if($this->validate($payload) && $this->validateItem($payload['items'])){
+            $payload['Numero'] = $this->getNextNumber();
+            return $this->budgetRepository->store($payload);
+        }else{
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+     }
+
+    public function update(array $payload = [] , $id){
+        if($this->validate($payload) && $this->validateItem($payload['items'])){
+            return $this->budgetRepository->update($payload, $id);
+        }else{
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
+     private function validate($budget){
+         //Valida si existe el cliente seleccionado
+         if (!$this->personaRepository->getById($budget['IDPersona'])->first()) {
+             throw new ContabiliumException('CUSTOMER_SELECTED_NOT_FOUND');
+         }
+         //Valida si existe el moneda seleccionado
+         if (!$this->currencyRepository->getCurrency($budget['IDMoneda'])) {
+             throw new ContabiliumException('CURRENCY_SELECTED_NOT_FOUND');
+         }
+
+         //Valida si existe el vendedor de venta seleccionado
+         if (!empty($budget['IdVendedor']) && !UsuariosAdicionales::where(['IDUsuarioAdicional' => $budget['IdVendedor'], 'IDUsuario' => JWTAuth::id()])->first()) {
+             throw new ContabiliumException('SELLER_SELECTED_NOT_FOUND');
+         }
+
+         //Valida si existe la condicion de venta seleccionado
+         if (!SaleCondition::where(['IDCondicionVenta' => $budget['IDCondicionVenta'], 'IDUsuario' => JWTAuth::id()])->first()) {
+             throw new ContabiliumException('SALE_CONDITION_SELECTED_NOT_FOUND');
+         }
+
+         return true;
+     }
+
+     private function validateItem($items){
+        foreach ($items as $item){
+            if (!Concept::where(['IDConcepto' => $item['IDConcepto'], 'IDUsuario' => JWTAuth::id()])->first()) {
+                throw new ContabiliumException('CONCEPT_SELECTED_NOT_FOUND');
+            }
+        }
+        return true;
+     }
+
+    private function getNextNumber()
+    {
+        $lastBudget = Budget::where(['IDUsuario' => JWTAuth::id()])
+            ->orderBy('Numero', 'desc')->limit(1)->first();
+        return $lastBudget ? $lastBudget->Numero + 1 : 1;
+    }
+}
