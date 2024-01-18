@@ -26,5 +26,9 @@ class CurrencyRepository extends Currency{
         
         return $changeTypeResult;
     }
+
+    public function getCurrency($id){
+        return Currency::find($id);
+    }
     
 }
