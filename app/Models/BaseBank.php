@@ -37,5 +37,7 @@ class BaseBank extends MasterModel
         static::addGlobalScope(new CountryScope);
     }
 
-    
+    public function scopeActive(Builder $q) : Builder{
+        return $q->where('Activo', 1);
+    }
 }

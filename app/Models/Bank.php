@@ -13,18 +13,26 @@ use App\Models\CollectionPaymentMethod;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
+/** 
+ * @method static \Illuminate\Database\Eloquent\Builder CheckAccount(array $params)
+ * The $params accept the following keys: IDBancoBase, NroCuenta, IDBanco
+ * @param string $params[]
+ * @method static \Iluminate\Database\Eloquent\Relationship baseBank()
+ */
 class Bank extends MasterModel
 {
+
     use HasFactory;
 
     protected $table = 'Bancos';
     
-    public $timestamps = false;
-    
     protected $primaryKey = 'IDBanco';
-
+    
     protected $guarded = [];
- 
+
+    const CREATED_AT = 'FechaAlta';
+    const UPDATED_AT = null;
+
     public static function booted(): void{
         static::addGlobalScope(new UserScope);
     }

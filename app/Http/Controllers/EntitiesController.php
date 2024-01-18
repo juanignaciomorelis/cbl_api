@@ -8,6 +8,7 @@ use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Http\Requests\ParameterEntityRequest;
 use App\Http\Resources\Entities\EntityCollection;
+use App\Http\Resources\Entities\EntityResource;
 
 class EntitiesController extends Controller
 {
@@ -16,39 +17,19 @@ class EntitiesController extends Controller
     }
         
     public function index(ParameterEntityRequest $request) {
-            $entities = $this->entityService->getEntities($request->query());
-            return new EntityCollection($entities);
+        $entities = $this->entityService->getEntities($request->query());
+        return new EntityCollection($entities);
             
     }
 
-    public function show(EntityRequest $request, int $id) {
-
-        //Metodo que devuelve una entidad
-        
-        try{
-            $entity = $this->entityService->getEntity($id);
-            
-            return response()->json($entity, 200);
-            
-        } catch (Exception $ex) {
-            Log::info('getEntity_code_error', $ex); //Guarda informacion en el LOG
-            throw new ContabiliumException('INTERNAL_CODE_ERROR');
-        }
-        
+    public function show(ParameterEntityRequest $request, int $financialinstitutions) {
+            $entity = $this->entityService->getEntity($financialinstitutions);
+            return new EntityResource($entity);
     }
     
     public function store(EntityRequest $request) {
-        
-        //Metodo que guarda una entidad
-        
-        $entity = $this->entityService->storeEntity($request, JWTAuth::accountPlan());
-
-        if ($entity) {
-            return response()->json(['id' => $entity->IDBanco], 201);
-        } else {
-            throw new ContabiliumException('INTERNAL_CODE_ERROR');
-        }
-        
+        $entity = $this->entityService->storeEntity($request->all());
+        return response()->json($entity, 201);
     }
     
     public function update(EntityRequest $request, int $id) {
