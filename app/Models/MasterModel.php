@@ -7,10 +7,12 @@ use App\Providers\Addons\Facades\JWTAuth;
 
 class MasterModel extends Model{
     
-    public function __construct(array $attributes = [])
+
+
+    public function __construct()
     {
         $this->connection = JWTAuth::country();
-        parent::__construct($attributes);
+        parent::__construct();
     }
 
     public function scopeSetSelect($query, $select){

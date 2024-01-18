@@ -1,18 +1,12 @@
 <?php
+
 namespace App\Http\Services;
 
-use Exception;
-use Carbon\Carbon;
 use App\Models\Bank;
-use App\Models\BaseBank;
-use App\Models\Currency;
-use App\Models\AccountPlan;
-use App\Models\SaleCondition;
 use App\Http\Services\Service;
-use App\Models\BankAccountPlan;
 use App\Exceptions\ContabiliumException;
-use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\EntitiesRepository;
+use App\Exceptions\ContabiliumValidatorException;
 
 class EntityService extends Service{
 
@@ -22,11 +16,9 @@ class EntityService extends Service{
         $this->defaultLimit($queryParams["limit"] ?? null);
 
         $entities = $this->repository->getEntities($queryParams);
-        $entities = $entities->get();
-        $entities = $entities->take($this->limit);
-        if($queryParams['paginate'] ?? null) return $entities->paginate($this->limit);
-        return $entities;
         
+        if($queryParams['paginate'] ?? null) return $entities->paginate($this->limit);
+        return $entities->limit($this->limit)->get();
     }
     
     public function getEntity($entity) : Bank{
@@ -148,7 +140,7 @@ class EntityService extends Service{
     }
     
     private function validateEntityDestroy($id, $delete = false) {
-/* 
+
         //Validaciones
        
         $bankAccountPlan = $this->repository->getBankAccountPlan(null, $id);
@@ -186,7 +178,7 @@ class EntityService extends Service{
             return false;
         } else {
             return true;
-        } */
+        }
 
     }
 

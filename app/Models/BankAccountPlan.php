@@ -7,13 +7,7 @@ use Illuminate\Database\Eloquent\Model;
 use App\Models\MasterModel;
 use App\Models\Scopes\CountryScope;
 use App\Models\Scopes\UserScope;
-use Illuminate\Database\Eloquent\Builder;
 
-/** 
- * @method static \Illuminate\Database\Eloquent\Builder CheckBankAccount(array $params)
- * The $params accept the following keys: IDPlanDeCuenta, IDBanco
- * @param string $params[]
- */
 class BankAccountPlan extends MasterModel
 {
     use HasFactory;
