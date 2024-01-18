@@ -15,11 +15,11 @@ class BudgetDetail extends MasterModel
     public $timestamps = false;
     
     protected $primaryKey = 'IDPresupuestoDetalle';
-
+    protected $guarded = [];
     protected $casts = [
         "IDPresupuestoDetalle" => "integer",
         "IDPresupuesto" => "integer",
-        "Cantidad" => "float",
+        "Cantidad" => "integer",
         "Concepto" => "string",
         "PrecioUnitario" => "float",
         "Iva" => "float",
