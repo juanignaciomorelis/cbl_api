@@ -7,6 +7,9 @@ use App\Repositories\Mssql\ItemsAttributesRepository;
 use App\Http\Services\InventaryService;
 use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Support\Facades\Redis;
+use App\Models\Concept;
+use App\Models\ConceptStock;
+use App\Models\ConceptsAttributes;
 
 class StepService extends Service
 {
@@ -26,7 +29,12 @@ class StepService extends Service
     public function validateStep($payload){
 
         //Validation
-        if($payload->step == 1) $this->variantService->conceptsValidations($payload);
+        if($payload->step == 1) {
+            if($payload->has('Id'))
+                $this->variantService->conceptsValidations($payload, $payload->Id);
+            else
+                $this->variantService->conceptsValidations($payload);
+        }
         $time_start = microtime(true);
         if($payload->step == 2) $this->variantService->attributes($payload->Atributo, null, null);
         $time_end = microtime(true);
@@ -45,7 +53,10 @@ class StepService extends Service
             }
             
             $time_start = microtime(true);
-            $concepts = $this->createChildConcept($payload, $attributes_array);
+            if($payload->has('Id'))
+                $concepts = $this->editChildConcept($payload, $attributes_array);
+            else
+                $concepts = $this->createChildConcept($payload, $attributes_array);
             $time_end = microtime(true);
             $createChildConcept = $time_end - $time_start;
 
@@ -189,7 +200,6 @@ class StepService extends Service
     
     private function createChildConcept($payload, $attributes){
 
-        //$result = [];
         $id = 0;
         //El modelo de negocio indica que hay minimo 1 y maximo 3 atributos
         foreach($attributes[0] as $param0) { #Attribute 1
@@ -202,7 +212,8 @@ class StepService extends Service
                                     $payload->Codigo,
                                     $payload->Tipo,
                                     $payload->Iva,
-                                    [$param0,$param1, $param2],
+                                    $payload->Estado,
+                                    [$param0, $param1, $param2],
                                     $this->itemsRepository->getById($param0['item'])->Nombre,
                                     $this->itemsRepository->getById($param1['item'])->Nombre,
                                     $this->itemsRepository->getById($param2['item'])->Nombre
@@ -215,7 +226,8 @@ class StepService extends Service
                                 $payload->Codigo,
                                 $payload->Tipo,
                                 $payload->Iva,
-                                [$param0,$param1],
+                                $payload->Estado,
+                                [$param0, $param1],
                                 $this->itemsRepository->getById($param0['item'])->Nombre,
                                 $this->itemsRepository->getById($param1['item'])->Nombre
                                 );
@@ -228,6 +240,7 @@ class StepService extends Service
                         $payload->Codigo,
                         $payload->Tipo,
                         $payload->Iva,
+                        $payload->Estado,
                         [$param0],
                         $this->itemsRepository->getById($param0['item'])->Nombre
                         );
@@ -239,7 +252,130 @@ class StepService extends Service
 
     }
     
-    private function sanitizeChildConcept($id, $concept, $type, $iva, $attributeInfo, $attribute1, $attribute2 = null, $attribute3 = null){
+    private function editChildConcept($payload, $attributes) {
+        
+        $newAttributes = [];
+        $oldAttributes = [];
+        
+        //Separa atributos nuevos y viejos
+        foreach($attributes as $id => $attribute) {
+            foreach($attribute as $item) {
+                if($item['inUse']) {
+                    $oldAttributes[$id][] = $item;
+                } else {
+                    $newAttributes[$id][] = $item;
+                }
+            }
+        }
+        
+        if ($newAttributes) {
+
+            $id = Concept::latest()->first()->IDConcepto + 1; //Trae el ultimo ID de la DB
+
+            foreach($newAttributes as $newAttr) {
+
+                //Items nuevos contra items viejos
+                if ($oldAttributes) {
+                    //calculo
+                    foreach($newAttr as $attr) {
+                        if(isset($oldAttributes[1])) { //Existe el atributo 1?
+                            if (isset($oldAttributes[2])) { //Existe el atributo 2?
+                                 foreach($oldAttributes[2] as $attr2) { //Recorre atributo 0, 1 y 2 si este ultimo existe
+                                    $this->result[] = $this->sanitizeChildConcept(
+                                            $id,
+                                            $payload->Codigo,
+                                            $payload->Tipo,
+                                            $payload->Iva,
+                                            $payload->Estado,
+                                            [$attr,$attr1, $attr2],
+                                            $this->itemsRepository->getById($attr['item'])->Nombre,
+                                            $this->itemsRepository->getById($attr1['item'])->Nombre,
+                                            $this->itemsRepository->getById($attr2['item'])->Nombre
+                                            );
+                                    $id++;
+                                }
+                            } else { //No existe atributo 2
+                                foreach($oldAttributes[1] as $attr1) { //Recorre atributo 0 y 1 en caso que 2 no exista
+                                    $this->result[] = $this->sanitizeChildConcept(
+                                            $id,
+                                            $payload->Codigo,
+                                            $payload->Tipo,
+                                            $payload->Iva,
+                                            $payload->Estado,
+                                            [$attr,$attr1],
+                                            $this->itemsRepository->getById($attr['item'])->Nombre,
+                                            $this->itemsRepository->getById($attr1['item'])->Nombre
+                                            );
+                                    $id++;
+                                }
+                            }
+                        } else { //Recorre atributo 0 en caso que 1 no exista
+                            $this->result[] = $this->sanitizeChildConcept(
+                                $id,
+                                $payload->Codigo,
+                                $payload->Tipo,
+                                $payload->Iva,
+                                $payload->Estado,
+                                [$attr],
+                                $this->itemsRepository->getById($attr['item'])->Nombre
+                            );
+                            $id++; 
+                        }
+                    }
+
+                }
+
+            }
+
+        }
+        
+        //Trae los conceptos(variantes) ya guardadas en la DB con anterioridad
+        $concepts = Concept::where('IDConceptoPadre', $payload->Id)->get();
+        
+        //Armado del objeto con las variantes editables para el step 3
+        $oldChildConcepts = $concepts->map(function ($item) {
+            
+            //Trae el stock asignado del concepot hijo
+            if ($item->Tipo == 'P') {
+                $conceptStock = ConceptStock::where('IDConcepto', $item->IDConcepto)->get();
+                $stock = $conceptStock->map(function ($item) {
+                    return ['stock' => $item->Stock, 'inventary' => $item->IDInventario];
+                });
+            } else {
+               $stock = null; 
+            }
+            
+            //Trae los attributos asignados del concepto hijo
+            $attribute = ConceptsAttributes::where('IDConceptoHijo', $item->IDConcepto)->get();
+            
+            $childerAttributes = $attribute->map(function ($item) {
+                return ['id' => $item->IDAtributo, 'item' => $item->IDItemsAtributo];
+            });
+
+            return [
+                'id' => $item->IDConcepto,
+                'name' => $item->Nombre,
+                'status' => $item->Estado,
+                'code' => $item->Codigo,
+                'barcode' => $item->CodigoBarras,
+                'oemCode' => $item->CodigoOEM,
+                'internalCost' => $item->CostoInterno,
+                'profitability' => $item->Rentabilidad,
+                'unitPrice' => $item->PrecioUnitario,
+                'iva' => $item->Iva,
+                'minStock' => $item->StockMinimo,
+                'stock' => $stock->toArray(),
+                'childrenAttributes' => $childerAttributes->toArray(),
+                'edit' => true
+            ];
+
+        });
+
+        return array_merge($this->result, $oldChildConcepts->toArray()); //Retorna un array con las variables nuevas y las viejas
+
+    }
+    
+    private function sanitizeChildConcept($id, $concept, $type, $iva, $status, $attributeInfo, $attribute1, $attribute2 = null, $attribute3 = null){
 
         $attribute2 = ($attribute2) ? ' ' . $attribute2:'';
         $attribute3 = ($attribute3) ? ' ' . $attribute3:'';
@@ -283,7 +419,7 @@ class StepService extends Service
         return [
             'id' => $id,
             'name' => $conceptName,
-            'status' => 'A',
+            'status' => $status,
             'code' => $conceptCode,
             'barcode' => null,
             'oemCode' => null,
