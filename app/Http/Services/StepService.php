@@ -260,7 +260,7 @@ class StepService extends Service
         //Separa atributos nuevos y viejos
         foreach($attributes as $id => $attribute) {
             foreach($attribute as $item) {
-                if($item['inUse']) {
+                if(isset($item['inUse'])) {
                     $oldAttributes[$id][] = $item;
                 } else {
                     $newAttributes[$id][] = $item;
@@ -337,10 +337,17 @@ class StepService extends Service
             
             //Trae el stock asignado del concepot hijo
             if ($item->Tipo == 'P') {
+
+                $stock = [];
+
                 $conceptStock = ConceptStock::where('IDConcepto', $item->IDConcepto)->get();
-                $stock = $conceptStock->map(function ($item) {
-                    return ['stock' => $item->Stock, 'inventary' => $item->IDInventario];
-                });
+
+                if ($conceptStock) {
+                    $stock = $conceptStock->map(function ($item) {
+                        return ['stock' => $item->Stock, 'inventary' => $item->IDInventario];
+                    })->toArray();
+                }
+
             } else {
                $stock = null; 
             }
@@ -364,7 +371,7 @@ class StepService extends Service
                 'unitPrice' => $item->PrecioUnitario,
                 'iva' => $item->Iva,
                 'minStock' => $item->StockMinimo,
-                'stock' => $stock->toArray(),
+                'stock' => $stock,
                 'childrenAttributes' => $childerAttributes->toArray(),
                 'edit' => true
             ];
