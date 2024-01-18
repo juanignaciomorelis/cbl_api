@@ -35,8 +35,10 @@ class ConceptResource extends JsonResource
             ]);
             
         }
-        return $resource;
-        
+
+        if (isset($this->childrenAttributes)) $resource = array_merge($resource, ['childrenAttributes' => $this->childrenAttributes]);
+
+        return $resource;        
     }
 
     private function queryParams($query){

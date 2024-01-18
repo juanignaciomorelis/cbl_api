@@ -23,8 +23,9 @@ class VariantResource extends JsonResource
         }
 
         $resource = $this->mapResource();
-        $resource = array_merge($resource, ["attributes" => $this->attributeFilter()]);
-        $resource = array_merge($resource, ["variant" => ConceptResource::collection($this->variant)]);
+        $variant  = $this->parsedVariant(); 
+        $resource = array_merge($resource, ["attribute" => $this->attributeFilter()]);
+        $resource = array_merge($resource, ["variant" => ConceptResource::collection($variant)]);
         
         return $resource;
     }
@@ -99,6 +100,41 @@ class VariantResource extends JsonResource
             }
         }
         return $attributes;
+    }
+
+    private function parsedVariant(){
+        $conceptsAttributes = $this->conceptsAttributes->toArray();
+        $attributes = $this->attributes->toArray();
+
+        $variantsAttributes = [];
+
+        foreach ($conceptsAttributes as $conceptAttribute){
+            foreach ($attributes as $attribute){
+                if ($conceptAttribute['IDAtributo'] != $attribute['IDAtributo']) continue;
+
+                foreach ($attribute['items'] as $item) {
+                    if ($conceptAttribute['IDItemsAtributo'] != $item['IDItemsAtributos']) continue;
+
+                    $variantsAttributes[$conceptAttribute['IDConceptoHijo']]=[
+                        [ 
+                            'id' => $attribute['IDAtributo'],
+                            'item' => $item['IDItemsAtributos']                         
+                        ]                       
+                    ];
+                }
+               
+            }
+        }
+
+        $response = [];
+        foreach ($this->variant as $variant) {
+            if (isset($variantsAttributes[$variant['IDConcepto']]))
+                $variant->childrenAttributes = $variantsAttributes[$variant['IDConcepto']];
+            
+            $response[] = $variant; 
+        }
+
+        return $response;
     }
 
     private function map(){
