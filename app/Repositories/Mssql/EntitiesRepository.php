@@ -27,6 +27,7 @@ class EntitiesRepository{
             fn($q) => $q->where('NroCuenta', 'like', "%{$queryParams["search"]}%")->orWhereHas('baseBank', 
                 fn($w) => $w->where('Nombre', 'like', "%{$queryParams["search"]}%")));
                 
+        $query->orderBy(BaseBank::select('Nombre')->whereColumn('IDBancoBase', 'Bancos.IDBancoBase')->orderBy('Nombre', 'desc')->orderBy('IDBancoBase', 'asc')->limit(1), 'asc');
         return $query;
     }
     
@@ -119,12 +120,12 @@ class EntitiesRepository{
     }
     
     public function getAccountPlan($accountPlanId, $parentId = null) {
+        if(!$parentId)
+            return AccountPlan::where('IDPlanDeCuenta', $accountPlanId)->first();
 
-        return (!$parentId) ? AccountPlan::where('IDPlanDeCuenta', $accountPlanId)->first():
-            AccountPlan::where('IDPlanDeCuenta', $accountPlanId)
-                ->where('IDPadre', $parentId)
-                ->first();
-
+        return AccountPlan::where('IDPlanDeCuenta', $accountPlanId)
+            ->where('IDPadre', $parentId)
+            ->first();
     }
     
     public function storeAccountPlan($entity) {
