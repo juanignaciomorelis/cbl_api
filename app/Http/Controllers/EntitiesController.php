@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
+use App\Http\Requests\EntityRequest;
 use App\Http\Services\EntityService;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
-use Illuminate\Support\Facades\Log;
-use App\Http\Requests\EntityRequest;
+use App\Http\Requests\ParameterEntityRequest;
+use App\Http\Resources\Entities\EntityCollection;
 
 class EntitiesController extends Controller
 {
@@ -15,20 +15,12 @@ class EntitiesController extends Controller
         if(!JWTAuth::hasRole(3)) throw new ContabiliumException('UNAUTHORIZED'); //Permisos para tesoreria
     }
         
-    public function index() {
-
-        //Metodo que devuelve entidades vinculadas al usuario logueado
-        
-        try{
-            $entities = $this->entityService->getEntities();
-            return response()->json($entities, 200);
-        } catch (Exception $ex) {
-            Log::info('getEntities_code_error', $ex); //Guarda informacion en el LOG
-            throw new ContabiliumException('INTERNAL_CODE_ERROR');
-        }
-        
+    public function index(ParameterEntityRequest $request) {
+            $entities = $this->entityService->getEntities($request->query());
+            return new EntityCollection($entities);
+            
     }
-    
+
     public function show(EntityRequest $request, int $id) {
 
         //Metodo que devuelve una entidad

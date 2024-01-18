@@ -12,15 +12,8 @@ class CollectionPaymentMethod extends MasterModel
     use HasFactory;
 
     protected $table = 'CobranzasFormasDePago';
-
     public $timestamps = false;
-
     protected $primaryKey = 'IDForma';
-
-    public $incrementing = true;
-    
-    protected $keyType = 'int';
-
     protected $guarded = [];
     
     public static function booted(): void{
@@ -30,9 +23,7 @@ class CollectionPaymentMethod extends MasterModel
     protected $casts = [
         "IDForma" => "integer",
         "IDCobranza" => 'integer',
-        "FormaDePago" => "string",
         "Importe" => "float",
-        "NroReferencia" => "string",
         "IDCheque" => 'integer',
         "IDBanco" => "integer",
         "IDNotaCredito" => "integer",

@@ -21,15 +21,17 @@ use Illuminate\Support\Facades\DB;
 
 class EntitiesRepository{
 
-    //public function __construct(){parent::__construct();}    
-
-    public function getEntities() {
-        //TODO: este metodo debe ser agregado dentro del modulo de bancos
-        return Bank::join('BancosBase', 'BancosBase.IDBancoBase', '=', 'Bancos.IDBancoBase')->get();        
+    public function getEntities($queryParams = []) {
+        $query = Bank::with(['baseBank', 'currency', 'currency.currencybase']);
+        $query->when($queryParams["search"] ?? null, 
+            fn($q) => $q->where('NroCuenta', 'like', "%{$queryParams["search"]}%")->orWhereHas('baseBank', 
+                fn($w) => $w->where('Nombre', 'like', "%{$queryParams["search"]}%")));
+                
+        $query->orderBy(BaseBank::select('Nombre')->whereColumn('IDBancoBase', 'Bancos.IDBancoBase')->orderBy('Nombre', 'desc')->orderBy('IDBancoBase', 'asc')->limit(1), 'asc');
+        return $query;
     }
     
     public function getEntity($id){
-        //TODO: este metodo debe ser agregado dentro del modulo de bancos
         return Bank::where('IDBanco', $id)->first();
     }
     

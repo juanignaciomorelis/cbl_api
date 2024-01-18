@@ -35,5 +35,9 @@ class BankAccountPlan extends MasterModel
         "IDPlanDeCuenta" => "integer",
         "IDUsuario" => "integer",
     ];
+
+    public function seatDetails(){
+        return $this->hasMany(SeatDetail::class, "IDPlanDeCuenta", "IDPlanDeCuenta");
+    }
     
 }
