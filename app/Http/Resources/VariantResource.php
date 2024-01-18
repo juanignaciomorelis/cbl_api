@@ -117,7 +117,7 @@ class VariantResource extends JsonResource
 
                     $variantsAttributes[$conceptAttribute['IDConceptoHijo']]=[
                             'id' => $attribute['IDAtributo'],
-                            'item' => $item['IDItemsAtributos'],                        
+                            'item' => $item['IDItemsAtributos']                        
                     ];
                 }
                
