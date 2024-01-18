@@ -8,6 +8,7 @@ use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Http\Requests\ParameterEntityRequest;
 use App\Http\Resources\Entities\EntityCollection;
+use App\Http\Resources\Entities\EntityResource;
 
 class EntitiesController extends Controller
 {
@@ -21,20 +22,10 @@ class EntitiesController extends Controller
             
     }
 
-    public function show(EntityRequest $request, int $id) {
+    public function show(ParameterEntityRequest $request, int $financialinstitutions) {
 
-        //Metodo que devuelve una entidad
-        
-        try{
-            $entity = $this->entityService->getEntity($id);
-            
-            return response()->json($entity, 200);
-            
-        } catch (Exception $ex) {
-            Log::info('getEntity_code_error', $ex); //Guarda informacion en el LOG
-            throw new ContabiliumException('INTERNAL_CODE_ERROR');
-        }
-        
+            $entity = $this->entityService->getEntity($financialinstitutions);
+            return new EntityResource($entity);
     }
     
     public function store(EntityRequest $request) {

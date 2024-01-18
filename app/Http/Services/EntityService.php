@@ -3,7 +3,6 @@
 namespace App\Http\Services;
 
 use App\Models\Bank;
-use App\Models\BaseBank;
 use App\Http\Services\Service;
 use App\Exceptions\ContabiliumException;
 use App\Repositories\Mssql\EntitiesRepository;
@@ -17,23 +16,16 @@ class EntityService extends Service{
         $this->defaultLimit($queryParams["limit"] ?? null);
 
         $entities = $this->repository->getEntities($queryParams);
-        $entities = $entities->get();
-        $entities = $entities->take($this->limit);
-        if($queryParams['paginate'] ?? null) return $entities->paginate($this->limit);
-        return $entities;
         
+        if($queryParams['paginate'] ?? null) return $entities->paginate($this->limit);
+        return $entities->limit($this->limit)->get();
     }
     
-    public function getEntity($id) {
+    public function getEntity($entity) : Bank{
 
-        $entity = $this->repository->getEntity($id);
-        
-        if (is_null($entity)) { //No existe la entidad
-            throw new ContabiliumException('ENTITY_NOT_FOUND');
-        }
-        
-        return $this->mapEntity($entity);
-
+        $entity = $this->repository->getEntity($entity);
+        if(!$entity) throw new ContabiliumException('ENTITY_NOT_FOUND');
+        return $entity;
     }
     
     public function storeEntity($entity, $useCorporatePlan) {
@@ -116,44 +108,6 @@ class EntityService extends Service{
         }
         
         return false;
-        
-    }
-
-    private function mapEntity($entity) {
-        
-        //Metodo que mapea el array de entidad
-        $result['id'] = $entity->IDBanco;
-        $result['baseBankId'] = $entity->IDBancoBase;
-        $result['currencyId'] = $entity->IDMoneda;
-        $result['accountPlanId'] = ($this->repository->getBankAccountPlan(null, $entity->IDBanco)->IDPlanDeCuenta ?? null);
-        $result['enabled'] = $entity->Activo;
-        $result['accountName'] = $entity->NroCuenta;
-        $result['initialBalance'] = $entity->SaldoInicial;
-        $result['executive'] = ($entity->Ejecutivo) ? $entity->Ejecutivo:"";
-        $result['address'] = ($entity->Direccion) ? $entity->Direccion:"";
-        $result['phone'] = ($entity->Telefono) ? $entity->Telefono:"";
-        $result['email'] = ($entity->Email) ? $entity->Email:"";
-        $result['observations'] = ($entity->Observaciones) ? $entity->Observaciones:"";
-        $result['type'] = $entity->Tipo;
-        $result['actualBalance'] = $entity->SaldoActual;
-            
-        return $result;
-        
-    }
-
-    private function mapEntities($entity) {
-        
-        //Metodo que mapea el array de entidades
-        $result['id'] = $entity->IDBanco;
-        $result['type'] = $entity->Tipo;
-        $result['financialInstitution'] = $entity->Nombre;
-        $result['enabled'] = $entity->Activo;
-        $result['accountName'] = $entity->NroCuenta;
-        $result['currencySymbol'] = $this->repository->getCurrencySimbol($entity->IDMoneda)->CodigoMoneda;
-        $result['currentBalance'] = $entity->SaldoActual;
-        $result['delete'] = $entity->delete;
-        
-        return $result;
         
     }
 
