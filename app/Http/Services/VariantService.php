@@ -225,8 +225,7 @@ class VariantService extends Service
                     $concept['Estado'] = $payload['Estado'] == 'I' ? $payload['Estado'] :  $concept['Estado'];
 
                     if($payload['Tipo'] == 'P') $stocks[strtoupper($concept['Codigo'])] = $concept['stock'];
-                    if($payload['Tipo'] == 'P') unset($concept['stock']);
-                    if($payload['Tipo'] == 'S' && isset($concept['stock'])) unset($concept['stock']);
+                    if(isset($concept['stock'])) unset($concept['stock']);
 
                     $this->conceptService->sanitize($concept);
 
@@ -251,7 +250,6 @@ class VariantService extends Service
         }
         
         if ($save) {
-
             //Edicion de conceptos hijos
             if ($childConceptsEdit) { //Edicion de conceptos hijos
                 foreach($childConceptsEdit as $id => $concept) {
@@ -291,12 +289,7 @@ class VariantService extends Service
                 }
 
                 //Guardado de Stock
-                if($concept->Tipo == 'P') {
-                    ConceptStock::insert($this->createZeroStock($concept));
-
-                    $stock = $stocks[$concept->Codigo];
-                    if(count($stock) > 0) ConceptStock::insert($this->createStock($concept->toArray(), $stock));
-                }
+                if($concept->Tipo == 'P') ConceptStock::insert($this->createStock($concept, $stocks[$concept->Codigo]));
 
             }
 
@@ -424,37 +417,25 @@ class VariantService extends Service
     }
 
     private function createStock($concept, $stocks){
-
+        //Para la optimizacion de velocidad no se pudo usar el mismo metodo para producto unico (va mas lento)
         $conceptStockPayload = [];
-
-        foreach ($stocks as $stock) {
-            $conceptStockPayload[] = [
-                "IDConcepto" => $concept['IDConcepto'],
-                "Stock" => (float)$stock['stock'] ?? 0,
-                "Reserva" => 0,
-                "IDInventario" => $stock['inventary'],
-                "StockMinimo" => $concept['StockMinimo'] ? $concept['StockMinimo']:0
-            ];
-        }
+        $stocksCollect = collect($stocks);
         
-        return $conceptStockPayload;
-
-    }
-    
-    private function createZeroStock($concept){
-
-        $inventaries = Inventario::where('IDUsuario', $concept['IDUsuario'])->get();
-
-        $conceptStockPayload = [];
-
+        $inventaries = Inventario::where('IDUsuario', $concept->IDUsuario)->get();
+            
         foreach($inventaries as $inventary){
+
+            $stock = $stocksCollect->where('inventary', $inventary->IDInventario)->first();
+            $stock = $stock ? $stock['stock']:0;
+            
             $conceptStockPayload[] = [
-                "IDConcepto" => $concept['IDConcepto'],
-                "Stock" => 0,
-                "Reserva" => 0,
+                "IDConcepto" => $concept->IDConcepto,
                 "IDInventario" => $inventary->IDInventario,
-                "StockMinimo" => $concept['StockMinimo'] ?? 0,
+                "Stock" => (float)$stock,
+                "StockMinimo" => $concept->StockMinimo ?? 0,
+                "Reserva" => 0
             ];
+
         }
 
         return $conceptStockPayload;
