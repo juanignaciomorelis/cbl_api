@@ -22,6 +22,14 @@ class VariantRequest extends FormRequest
 
     public function prepareForValidation(){
         if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
+
+        if (isset($this->code)) {
+            $this->merge([
+                'code' => mb_strtoupper($this->code,'UTF-8'),
+            ]);
+    
+            $this->skuSanatize();
+        }
     }
 
     public function rules()
@@ -206,6 +214,23 @@ class VariantRequest extends FormRequest
 
             if (count($attributes[$attribute['id']]) > 10) throw new ContabiliumException('ATTRIBUTE_ITEM_MAX_ITEM');
         }
+    }
+
+    private function skuSanatize(){
+        $variants = $this->input('variant', []);
+        $skus   = [];
+        $skus[] = $this->code;
+
+        foreach ($variants as $key => $variant) {
+            if (isset($variant['code'])) {
+                $variants[$key]['code'] = mb_strtoupper($variant['code'], 'UTF-8');
+
+                if (in_array($variants[$key]['code'], $skus)) throw new ContabiliumException('SKU_DUPLICATED');
+                $skus[] = $variants[$key]['code'];
+            }
+        }
+
+        $this->merge(['variant' => $variants]);      
     }
     
 }
