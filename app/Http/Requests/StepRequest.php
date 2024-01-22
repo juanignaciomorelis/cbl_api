@@ -171,7 +171,6 @@ class StepRequest extends FormRequest
                 $skus[] = $variants[$key]['code'];
             }
         }
-        dd($variants);
         $this->merge(['variant' => $variants]);      
     }
 }
