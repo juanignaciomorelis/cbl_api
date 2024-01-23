@@ -22,6 +22,15 @@ class StepRequest extends FormRequest
         if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
         if(!is_int($this->step)) throw new ContabiliumException("STEP_INT");
         if($this->method() == 'POST' && $this->step == 3) throw new ContabiliumException("STEP_RANGE");
+        if ($this->input('step') == 2) $this->attributeLimitation();
+        if($this->input('step') == 3) $this->skuSanatize();
+        
+        if($this->input('step') == 1 || $this->input('step') == 2){
+            if(isset($this->code))
+                $this->merge([
+                    'code' => mb_strtoupper($this->code,'UTF-8'),
+                ]);
+        }
     }
 
     public function rules()
@@ -98,8 +107,6 @@ class StepRequest extends FormRequest
 
     public function passedValidation()
     {
-        if ($this->input('step') == 2) $this->attributeLimitation();
-
         $newMap = [];
         foreach($this->map() as $key => $value){
             if($this?->{$key} !== null){
@@ -150,5 +157,20 @@ class StepRequest extends FormRequest
 
             if (count($attributes[$attribute['id']]) > 10) throw new ContabiliumException('ATTRIBUTE_ITEM_MAX_ITEM');
         }
+    }
+
+    private function skuSanatize(){
+        $variants = $this->input('variant', []);
+        $skus   = [];
+
+        foreach ($variants as $key => $variant) {
+            if (isset($variant['code'])) {
+                $variants[$key]['code'] = mb_strtoupper($variant['code'], 'UTF-8');
+
+                if (in_array($variants[$key]['code'], $skus)) throw new ContabiliumException('SKU_DUPLICATED');
+                $skus[] = $variants[$key]['code'];
+            }
+        }
+        $this->merge(['variant' => $variants]);      
     }
 }
