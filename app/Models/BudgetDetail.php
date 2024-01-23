@@ -24,7 +24,8 @@ class BudgetDetail extends MasterModel
         "PrecioUnitario" => "float",
         "Iva" => "float",
         "Bonificacion" => "float",
-        "IDMoneda" => 'integer'
+        "IDMoneda" => 'integer',
+        "IDConcepto" => "integer"
     ];
 
     public function budget(){

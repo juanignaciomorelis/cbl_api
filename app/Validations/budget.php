@@ -76,6 +76,8 @@ return [
             "NroDocumento" => "identificacionNumber",
             "TipoDocumento" => "identificacionType",
             "Domicilio" => "address",
+            "EmailsEnvioFc" => "emailsEnvioFc",
+            "Email" => "email",
             "country" => [
                 "IDPais" => "countryId",
                 "Nombre" => "country"
