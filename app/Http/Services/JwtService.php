@@ -151,6 +151,9 @@ class JwtService
         $idUserPlan = $user->IDUsuarioPadre ? $user->IDUsuarioPadre : $userId;
         $actualPlan = $planespagos_repository->getCurrentPlan($idUserPlan);
 
+        $firstPayment = $planespagos_repository->getFirstPayment($idUserPlan);
+        $lastPayment = $planespagos_repository->getLastPayment($idUserPlan);
+
         $actualDay      = new DateTime();
         $expiredPlanDay = new DateTime($actualPlan->FechaFinPlan);
         $daysExpired    = null;
@@ -239,30 +242,34 @@ class JwtService
 
         return [
             'data' => [
-                'userId'            =>  $userId,
-                'business_name'     =>  $user->RazonSocial,
-                'cuit'              =>  $user->CUIT,
-                'logo'              =>  $user->Logo,
-                'plan_id'           =>  $actualPlan->plan->IDPlan,
-                'plan_name'         =>  $actualPlan->plan->Nombre,
-                'account_plan'      =>  $accountingModule,
-                'plan_days_expired' =>  $daysExpired,
-                'plan_name'         =>  $actualPlan->plan->Nombre,
-                'annual_plan'       =>  (int) $actualPlan->PagoAnual,
-                'email'             =>  $userEmail,
-                'phone'             =>  $userPhone,
-                'promotion_code'    =>  (string) $user->CodigoPromo,
-                'is_additional'     =>  $isAdditional,
-                'parent_id'         =>  $isChildren ? $user->IDUsuarioPadre : null,
-                'user_type'         =>  (string) $user_type,
-                'sign_up_date'      =>  (string) $fechaAlta,
-                'plan_expire_at'    =>  $actualPlan->FechaFinPlan, 
-                'automatic_debit'   =>  (bool) $user->TieneDebitoAutomatico,
-                'country'           =>  config('countries.name_reverse')[$user->Pais],
-                'additional_id'     =>  $additionalId,
-                'multi_currency'    =>  $multiCurrency,
-                'verified'          =>  $emailVerified,
-                'verification_exp'  =>  $verificationExp,
+                'userId'              =>  $userId,
+                'business_name'       =>  $user->RazonSocial,
+                'cuit'                =>  $user->CUIT,
+                'logo'                =>  $user->Logo,
+                'plan_id'             =>  $actualPlan->plan->IDPlan,
+                'plan_name'           =>  $actualPlan->plan->Nombre,
+                'account_plan'        =>  $accountingModule,
+                'plan_days_expired'   =>  $daysExpired,
+                'plan_name'           =>  $actualPlan->plan->Nombre,
+                'annual_plan'         =>  (int) $actualPlan->PagoAnual,
+                'email'               =>  $userEmail,
+                'phone'               =>  $userPhone,
+                'promotion_code'      =>  (string) $user->CodigoPromo,
+                'is_additional'       =>  $isAdditional,
+                'parent_id'           =>  $isChildren ? $user->IDUsuarioPadre : null,
+                'user_type'           =>  (string) $user_type,
+                'sign_up_date'        =>  (string) $fechaAlta,
+                'plan_expire_at'      =>  $actualPlan->FechaFinPlan, 
+                'automatic_debit'     =>  (bool) $user->TieneDebitoAutomatico,
+                'country'             =>  config('countries.name_reverse')[$user->Pais],
+                'additional_id'       =>  $additionalId,
+                'multi_currency'      =>  $multiCurrency,
+                'verified'            =>  $emailVerified,
+                'verification_exp'    =>  $verificationExp,
+                'first_payment_date'  =>  $firstPayment ? $firstPayment->FechaDePago : null,
+                'first_payment_status'=>  $firstPayment ? $firstPayment->Estado : null,
+                'last_payment_date'   =>  $lastPayment ? $lastPayment->FechaDePago : null,
+                'last_payment_status' =>  $lastPayment ? $lastPayment->Estado : null
             ],
             "iss" => self::IIS,
             "iat" => time(),
