@@ -254,14 +254,11 @@ class VariantService extends Service
             if ($childConceptsEdit) { //Edicion de conceptos hijos
                 foreach($childConceptsEdit as $id => $concept) {
                     if(isset($concept['stock'])) unset($concept['stock']);
-                    $update = $this->repositoryVariant->updateVariant($id, $concept);
-                    if ($update) {
-                        $result[] = $id;
-                        ComboConcept::where("IDConceptoCombo", $id)->delete();
-                        $conceptDb = $this->conceptRepository->getConceptWithRelations($id);
-                        $this->conceptService->update($conceptDb, $concept, $id);
-                        $this->opnRedis->notifyChange($conceptDb->IDConcepto);
-                    }
+                    $result[] = $id;
+                    ComboConcept::where("IDConceptoCombo", $id)->delete();
+                    $conceptDb = $this->conceptRepository->getConceptWithRelations($id);
+                    $this->conceptService->update($conceptDb, $concept, $id);
+                    $this->opnRedis->notifyChange($conceptDb->IDConcepto);
                 }
             }
 

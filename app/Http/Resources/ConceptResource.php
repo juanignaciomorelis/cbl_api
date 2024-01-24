@@ -28,12 +28,13 @@ class ConceptResource extends JsonResource
         $resource = array_merge($resource, [$this->mergeWhen($this->Tipo === "C", ["comboItems" => ComboConceptResource::collection($this->combo)])]);
         if ($this->Tipo === "P") {
             $resource = array_merge($resource, ['conceptStock' => ConceptStockResource::collection($this->stock)]);
-            
             $conceptStock = collect($this->stock)->toArray();
-            $resource = array_merge($resource,[
-                'minStock' => $conceptStock['0']['StockMinimo'],
-            ]);
-            
+
+            if (isset($resource['minStock'])) {
+                $resource['minStock'] = isset($conceptStock[0]['StockMinimo']) ? $conceptStock[0]['StockMinimo']:0;
+            } else {
+                $resource = array_merge($resource,['minStock' => $conceptStock[0]['StockMinimo']]);
+            }
         }
 
         if (isset($this->childrenAttributes)) $resource = array_merge($resource, ['childrenAttributes' => $this->childrenAttributes]);
