@@ -4,6 +4,7 @@ namespace App\Http\Services;
 use App\Http\Services\VariantService;
 use App\Repositories\Mssql\AttributesRepository;
 use App\Repositories\Mssql\ItemsAttributesRepository;
+use App\Repositories\Mssql\ConceptsRepository;
 use App\Http\Services\InventaryService;
 use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Support\Facades\Redis;
@@ -20,6 +21,7 @@ class StepService extends Service
             public VariantService $variantService,
             public AttributesRepository $attributesRepository,
             public ItemsAttributesRepository $itemsRepository,
+            public ConceptsRepository $conceptsRepository,
             public InventaryService $inventaryService
             ){
         $this->redis = Redis::connection(JWTAuth::country());
@@ -69,7 +71,10 @@ class StepService extends Service
             $time_start = microtime(true);
             foreach($concepts as $id => $concept){
 
-                $repeatedSku = $repeatedSkus->search($concept['code']); //busca match del SKU del concepto hijo con los SKU repetidos encontrados
+                $repeatedSku = false;
+                
+                if(!isset($concept['edit']))
+                    $repeatedSku = $repeatedSkus->search($concept['code']); //busca match del SKU del concepto hijo con los SKU repetidos encontrados
 
                 if ($repeatedSku !== false){ //SKU Repetido en DB
                     $skuWithNumber = $conceptModel->where('Codigo', 'LIKE', $concept['code'] . '-[0-9][0-9][0-9][0-9]')->orderBy('Codigo', 'DESC')->first();
@@ -140,27 +145,13 @@ class StepService extends Service
         if(!$concepts) $this->checkErrors(['STEP_REDIS_NOT_VARIANTS']);
 
         if ($variants) {
-            
-            if($ivaForAll && $variants[0]['id'] != 0) $this->checkErrors(['FOR_ALL_FIRST_CONCEPT_NOT_EXIST']);
-            if($unitPriceForAll && $variants[0]['id'] != 0) $this->checkErrors(['FOR_ALL_FIRST_CONCEPT_NOT_EXIST']);
-            
-            $conceptsError = [];
-            $variantsID = [];
 
-            if($ivaForAll) $iva = $variants[0]['iva'];
-            if($unitPriceForAll) $unitPrice = $variants[0]['unitPrice'];
-            
-            if($ivaForAll || $unitPriceForAll) {
-
-                //Agrega iva y precioUnitario al obj redis
-                foreach($concepts[0] as $concept){
-                    if($ivaForAll) $concept->iva = $iva;
-                    if($unitPriceForAll) $concept->unitPrice = $unitPrice;
-                    if(!in_array($concept->id, $variantsID)) $concepts[0][$concept->id] = $concept;
-                }
-
+            //Busca si existe la primer variante para los parametros all
+            if ($ivaForAll || $unitPriceForAll) {
+                $firstId = collect($concepts[0])->pluck('id')->search($variants[0]['id']);
+                if($firstId != 0) $this->checkErrors(['FOR_ALL_FIRST_CONCEPT_NOT_EXIST']);
             }
-
+               
             //Busca duplicados dentro del obj de front
             $SKU_duplicated = $this->duplicateSKU($variants);
 
@@ -178,19 +169,33 @@ class StepService extends Service
             }
 
             //Busca duplicados dentro de la DB
+            $conceptsError = [];
+
             foreach($variants as $variant){
-                if (\App\Models\Concept::duplicateSku($variant['code'])->first()) {
+                if(isset($variant['edit'])) $skuDuplicate = $this->conceptsRepository->duplicateCode($variant['code'], $variant['id']);
+                if(!isset($variant['edit'])) $skuDuplicate = Concept::duplicateSku($variant['code'])->first();
+
+                if ($skuDuplicate) {
                     $conceptsError[] = $variant['code'];
-                } else {
-                    $concepts[0][$variant['id']] = $variant;
+                } else { //Reemplaza la variante editada
+                    $id = collect($concepts[0])->pluck('id')->search($variant['id']); //Busca el id correspondiente
+                    $concepts[0][$id] = $variant;
                 }
             }
 
-            if($conceptsError)
-                //return ['error' => ['code' => 'DUPLICATE_SKUS', 'message' => $conceptsError]];
-                $this->checkErrors(['SKU_DUPLICATED']);
-            else
-                return $this->storeRedis($concepts[0]);
+            if($conceptsError) $this->checkErrors(['SKU_DUPLICATED']);
+
+            //Toma el iva y el precio unitario de la primer variante y se lo aplica a las demas
+            if($ivaForAll || $unitPriceForAll) {
+                foreach($concepts[0] as $id => $concept) {
+                    $concept = (array)$concept;
+                    if($ivaForAll) $concept['iva'] = $variants[0]['iva'];
+                    if($unitPriceForAll) $concept['unitPrice'] = $variants[0]['unitPrice'];
+                    $concepts[0][$id] = $concept;
+                }
+            }
+            
+            return $this->storeRedis($concepts[0]);
   
         }
         
@@ -357,7 +362,7 @@ class StepService extends Service
             $attribute = ConceptsAttributes::where('IDConceptoHijo', $item->IDConcepto)->get();
             
             $childerAttributes = $attribute->map(function ($item) {
-                return ['id' => $item->IDAtributo, 'item' => $item->IDItemsAtributo];
+                return ['id' => (int)$item->IDAtributo, 'item' => (int)$item->IDItemsAtributo];
             });
 
             return [
@@ -370,11 +375,14 @@ class StepService extends Service
                 'internalCost' => $item->CostoInterno,
                 'profitability' => $item->Rentabilidad,
                 'unitPrice' => $item->PrecioUnitario,
+                'finalPrice' => $item->PrecioFinal,
                 'iva' => $item->Iva,
                 'minStock' => $item->StockMinimo,
+                'description' => $item->Descripcion,
+                'observations' => $item->Observaciones,
+                'edit' => true,
                 'stock' => $stock,
-                'childrenAttributes' => $childerAttributes->toArray(),
-                'edit' => true
+                'childrenAttributes' => $childerAttributes->toArray()
             ];
 
         });
