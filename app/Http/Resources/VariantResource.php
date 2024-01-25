@@ -79,6 +79,7 @@ class VariantResource extends JsonResource
                 $items = $attribute->items->map(function ($item) use ($itemInUse) {
                     $item->id    = $item->IDItemsAtributos;
                     $item->name  = $item->Nombre;
+                    $item->description = $item->Descripcion;
                     $item->inUse = $itemInUse->contains($item->IDItemsAtributos) ? 1 : 0;
                     
                     unset(
@@ -95,6 +96,7 @@ class VariantResource extends JsonResource
                 $attributes[] = [
                     'id' => $attribute->IDAtributo,
                     'name' => $attribute->Nombre,
+                    'description' => $attribute->Descripcion,
                     'items' => $items,
                 ];
             }

@@ -37,17 +37,18 @@ class ItemsAttributeService extends Service
                 if ($inUse) {
                     $itemDB = $this->repository->getById($item['id']);
 
-                    $modified = (
-                        $itemDB->Nombre != $item['name'] || 
-                        (isset($item['description']) && $item['description'] != $itemDB->Descripcion)
-                    );
+                    $modified = ($itemDB->Nombre != $item['name'] || $item['description'] != $itemDB->Descripcion);
                 }
                 
                 if ($modified) throw new ContabiliumException('ATTRIBUTE_IN_USE');
             }
 
-            if ((isset($item['id']) && $existingItem->firstWhere('IDItemsAtributos', '!=', $item['id'])) || (empty($item['id']) && $existingItem->first()))
-                throw new ContabiliumException('ATTRIBUTE_EXISTS');
+            $nameExist = (
+                (isset($item['id']) && $existingItem->firstWhere('IDItemsAtributos', '!=', $item['id'])) || 
+                (empty($item['id']) && $existingItem->first())
+            );
+
+            if ($nameExist) throw new ContabiliumException('ATTRIBUTE_EXISTS');
         }
 
         return ['save' => $items, 'delete' => $deleteItems];
