@@ -339,20 +339,11 @@ class VariantService extends Service
             if($this->conceptRepository->duplicateCode($payload['Codigo'], $id)) $this->errors = [...$this->errors, 'SKU_DUPLICATED'];
 
             if ($payload['Variante']) {
-                
-                $skus = [];
-                
                 foreach($payload['Variante'] as $variante){
-                    if (isset($variante['Edit'])) {
-                        if(!$this->conceptRepository->getConceptWithRelations($variante['Id'])) $this->errors = [...$this->errors, 'ENTITY_NOT_FOUND'];
-                        if($this->conceptRepository->duplicateCode($variante['Codigo'], $variante['Id'])) $this->errors = [...$this->errors, 'SKU_DUPLICATED'];
-                    } else {
-                        $skus[] = $variante['Codigo'];
-                    }
-                }
-                
-                if($skus){
-                    if(Concept::whereIn('Codigo', $skus)->first()) $this->errors = [...$this->errors, 'SKU_DUPLICATED'];
+                    if(isset($variante['Edit']) || !$this->conceptRepository->getConceptWithRelations($variante['Id']))
+                        $this->errors = [...$this->errors, 'ENTITY_NOT_FOUND'];
+                    if($this->conceptRepository->duplicateCode($variante['Codigo'], $variante['Id']))
+                        $this->errors = [...$this->errors, 'SKU_DUPLICATED'];
                 }
             }
 
