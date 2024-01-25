@@ -196,11 +196,10 @@ class VariantService extends Service
                     $id = $concept['Id'];
                     unset($concept['Id']);
 
-                    $edit = (isset($concept['Edit']) && $concept['Edit']) ? $concept['Edit']:false;
-                    if(isset($concept['Edit'])) unset($concept['Edit']);
-                    
+                    $new = isset($concept['Edit']) ? false:true;
+
                     //Atributos solamente se guardan cuando son variantes nuevas
-                    if(!$edit) $childrenAttributes[$concept['Codigo']] = $concept['ChildrenAttributes'];
+                    if($new) $childrenAttributes[$concept['Codigo']] = $concept['ChildrenAttributes'];
                     unset($concept['ChildrenAttributes']);
 
                     if($payload['Tipo'] == 'V') $payload['Tipo'] = 'P';
@@ -234,10 +233,10 @@ class VariantService extends Service
                     $concept['PrecioUnitario'] = (float)$concept['PrecioUnitario'];
                     $concept['PrecioFinal'] = (float)$concept['PrecioFinal'];
 
-                    if($edit)
-                        $childConceptsEdit[$id] = $concept;
-                    else
+                    if($new)
                         $childConcepts[$id] = $concept;
+                    else
+                        $childConceptsEdit[$id] = $concept;
                         
                 } else {
                     if($payload['Tipo'] == 'P') {
@@ -253,12 +252,15 @@ class VariantService extends Service
             //Edicion de conceptos hijos
             if ($childConceptsEdit) { //Edicion de conceptos hijos
                 foreach($childConceptsEdit as $id => $concept) {
-                    if(isset($concept['stock'])) unset($concept['stock']);
-                    $result[] = $id;
-                    ComboConcept::where("IDConceptoCombo", $id)->delete();
-                    $conceptDb = $this->conceptRepository->getConceptWithRelations($id);
-                    $this->conceptService->update($conceptDb, $concept, $id);
-                    $this->opnRedis->notifyChange($conceptDb->IDConcepto);
+                    if ($concept['Edit']) {
+                        if(isset($concept['stock'])) unset($concept['stock']);
+                        unset($concept['Edit']);
+                        $result[] = $id;
+                        ComboConcept::where("IDConceptoCombo", $id)->delete();
+                        $conceptDb = $this->conceptRepository->getConceptWithRelations($id);
+                        $this->conceptService->update($conceptDb, $concept, $id);
+                        $this->opnRedis->notifyChange($conceptDb->IDConcepto);
+                    }
                 }
             }
 
@@ -340,10 +342,12 @@ class VariantService extends Service
 
             if ($payload['Variante']) {
                 foreach($payload['Variante'] as $variante){
-                    if(isset($variante['Edit']) || !$this->conceptRepository->getConceptWithRelations($variante['Id']))
-                        $this->errors = [...$this->errors, 'ENTITY_NOT_FOUND'];
+                    if(isset($variante['Edit'])){
+                        if(!$this->conceptRepository->getConceptWithRelations($variante['Id']))
+                            $this->errors = [...$this->errors, 'ENTITY_NOT_FOUND'];
+                    }
                     if($this->conceptRepository->duplicateCode($variante['Codigo'], $variante['Id']))
-                        $this->errors = [...$this->errors, 'SKU_DUPLICATED'];
+                            $this->errors = [...$this->errors, 'SKU_DUPLICATED'];
                 }
             }
 

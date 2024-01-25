@@ -376,14 +376,13 @@ class StepService extends Service
                 'minStock' => $item->StockMinimo,
                 'description' => $item->Descripcion,
                 'observations' => $item->Observaciones,
-                'edit' => true,
+                'edit' => false,
                 'stock' => $stock,
                 'childrenAttributes' => $childerAttributes->toArray()
             ];
 
         });
 
-        //dd(collect($this->result)->pluck('code')->toArray());
         return array_merge($this->result, $oldChildConcepts->toArray()); //Retorna un array con las variables nuevas y las viejas
 
     }
