@@ -261,7 +261,7 @@ class StepService extends Service
 
         $newAttributes = [];
         $oldAttributes = [];
-        
+
         //Separa atributos nuevos y viejos
         foreach($attributes as $id => $attribute) {
             foreach($attribute as $item) {
@@ -278,63 +278,59 @@ class StepService extends Service
             //Generacion de id aleatorio para que no se pise con las variantes a editar
             $id = \Carbon\Carbon::parse(date("Y/m/d H:i:s"))->timestamp + Concept::latest()->first()->IDConcepto;
 
-            foreach($newAttributes as $newAttr) {
+            $attributes2 = array_merge($newAttributes[1], $oldAttributes[1]);
+            $attributes3 = array_merge($newAttributes[2], $oldAttributes[2]);
 
-                //Items nuevos contra items viejos
-                if ($oldAttributes) {
-                    //calculo
-                    foreach($newAttr as $attr) {
-                        if(isset($oldAttributes[1])) { //Existe el atributo 1?
-                            if (isset($oldAttributes[2])) { //Existe el atributo 2?
-                                 foreach($oldAttributes[2] as $attr2) { //Recorre atributo 0, 1 y 2 si este ultimo existe
-                                    $this->result[] = $this->sanitizeChildConcept(
-                                            $id,
-                                            $payload->Codigo,
-                                            $payload->Tipo,
-                                            $payload->Iva,
-                                            $payload->Estado,
-                                            [$attr,$attr1, $attr2],
-                                            $this->itemsRepository->getById($attr['item'])->Nombre,
-                                            $this->itemsRepository->getById($attr1['item'])->Nombre,
-                                            $this->itemsRepository->getById($attr2['item'])->Nombre
-                                            );
-                                    $id++;
-                                }
-                            } else { //No existe atributo 2
-                                foreach($oldAttributes[1] as $attr1) { //Recorre atributo 0 y 1 en caso que 2 no exista
-                                    $this->result[] = $this->sanitizeChildConcept(
-                                            $id,
-                                            $payload->Codigo,
-                                            $payload->Tipo,
-                                            $payload->Iva,
-                                            $payload->Estado,
-                                            [$attr,$attr1],
-                                            $this->itemsRepository->getById($attr['item'])->Nombre,
-                                            $this->itemsRepository->getById($attr1['item'])->Nombre
-                                            );
-                                    $id++;
-                                }
+            if(isset($newAttributes[1]) || isset($oldAttributes[1])) {
+                foreach($newAttributes[0] as $newAttr1) {
+                    foreach($attributes2 as $newAttr2) {
+                        if (isset($attributes3)) {
+                            foreach($attributes3 as $newAttr3) {
+                                $this->result[] = $this->sanitizeChildConcept(
+                                        $id,
+                                        $payload->Codigo,
+                                        $payload->Tipo,
+                                        $payload->Iva,
+                                        $payload->Estado,
+                                        [$newAttr1, $newAttr2, $newAttr3],
+                                        $this->itemsRepository->getById($newAttr1['item'])->Nombre,
+                                        $this->itemsRepository->getById($newAttr2['item'])->Nombre,
+                                        $this->itemsRepository->getById($newAttr3['item'])->Nombre
+                                        );
+                                $id++;
                             }
-                        } else { //Recorre atributo 0 en caso que 1 no exista
+                        } else {
                             $this->result[] = $this->sanitizeChildConcept(
-                                $id,
-                                $payload->Codigo,
-                                $payload->Tipo,
-                                $payload->Iva,
-                                $payload->Estado,
-                                [$attr],
-                                $this->itemsRepository->getById($attr['item'])->Nombre
-                            );
-                            $id++; 
+                                    $id,
+                                    $payload->Codigo,
+                                    $payload->Tipo,
+                                    $payload->Iva,
+                                    $payload->Estado,
+                                    [$newAttr1, $newAttr2],
+                                    $this->itemsRepository->getById($newAttr1['item'])->Nombre,
+                                    $this->itemsRepository->getById($newAttr2['item'])->Nombre
+                                    );
+                            $id++;
                         }
                     }
-
                 }
-
+            } else {
+                foreach($newAttributes[0] as $newAttr1) {
+                    $this->result[] = $this->sanitizeChildConcept(
+                            $id,
+                            $payload->Codigo,
+                            $payload->Tipo,
+                            $payload->Iva,
+                            $payload->Estado,
+                            [$newAttr1],
+                            $this->itemsRepository->getById($newAttr1['item'])->Nombre
+                            );
+                    $id++;
+                }
             }
 
         }
-        
+
         //Trae los conceptos(variantes) ya guardadas en la DB con anterioridad
         $concepts = Concept::where('IDConceptoPadre', $payload->Id)->get();
         
@@ -387,6 +383,7 @@ class StepService extends Service
 
         });
 
+        //dd(collect($this->result)->pluck('code')->toArray());
         return array_merge($this->result, $oldChildConcepts->toArray()); //Retorna un array con las variables nuevas y las viejas
 
     }

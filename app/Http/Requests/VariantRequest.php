@@ -210,9 +210,9 @@ class VariantRequest extends FormRequest
         foreach ($this->input('attribute') as $attribute){
             $attributes[$attribute['id']][] = $attribute['item'];
 
-            if (count($attributes) > 2) throw new ContabiliumException('ATTRIBUTE_ITEM_MAX');
+            if (count($attributes) > config('concepts.variant.attribute_max')) throw new ContabiliumException('ATTRIBUTE_MAX');
 
-            if (count($attributes[$attribute['id']]) > 10) throw new ContabiliumException('ATTRIBUTE_ITEM_MAX_ITEM');
+            if (count($attributes[$attribute['id']]) > config('concepts.variant.attribute_item_max')) throw new ContabiliumException('ATTRIBUTE_ITEM_MAX');
         }
     }
 

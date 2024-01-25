@@ -402,7 +402,7 @@ class VariantService extends Service
         $modelAttributesItems = \App\Models\ItemsAttribute::whereIn('IDItemsAtributos', $attributesItemsId)->get();
 
         if($modelAttributes->where('Activo', false)->first()) $this->errors = [...$this->errors, 'ATTRIBUTE_DISABLED'];
-        if($countAttributes > 3) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_MAX']; //Cantidad maxima de atributos que se pueden tener
+        if($countAttributes > config('concepts.variant.attribute_max')) $this->errors = [...$this->errors, 'ATTRIBUTE_MAX']; //Cantidad maxima de atributos que se pueden tener
         if($modelAttributes->count() != $countAttributes) $this->errors = [...$this->errors, 'ATTRIBUTE_NOT_EXISTS'];
         if($modelAttributesItems->count() != $countAttributesItems) $this->errors = [...$this->errors, 'ATTRIBUTE_ITEM_NOT_EXISTS'];
         
