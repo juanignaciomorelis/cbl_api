@@ -195,7 +195,9 @@ class VariantService extends Service
                 if($save) {
 
                     $new = isset($concept['Edit']) ? false:true; //Es una variante nueva
-
+                    
+                    if($payload['Estado'] == 'I') $concept['Edit'] = true; //Concepto padre desactiva las variantes
+                    
                     if(isset($concept['Edit'])) {
                         if(!$concept['Edit']) continue; //La variantte no se edita ni se guarda
                     }
@@ -226,7 +228,7 @@ class VariantService extends Service
                     $concept['IDConceptoPadre'] = $conceptId;
                     $concept['fechaAlta'] = $this->parseTimestamp(date("Y-m-d H:i:s"));
                     $concept['Iva'] = (float)$concept['Iva'];
-                    $concept['Estado'] = $payload['Estado'] == 'I' ? $payload['Estado'] :  $concept['Estado'];
+                    $concept['Estado'] = $payload['Estado'] == 'I' ? $payload['Estado']:$concept['Estado'];
 
                     if($payload['Tipo'] == 'P') $stocks[strtoupper($concept['Codigo'])] = $concept['stock'];
                     if(isset($concept['stock'])) unset($concept['stock']);
