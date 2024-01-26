@@ -279,8 +279,11 @@ class StepService extends Service
             //Generacion de id aleatorio para que no se pise con las variantes a editar
             $id = \Carbon\Carbon::parse(date("Y/m/d H:i:s"))->timestamp + Concept::latest()->first()->IDConcepto;
 
-            $attributes2 = (isset($newAttributes[1])) ? array_merge($newAttributes[1], (isset($oldAttributes[1])) ? $oldAttributes[1]:[]):null;
-            $attributes3 = (isset($newAttributes[2])) ? array_merge($newAttributes[2], (isset($oldAttributes[2])) ? $oldAttributes[2]:[]):null;
+            //$attributes2 = (isset($newAttributes[1])) ? array_merge($newAttributes[1], (isset($oldAttributes[1])) ? $oldAttributes[1]:[]):null;
+            //$attributes3 = (isset($newAttributes[2])) ? array_merge($newAttributes[2], (isset($oldAttributes[2])) ? $oldAttributes[2]:[]):null;
+            
+            $attributes2 = (isset($newAttributes[1]) || isset($oldAttributes[1])) ? array_merge(isset($newAttributes[1]) ? $newAttributes[1]:[], isset($oldAttributes[1]) ? $oldAttributes[1]:[]):null;
+            $attributes3 = (isset($newAttributes[2]) || isset($oldAttributes[2])) ? array_merge(isset($newAttributes[2]) ? $newAttributes[2]:[], isset($oldAttributes[2]) ? $oldAttributes[2]:[]):null;
 
             if(isset($attributes2)) {
                 foreach($newAttributes[0] as $newAttr1) {
