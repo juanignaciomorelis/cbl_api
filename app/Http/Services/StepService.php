@@ -191,6 +191,7 @@ class StepService extends Service
                     $concept = (array)$concept;
                     if($ivaForAll) $concept['iva'] = $variants[0]['iva'];
                     if($unitPriceForAll) $concept['unitPrice'] = $variants[0]['unitPrice'];
+                    if(isset($concept['edit'])) $concept['edit'] = true;
                     $concepts[0][$id] = $concept;
                 }
             }

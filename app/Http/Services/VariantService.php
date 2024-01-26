@@ -193,10 +193,15 @@ class VariantService extends Service
         foreach($concepts as $concept) {
                 //Apartir del concepto padre se crea el concepto hijo
                 if($save) {
+
+                    $new = isset($concept['Edit']) ? false:true; //Es una variante nueva
+
+                    if(isset($concept['Edit'])) {
+                        if(!$concept['Edit']) continue; //La variantte no se edita ni se guarda
+                    }
+
                     $id = $concept['Id'];
                     unset($concept['Id']);
-
-                    $new = isset($concept['Edit']) ? false:true;
 
                     //Atributos solamente se guardan cuando son variantes nuevas
                     if($new) $childrenAttributes[$concept['Codigo']] = $concept['ChildrenAttributes'];
@@ -237,7 +242,7 @@ class VariantService extends Service
                         $childConcepts[$id] = $concept;
                     else
                         $childConceptsEdit[$id] = $concept;
-                        
+
                 } else {
                     if($payload['Tipo'] == 'P') {
                         foreach($concept['stock'] as $stock){
@@ -269,10 +274,8 @@ class VariantService extends Service
                 Concept::insert($concepts->toArray()); //SQLServer limita BULK INSERT a 2100 parametros
             });
 
-            if($childConceptsEdit)
-                $concepts_get = Concept::whereIn('Codigo', collect($childConcepts)->pluck('Codigo')->toArray())->get();
-            else
-                $concepts_get = Concept::where('IDConceptoPadre', $conceptId)->get();
+            //Trae los conceptos guardados
+            $concepts_get = Concept::whereIn('Codigo', collect($childConcepts)->pluck('Codigo')->toArray())->get();
 
             foreach($concepts_get as $concept) {
                 //Guardado de ConceptoAtributo
@@ -289,7 +292,6 @@ class VariantService extends Service
 
                 //Guardado de Stock
                 if($concept->Tipo == 'P') ConceptStock::insert($this->createStock($concept, $stocks[$concept->Codigo]));
-
             }
 
             //Resultado de atributos
