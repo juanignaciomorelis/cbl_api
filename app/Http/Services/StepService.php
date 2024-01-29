@@ -279,14 +279,33 @@ class StepService extends Service
             //Generacion de id aleatorio para que no se pise con las variantes a editar
             $id = \Carbon\Carbon::parse(date("Y/m/d H:i:s"))->timestamp + Concept::latest()->first()->IDConcepto;
 
-            //$attributes2 = (isset($newAttributes[1])) ? array_merge($newAttributes[1], (isset($oldAttributes[1])) ? $oldAttributes[1]:[]):null;
-            //$attributes3 = (isset($newAttributes[2])) ? array_merge($newAttributes[2], (isset($oldAttributes[2])) ? $oldAttributes[2]:[]):null;
-            
+            //Primer atributo no existe pero se agregan nuevos items en atributos 2 y/o 3
+            if (!isset($newAttributes[0])) {
+                if(isset($newAttributes[1]) && isset($newAttributes[2])) { //No existe items en el atributo 1 pero si en 2 y 3 
+                    $attributes1 = $oldAttributes[0];
+                    $attributes2 = $newAttributes[1];
+                    $attributes3 = $newAttributes[2];
+                    if(isset($oldAttributes[1])) unset($oldAttributes[1]);
+                    if(isset($oldAttributes[2])) unset($oldAttributes[2]);
+                } else {
+                    if(isset($newAttributes[1])) { //No existen items en atributo 1 ni 3
+                        $attributes1 = $oldAttributes[0];
+                        if(isset($oldAttributes[1])) unset($oldAttributes[1]);
+                    } else { //No existen items nuevos en atributo 1 ni 2, pero si en atributo 3
+                        $attributes1 = $oldAttributes[0];
+                        $attributes2 = $oldAttributes[1];
+                        if(isset($oldAttributes[2])) unset($oldAttributes[2]);
+                    }
+                }
+            } else {
+                $attributes1 = $newAttributes[0];
+            }
+
             $attributes2 = (isset($newAttributes[1]) || isset($oldAttributes[1])) ? array_merge(isset($newAttributes[1]) ? $newAttributes[1]:[], isset($oldAttributes[1]) ? $oldAttributes[1]:[]):null;
             $attributes3 = (isset($newAttributes[2]) || isset($oldAttributes[2])) ? array_merge(isset($newAttributes[2]) ? $newAttributes[2]:[], isset($oldAttributes[2]) ? $oldAttributes[2]:[]):null;
 
             if(isset($attributes2)) {
-                foreach($newAttributes[0] as $newAttr1) {
+                foreach($attributes1 as $newAttr1) {
                     foreach($attributes2 as $newAttr2) {
                         if (isset($attributes3)) {
                             foreach($attributes3 as $newAttr3) {
@@ -319,7 +338,7 @@ class StepService extends Service
                     }
                 }
             } else {
-                foreach($newAttributes[0] as $newAttr1) {
+                foreach($attributes1 as $newAttr1) {
                     $this->result[] = $this->sanitizeChildConcept(
                             $id,
                             $payload->Codigo,
