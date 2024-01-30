@@ -298,7 +298,7 @@ class StepService extends Service
                     }
                 }
             } else {
-                $attributes1 = $newAttributes[0];
+                $attributes1 = (isset($newAttributes[0]) || isset($oldAttributes[0])) ? array_merge(isset($newAttributes[0]) ? $newAttributes[0]:[], isset($oldAttributes[0]) ? $oldAttributes[0]:[]):null;
             }
 
             $attributes2 = (isset($newAttributes[1]) || isset($oldAttributes[1])) ? array_merge(isset($newAttributes[1]) ? $newAttributes[1]:[], isset($oldAttributes[1]) ? $oldAttributes[1]:[]):null;
@@ -309,6 +309,7 @@ class StepService extends Service
                     foreach($attributes2 as $newAttr2) {
                         if (isset($attributes3)) {
                             foreach($attributes3 as $newAttr3) {
+                                if($newAttr1['inUse'] && $newAttr2['inUse'] && $newAttr3['inUse']) continue; //Pasa por alto los repetidos
                                 $this->result[] = $this->sanitizeChildConcept(
                                         $id,
                                         $payload->Codigo,
@@ -323,6 +324,7 @@ class StepService extends Service
                                 $id++;
                             }
                         } else {
+                            if($newAttr1['inUse'] && $newAttr2['inUse']) continue; //Pasa por alto los repetidos
                             $this->result[] = $this->sanitizeChildConcept(
                                     $id,
                                     $payload->Codigo,
@@ -339,6 +341,7 @@ class StepService extends Service
                 }
             } else {
                 foreach($attributes1 as $newAttr1) {
+                    if($newAttr1['inUse']) continue; //Pasa por alto los repetidos
                     $this->result[] = $this->sanitizeChildConcept(
                             $id,
                             $payload->Codigo,
@@ -405,7 +408,7 @@ class StepService extends Service
             ];
 
         });
-
+        //dd(['nuevas' => collect($this->result)->pluck('code'), 'viejas' => $oldChildConcepts->pluck('code')]);
         return array_merge($this->result, $oldChildConcepts->toArray()); //Retorna un array con las variables nuevas y las viejas
 
     }
