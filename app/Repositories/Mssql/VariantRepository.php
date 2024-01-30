@@ -25,6 +25,10 @@ class VariantRepository
             ->where('IDConcepto', $id)->first();                
     }
     
+    public function getParentConcept($id){
+        return Concept::where('IDConcepto', $id)->where('IDConceptoPadre', null)->first();
+    }
+    
     public function updateVariant($id, $variant){
 
         $concept = Concept::find($id);

@@ -45,6 +45,9 @@ class StepService extends Service
 
         //Create schema of child concepts
         if ($payload->step == 2) {
+            
+            if(isset($payload->Id) && $payload->Id)
+                $this->variantService->conceptsValidations($payload, $payload->Id);
 
             $attributes = collect($payload->Atributo)->groupBy('id')->toArray();
 

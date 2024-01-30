@@ -152,14 +152,14 @@ class VariantService extends Service
             unset($payload['ivaForAll']);
             unset($payload['Edit']);
             unset($payload['inUse']);
-            if($payload['Tipo'] == 'G') unset($payload['stock']);
+            if($payload['Tipo'] == 'V' || $payload['Tipo'] == 'G') unset($payload['stock']);
 
             $payload["PrecioUnitario"] = 0;
 
             //Validations
              $this->conceptsValidations($payload, $id);
              $this->attributes($attributes, null, null); //attributes($attributes, $concept, $childrenId, $save = false){
-             $this->childconcepts($variants, null, $payload);
+             $this->childconcepts($variants, $id, $payload);
              $this->checkErrors($this->errors);
              
             unset($payload['Atributo']);
@@ -246,9 +246,11 @@ class VariantService extends Service
                         $childConceptsEdit[$id] = $concept;
 
                 } else {
-                    if($payload['Tipo'] == 'P') {
-                        foreach($concept['stock'] as $stock){
-                            $stocks[$stock['inventary']] = $stock['inventary'];
+                    if(!$conceptId) {
+                        if($payload['Tipo'] == 'P') {
+                            foreach($concept['stock'] as $stock){
+                                $stocks[$stock['inventary']] = $stock['inventary'];
+                            }
                         }
                     }
                 }
@@ -342,6 +344,7 @@ class VariantService extends Service
         if($id){ //Update
 
             if(!$this->conceptRepository->getConceptWithRelations($id)) $this->errors = [...$this->errors, 'ENTITY_NOT_FOUND'];
+            if(!$this->repositoryVariant->getParentConcept($id)) $this->errors = [...$this->errors, 'CONCEPT_NOT_PARENT'];
             if($this->conceptRepository->duplicateCode($payload['Codigo'], $id)) $this->errors = [...$this->errors, 'SKU_DUPLICATED'];
 
             if ($payload['Variante']) {

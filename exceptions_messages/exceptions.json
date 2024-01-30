@@ -37,6 +37,7 @@
     "CONCEPT_WITHOUT_SPACES": "There should be no spaces",
     "CONCEPT_MAX_DECIMALS" : "The value of field need a correct integer and decimal number",
     "CONCEPT_MIN_ERROR" : "The value must not be negative",
+    "CONCEPT_NOT_PARENT" : "The concept is not parent",
     "ENTITY_MISSING_ERROR" : "The field doesn't be set on the payload",
     "ENTITY_IN_ERROR" : "The field doesn't have an accepted value",
     "ENTITY_REGEX_ERROR" : "The pattern accepted for this field is not accepted",

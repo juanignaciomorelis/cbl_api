@@ -13,7 +13,7 @@ return [
         ]
     ],
     'variant' => [
-        'attribute_max' => 3,
+        'attribute_max' => 2,
         'attribute_item_max' => 10,
         'map' => [
             'name' => 'Nombre',
