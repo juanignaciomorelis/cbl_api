@@ -123,7 +123,7 @@ class BudgetRepository
                 "FechaAlta" => Carbon::createFromFormat('d/m/Y', $params["FechaAlta"]),
                 "FechaValidez" => Carbon::createFromFormat('d/m/Y', $params["FechaValidez"]),
                 "Estado" => $params["Estado"],
-                "Observaciones" => $params["Observaciones"],
+                "Observaciones" => is_null($params["Observaciones"]) ? '' : $params["Observaciones"],
                 "ImporteTotalNeto" => 0,
                 "ImporteTotalBruto" => 0,
                 "UsuarioModifica" => JWTAuth::emailJwt(),
