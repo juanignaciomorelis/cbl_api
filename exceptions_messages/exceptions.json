@@ -84,5 +84,10 @@
     "STEP_RANGE" : "Parameter out of range",
     "STEP_REDIS_NOT_VARIANTS" : "there are no variants",
     "FOR_ALL_FIRST_CONCEPT_NOT_EXIST" : "First child concept to step3 list not exist",
-    "BUDGET_NOT_FOUND" : "Budget does not exist"
+    "BUDGET_NOT_FOUND" : "Budget does not exist",
+    "CUSTOMER_SELECTED_NOT_FOUND" : "The selected customer does not exist",
+    "CURRENCY_SELECTED_NOT_FOUND" : "The selected currency does not exist",
+    "SELLER_SELECTED_NOT_FOUND" : "The selected seller does not exist",
+    "SALE_CONDITION_SELECTED_NOT_FOUND" : "The selected sale condition does not exist",
+    "CONCEPT_SELECTED_NOT_FOUND" : "The selected concept does not exist"
 }
