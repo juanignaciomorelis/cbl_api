@@ -191,7 +191,11 @@ class VariantService extends Service
         $result = [];
 
         foreach($concepts as $concept) {
-                //Apartir del concepto padre se crea el concepto hijo
+            //Apartir del concepto padre se crea el concepto hijo
+            
+            if($payload['Tipo'] == 'V') $payload['Tipo'] = 'P';
+            if($payload['Tipo'] == 'G') $payload['Tipo'] = 'S';
+            
                 if($save) {
 
                     $new = isset($concept['Edit']) ? false:true; //Es una variante nueva
@@ -207,9 +211,6 @@ class VariantService extends Service
                     //Atributos solamente se guardan cuando son variantes nuevas
                     if($new) $childrenAttributes[$concept['Codigo']] = $concept['ChildrenAttributes'];
                     unset($concept['ChildrenAttributes']);
-
-                    if($payload['Tipo'] == 'V') $payload['Tipo'] = 'P';
-                    if($payload['Tipo'] == 'G') $payload['Tipo'] = 'S';
 
                     $concept['Tipo'] = $payload['Tipo'];
                     $concept['Descripcion'] = isset($concept['Descripcion']) ? $concept['Descripcion'] : null;
@@ -246,6 +247,7 @@ class VariantService extends Service
 
                 } else {
                     if($payload['Tipo'] == 'P') {
+                        if(isset($concept['Edit'])) continue; //Las variantes editables no guardan stock
                         foreach($concept['stock'] as $stock){
                             $stocks[$stock['inventary']] = $stock['inventary'];
                         }
