@@ -20,14 +20,7 @@ class BudgetDetailsResource extends JsonResource
         $resource = $this->mapResource(array_merge(
             $this->map(),
             $this->relationsMap(),
-        ))->merge([
-            "unitPriceWithoutIVA" => $this->unitPriceWithoutIVA(),
-            "unitPriceWithIva" => $this->unitPriceWithIva(),
-            "unitPriceWithIvaWithoutBonus" => $this->unitPriceWithIvaWithoutBonus(),
-            "totalWithoutIva" => $this->Cantidad * $this->unitPriceWithoutIVA(),
-            "totalWithIva" => $this->Cantidad * $this->unitPriceWithIva(),
-
-        ]);
+        ));
 
         return  $resource->toArray();
 

@@ -23,7 +23,8 @@ return [
         "person" => [
             "RazonSocial" => "RazonSocial",
             "NroDocumento" => "NroDocumento",
-            "TipoDocumento" => "TipoDocumento"
+            "TipoDocumento" => "TipoDocumento",
+            "NombreFantansia" => "NombreFantansia"
         ],
         "currency" => [
             "currencybase" => [
@@ -45,14 +46,10 @@ return [
         "IDPersona" => "personId",
         "Numero" => "number",
         "Nombre" => "name",
-        "Descripcion" => "description",
         "FechaAlta" => "createdAt",
         "FechaValidez" => "dateValidity",
-        "FormaDePago" => "wayToPay",
         "Estado" => "status",
         "Observaciones" => "observations",
-        "ImporteTotalNeto" => "totalNetAmount",
-        "ImporteTotalBruto" => "grossTotalAmount",
         "UsuarioAlta" => "userRegister",
         "UsuarioModifica" => "userModifies",
         "Tipo" => "type",
@@ -68,10 +65,8 @@ return [
     "relations" => [
         "seller" => [
             "Email" => "email",
-            "IDUsuarioAdicional" => "additionalUserId",
         ],
         "person" => [
-            "IDPersona" => "personId",
             "RazonSocial" => "socialReason",
             "NroDocumento" => "identificacionNumber",
             "TipoDocumento" => "identificacionType",
@@ -79,27 +74,16 @@ return [
             "EmailsEnvioFc" => "emailsEnvioFc",
             "Email" => "email",
             "country" => [
-                "IDPais" => "countryId",
                 "Nombre" => "country"
             ],
             "province" => [
-                "IDProvincia" => "provinceId",
                 "Nombre" => "province"
             ],
             "city" => [
-                "IDCiudad" => "cityId",
                 "Nombre" => "city"
             ]
         ],
-        "currency" => [
-            "IDMoneda" => "currencyId",
-            "currencybase" => [
-                "CodigoMoneda" => "currencyCode",
-                "Descripcion" => "description"
-            ]
-        ],
         "saleCondition" => [
-            "IDCondicionVenta" => "saleConditionId",
             "Nombre" => "name"
         ]
     ]
