@@ -73,7 +73,7 @@ class StepRequest extends FormRequest
            'attribute' => 'required',
            'attribute.*.id' => 'required|integer',
            'attribute.*.item' => 'required|integer|distinct',
-           'attribute.*.inUse' => 'required|boolean'
+           'attribute.*.inUse' => 'nullable|boolean'
        ]; 
     }
     
