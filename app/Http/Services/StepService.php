@@ -276,7 +276,7 @@ class StepService extends Service
                 }
             }
         }
-        
+
         if ($newAttributes) { //Generacion de variantes nuevas
 
             //Generacion de id aleatorio para que no se pise con las variantes a editar
@@ -362,7 +362,7 @@ class StepService extends Service
 
         //Trae los conceptos(variantes) ya guardadas en la DB con anterioridad
         $concepts = Concept::where('IDConceptoPadre', $payload->Id)->get();
-        
+
         //Armado del objeto con las variantes editables para el step 3
         $oldChildConcepts = $concepts->map(function ($item) {
             
@@ -406,12 +406,12 @@ class StepService extends Service
                 'description' => $item->Descripcion,
                 'observations' => $item->Observaciones,
                 'edit' => false,
-                'stock' => $stock,
+                //'stock' => $stock,
                 'childrenAttributes' => $childerAttributes->toArray()
             ];
 
         });
-        //dd(['nuevas' => collect($this->result)->pluck('code'), 'viejas' => $oldChildConcepts->pluck('code')]);
+
         return array_merge($this->result, $oldChildConcepts->toArray()); //Retorna un array con las variables nuevas y las viejas
 
     }

@@ -56,7 +56,7 @@ class VariantService extends Service
             unset($payload['ivaForAll']);
             unset($payload['Edit']);
             unset($payload['inUse']);
-            if($payload['Tipo'] == 'S') unset($payload['stock']);
+            unset($payload['stock']);
 
             $payload["PrecioUnitario"] = 0;
             $payload["Visible"] = true;
@@ -152,15 +152,15 @@ class VariantService extends Service
             unset($payload['ivaForAll']);
             unset($payload['Edit']);
             unset($payload['inUse']);
-            if($payload['Tipo'] == 'V' || $payload['Tipo'] == 'G') unset($payload['stock']);
+            unset($payload['stock']);
 
             $payload["PrecioUnitario"] = 0;
 
             //Validations
-             $this->conceptsValidations($payload, $id);
-             $this->attributes($attributes, null, null); //attributes($attributes, $concept, $childrenId, $save = false){
-             $this->childconcepts($variants, $id, $payload);
-             $this->checkErrors($this->errors);
+            $this->conceptsValidations($payload, $id);
+            $this->attributes($attributes, null, null);
+            $this->childconcepts($variants, $id, $payload);
+            $this->checkErrors($this->errors);
              
             unset($payload['Atributo']);
             unset($payload['Variante']);
@@ -197,10 +197,9 @@ class VariantService extends Service
                     $new = isset($concept['Edit']) ? false:true; //Es una variante nueva
                     
                     if($payload['Estado'] == 'I') $concept['Edit'] = true; //Concepto padre desactiva las variantes
-                    
-                    if(isset($concept['Edit'])) {
-                        if(!$concept['Edit']) continue; //La variantte no se edita ni se guarda
-                    }
+
+                    if(isset($concept['Edit']) && !$concept['Edit'])
+                        continue; //La variantte no se edita ni se guarda
 
                     $id = $concept['Id'];
                     unset($concept['Id']);
@@ -230,7 +229,7 @@ class VariantService extends Service
                     $concept['Iva'] = (float)$concept['Iva'];
                     $concept['Estado'] = $payload['Estado'] == 'I' ? $payload['Estado']:$concept['Estado'];
 
-                    if($payload['Tipo'] == 'P') $stocks[strtoupper($concept['Codigo'])] = $concept['stock'];
+                    if($new && $payload['Tipo'] == 'P') $stocks[strtoupper($concept['Codigo'])] = $concept['stock'];
                     if(isset($concept['stock'])) unset($concept['stock']);
 
                     $this->conceptService->sanitize($concept);
@@ -246,15 +245,12 @@ class VariantService extends Service
                         $childConceptsEdit[$id] = $concept;
 
                 } else {
-                    if(!$conceptId) {
-                        if($payload['Tipo'] == 'P') {
-                            foreach($concept['stock'] as $stock){
-                                $stocks[$stock['inventary']] = $stock['inventary'];
-                            }
+                    if($payload['Tipo'] == 'P') {
+                        foreach($concept['stock'] as $stock){
+                            $stocks[$stock['inventary']] = $stock['inventary'];
                         }
                     }
                 }
-
         }
         
         if ($save) {
@@ -303,11 +299,12 @@ class VariantService extends Service
             //Resultado de variantes/conceptos hijos
             $result = array_merge($result, $concepts_get->pluck('IDConcepto')->toArray());
             
+        } else {
+            $this->stockValidations($stocks);
         }
 
         return  $result;
 
-        if(!$save)$this->stockValidations($stocks);
     }
     
     public function attributes($attributes, $concept, $childrenId, $save = false){

@@ -73,7 +73,7 @@ class StepRequest extends FormRequest
            'attribute' => 'required',
            'attribute.*.id' => 'required|integer',
            'attribute.*.item' => 'required|integer|distinct',
-           'attribute.*.inUse' => 'nullable|boolean'
+           'attribute.*.inUse' => 'required|boolean'
        ]; 
     }
     
@@ -95,7 +95,8 @@ class StepRequest extends FormRequest
            'variant.*.unitPrice' => 'required|numeric|min:0|decimal:0,3',
            'variant.*.iva' => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
            'variant.*.minStock' => 'nullable|integer|min:0|max_digits:10',
-           'variant.*.stock' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required', 'nullable'),
+           //'variant.*.stock' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required', 'nullable'),
+           'variant.*.stock' => 'nullable',
            'variant.*.stock.*.stock' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|numeric|min:0|decimal:0,4', 'nullable'),
            'variant.*.stock.*.inventary' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|integer', 'nullable')
        ];
