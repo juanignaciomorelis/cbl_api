@@ -110,7 +110,7 @@ class BudgetResource extends JsonResource
     private function map()
     {
         $map = require(app_path("Validations/budget.php"));
-        return array_merge($map['map'], $map['aditional-map'] ?? []);
+        return array_merge( $map['aditional-map'], $map['map'] ?? []);
     }
 
     private function mapNet(): array
