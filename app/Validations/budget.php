@@ -23,7 +23,8 @@ return [
         "person" => [
             "RazonSocial" => "RazonSocial",
             "NroDocumento" => "NroDocumento",
-            "TipoDocumento" => "TipoDocumento"
+            "TipoDocumento" => "TipoDocumento",
+            "NombreFantansia" => "NombreFantansia"
         ],
         "currency" => [
             "currencybase" => [
@@ -43,23 +44,18 @@ return [
     ],
     "map" => [
         "IDPersona" => "personId",
-        "Numero" => "number",
-        "Nombre" => "name",
-        "Descripcion" => "description",
+        "Estado" => "status",
+        "IDCondicionVenta" => "saleConditionId",
+        "IdVendedor" => "sellerId",
         "FechaAlta" => "createdAt",
         "FechaValidez" => "dateValidity",
-        "FormaDePago" => "wayToPay",
-        "Estado" => "status",
+        "Numero" => "number",
+        "IDMoneda" => "currencyId",
+        "TipoDeCambio" => "exchangeRate",
         "Observaciones" => "observations",
-        "ImporteTotalNeto" => "totalNetAmount",
-        "ImporteTotalBruto" => "grossTotalAmount",
         "UsuarioAlta" => "userRegister",
         "UsuarioModifica" => "userModifies",
         "Tipo" => "type",
-        "IDCondicionVenta" => "saleConditionId",
-        "IDMoneda" => "currencyId",
-        "TipoDeCambio" => "exchangeRate",
-        "IdVendedor" => "sellerId",
     ],
     "aditional-map" => [
         "IDPresupuesto" => "budgetId",
@@ -68,36 +64,25 @@ return [
     "relations" => [
         "seller" => [
             "Email" => "email",
-            "IDUsuarioAdicional" => "additionalUserId",
         ],
         "person" => [
-            "IDPersona" => "personId",
             "RazonSocial" => "socialReason",
             "NroDocumento" => "identificacionNumber",
             "TipoDocumento" => "identificacionType",
             "Domicilio" => "address",
+            "EmailsEnvioFc" => "emailsEnvioFc",
+            "Email" => "email",
             "country" => [
-                "IDPais" => "countryId",
                 "Nombre" => "country"
             ],
             "province" => [
-                "IDProvincia" => "provinceId",
                 "Nombre" => "province"
             ],
             "city" => [
-                "IDCiudad" => "cityId",
                 "Nombre" => "city"
             ]
         ],
-        "currency" => [
-            "IDMoneda" => "currencyId",
-            "currencybase" => [
-                "CodigoMoneda" => "currencyCode",
-                "Descripcion" => "description"
-            ]
-        ],
         "saleCondition" => [
-            "IDCondicionVenta" => "saleConditionId",
             "Nombre" => "name"
         ]
     ]
