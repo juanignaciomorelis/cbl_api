@@ -282,7 +282,8 @@ class VariantService extends Service
             foreach($concepts_get as $concept) {
                 //Guardado de ConceptoAtributo
                 $attresult = array_merge($attresult, $this->attributes($childrenAttributes[$concept->Codigo], $conceptId, $concept->IDConcepto, true));
-
+                
+                //TODO: MEJORA, se puede utilizar el metodo: $this->conceptService->store($concept);
                 //Guardado de lista de precio e historial
                 $this->priceList->insertConceptProcedure($concept->IDConcepto);
                 PriceHistorical::create(PriceHistoricalService::setPriceHistorical($concept));

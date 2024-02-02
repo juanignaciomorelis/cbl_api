@@ -139,6 +139,9 @@ class VariantRequest extends FormRequest
     {
         $this->attributeLimitation();
         $this->childItemUnique();
+        $this->equalAttrsConcepts();
+        $this->notPermitRG();
+        
         if ($this->type == 'P') $this->inventaryUnique();
         
         $newMap = [];
@@ -233,4 +236,11 @@ class VariantRequest extends FormRequest
         $this->merge(['variant' => $variants]);      
     }
     
+    private function equalAttrsConcepts(){
+        if(count($this->input('attribute')) != count($this->input('variant'))) throw new ContabiliumException('ATTRIBUTE_AND_VARIANT_COUNT');
+    }
+
+    private function notPermitRG(){
+        if(JWTAuth::country() != 'ar' && !is_null($this->input('RG5329'))) throw new ContabiliumException('CONCEPT_RG_COUNTRY_DISABLED');
+    }
 }
