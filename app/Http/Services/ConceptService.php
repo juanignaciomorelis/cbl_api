@@ -118,6 +118,15 @@ class ConceptService extends Service
 
         $this->kardex->reprocessPPP($conceptDb->IDConcepto);
 
+        if ($conceptDb->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($conceptDb->IDConcepto);
+
+        $this->subscription->recalculateSubscription($conceptDb->IDConcepto, $conceptDb->PrecioUnitario);
+        //unset($conceptDb->stock);
+
+        if($payload["Estado"] === "I" && $payload["Tipo"] != "C") $this->disableCombo($id);
+
+        $conceptDb->save();
+        
         if ($updatePrice) {
             $this->conceptPrice->updateConcept($conceptDb->IDConcepto);
             if ($conceptDb->Tipo != "C") {
@@ -135,15 +144,6 @@ class ConceptService extends Service
             
             (new OpnIntegration(MoveType::ACT->value))->queueIntegrationSimple($id, $payload["Tipo"] === "C" ? true : false);
         }
-
-        if ($conceptDb->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($conceptDb->IDConcepto);
-
-        $this->subscription->recalculateSubscription($conceptDb->IDConcepto, $conceptDb->PrecioUnitario);
-        //unset($conceptDb->stock);
-
-        if($payload["Estado"] === "I" && $payload["Tipo"] != "C") $this->disableCombo($id);
-
-        $conceptDb->save();
     }
 
     public function updateComboInternalCost($concepts)
