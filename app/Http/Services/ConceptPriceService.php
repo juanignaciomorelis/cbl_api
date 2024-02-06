@@ -15,9 +15,10 @@ class ConceptPriceService extends Service {
         $conceptPrices = $this->conceptPrice->getConceptPrice($conceptId);
 
         $conceptPrices->each(function($item) {
+
             $percent = $item->priceList?->Porcentaje;
             $price = $item->concept->PrecioUnitario;
-            
+
             if($percent > 0)
                 $item->Precio = ($price + ($price * $percent / 100));
             else
