@@ -139,7 +139,7 @@ class VariantRequest extends FormRequest
     {
         $this->attributeLimitation();
         $this->childItemUnique();
-        $this->equalAttrsConcepts();
+        $this->countVariantsValidate();
         $this->notPermitRG();
         
         if ($this->type == 'P') $this->inventaryUnique();
@@ -236,8 +236,22 @@ class VariantRequest extends FormRequest
         $this->merge(['variant' => $variants]);      
     }
     
-    private function equalAttrsConcepts(){
-        if(count($this->input('attribute')) != count($this->input('variant'))) throw new ContabiliumException('ATTRIBUTE_AND_VARIANT_COUNT');
+    private function countVariantsValidate(){
+
+        $attributes = [];
+
+        foreach($this->input('attribute') as $value) {
+            $attributes[$value['id']][] = $value['item'];
+        }
+
+        $attributeCount = match(count($attributes)) {
+            1 => count($attributes[array_keys($attributes)[0]]),
+            2 => count($attributes[array_keys($attributes)[0]]) * count($attributes[array_keys($attributes)[1]]),
+            3 => count($attributes[array_keys($attributes)[0]]) * count($attributes[array_keys($attributes)[1]]) * count($attributes[array_keys($attributes)[2]])
+        };
+        
+        if($attributeCount != count($this->input('variant'))) throw new ContabiliumException('ATTRIBUTE_AND_VARIANT_COUNT');
+
     }
 
     private function notPermitRG(){

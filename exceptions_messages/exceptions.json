@@ -82,7 +82,7 @@
     "ATTRIBUTE_MAX" : "Only a maximum of 2 attributes are allowed",
     "ATTRIBUTE_ITEM_MAX" : "Only a maximum of 10 items are allowed",
     "ATTRIBUTE_ITEM_DISTINCT": "An item must be different from another item on the same list",
-    "ATTRIBUTE_AND_VARIANT_COUNT": "attribute count not equal to variant",
+    "ATTRIBUTE_AND_VARIANT_COUNT": "The number of variants not match the attributes",
     "STEP_INT" : "The step ID must be integer",
     "STEP_RANGE" : "Parameter out of range",
     "STEP_REDIS_NOT_VARIANTS" : "there are no variants",
