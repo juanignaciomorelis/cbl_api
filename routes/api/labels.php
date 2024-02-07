@@ -1,0 +1,9 @@
+<?php
+
+use Illuminate\Support\Facades\Route;
+use App\Http\Controllers\LabelsController;
+
+Route::controller(LabelsController::class)->middleware(['auth'])->prefix('labels')->group(function()
+{
+    Route::get('/','labels');
+});
