@@ -118,12 +118,11 @@ class VariantResource extends JsonResource
                 foreach ($attribute['items'] as $item) {
                     if ($conceptAttribute['IDItemsAtributo'] != $item['IDItemsAtributos']) continue;
 
-                    $variantsAttributes[$conceptAttribute['IDConceptoHijo']]=[
-                        [ 
-                            'id' => $attribute['IDAtributo'],
-                            'item' => $item['IDItemsAtributos']                         
-                        ]                       
-                    ];
+                    $variantsAttributes[$conceptAttribute['IDConceptoHijo']][] =
+                            [
+                                'id' => $attribute['IDAtributo'],
+                                'item' => $item['IDItemsAtributos']
+                            ];
                 }
                
             }
