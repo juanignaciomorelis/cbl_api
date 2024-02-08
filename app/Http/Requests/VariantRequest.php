@@ -244,6 +244,7 @@ class VariantRequest extends FormRequest
             $attributes[$value['id']][] = $value['item'];
         }
 
+        //comprueba que la cantidad del resultado de la nomenclatura de los atributos sea igual a la cantidad de las variantes puestas en el body
         $attributeCount = match(count($attributes)) {
             1 => count($attributes[array_keys($attributes)[0]]),
             2 => count($attributes[array_keys($attributes)[0]]) * count($attributes[array_keys($attributes)[1]]),
@@ -252,6 +253,14 @@ class VariantRequest extends FormRequest
         
         if($attributeCount != count($this->input('variant'))) throw new ContabiliumException('ATTRIBUTE_AND_VARIANT_COUNT');
 
+        //comprueba que en childrenAttributes no se pongan atributos o items que no esten dentro del parametro attribute
+        foreach($this->input('variant') as $variant) {
+            foreach($variant['childrenAttributes'] as $childAttribute) {
+                if(is_bool(collect($this->input('attribute'))->pluck('id')->search($childAttribute['id'])) || is_bool(collect($this->input('attribute'))->pluck('item')->search($childAttribute['item'])))
+                    throw new ContabiliumException('ATTRIBUTE_AND_VARIANT_NOT_MATCH');
+            }
+        }
+        
     }
 
     private function notPermitRG(){
