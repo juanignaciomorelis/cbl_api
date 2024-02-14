@@ -9,8 +9,7 @@ class LabelService extends Service
     function __construct(public LabelRepository $label){
     }
 
-    function makePDF($payload){
-        return $this->label->createPDF($payload);
+    public function store($payload){
+        return $this->label->makePDF($payload);
     }
-
 }

@@ -30,12 +30,13 @@ class LabelRequest extends FormRequest
             'printer' => 'string',
             'barcodeFormat' => 'string',
             'labelQuantity' => 'integer|nullable',
-            'labelSize' => 'string|array',
+            'labelSize' => 'array|nullable',
             'dataFields' => 'array',
-            'dataField.*.name' => 'string',
-            'dataField.*.sku' => 'string',
-            'dataField.*.price' => 'decimal:0,3',
-            'dataField.*.barcode' => 'string',
+            'dataFields.*.id' => 'array',
+            'dataField.*.id.*.name' => 'string',
+            'dataField.*.id.*.sku' => 'string',
+            'dataField.*.id.*.price' => 'decimal:0,3',
+            'dataField.*.id.*.barcode' => 'string',
         ];
     }
 
