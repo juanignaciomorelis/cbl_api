@@ -12,6 +12,12 @@ class LabelsController extends Controller
     }
     
     public function label(LabelRequest $request){
-        return $this->label->store($request->all());        
+       //return $this->label->store($request->all());
+
+        $p = $this->label->store($request->all());
+        return response()->streamDownload(function () use (&$p) { echo $p; }, "ttt.pdf", [
+                        "Content-type" => "application/pdf",
+                        "Content-Disposition" => "attachment; filename=ttt.pdf",
+                                    ]);
     }
 }

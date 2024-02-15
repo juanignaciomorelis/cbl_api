@@ -34,7 +34,7 @@ class LabelRepository
             default => $this->defaultPdf($payload),
          };        
 
-        return $this->pdf->Output('etiqueta.pdf', 'D');
+        return $this->pdf->Output('', 'S');
     }
 
 
