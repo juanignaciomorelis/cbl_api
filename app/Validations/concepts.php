@@ -12,6 +12,7 @@ return [
         "provider" => ['integer'],
         "heading" => ['integer'],
         "subheading" => ['integer'],
+        "variants" => ['boolean'],
     ],
     "select" => ["id", "name", "code", "type", "description"],
     "distinct" => ["id", "type"],
