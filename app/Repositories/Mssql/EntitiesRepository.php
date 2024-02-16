@@ -21,86 +21,17 @@ use Illuminate\Support\Facades\DB;
 
 class EntitiesRepository{
 
-    //public function __construct(){parent::__construct();}    
-
-    public function getEntities() {
-        //TODO: este metodo debe ser agregado dentro del modulo de bancos
-        return Bank::join('BancosBase', 'BancosBase.IDBancoBase', '=', 'Bancos.IDBancoBase')->get();        
+    public function getEntities($queryParams = []) {
+        $query = Bank::with(['baseBank', 'currency', 'currency.currencybase']);
+        $query->when($queryParams["search"] ?? null, 
+            fn($q) => $q->where('NroCuenta', 'like', "%{$queryParams["search"]}%")->orWhereHas('baseBank', 
+                fn($w) => $w->where('Nombre', 'like', "%{$queryParams["search"]}%")));
+                
+        return $query;
     }
     
     public function getEntity($id){
-        //TODO: este metodo debe ser agregado dentro del modulo de bancos
-        return Bank::where('IDBanco', $id)->first();
-    }
-    
-    public function storeEntity($entity) {
-
-        try {
-            
-            return Bank::create([
-                'IDUsuario' => JWTAuth::id(), //ID del usuario via JWT
-                'NroCuenta' => $entity->accountName,
-                'Activo' => $entity->enabled,
-                'FechaAlta' => Carbon::now()->toDateTimeString(),
-                'SaldoInicial' => $entity->initialBalance,
-                'IDBancoBase' => $entity->baseBankId,
-                'Ejecutivo' => $entity->executive,
-                'Direccion' => $entity->address,
-                'Telefono' => $entity->phone,
-                'Email' => $entity->email,
-                'Observaciones' => $entity->observations,
-                'Tipo' => $entity->type,
-                'TipoTarjeta' => null,
-                'IDMoneda' => $entity->currencyId,
-                'SaldoActual' => $entity->actualBalance,
-                'EstadoModificadoPor' => null,
-                'FechaBaja' => null
-            ]);
-            
-        } catch (Exception $ex) {
-            Log::info('storeEntity_code_error', $ex); //Guarda informacion en el LOG
-            return false;
-        }
-        
-    }
-    
-    public function updateEntity($id, $request) {
-
-        try {
-            $entity = $this->getEntity($id);
-        
-            $entity->IDBancoBase = $request->baseBankId;
-            $entity->IDMoneda = $request->currencyId;
-            $entity->Activo = $request->enabled;
-            $entity->NroCuenta = $request->accountName;
-            $entity->SaldoInicial = $request->initialBalance;
-            $entity->Ejecutivo = $request->executive;
-            $entity->Direccion = $request->address;
-            $entity->Telefono = $request->phone;
-            $entity->Email = $request->email;
-            $entity->Observaciones = $request->observations;
-            $entity->Tipo = $request->type;
-            $entity->SaldoActual = $request->actualBalance;
-            $entity->EstadoModificadoPor = JWTAuth::user()->Email;            
-            $entity->FechaBaja = ($request->enabled && $request->enabled != $entity->Activo) ? null:Carbon::now()->toDateTimeString();
-            
-            $entity->save();
-
-            //Plan de cuenta
-            /*if (!is_null($request->accountPlanId)) {
-                $accountPlan = $this->getBankAccountPlan(null, $id);
-                $accountPlan->IDPlanDeCuenta = $request->accountPlanId;
-                
-                $accountPlan->save();
-            }*/
-
-            return $entity;
-            
-        } catch (Exception $ex) {
-            Log::info('updateEntity_code_error', $ex); //Guarda informacion en el LOG
-            return false;
-        }
-
+        return Bank::with(['bankAccountPlan'])->find($id);
     }
     
     public function destroyEntity($entity) {

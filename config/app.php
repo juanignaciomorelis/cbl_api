@@ -186,6 +186,7 @@ return [
         /*
          * Package Service Providers...
          */
+        Elibyy\TCPDF\ServiceProvider::class,
 
         /*
          * Application Service Providers...
@@ -220,6 +221,7 @@ return [
         'Bugsnag' => Bugsnag\BugsnagLaravel\Facades\Bugsnag::class,
         'Jwtauth' => App\Providers\Addons\Facades\JWTAuth::class,
         'Transactions' => App\Providers\Addons\Facades\Transactions::class,
+        'PDF' => Elibyy\TCPDF\Facades\TCPDF::class,
     ])->toArray(),
 
 

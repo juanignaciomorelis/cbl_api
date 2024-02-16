@@ -35,5 +35,18 @@ class BankAccountPlan extends MasterModel
         "IDPlanDeCuenta" => "integer",
         "IDUsuario" => "integer",
     ];
+
+    public function scopeCheckBankAccount(Builder $q, array $params) : Builder {
+        
+        $q->where('IDPlanDeCuenta', $params["IDPlanDeCuenta"]);
+        $q->when($params["IDBanco"] ?? null, fn($q) => $q->where('IDBanco', '<>', $params["IDBanco"]));
+        
+        return $q;
+                    
+    }
+
+    public function seatDetails(){
+        return $this->hasMany(SeatDetail::class, "IDPlanDeCuenta", "IDPlanDeCuenta");
+    }
     
 }
