@@ -5,5 +5,6 @@ use App\Http\Controllers\LabelsController;
 
 Route::controller(LabelsController::class)->middleware(['auth'])->prefix('labels')->group(function()
 {
-    Route::post('','label');
+    //Route::post('','label');
+    Route::post('','create');
 });
