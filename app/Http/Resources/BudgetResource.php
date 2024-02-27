@@ -110,7 +110,7 @@ class BudgetResource extends JsonResource
     private function map()
     {
         $map = require(app_path("Validations/budget.php"));
-        return array_merge($map['map'], $map['aditional-map'] ?? []);
+        return array_merge( $map['aditional-map'], $map['map'] ?? []);
     }
 
     private function mapNet(): array
@@ -162,18 +162,6 @@ class BudgetResource extends JsonResource
             $items = [
                 "currencyCode" => $this->currency->currencybase->CodigoMoneda,
                 "receiptInSecondaryCurrency" => $this->IDMoneda != $defaultCurrency->IDMoneda,
-                "totalNotRecorded" => $this->budgetDetails->where('Iva', 0)->sum(function ($bd){
-                    $subtotal = $bd->PrecioUnitario;
-                    if ($bd->Bonificacion > 0) {
-                        $subtotal = $subtotal - (($subtotal * $bd->Bonificacion) / 100);
-                    }
-
-                    if ($bd->Iva > 0) {
-                        $subtotal = $subtotal + (($subtotal * $bd->Iva) / 100);
-                    }
-
-                    return $bd->Cantidad * $subtotal;
-                }),
                 "iva" => $this->budgetDetails->sum(function ($x) {
                     return (($x->PrecioUnitario * (1 - $x->Bonificacion / 100)) * ($x->Iva / 100)) * $x->Cantidad;
                 }),

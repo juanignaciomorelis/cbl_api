@@ -2,7 +2,6 @@
 
 return [
     "map" => [
-        "IDPresupuestoDetalle" => "budgetDetailId",
         "Cantidad" => "total",
         "Concepto" => "description",
         "PrecioUnitario" => "unitPrice",
