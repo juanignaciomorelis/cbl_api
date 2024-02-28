@@ -11,23 +11,28 @@ class LabelRepository
     private string $orientation;
     private int $quantity;
 
-    private int $horizontal;
-    private int $vertical;
+    private int $width;
+    private int $height;
+
+    private array $style;
 
     function __construct(){
         $this->pdf = new TCPDF();
 
         $this->pdf->setPrintHeader(false);
         $this->pdf->setPrintFooter(false);
-        $this->pdf->setAutoPageBreak(true,2);
+        $this->pdf->setAutoPageBreak(true,0);
     }
+
 
     public function makePDF($payload){
         $this->barcodeType = config('labels.barcodes.'.$payload['barcodeFormat']);
         $this->quantity = $payload['labelQuantity'];
 
-        $this->horizontal   = $payload['labelSize'][0];
-        $this->vertical     = $payload['labelSize'][1];
+        $this->style = $this->createStyle();
+
+        $this->width    = $payload['labelSize'][0];
+        $this->height   = $payload['labelSize'][1];
 
          match($payload['printer']){
             'Etiquetas' => $this->labelPdf($payload),
@@ -39,10 +44,13 @@ class LabelRepository
 
 
     private function labelPdf($payload){
-        $this->pdf->AddPage('L', $payload['labelSize']);
-
-        list($this->horizontal, $this->vertical) = [$this->vertical, $this->horizontal];
+        list($this->width, $this->height) = [$this->height, $this->width];
         $this->orientation = 'L';
+
+        $resolution = $this->height.'x'. $this->width;
+        $fontSize   = config('labels.sizeConfig.'.$resolution);
+
+        $this->pdf->setFont('helvetica', '' , $fontSize);
 
         foreach ($payload['dataField'] as $product) {
             $this->makeLabel($product);
@@ -50,57 +58,45 @@ class LabelRepository
         
     }
 
+    
+    private function labelPage($size){
+        $this->pdf->AddPage('L', $size);
+    }
+
 
     private function makeLabel($product){
         if ($this->orientation == 'L'){
-
             for ($i=0; $i < $this->quantity ; $i++){
-                if ($product['barcode'])$this->createBarcode($product['barcode']);
+                $this->labelPage([$this->height, $this->width]);
+
+                $txt    = $product['name']  ? $product['name']  ."\n"   : null;
+                $txt   .= $product['code']  ? $product['code']  ."\n"   : null;
+
+                if ($product['price']){
+                    $symbol = $product['currencySymbol'] ? $product['currencySymbol']." " : '$ ';                
+                    $txt   .= $symbol.$product['price']."\n"; 
+                }
+
                 
-                if ($product['name']) $this->createMultiCell($product['name']);
-
-                if ($product['code']) $this->createMultiCell($product['code']);
-
-                if ($product['price']) $this->createMultiCell($product['price']);
+                $this->pdf->MultiCell(0, 0, $txt, 0, 'C', false, 1, null, 1, true, 0, false, false, false, 'T');
+                
+                $this->pdf->write1DBarcode($product['barcode'], $this->barcodeType, null, null, null, null, 0.4, $this->style, 'N');
+  
             }
         }
                 
     }
 
 
-    private function createMultiCell($txt){
-        $this->pdf->setFontSize(12);
-        $this->pdf->MultiCell(
-            0,
-            0,
-            $txt,
-            0,
-            'C',
-            false,
-            1,
-            ($this->horizontal / 2),
-            (( 1 / $this->vertical) * 100),
-            false,
-            1,
-            false,
-            true,
-            ($this->horizontal / 2),
-            'T',
-            true            
-        );
-
-        $this->pdf->Ln();
-    }
-
-
-    private function createBarcode($barcode){
-        $style =[
-            'position' => '',
+    private function createStyle() {
+        // define barcode style
+        return array(
+            'position' => 'C',
             'align' => 'C',
             'stretch' => false,
-            'fitwidth' => false,
-            'cellfitalign' => '',
-            'border' => false,
+            'fitwidth' => false, //Ajusta el width al tamano del barcode
+            'cellfitalign' => 'C',
+            'border' => false, //Borde
             'hpadding' => 'auto',
             'vpadding' => 'auto',
             'fgcolor' => array(0,0,0),
@@ -109,18 +105,6 @@ class LabelRepository
             'font' => 'helvetica',
             'fontsize' => 3,
             'stretchtext' => 4
-        ];
-
-
-        return $this->pdf->write1DBarcode(
-            $barcode,
-            $this->barcodeType,
-            null,
-            null,
-            null,
-            null,
-            0.4,
-            $style,
         );
     }
 

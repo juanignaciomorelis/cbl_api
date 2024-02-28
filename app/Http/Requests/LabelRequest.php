@@ -37,6 +37,7 @@ class LabelRequest extends FormRequest
             'dataField' => 'required|array',
             'dataField.*.name' => 'string',
             'dataField.*.sku' => 'string',
+            'dataField.*.currencySymbol' => 'string',
             'dataField.*.price' => 'decimal:0,3',
             'dataField.*.barcode' => Rule::when(!$csv, $this->barcodeValidation(), 'nullable')
         ];
