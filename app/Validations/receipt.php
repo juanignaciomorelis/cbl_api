@@ -8,7 +8,6 @@ return [
         'period' => ['integer','between:0,60'],
         "fromDate" => ['date_format:d/m/Y'],
         "toDate" => ['date_format:d/m/Y','after_or_equal:fromDate'],
-        "status" => [Rule::in(['A','E','B','R','F'])],
         "paginate" => ['boolean'],
         "limit" => ['integer'],
     ],
