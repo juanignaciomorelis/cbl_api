@@ -42,7 +42,7 @@ class AttributeController extends Controller
         return $this->attributeService->activateAttribute($attribute);        
     }
 
-    public function show($attribute){
+    public function show(AttributeParametersRequest $request, $attribute){
         $getAttribute =$this->attributeService->getById($attribute);
         return new AttributeResource($getAttribute);
     }
