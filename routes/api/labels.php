@@ -7,4 +7,5 @@ Route::controller(LabelsController::class)->middleware(['auth'])->prefix('labels
 {
     //Route::post('','label');
     Route::post('','create');
+    Route::get('config','getUserLabelConfig');
 });

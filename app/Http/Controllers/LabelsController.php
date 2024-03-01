@@ -31,4 +31,10 @@ class LabelsController extends Controller
             "Content-Disposition" => "attachment; filename=$this->fileName"
         ]);
     }
+
+    public function getUserLabelConfig(){
+        $json = $this->label->getUserLabelConfig();
+        
+        return response()->json($json,200);
+    }
 }
