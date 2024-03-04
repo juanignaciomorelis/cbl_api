@@ -25,7 +25,7 @@
     "CONCEPT_DECIMAL_ERROR" : "The field must be an decimal",
     "CONCEPT_NUMERIC_ERROR" : "The field must be numeric",
     "COMBO_ITEM_NOT_EXIST" : "An item must exist for add to the combo",
-    "COMBO_ITEM_NOT_ACTIVATE" : "Item must be active to add to combo",
+    "COMBO_ITEM_NOT_ACTIVATE" : "An item must be active to add to combo",
     "COMBO_IN_COMBO" : "A combo is being sent within another combo",
     "COMBO_ITEM_MIN" : "Minimum items out of range",
     "COMBO_ITEM_MAX" : "Maximum items out of range",
