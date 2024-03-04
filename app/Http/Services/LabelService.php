@@ -24,11 +24,19 @@ class LabelService extends Service
     {
         $userConfig = new ConfiguracionUsuarioRepository(JWTAuth::id(),JWTAuth::country());
 
+        $key    = array_key_first($payload['dataField']);
+        $fields = array_keys($payload['dataField'][$key]);
+        
+        unset($key);
+
+        $fields = array_diff($fields, ['currencySymbol']);        
+
         $json = [
             "printer" => $payload['printer'],
             "barcodeFormat" => $payload['barcodeFormat'],
             "labelSize" => $payload['labelSize'][0].'x'.$payload['labelSize'][1],
             "labelQuantity" => $payload['labelQuantity'],
+            "dataField" => $fields,
         ];
 
         if (!$userConfig->getUserLabelConfig()) $userConfig->saveLabelConfig(json_encode($json));
