@@ -48,6 +48,7 @@ Class ComboService extends Service{
 
         if($combo->count() != collect($comboItems)->count()) $this->errors = [...$this->errors, 'COMBO_ITEM_NOT_EXIST'];
         if($combo->filter(fn($item) => $item->Tipo === "C")->count() > 0) $this->errors = [...$this->errors, 'COMBO_IN_COMBO'];
+        if($combo->filter(fn($item) => $item->Estado === "I")->count() > 0) $this->errors = [...$this->errors, 'COMBO_ITEM_NOT_ACTIVATE'];
 
         foreach($combo as $item) {
             if($item->IDMoneda != $payload['IDMoneda']) $this->errors = [...$this->errors, 'DIFF_CURRENCY_COMBO_ITEMS'];

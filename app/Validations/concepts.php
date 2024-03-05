@@ -31,6 +31,7 @@ return [
         "IDMoneda" => "currencyId",
         "PrecioFinal" => "finalPrice",
         "CodigoBarras" => "barcode",
+        "IDConceptoPadre" => "parentConceptId",
     ],
     "map" => [
         "Nombre" => "name",
