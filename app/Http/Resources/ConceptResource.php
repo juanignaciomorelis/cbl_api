@@ -56,7 +56,8 @@ class ConceptResource extends JsonResource
     private function mapWithQueryParams($query){
         $map = $this->map();
         $resource = collect([]);
-        foreach($query as $key){
+        foreach($query as $key){            
+            if ($key == 'IDConceptoPadre' && !$this->{$key}) continue;
             if($map[$key] ?? null) $resource->put($map[$key], $this->{$key});
         }
 
