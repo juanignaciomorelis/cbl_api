@@ -62,7 +62,7 @@ class ReceiptRepository
                 );
             }
         }
-        $query->orderBy('Numero', 'DESC');
+        $query->orderBy('FechaComprobante', 'DESC');
         $query->configQuery($queryParams);
         return $query;
     }
