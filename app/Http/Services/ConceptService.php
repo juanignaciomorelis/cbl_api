@@ -159,11 +159,13 @@ class ConceptService extends Service
             $ids = implode(',', $IDConceptoCombo);
 
             if ($rounding = JWTAuth::user()->rounding()->first()?->Numero) {
-                DB::statement("exec ActualizarPreciosCombosMasivoConRedondeo ?,?,?", [JWTAuth::id(), $ids, $rounding]);
+                $store = (JWTAuth::country() == 'ar') ? 'ActualizarPreciosCombosMasivoConRedondeo':'ActualizarPreciosCombosConRedondeo';
+                DB::statement("exec $store ?,?,?", [JWTAuth::id(), $ids, $rounding]);
                 return;
             }
-
-            DB::statement("exec ActualizarPreciosCombosMasivo ?,?", [JWTAuth::id(), $ids]);
+            
+            $store = (JWTAuth::country() == 'ar') ? 'ActualizarPreciosCombosMasivo':'ActualizarPreciosCombos';
+            DB::statement("exec $store ?,?", [JWTAuth::id(), $ids]);
         }
     }
 
