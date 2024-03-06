@@ -45,7 +45,7 @@ class ConceptsRepository {
             fn($q) => $q->with('combo')
         );
         
-        return $query;
+        return $query->orderBy('Nombre', 'ASC');
     }
 
     public function getCombos($queryParams){
