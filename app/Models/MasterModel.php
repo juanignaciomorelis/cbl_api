@@ -25,7 +25,9 @@ class MasterModel extends Model{
         $distinct = explode(":",$distinct);
         $params = explode(",",$distinct[1]);
 
-        if (in_array('pu',$params)) $query->where('Tipo','P')->whereNotNull('IDConceptoPadre');
+        if (in_array('pu',$params)) 
+            $query->where('Tipo','P')->whereNotNull('IDConceptoPadre')
+                ->orWhere('Tipo','C');
 
         return $query->whereNotIn($distinct[0], $params);
     }
