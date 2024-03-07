@@ -37,9 +37,10 @@ class ConceptsRepository {
 
         $query->when($queryParams["provider"] ?? null, fn($q) => $q->where('IDPersona', $queryParams["provider"]));
 
-        $query->when($queryParams["heading"] ?? null, fn($q) => $q->where('IDRubro', $queryParams["heading"]));
-
-        $query->when($queryParams["subheading"] ?? null, fn($q) => $q->where('IDSubRubro', $queryParams["subheading"]));    
+        $query->when($queryParams["subheading"] ?? null, fn($q) => $q->where('IDSubRubro', $queryParams["subheading"]));
+        
+        if (!($queryParams["subheading"] ?? false)) 
+            $query->when($queryParams["heading"] ?? null, fn($q) => $q->where('IDRubro', $queryParams["heading"]));
         
         $query->when(!Arr::exists($queryParams,'select') , 
             fn($q) => $q->with('combo')

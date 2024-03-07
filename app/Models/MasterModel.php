@@ -23,7 +23,11 @@ class MasterModel extends Model{
 
     public function scopeDistinctColumn($query, $distinct){
         $distinct = explode(":",$distinct);
-        return $query->whereNotIn($distinct[0], explode(",",$distinct[1]));
+        $params = explode(",",$distinct[1]);
+
+        if (in_array('pu',$params)) $query->where('Tipo','P')->whereNotNull('IDConceptoPadre');
+
+        return $query->whereNotIn($distinct[0], $params);
     }
 
     public function scopeConfigQuery($query, $queryParams){
