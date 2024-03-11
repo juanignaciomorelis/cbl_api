@@ -22,8 +22,12 @@ class ConceptsRepository {
 
         $query->configQuery($queryParams);
         $query->cleanList();
-        
-        if($queryParams['variants'] ?? null) $query->WhereNotNull('IDConceptoPadre')->orderBy('IDConceptoPadre','desc');
+
+        if(isset($queryParams['variants'])){
+            if ($queryParams['variants'])$query->WhereNotNull('IDConceptoPadre')->orderBy('IDConceptoPadre','desc');
+
+            if (!$queryParams['variants'])$query->WhereNull('IDConceptoPadre');
+        }  
 
         if($queryParams['status'] ?? null) $query->where('Estado', $queryParams['status']);
         
