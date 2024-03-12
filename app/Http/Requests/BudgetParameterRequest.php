@@ -4,7 +4,6 @@ namespace App\Http\Requests;
 
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
-use App\Traits\CuitTrait;
 use App\Traits\ParametersValidations;
 use Carbon\Carbon;
 use Illuminate\Foundation\Http\FormRequest;
@@ -12,7 +11,6 @@ use Illuminate\Foundation\Http\FormRequest;
 class BudgetParameterRequest extends FormRequest
 {
     use ParametersValidations;
-    use CuitTrait;
 
     private $entity = "budget";
 

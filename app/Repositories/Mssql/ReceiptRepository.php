@@ -4,11 +4,11 @@ namespace App\Repositories\Mssql;
 
 use App\Models\Receipt;
 use App\Providers\Addons\Facades\JWTAuth;
-use App\Traits\CuitTrait;
+use App\Traits\DocumentNumberTrait;
 
 class ReceiptRepository
 {
-    use CuitTrait;
+    use DocumentNumberTrait;
     public function getReceipts($queryParams)
     {
         $query = Receipt::with([
@@ -28,7 +28,7 @@ class ReceiptRepository
 
         if (($queryParams['condition'] ?? null)) {
             $condition = str_replace('-', '', $queryParams['condition']);
-            if (JWTAuth::country() == "ar" && $this->validateCuit($queryParams['condition'])) {
+            if ($this->validateDocumentNumber($queryParams['condition'], JWTAuth::country())) {
                 $query->where('NroDocumento', $condition);
             } elseif (!preg_match('/[^0-9]/', $condition)) {
                 $query->where('Numero', $condition);
