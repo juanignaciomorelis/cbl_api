@@ -423,6 +423,11 @@ class StepService extends Service
 
         $conceptName = $concept . ' ' . $attribute1 . $attribute2 . $attribute3;
 
+        //Sacamos espacios vacios al principio y al final del string
+        $attribute1 = trim($attribute1);
+        $attribute2 = trim($attribute2);
+        $attribute3 = trim($attribute3);
+
         $conc = (strlen($concept) > 3) ? mb_substr($concept, 0, 4):$concept;
         $attr0 = trim((strlen($attribute1) > 3) ? mb_substr($attribute1, 0, 3):$attribute1);
         $attr1 = trim((strlen($attribute2) > 3) ? mb_substr($attribute2, 0, 3):$attribute2);
