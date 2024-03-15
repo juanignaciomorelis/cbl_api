@@ -37,5 +37,8 @@ return [
         "salePoint" => [
             "Punto" => "point"
         ]
+    ],
+    "cl-uy" => [
+        "Serie" => "serie"
     ]
 ];
