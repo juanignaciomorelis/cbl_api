@@ -9,6 +9,8 @@ use App\Traits\CuitTrait;
 class ReceiptRepository
 {
     use CuitTrait;
+
+    CONST INT_MAX = 2147483647;
     public function getReceipts($queryParams)
     {
         $query = Receipt::with([
@@ -25,13 +27,12 @@ class ReceiptRepository
         if ($queryParams['toDate'] ?? null) {
             $query->where('FechaComprobante', '<=', $queryParams['toDate']);
         }
-
         if (($queryParams['condition'] ?? null)) {
             $condition = str_replace('-', '', $queryParams['condition']);
             if (JWTAuth::country() == "ar" && $this->validateCuit($queryParams['condition'])) {
-                $query->where('NroDocumento', $condition);
-            } elseif (!preg_match('/[^0-9]/', $condition)) {
-                $query->where('Numero', $condition);
+                $query->where('NroDocumento', 'like', "%{$condition}%");
+            } elseif (!preg_match('/[^0-9]/', $queryParams['condition']) && (int)$queryParams['condition'] <= self::INT_MAX) {
+                $query->where('Numero', (int)$condition);
             } elseif (str_contains($queryParams['condition'], "-")) {
                 list($salePoint, $number) = explode("-", $queryParams['condition']);
                 if (!preg_match('/[^0-9]/', $salePoint) || !preg_match('/[^0-9]/', $number)) {
@@ -39,14 +40,14 @@ class ReceiptRepository
                         $query->whereHas('salePoint', fn($q) => $q->where('Punto', (int)$salePoint));
                     }
                     if ($number != '' && !preg_match('/[^0-9]/', $number)) {
-                        $query->where('NroDocumento', (int)$number);
+                        $query->where('Numero', (int)$number);
                     }
                 } else {
                     $query->where(fn($q) => $q->Where('Numero', (int)$condition)
                         ->orWhereHas('person',
                             fn($q) => $q->where('RazonSocial', 'like', "%{$queryParams['condition']}%")
                                 ->orWhere('Tipo', $condition)
-                                ->orWhere('NroDocumento', $condition)
+                                ->orWhere('NroDocumento', 'like', "%{$condition}%")
                                 ->orWhere('NombreFantansia', 'like', "%{$queryParams['condition']}%")
                         )
                     );
@@ -56,7 +57,7 @@ class ReceiptRepository
                     ->orWhereHas('person',
                         fn($q) => $q->where('RazonSocial', 'like', "%{$queryParams['condition']}%")
                             ->orWhere('Tipo', $condition)
-                            ->orWhere('NroDocumento', $condition)
+                            ->orWhere('NroDocumento', 'like', "%{$condition}%")
                             ->orWhere('NombreFantansia', 'like', "%{$queryParams['condition']}%")
                     )
                 );
