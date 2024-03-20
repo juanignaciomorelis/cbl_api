@@ -68,18 +68,25 @@ class AttributeService extends Service
 
     public function updateAttribute($payload, $idAttribute)
     {
-        if (!$this->repository->getById($idAttribute)) throw new ContabiliumException('ENTITY_NOT_FOUND');
+        if (!$attribute = $this->repository->getById($idAttribute)) throw new ContabiliumException('ENTITY_NOT_FOUND');
+
+        $inUse      = ($this->conceptsAttributesRepository->getByIdAttribute($idAttribute)->count() > 0);
+        $modified   = (!$payload['Activo'] || $payload['Nombre'] !== $attribute->Nombre || $payload['Descripcion'] !== $attribute->Descripcion);
+        
+        if ($inUse && $modified ) throw new ContabiliumException('ATTRIBUTE_IN_USE');
 
         if ($exist = $this->repository->isExist($payload['Nombre'], $idAttribute))
             return response()->json([
-                'code' => 'ATTRIBUTE_EXISTS', 
-                'Attribute' => [
-                        'id' => $exist->IDAtributo, 
-                        'name' => $exist->Nombre
-                    ]
-                ],
-                400
-            );
+                    'error' => [
+                        [
+                            'code' => 'ATTRIBUTE_EXISTS',
+                            'attribute' => [
+                                'id' => $exist->IDAtributo,
+                                'name' => $exist->Nombre,
+                            ],
+                        ],
+                    ],
+                ], 400);
 
         $items = $payload['items'];
         unset($payload['items']);
@@ -97,10 +104,13 @@ class AttributeService extends Service
         $delete = $items['delete'];
         unset($items['delete']);
 
+        $active = $this->repository->getById($idAttribute)->Activo;
+
         foreach($items['save'] as $item){
             $itemAttribute = [
                 'Nombre' => $item['name'],
                 'Descripcion' => isset($item['description']) ? $item['description'] : null,
+                'Activo' => $active,
             ];
 
             if (isset($item['id'])){
@@ -126,6 +136,9 @@ class AttributeService extends Service
     public function activateAttribute($idAttribute)
     {
         if (!$attribute = $this->repository->getById($idAttribute))throw new ContabiliumException('ENTITY_NOT_FOUND');
+        
+        $conceptAttribute = $this->conceptsAttributesRepository->getByIdAttribute($idAttribute);
+        if ($conceptAttribute->count() > 0) throw new ContabiliumException('ATTRIBUTE_IN_USE');
 
         $this->repository->activateAttribute($idAttribute, !$attribute->Activo);
         $this->itemsRepository->activateItem($idAttribute, !$attribute->Activo);

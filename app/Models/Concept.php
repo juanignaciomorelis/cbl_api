@@ -5,6 +5,7 @@ use App\Http\Helper\DataBaseHelper;
 use Carbon\Carbon;
 use App\Models\MasterModel;
 use App\Models\ComboConcept;
+use App\Models\ConceptsAttributes;
 use App\Models\ConceptStock;
 use App\Models\Scopes\UserScope;
 use App\Models\Scopes\CountryScope;
@@ -116,6 +117,19 @@ class Concept extends MasterModel
 
     public function scopeSearch($query, $search){
         $search = DataBaseHelper::productSearchEscape($search);
-        return $query->where('Nombre', 'like', "%{$search}%")->orWhere('Codigo', 'like', "%{$search}%");
+        return $query->where('Nombre', 'like', "%{$search}%")
+            ->orWhere('Codigo', 'like', "%{$search}%")
+            ->orWhere('Descripcion', 'like', "%{$search}%");
+    }
+    
+    public function scopeCleanList($q){
+        return $q->whereNotIn('Tipo', ['G', 'V']);
+    }
+    public function conceptsAttributes(){
+        return $this->hasMany(ConceptsAttributes::class, 'IDConcepto', 'IDConcepto');
+    }
+
+    public function variant(){
+        return $this->hasMany(Concept::class, 'IDConceptoPadre', 'IDConcepto');
     }
 }

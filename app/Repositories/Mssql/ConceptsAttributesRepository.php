@@ -10,7 +10,11 @@ class ConceptsAttributesRepository
         return ConceptsAttributes::where('IDAtributo', $id)->get();
     }
 
-    public function getByIdItemAttribute(array $id){
+    public function getsByIdsItemAttribute(array $id){
         return ConceptsAttributes::whereIn('IDItemsAtributo', $id)->first();        
+    }
+
+    public function getByIdItemAttribute(int $id){
+        return ConceptsAttributes::where('IDItemsAtributo', $id)->first();
     }
 }

@@ -19,12 +19,12 @@ class ConceptStock extends MasterModel
     public $timestamps = false;
 
     protected $casts = [
-        "IDStockConceptos" => 'integer',
-        "IDInventario"  => 'integer',
-        "IDConcepto"    => 'integer',
-        "StockMinimo"   => 'integer',
-        "Stock" => 'float',
-        "Reserva" => "decimal:4"
+        'IDStockConceptos' => 'integer',
+        'IDConcepto'    => 'integer',
+        'IDInventario'  => 'integer',
+        'Stock' => 'float',
+        'StockMinimo'   => 'integer',
+        'Reserva' => 'decimal:4'
     ];
 
     public static function boot()
