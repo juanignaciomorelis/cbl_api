@@ -19,8 +19,10 @@ class AttributeRequest extends FormRequest
      */
     public function authorize()
     {
-        if(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39])) return true;
-        else throw new ContabiliumException('UNAUTHORIZED'); 
+        if(!(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39])) || JWTAuth::hasPlan("Basic")) 
+            throw new ContabiliumException('UNAUTHORIZED');
+        
+        return true;
     }
 
     public function prepareForValidation(){
@@ -41,7 +43,7 @@ class AttributeRequest extends FormRequest
         $rules = [
             'name' => ['required','max:50'], //,'alpha_spaces'
             'description' =>['nullable', 'max:2400'],//,'alpha_spaces'
-            'items' =>['required', 'array','max:50'],
+            'items' =>['required', 'array','max:10'],
             'items.*.name' => ['required','max:50','distinct'],//,'alpha_spaces'
             'items.*.description' =>['nullable', 'max:2400'],//,'alpha_spaces'
             'active' =>['required','bool'],

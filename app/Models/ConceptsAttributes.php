@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\MasterModel;
 use App\Models\Scopes\CountryScope;
+use App\Models\Concept;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\SoftDeletes;
@@ -15,6 +16,10 @@ class ConceptsAttributes extends MasterModel
     public static function booted(): void{
         static::addGlobalScope(new CountryScope);
     }
+    
+    protected $casts = [
+        'IDConceptoAtributo' => 'integer'
+    ];
 
     const DELETED_AT = 'FechaDeBaja';
     const CREATED_AT = 'FechaCreado';
@@ -62,5 +67,9 @@ class ConceptsAttributes extends MasterModel
     public function fromDateTime($value)
     {
         return Carbon::parse(parent::fromDateTime($value))->format('Y-d-m H:i:s');
+    }
+
+    function concept(){
+        return $this->belongsTo(Concept::class, "IDConcepto", "IDConcepto");     
     }
 }

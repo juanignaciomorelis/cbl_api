@@ -88,4 +88,8 @@ class AttributesRepository
     public function activateAttribute($id, $activate){
         return Attributes::where('IDAtributo', $id)->update(['Activo' => $activate]);
     }
+
+    public function getsByIdsWhitItems($ids){
+        return Attributes::whereIn('IDAtributo',$ids)->with(['items' => fn ($query) => $query->orderBy('Nombre')]);        
+    }
 }
