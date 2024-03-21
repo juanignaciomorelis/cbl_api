@@ -118,6 +118,15 @@ class ConceptService extends Service
 
         $this->kardex->reprocessPPP($conceptDb->IDConcepto);
 
+        if ($conceptDb->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($conceptDb->IDConcepto);
+
+        $this->subscription->recalculateSubscription($conceptDb->IDConcepto, $conceptDb->PrecioUnitario);
+        //unset($conceptDb->stock);
+
+        if($payload["Estado"] === "I" && $payload["Tipo"] != "C") $this->disableCombo($id);
+
+        $conceptDb->save();
+        
         if ($updatePrice) {
             $this->conceptPrice->updateConcept($conceptDb->IDConcepto);
             if ($conceptDb->Tipo != "C") {
@@ -135,15 +144,6 @@ class ConceptService extends Service
             
             (new OpnIntegration(MoveType::ACT->value))->queueIntegrationSimple($id, $payload["Tipo"] === "C" ? true : false);
         }
-
-        if ($conceptDb->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($conceptDb->IDConcepto);
-
-        $this->subscription->recalculateSubscription($conceptDb->IDConcepto, $conceptDb->PrecioUnitario);
-        //unset($conceptDb->stock);
-
-        if($payload["Estado"] === "I" && $payload["Tipo"] != "C") $this->disableCombo($id);
-
-        $conceptDb->save();
     }
 
     public function updateComboInternalCost($concepts)
@@ -159,11 +159,13 @@ class ConceptService extends Service
             $ids = implode(',', $IDConceptoCombo);
 
             if ($rounding = JWTAuth::user()->rounding()->first()?->Numero) {
-                DB::statement("exec ActualizarPreciosCombosMasivoConRedondeo ?,?,?", [JWTAuth::id(), $ids, $rounding]);
+                $store = (JWTAuth::country() == 'ar') ? 'dbo.ActualizarPreciosCombosMasivoConRedondeo':'dbo.ActualizarPreciosCombosConRedondeo';
+                Transactions::runProcedure("exec $store ?,?,?", [JWTAuth::id(), $ids, $rounding]);
                 return;
             }
-
-            DB::statement("exec ActualizarPreciosCombosMasivo ?,?", [JWTAuth::id(), $ids]);
+            
+            $store = (JWTAuth::country() == 'ar') ? 'dbo.ActualizarPreciosCombosMasivo':'dbo.ActualizarPreciosCombos';
+            Transactions::runProcedure("exec $store ?,?", [JWTAuth::id(), $ids]);
         }
     }
 
@@ -205,6 +207,8 @@ class ConceptService extends Service
         $payload["StockMinimo"] = $payload["StockMinimo"] ?? null;
         $payload["AplicaRG5329"] = $payload["AplicaRG5329"] ?? false;
         $payload['Descripcion'] = $payload["Descripcion"] ?? "";
+        $payload['Foto'] = $payload["Foto"] ?? null;
+        $payload['CodigoProveedor'] = $payload["CodigoProveedor"] ?? null;
 
         if(JWTAuth::country() !== 'ar')
             unset($payload["AplicaRG5329"]);

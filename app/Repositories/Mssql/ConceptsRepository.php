@@ -21,7 +21,14 @@ class ConceptsRepository {
         $query = Concept::query();
 
         $query->configQuery($queryParams);
-        
+        $query->cleanList();
+
+        if(isset($queryParams['variants'])){
+            if ($queryParams['variants'])$query->WhereNotNull('IDConceptoPadre')->orderBy('IDConceptoPadre','desc');
+
+            if (!$queryParams['variants'])$query->WhereNull('IDConceptoPadre');
+        }  
+
         if($queryParams['status'] ?? null) $query->where('Estado', $queryParams['status']);
         
         if($queryParams['distinct'] ?? null) $query->DistinctColumn($queryParams['distinct']); 
@@ -31,12 +38,18 @@ class ConceptsRepository {
         $query->when($queryParams["type"] ?? null, fn($q) => $q->whereType(explode(",",$queryParams["type"])));
         
         $query->when($queryParams["currency"] ?? null, fn($q) => $q->where('IDMoneda', $queryParams["currency"]));
+
+        $query->when($queryParams["provider"] ?? null, fn($q) => $q->where('IDPersona', $queryParams["provider"]));
+
+        $query->when($queryParams["subHeading"] ?? null, fn($q) => $q->where('IDSubRubro', $queryParams["subHeading"]));
+
+        $query->when($queryParams["heading"] ?? null, fn($q) => $q->where('IDRubro', $queryParams["heading"]));         
         
         $query->when(!Arr::exists($queryParams,'select') , 
             fn($q) => $q->with('combo')
         );
         
-        return $query;
+        return $query->orderBy('Nombre', 'ASC');
     }
 
     public function getCombos($queryParams){
