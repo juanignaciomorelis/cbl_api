@@ -6,10 +6,11 @@ return [
     "params" =>[
         'condition' => ['string','max:255'],
         'period' => ['integer','between:0,60'],
-        "fromDate" => ['date_format:d/m/Y'],
+        "fromDate" => ['date_format:d/m/Y','required_with:toDate'],
         "toDate" => ['date_format:d/m/Y','after_or_equal:fromDate'],
         "paginate" => ['boolean'],
         "limit" => ['integer'],
+        "net" => ['boolean'],
     ],
     "map" => [
         "IDComprobante" => "receiptId",
