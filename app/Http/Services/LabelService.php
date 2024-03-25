@@ -7,9 +7,6 @@ use Picqer\Barcode\BarcodeGeneratorPNG; //https://github.com/picqer/php-barcode-
 
 class LabelService extends Service
 {
-    //TODO: Limitar cantidad de caracteres para titulo y barcode
-    //convertir price number => money ex: 1000.02 => 1.000,02
-    
     private $generator;
     private $labelsWithBarcode;
     
@@ -30,9 +27,8 @@ class LabelService extends Service
             if($label['code']) $label['code'] = substr($label['code'], 0, config('labels.labelChar.size'));
             if($label['price']) {
                 $label['code'] = substr($label['code'], 0, config('labels.labelChar.size'));
-                $label['price'] = number_format($label['price'], 2, ',', '.');
+                $label['price'] = $label['currencySymbol'] . '' . number_format($label['price'], 2, ',', '.');
             }
-            if($label['barcode']) $label['barcode'] = substr($label['barcode'], 0, config('labels.labelChar.size'));
 
             if ($request->labelQuantity > 1)
                 $this->multipleLabel($request->labelQuantity, $label);

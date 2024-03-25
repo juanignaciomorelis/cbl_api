@@ -93,7 +93,7 @@
             <div class="centered-content">
                 <p class="title">{{ $label['name'] }}</p>
                 <p class="sku">{{ $label['code'] }}</p>
-                <p class="price">$ {{ $label['price'] }}</p>
+                <p class="price">{{ $label['price'] }}</p>
                 @if(isset($label['barcodeImage'])) 
                     <img class="barcodeimage" src="data:image/png;base64,{{ $label['barcodeImage'] }}" alt="Barcode">
                 @endif
