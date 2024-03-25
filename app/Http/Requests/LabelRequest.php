@@ -15,6 +15,10 @@ class LabelRequest extends FormRequest
         //Definir permisologia
         return true;
     }
+
+    public function prepareForValidation(){
+        if(empty($this->input('barcodeFormat'))) $this->merge(['barcodeFormat' => config('labels.barcodes.0')]); //C128
+    }
     
     public function rules()
     {
