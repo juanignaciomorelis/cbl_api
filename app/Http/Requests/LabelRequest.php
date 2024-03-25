@@ -28,13 +28,13 @@ class LabelRequest extends FormRequest
             'labelSize' => 'required|array',
             'labelSize.width' => ['required' , 'integer', Rule::in(config('labels.labelSize.width'))], //[Rule::in(config('labels.labelSize.width')), 'required', 'integer'],
             'labelSize.height' => ['required', 'integer', Rule::in(config('labels.labelSize.height'))],
-            'printer' => ['string', Rule::in(config('labels.printers'))],
+            'printer' => ['required','string', Rule::in(config('labels.printers'))],
             'labels' => 'required|array',
             'labels.*.name' => 'string|nullable',
             'labels.*.sku' => 'string|nullable',
             'labels.*.currencySymbol' => 'required|string',
-            'labels.*.price' => 'required|numeric|min:0|decimal:0,3',
-            'labels.*.barcode' => 'string|nullable'
+            'labels.*.price' => 'nullable|numeric|min:0|decimal:0,3',
+            'labels.*.barcode' => ['nullable', Rule::when($this->barcodeFormat == config('labels.barcodes.0'), 'string', 'integer')]
         ];
     }
 
