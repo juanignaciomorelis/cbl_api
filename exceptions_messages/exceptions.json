@@ -96,6 +96,6 @@
     "SALE_CONDITION_SELECTED_NOT_FOUND" : "The selected sale condition does not exist",
     "LABEL_IN_ERROR" : "The field doesn't have an accepted value",
     "LABEL_BARCODE_LENGTH_MAX" : "Maximum barcode characters",
-    "LABEL_BARCODE_LABEL_LENGTH_DISTINC" : "Distinct barcode size",
-    "LABEL_BARCODE_LABEL_CONTROLNUMBER_DISTINCT" : "Distinct control number"
+    "LABEL_BARCODE_LENGTH_DISTINC" : "Distinct barcode size",
+    "LABEL_BARCODE_CONTROLNUMBER_DISTINCT" : "Distinct control number"
 }

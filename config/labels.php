@@ -8,9 +8,8 @@ return [
         'EAN13' => ['length' => 13, 'ctr' => 1], //INT 13 digit | Control Number: 1 - Ej: 1234567891231
         'UPC'   => ['length' => 12, 'ctr' => 8] //INT 12 digit | Control Number: 8 - Ej: 123456789128
     ],
-    'nameChar' => [
-        'min' => 30,
-        'max' => 40
+    'labelChar' => [
+        'size' => 35,
     ],
     'printers' => ['Etiquetas', 'A4', 'CSV'],
     'labelSize' => [

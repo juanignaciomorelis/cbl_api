@@ -31,7 +31,7 @@ class LabelRequest extends FormRequest
             'printer' => ['required','string', Rule::in(config('labels.printers'))],
             'labels' => 'required|array',
             'labels.*.name' => 'string|nullable',
-            'labels.*.sku' => 'string|nullable',
+            'labels.*.code' => 'string|nullable',
             'labels.*.currencySymbol' => 'required|string',
             'labels.*.price' => 'nullable|numeric|min:0|decimal:0,3',
             'labels.*.barcode' => ['nullable', Rule::when($this->barcodeFormat == config('labels.barcodes.0'), 'string', 'integer')]
@@ -56,8 +56,8 @@ class LabelRequest extends FormRequest
             if($this->barcodeFormat == config('labels.barcodes')[0]) {
                 if($barcodeCount > $barcodeOptions['length']) throw new ContabiliumException('LABEL_BARCODE_LENGTH_MAX');
             } else {
-                if($barcodeCount != $barcodeOptions['length']) throw new ContabiliumException('LABEL_BARCODE_LABEL_LENGTH_DISTINC');
-                if($barcodeControl != $barcodeOptions['ctr']) throw new ContabiliumException('LABEL_BARCODE_LABEL_CONTROLNUMBER_DISTINCT');
+                if($barcodeCount != $barcodeOptions['length']) throw new ContabiliumException('LABEL_BARCODE_LENGTH_DISTINC');
+                if($barcodeControl != $barcodeOptions['ctr']) throw new ContabiliumException('LABEL_BARCODE_CONTROLNUMBER_DISTINCT');
             }
 
         }
