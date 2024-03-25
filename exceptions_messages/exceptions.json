@@ -93,5 +93,9 @@
     "CUSTOMER_SELECTED_NOT_FOUND" : "The selected customer does not exist",
     "CURRENCY_SELECTED_NOT_FOUND" : "The selected currency does not exist",
     "SELLER_SELECTED_NOT_FOUND" : "The selected seller does not exist",
-    "SALE_CONDITION_SELECTED_NOT_FOUND" : "The selected sale condition does not exist"
+    "SALE_CONDITION_SELECTED_NOT_FOUND" : "The selected sale condition does not exist",
+    "LABEL_IN_ERROR" : "The field doesn't have an accepted value",
+    "LABEL_BARCODE_LENGTH_MAX" : "Maximum barcode characters",
+    "LABEL_BARCODE_LENGTH_DISTINC" : "Distinct barcode size",
+    "LABEL_BARCODE_CONTROLNUMBER_DISTINCT" : "Distinct control number"
 }
