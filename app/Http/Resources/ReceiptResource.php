@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Support\Collection;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -63,6 +64,10 @@ class ReceiptResource extends JsonResource
     private function map()
     {
         $map = require(app_path("Validations/receipt.php"));
+
+        if(JWTAuth::country() == 'cl' || JWTAuth::country() == 'uy'){
+            return array_merge(  $map['map'], $map['cl-uy'] ?? []);
+        }
         return $map['map'] ?? [];
     }
 

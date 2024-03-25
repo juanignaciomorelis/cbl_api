@@ -4,11 +4,11 @@ namespace App\Repositories\Mssql;
 
 use App\Models\Receipt;
 use App\Providers\Addons\Facades\JWTAuth;
-use App\Traits\CuitTrait;
+use App\Traits\DocumentNumberTrait;
 
 class ReceiptRepository
 {
-    use CuitTrait;
+    use DocumentNumberTrait;
 
     CONST INT_MAX = 2147483647;
     public function getReceipts($queryParams)
@@ -29,9 +29,9 @@ class ReceiptRepository
         }
         if (($queryParams['condition'] ?? null)) {
             $condition = str_replace('-', '', $queryParams['condition']);
-            if (JWTAuth::country() == "ar" && $this->validateCuit($queryParams['condition'])) {
+            if ($this->validateDocumentNumber($queryParams['condition'], JWTAuth::country())) {
                 $query->where('NroDocumento', 'like', "%{$condition}%");
-            } elseif (!preg_match('/[^0-9]/', $queryParams['condition']) && (int)$queryParams['condition'] <= self::INT_MAX) {
+            } elseif (!preg_match('/[^0-9]/', $queryParams['condition']) && (int)$queryParams['condition'] <= self::INT_MAX)  {
                 $query->where('Numero', (int)$condition);
             } elseif (str_contains($queryParams['condition'], "-")) {
                 list($salePoint, $number) = explode("-", $queryParams['condition']);
