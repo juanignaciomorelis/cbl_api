@@ -2,7 +2,7 @@
 <?php
 
 return [
-    'barcodes' => ['C128', 'EAN8', 'EAN13', 'UPC'],
+    'barcodes' => ['C128', 'EAN8', 'EAN13', 'UPCA'],
     'barcodeOptions' => [
         'C128'  => ['length' => 48], //STRING 48 digit - ASCII
         'EAN8'  => ['length' => 8], //INT 8 digit | Control Number: 0 - Ej: 12345670
