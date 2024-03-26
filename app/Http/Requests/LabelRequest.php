@@ -37,7 +37,6 @@ class LabelRequest extends FormRequest
     public function rules()
     {
         $csv = ($this->printer == 'CSV');
-        $barcodeRule = $this->barcodeFormat == 'C128' ? 'string|nullable' : 'int|nullable';
 
         return [
             'printer' => ['required','string', Rule::in(config('labels.printers'))],
@@ -51,38 +50,11 @@ class LabelRequest extends FormRequest
             'dataField.*.name' => 'string',
             'dataField.*.sku' => 'string',
             'dataField.*.price' => 'nullable|numeric|min:0|decimal:0,3',
-            'dataField.*.barcode' => Rule::when(!$csv, $barcodeRule, 'nullable')
+            'dataField.*.barcode' => 'nullable',
         ];
     }
 
     public function failedValidation(Validator $validator){
         throw new ContabiliumValidatorException($validator);
-    }
-
-
-    public function passedValidation()
-    {
-        $barcodeOptions = $this->barcodeLengths($this->barcodeFormat);
-
-        foreach($this->dataField as $label) {
-            
-            $barcodeCount = strlen($label['barcode']);
-            
-            if($barcodeCount == 0) continue;
-
-            if($this->barcodeFormat == config('labels.barcodes')[0]) {
-                if($barcodeCount > $barcodeOptions['length']) unset($label['barcode']);
-            }
-            
-        }
-    }
-    
-    private function barcodeLengths($format) {
-        return match($format) {
-             'C128'  => config('labels.barcodeOptions.C128'),
-             'EAN8'  => config('labels.barcodeOptions.EAN8'),
-             'EAN13' => config('labels.barcodeOptions.EAN13'),
-             'UPC'   => config('labels.barcodeOptions.UPC')
-         };
     }
 }

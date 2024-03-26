@@ -45,6 +45,7 @@ class LabelRepository
 
     private function labelPdf($payload){
         list($this->width, $this->height) = [$this->height, $this->width];
+        $barcodeOptions = $this->barcodeLengths($this->barcodeType);
         $this->orientation = 'L';
 
         $resolution = $this->height.'x'. $this->width;
@@ -53,10 +54,24 @@ class LabelRepository
         $this->pdf->setFont('helvetica', '' , $fontSize);
 
         foreach ($payload['dataField'] as $product) {
+
+            $barcodeCount = strlen($product['barcode']);
+            
+            if($barcodeCount != 0){
+                if($this->barcodeType == config('labels.barcodes')[0]) {
+                    if($barcodeCount > $barcodeOptions['length']) unset($product['barcode']);
+                }
+                
+                if($this->barcodeType != config('labels.barcodes')[0]) {
+                    if(!is_integer($product['barcode']) || $barcodeCount > $barcodeOptions['length']) unset($product['barcode']);
+                }
+            }
+
             if($product['name']) $product['name'] = substr($product['name'], 0, config('labels.sizeConfig.string'));
             if($product['code']) $product['code'] = substr($product['code'], 0, config('labels.sizeConfig.string'));
 
             if($product['price']) $product['price'] = number_format($product['price'], 2, ',', '.');
+            
             $this->makeLabel($product);
         }        
     }
@@ -83,7 +98,9 @@ class LabelRepository
                 
                 $this->pdf->MultiCell(0, 0, $txt, 0, 'C', false, 1, null, 1, true, 0, false, false, false, 'T');
                 
-                $this->pdf->write1DBarcode($product['barcode'], $this->barcodeType, null, null, $this->height, null, 0.4, $this->style, 'B');
+                if (isset($product['barcode'])) {
+                    $this->pdf->write1DBarcode($product['barcode'], $this->barcodeType, null, null, $this->height, null, 0.4, $this->style, 'B');
+                }
   
             }
         }
@@ -116,4 +133,12 @@ class LabelRepository
         $this->pdf->AddPage();
     }
 
+    private function barcodeLengths($format) {
+        return match($format) {
+             'C128'  => config('labels.barcodeOptions.C128'),
+             'EAN8'  => config('labels.barcodeOptions.EAN8'),
+             'EAN13' => config('labels.barcodeOptions.EAN13'),
+             'UPC'   => config('labels.barcodeOptions.UPC')
+         };
+    }
 }
