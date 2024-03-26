@@ -7,6 +7,8 @@ use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 use App\Exceptions\ContabiliumValidatorException;
 use Illuminate\Validation\Rule;
+use App\Providers\Addons\Facades\JWTAuth;
+use Illuminate\Support\Str;
 
 class LabelRequest extends FormRequest
 {
@@ -17,8 +19,14 @@ class LabelRequest extends FormRequest
      */
     public function authorize()
     {
-        //Definir permisologia
+        if(JWTAuth::hasRole(2) || JWTAuth::hasPermission([38,39])) return true;
+        else throw new ContabiliumException('UNAUTHORIZED');    
         return true;
+    }
+
+    public function prepareForValidation(){
+        if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
+        if(empty($this->input('barcodeFormat'))) $this->merge(['barcodeFormat' => config('labels.barcodes.0')]); //C128
     }
 
     /**
@@ -28,18 +36,22 @@ class LabelRequest extends FormRequest
      */
     public function rules()
     {
-        $csv = ($this->printer == 'CSV Para Impresoras');
+        $csv = ($this->printer == 'CSV');
+        $barcodeRule = $this->barcodeFormat == 'C128' ? 'string|nullable' : 'int|nullable';
+
         return [
-            'printer' => 'required|string',
+            'printer' => ['required','string', Rule::in(config('labels.printers'))],
             'labelQuantity' => 'required|integer',
             'labelSize' => Rule::when(!$csv, 'required|array', 'nullable'),
-            'barcodeFormat' => Rule::when(!$csv, 'required|string', 'nullable'),
+            'labelSize.width' => ['required' , 'integer', Rule::in(config('labels.sizeConfig.width'))],
+            'labelSize.height' => ['required', 'integer', Rule::in(config('labels.sizeConfig.height'))],
+            'barcodeFormat' => Rule::when(!$csv, ['required', Rule::in(config('labels.barcodes'))], 'nullable'),
             'dataField' => 'required|array',
+            'dataField.*.currencySymbol' => 'required|string',
             'dataField.*.name' => 'string',
             'dataField.*.sku' => 'string',
-            'dataField.*.currencySymbol' => 'string',
-            'dataField.*.price' => 'decimal:0,3',
-            'dataField.*.barcode' => Rule::when(!$csv, $this->barcodeValidation(), 'nullable')
+            'dataField.*.price' => 'nullable|numeric|min:0|decimal:0,3',
+            'dataField.*.barcode' => Rule::when(!$csv, $barcodeRule, 'nullable')
         ];
     }
 
@@ -47,12 +59,30 @@ class LabelRequest extends FormRequest
         throw new ContabiliumValidatorException($validator);
     }
 
-    private function barcodeValidation(){
-        if (!config('labels.barcodes.'.$this->barcodeFormat)) throw new ContabiliumException("BARCODE_FORMAT_NOT_FOUND");
 
-        if ($this->barcodeFormat == 'C128 Auto') $rule = 'nullable|string';
-        if ($this->barcodeFormat != 'C128 Auto') $rule = 'nullable|integer';
+    public function passedValidation()
+    {
+        $barcodeOptions = $this->barcodeLengths($this->barcodeFormat);
 
-        return $rule;
+        foreach($this->dataField as $label) {
+            
+            $barcodeCount = strlen($label['barcode']);
+            
+            if($barcodeCount == 0) continue;
+
+            if($this->barcodeFormat == config('labels.barcodes')[0]) {
+                if($barcodeCount > $barcodeOptions['length']) unset($label['barcode']);
+            }
+            
+        }
+    }
+    
+    private function barcodeLengths($format) {
+        return match($format) {
+             'C128'  => config('labels.barcodeOptions.C128'),
+             'EAN8'  => config('labels.barcodeOptions.EAN8'),
+             'EAN13' => config('labels.barcodeOptions.EAN13'),
+             'UPC'   => config('labels.barcodeOptions.UPC')
+         };
     }
 }

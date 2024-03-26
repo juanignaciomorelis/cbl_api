@@ -34,7 +34,7 @@ class LabelService extends Service
         $json = [
             "printer" => $payload['printer'],
             "barcodeFormat" => $payload['barcodeFormat'],
-            "labelSize" => $payload['labelSize'][0].'x'.$payload['labelSize'][1],
+            "labelSize" => $payload['labelSize']['width'].'x'.$payload['labelSize']['height'],
             "labelQuantity" => $payload['labelQuantity'],
             "dataField" => $fields,
         ];
