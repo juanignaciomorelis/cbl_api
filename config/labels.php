@@ -17,9 +17,8 @@ return [
     'sizeConfig' => [
         'width'  => [57, 40, 31],
         'height' => [32, 25, 22],
-        '57x32' => 8,
-        '40x25' => 6,
-        '31x22' => 4.5,
-        'string' => 30,
+        '57x32' => ['fontSize'=> 8, 'textLength' => 30],
+        '40x25' => ['fontSize'=> 6, 'textLength' => 27],
+        '31x22' => ['fontSize'=> 4.5, 'textLength' => 25],
     ],
 ];

@@ -18,6 +18,8 @@ class LabelRepository
 
     private array $style;
 
+    private string $resolution;
+
 
     function __construct(){
         $this->pdf = new TCPDF();
@@ -40,6 +42,8 @@ class LabelRepository
 
         $this->width    = $payload['labelSize']['width'];
         $this->height   = $payload['labelSize']['height'];
+
+        $this->resolution   = $this->width.'x'.$this->height;
 
          match($payload['printer']){
             'Etiquetas' => $this->labelPdf($payload),
@@ -114,12 +118,12 @@ class LabelRepository
     }
 
     private function htmlStyles($size){
-        $textSize   = config('labels.sizeConfig.'.$size);
+        $textSize   = config('labels.sizeConfig.'.$this->resolution.'.fontSize');
         $priceSize  = $textSize+1;
         return '
             <style>
                 .title {
-                    font-family: "Work Sans";
+                    font-family: "Roboto Mono", monospace;
                     font-size: '.$textSize.'vw;
                     text-align: center;
                     margin: 0;
@@ -130,7 +134,7 @@ class LabelRepository
                     color: #131313;
                 }                
                 .sku {
-                    font-family: "Work Sans";
+                    font-family: "Roboto Mono", monospace;
                     font-size: '.$textSize.'vw;
                     text-align: center;
                     margin: 0;
@@ -142,7 +146,7 @@ class LabelRepository
                 }
                 .price {
                     width: 100%;
-                    font-family: "Work Sans";
+                    font-family: "Roboto Mono", monospace;
                     font-weight: bold;
                     font-size: '.$priceSize.'vw;
                     text-align: center;
@@ -173,8 +177,8 @@ class LabelRepository
             }
         }
    
-        if($product['name'] ?? null) $product['name'] = mb_substr($product['name'], 0, config('labels.sizeConfig.string'),'UTF-8') ;
-        if($product['code'] ?? null) $product['code'] = mb_substr($product['code'], 0, config('labels.sizeConfig.string'), 'UTF-8');
+        if($product['name'] ?? null) $product['name'] = mb_substr($product['name'], 0, config('labels.sizeConfig.'.$this->resolution.'.textLength'),'UTF-8') ;
+        if($product['code'] ?? null) $product['code'] = mb_substr($product['code'], 0, config('labels.sizeConfig.'.$this->resolution.'.textLength'), 'UTF-8');
 
         if($product['price'] ?? null) $product['price'] = number_format($product['price'], 2, ',', '.');
         
