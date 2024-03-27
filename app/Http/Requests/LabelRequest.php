@@ -54,6 +54,15 @@ class LabelRequest extends FormRequest
         ];
     }
 
+    public function passedValidation(){
+        foreach ($this->dataField as $data){
+            unset($data['currencySymbol']);
+
+            if ($data) continue;
+            throw new ContabiliumException("LABEL_NO_DATA");
+        }
+    }
+
     public function failedValidation(Validator $validator){
         throw new ContabiliumValidatorException($validator);
     }
