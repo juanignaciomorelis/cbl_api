@@ -48,7 +48,7 @@ class LabelRequest extends FormRequest
             'dataField' => 'required|array',
             'dataField.*.currencySymbol' => 'required|string',
             'dataField.*.name' => 'string',
-            'dataField.*.sku' => 'string',
+            'dataField.*.code' => 'string',
             'dataField.*.price' => 'nullable|numeric|min:0|decimal:0,3',
             'dataField.*.barcode' => 'nullable',
         ];
@@ -56,9 +56,11 @@ class LabelRequest extends FormRequest
 
     public function passedValidation(){
         foreach ($this->dataField as $data){
-            unset($data['currencySymbol']);
+            if(isset($data['code'])) continue;
+            if(isset($data['name'])) continue;
+            if(isset($data['price'])) continue;
+            if(isset($data['barcode'])) continue;
 
-            if ($data) continue;
             throw new ContabiliumException("LABEL_NO_DATA");
         }
     }

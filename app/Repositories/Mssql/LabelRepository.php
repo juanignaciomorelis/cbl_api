@@ -95,18 +95,18 @@ class LabelRepository
             for ($i = 0; $i < $this->quantity; $i++) {
                 $this->labelPage([$this->height, $this->width]);
         
-                $html = $this->htmlStyles($this->height.'x'.$this->width);;
-                
+                $style = $this->htmlStyles($this->height.'x'.$this->width);;
+                $html = '';
                 if ($product['name'] ?? null) $html .= '<p class="title" margin="0">' . $product['name'] . '</p>';
                 if ($product['code'] ?? null) $html .= '<p class="sku" margin="0">' . $product['code'] . '</p>';
                 if ($product['price'] ?? null) $html .= '<p class="price" margin="0">' . $product['currencySymbol'] . $product['price'] . '</p>';
                 
-                $this->pdf->writeHTML($html, true, false, true, false, '');
+                if ($html) $this->pdf->writeHTML($style.$html, true, false, true, false, '');
 
                 if (isset($product['barcode'])){
-                    $barcodeWidth   = $this->height - 4;
-                    
-                    $this->pdf->write1DBarcode($product['barcode'], $this->barcodeType, null, null, $barcodeWidth, null, 0.4, $this->style, 'B');
+                    if ($html) $this->pdf->Ln(2);
+                                        
+                    $this->pdf->write1DBarcode($product['barcode'], $this->barcodeType, null, null, $this->height, null, 0.4, $this->style, 'B');
                 }
             }
         }
