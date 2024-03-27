@@ -56,11 +56,7 @@ class LabelRequest extends FormRequest
 
     public function passedValidation(){
         foreach ($this->dataField as $data){
-            if(isset($data['code'])) continue;
-            if(isset($data['name'])) continue;
-            if(isset($data['price'])) continue;
-            if(isset($data['barcode'])) continue;
-
+            if(isset($data['code']) ||isset($data['name']) ||isset($data['price']) ||isset($data['barcode'])) continue;
             throw new ContabiliumException("LABEL_NO_DATA");
         }
     }
