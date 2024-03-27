@@ -47,10 +47,10 @@ class LabelRequest extends FormRequest
             'barcodeFormat' => Rule::when(!$csv, ['required', Rule::in(config('labels.barcodes'))], 'nullable'),
             'dataField' => 'required|array',
             'dataField.*.currencySymbol' => 'required|string',
-            'dataField.*.name' => 'string',
-            'dataField.*.code' => 'string',
+            'dataField.*.name' => 'nullable|string',
+            'dataField.*.code' => 'nullable|string',
             'dataField.*.price' => 'nullable|numeric|min:0|decimal:0,3',
-            'dataField.*.barcode' => 'nullable',
+            'dataField.*.barcode' => 'nullable|string',
         ];
     }
 
