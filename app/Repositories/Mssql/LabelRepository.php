@@ -22,7 +22,7 @@ class LabelRepository
     function __construct(){
         $this->pdf = new TCPDF();
 
-        $this->pdf->SetMargins(0.3, 3, 0.3);
+        $this->pdf->SetMargins(1, 3, 1);
         $this->pdf->SetHeaderMargin(0);
         $this->pdf->SetFooterMargin(0);
         $this->pdf->setPrintHeader(false);
@@ -104,9 +104,10 @@ class LabelRepository
                 if ($html) $this->pdf->writeHTML($style.$html, true, false, true, false, '');
 
                 if (isset($product['barcode'])){
-                    if ($html) $this->pdf->Ln(2);
+                    if($html) $this->pdf->Ln(1);
+                    $barcodeWidth = $this->height - 4;
                                         
-                    $this->pdf->write1DBarcode($product['barcode'], $this->barcodeType, null, null, $this->height, null, 0.4, $this->style, 'B');
+                    $this->pdf->write1DBarcode($product['barcode'], $this->barcodeType, null, null, $barcodeWidth, null, 0.4, $this->style, 'B');
                 }
             }
         }
@@ -114,10 +115,24 @@ class LabelRepository
 
     private function htmlStyles($size){
         $textSize   = config('labels.sizeConfig.'.$size);
-        $priceSize  = $textSize +2;
+        $priceSize  = $textSize+1;
         return '
             <style>
-                .title, .sku{
+                .title {
+                    font-family: "Work Sans";
+                    font-size: '.$textSize.'vw;
+                    font-weight: 500;
+                    white-space: nowrap;
+                    overflow: hidden;
+                    text-align: center;
+                    margin: 0;
+                    padding: 0;
+                    line-height: 0;
+                    margin-bottom: -10px
+                    width: 100%;
+                    color: #131313;
+                }                
+                .sku {
                     font-family: "Work Sans";
                     font-size: '.$textSize.'vw;
                     text-align: center;
@@ -125,7 +140,8 @@ class LabelRepository
                     padding: 0;
                     line-height: 0;
                     margin-bottom: -10px
-                    width: 100%;
+                    width: 70%;
+                    color: #666666;
                 }
                 .price {
                     width: 100%;
@@ -156,9 +172,9 @@ class LabelRepository
                 if(!is_numeric($product['barcode']) || $barcodeCount > $barcodeOptions['length']) unset($product['barcode']);
             }
         }
-
-        if($product['name'] ?? null) $product['name'] = substr($product['name'], 0, config('labels.sizeConfig.string'));
-        if($product['code'] ?? null) $product['code'] = substr($product['code'], 0, config('labels.sizeConfig.string'));
+   
+        if($product['name'] ?? null) $product['name'] = mb_substr($product['name'], 0, config('labels.sizeConfig.string'),'UTF-8') ;
+        if($product['code'] ?? null) $product['code'] = mb_substr($product['code'], 0, config('labels.sizeConfig.string'), 'UTF-8');
 
         if($product['price'] ?? null) $product['price'] = number_format($product['price'], 2, ',', '.');
         
