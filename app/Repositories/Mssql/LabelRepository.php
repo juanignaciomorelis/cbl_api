@@ -121,9 +121,6 @@ class LabelRepository
                 .title {
                     font-family: "Work Sans";
                     font-size: '.$textSize.'vw;
-                    font-weight: 500;
-                    white-space: nowrap;
-                    overflow: hidden;
                     text-align: center;
                     margin: 0;
                     padding: 0;
