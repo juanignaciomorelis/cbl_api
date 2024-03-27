@@ -169,6 +169,9 @@ class LabelRepository
             }
             
             if($this->barcodeType != config('labels.barcodes')[0]) {
+                if(is_numeric($product['barcode']) && $barcodeCount == $barcodeOptions['length']) 
+                    $product['barcode']= mb_substr($product['barcode'],0, 1);
+                
                 if(!is_numeric($product['barcode']) || $barcodeCount > $barcodeOptions['length']) unset($product['barcode']);
             }
         }
