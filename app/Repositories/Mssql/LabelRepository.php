@@ -3,6 +3,7 @@
 namespace App\Repositories\Mssql;
 
 use App\Exceptions\ContabiliumException;
+use App\Providers\Addons\Facades\JWTAuth;
 use TCPDF;
 
 
@@ -160,6 +161,10 @@ class LabelRepository
     }
 
     private function sanatize($product){
+        $userConfig = new ConfiguracionUsuarioRepository(JWTAuth::id(),JWTAuth::country());
+        $decimals = $userConfig->getImportDecimals();
+        unset($userConfig);
+
         $barcodeOptions = config('labels.barcodeOptions.'.$this->barcodeType);
 
         $barcodeCount = strlen($product['barcode'] ?? null);
@@ -180,7 +185,7 @@ class LabelRepository
         if($product['name'] ?? null) $product['name'] = mb_substr($product['name'], 0, config('labels.sizeConfig.'.$this->resolution.'.textLength'),'UTF-8') ;
         if($product['code'] ?? null) $product['code'] = mb_substr($product['code'], 0, config('labels.sizeConfig.'.$this->resolution.'.textLength'), 'UTF-8');
 
-        if($product['price'] ?? null) $product['price'] = number_format($product['price'], 2, ',', '.');
+        if(isset($product['price'])) $product['price'] = number_format((float)$product['price'], $decimals, ',', '.');
         
         return $product;
     }
