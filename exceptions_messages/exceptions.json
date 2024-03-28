@@ -93,5 +93,7 @@
     "CUSTOMER_SELECTED_NOT_FOUND" : "The selected customer does not exist",
     "CURRENCY_SELECTED_NOT_FOUND" : "The selected currency does not exist",
     "SELLER_SELECTED_NOT_FOUND" : "The selected seller does not exist",
-    "SALE_CONDITION_SELECTED_NOT_FOUND" : "The selected sale condition does not exist"
+    "SALE_CONDITION_SELECTED_NOT_FOUND" : "The selected sale condition does not exist",
+    "BARCODE_FORMAT_NOT_FOUND" : "This barcode format not exist",
+    "LABEL_NO_DATA" : "This label has no data"
 }

@@ -64,4 +64,23 @@ class ConfiguracionUsuarioRepository extends ConfiguracionUsuario
         if($value) return $value->Valor;
         return 2;
     }
+
+    public function saveLabelConfig($json){
+        return ConfiguracionUsuario::on($this->country)->create([
+            'IDUsuario'     => $this->user_id,
+            'Nombre'        => 'ConfiguracionEtiquetas',
+            'Valor'         => $json
+        ]);
+    }
+
+    public function updateLabelConfig($json){
+        return ConfiguracionUsuario::on($this->country)->where([
+            ['IDUsuario',$this->user_id],
+            ['Nombre','ConfiguracionEtiquetas']])
+            ->update(['Valor' => $json]);
+    }
+
+    public function getUserLabelConfig(){
+        return ConfiguracionUsuario::on($this->country)->where([['IDUsuario', $this->user_id],['Nombre','ConfiguracionEtiquetas']])->first();
+    }
 }
