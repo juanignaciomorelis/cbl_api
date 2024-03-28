@@ -2,22 +2,22 @@
 
 namespace App\Http\Services;
 
-use App\Models\Product;
+use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Redis\JwtRedis;
 use App\Repositories\Mssql\IntegrationRepository;
 use Illuminate\Support\Facades\DB;
 
-class IntegrationService
+class IntegrationService extends Service
 {
 
     private int $userId;
     private string $dbCountry;
 
-    public function __construct(int $userId, string $dbCountry) {
-        $this->userId = $userId;
-        $this->dbCountry = $dbCountry;
+    public function __construct() {
+        $this->userId = JWTAuth::id();
+        $this->dbCountry = JWTAuth::country();
     }
-
+/*
     public function queueNotificationToOPN($productsId, string $movementType, string $integration, int $integrationId, string $publication, bool $includeCombos)
     {   
         $redisRepository = new JwtRedis($this->dbCountry);
@@ -82,5 +82,16 @@ class IntegrationService
             }
             
         }
+    }
+*/
+    public function getIntegrations(array $queryParams = [])
+    {
+        $integrationRepository = new IntegrationRepository($this->userId, $this->dbCountry);
+
+        $this->defaultLimit($queryParams['limit'] ?? null);
+
+        $query = $integrationRepository->getIntegrations($queryParams);
+
+        return $query->limit($this->limit)->get();
     }
 }

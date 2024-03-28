@@ -15,13 +15,16 @@ class IntegrationRepository
         $this->dbCountry = $dbCountry;
     }
 
-    public function getIntegrations()
+    public function getIntegrations($queryParams)
     {
-        return Integration::on($this->dbCountry)
-            ->where([
-            'IDUsuario' => $this->userId,
-            'FechaEliminacion' => null
-        ])->get();
+        $query = Integration::on($this->dbCountry)
+            ->where(['FechaEliminacion' => null])->get();
+        if($queryParams['integrationType'] ?? null){
+            $query->where('TipoIntegracion', $queryParams['integrationType']);
+        }
+//        $query->orderBy('IDIntegracion', 'ASC');
+//        $query->configQuery($queryParams);
+        return $query;
     }
 
     public function getIntegration(int $integrationId)
