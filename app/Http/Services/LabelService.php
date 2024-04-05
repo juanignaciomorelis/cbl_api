@@ -5,8 +5,7 @@ namespace App\Http\Services;
 use TCPDF;
 
 use App\Exceptions\ContabiliumException;
-use App\Models\ConfiguracionUsuario;
-Use App\Repositories\Mssql\LabelRepository;
+use Illuminate\Support\Str;
 use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Providers\Addons\Facades\JWTAuth;
 
@@ -105,11 +104,11 @@ class LabelService extends Service
             for ($i = 0; $i < $this->quantity; $i++) {
                 $this->pdf->AddPage('L', [$this->height, $this->width]);
         
-                $style = $this->htmlStyles($this->height.'x'.$this->width);;
+                $style = $this->htmlStyles();;
                 $html = '';
-                if ($product['name'] ?? null) $html .= '<p class="title" margin="0">' . $product['name'] . '</p>';
-                if ($product['code'] ?? null) $html .= '<p class="sku" margin="0">' . $product['code'] . '</p>';
-                if ($product['price'] ?? null) $html .= '<p class="price" margin="0">' . $product['currencySymbol'] . $product['price'] . '</p>';
+                if(isset($product['name'])) $html .= '<p class="title" margin="0">' . $product['name'] . '</p>';
+                if(isset($product['code'])) $html .= '<p class="sku" margin="0">' . $product['code'] . '</p>';
+                if(isset($product['price'])) $html .= '<p class="price" margin="0">' . $product['currencySymbol'] . $product['price'] . '</p>';
                 
                 if ($html) $this->pdf->writeHTML($style.$html, true, false, true, false, '');
 
@@ -196,6 +195,7 @@ class LabelService extends Service
 
     private function sanatize($product){
         $barcodeOptions = config('labels.barcodeOptions.'.$this->barcodeType);
+        $decimals = $this->userConfig->getImportDecimals();
 
         $barcodeCount = strlen($product['barcode'] ?? null);
         
@@ -212,10 +212,11 @@ class LabelService extends Service
             }
         }
    
-        if($product['name'] ?? null) $product['name'] = mb_substr($product['name'], 0, config('labels.sizeConfig.'.$this->resolution.'.textLength'),'UTF-8') ;
-        if($product['code'] ?? null) $product['code'] = mb_substr($product['code'], 0, config('labels.sizeConfig.'.$this->resolution.'.textLength'), 'UTF-8');
 
-        if($product['price'] ?? null) $product['price'] = number_format($product['price'], 2, ',', '.');
+        if($product['name'] ?? null) $product['name'] = Str::limit($product['name'], config('labels.sizeConfig.'.$this->resolution.'.textLength'),'UTF-8');
+        if($product['code'] ?? null) $product['code'] = Str::limit($product['code'], config('labels.sizeConfig.'.$this->resolution.'.textLength'),'UTF-8');
+
+        if(isset($product['price'])) $product['price'] = number_format($product['price'], $decimals, ',', '.');
         
         return $product;
     }
