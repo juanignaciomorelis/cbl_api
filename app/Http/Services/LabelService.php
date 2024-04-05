@@ -67,11 +67,11 @@ class LabelService extends Service
 
     private function setLabelConfig($payload) : void {
         $key    = array_key_first($payload['dataField']);
-        $fields = array_keys($payload['dataField'][$key]);
-        
+        $fields = array_filter($payload['dataField'][$key], function($field) { return !is_null($field); });
         unset($key);
 
-        $fields = array_diff($fields, ['currencySymbol']);        
+        $fields = array_keys($fields);
+        $fields = array_diff($fields, ['currencySymbol']);
 
         $json = [
             "printer" => $payload['printer'],
