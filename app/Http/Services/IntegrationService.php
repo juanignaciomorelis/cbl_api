@@ -2,7 +2,7 @@
 
 namespace App\Http\Services;
 
-use App\Providers\Addons\Facades\JWTAuth;
+use App\Models\Product;
 use App\Repositories\Redis\JwtRedis;
 use App\Repositories\Mssql\IntegrationRepository;
 use Illuminate\Support\Facades\DB;
@@ -13,13 +13,13 @@ class IntegrationService extends Service
     private int $userId;
     private string $dbCountry;
 
-    public function __construct() {
-        $this->userId = JWTAuth::id();
-        $this->dbCountry = JWTAuth::country();
+    public function __construct(int $userId, string $dbCountry) {
+        $this->userId = $userId;
+        $this->dbCountry = $dbCountry;
     }
-/*
+
     public function queueNotificationToOPN($productsId, string $movementType, string $integration, int $integrationId, string $publication, bool $includeCombos)
-    {   
+    {
         $redisRepository = new JwtRedis($this->dbCountry);
         $redisKey = str_replace(" ", "_", $movementType);
 
@@ -35,7 +35,7 @@ class IntegrationService extends Service
             if($integrationId > 0) {
                 $integrations = $integrationRepository->getIntegration($integrationId);
             } else {
-                $integrations = $integrationRepository->getIntegrations();
+                $integrations = $integrationRepository->getIntegrations()->get();
             }
 
             foreach($integrations as $integration) {
@@ -80,17 +80,19 @@ class IntegrationService extends Service
                     }
                 }
             }
-            
+
         }
     }
-*/
+
     public function getIntegrations(array $queryParams = [])
     {
-        $integrationRepository = new IntegrationRepository($this->userId, $this->dbCountry);
-
         $this->defaultLimit($queryParams['limit'] ?? null);
-
+        $integrationRepository = new IntegrationRepository($this->userId, $this->dbCountry);
         $query = $integrationRepository->getIntegrations($queryParams);
+
+        if ($queryParams['paginate'] ?? null){
+            return $query->paginate($this->limit);
+        }
 
         return $query->limit($this->limit)->get();
     }

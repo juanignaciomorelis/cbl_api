@@ -3,6 +3,6 @@
 use App\Http\Controllers\IntegrationsController;
 use Illuminate\Support\Facades\Route;
 
-Route::apiResource('integration',  IntegrationsController::class)->middleware(['auth'])->only([
-    'index',
-]);
+Route::controller(IntegrationsController::class)->middleware(['auth'])->prefix('integration')->group(function () {
+    Route::get('/accounts', 'integrationAccounts');
+});

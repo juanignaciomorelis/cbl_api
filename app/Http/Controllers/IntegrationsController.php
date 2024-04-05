@@ -2,26 +2,25 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\ReceiptParameterRequest;
-
-use App\Http\Resources\Collection\ReceiptCollection;
+use App\Http\Resources\Collection\IntegrationCollection;
 use App\Http\Services\IntegrationService;
-use App\Http\Services\ReceiptService;
 use App\Exceptions\ContabiliumException;
+use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Http\Request;
 
 class IntegrationsController extends Controller
 {
 
-    public function __construct(public IntegrationService $integrationsService)
+    public function __construct()
     {
 
     }
 
-    public function index(Request $request)
+    public function integrationAccounts(Request $request)
     {
-        $integrations = $this->integrationsService->getIntegrations($request->query());
-        return $integrations;
+        $integrationsService = new IntegrationService(JWTAuth::id(), JWTAuth::country());
+        $integrations = $integrationsService->getIntegrations($request->query());
+        return new IntegrationCollection($integrations);
     }
 
 }
