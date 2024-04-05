@@ -213,8 +213,8 @@ class LabelService extends Service
         }
    
 
-        if($product['name'] ?? null) $product['name'] = Str::limit($product['name'], config('labels.sizeConfig.'.$this->resolution.'.textLength'),'UTF-8');
-        if($product['code'] ?? null) $product['code'] = Str::limit($product['code'], config('labels.sizeConfig.'.$this->resolution.'.textLength'),'UTF-8');
+        if($product['name'] ?? null) $product['name'] = mb_substr($product['name'], 0, config('labels.sizeConfig.'.$this->resolution.'.textLength'),'UTF-8') ;
+        if($product['code'] ?? null) $product['code'] = mb_substr($product['code'], 0, config('labels.sizeConfig.'.$this->resolution.'.textLength'), 'UTF-8');
 
         if(isset($product['price'])) $product['price'] = number_format($product['price'], $decimals, ',', '.');
         
