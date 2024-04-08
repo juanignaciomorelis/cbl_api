@@ -58,6 +58,7 @@ class LabelService extends Service
 
         match($payload['printer']){
            'Etiquetas' => $this->labelPdf($payload),
+           'A4' => $this->A4pdf($payload),
            default => $this->defaultPdf($payload),
         };        
 
@@ -99,6 +100,56 @@ class LabelService extends Service
     }
 
 
+    private function A4pdf($payload){
+        $this->orientation = 'P';
+
+        $duplicatedProducts = []; 
+
+        foreach ($payload['dataField'] as $product) {
+            if (isset($this->quantity) && is_numeric($this->quantity) && $this->quantity > 1) {
+                $quantity = intval($this->quantity);
+                for ($i = 0; $i < $quantity; $i++) {
+                    $duplicatedProducts[] = $product;
+                }
+            } else {
+                $duplicatedProducts[] = $product;
+            }
+        }
+
+        $html = '';
+        $productCount = 0;
+        $style = $this->htmlStyles();
+        $totalProducts = count($duplicatedProducts);
+
+        $labelHeight = $this->height === 32 ? 91 : ($this->height === 25 ? 71 : ($this->height === 22 ? 62 : 91));
+        $labelWidth = $this->height === 32 ? 162 : ($this->height === 25 ? 113.4 : ($this->height === 22 ? 88 : 162));
+        $cellSpacing = $this->height === 32 ? 25 : ($this->height === 25 ? 26 : ($this->height === 22 ? 25 : 25));
+        
+        $totalCols = $this->height === 32 ? 3 : ($this->height === 25 ? 4 : ($this->height === 22 ? 5 : 3));
+        $totalRows = $this->height === 32 ? 21 : ($this->height === 25 ? 32 : ($this->height === 22 ? 45 : 21));
+        $spaceRowHeight = $this->height === 32 ? 0 : ($this->height === 25 ? 5 : ($this->height === 22 ? 22 : 0));
+        
+        if ($productCount % $totalRows == 0 || $productCount == 0) $this->pdf->AddPage('P', 'A4'); 
+        foreach ($duplicatedProducts as $product){
+            $product = $this->sanatize($product);
+
+            if ($productCount % $totalRows == 0 || $productCount == 0 || $totalProducts == $productCount) $html .= '<table cellspacing="' . $cellSpacing . '" cellpadding="0" width="100%">';
+            if ($productCount % $totalCols == 0) $html .= '<tr>';
+            
+            $html .= '<td class="labelBorder" width="' . $labelWidth . '" height="' . $labelHeight . '">';
+            $html .= $this->makeLabel($product);
+            $html .= '</td>';
+
+            $productCount++;
+            if ($productCount % $totalCols == 0 || $productCount == $totalProducts) $html .= '</tr>';
+            if ($productCount % $totalRows == 0 && $this->height !== 32) $html .= '<tr> <td height="' .$spaceRowHeight . '" colspan="' . $totalCols . '"></td></tr>';
+            if ($productCount % $totalRows == 0 || $productCount == $totalProducts) $html .= '</table>';
+        }
+
+        if ($productCount % $totalRows == 0 || $productCount == 0 || $totalProducts == $productCount) $this->pdf->writeHTML($style.$html, true, false, true, false, '');
+    }
+
+
     private function makeLabel($product){
         if ($this->orientation == 'L') {
             for ($i = 0; $i < $this->quantity; $i++) {
@@ -120,8 +171,36 @@ class LabelService extends Service
                 }
             }
         }
-    }
 
+
+        if ($this->orientation == 'P') {
+            $isExist = (isset($product['code']) || isset($product['name']) || isset($product['price']) || isset($product['barcode']));
+        
+            $barcodeHeight = $this->height === 32 ? 14 : ($this->height === 25 ? 10 : ($this->height === 22 ? 10 : 0));
+            $topSpace = 10;
+            $cellSpace = $this->height === 32 ? 4 : ($this->height === 25 ? 3 : ($this->height === 22 ? 2 : 0));
+            $topSpace += isset($product['code']) ? 0 : $cellSpace;
+            $topSpace += isset($product['name']) ? 0 : $cellSpace;
+            $topSpace += isset($product['price']) ? 0 : $cellSpace;
+            $topSpace += isset($product['barcode']) ? 0 :  $barcodeHeight + 3;
+
+            if ($isExist)$html = '<table><tr><td class="noSpacing" height="' . $topSpace . '"></td></tr><tr><td class="item">';
+
+            if (isset($product['name'])) $html .= '<table><tr><td><p class="title" margin="0">' . $product['name'] . '</p></td></tr></table>';
+            if (isset($product['code'])) $html .= '<table><tr><td><p class="sku" margin="0">' . $product['code'] . '</p></td></tr></table>';
+            if (isset($product['price'])) $html .= '<table><tr><td><p class="price" margin="0">' . $product['currencySymbol'] . $product['price'] . '</p></td></tr></table>';
+            
+            if (isset($product['barcode'])){
+                $data = $this->pdf->serializeTCPDFtagParameters([$product['barcode'], $this->barcodeType, '', '', '', $barcodeHeight, 0.9, $this->style, 'T']);
+                if ($isExist)$html .= '<table><tr><td class="noSpacing" height="3"></td></tr></table>';
+                $html .= '<tcpdf method="write1DBarcode" params="'.$data.'" />';                
+            } 
+          
+            if ($isExist)$html .=  '</td></tr></table>';
+
+            return $html;
+        }
+    }
 
 
     private function defaultPDF($payload){
