@@ -18,7 +18,7 @@ class IntegrationResource extends JsonResource
      */
     public function toArray($request)
     {
-        $resource = $this->mapResourceNet($this->map())->merge($this->getParameters());
+        $resource = $this->mapResourceNet($this->map())->merge($this->getRelatedTable());
         return $resource->toArray();
     }
 
@@ -74,7 +74,29 @@ class IntegrationResource extends JsonResource
                 $items[$parameter['Clave']] = $parameter['Valor'];
             }
         }
-        return ['parameters' => $items];
+        return $items;
     }
 
+    private function getConfiguration()
+    {
+        $items = [];
+        if ($this->relationLoaded('configuration')) {
+            foreach ($this->configuration as $parameter){
+                array_push($items, ['name' => $parameter->Nombre,"value"=>$parameter->Valor]);
+            }
+        }
+        return $items;
+    }
+
+    private function getRelatedTable()
+    {
+        return [
+            $this->mergeWhen($this->relationLoaded('parameters'), [
+                'parameters' => $this->getParameters()
+            ]),
+            $this->mergeWhen($this->relationLoaded('configuration'), [
+                'configuration' => $this->getConfiguration()
+            ]),
+        ];
+    }
 }

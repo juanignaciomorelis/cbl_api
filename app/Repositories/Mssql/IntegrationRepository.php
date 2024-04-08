@@ -33,10 +33,23 @@ class IntegrationRepository
     {
         return Integration::on($this->dbCountry)
             ->where([
-            'IDIntegration' => $integrationId,
+            'IDIntegracion' => $integrationId,
             'IDUsuario' => $this->userId,
             'FechaEliminacion' => null
         ])->get();
+    }
+
+    public function getConfiguration($id)
+    {
+        $query = Integration::on($this->dbCountry)
+            ->with(['configuration','parameters'])
+            ->where([
+                'IDIntegracion' => $id,
+                'IDUsuario' => $this->userId,
+                'FechaEliminacion' => null
+            ]);
+
+        return $query;
     }
 
 }
