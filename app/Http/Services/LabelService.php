@@ -120,7 +120,7 @@ class LabelService extends Service
         
         $html = '';
         $productCount = 0;
-        $style = $this->htmlStyles();
+        $style = $this->htmlStylesA4();
         $totalProducts = count($duplicatedProducts);
         
         $label = config($this->sizeConfig.'.label');
@@ -131,7 +131,7 @@ class LabelService extends Service
         foreach ($duplicatedProducts as $product){
             $product = $this->sanatize($product);
 
-            if ($productCount % $totalRows == 0 || $productCount == 0 || $totalProducts == $productCount) $html .= '<table cellspacing="' . $label['cellSpace'] . '" cellpadding="0" width="100%">';
+            if ($productCount % $totalRows == 0 || $productCount == 0 || $totalProducts == $productCount) $html .= '<table cellspacing="' . config($this->sizeConfig.'.table.spaceCell') . '" cellpadding="0" width="100%">';
             if ($productCount % $totalCols == 0) $html .= '<tr>';
             
             $html .= '<td class="labelBorder" width="'.$label['width']. '" height="'.$label['height'].'">';
@@ -197,7 +197,6 @@ class LabelService extends Service
             if ($product['barcode'] ?? null) $html .= '<tcpdf method="write1DBarcode" params="'.$data.'" />';
           
             if ($isExist)$html .= '</td></tr></table>';
-
             return $html;
         }
     }
@@ -213,14 +212,14 @@ class LabelService extends Service
         return array(
             'position' => 'C',
             'align' => 'C',
-            'stretch' => false,
+            'stretch' => true,
             'fitwidth' => true, //Ajusta el width al tamano del barcode
             'cellfitalign' => 'C',
             'border' => false, //Borde
-            'hpadding' => 'auto',
+            'hpadding' => 2,
             'vpadding' => 'auto',
             'fgcolor' => array(0,0,0),
-            'bgcolor' => false, //array(255,255,255),
+            'bgcolor' => null, //array(255,255,255),
             'text' => true,
             'font' => 'helvetica',
             'fontsize' => 3,
@@ -266,6 +265,53 @@ class LabelService extends Service
                     padding: 0;
                     line-height: 0;
                     color: #131313;
+                }
+            </style>
+            ';
+    }
+
+
+    private function htmlStylesA4(){
+        $textSize   = config('labels.sizeConfig.'.$this->resolution.'.fontSize');
+        $priceSize  = $textSize+1;
+        return '
+            <style>
+                .title {
+                    font-family: "Roboto Mono", monospace;
+                    font-size: '.$textSize.'vw;
+                    line-height: 1.3;
+                    text-align: center;
+                    margin: 0;
+                    padding: 0;
+                    color: #131313;
+                }                
+                .sku {
+                    color: #666666;
+                    font-family: "Roboto Mono", monospace;
+                    font-size: '.$textSize.'vw;
+                    line-height: 1.3;
+                    text-align: center;
+                    margin: 0;
+                    padding: 0;
+                }
+                .price {
+                    width: 100%;
+                    font-family: "Roboto Mono", monospace;
+                    font-weight: bold;
+                    font-size: '.$priceSize.'vw;
+                    line-height: 1.3;
+                    text-align: center;
+                    padding: 0;
+                    color: #131313;
+                    margin-bottom: 10px;
+                }
+                .labelBorder {
+                    border: 1px solid #f2f2f2;
+                }
+                .noSpacing {
+                    margin:0; 
+                    padding: 0; 
+                    line-height: 0;
                 }
             </style>
             ';
