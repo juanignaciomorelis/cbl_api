@@ -177,7 +177,7 @@ class LabelService extends Service
             $isExist = (isset($product['code']) || isset($product['name']) || isset($product['price']) || isset($product['barcode']));
         
             $barcodeHeight = config($this->sizeConfig.'.label.barcodeHeigth');
-
+            
             $topSpace = 10;
             $cellSpace = config($this->sizeConfig.'.label.cellSpace');
 
@@ -188,13 +188,16 @@ class LabelService extends Service
 
             if ($isExist)$html = '<table><tr><td class="noSpacing" height="' . $topSpace . '"></td></tr><tr><td class="item">';
 
-            if ($product['name'] ?? null) $html .= '<table><tr><td><p class="title" margin="0">' . $product['name'] . '</p></td></tr></table>';
-            if ($product['code'] ?? null) $html .= '<table><tr><td><p class="sku" margin="0">' . $product['code'] . '</p></td></tr></table>';
-            if ($product['price'] ?? null) $html .= '<table><tr><td><p class="price" margin="0">' . $product['currencySymbol'] . $product['price'] . '</p></td></tr></table>';
+            if (isset($product['name'])) $html .= '<table><tr><td><p class="title" margin="0">' . $product['name'] . '</p></td></tr></table>';
+            if (isset($product['code'])) $html .= '<table><tr><td><p class="sku" margin="0">' . $product['code'] . '</p></td></tr></table>';
+            if (isset($product['price'])) $html .= '<table><tr><td><p class="price" margin="0">' . $product['currencySymbol'] . $product['price'] . '</p></td></tr></table>';
 
-            $data = $this->pdf->serializeTCPDFtagParameters([$product['barcode'], $this->barcodeType, '', '', '', $barcodeHeight, 0.9, $this->style, 'T']);
-            if ($isExist)$html .= '<table><tr><td class="noSpacing" height="3"></td></tr></table>';
-            if ($product['barcode'] ?? null) $html .= '<tcpdf method="write1DBarcode" params="'.$data.'" />';
+            if (isset($product['barcode'])){
+                $data = $this->pdf->serializeTCPDFtagParameters([$product['barcode'], $this->barcodeType, '', '', '', $barcodeHeight, 0.9, $this->style, 'T']);
+                if ($isExist)$html .= '<table><tr><td class="noSpacing" height="3"></td></tr></table>';
+                $html .= '<tcpdf method="write1DBarcode" params="'.$data.'" />';
+            } 
+                
           
             if ($isExist)$html .= '</td></tr></table>';
             return $html;
