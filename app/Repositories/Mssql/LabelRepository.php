@@ -100,11 +100,11 @@ class LabelRepository
             for ($i = 0; $i < $this->quantity; $i++) {
                 $this->labelPage([$this->height, $this->width]);
         
-                $style = $this->htmlStyles($this->height.'x'.$this->width);;
+                $style = $this->htmlStyles();;
                 $html = '';
-                if ($product['name'] ?? null) $html .= '<p class="title" margin="0">' . $product['name'] . '</p>';
-                if ($product['code'] ?? null) $html .= '<p class="sku" margin="0">' . $product['code'] . '</p>';
-                if ($product['price'] ?? null) $html .= '<p class="price" margin="0">' . $product['currencySymbol'] . $product['price'] . '</p>';
+                if(isset($product['name'])) $html .= '<p class="title" margin="0">' . $product['name'] . '</p>';
+                if(isset($product['code'])) $html .= '<p class="sku" margin="0">' . $product['code'] . '</p>';
+                if(isset($product['price'])) $html .= '<p class="price" margin="0">' . $product['currencySymbol'] . $product['price'] . '</p>';
                 
                 if ($html) $this->pdf->writeHTML($style.$html, true, false, true, false, '');
 
@@ -118,7 +118,7 @@ class LabelRepository
         }
     }
 
-    private function htmlStyles($size){
+    private function htmlStyles(){
         $textSize   = config('labels.sizeConfig.'.$this->resolution.'.fontSize');
         $priceSize  = $textSize+1;
         return '
