@@ -106,7 +106,7 @@ class HubSpotApi
                 $response = Http::withHeaders($this->headers)->post($endpoint, $body);
                 $responseCode = $response->status();
 
-                if(!in_array($responseCode, [200,204])) {
+                if(!in_array($responseCode, [200,201,204])) {
                     Bugsnag::notifyException( 
                         new RuntimeException('[Register][Email Validation][HubSpot] Error ' . $responseCode . ' notify user registration. User: ' . $email) 
                     );
@@ -134,7 +134,7 @@ class HubSpotApi
             $response = Http::withHeaders($this->headers)->patch($endpoint, $body);
             $responseCode = $response->status();
 
-            if($responseCode != 200) {
+            if(!in_array($responseCode,[204,201,200])) {
                 Bugsnag::notifyException( 
                     new RuntimeException('[Register][HubSpot] Error ' . $responseCode . ' set FechaRegistroAdmin. User: ' . $contactId) 
                 );
@@ -158,8 +158,8 @@ class HubSpotApi
             $response = Http::withHeaders($this->headers)->get($endpoint);
             $responseCode = $response->status();
             $response = json_decode($response->body(), 1);
-
-            if($responseCode != 204) {
+            
+            if(!in_array($responseCode,[204,201,200])){
                 Bugsnag::notifyException( 
                     new RuntimeException('[Register][Email Validation][HubSpot] Error ' . $responseCode . ' on validate User: ' . $email) 
                 );
@@ -196,8 +196,9 @@ class HubSpotApi
 
             try {
                 $response = Http::withHeaders($this->headers)->patch($endpoint, $body);
-                $responseCode = $response->body();
-                if(!in_array($responseCode, [200,204])) {
+                $responseCode = $response->status();
+
+                if(!in_array($responseCode, [200,201,204])) {
                     Bugsnag::notifyException( 
                         new RuntimeException('[Register][HubSpot] Error ' . $responseCode . ' notify user registration. User: ' . $user->email) 
                     );

@@ -6,11 +6,12 @@ return [
     "params" =>[
         'condition' => ['string','max:255'],
         'period' => ['integer','between:0,60'],
-        "fromDate" => ['date_format:d/m/Y'],
+        "fromDate" => ['date_format:d/m/Y','required_with:toDate'],
         "toDate" => ['date_format:d/m/Y','after_or_equal:fromDate'],
         "status" => [Rule::in(['A','E','B','R','F'])],
         "paginate" => ['boolean'],
         "limit" => ['integer'],
+        "net" => ['boolean'],
     ],
     "net" => [
         "Estado" => "Estado",
