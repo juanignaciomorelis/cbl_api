@@ -96,4 +96,10 @@ class IntegrationService extends Service
 
         return $query->limit($this->limit)->get();
     }
+
+    public function getConfiguration($id)
+    {
+        $integrationRepository = new IntegrationRepository($this->userId, $this->dbCountry);
+        return $integrationRepository->getConfiguration($id)->first();
+    }
 }
