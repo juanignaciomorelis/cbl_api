@@ -8,6 +8,8 @@ use App\Exceptions\ContabiliumException;
 use Illuminate\Support\Str;
 use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Exports\LabelExport;
+use Maatwebsite\Excel\Facades\Excel;
 
 class LabelService extends Service
 {
@@ -44,6 +46,9 @@ class LabelService extends Service
 
 
     public function store($payload){
+        
+        if($payload['printer'] == 'CSV') return $this->exportCsv($payload['labelQuantity'], $payload['dataField']);
+
         $this->width    = $payload['labelSize']['width'];
         $this->height   = $payload['labelSize']['height'];
         $this->resolution   = $this->width.'x'.$this->height;
@@ -219,5 +224,25 @@ class LabelService extends Service
         if(isset($product['price'])) $product['price'] = number_format($product['price'], $decimals, ',', '.');
         
         return $product;
+    }
+    
+    public function exportCsv($quantity, $data) {
+        
+        $labels = [];
+        
+        foreach($data as $row) {
+            
+            //Ordenamiento
+            $label['name'] = $row['name'];
+            $label['barcode'] = $row['barcode'];
+            $label['code'] = $row['code'];
+            $label['price'] = $row['price'];
+            
+            for ($i = 1; $i <= $quantity; $i++) {
+                $labels[] = $label;
+            }
+        }
+        
+        return Excel::download(new LabelExport($labels), 'users.csv');
     }
 }
