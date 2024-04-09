@@ -5,7 +5,6 @@ namespace App\Http\Services;
 use TCPDF;
 
 use App\Exceptions\ContabiliumException;
-use Illuminate\Support\Str;
 use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Exports\LabelExport;
@@ -25,6 +24,8 @@ class LabelService extends Service
     private array $style;
 
     private $userConfig;
+
+    private string $sizeConfig;
 
     function __construct(){
         $this->pdf = new TCPDF();
@@ -52,10 +53,12 @@ class LabelService extends Service
         $this->width    = $payload['labelSize']['width'];
         $this->height   = $payload['labelSize']['height'];
         $this->resolution   = $this->width.'x'.$this->height;
-        
-        if(!config('labels.sizeConfig.'.$this->resolution))throw new ContabiliumException("LABEL_SIZE_NOT_FOUND");
+        $this->sizeConfig = 'labels.sizeConfig.'.$this->resolution;
+        if(!config($this->sizeConfig))throw new ContabiliumException("LABEL_SIZE_NOT_FOUND");
 
         $this->setLabelConfig($payload);
+
+        $this->style = $this->barcodeStyle();
 
         $this->barcodeType = $payload['barcodeFormat'];
         $this->quantity = $payload['labelQuantity'];
@@ -63,6 +66,7 @@ class LabelService extends Service
 
         match($payload['printer']){
            'Etiquetas' => $this->labelPdf($payload),
+           'A4' => $this->A4pdf($payload),
            default => $this->defaultPdf($payload),
         };        
 
@@ -92,7 +96,6 @@ class LabelService extends Service
 
 
     private function labelPdf($payload){
-        $this->style = $this->barcodeStyle();
         list($this->width, $this->height) = [$this->height, $this->width];
         $this->orientation = 'L';
 
@@ -101,6 +104,54 @@ class LabelService extends Service
 
             $this->makeLabel($product);
         }        
+    }
+
+
+    private function A4pdf($payload){
+        $this->orientation = 'P';
+        
+        $duplicatedProducts = []; 
+        
+        foreach ($payload['dataField'] as $product) {
+            if (isset($this->quantity) && is_numeric($this->quantity) && $this->quantity > 1) {
+                $quantity = intval($this->quantity);
+                for ($i = 0; $i < $quantity; $i++) {
+                    $duplicatedProducts[] = $product;
+                }
+            } else {
+                $duplicatedProducts[] = $product;
+            }
+        }
+        
+        $html = '';
+        $productCount = 0;
+        $style = $this->htmlStylesA4();
+        $totalProducts = count($duplicatedProducts);
+        
+        $label = config($this->sizeConfig.'.label');
+        $totalRows = config($this->sizeConfig.'.table.rows');
+        $totalCols = config($this->sizeConfig.'.table.colums');
+        
+        if ($productCount % $totalRows == 0 || $productCount == 0) $this->pdf->AddPage('P', 'A4'); 
+        foreach ($duplicatedProducts as $product){
+            $product = $this->sanatize($product);
+
+            if ($productCount % $totalRows == 0 || $productCount == 0 || $totalProducts == $productCount) $html .= '<table cellspacing="' . config($this->sizeConfig.'.table.spaceCell') . '" cellpadding="0" width="100%">';
+            if ($productCount % $totalCols == 0) $html .= '<tr>';
+            
+            $html .= '<td class="labelBorder" width="'.$label['width']. '" height="'.$label['height'].'">';
+            $html .= $this->makeLabel($product);
+            $html .= '</td>';
+
+            $productCount++;
+            if ($productCount % $totalCols == 0 || $productCount == $totalProducts)$html .= '</tr>';
+            if ($productCount % $totalRows == 0 && $this->height !== 32) 
+                $html .= '<tr> <td height="' .config($this->sizeConfig.'.table.spaceRow').'" colspan="' . $totalCols . '"></td></tr>';
+            if ($productCount % $totalRows == 0 || $productCount == $totalProducts) 
+                $html .= '</table>';
+        }
+
+        if ($productCount % $totalRows == 0 || $productCount == 0 || $totalProducts == $productCount) $this->pdf->writeHTML($style.$html, true, false, true, false, '');
     }
 
 
@@ -125,8 +176,38 @@ class LabelService extends Service
                 }
             }
         }
-    }
 
+
+        if ($this->orientation == 'P') {
+            $isExist = (isset($product['code']) || isset($product['name']) || isset($product['price']) || isset($product['barcode']));
+        
+            $barcodeHeight = config($this->sizeConfig.'.label.barcodeHeigth');
+            
+            $topSpace = 10;
+            $cellSpace = config($this->sizeConfig.'.label.cellSpace');
+
+            $topSpace += isset($product['code']) ? 0 : $cellSpace;
+            $topSpace += isset($product['name']) ? 0 : $cellSpace;
+            $topSpace += isset($product['price']) ? 0 : $cellSpace;
+            $topSpace += isset($product['barcode']) ? 0 :  $barcodeHeight + 3;
+
+            if ($isExist)$html = '<table><tr><td class="noSpacing" height="' . $topSpace . '"></td></tr><tr><td class="item">';
+
+            if (isset($product['name'])) $html .= '<table><tr><td><p class="title" margin="0">' . $product['name'] . '</p></td></tr></table>';
+            if (isset($product['code'])) $html .= '<table><tr><td><p class="sku" margin="0">' . $product['code'] . '</p></td></tr></table>';
+            if (isset($product['price'])) $html .= '<table><tr><td><p class="price" margin="0">' . $product['currencySymbol'] . $product['price'] . '</p></td></tr></table>';
+
+            if (isset($product['barcode'])){
+                $data = $this->pdf->serializeTCPDFtagParameters([$product['barcode'], $this->barcodeType, '', '', '', $barcodeHeight, 0.9, $this->style, 'T']);
+                if ($isExist)$html .= '<table><tr><td class="noSpacing" height="3"></td></tr></table>';
+                $html .= '<tcpdf method="write1DBarcode" params="'.$data.'" />';
+            } 
+                
+          
+            if ($isExist)$html .= '</td></tr></table>';
+            return $html;
+        }
+    }
 
 
     private function defaultPDF($payload){
@@ -139,14 +220,14 @@ class LabelService extends Service
         return array(
             'position' => 'C',
             'align' => 'C',
-            'stretch' => false,
+            'stretch' => true,
             'fitwidth' => true, //Ajusta el width al tamano del barcode
             'cellfitalign' => 'C',
             'border' => false, //Borde
-            'hpadding' => 'auto',
+            'hpadding' => 2,
             'vpadding' => 'auto',
             'fgcolor' => array(0,0,0),
-            'bgcolor' => false, //array(255,255,255),
+            'bgcolor' => null, //array(255,255,255),
             'text' => true,
             'font' => 'helvetica',
             'fontsize' => 3,
@@ -192,6 +273,53 @@ class LabelService extends Service
                     padding: 0;
                     line-height: 0;
                     color: #131313;
+                }
+            </style>
+            ';
+    }
+
+
+    private function htmlStylesA4(){
+        $textSize   = config('labels.sizeConfig.'.$this->resolution.'.fontSize');
+        $priceSize  = $textSize+1;
+        return '
+            <style>
+                .title {
+                    font-family: "Roboto Mono", monospace;
+                    font-size: '.$textSize.'vw;
+                    line-height: 1.3;
+                    text-align: center;
+                    margin: 0;
+                    padding: 0;
+                    color: #131313;
+                }                
+                .sku {
+                    color: #666666;
+                    font-family: "Roboto Mono", monospace;
+                    font-size: '.$textSize.'vw;
+                    line-height: 1.3;
+                    text-align: center;
+                    margin: 0;
+                    padding: 0;
+                }
+                .price {
+                    width: 100%;
+                    font-family: "Roboto Mono", monospace;
+                    font-weight: bold;
+                    font-size: '.$priceSize.'vw;
+                    line-height: 1.3;
+                    text-align: center;
+                    padding: 0;
+                    color: #131313;
+                    margin-bottom: 10px;
+                }
+                .labelBorder {
+                    border: 1px solid #f2f2f2;
+                }
+                .noSpacing {
+                    margin:0; 
+                    padding: 0; 
+                    line-height: 0;
                 }
             </style>
             ';
