@@ -7,7 +7,7 @@ use App\Repositories\Redis\JwtRedis;
 use App\Repositories\Mssql\IntegrationRepository;
 use Illuminate\Support\Facades\DB;
 
-class IntegrationService
+class IntegrationService extends Service
 {
 
     private int $userId;
@@ -19,7 +19,7 @@ class IntegrationService
     }
 
     public function queueNotificationToOPN($productsId, string $movementType, string $integration, int $integrationId, string $publication, bool $includeCombos)
-    {   
+    {
         $redisRepository = new JwtRedis($this->dbCountry);
         $redisKey = str_replace(" ", "_", $movementType);
 
@@ -35,7 +35,7 @@ class IntegrationService
             if($integrationId > 0) {
                 $integrations = $integrationRepository->getIntegration($integrationId);
             } else {
-                $integrations = $integrationRepository->getIntegrations();
+                $integrations = $integrationRepository->getIntegrations()->get();
             }
 
             foreach($integrations as $integration) {
@@ -80,7 +80,20 @@ class IntegrationService
                     }
                 }
             }
-            
+
         }
+    }
+
+    public function getIntegrations(array $queryParams = [])
+    {
+        $this->defaultLimit($queryParams['limit'] ?? null);
+        $integrationRepository = new IntegrationRepository($this->userId, $this->dbCountry);
+        $query = $integrationRepository->getIntegrations($queryParams);
+
+        if ($queryParams['paginate'] ?? null){
+            return $query->paginate($this->limit);
+        }
+
+        return $query->limit($this->limit)->get();
     }
 }
