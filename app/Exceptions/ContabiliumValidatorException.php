@@ -43,7 +43,7 @@ class ContabiliumValidatorException extends Exception
             return "ENTITY";
         if($request->is('api/labels'))
             return "LABEL";
+        if($request->is('api/budgets*'))
+            return "BUDGET";
     }
-
-
 }

@@ -3,6 +3,7 @@
 namespace App\Repositories\Mssql;
 
 use App\Exceptions\ContabiliumException;
+use App\Providers\Addons\Facades\JWTAuth;
 use TCPDF;
 
 
@@ -99,11 +100,11 @@ class LabelRepository
             for ($i = 0; $i < $this->quantity; $i++) {
                 $this->labelPage([$this->height, $this->width]);
         
-                $style = $this->htmlStyles($this->height.'x'.$this->width);;
+                $style = $this->htmlStyles();;
                 $html = '';
-                if ($product['name'] ?? null) $html .= '<p class="title" margin="0">' . $product['name'] . '</p>';
-                if ($product['code'] ?? null) $html .= '<p class="sku" margin="0">' . $product['code'] . '</p>';
-                if ($product['price'] ?? null) $html .= '<p class="price" margin="0">' . $product['currencySymbol'] . $product['price'] . '</p>';
+                if(isset($product['name'])) $html .= '<p class="title" margin="0">' . $product['name'] . '</p>';
+                if(isset($product['code'])) $html .= '<p class="sku" margin="0">' . $product['code'] . '</p>';
+                if(isset($product['price'])) $html .= '<p class="price" margin="0">' . $product['currencySymbol'] . $product['price'] . '</p>';
                 
                 if ($html) $this->pdf->writeHTML($style.$html, true, false, true, false, '');
 
@@ -117,7 +118,7 @@ class LabelRepository
         }
     }
 
-    private function htmlStyles($size){
+    private function htmlStyles(){
         $textSize   = config('labels.sizeConfig.'.$this->resolution.'.fontSize');
         $priceSize  = $textSize+1;
         return '
@@ -160,6 +161,10 @@ class LabelRepository
     }
 
     private function sanatize($product){
+        $userConfig = new ConfiguracionUsuarioRepository(JWTAuth::id(),JWTAuth::country());
+        $decimals = $userConfig->getImportDecimals();
+        unset($userConfig);
+
         $barcodeOptions = config('labels.barcodeOptions.'.$this->barcodeType);
 
         $barcodeCount = strlen($product['barcode'] ?? null);
@@ -180,7 +185,7 @@ class LabelRepository
         if($product['name'] ?? null) $product['name'] = mb_substr($product['name'], 0, config('labels.sizeConfig.'.$this->resolution.'.textLength'),'UTF-8') ;
         if($product['code'] ?? null) $product['code'] = mb_substr($product['code'], 0, config('labels.sizeConfig.'.$this->resolution.'.textLength'), 'UTF-8');
 
-        if($product['price'] ?? null) $product['price'] = number_format($product['price'], 2, ',', '.');
+        if(isset($product['price'])) $product['price'] = number_format($product['price'], $decimals, ',', '.');
         
         return $product;
     }
