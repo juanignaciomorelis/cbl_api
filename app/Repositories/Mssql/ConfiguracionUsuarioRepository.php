@@ -60,7 +60,8 @@ class ConfiguracionUsuarioRepository extends ConfiguracionUsuario
     }
 
     public function getImportDecimals(){
-        $value = ConfiguracionUsuario::where('Nombre', 'CantidadDecimalesImporte')->first(['Valor']);
+        $value = ConfiguracionUsuario::on($this->country)
+         ->where([['Nombre', 'CantidadDecimalesImporte'],['IDUsuario', $this->user_id]])->first(['Valor']);
         if($value) return $value->Valor;
         return 2;
     }

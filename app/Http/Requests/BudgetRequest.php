@@ -25,24 +25,24 @@ class BudgetRequest extends FormRequest
     public function rules(): array
     {
         return [
-            "saleConditionId" => 'required|integer',
+            "saleConditionId" => 'required|integer|min:1',
             "status" => ['required', Rule::in(['A', 'E', 'B', 'R', 'F'])],
             "dateValidity" => 'required|date_format:d/m/Y',
             "createdAt" => 'required|date_format:d/m/Y',
-            "currencyId" => 'required|integer',
-            "personId" => 'required|integer',
-            "sellerId" => 'integer|nullable',
+            "currencyId" => 'required|integer|min:1',
+            "personId" => 'required|integer|min:1',
+            "sellerId" => 'integer|min:1|nullable',
             "name" => 'string|max:255|nullable',
             "observations" => 'nullable|string|max:500',
             "type" => 'required|integer|min:1|max:3',
-            "exchangeRate" => 'required|numeric',
+            "exchangeRate" => 'required|numeric|min:0',
             'items' => ['required', 'array', 'max:50'],
-            'items.*.total' => ['required', 'integer'],
+            'items.*.total' => ['required', 'integer','min:1'],
             'items.*.concept' => ['required', 'max:250'],
             'items.*.unitPrice' => ['required', 'numeric'],
-            'items.*.iva' => ['required', 'numeric'],
-            'items.*.bonus' => ['required', 'numeric'],
-            'items.*.conceptId' => ['required', 'integer'],
+            'items.*.iva' => ['required', 'numeric', 'min:0'],
+            'items.*.bonus' => ['required', 'numeric', 'min:0'],
+            'items.*.conceptId' => ['required', 'integer', 'min:1'],
         ];
     }
 
