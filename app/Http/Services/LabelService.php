@@ -162,8 +162,8 @@ class LabelService extends Service
         
                 $style = $this->htmlStyles();;
                 $html = '';
-                if(isset($product['name'])) $html .= '<p class="title" margin="0">' . $product['name'] . '</p>';
-                if(isset($product['code'])) $html .= '<p class="sku" margin="0">' . $product['code'] . '</p>';
+                if(isset($product['name'])) $html .= '<p class="title" margin="0">' . htmlspecialchars($product['name'], ENT_QUOTES, 'UTF-8'). '</p>';
+                if(isset($product['code'])) $html .= '<p class="sku" margin="0">' . htmlspecialchars($product['code'], ENT_QUOTES, 'UTF-8') . '</p>';
                 if(isset($product['price'])) $html .= '<p class="price" margin="0">' . $product['currencySymbol'] . $product['price'] . '</p>';
                 
                 if ($html) $this->pdf->writeHTML($style.$html, true, false, true, false, '');
@@ -193,8 +193,8 @@ class LabelService extends Service
 
             if ($isExist)$html = '<table><tr><td class="noSpacing" height="' . $topSpace . '"></td></tr><tr><td class="item">';
 
-            if (isset($product['name'])) $html .= '<table><tr><td><p class="title" margin="0">' . $product['name'] . '</p></td></tr></table>';
-            if (isset($product['code'])) $html .= '<table><tr><td><p class="sku" margin="0">' . $product['code'] . '</p></td></tr></table>';
+            if (isset($product['name'])) $html .= '<table><tr><td><p class="title" margin="0">' . htmlspecialchars($product['name'], ENT_QUOTES, 'UTF-8') . '</p></td></tr></table>';
+            if (isset($product['code'])) $html .= '<table><tr><td><p class="sku" margin="0">' . htmlspecialchars($product['code'], ENT_QUOTES, 'UTF-8') . '</p></td></tr></table>';
             if (isset($product['price'])) $html .= '<table><tr><td><p class="price" margin="0">' . $product['currencySymbol'] . $product['price'] . '</p></td></tr></table>';
 
             if (isset($product['barcode'])){
