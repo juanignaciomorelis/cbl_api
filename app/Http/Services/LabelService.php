@@ -361,10 +361,10 @@ class LabelService extends Service
         foreach($data as $row) {
             
             //Ordenamiento
-            $label['name'] = $row['name'];
-            $label['barcode'] = $row['barcode'];
-            $label['code'] = $row['code'];
-            $label['price'] = $row['price'];
+            $label['name'] = ($row['name'] ?? null) ? $row['name']:'';
+            $label['barcode'] = ($row['barcode'] ?? null) ? $row['barcode']:'';
+            $label['code'] = ($row['code'] ?? null) ? $row['code']:'';
+            $label['price'] = ($row['price'] ?? null) ? $row['price']:'';
             
             for ($i = 1; $i <= $quantity; $i++) {
                 $labels[] = $label;
