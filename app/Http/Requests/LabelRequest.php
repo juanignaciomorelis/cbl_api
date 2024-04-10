@@ -45,7 +45,7 @@ class LabelRequest extends FormRequest
             'labelSize.width' => ['required' , 'integer', Rule::in(config('labels.sizeConfig.width'))],
             'labelSize.height' => ['required', 'integer', Rule::in(config('labels.sizeConfig.height'))],
             'barcodeFormat' => Rule::when(!$csv, ['required', Rule::in(config('labels.barcodes'))], 'nullable'),
-            'dataField' => 'required|array',
+            'dataField' => 'required|array|max:1000',
             'dataField.*.currencySymbol' => 'required|string',
             'dataField.*.name' => 'nullable|string',
             'dataField.*.code' => 'nullable|string',
