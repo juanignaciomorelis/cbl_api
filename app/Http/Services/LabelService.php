@@ -48,7 +48,9 @@ class LabelService extends Service
 
     public function store($payload){
         
-        if($payload['printer'] == 'CSV') return $this->exportCsv($payload['labelQuantity'], $payload['dataField']);
+        $this->quantity = $payload['labelQuantity'];
+        
+        if($payload['printer'] == 'CSV') return $this->exportCsv($payload['dataField']);
 
         $this->width    = $payload['labelSize']['width'];
         $this->height   = $payload['labelSize']['height'];
@@ -61,7 +63,6 @@ class LabelService extends Service
         $this->style = $this->barcodeStyle();
 
         $this->barcodeType = $payload['barcodeFormat'];
-        $this->quantity = $payload['labelQuantity'];
 
 
         match($payload['printer']){
@@ -354,23 +355,30 @@ class LabelService extends Service
         return $product;
     }
     
-    public function exportCsv($quantity, $data) {
+    private function exportCsv($data) {
         
         $labels = [];
-        
+
         foreach($data as $row) {
             
             //Ordenamiento
             $label['name'] = ($row['name'] ?? null) ? $row['name']:'';
             $label['barcode'] = ($row['barcode'] ?? null) ? $row['barcode']:'';
             $label['code'] = ($row['code'] ?? null) ? $row['code']:'';
-            $label['price'] = ($row['price'] ?? null) ? $row['price']:'';
-            
-            for ($i = 1; $i <= $quantity; $i++) {
+            $label['currencySymbol'] = ($row['currencySymbol'] ?? null) ? $row['currencySymbol']:'';
+
+            if (isset($row['price'])) {
+                $label['price'] = ($row['price'] != 0) ? number_format($row['price'], $this->userConfig->getImportDecimals(), '.', '.'):'0';
+            } else {
+                $label['price'] = '';
+            }
+
+            for ($i = 1; $i <= $this->quantity; $i++) {
                 $labels[] = $label;
             }
         }
         
-        return Excel::download(new LabelExport($labels), 'users.csv');
+        return Excel::download(new LabelExport($labels), 'labels.csv');
     }
+
 }
