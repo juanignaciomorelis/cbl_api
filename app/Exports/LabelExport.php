@@ -24,7 +24,7 @@ class LabelExport implements FromCollection, WithCustomCsvSettings
     {
         return [
             'input_encoding' => 'ISO-8859-1',
-            'delimiter' => ";"
+            //'delimiter' => ";"
         ];
     }
     

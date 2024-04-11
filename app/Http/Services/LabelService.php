@@ -362,7 +362,7 @@ class LabelService extends Service
             $label['currencySymbol'] = (isset($row['price']) && isset($row['currencySymbol'])) ? $row['currencySymbol']:'';
 
             if (isset($row['price'])) {
-                $label['price'] = number_format($row['price'], (int)$this->userConfig->getImportDecimals(), ',', '.');
+                $label['price'] = number_format($row['price'], (int)$this->userConfig->getImportDecimals(), '.', '');
             } else {
                 $label['price'] = '';
             }
