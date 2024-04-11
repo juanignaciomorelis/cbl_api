@@ -68,4 +68,10 @@ class PuntosDeVentaRepository
         return PuntosDeVenta::on($this->country)->where('IDUsuario', $this->user_id)->where('Punto', $punto)->first();
     }
 
+    public function getPuntos()
+    {
+        return PuntosDeVenta::on($this->country)
+            ->where('IDUsuario', $this->user_id);
+    }
+
 }
