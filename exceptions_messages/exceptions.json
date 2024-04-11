@@ -96,5 +96,6 @@
     "SALE_CONDITION_SELECTED_NOT_FOUND" : "The selected sale condition does not exist",
     "BARCODE_FORMAT_NOT_FOUND" : "This barcode format not exist",
     "LABEL_NO_DATA" : "This label has no data",
+    "LABEL_IN_ERROR" : "The field doesn't have an accepted value",
     "LABEL_SIZE_NOT_FOUND" : "Label size is invalid"
 }
