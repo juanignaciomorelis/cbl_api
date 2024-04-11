@@ -47,30 +47,29 @@ class LabelService extends Service
 
 
     public function store($payload){
-        
+        $csv = ($payload['printer'] == 'CSV');
         $this->quantity = $payload['labelQuantity'];
         
-        if($payload['printer'] == 'CSV') return $this->exportCsv($payload['dataField']);
+        if (!$csv){
+            $this->width    = $payload['labelSize']['width'];
+            $this->height   = $payload['labelSize']['height'];
+            $this->resolution   = $this->width.'x'.$this->height;
+            $this->sizeConfig = 'labels.sizeConfig.'.$this->resolution;
+            if(!config($this->sizeConfig))throw new ContabiliumException("LABEL_SIZE_NOT_FOUND");
+            
+            $this->style = $this->barcodeStyle();
+            $this->barcodeType = $payload['barcodeFormat'];
 
-        $this->width    = $payload['labelSize']['width'];
-        $this->height   = $payload['labelSize']['height'];
-        $this->resolution   = $this->width.'x'.$this->height;
-        $this->sizeConfig = 'labels.sizeConfig.'.$this->resolution;
-        if(!config($this->sizeConfig))throw new ContabiliumException("LABEL_SIZE_NOT_FOUND");
+            match($payload['printer']){
+                'Etiquetas' => $this->labelPdf($payload),
+                'A4' => $this->A4pdf($payload),
+             };   
+        }
 
+        //saveLabelConfig
         $this->setLabelConfig($payload);
-
-        $this->style = $this->barcodeStyle();
-
-        $this->barcodeType = $payload['barcodeFormat'];
-
-
-        match($payload['printer']){
-           'Etiquetas' => $this->labelPdf($payload),
-           'A4' => $this->A4pdf($payload),
-           default => $this->defaultPdf($payload),
-        };        
-
+        
+        if($csv) return $this->exportCsv($payload['dataField']);
         return $this->pdf->Output('', 'S');
     }
 
@@ -85,8 +84,8 @@ class LabelService extends Service
 
         $json = [
             "printer" => $payload['printer'],
-            "barcodeFormat" => $payload['barcodeFormat'],
-            "labelSize" => $payload['labelSize']['width'].'x'.$payload['labelSize']['height'],
+            "barcodeFormat" => ($this->barcodeType ?? null),
+            "labelSize" => ($this->resolution ?? null),
             "labelQuantity" => $payload['labelQuantity'],
             "dataField" => $fields,
         ];
@@ -209,12 +208,7 @@ class LabelService extends Service
             return $html;
         }
     }
-
-
-    private function defaultPDF($payload){
-        $this->pdf->AddPage();
-    }
-
+    
 
     private function barcodeStyle() {
         // Define barcode style
