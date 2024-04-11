@@ -359,7 +359,7 @@ class LabelService extends Service
             $label['name'] = isset($row['name']) ? $row['name']:'';
             $label['barcode'] = isset($row['barcode']) ? $row['barcode']:'';
             $label['code'] = isset($row['code']) ? $row['code']:'';
-            $label['currencySymbol'] = (isset($label['price']) && isset($row['currencySymbol'])) ? $row['currencySymbol']:'';
+            $label['currencySymbol'] = (isset($row['price']) && isset($row['currencySymbol'])) ? $row['currencySymbol']:'';
 
             if (isset($row['price'])) {
                 $label['price'] = number_format($row['price'], (int)$this->userConfig->getImportDecimals(), ',', '.');
