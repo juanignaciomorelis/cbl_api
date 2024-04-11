@@ -356,13 +356,13 @@ class LabelService extends Service
         foreach($data as $row) {
             
             //Ordenamiento
-            $label['name'] = ($row['name'] ?? null) ? $row['name']:'';
-            $label['barcode'] = ($row['barcode'] ?? null) ? $row['barcode']:'';
-            $label['code'] = ($row['code'] ?? null) ? $row['code']:'';
-            $label['currencySymbol'] = ($row['currencySymbol'] ?? null) ? $row['currencySymbol']:'';
+            $label['name'] = isset($row['name']) ? $row['name']:'';
+            $label['barcode'] = isset($row['barcode']) ? $row['barcode']:'';
+            $label['code'] = isset($row['code']) ? $row['code']:'';
+            $label['currencySymbol'] = (isset($label['price']) && isset($row['currencySymbol'])) ? $row['currencySymbol']:'';
 
             if (isset($row['price'])) {
-                $label['price'] = ($row['price'] != 0) ? number_format($row['price'], (int)$this->userConfig->getImportDecimals(), '.', ''):'0';
+                $label['price'] = number_format($row['price'], (int)$this->userConfig->getImportDecimals(), ',', '.');
             } else {
                 $label['price'] = '';
             }
@@ -371,8 +371,9 @@ class LabelService extends Service
                 $labels[] = $label;
             }
         }
-        
+
         return Excel::download(new LabelExport($labels), 'labels.csv');
+
     }
 
 }
