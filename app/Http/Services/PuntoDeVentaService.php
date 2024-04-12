@@ -29,7 +29,7 @@ class PuntoDeVentaService extends Service
         }
     }
 
-    public function getSalePoint()
+    public function getSalePoint($queryParams = [])
     {
         $this->defaultLimit($queryParams['limit'] ?? null);
         $query = $this->punto_repository->getPuntos();
