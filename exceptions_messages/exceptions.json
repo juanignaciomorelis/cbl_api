@@ -103,5 +103,7 @@
     "BUDGET_STRING_ERROR": "The field must be a string",
     "BUDGET_NUMERIC_ERROR": "The field must be numeric",
     "BARCODE_FORMAT_NOT_FOUND" : "This barcode format not exist",
-    "LABEL_NO_DATA" : "This label has no data"
+    "LABEL_NO_DATA" : "This label has no data",
+    "LABEL_IN_ERROR" : "The field doesn't have an accepted value",
+    "LABEL_SIZE_NOT_FOUND" : "Label size is invalid"
 }
