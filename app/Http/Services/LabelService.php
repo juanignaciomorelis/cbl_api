@@ -164,7 +164,7 @@ class LabelService extends Service
                 $html = '';
                 if(isset($product['name'])) $html .= '<p class="title" margin="0">' . htmlspecialchars($product['name'], ENT_QUOTES, 'UTF-8'). '</p>';
                 if(isset($product['code'])) $html .= '<p class="sku" margin="0">' . htmlspecialchars($product['code'], ENT_QUOTES, 'UTF-8') . '</p>';
-                if(isset($product['price'])) $html .= '<p class="price" margin="0">' . $product['currencySymbol'] . $product['price'] . '</p>';
+                if(isset($product['price'])) $html .= '<p class="price" margin="0">'.$product['currencySymbol'].' '.$product['price'].'</p>';
                 
                 if ($html) $this->pdf->writeHTML($style.$html, true, false, true, false, '');
 
@@ -195,7 +195,7 @@ class LabelService extends Service
 
             if (isset($product['name'])) $html .= '<table><tr><td><p class="title" margin="0">' . htmlspecialchars($product['name'], ENT_QUOTES, 'UTF-8') . '</p></td></tr></table>';
             if (isset($product['code'])) $html .= '<table><tr><td><p class="sku" margin="0">' . htmlspecialchars($product['code'], ENT_QUOTES, 'UTF-8') . '</p></td></tr></table>';
-            if (isset($product['price'])) $html .= '<table><tr><td><p class="price" margin="0">' . $product['currencySymbol'] . $product['price'] . '</p></td></tr></table>';
+            if (isset($product['price'])) $html .= '<table><tr><td><p class="price" margin="0">'.$product['currencySymbol'].' '.$product['price'].'</p></td></tr></table>';
 
             if (isset($product['barcode'])){
                 $data = $this->pdf->serializeTCPDFtagParameters([$product['barcode'], $this->barcodeType, '', '', '', $barcodeHeight, 0.9, $this->style, 'T']);
