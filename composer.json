@@ -6,6 +6,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.0.2",
+        "barryvdh/laravel-dompdf": "^2.0",
         "bugsnag/bugsnag-laravel": "^2.0",
         "elibyy/tcpdf-laravel": "^10.0",
         "firebase/php-jwt": "^6.1",

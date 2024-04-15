@@ -46,6 +46,4 @@ class ContabiliumValidatorException extends Exception
         if($request->is('api/budgets*'))
             return "BUDGET";
     }
-
-
 }

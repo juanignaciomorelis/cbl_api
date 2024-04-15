@@ -24,6 +24,11 @@ class Integration extends Model
         return $this->hasMany(IntegrationParameter::class, 'IDIntegracion', 'IDIntegracion');
     }
 
+    public function configuration()
+    {
+        return $this->hasMany(ConfigurationIntegration::class, 'IDIntegracion', 'IDIntegracion');
+    }
+
     public static function booted(){
         static::addGlobalScope(new CountryScope);
     }

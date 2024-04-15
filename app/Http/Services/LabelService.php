@@ -375,5 +375,5 @@ class LabelService extends Service
         return Excel::download(new LabelExport($labels), 'labels.csv');
 
     }
-
+  
 }
