@@ -352,24 +352,63 @@ class LabelService extends Service
     private function exportCsv($data) {
         
         $labels = [];
+        $name = 0;
+        $barcode = 0;
+        $code = 0;
+        $symbol = 0;
+        $price = 0;
 
         foreach($data as $row) {
-            
+
             //Ordenamiento
-            $label['name'] = isset($row['name']) ? $row['name']:'';
-            $label['barcode'] = isset($row['barcode']) ? $row['barcode']:'';
-            $label['code'] = isset($row['code']) ? $row['code']:'';
-            $label['currencySymbol'] = (isset($row['price']) && isset($row['currencySymbol'])) ? $row['currencySymbol']:'';
+            if (isset($row['name'])) {
+                $label['name'] = $row['name'];
+                $name = 1;
+            } else {
+                $label['name'] = null;
+            }
+            
+            if (isset($row['barcode'])) {
+                $label['barcode'] = $row['barcode'];
+                $barcode = 1;
+            } else {
+                $label['barcode'] = null;
+            }
+            
+            if (isset($row['code'])) {
+                $label['code'] = $row['code'];
+                $code = 1;
+            } else {
+                $label['name'] = null;
+            }
+            
+            if (isset($row['price']) && isset($row['currencySymbol'])) {
+                $label['currencySymbol'] = $row['currencySymbol'];
+                $symbol = 1;
+            } else {
+                $label['currencySymbol'] = null;
+            }
 
             if (isset($row['price'])) {
                 $label['price'] = number_format($row['price'], (int)$this->userConfig->getImportDecimals(), '.', '');
+                $price = 1;
             } else {
-                $label['price'] = '';
+                $label['price'] = null;
             }
 
             for ($i = 1; $i <= $this->quantity; $i++) {
                 $labels[] = $label;
             }
+
+        }
+        
+        //Se eliminan valores nulos
+        foreach($labels as $key => $label) {
+            if(!$name) unset($labels[$key]['name']);
+            if(!$barcode) unset($labels[$key]['barcode']);
+            if(!$code) unset($labels[$key]['code']);
+            if(!$symbol) unset($labels[$key]['currencySymbol']);
+            if(!$price) unset($labels[$key]['price']);
         }
 
         return Excel::download(new LabelExport($labels), 'labels.csv');
