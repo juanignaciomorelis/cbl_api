@@ -20,7 +20,7 @@ class SalePointController extends Controller
     {
         $salePointService = new PuntoDeVentaService( JWTAuth::country(), JWTAuth::id());
 
-        return new SalePointCollection($salePointService->getSalePoint($request->query()));
+        return new SalePointCollection($salePointService->getSalePoints($request->query()));
     }
 
 }

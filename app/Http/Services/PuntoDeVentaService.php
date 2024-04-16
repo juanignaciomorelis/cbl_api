@@ -29,10 +29,10 @@ class PuntoDeVentaService extends Service
         }
     }
 
-    public function getSalePoint($queryParams = [])
+    public function getSalePoints($queryParams = [])
     {
         $this->defaultLimit($queryParams['limit'] ?? null);
-        $query = $this->punto_repository->getPuntos();
+        $query = $this->punto_repository->getSalePoints();
 
         if ($queryParams['paginate'] ?? null){
             return $query->paginate($this->limit);

@@ -32,4 +32,14 @@ class SalePoint extends MasterModel
     {
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
     }
+
+    public function inventarios()
+    {
+        return $this->hasMany(Inventario::class, 'IDPuntoVenta', 'IDPuntoVenta');
+    }
+
+    public function salePointAdditionalUser()
+    {
+        return $this->hasMany(SalePointsAdditionalUsers::class, 'IDPuntoVenta', 'IDPuntoVenta');
+    }
 }

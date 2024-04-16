@@ -3,6 +3,7 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\PuntosDeVenta;
+use App\Models\SalePoint;
 use App\Providers\Addons\Facades\JWTAuth;
 
 class PuntosDeVentaRepository
@@ -69,15 +70,15 @@ class PuntosDeVentaRepository
         return PuntosDeVenta::on($this->country)->where('IDUsuario', $this->user_id)->where('Punto', $punto)->first();
     }
 
-    public function getPuntos()
+    public function getSalePoints()
     {
         if (JWTAuth::isAditional()) {
-            $query = PuntosDeVenta::on($this->country)
+            $query = SalePoint::on($this->country)
                 ->whereHas('salePointAdditionalUser', function ($q) {
                     $q->where('IDUsuarioAdicional', JWTAuth::aditionalId());
                 });
         } else {
-            $query = PuntosDeVenta::on($this->country);
+            $query = SalePoint::on($this->country);
         }
         $query->where('IDUsuario', $this->user_id)
             ->where('FechaBaja', null)

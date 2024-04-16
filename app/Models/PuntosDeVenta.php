@@ -60,6 +60,6 @@ class PuntosDeVenta extends Model
 
     public function salePointAdditionalUser()
     {
-        return $this->hasMany(PuntosDeVentaUsuariosAdicionales::class, 'IDPuntoVenta', 'IDPuntoVenta');
+        return $this->hasMany(SalePointsAdditionalUsers::class, 'IDPuntoVenta', 'IDPuntoVenta');
     }
 }

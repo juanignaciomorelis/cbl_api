@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use App\Models\Usuario;
 
-class PuntosDeVentaUsuariosAdicionales extends MasterModel
+class SalePointsAdditionalUsers extends MasterModel
 {
     use HasFactory;
 
@@ -54,6 +54,6 @@ class PuntosDeVentaUsuariosAdicionales extends MasterModel
     }
 
     public function salePoint(){
-        return $this->belongsTo(PuntosDeVenta::class, 'IDPuntoVenta', 'IDPuntoVenta');
+        return $this->belongsTo(SalePoint::class, 'IDPuntoVenta', 'IDPuntoVenta');
     }
 }
