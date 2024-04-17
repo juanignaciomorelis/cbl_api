@@ -379,7 +379,7 @@ class LabelService extends Service
                 $label['code'] = $row['code'];
                 $code = 1;
             } else {
-                $label['name'] = null;
+                $label['code'] = null;
             }
             
             if (isset($row['price']) && isset($row['currencySymbol'])) {
