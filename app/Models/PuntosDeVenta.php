@@ -57,4 +57,9 @@ class PuntosDeVenta extends Model
     {
         return $this->hasMany(Inventario::class, 'IDPuntoVenta', 'IDPuntoVenta');
     }
+
+    public function salePointAdditionalUser()
+    {
+        return $this->hasMany(SalePointsAdditionalUsers::class, 'IDPuntoVenta', 'IDPuntoVenta');
+    }
 }
