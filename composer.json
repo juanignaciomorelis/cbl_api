@@ -6,6 +6,7 @@
     "license": "MIT",
     "require": {
         "php": "^8.0.2",
+        "barryvdh/laravel-dompdf": "^2.0",
         "bugsnag/bugsnag-laravel": "^2.0",
         "elibyy/tcpdf-laravel": "^10.0",
         "firebase/php-jwt": "^6.1",
@@ -15,6 +16,7 @@
         "laravel/sanctum": "^2.14.1",
         "laravel/socialite": "^5.5",
         "laravel/tinker": "^2.7",
+        "maatwebsite/excel": "^3.1",
         "predis/predis": "^1.1",
         "sendgrid/sendgrid": "^6.2"
     },
