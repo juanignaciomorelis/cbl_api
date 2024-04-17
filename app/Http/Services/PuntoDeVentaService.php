@@ -7,7 +7,7 @@ use App\Models\PuntosDeVenta;
 use App\Repositories\Mssql\PuntosDeVentaRepository;
 use Illuminate\Support\Facades\DB;
 
-class PuntoDeVentaService
+class PuntoDeVentaService extends Service
 {
 
     private $user_id;
@@ -27,6 +27,18 @@ class PuntoDeVentaService
         {
             $this->punto_repository->createFromRegister($punto);
         }
+    }
+
+    public function getSalePoints($queryParams = [])
+    {
+        $this->defaultLimit($queryParams['limit'] ?? null);
+        $query = $this->punto_repository->getSalePoints();
+
+        if ($queryParams['paginate'] ?? null){
+            return $query->paginate($this->limit);
+        }
+
+        return $query->limit($this->limit)->get();
     }
     
 }
