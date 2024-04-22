@@ -26,18 +26,22 @@ return [
             ],
             'children' => [
                 //Datos de la variante
-                'SKU variante' => 'skuVariant',
+                'SKU variante' => 'code',
                 'rentabilidad' => 'profitability',
                 'costo interno' => 'internalCost',
                 'precio unitario' => 'unitPrice',
                 'Observaciones de variante' => 'observations',
                 'stock minimo' => 'minStock',
-                'Nombre de variante' => 'nameVariant',
+                'Nombre de variante' => 'name',
+                ///Datos globales
+                'codigo de barra' => 'barcode',
+                'cod oem' => 'oemCode',
+                //Atributos
                 'Atributo 1' => 'attribute1',
                 'Variante de atributo 1' => 'itemAttribute1',
                 'Atributo 2' => 'attribute2',
                 'Variante de atributo 2' => 'itemAttribute2',
-            ]
+            ],
         ]
     ]
 ];

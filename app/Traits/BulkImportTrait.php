@@ -5,42 +5,38 @@ namespace App\Traits;
 trait BulkImportTrait
 {
     protected $csv;
+    protected string $type;
 
     public function makeVariant($csv){
         $this->csv = $csv;
 
-        $concepts[] = $this->makeConcept();
-        dd($concepts);
+        $concepts = $this->makeConcept();
 
-        //Separar por Variantes
         $parent = [];
         $variant = [];
-        $newConcept = [];
-
         foreach ($concepts as $concept){
-            dd($concept);
-            if ($concept['Tipo'] == 'V' || $concept['Tipo'] == 'G') {
-                $newConcept = $this->map($concept);
-            }
-        }
+            if($concept['Tipo'] == 'V' || $concept['Tipo'] == 'G'){
+                $this->type = 'parent';
+                $parent[$concept['SKU padre']] = $this->map($concept);
+            } 
 
-        /*
-        foreach($concepts as $concept){
-            if($concept['SKU padre'] == $concept['SKU variante']) $parent['SKU padre'] = $concept;
-            if ($concept['SKU padre'] != $concept['SKU variante']) $variant['SKU padre'] = $concept;
-            
-            if (isset($parent['SKU padre']) && isset($variant['SKU padre'])) 
-                $concepts = array_merge($parent['SKU padre'], ['variant' => $variant['SKU padre']]);
+            if($concept['Tipo'] == 'P' || $concept['Tipo'] == 'S'){
+                $this->type = 'children';
+                $variant[$concept['SKU padre']] = $this->map($concept);
+                $variant[$concept['SKU padre']] = $this->mergeAttribute($variant[$concept['SKU padre']]);
+            }
+
+            if (isset($parent[$concept['SKU padre']]) && isset($variant[$concept['SKU padre']])) 
+                $concepts = array_merge($parent[$concept['SKU padre']], ['variant' => $variant[$concept['SKU padre']]]);
         }
-        */
         return $concepts;
     }
+
 
     protected function makeConcept(){
         $header = $this->csv[0];        
         unset($this->csv[0]);
   
-        //Crear Concepto
         $concepts = [];
         foreach ($this->csv as $row){
             $concept = [];
@@ -50,16 +46,41 @@ trait BulkImportTrait
             $concepts[] = $concept;
         }
 
-        return $concept;
+        return $concepts;
     }
 
-    protected function parentMap($concept){
-        foreach(config('bulkimport.variant.map.parent') as $key => $value){
+
+    protected function map($concept){
+        foreach(config('bulkimport.variant.map.'.$this->type) as $key => $value){
             if($concept[$key] !== null){
                 $newMap[$value] = $concept[$key];
-                dd($newMap);
             }
         }
+
+        return $newMap;
     }
 
+    protected function mergeAttribute($variant){
+        $attribute = [];
+
+        if($variant['attribute1']) {
+            $attribute[] = $this->mapAttribute([$variant['attribute1'], $variant['itemAttribute1']]);
+            unset($variant['attribute1'],$variant['itemAttribute1']);
+        }
+
+        if($variant['attribute2']) {
+            $attribute[] = $this->mapAttribute([$variant['attribute2'], $variant['itemAttribute2']]);
+            unset($variant['attribute2'],$variant['itemAttribute2']);
+        }
+        
+        return array_merge($variant, ['childrenAttributes' => $attribute]);        
+    }
+
+    
+    protected function mapAttribute($attribute){
+        return [
+            'name' => $attribute[0],
+            'item' => $attribute[1],
+        ];
+    }
 }

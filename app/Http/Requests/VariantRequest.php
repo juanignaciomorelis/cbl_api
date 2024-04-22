@@ -172,7 +172,7 @@ class VariantRequest extends FormRequest
         return config('concepts.variant.map');
     }
 
-    private function ivaByCountry()
+    protected function ivaByCountry()
     {
         return match(JWTAuth::country()) {
             'ar' => config('iva.ar'),
@@ -181,7 +181,7 @@ class VariantRequest extends FormRequest
         };
     }
 
-    private function inventaryUnique(){
+    protected function inventaryUnique(){
         for ($i=0; $i < count($this->input('variant')); $i++){
             $ids = [];
 
@@ -194,7 +194,7 @@ class VariantRequest extends FormRequest
         }
     }
 
-    private function childItemUnique(){
+    protected function childItemUnique(){
         for ($i=0; $i < count($this->input('variant')); $i++){
             $ids = [];
 
@@ -207,7 +207,7 @@ class VariantRequest extends FormRequest
         }
     }
 
-    private function attributeLimitation(){
+    protected function attributeLimitation(){
         $attributes = [];
         
         foreach ($this->input('attribute') as $attribute){
@@ -219,7 +219,7 @@ class VariantRequest extends FormRequest
         }
     }
 
-    private function skuSanatize(){
+    protected function skuSanatize(){
         $variants = $this->input('variant', []);
         $skus   = [];
         $skus[] = $this->code;
@@ -236,7 +236,7 @@ class VariantRequest extends FormRequest
         $this->merge(['variant' => $variants]);      
     }
     
-    private function countVariantsValidate(){
+    protected function countVariantsValidate(){
 
         $attributes = [];
 
@@ -263,7 +263,7 @@ class VariantRequest extends FormRequest
         
     }
 
-    private function notPermitRG(){
+    protected function notPermitRG(){
         if(JWTAuth::country() != 'ar' && !is_null($this->input('RG5329'))) throw new ContabiliumException('CONCEPT_RG_COUNTRY_DISABLED');
     }
 }
