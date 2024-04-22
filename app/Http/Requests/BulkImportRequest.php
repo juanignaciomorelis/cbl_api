@@ -33,8 +33,6 @@ class BulkImportRequest extends FormRequest
 
         $concepts = $this->makeVariant($csv);
 
-        dd($concepts);
-
         $this->request->replace([]);;
         $this->json->replace([]);
         

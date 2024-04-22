@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Requests\BulkImportRequest;
 use App\Http\Services\BulkImportService;
+use Illuminate\Http\Request;
 
 class BulkImportController extends Controller
 {
@@ -11,7 +11,7 @@ class BulkImportController extends Controller
         //if(!JWTAuth::hasRole(2) || !JWTAuth::hasPermission([38,39])) throw new ContabiliumException('UNAUTHORIZED');
     }
     
-    public function store(BulkImportRequest $request){
+    public function store(Request $request){
         return $this->bulkImportService->store($request->file);
     }
 }

@@ -10,7 +10,6 @@ trait BulkImportTrait
         $this->csv = $csv;
 
         $concepts[] = $this->makeConcept();
-        dd($concepts);
 
         //Separar por Variantes
         $parent = [];
