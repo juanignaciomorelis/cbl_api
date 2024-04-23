@@ -42,7 +42,7 @@ return [
                 $columns['descripcion']=> 'description',
                 $columns['Moneda']=> 'currencyId',
                 $columns['tipo de iva']=> 'iva',
-                $columns['SKU padre']=> 'code',
+                $columns['Cod SKU agrupador']=> 'code',
                 $columns['proveedor origen']=> 'personId', //revisar
                 $columns['cuentas compra']=> 'purchasePlanId',
                 $columns['cuentas venta']=> 'salePlanId',

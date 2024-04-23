@@ -13,17 +13,17 @@ trait BulkImportTrait
         foreach ($concepts as $concept){
             if($concept['Tipo'] == 'V' || $concept['Tipo'] == 'G'){
                 $this->type = 'parent';
-                $parent[$concept['SKU padre']] = $this->map($concept);
+                $parent[$concept['Cod SKU agrupador']] = $this->map($concept);
             } 
 
             if($concept['Tipo'] == 'P' || $concept['Tipo'] == 'S'){
                 $this->type = 'children';
-                $variant[$concept['SKU padre']] = $this->map($concept);
-                $variant[$concept['SKU padre']] = $this->mergeAttribute($variant[$concept['SKU padre']]);
+                $variant[$concept['Cod SKU agrupador']] = $this->map($concept);
+                $variant[$concept['Cod SKU agrupador']] = $this->mergeAttribute($variant[$concept['Cod SKU agrupador']]);
             }
 
-            if (isset($parent[$concept['SKU padre']]) && isset($variant[$concept['SKU padre']])) 
-                $concepts = array_merge($parent[$concept['SKU padre']], ['variant' => $variant[$concept['SKU padre']]]);
+            if (isset($parent[$concept['Cod SKU agrupador']]) && isset($variant[$concept['Cod SKU agrupador']])) 
+                $concepts = array_merge($parent[$concept['Cod SKU agrupador']], ['variant' => $variant[$concept['Cod SKU agrupador']]]);
         }
         return $concepts;
     }
