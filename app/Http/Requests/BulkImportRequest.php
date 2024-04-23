@@ -59,7 +59,7 @@ class BulkImportRequest extends FormRequest
     {
         return [
             '*.Nombre'=> 'required|string|max:500',
-            '*.SKU padre'=> 'required|string|max:50',
+            '*.Cod SKU agrupador'=> 'required|string|max:50',
             '*.SKU variante'=> 'required|string|max:50',
             '*.Tipo'=> ['required', Rule::in([config('concepts.variant.step.productType'), config('concepts.variant.step.serviceType'), 'P', 'S'])],
             '*.Moneda'=> 'required|string',
