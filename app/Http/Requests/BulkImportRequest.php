@@ -36,7 +36,7 @@ class BulkImportRequest extends FormRequest
         
         if(!$csv) throw new ContabiliumException('ENTITY_NOT_FOUND');
 
-        $colums = (JWTAuth::country() == 'cl' ? (config('bulkimport.variant.colums')-1) : config('bulkimport.variant.colums'));
+        $colums = (JWTAuth::country() != 'ar' ? (config('bulkimport.variant.colums')-1) : config('bulkimport.variant.colums'));
         if(count($csv[0]) != $colums) throw new ContabiliumException('BULK_IMPORT_CSV_DISTINC');
 
         $concept = $this->makeConcept($csv);

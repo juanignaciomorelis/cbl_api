@@ -1,7 +1,7 @@
 <?php
 $columns = [
     'Nombre' =>'Nombre',
-    'SKU padre' =>'SKU padre',
+    'Cod SKU agrupador' =>'Cod SKU agrupador',
     'SKU variante'=>'SKU variante',
     'Tipo'  =>'Tipo',
     'Moneda'=>'Moneda',
