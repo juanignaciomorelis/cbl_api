@@ -25,14 +25,13 @@ $columns = [
     'rentabilidad'=>'rentabilidad',
     'codigo de barra'=>'codigo de barra',
     'stock minimo'=>'stock minimo',
-    'deposito'=>'deposito',
     'cod oem'=>'cod oem',
     'Observaciones de variante'=>'Observaciones de variante',
 ];
 
 return [
     'variant' => [
-        'colums' => $columns,
+        'colums' => count($columns),
         'map' => [
             'parent' => [
                 //Datos del Padre

@@ -36,6 +36,9 @@ class BulkImportRequest extends FormRequest
         
         if(!$csv) throw new ContabiliumException('ENTITY_NOT_FOUND');
 
+        $colums = (JWTAuth::country() == 'cl' ? (config('bulkimport.variant.colums')-1) : config('bulkimport.variant.colums'));
+        if(count($csv[0]) != $colums) throw new ContabiliumException('BULK_IMPORT_CSV_DISTINC');
+
         $concept = $this->makeConcept($csv);
         unset($csv);
 
@@ -76,8 +79,8 @@ class BulkImportRequest extends FormRequest
             '*.Variante de atributo 2'=> 'required|string|max:50',
             '*.precio unitario'=> 'required|numeric|min:0|decimal:0,3',
             '*.tipo de iva'=> [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
-            '*.costo interno'=> 'required|numeric|min:0|decimal:0,3',
-            '*.rentabilidad'=> 'required|numeric|min:0|decimal:0,3',
+            '*.costo interno'=> 'numeric|min:0|decimal:0,3',
+            '*.rentabilidad'=> 'numeric|min:0|decimal:0,3',
             '*.codigo de barra'=> 'nullable|string|max:128',
             '*.stock minimo'=> 'nullable|integer|min:0|max_digits:10',
             '*.cod oem'=> 'nullable|string|max:50',

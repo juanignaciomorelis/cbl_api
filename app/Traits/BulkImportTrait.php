@@ -38,9 +38,9 @@ trait BulkImportTrait
         foreach ($csv as $row){
             $concept = [];
             foreach ($header as $index => $column){
-
                 if($column == 'alcanzado rg')$row[$index] = $helper->booleanTraslate($row[$index]);
-                $concept[$column] = (string)$row[$index];
+                if(strpos($column,'SKU'))mb_strtoupper($row[$index], 'UTF-8');
+                $concept[trim($column)] = (string)$row[$index];
                 unset($row[$index]);
             }
             unset($csv);
@@ -52,8 +52,8 @@ trait BulkImportTrait
 
     private function map($concept){
         foreach(config('bulkimport.variant.map.'.$this->type) as $key => $value){
-            if($concept[$key] !== null){
-                $newMap[$value] = $concept[$key];
+            if(isset($concept[$key])){
+                $newMap[$value] = $concept[$key] ?? null;
             }
         }
 
@@ -79,8 +79,8 @@ trait BulkImportTrait
     
     private function mapAttribute($attribute){
         return [
-            'name' => $attribute[0],
-            'item' => $attribute[1],
+            'name' => mb_strtoupper($attribute[0], 'UTF-8'),
+            'item' => mb_strtoupper($attribute[1], 'UTF-8'),
         ];
     }
 }
