@@ -12,7 +12,7 @@ class BulkImportController extends Controller
         //if(!JWTAuth::hasRole(2) || !JWTAuth::hasPermission([38,39])) throw new ContabiliumException('UNAUTHORIZED');
     }
     
-    public function store(Request $request){
+    public function store(BulkImportRequest $request){
         return $this->bulkImportService->store($request->file);
     }
 }

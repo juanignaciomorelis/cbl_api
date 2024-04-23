@@ -8,9 +8,9 @@ use App\Providers\Addons\Facades\JWTAuth;
 use App\Traits\BulkImportTrait;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
-use App\Http\Requests\VariantRequest;
+use Illuminate\Foundation\Http\FormRequest;
 
-class BulkImportRequest extends VariantRequest
+class BulkImportRequest extends FormRequest
 {
     use BulkImportTrait;
     protected $variantRequest;
@@ -33,18 +33,18 @@ class BulkImportRequest extends VariantRequest
         if(!$this->file) throw new ContabiliumException('ENTITY_NOT_FOUND');
         $csv = Excel::toArray(new CsvImport, $this->file);
         $csv = array_pop($csv);
-
+        
         if(!$csv) throw new ContabiliumException('ENTITY_NOT_FOUND');
 
-        if(count($csv[0]) != config('bulkimport.variant.colums')) throw new ContabiliumException('ENTITY_IN_ERROR');
+        $concept = $this->makeConcept($csv);
+        unset($csv);
 
-        $concepts = $this->makeVariant($csv);
-
-        $this->request->replace([]);;
+        $this->request->replace([]);
         $this->json->replace([]);
         
-        $this->request->replace($concepts);
-        $this->json->replace($concepts); 
+        $this->request->replace($concept);
+        $this->json->replace($concept);
+        unset($concept);
     }
 
     /**
@@ -55,73 +55,63 @@ class BulkImportRequest extends VariantRequest
     public function rules()
     {
         return [
-            'type' => ['required', Rule::in([config('concepts.variant.step.productType'), config('concepts.variant.step.serviceType')])],
-            'name' => 'required|string|max:500',
-            'code' => 'required|string|max:50',
-            'headingId' => 'required|string',
-            'subHeadingId' => 'nullable|string',
-            'currencyId' => 'required|string',
-            'status' => ['required', Rule::in(['A', 'I'])],
-            'description' => 'nullable|string|max:500',
-            'iva' => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
-            'variant' => 'required',
-            'variant.*.name' => 'required|string|max:500',
-            'variant.*.description' => 'nullable|string|max:500',
-            'variant.*.observations' => 'nullable|string',
-            'variant.*.status' => ['required', Rule::in(['A', 'I'])],
-            'variant.*.visible' => "boolean",
-            'variant.*.code' => 'required|string|max:50',
-            'variant.*.barcode' => 'nullable|string|max:128',
-            'variant.*.oemCode' => 'nullable|string|max:50',
-            'variant.*.internalCost' => 'nullable|numeric|min:0|decimal:0,3',
-            'variant.*.profitability' => 'nullable|numeric|min:0|decimal:0,3',
-            'variant.*.unitPrice' => 'required|numeric|min:0|decimal:0,3',
-            'variant.*.iva' => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
-            'variant.*.minStock' => 'nullable|integer|min:0|max_digits:10',
-            'variant.*.childrenAttributes' => 'required',
-            'variant.*.childrenAttributes.*.id' => 'required|string',
-            'variant.*.childrenAttributes.*.item' =>'required|string',
-            'variant.*.edit' => 'nullable|boolean',
-            'personId' => 'nullable|integer',
-            'purchasePlanId' => 'nullable|integer',
-            'salePlanId' => 'nullable|integer',
-            'merchandisePlanId' => 'nullable|integer',
-            'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
-            'observations' => 'nullable|string'
+            '*.Nombre'=> 'required|string|max:500',
+            '*.SKU padre'=> 'required|string|max:50',
+            '*.SKU variante'=> 'required|string|max:50',
+            '*.Tipo'=> ['required', Rule::in([config('concepts.variant.step.productType'), config('concepts.variant.step.serviceType'), 'P', 'S'])],
+            '*.Moneda'=> 'required|string',
+            '*.Rubro'=> 'required|string',
+            '*.Subrubro'=> 'nullable|string',
+            '*.descripcion'=> 'nullable|string|max:500',
+            '*.proveedor origen'=> 'nullable|string',
+            '*.cuentas compra'=> 'nullable|string',
+            '*.cuentas venta'=> 'nullable|string',
+            '*.cuenta mercaderia'=> 'nullable|string',
+            '*.alcanzado rg'=> Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
+            '*.observaciones'=> 'nullable|string',
+            '*.Nombre de variante'=> 'string|max:500',//'required|string|max:500',
+            '*.Atributo 1'=> 'required|string|max:50',
+            '*.Variante de atributo 1'=> 'required|string|max:50',
+            '*.Atributo 2'=> 'required|string|max:50',
+            '*.Variante de atributo 2'=> 'required|string|max:50',
+            '*.precio unitario'=> 'required|numeric|min:0|decimal:0,3',
+            '*.tipo de iva'=> [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
+            '*.costo interno'=> 'required|numeric|min:0|decimal:0,3',
+            '*.rentabilidad'=> 'required|numeric|min:0|decimal:0,3',
+            '*.codigo de barra'=> 'nullable|string|max:128',
+            '*.stock minimo'=> 'nullable|integer|min:0|max_digits:10',
+            '*.cod oem'=> 'nullable|string|max:50',
+            '*.Observaciones de variante' => 'nullable|string',
         ];
     }
 
+
     public function passedValidation()
     {
-        $this->attributeLimitation();
-        $this->childItemUnique();
-        $this->countVariantsValidate();
         $this->notPermitRG();
-        
-        if ($this->type == 'P') $this->inventaryUnique();
 
-        /*
-        $newMap = [];
-        foreach($this->map() as $key => $value){
-            if($this?->{$key} !== null){
-                $newMap[$value] = $this->{$key};
-            }else{
-                $newMap[$value] = null;
-            }
-        }
-        //Map de productos hijos
-        foreach($newMap['Variante'] as $key => $value){
-            foreach($value as $keyVariante => $valueVariante){
-                $newMap['Variante'][$key][$this->map()[$keyVariante]] = $valueVariante;
-                if($keyVariante != 'stock') unset($newMap['Variante'][$key][$keyVariante]);                
-            }
-        }
-        
-        $this->request->replace([]);;
+        $newMap = $this->makeVariant($this->request);
+
+        $this->request->replace([]);
         $this->json->replace([]);
         
         $this->request->replace($newMap);
         $this->json->replace($newMap);
-        */
+     
+    }
+
+
+    private function ivaByCountry()
+    {
+        return match(JWTAuth::country()) {
+            'ar' => config('iva.ar'),
+            'cl' => config('iva.cl'),
+            'uy' => config('iva.uy')
+        };
+    }
+
+
+    private function notPermitRG(){
+        if(JWTAuth::country() != 'ar' && !is_null($this->input('RG5329'))) throw new ContabiliumException('CONCEPT_RG_COUNTRY_DISABLED');
     }
 }

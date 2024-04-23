@@ -1,17 +1,13 @@
 <?php
 
 namespace App\Traits;
+use App\Http\Helper\BulkImportHelper;
 
 trait BulkImportTrait
 {
-    protected $csv;
     protected string $type;
 
-    public function makeVariant($csv){
-        $this->csv = $csv;
-
-        $concepts = $this->makeConcept();
-
+    public function makeVariant($concepts){
         $parent = [];
         $variant = [];
         foreach ($concepts as $concept){
@@ -33,24 +29,28 @@ trait BulkImportTrait
     }
 
 
-    protected function makeConcept(){
-        $header = $this->csv[0];        
-        unset($this->csv[0]);
-  
+    protected function makeConcept($csv){
+        $helper = new BulkImportHelper;
+        $header = $csv[0];        
+        unset($csv[0]);
+
         $concepts = [];
-        foreach ($this->csv as $row){
+        foreach ($csv as $row){
             $concept = [];
             foreach ($header as $index => $column){
-                $concept[$column] = $row[$index];
+
+                if($column == 'alcanzado rg')$row[$index] = $helper->booleanTraslate($row[$index]);
+                $concept[$column] = (string)$row[$index];
+                unset($row[$index]);
             }
+            unset($csv);
             $concepts[] = $concept;
         }
-
         return $concepts;
     }
 
 
-    protected function map($concept){
+    private function map($concept){
         foreach(config('bulkimport.variant.map.'.$this->type) as $key => $value){
             if($concept[$key] !== null){
                 $newMap[$value] = $concept[$key];
@@ -60,7 +60,7 @@ trait BulkImportTrait
         return $newMap;
     }
 
-    protected function mergeAttribute($variant){
+    private function mergeAttribute($variant){
         $attribute = [];
 
         if($variant['attribute1']) {
@@ -77,7 +77,7 @@ trait BulkImportTrait
     }
 
     
-    protected function mapAttribute($attribute){
+    private function mapAttribute($attribute){
         return [
             'name' => $attribute[0],
             'item' => $attribute[1],
