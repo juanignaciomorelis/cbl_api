@@ -8,8 +8,8 @@ use Maatwebsite\Excel\Facades\Excel;
 class BulkImportService extends Service
 {
     public function store($payload){
-        dd(Excel::import(new CsvImport, $payload));
-        return Excel::import(new CsvImport, $payload);
+        $csv = Excel::toArray(new CsvImport, $payload);
+        return response()->json($csv, 200);
     }
 
 }

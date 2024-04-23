@@ -9,9 +9,7 @@ use Maatwebsite\Excel\Concerns\ToCollection;
 class CsvImport implements ToCollection
 {
     public function collection(Collection $rows){
-        foreach($rows as $row){
-            dd($row);
-        }
+        return $rows;
     }
     
 }
