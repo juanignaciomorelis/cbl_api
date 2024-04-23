@@ -169,4 +169,9 @@ class Usuario extends Model
     {
         return $this->hasMany(Budget::class, 'IDUsuario', 'IDUsuario');
     }
+
+    public function priceList()
+    {
+        return $this->hasMany(PriceList::class, 'IDUsuario', 'IDUsuario');
+    }
 }
