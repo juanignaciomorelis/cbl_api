@@ -29,14 +29,16 @@ class JWTAuth
                 $this->aditionalUser = $this->aditionalUser();
             }
         } else {
-            //Autenticacion desatendida para los Jobs
-            $redis = json_decode(Redis::connection('ar')->hGet('header', 'token'))[0];
-            $this->token =  trim(str_replace("Bearer", "", $redis->authorization[0]));
-            $this->decode = $this->decode();
-            if ($this->decode) {
-                $this->aditional = $this->isAditional();
-                $this->user = $this->user();
-                $this->aditionalUser = $this->aditionalUser();
+            //Autorizacion desatendida para los Jobs
+            $redis = json_decode(Redis::connection('ar')->hGet('header', 'token'));
+            if ($redis) {
+                $this->token =  trim(str_replace("Bearer", "", $redis[0]->authorization[0]));
+                $this->decode = $this->decode();
+                if ($this->decode) {
+                    $this->aditional = $this->isAditional();
+                    $this->user = $this->user();
+                    $this->aditionalUser = $this->aditionalUser();
+                }
             }
         }
     }

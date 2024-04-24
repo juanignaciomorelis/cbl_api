@@ -23,7 +23,7 @@ class ProcessBulkImport implements ShouldQueue
      */
     private $redis;
     
-    public function __construct(private $payload, private $country, private $header)
+    public function __construct(private $payload, private $country, private $header, private $userId)
     {
         $this->redis = Redis::connection($this->country);
     }
@@ -36,6 +36,7 @@ class ProcessBulkImport implements ShouldQueue
     public function handle(BulkImportService $serviceImport)
     {
         $this->redis->hSet('header', 'token', json_encode([$this->header]));
-        $serviceImport->create($this->payload);
+        $serviceImport->create($this->payload, $this->country, $this->userId);
+        //$this->redis->del('header');
     }
 }

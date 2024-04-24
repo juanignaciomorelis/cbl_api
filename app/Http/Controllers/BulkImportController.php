@@ -18,8 +18,8 @@ class BulkImportController extends Controller
         return $this->bulkImportService->store($request->all());
     }
    
+    //public function createImport(Request $request){
     public function createImport(VariantRequest $request){
-        ProcessBulkImport::dispatch($request->all(), JWTAuth::country(), $request->header());
-        return $request;
+        ProcessBulkImport::dispatch($request->all(), JWTAuth::country(), $request->header(), JWTAuth::id());
     }
 }
