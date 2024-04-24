@@ -9,11 +9,11 @@ use App\Http\Requests\StepRequest;
 class StepController extends Controller
 {
     public function __construct(public StepService $stepService){}
-    
     public function validationSteps(StepRequest $request){
         $response = $this->stepService->validateStep($request);
         return response()->json($response, 200);
     }
+    
     
     public function showChildConcepts(int $items = 0){
         $response = $this->stepService->getChildConcepts($items);

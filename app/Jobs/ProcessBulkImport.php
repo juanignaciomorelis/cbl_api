@@ -1,0 +1,41 @@
+<?php
+
+namespace App\Jobs;
+
+use Illuminate\Bus\Queueable;
+use Illuminate\Contracts\Queue\ShouldBeUnique;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Queue\SerializesModels;
+
+use App\Http\Services\BulkImportService;
+use Illuminate\Support\Facades\Redis;
+
+class ProcessBulkImport implements ShouldQueue
+{
+    use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
+
+    /**
+     * Create a new job instance.
+     *
+     * @return void
+     */
+    private $redis;
+    
+    public function __construct(private $payload, private $country, private $header)
+    {
+        $this->redis = Redis::connection($this->country);
+    }
+
+    /**
+     * Execute the job.
+     *
+     * @return void
+     */
+    public function handle(BulkImportService $serviceImport)
+    {
+        $this->redis->hSet('header', 'token', json_encode([$this->header]));
+        $serviceImport->create($this->payload);
+    }
+}
