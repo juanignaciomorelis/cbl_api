@@ -12,6 +12,7 @@ return [
     'use_original_header'   => false,
     'use_original_footer'   => false,
     'pdfa'                  => false, // Options: false, 1, 3
+    'tcpdf_calls_in_html'   => true,
 
     // See more info at the tcpdf_config.php file in TCPDF (if you do not set this here, TCPDF will use it default)
     // https://raw.githubusercontent.com/tecnickcom/TCPDF/master/config/tcpdf_config.php

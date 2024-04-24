@@ -201,7 +201,7 @@ return [
         App\Providers\JWTServiceProvider::class,
         App\Providers\InventaryServiceProvider::class,
         App\Providers\TransactionsServiceProvider::class,
-
+        Maatwebsite\Excel\ExcelServiceProvider::class,
 
     ],
 
@@ -222,6 +222,7 @@ return [
         'Jwtauth' => App\Providers\Addons\Facades\JWTAuth::class,
         'Transactions' => App\Providers\Addons\Facades\Transactions::class,
         'PDF' => Elibyy\TCPDF\Facades\TCPDF::class,
+        'Excel' => Maatwebsite\Excel\Facades\Excel::class,
     ])->toArray(),
 
 

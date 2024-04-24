@@ -17,8 +17,8 @@ class LabelsController extends Controller
     
     public function create(LabelRequest $request) {
         $file = $this->label->store($request->all());
-
-        //TODO: Modificar este responde para optimizarlo
+        
+        if($request->printer == 'CSV') return $file;
         
         return response()->streamDownload(function() use (&$file) {echo $file;}, $this->fileName, [
             "Content-type" => "application/pdf",
