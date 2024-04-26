@@ -20,16 +20,17 @@ class BulkImportService extends Service
     public function create($payload, $country, $userId) {
 
         //Inicio de la bandera en redis [userId][status]
-        Redis::connection($country)->hSet('job_notify', $userId, 0);
+        Redis::connection($country)->hSet('job_notify', $userId, json_encode(['status' => 0]));
         
         //Procesamiento del array (conceptoS con variantes)
 
         //Ejecucion de los metodos de guardado/edicion
-        $this->variantService->store($payload);
-        
+        $status[] = $this->variantService->store($payload, 1);
+
         //Final de la bandera redis [userId][status]
-        Redis::connection($country)->hSet('job_notify', $userId, 1);
-        
+        Redis::connection($country)->hSet('job_notify', $userId, json_encode(['status' => 1]));
+
+        return $status;
     }
     
 }

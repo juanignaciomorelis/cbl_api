@@ -50,7 +50,3 @@ Route::controller(StepController::class)->middleware(['auth'])->prefix('step')->
     Route::get('/{items?}', 'showChildConcepts');
     Route::put('', 'updateChildConcepts');
 });
-
-Route::controller(BulkImportController::class)->middleware(['auth'])->prefix('import')->group(function() {
-    Route::post('','createImport');
-});
