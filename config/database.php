@@ -103,6 +103,11 @@ return [
             'dsn' => env('MONGODB_CONNECTION_STRING'),
             'database' => 'laravel_logs'
         ],
+        'jobs' => [
+            'driver' => 'mongodb',
+            'dsn' => env('MONGODB_CONNECTION_STRING'),
+            'database' => 'job_logs'
+        ],
         'ar' => [
             'driver' => 'sqlsrv',
             'url' => env('DATABASE_URL'),
