@@ -7,6 +7,7 @@ use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\ConceptsController;
 use App\Http\Controllers\VariantController;
 use App\Http\Controllers\StepController;
+use App\Http\Controllers\BulkImportController;
 
 Route::controller(ConceptsController::class)->middleware(['auth'])->prefix('concepts')->group(function () {
     Route::get('/filter', 'filter');

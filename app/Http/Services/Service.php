@@ -30,9 +30,13 @@ class Service{
         }
     }
 
-    public function checkErrors($errors){
-        if(count($errors) > 0)
-            throw new ContabiliumException($errors);
+    public function checkErrors($errors, $job = null){
+        if(count($errors) > 0){
+            if($job)
+                return new ContabiliumException($errors);
+            else
+                throw new ContabiliumException($errors);
+        }
     }
 
     public function parseTimestamp($value)
