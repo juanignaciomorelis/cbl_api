@@ -93,6 +93,7 @@ class BulkImportRequest extends FormRequest
     {
         $this->notPermitRG();
 
+        /*
         $newMap = $this->makeVariant($this->json);
 
         $this->request->replace([]);
@@ -100,7 +101,7 @@ class BulkImportRequest extends FormRequest
         
         $this->request->replace($newMap);
         $this->json->replace($newMap);
-     
+        */     
     }
 
 
