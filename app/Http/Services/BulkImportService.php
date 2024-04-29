@@ -34,6 +34,7 @@ class BulkImportService extends Service
             $sql = [
                 'IDUsuario' => (int)JWTAuth::id(),
                 'Nombre' => $payload['Nombre'],
+                'NombreVariante' => $payload['Nombre de variante'],
                 'CodigoPadre' => $payload['Cod SKU agrupador'],
                 'Codigo' => $payload['SKU variante'],
                 'Descripcion' => $payload['descripcion'],

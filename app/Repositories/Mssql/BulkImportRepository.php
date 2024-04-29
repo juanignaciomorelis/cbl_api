@@ -21,8 +21,9 @@ class BulkImportRepository
                 IDBulkImport int IDENTITY(1,1) NOT NULL PRIMARY KEY,
                 IDUsuario int NOT NULL,
                 Nombre varchar(500) COLLATE Modern_Spanish_CI_AS NOT NULL,
+                NombreVariante varchar(500) COLLATE Modern_Spanish_CI_AS NULL,
                 CodigoPadre varchar(50) COLLATE Modern_Spanish_CI_AS NOT NULL,
-                Codigo varchar(50) COLLATE Modern_Spanish_CI_AS NOT NULL,
+                Codigo varchar(50) COLLATE Modern_Spanish_CI_AS NULL,
                 Descripcion varchar(500) COLLATE Modern_Spanish_CI_AS NULL,
                 PrecioUnitario decimal(18,3) NOT NULL,
                 Observaciones text COLLATE Modern_Spanish_CI_AS NOT NULL,
@@ -54,6 +55,7 @@ class BulkImportRepository
             "INSERT INTO ".SELF::TABLE.$this->userId."(
                 IDUsuario,
                 Nombre,
+                NombreVariante,
                 CodigoPadre,
                 Codigo,
                 Descripcion,
@@ -82,6 +84,7 @@ class BulkImportRepository
             VALUES(
                 '".$params['IDUsuario']."',
                 '".$params['Nombre']."',
+                '".$params['NombreVariante']."',
                 '".$params['CodigoPadre']."',
                 '".$params['Codigo']."',
                 '".$params['Descripcion']."',
