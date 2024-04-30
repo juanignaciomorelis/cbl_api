@@ -61,6 +61,7 @@ Class ComboService extends Service{
         unset($payload["comboItems"]);
         unset($payload['stock']);
 
+        unset($payload['imageUrl']);
         $concept = Transactions::createSql(new Concept, $payload);
 
         $combos = $concept->combo()->createMany($comboItems);
