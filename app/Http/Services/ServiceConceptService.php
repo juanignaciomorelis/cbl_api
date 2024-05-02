@@ -114,6 +114,7 @@ Class ServiceConceptService extends Service{
 
             ComboConcept::where("IDConceptoCombo", $id)->delete();
             
+            unset($payload['imageUrl']);
             $this->conceptService->update($conceptDb, $payload, $id);
         //});
         
