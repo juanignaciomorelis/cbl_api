@@ -83,7 +83,7 @@ class ServiceRequest extends FormRequest
             'merchandisePlanId' => 'nullable|integer',
             'visible' => 'required|boolean',
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
-            'variant.*.imageUrl' => 'nullable|url:https',
+            'imageUrl' => 'nullable|url:https',
         ];
     }
 
