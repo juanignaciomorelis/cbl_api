@@ -149,6 +149,6 @@ class ServiceRequest extends FormRequest
         $urlProtocol = substr(htmlspecialchars($this->imageUrl), 0, 5);
         $urlType = substr(htmlspecialchars($this->imageUrl), -4);
         
-        if( $urlProtocol != 'https' || !in_array($urlType, ['.jpg,.png,.gif'])) throw new ContabiliumException('IMAGE_URL_ERROR');      
+        if( $urlProtocol != 'https' || !in_array($urlType, ['.jpg','.png','.gif'])) throw new ContabiliumException('IMAGE_URL_ERROR');      
     }
 }
