@@ -55,7 +55,7 @@ class ServiceRequest extends FormRequest
             'merchandisePlanId' => 'nullable|integer',
             'visible' => 'required|boolean',
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
-            'variant.*.imageUrl' => 'nullable|url:https',
+            'variant.*.imageUrl' => 'nullable|url|max:150',
         ];
     }
     
@@ -83,7 +83,7 @@ class ServiceRequest extends FormRequest
             'merchandisePlanId' => 'nullable|integer',
             'visible' => 'required|boolean',
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
-            'variant.*.imageUrl' => 'nullable|url:https',
+            'imageUrl' => 'nullable|url|max:150',
         ];
     }
 
@@ -92,6 +92,7 @@ class ServiceRequest extends FormRequest
     }
 
     public function passedValidation(){
+        if (isset($this->imageUrl)) $this->urlValidate();
 
         $newMap = [];
         foreach($this->map() as $key => $value){
@@ -142,5 +143,12 @@ class ServiceRequest extends FormRequest
         if(JWTAuth::country() == "ar") return config('iva.ar');
         if(JWTAuth::country() == "cl") return config('iva.cl');
         if(JWTAuth::country() == "uy") return config('iva.uy');
+    }
+
+    private function urlValidate(){
+        $urlProtocol = substr(htmlspecialchars($this->imageUrl), 0, 5);
+        $urlType = substr(htmlspecialchars($this->imageUrl), -4);
+        
+        if( $urlProtocol != 'https' || !in_array($urlType, ['.jpg,.png,.gif'])) throw new ContabiliumException('IMAGE_URL_ERROR');      
     }
 }

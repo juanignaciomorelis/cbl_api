@@ -123,7 +123,7 @@ class VariantRequest extends FormRequest
             'variant.*.childrenAttributes.*.id' => 'required|integer',
             'variant.*.childrenAttributes.*.item' =>'required|integer',
             'variant.*.edit' => 'nullable|boolean',
-            'variant.*.imageUrl' => 'nullable|url:https',
+            'variant.*.imageUrl' => 'nullable|url:https|max:150',
             'personId' => 'nullable|integer',
             'purchasePlanId' => 'nullable|integer',
             'salePlanId' => 'nullable|integer',
@@ -143,6 +143,7 @@ class VariantRequest extends FormRequest
         $this->childItemUnique();
         $this->countVariantsValidate();
         $this->notPermitRG();
+        $this->urlValidate();
         
         if ($this->type == 'P') $this->inventaryUnique();
         
@@ -267,5 +268,18 @@ class VariantRequest extends FormRequest
 
     private function notPermitRG(){
         if(JWTAuth::country() != 'ar' && !is_null($this->input('RG5329'))) throw new ContabiliumException('CONCEPT_RG_COUNTRY_DISABLED');
+    }
+
+    private function urlValidate(){
+        for ($i=0; $i < count($this->input('variant')); $i++){
+            $imgeUrl = $this->input('variant.'.$i.'.imageUrl');
+
+            if (!isset($imgeUrl)) continue;
+
+            $urlProtocol = substr(htmlspecialchars($imgeUrl), 0, 5);
+            $urlType = substr(htmlspecialchars($imgeUrl), -4);
+            
+            if( $urlProtocol != 'https' || !in_array($urlType, ['.jpg,.png,.gif'])) throw new ContabiliumException('IMAGE_URL_ERROR');
+        }      
     }
 }
