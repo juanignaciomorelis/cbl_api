@@ -57,7 +57,7 @@ class ProductRequest extends FormRequest
             'merchandisePlanId' => 'nullable|integer',
             'visible' => 'required|boolean',
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
-            'imageUrl' => 'nullable|url:https,jpg,png,gif'
+            'imageUrl' => 'nullable|url|max:150'
         ];
     }
     
