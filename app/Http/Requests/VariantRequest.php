@@ -143,7 +143,7 @@ class VariantRequest extends FormRequest
         $this->childItemUnique();
         $this->countVariantsValidate();
         $this->notPermitRG();
-        $this->urlValidate();
+        //$this->urlValidate();
         
         if ($this->type == 'P') $this->inventaryUnique();
         

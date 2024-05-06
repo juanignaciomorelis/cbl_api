@@ -60,7 +60,7 @@ return [
         "ConDespacho" => "withDispatched",
         "AplicaRG5329" => "RG5329",
         "FechaAlta" => "createdAt",    
-        "Foto" => "image",
+        "Foto" => "imageUrl",
         "IDConceptoPadre" => "parentConceptId",
         "PrecioFinal" => "finalPrice",
         "FechaModificacion" => "updatedAt",

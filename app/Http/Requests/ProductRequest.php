@@ -137,7 +137,7 @@ class ProductRequest extends FormRequest
             "withDispatched" => "ConDespacho",
             "RG5329" => "AplicaRG5329",
             "stock" => "stock",
-            "imageUrl" => "imageUrl",
+            "imageUrl" => "Foto",
         ];
     }
 

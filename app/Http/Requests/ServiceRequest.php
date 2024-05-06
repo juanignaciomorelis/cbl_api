@@ -135,7 +135,7 @@ class ServiceRequest extends FormRequest
             "showDetailed" => "MostrarDetallado",
             "withDispatched" => "ConDespacho",
             "RG5329" => "AplicaRG5329",
-            "imageUrl" => "imageUrl",
+            "imageUrl" => "Foto",
         ];
     }
 
