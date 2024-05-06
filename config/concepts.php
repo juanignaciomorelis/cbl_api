@@ -3,6 +3,7 @@
 return [
     'product' => [],
     'service' => [],
+    'imageType' => ['.jpg', '.jpeg', '.png', '.gif'],
     'combo' => [
         'item' => [
             'min' => 1,
@@ -56,7 +57,7 @@ return [
             'ivaForAll' => 'ivaForAll',
             'edit' => 'Edit', //Parametro para el PUT para diferenciar variante nueva
             'inUse' => 'inUse',
-            "imageUrl" => "imageUrl",
+            "imageUrl" => "Foto",
         ],
         'step' => [
             'redis' => [
