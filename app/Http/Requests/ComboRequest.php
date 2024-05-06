@@ -165,6 +165,8 @@ class ComboRequest extends FormRequest
     private function urlValidate(){
         $urlProtocol = substr(htmlspecialchars($this->imageUrl), 0, 5);
         $urlType = substr(htmlspecialchars($this->imageUrl), -4);
+
+        if($urlType == 'jpeg') $urlType = substr(htmlspecialchars($this->imageUrl), -5);
         
         if( $urlProtocol != 'https' || !in_array($urlType, config('concepts.imageType'))) throw new ContabiliumException('IMAGE_URL_ERROR');      
     }

@@ -278,6 +278,8 @@ class VariantRequest extends FormRequest
 
             $urlProtocol = substr(htmlspecialchars($imgeUrl), 0, 5);
             $urlType = substr(htmlspecialchars($imgeUrl), -4);
+
+            if($urlType == 'jpeg') $urlType = substr(htmlspecialchars($this->imageUrl), -5);
             
             if( $urlProtocol != 'https' || !in_array($urlType, config('concepts.imageType'))) throw new ContabiliumException('IMAGE_URL_ERROR');
         }      
