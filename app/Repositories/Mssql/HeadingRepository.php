@@ -11,7 +11,6 @@ class HeadingRepository extends Heading{
     public function __construct(){
         parent::__construct();
     }
-
     
     public function getHeadings($queryParams){
         $query = Heading::query()->where('IDRubroPadre', null)->orderBy('Nombre', 'ASC');
@@ -31,5 +30,9 @@ class HeadingRepository extends Heading{
             $query->search($queryParams['search']);
             
         return $query;
+    }
+    
+    public function getHeadingByName(string $name) {
+        return Heading::where('Nombre', $name)->first();
     }
 }
