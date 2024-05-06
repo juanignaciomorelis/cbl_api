@@ -31,4 +31,10 @@ class CurrencyRepository extends Currency{
         return Currency::find($id);
     }
     
+    public function getCurrencyByCode(string $code) {
+        return Currency::join('MonedasBase', 'Monedas.IDMonedaBase', '=', 'MonedasBase.IDMonedaBase')
+                ->where('MonedasBase.CodigoISO', $code)
+                ->first();
+    }
+    
 }

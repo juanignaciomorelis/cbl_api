@@ -42,8 +42,8 @@ class BulkImportRepository
                 Moneda varchar(3) COLLATE Modern_Spanish_CI_AS NOT NULL,
                 CodigoProveedor varchar(50) COLLATE Modern_Spanish_CI_AS NULL,
                 AplicaRG5329 bit DEFAULT 0 NOT NULL,
-                Atributo1 varchar(50) COLLATE Modern_Spanish_CI_AS NOT NULL,
-                ItemAtributo1 varchar(50) COLLATE Modern_Spanish_CI_AS NOT NULL,
+                Atributo1 varchar(50) COLLATE Modern_Spanish_CI_AS NULL,
+                ItemAtributo1 varchar(50) COLLATE Modern_Spanish_CI_AS NULL,
                 Atributo2 varchar(50) COLLATE Modern_Spanish_CI_AS NULL,
                 ItemAtributo2 varchar(50) COLLATE Modern_Spanish_CI_AS NULL,
             );'
