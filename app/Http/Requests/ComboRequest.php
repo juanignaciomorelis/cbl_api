@@ -60,7 +60,7 @@ class ComboRequest extends FormRequest
             'showDetailed' => 'nullable|boolean',
             'withDispatched' => 'nullable|boolean',
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
-            'imageUrl' => 'nullable|url|max:150'
+            'image' => 'nullable|url|max:150'
         ];
     }
 
@@ -94,7 +94,7 @@ class ComboRequest extends FormRequest
             'showDetailed' => 'nullable|boolean',
             'withDispatched' => 'nullable|boolean',
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
-            'imageUrl' => 'nullable|url|max:150'
+            'image' => 'nullable|url|max:150'
         ];
     }
 
@@ -104,7 +104,7 @@ class ComboRequest extends FormRequest
 
     public function passedValidation()
     {
-        if (isset($this->imageUrl)) $this->urlValidate();
+        if (isset($this->image)) $this->urlValidate();
 
         $newMap = [];
         foreach($this->map() as $key => $value){
@@ -149,7 +149,7 @@ class ComboRequest extends FormRequest
             "showDetailed" => "MostrarDetallado",
             "withDispatched" => "ConDespacho",
             "RG5329" => "AplicaRG5329",
-            "imageUrl" => "Foto",
+            "image" => "Foto",
         ];
     }
 
@@ -163,10 +163,10 @@ class ComboRequest extends FormRequest
     }
 
     private function urlValidate(){
-        $urlProtocol = substr(htmlspecialchars($this->imageUrl), 0, 5);
-        $urlType = substr(htmlspecialchars($this->imageUrl), -4);
+        $urlProtocol = substr(htmlspecialchars($this->image), 0, 5);
+        $urlType = substr(htmlspecialchars($this->image), -4);
 
-        if($urlType == 'jpeg') $urlType = substr(htmlspecialchars($this->imageUrl), -5);
+        if($urlType == 'jpeg') $urlType = substr(htmlspecialchars($this->image), -5);
         
         if( $urlProtocol != 'https' || !in_array($urlType, config('concepts.imageType'))) throw new ContabiliumException('IMAGE_URL_ERROR');      
     }
