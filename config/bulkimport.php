@@ -1,7 +1,9 @@
 <?php
 $columns = [
     'Nombre' =>'Nombre',
-    'Cod SKU agrupador' =>'Cod SKU agrupador',
+    'Url Imagen' => 'Url Imagen',
+    'Estado' => 'Estado',
+    'SKU padre' => 'SKU padre',
     'SKU variante'=>'SKU variante',
     'Tipo'  =>'Tipo',
     'Moneda'=>'Moneda',
@@ -59,7 +61,7 @@ return [
                 $columns['descripcion']=> 'description',
                 $columns['Moneda']=> 'currencyId',
                 $columns['tipo de iva']=> 'iva',
-                $columns['Cod SKU agrupador']=> 'code',
+                $columns['SKU padre']=> 'code',
                 $columns['proveedor origen']=> 'personId', //revisar
                 $columns['cuentas compra']=> 'purchasePlanId',
                 $columns['cuentas venta']=> 'salePlanId',

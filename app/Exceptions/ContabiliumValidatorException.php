@@ -45,5 +45,6 @@ class ContabiliumValidatorException extends Exception
             return "LABEL";
         if($request->is('api/budgets*'))
             return "BUDGET";
+        if ($request->is('api/bulkimport*')) return 'BULKIMPORT'; 
     }
 }
