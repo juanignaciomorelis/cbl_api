@@ -103,7 +103,7 @@ class ConceptService extends Service
             Transactions::createSql(new PriceHistorical(), PriceHistoricalService::setPriceHistorical($conceptDb));
         }
 
-        if ($conceptDb->isDirty('StockMinimo')) {
+        if ($conceptDb->isDirty('StockMinimo') && $payload['Tipo'] != 'S') {
             $upsertStock = [
                 "StockMinimo" => $payload["StockMinimo"], "IDConcepto" => $id
             ];

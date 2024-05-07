@@ -78,6 +78,8 @@ Class ServiceConceptService extends Service{
     }
 
     public function update($payload, $id, $isVariant = false){
+        $payload['StokMinimo'] = null;
+        
         $comboItems = null;
         $errors = [];
         if(!isset($payload['Tipo'])) $payload = [...$payload, ...["Tipo" => "S"]];
