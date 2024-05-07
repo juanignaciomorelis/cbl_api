@@ -30,6 +30,29 @@ $columns = [
 ];
 
 return [
+    'concept' => [
+        'map' => [
+            'Nombre' => 'Nombre',
+            'CodigoPadre' => 'Codigo',
+            'Descripcion' => 'Descripcion',
+            'PrecioUnitario' => 'PrecioUnitario',
+            'Observaciones' => 'Observaciones',
+            'Iva' => 'Iva',
+            'Tipo' => 'Tipo',
+            'CostoInterno' => 'CostoInterno',
+            'StockMinimo' => 'StockMinimo',
+            'CodigoOEM' => 'CodigoOEM',
+            'Rentabilidad' => 'Rentabilidad',
+            'CodigoBarras' => 'CodigoBarras',
+            'Rubro' => 'IDRubro',
+            'SubRubro' => 'IDSubRubro',
+            'PlanDeCuentaVentas' => 'IDPlanDeCuentaVentas',
+            'PlanDeCuentaCompras' => 'IDPlanDeCuentaCompras',
+            'PlanDeCuentaMercaderia' => 'IDPlanDeCuentaMercaderia',
+            'Moneda' => 'IDMoneda',
+            'AplicaRG5329' => 'AplicaRG5329'
+        ]
+    ],
     'variant' => [
         'conection' => [
             'ar' => [

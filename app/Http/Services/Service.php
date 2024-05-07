@@ -30,7 +30,7 @@ class Service{
         }
     }
 
-    public function checkErrors($errors, $job = null){
+    public function checkErrors($errors, $isJob = false){
         if(count($errors) > 0){
             if($job)
                 return new ContabiliumException($errors);

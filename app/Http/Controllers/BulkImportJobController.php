@@ -12,8 +12,7 @@ class BulkImportJobController extends Controller
     public function __construct(){
     }
     
-    public function createImport(Request $request){
-        //public function createImport(VariantRequest $request){
+    public function createImport(Request $request, $action){
         BulkImportProcess::dispatch(JWTAuth::country(), $request->header(), JWTAuth::id());
     }
 }
