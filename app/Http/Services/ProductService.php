@@ -75,7 +75,6 @@ class ProductService extends Service
         
             $this->conceptService->sanitize($payload);
             
-            unset($payload['imageUrl']);
             $concept = Transactions::createSql(new Concept, $payload);  
             
             $this->conceptService->store($concept);
@@ -136,7 +135,6 @@ class ProductService extends Service
 
         ComboConcept::where("IDConceptoCombo", $id)->delete();
         
-        unset($payload['imageUrl']);
         $this->conceptService->update($conceptDb, $payload, $id);
 
         $this->redis->notifyChange($conceptDb->IDConcepto);

@@ -57,7 +57,7 @@ return [
             'ivaForAll' => 'ivaForAll',
             'edit' => 'Edit', //Parametro para el PUT para diferenciar variante nueva
             'inUse' => 'inUse',
-            "imageUrl" => "imageUrl",
+            "image" => "Foto",
         ],
         'step' => [
             'redis' => [

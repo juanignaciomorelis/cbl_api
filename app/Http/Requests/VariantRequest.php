@@ -76,7 +76,7 @@ class VariantRequest extends FormRequest
             'variant.*.childrenAttributes' => 'required',
             'variant.*.childrenAttributes.*.id' => 'required|integer',
             'variant.*.childrenAttributes.*.item' =>'required|integer',
-            'variant.*.imageUrl' => 'nullable|url:https',
+            'variant.*.image' => 'nullable|url:https',
             'personId' => 'nullable|integer',
             'purchasePlanId' => 'nullable|integer',
             'salePlanId' => 'nullable|integer',
@@ -123,7 +123,7 @@ class VariantRequest extends FormRequest
             'variant.*.childrenAttributes.*.id' => 'required|integer',
             'variant.*.childrenAttributes.*.item' =>'required|integer',
             'variant.*.edit' => 'nullable|boolean',
-            'variant.*.imageUrl' => 'nullable|url:https|max:150',
+            'variant.*.image' => 'nullable|url:https|max:150',
             'personId' => 'nullable|integer',
             'purchasePlanId' => 'nullable|integer',
             'salePlanId' => 'nullable|integer',
@@ -143,7 +143,7 @@ class VariantRequest extends FormRequest
         $this->childItemUnique();
         $this->countVariantsValidate();
         $this->notPermitRG();
-        $this->urlValidate();
+        //$this->urlValidate();
         
         if ($this->type == 'P') $this->inventaryUnique();
         
@@ -272,14 +272,16 @@ class VariantRequest extends FormRequest
 
     private function urlValidate(){
         for ($i=0; $i < count($this->input('variant')); $i++){
-            $imgeUrl = $this->input('variant.'.$i.'.imageUrl');
+            $imgeUrl = $this->input('variant.'.$i.'.image');
 
             if (!isset($imgeUrl)) continue;
 
             $urlProtocol = substr(htmlspecialchars($imgeUrl), 0, 5);
             $urlType = substr(htmlspecialchars($imgeUrl), -4);
+
+            if($urlType == 'jpeg') $urlType = substr(htmlspecialchars($this->image), -5);
             
-            if( $urlProtocol != 'https' || !in_array($urlType, ['.jpg','.png','.gif'])) throw new ContabiliumException('IMAGE_URL_ERROR');
+            if( $urlProtocol != 'https' || !in_array($urlType, config('concepts.imageType'))) throw new ContabiliumException('IMAGE_URL_ERROR');
         }      
     }
 }

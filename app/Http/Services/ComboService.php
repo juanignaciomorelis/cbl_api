@@ -61,7 +61,6 @@ Class ComboService extends Service{
         unset($payload["comboItems"]);
         unset($payload['stock']);
 
-        unset($payload['imageUrl']);
         $concept = Transactions::createSql(new Concept, $payload);
 
         $combos = $concept->combo()->createMany($comboItems);
@@ -98,8 +97,6 @@ Class ComboService extends Service{
     }
 
     public function update($payload, $id){
-        unset($payload['imageUrl']);
-
         $comboItems = null;
         $payload = [...$payload, ...["Tipo" => "C"]];
 
