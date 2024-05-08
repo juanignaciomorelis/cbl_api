@@ -22,7 +22,7 @@ class BulkImportRedis
     }
 
     public function BulkImportRunning() : bool {
-        return $this->redis->hget('job_notify', JWTAuth::id());
+        return $this->redis->exists('job_notify_'.JWTAuth::id());
     }
 
 }

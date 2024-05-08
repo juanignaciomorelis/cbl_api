@@ -15,7 +15,6 @@ class BulkImportService extends Service
 
     public function store($payload){
         if($this->running()) throw new ContabiliumException('BULK_IMPORT_RUNNING');
-        
         unset($payload['file']);
 
         try {

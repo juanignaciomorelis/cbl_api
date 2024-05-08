@@ -15,6 +15,6 @@ class BulkImportController extends Controller
     }
 
     public function running(){
-        return $this->bulkImportService->running();
+        return response()->json($this->bulkImportService->running(), 200);
     }
 }
