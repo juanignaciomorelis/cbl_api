@@ -56,7 +56,8 @@ class ProductRequest extends FormRequest
             'salePlanId' => 'nullable|integer',
             'merchandisePlanId' => 'nullable|integer',
             'visible' => 'required|boolean',
-            'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable')
+            'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
+            'imageUrl' => 'nullable|url:https'
         ];
     }
     
@@ -82,7 +83,8 @@ class ProductRequest extends FormRequest
             'salePlanId' => 'nullable|integer',
             'merchandisePlanId' => 'nullable|integer',
             'visible' => 'required|boolean',
-            'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable')
+            'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
+            'imageUrl' => 'nullable|url:https'
         ];
     }
  
@@ -133,7 +135,8 @@ class ProductRequest extends FormRequest
             "showDetailed" => "MostrarDetallado",
             "withDispatched" => "ConDespacho",
             "RG5329" => "AplicaRG5329",
-            "stock" => "stock"
+            "stock" => "stock",
+            "imageUrl" => "imageUrl",
         ];
     }
 
