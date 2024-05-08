@@ -44,7 +44,7 @@ trait BulkImportTrait
                 unset($row[$index]);
             }
             unset($csv);
-            $concepts[] = $concept;
+            $concepts[$concept['SKU padre']] = $concept;
         }
         return $concepts;
     }
