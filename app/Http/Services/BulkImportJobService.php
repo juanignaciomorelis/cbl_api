@@ -77,14 +77,13 @@ class BulkImportJobService extends Service
             else
                 $concept->IDPlanDeCuentaMercaderia = null;
 
-            $concept->Estado = 'A';
             $concept->Visible = true;
             $concept->IDPersona = null;
             
-            unset($concept->IDUsuario);
-            unset($concept->NombreVariante);
             unset($concept->IDBulkImport);
-            unset($concept->CodigoPadre);
+            unset($concept->IDUsuario);
+            unset($concept->CodigoVariante);
+            unset($concept->NombreVariante);
             unset($concept->Rubro);
             unset($concept->SubRubro);
             unset($concept->Moneda);
