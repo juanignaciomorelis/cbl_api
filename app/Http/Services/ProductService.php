@@ -69,26 +69,20 @@ class ProductService extends Service
                 if(Inventario::where('IDUsuario', JWTAuth::id())->whereIn('IDInventario', collect($stock)->pluck('inventary'))->active()->count() != count($stock)) $errors = [...$errors, 'INVENTARY_NOT_FOUND'];
         }
  
-        //$this->checkErrors($errors, $isJob);
         if($isJob && !empty($errors))
             return $this->checkErrors($errors, $isJob);
         else
             $this->checkErrors($errors);
-
-        //$concept = DB::connection(JWTAuth::country())->transaction(function() use ($stock, $payload){
         
-            $this->conceptService->sanitize($payload);
+        $this->conceptService->sanitize($payload);
             
-            $concept = Transactions::createSql(new Concept, $payload);  
+        $concept = Transactions::createSql(new Concept, $payload);  
             
-            $this->conceptService->store($concept);
+        $this->conceptService->store($concept);
 
-            $this->conceptStock->createZeroStock($concept);
-            if(count($stock) > 0)
-                $this->conceptStock->createStockConcepts($concept, $stock);
-            
-            //return $concept;
-        //});
+        $this->conceptStock->createZeroStock($concept);
+        if(count($stock) > 0)
+            $this->conceptStock->createStockConcepts($concept, $stock);
 
         return ["id" => $concept->IDConcepto];
         

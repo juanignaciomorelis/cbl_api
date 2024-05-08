@@ -12,6 +12,7 @@ use App\Repositories\Mssql\HeadingRepository;
 use App\Repositories\Mssql\CurrencyRepository;
 use App\Repositories\Mssql\AttributesRepository;
 use App\Repositories\Mssql\SalesPlanRepository;
+use App\Models\JobUserLog;
 
 class BulkImportJobService extends Service
 {
@@ -32,36 +33,72 @@ class BulkImportJobService extends Service
     public function create($country, $userId) {
         
         //Inicio de la bandera en redis [userId][status]
-        Redis::connection($country)->hSet('job_notify', $userId, json_encode(['status' => 0]));
+        $redis = Redis::connection($country);
+        $redis->hSet('job_notify_' . $userId, 'status', 1);
         
         //Leer la base de datos temporal
         $conceptsDB = DB::table('temp_concept_table_' . $userId)->get();
         
-        //Procesamiento del array (conceptos con variantes)
+        //Procesamiento del array (conceptos unicos o con variantes)
         $this->createConcepts($conceptsDB);
 
         //Ejecucion de los metodos de guardado/edicion
         $this->processConcepts();
 
         //Final de la bandera en redis [userId][status]
-        Redis::connection($country)->hSet('job_notify', $userId, json_encode(['status' => 1]));
+        $redis->del('job_notify_' . $userId);
 
-        return $this->result;
+        //Guardado del log en Mongo
+        if(!empty($this->result[0])) JobUserLog::create(['user' => $userId, 'country' => $country, 'log' => $this->result]);
+
     }
     
     private function createConcepts($conceptsDB) {
 
         foreach($conceptsDB as $concept) {
-            $conceptId = $this->conceptRepo->getConceptBySku($concept->CodigoPadre)->IDConcepto;
-            $concept->Rubro = $this->headingRepo->getHeadingByName($concept->Rubro)->IDRubro;
-            if($concept->SubRubro) $this->headingRepo->getHeadingByName($concept->SubRubro)->IDRubro;
-            $concept->Moneda = $this->currencyRepo->getCurrencyByCode(strtoupper($concept->Moneda))->IDMoneda;
-            if($concept->PlanDeCuentaVentas) $this->salesRepo->getSalesPlanByName($concept->PlanDeCuentaVentas)->IDPlanDeCuenta;
-            if($concept->PlanDeCuentaCompras) $this->salesRepo->getSalesPlanByName($concept->PlanDeCuentaCompras)->IDPlanDeCuenta;
-            if($concept->PlanDeCuentaMercaderia) $this->salesRepo->getSalesPlanByName($concept->PlanDeCuentaMercaderia)->IDPlanDeCuenta;
+            $conceptId = $this->conceptRepo->getConceptBySku($concept->CodigoPadre) ?? null;
+            $concept->Codigo = $concept->CodigoPadre;
+            $concept->IDRubro = $this->headingRepo->getHeadingByName($concept->Rubro)->IDRubro ?? null;
+            if($concept->SubRubro) $concept->IDSubRubro = $this->headingRepo->getHeadingByName($concept->SubRubro)->IDRubro ?? null;
+            $concept->IDMoneda = $this->currencyRepo->getCurrencyByCode(strtoupper($concept->Moneda))->IDMoneda ?? null;
+            if($concept->Tipo == 'P') $concept->stock = [];
+
+            if($concept->PlanDeCuentaVentas) 
+                $concept->IDPlanDeCuentaVentas = $this->salesRepo->getSalesPlanByName($concept->PlanDeCuentaVentas)->IDPlanDeCuenta ?? null;
+            else 
+                $concept->IDPlanDeCuentaVentas = null;
+
+            if($concept->PlanDeCuentaCompras) 
+                $concept->IDPlanDeCuentaCompras = $this->salesRepo->getSalesPlanByName($concept->PlanDeCuentaCompras)->IDPlanDeCuenta ?? null;
+            else
+                $concept->IDPlanDeCuentaCompras = null;
+
+            if($concept->PlanDeCuentaMercaderia) 
+                $concept->IDPlanDeCuentaMercaderia = $this->salesRepo->getSalesPlanByName($concept->PlanDeCuentaMercaderia)->IDPlanDeCuenta ?? null;
+            else
+                $concept->IDPlanDeCuentaMercaderia = null;
+
+            $concept->Estado = 'A';
+            $concept->Visible = true;
+            $concept->IDPersona = null;
             
+            unset($concept->IDUsuario);
+            unset($concept->NombreVariante);
+            unset($concept->IDBulkImport);
+            unset($concept->CodigoPadre);
+            unset($concept->Rubro);
+            unset($concept->SubRubro);
+            unset($concept->Moneda);
+            unset($concept->PlanDeCuentaVentas);
+            unset($concept->PlanDeCuentaCompras);
+            unset($concept->PlanDeCuentaMercaderia);
+            unset($concept->Atributo1);
+            unset($concept->ItemAtributo1);
+            unset($concept->Atributo2);
+            unset($concept->ItemAtributo2);
+
             if($conceptId){
-                $concept->id = $conceptId;
+                $concept->id = $conceptId->IDConcepto;
                 $this->conceptsUpdate[] = $concept;
             } else {
                 $this->conceptsCreate[] = $concept;
@@ -110,18 +147,25 @@ class BulkImportJobService extends Service
     
     private function processConcepts() {
         
-        foreach($this->conceptsCreate as $concept) {
-            if($concept->Tipo == 'P') 
-                $this->result[] = $this->productService->store($concept, false, true);
-            else 
-                $this->result[] = $this->serviceConceptService->store($concept, false, true);
+        if ($this->conceptsCreate) {
+            foreach($this->conceptsCreate as $concept) {
+                if($concept->Tipo == 'P') 
+                    $this->result[] = $this->productService->store((array)$concept, false, true);
+                else 
+                    $this->result[] = $this->serviceConceptService->store((array)$concept, false, true);
+            }
         }
         
-        foreach($this->conceptsUpdate as $concept) {
-            if($concept->Tipo == 'P') 
-                $this->result[] = $this->productService->update($payload, $concept->id, false, true);
-            else 
-                $this->result[] = $this->serviceConceptService->update($payload, $concept->id, false, true);
+        if ($this->conceptsUpdate) {
+            foreach($this->conceptsUpdate as $concept) {
+                $conceptId = $concept->id;
+                unset($concept->id);
+
+                if($concept->Tipo == 'P')
+                    $this->result[] = $this->productService->update((array)$concept, $conceptId, false, true);
+                else
+                    $this->result[] = $this->serviceConceptService->update((array)$concept, $conceptId, false, true);
+            }
         }
         
     }
