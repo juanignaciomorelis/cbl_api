@@ -98,6 +98,7 @@ Class ComboService extends Service{
     }
 
     public function update($payload, $id){
+        unset($payload['imageUrl']);
 
         $comboItems = null;
         $payload = [...$payload, ...["Tipo" => "C"]];

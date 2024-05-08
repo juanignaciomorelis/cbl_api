@@ -60,7 +60,7 @@ class ComboRequest extends FormRequest
             'showDetailed' => 'nullable|boolean',
             'withDispatched' => 'nullable|boolean',
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
-            'imageUrl' => 'nullable|url:https'
+            'imageUrl' => 'nullable|url|max:150'
         ];
     }
 
@@ -94,7 +94,7 @@ class ComboRequest extends FormRequest
             'showDetailed' => 'nullable|boolean',
             'withDispatched' => 'nullable|boolean',
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
-            'imageUrl' => 'nullable|url:https'
+            'imageUrl' => 'nullable|url|max:150'
         ];
     }
 
@@ -104,6 +104,8 @@ class ComboRequest extends FormRequest
 
     public function passedValidation()
     {
+        if (isset($this->imageUrl)) $this->urlValidate();
+
         $newMap = [];
         foreach($this->map() as $key => $value){
             if($this?->{$key} !== null){
@@ -158,5 +160,12 @@ class ComboRequest extends FormRequest
             'cl' => config('iva.cl'),
             'uy' => config('iva.uy')
         };
+    }
+
+    private function urlValidate(){
+        $urlProtocol = substr(htmlspecialchars($this->imageUrl), 0, 5);
+        $urlType = substr(htmlspecialchars($this->imageUrl), -4);
+        
+        if( $urlProtocol != 'https' || !in_array($urlType, ['.jpg','.png','.gif'])) throw new ContabiliumException('IMAGE_URL_ERROR');      
     }
 }

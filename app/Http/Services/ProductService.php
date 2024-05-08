@@ -136,6 +136,7 @@ class ProductService extends Service
 
         ComboConcept::where("IDConceptoCombo", $id)->delete();
         
+        unset($payload['imageUrl']);
         $this->conceptService->update($conceptDb, $payload, $id);
 
         $this->redis->notifyChange($conceptDb->IDConcepto);
