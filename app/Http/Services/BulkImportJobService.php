@@ -56,8 +56,7 @@ class BulkImportJobService extends Service
     private function createConcepts($conceptsDB) {
 
         foreach($conceptsDB as $concept) {
-            $conceptId = $this->conceptRepo->getConceptBySku($concept->CodigoPadre) ?? null;
-            $concept->Codigo = $concept->CodigoPadre;
+            $conceptId = $this->conceptRepo->getConceptBySku($concept->Codigo) ?? null;
             $concept->IDRubro = $this->headingRepo->getHeadingByName($concept->Rubro)->IDRubro ?? null;
             if($concept->SubRubro) $concept->IDSubRubro = $this->headingRepo->getHeadingByName($concept->SubRubro)->IDRubro ?? null;
             $concept->IDMoneda = $this->currencyRepo->getCurrencyByCode(strtoupper($concept->Moneda))->IDMoneda ?? null;
