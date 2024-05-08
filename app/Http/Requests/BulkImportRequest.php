@@ -3,12 +3,14 @@
 namespace App\Http\Requests;
 
 use App\Exceptions\ContabiliumException;
+use App\Exceptions\ContabiliumValidatorException;
 use App\Imports\CsvImport;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Traits\BulkImportTrait;
 use Illuminate\Validation\Rule;
 use Maatwebsite\Excel\Facades\Excel;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Contracts\Validation\Validator;
 
 class BulkImportRequest extends FormRequest
 {
@@ -59,31 +61,36 @@ class BulkImportRequest extends FormRequest
     {
         return [
             '*.Nombre'=> 'required|string|max:500',
-            '*.Cod SKU agrupador'=> 'required|string|max:50',
-            '*.SKU variante'=> 'nullable|string|max:50',
+            '*.SKU padre'=> 'required|string|max:50',
             '*.Tipo'=> ['required', Rule::in(['P', 'S'])],
+            '*.Estado' => ['required', Rule::in(['A', 'I'])],
+            '*.Url Imagen' => ['nullable','url','max:150', function ($attribute, $value, $error) {
+                $this->urlValidate($value, $error);
+            }],
             '*.Moneda'=> 'required|string',
             '*.Rubro'=> 'required|string',
             '*.Subrubro'=> 'nullable|string',
             '*.descripcion'=> 'nullable|string|max:500',
+            '*.observaciones'=> 'nullable|string',
+            '*.cod oem'=> 'nullable|string|max:50',
+            '*.codigo de barra'=> 'nullable|string|max:128',
             '*.proveedor origen'=> 'nullable|string',
             '*.cuentas compra'=> 'nullable|string',
             '*.cuentas venta'=> 'nullable|string',
             '*.cuenta mercaderia'=> 'nullable|string',
-            '*.alcanzado rg'=> Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
-            '*.observaciones'=> 'nullable|string',
-            '*.Nombre de variante'=> 'string|max:500|required_with:*.SKU variante',//'required|string|max:500',
-            '*.Atributo 1'=> 'required|string|max:50',
-            '*.Variante de atributo 1'=> 'required|string|max:50',
-            '*.Atributo 2'=> 'required|string|max:50',
-            '*.Variante de atributo 2'=> 'required|string|max:50|required_with:*.Atributo 2',
             '*.precio unitario'=> 'required|numeric|min:0|decimal:0,3',
-            '*.tipo de iva'=> [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
-            '*.costo interno'=> 'numeric|min:0|decimal:0,3',
             '*.rentabilidad'=> 'numeric|min:0|decimal:0,3',
-            '*.codigo de barra'=> 'nullable|string|max:128',
+            '*.costo interno'=> 'numeric|min:0|decimal:0,3',
             '*.stock minimo'=> 'nullable|integer|min:0|max_digits:10',
-            '*.cod oem'=> 'nullable|string|max:50',
+            '*.alcanzado rg'=> Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
+            
+            '*.SKU variante'=> 'nullable|string|max:50',
+            '*.Nombre de variante'=> 'nullable|max:500|required_with:*.SKU variante',//'required|string|max:500',
+            '*.Atributo 1'=> 'nullable|string|max:50|required_with:*.SKU variante',
+            '*.Variante de atributo 1'=> 'nullable|string|max:50|required_with:*.Atributo 1',
+            '*.Atributo 2'=> 'nullable|string|max:50',
+            '*.Variante de atributo 2'=> 'nullable|string|max:50|required_with:*.Atributo 2',
+            '*.tipo de iva'=> [Rule::in(config('iva.'.JWTAuth::country())), 'required', 'numeric', 'min:0', 'decimal:0,3'],
             '*.Observaciones de variante' => 'nullable|string',
         ];
     }
@@ -91,31 +98,26 @@ class BulkImportRequest extends FormRequest
 
     public function passedValidation()
     {
-        $this->notPermitRG();
-
-        /*
-        $newMap = $this->makeVariant($this->json);
-
-        $this->request->replace([]);
-        $this->json->replace([]);
-        
-        $this->request->replace($newMap);
-        $this->json->replace($newMap);
-        */     
+        $this->notPermitRG();    
     }
 
 
-    private function ivaByCountry()
-    {
-        return match(JWTAuth::country()) {
-            'ar' => config('iva.ar'),
-            'cl' => config('iva.cl'),
-            'uy' => config('iva.uy')
-        };
+    public function failedValidation(Validator $validator){
+        throw new ContabiliumValidatorException($validator);
     }
 
 
     private function notPermitRG(){
         if(JWTAuth::country() != 'ar' && !is_null($this->input('RG5329'))) throw new ContabiliumException('CONCEPT_RG_COUNTRY_DISABLED');
+    }
+    
+
+    private function urlValidate($url, $error){
+        $urlProtocol = substr(htmlspecialchars($url), 0, 5);
+        $urlType = substr(htmlspecialchars($url), -4);
+
+        if($urlType == 'jpeg') $urlType = substr(htmlspecialchars($url), -5);
+        
+        if( $urlProtocol != 'https' || !in_array($urlType, config('concepts.imageType'))) $error('IMAGE_URL_ERROR');     
     }
 }

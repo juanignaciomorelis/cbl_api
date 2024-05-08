@@ -148,4 +148,7 @@ class ConceptsRepository {
         ])->get();
     }
     
+    public function getConceptBySku(string $code) {
+        return Concept::where('Codigo', $code)->first();
+    }
 }

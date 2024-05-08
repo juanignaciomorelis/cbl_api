@@ -2,24 +2,24 @@
 
 namespace App\Http\Services;
 
-use App\Imports\CsvImport;
-use Maatwebsite\Excel\Facades\Excel;
+use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\BulkImportRepository;
-use App\Http\Services\VariantService;
-use Illuminate\Support\Facades\Redis;
 
 class BulkImportService extends Service
 {
-    public function __construct(public BulkImportRepository $repository, public VariantService $variantService){       
+    public function __construct(public BulkImportRepository $repository){       
     }
 
 
     public function store($payload){
-        //$csv = Excel::toArray(new CsvImport, $payload['file']);
         unset($payload['file']);
 
-        $this->repository->createTable();
+        try {
+            $this->repository->createTable();
+        } catch (\Throwable $th) {
+            throw new ContabiliumException("INTERNAL_CODE_ERROR");            
+        }
 
         $this->import($payload);
 
@@ -29,19 +29,18 @@ class BulkImportService extends Service
 
     private function import($concepts){
         foreach ($concepts as $payload){
-            $child = in_array($payload['Tipo'], ['P','S']) ? 1 : 0; 
+            //$child = $payload['SKU variante'] ? 1 : 0; 
 
             $sql = [
                 'IDUsuario' => (int)JWTAuth::id(),
                 'Nombre' => $payload['Nombre'],
-                'NombreVariante' => $payload['Nombre de variante'],
-                'CodigoPadre' => $payload['Cod SKU agrupador'],
-                'Codigo' => $payload['SKU variante'],
+                'Codigo' => $payload['SKU padre'],
                 'Descripcion' => $payload['descripcion'],
                 'PrecioUnitario' => (float)$payload['precio unitario'],
-                'Observaciones' => $child ? $payload['Observaciones de variante'] : $payload['observaciones'],
+                'Observaciones' => $payload['observaciones'],
                 'Iva' => (int)$payload['tipo de iva'],
                 'Tipo' => $payload['Tipo'],
+                'Estado' => $payload['Estado'],
                 'CostoInterno' => (float)$payload['costo interno'],
                 'StockMinimo' => (int)$payload['stock minimo'],
                 'CodigoOEM' => $payload['cod oem'] ,
@@ -55,6 +54,11 @@ class BulkImportService extends Service
                 'Moneda' => $payload['Moneda'],
                 'CodigoProveedor' => $payload['proveedor origen'] ,
                 'AplicaRG5329' => isset($payload['alcanzado rg']) ?  $payload['alcanzado rg'] : null,
+                'Foto' => $payload['Url Imagen'],
+                
+                //Datos de Variante
+                'CodigoVariante' => $payload['SKU variante'],
+                'NombreVariante' => $payload['Nombre de variante'],
                 'Atributo1' => $payload['Atributo 1'],
                 'ItemAtributo1' => $payload['Variante de atributo 1'],
                 'Atributo2' => $payload['Atributo 2'],
@@ -63,22 +67,5 @@ class BulkImportService extends Service
 
             $this->repository->insetrTable($sql);
         }        
-    }
-
-    
-    public function create($payload, $country, $userId) {
-
-        //Inicio de la bandera en redis [userId][status]
-        Redis::connection($country)->hSet('job_notify', $userId, json_encode(['status' => 0]));
-        
-        //Procesamiento del array (conceptoS con variantes)
-
-        //Ejecucion de los metodos de guardado/edicion
-        $status[] = $this->variantService->store($payload, 1);
-
-        //Final de la bandera redis [userId][status]
-        Redis::connection($country)->hSet('job_notify', $userId, json_encode(['status' => 1]));
-
-        return $status;
     }
 }

@@ -9,11 +9,11 @@ use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
-use App\Http\Services\BulkImportService;
+use App\Http\Services\BulkImportJobService;
 use Illuminate\Support\Facades\Redis;
 use App\Models\JobUserLog;
 
-class ProcessBulkImport implements ShouldQueue
+class BulkImportProcess implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
@@ -24,7 +24,7 @@ class ProcessBulkImport implements ShouldQueue
      */
     private $redis;
     
-    public function __construct(private $payload, private $country, private $header, private $userId)
+    public function __construct(private $country, private $header, private $userId)
     {
         $this->redis = Redis::connection($this->country);
     }
@@ -34,10 +34,10 @@ class ProcessBulkImport implements ShouldQueue
      *
      * @return void
      */
-    public function handle(BulkImportService $serviceImport)
+    public function handle(BulkImportJobService $serviceImport)
     {
         $this->redis->hSet('header', 'token', json_encode([$this->header]));
-        $mongoLog = $serviceImport->create($this->payload, $this->country, $this->userId);
+        $mongoLog = $serviceImport->create($this->country, $this->userId);
 
         if(!empty($mongoLog[0])) {
             JobUserLog::create([

@@ -92,4 +92,11 @@ class AttributesRepository
     public function getsByIdsWhitItems($ids){
         return Attributes::whereIn('IDAtributo',$ids)->with(['items' => fn ($query) => $query->orderBy('Nombre')]);        
     }
+    
+    public function getItemAttribute($idAttr, $itemName) {
+        return Attributes::join('ItemsAtributos', 'Atributos.IDAtributo', '=', 'ItemsAtributos.IDAtributo')
+                ->where('Atributos.IDAtributo', $idAttr)
+                ->where('ItemsAtributos.Nombre', $itemName)
+                ->first();
+    }
 }

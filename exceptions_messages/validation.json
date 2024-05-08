@@ -97,5 +97,6 @@
     "Uuid" : "UUID_ERROR",
     "Regex" : "REGEX_ERROR",
     "MaxDecimals" : "MAX_DECIMALS",
-    "WithoutSpaces" : "WITHOUT_SPACES"
+    "WithoutSpaces" : "WITHOUT_SPACES",
+    "ImageUrlError" : "IMAGE_URL_ERROR"
 }
