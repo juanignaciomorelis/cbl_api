@@ -45,11 +45,11 @@ class BulkImportJobService extends Service
         //Ejecucion de los metodos de guardado/edicion
         $this->processConcepts();
 
-        //Final de la bandera en redis [userId][status]
-        $redis->del('job_notify_' . $userId);
-
         //Guardado del log en Mongo
         if(!empty($this->result[0])) JobUserLog::create(['user' => $userId, 'country' => $country, 'log' => $this->result]);
+        
+        //Final de la bandera en redis [userId][status]
+        $redis->del('job_notify_' . $userId);
 
     }
     
