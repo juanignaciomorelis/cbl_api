@@ -56,7 +56,8 @@ return [
             'unitPriceForAll' => 'unitPriceForAll',
             'ivaForAll' => 'ivaForAll',
             'edit' => 'Edit', //Parametro para el PUT para diferenciar variante nueva
-            'inUse' => 'inUse'
+            'inUse' => 'inUse',
+            "image" => "Foto",
         ],
         'step' => [
             'redis' => [

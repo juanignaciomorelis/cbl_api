@@ -41,7 +41,7 @@ class VariantService extends Service
         $this->attributesSave = [];
     }
     
-    public function store($payload, $job = null){
+    public function store($payload, $isJob = null){
         try{
 
             //Payload
@@ -80,8 +80,8 @@ class VariantService extends Service
             $childconceptsValidation = $time_end - $time_start;
 
             $time_start = microtime(true);
-            if($job && !empty($this->errors[0]))
-                return $this->checkErrors($this->errors, $job);
+            if($isJob && !empty($this->errors[0]))
+                return $this->checkErrors($this->errors, $isJob);
             else
                 $this->checkErrors($this->errors);
             $time_end = microtime(true);
@@ -142,7 +142,7 @@ class VariantService extends Service
         
     }
     
-    public function update($payload, $id, $job = null) {
+    public function update($payload, $id, $isJob = null) {
         try{
             //Payload
             $attributes = $payload['Atributo'];
@@ -163,8 +163,8 @@ class VariantService extends Service
             $this->conceptsValidations($payload, $id);
             $this->attributes($attributes, null, null);
             $this->childconcepts($variants, $id, $payload);
-            if($job && !empty($this->errors[0]))
-                return $this->checkErrors($this->errors, $job);
+            if($isJob && !empty($this->errors[0]))
+                return $this->checkErrors($this->errors, $isJob);
             else
                 $this->checkErrors($this->errors);
             //$this->checkErrors($this->errors);

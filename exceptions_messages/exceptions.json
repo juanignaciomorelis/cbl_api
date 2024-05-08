@@ -41,6 +41,7 @@
     "CONCEPT_NOT_PARENT" : "The concept is not parent",
     "CONCEPT_SELECTED_NOT_FOUND" : "The selected concept does not exist",
     "CONCEPT_RG_COUNTRY_DISABLED" : "The selected country does not have RG5329",
+    "BULK_IMPORT_RUNNING" : "There is an import in process",
     "ENTITY_MISSING_ERROR" : "The field doesn't be set on the payload",
     "ENTITY_IN_ERROR" : "The field doesn't have an accepted value",
     "ENTITY_REGEX_ERROR" : "The pattern accepted for this field is not accepted",
@@ -107,5 +108,6 @@
     "LABEL_IN_ERROR" : "The field doesn't have an accepted value",
     "LABEL_SIZE_NOT_FOUND" : "Label size is invalid",
     "BULK_IMPORT_CSV_DISTINC" :"Incorrect number of columns",
+    "IMAGE_URL_ERROR" : "The url of the image is not valid",
     "BULK_IMPORT_RUNNING" : "There is an import in process"
 }

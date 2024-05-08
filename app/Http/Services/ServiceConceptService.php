@@ -30,7 +30,7 @@ Class ServiceConceptService extends Service{
 
     use ConceptTrait;
     
-    public function store($payload, $isVariant = false){
+    public function store($payload, $isVariant = false, $isJob = false){
 
         $errors = [];
         if(!isset($payload['Tipo'])) $payload = [...$payload, ...["Tipo" => "S"]];
@@ -55,7 +55,10 @@ Class ServiceConceptService extends Service{
             }
         } 
 
-        $this->checkErrors($errors);
+        if($isJob && !empty($errors))
+            return $this->checkErrors($errors, $isJob);
+        else
+            $this->checkErrors($errors);
 
         $this->conceptService->sanitize($payload);
 
@@ -77,7 +80,8 @@ Class ServiceConceptService extends Service{
         return $query->limit($this->limit)->get();
     }
 
-    public function update($payload, $id, $isVariant = false){
+    public function update($payload, $id, $isVariant = false, $isJob = false){
+
         $comboItems = null;
         $errors = [];
         if(!isset($payload['Tipo'])) $payload = [...$payload, ...["Tipo" => "S"]];
@@ -103,19 +107,22 @@ Class ServiceConceptService extends Service{
             }
         } else {
             $conceptDb = $this->repository->getConceptWithRelations($id);
-        }
+        }        
 
-        $this->checkErrors($errors);
+        if($isJob && !empty($errors))
+            return $this->checkErrors($errors, $isJob);
+        else
+            $this->checkErrors($errors);
         
         $this->conceptService->sanitize($payload);
-        
+
         //DB::connection(JWTAuth::country())->transaction(function() use ($conceptDb, $payload, $id){
 
             ComboConcept::where("IDConceptoCombo", $id)->delete();
-            
+
             $this->conceptService->update($conceptDb, $payload, $id);
         //});
-        
+
         $this->redis->notifyChange($conceptDb->IDConcepto);
         return ["id" => $conceptDb->IDConcepto];
     }

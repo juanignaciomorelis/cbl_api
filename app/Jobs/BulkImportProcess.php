@@ -11,7 +11,6 @@ use Illuminate\Queue\SerializesModels;
 
 use App\Http\Services\BulkImportJobService;
 use Illuminate\Support\Facades\Redis;
-use App\Models\JobUserLog;
 
 class BulkImportProcess implements ShouldQueue
 {
@@ -37,16 +36,7 @@ class BulkImportProcess implements ShouldQueue
     public function handle(BulkImportJobService $serviceImport)
     {
         $this->redis->hSet('header', 'token', json_encode([$this->header]));
-        $mongoLog = $serviceImport->create($this->country, $this->userId);
-
-        if(!empty($mongoLog[0])) {
-            JobUserLog::create([
-                'user' => $this->userId,
-                'country' => $this->country,
-                'header' => $this->header,
-                'log' => $mongoLog
-            ]);
-        }
+        $serviceImport->create($this->country, $this->userId);
         //$this->redis->del('header');
     }
 }

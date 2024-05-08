@@ -2,6 +2,8 @@
 
 namespace App\Http\Services;
 
+use App\Http\Services\ProductService;
+use App\Http\Services\ServiceConceptService;
 use App\Http\Services\VariantService;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\DB;
@@ -9,29 +11,104 @@ use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\HeadingRepository;
 use App\Repositories\Mssql\CurrencyRepository;
 use App\Repositories\Mssql\AttributesRepository;
+use App\Repositories\Mssql\SalesPlanRepository;
+use App\Models\JobUserLog;
 
 class BulkImportJobService extends Service
 {
-    public function __construct(public VariantService $variantService,
+    private $conceptsCreate;
+    private $conceptsUpdate;
+    private $result;
+    
+    public function __construct(public ProductService $productService,
+                                public ServiceConceptService $serviceConceptService,
+                                public VariantService $variantService,
                                 public ConceptsRepository $conceptRepo,
                                 public HeadingRepository $headingRepo,
                                 public CurrencyRepository $currencyRepo,
-                                public AttributesRepository $attributesRepo){       
+                                public AttributesRepository $attributesRepo,
+                                public SalesPlanRepository $salesRepo){
     }
     
     public function create($country, $userId) {
         
         //Inicio de la bandera en redis [userId][status]
-        Redis::connection($country)->hSet('job_notify', $userId, json_encode(['status' => 0]));
+        $redis = Redis::connection($country);
+        $redis->hSet('job_notify_' . $userId, 'status', 1);
         
         //Leer la base de datos temporal
-        $conceptsAndVariants = DB::table('temp_concept_table_' . $userId)->get();
+        $conceptsDB = DB::table('temp_concept_table_' . $userId)->get();
         
-        //Procesamiento del array (conceptoS con variantes)
+        //Procesamiento del array (conceptos unicos o con variantes)
+        $this->createConcepts($conceptsDB);
+
+        //Ejecucion de los metodos de guardado/edicion
+        $this->processConcepts();
+
+        //Guardado del log en Mongo
+        if(!empty($this->result[0])) JobUserLog::create(['user' => $userId, 'country' => $country, 'log' => $this->result]);
+        
+        //Final de la bandera en redis [userId][status]
+        $redis->del('job_notify_' . $userId);
+
+    }
+    
+    private function createConcepts($conceptsDB) {
+
+        foreach($conceptsDB as $concept) {
+            $conceptId = $this->conceptRepo->getConceptBySku($concept->Codigo) ?? null;
+            $concept->IDRubro = $this->headingRepo->getHeadingByName($concept->Rubro)->IDRubro ?? null;
+            if($concept->SubRubro) $concept->IDSubRubro = $this->headingRepo->getHeadingByName($concept->SubRubro)->IDRubro ?? null;
+            $concept->IDMoneda = $this->currencyRepo->getCurrencyByCode(strtoupper($concept->Moneda))->IDMoneda ?? null;
+            if($concept->Tipo == 'P') $concept->stock = [];
+
+            if($concept->PlanDeCuentaVentas) 
+                $concept->IDPlanDeCuentaVentas = $this->salesRepo->getSalesPlanByName($concept->PlanDeCuentaVentas)->IDPlanDeCuenta ?? null;
+            else 
+                $concept->IDPlanDeCuentaVentas = null;
+
+            if($concept->PlanDeCuentaCompras) 
+                $concept->IDPlanDeCuentaCompras = $this->salesRepo->getSalesPlanByName($concept->PlanDeCuentaCompras)->IDPlanDeCuenta ?? null;
+            else
+                $concept->IDPlanDeCuentaCompras = null;
+
+            if($concept->PlanDeCuentaMercaderia) 
+                $concept->IDPlanDeCuentaMercaderia = $this->salesRepo->getSalesPlanByName($concept->PlanDeCuentaMercaderia)->IDPlanDeCuenta ?? null;
+            else
+                $concept->IDPlanDeCuentaMercaderia = null;
+
+            $concept->Visible = true;
+            $concept->IDPersona = null;
+            
+            unset($concept->IDBulkImport);
+            unset($concept->IDUsuario);
+            unset($concept->CodigoVariante);
+            unset($concept->NombreVariante);
+            unset($concept->Rubro);
+            unset($concept->SubRubro);
+            unset($concept->Moneda);
+            unset($concept->PlanDeCuentaVentas);
+            unset($concept->PlanDeCuentaCompras);
+            unset($concept->PlanDeCuentaMercaderia);
+            unset($concept->Atributo1);
+            unset($concept->ItemAtributo1);
+            unset($concept->Atributo2);
+            unset($concept->ItemAtributo2);
+
+            if($conceptId){
+                $concept->id = $conceptId->IDConcepto;
+                $this->conceptsUpdate[] = $concept;
+            } else {
+                $this->conceptsCreate[] = $concept;
+            }
+        }
+
+    }
+    
+    private function createVariants($conceptsDB) {
+        
         $concepts = [];
         $variants = [];
-        
-        //dd($conceptsAndVariants);
 
         foreach ($conceptsAndVariants as $key => $concept) {
 
@@ -63,89 +140,32 @@ class BulkImportJobService extends Service
             }
 
         }
+
+    }
+    
+    private function processConcepts() {
         
-        dd($concepts, $variants);
-        
-        /*
-         * {
-                "type": "V",
-                "name": "MASSI VARIANT REPLICATED - TEST 1",
-                "code": "MASSI VARIANT REPLICATED - TEST 1",
-                "status": "A",
-                "description": "",
-                "headingId": 3355,
-                "barcode": "",
-                "currencyId": 755,
-                "internalCost": 0,
-                "profitability": 0,
-                "unitPrice": 0,
-                "iva": 21,
-                "visible": true,
-                "RG5329": false,
-                "observations": "MASSI VARIANT REPLICATED - TEST 1",
-                "attribute": [
-                    {"id": 961, "item": 4207},
-                    {"id": 961, "item": 4209}
-                ],
-                "variant": [
-                {
-                    "id": 4587460,
-                    "name": "MASSI VARIANT REPLICATED - RUBRO EDITADO",
-                    "status": "A",
-                    "code": "MASS-AMA-0109 RUBRO EDITADO",
-                    "barcode": "",
-                    "oemCode": null,
-                    "internalCost": 0,
-                    "profitability": 0,
-                    "unitPrice": 5000,
-                    "finalPrice": 0,
-                    "iva": 21,
-                    "minStock": null,
-                    "description": "",
-                    "observations": "",
-                    "edit": true,
-                    "childrenAttributes": [
-                        {
-                            "id": 961,
-                            "item": 4207
-                        }
-                    ]
-                },
-                {
-                    "id": 4587461,
-                    "name": "MASSI VARIANT REPLICATED - TEST 108 AZUL",
-                    "status": "A",
-                    "code": "MASS-AZU-0108 EDITADO",
-                    "barcode": "",
-                    "oemCode": null,
-                    "internalCost": 0,
-                    "profitability": 0,
-                    "unitPrice": 0,
-                    "finalPrice": 0,
-                    "iva": 21,
-                    "minStock": null,
-                    "description": "",
-                    "observations": "",
-                    "edit": false,
-                    "childrenAttributes": [
-                        {
-                            "id": 961,
-                            "item": 4209
-                        }
-                    ]
-                }
-                ]
+        if ($this->conceptsCreate) {
+            foreach($this->conceptsCreate as $concept) {
+                if($concept->Tipo == 'P') 
+                    $this->result[] = $this->productService->store((array)$concept, false, true);
+                else 
+                    $this->result[] = $this->serviceConceptService->store((array)$concept, false, true);
             }
-         */
+        }
+        
+        if ($this->conceptsUpdate) {
+            foreach($this->conceptsUpdate as $concept) {
+                $conceptId = $concept->id;
+                unset($concept->id);
 
-        //Ejecucion de los metodos de guardado/edicion
-        //$status[] = $this->variantService->store($payload, 1);
-        $status[] = $this->variantService->update($payload, $id, $job);
-
-        //Final de la bandera redis [userId][status]
-        Redis::connection($country)->hSet('job_notify', $userId, json_encode(['status' => 1]));
-
-        return $status;
+                if($concept->Tipo == 'P')
+                    $this->result[] = $this->productService->update((array)$concept, $conceptId, false, true);
+                else
+                    $this->result[] = $this->serviceConceptService->update((array)$concept, $conceptId, false, true);
+            }
+        }
+        
     }
     
 }

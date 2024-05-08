@@ -32,6 +32,7 @@ $columns = [
 ];
 
 return [
+    'concept' => [],
     'variant' => [
         'conection' => [
             'ar' => [

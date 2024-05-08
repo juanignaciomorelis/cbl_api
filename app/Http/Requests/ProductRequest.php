@@ -56,7 +56,8 @@ class ProductRequest extends FormRequest
             'salePlanId' => 'nullable|integer',
             'merchandisePlanId' => 'nullable|integer',
             'visible' => 'required|boolean',
-            'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable')
+            'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
+            'image' => 'nullable|url|max:150'
         ];
     }
     
@@ -82,7 +83,8 @@ class ProductRequest extends FormRequest
             'salePlanId' => 'nullable|integer',
             'merchandisePlanId' => 'nullable|integer',
             'visible' => 'required|boolean',
-            'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable')
+            'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
+            'image' => 'nullable|url|max:150'
         ];
     }
  
@@ -91,7 +93,8 @@ class ProductRequest extends FormRequest
     }
 
     public function passedValidation(){
-        
+        if (isset($this->image)) $this->urlValidate();
+
         $newMap = [];
         foreach($this->map() as $key => $value){
             if($this?->{$key} !== null){
@@ -133,7 +136,8 @@ class ProductRequest extends FormRequest
             "showDetailed" => "MostrarDetallado",
             "withDispatched" => "ConDespacho",
             "RG5329" => "AplicaRG5329",
-            "stock" => "stock"
+            "stock" => "stock",
+            "image" => "Foto",
         ];
     }
 
@@ -141,5 +145,15 @@ class ProductRequest extends FormRequest
         if(JWTAuth::country() == "ar") return config('iva.ar');
         if(JWTAuth::country() == "cl") return config('iva.cl');
         if(JWTAuth::country() == "uy") return config('iva.uy');
+    }
+
+
+    private function urlValidate(){
+        $urlProtocol = substr(htmlspecialchars($this->image), 0, 5);
+        $urlType = substr(htmlspecialchars($this->image), -4);
+
+        if($urlType == 'jpeg') $urlType = substr(htmlspecialchars($this->image), -5);
+        
+        if( $urlProtocol != 'https' || !in_array($urlType, config('concepts.imageType'))) throw new ContabiliumException('IMAGE_URL_ERROR');      
     }
 }
