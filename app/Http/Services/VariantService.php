@@ -41,7 +41,7 @@ class VariantService extends Service
         $this->attributesSave = [];
     }
     
-    public function store($payload){
+    public function store($payload, $isJob = null){
         try{
 
             //Payload
@@ -80,7 +80,10 @@ class VariantService extends Service
             $childconceptsValidation = $time_end - $time_start;
 
             $time_start = microtime(true);
-            $this->checkErrors($this->errors);
+            if($isJob && !empty($this->errors[0]))
+                return $this->checkErrors($this->errors, $isJob);
+            else
+                $this->checkErrors($this->errors);
             $time_end = microtime(true);
             $checkErrorsValidation = $time_end - $time_start;
 
@@ -139,7 +142,7 @@ class VariantService extends Service
         
     }
     
-    public function update($payload, $id) {
+    public function update($payload, $id, $isJob = null) {
         try{
             //Payload
             $attributes = $payload['Atributo'];
@@ -160,7 +163,11 @@ class VariantService extends Service
             $this->conceptsValidations($payload, $id);
             $this->attributes($attributes, null, null);
             $this->childconcepts($variants, $id, $payload);
-            $this->checkErrors($this->errors);
+            if($isJob && !empty($this->errors[0]))
+                return $this->checkErrors($this->errors, $isJob);
+            else
+                $this->checkErrors($this->errors);
+            //$this->checkErrors($this->errors);
              
             unset($payload['Atributo']);
             unset($payload['Variante']);
@@ -381,7 +388,6 @@ class VariantService extends Service
             if(!\App\Models\Currency::where('IDMoneda', $payload['IDMoneda'])->first()->Activa) $this->errors = [...$this->errors, 'CURRENCY_NOT_ACTIVATE'];
 
         if(($payload['IDPersona'] ?? null) && !\App\Models\Persona::where('IDPersona', $payload['IDPersona'])->user()->first()) $this->errors = [...$this->errors, 'PROVIDER_NOT_FOUND'];
-
         if(JWTAuth::user()->UsaPlanCorporativo){
             if(($payload['IDPlanDeCuentaCompras'] ?? null) && !\App\Models\PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaCompras'])->first()) $this->errors = [...$this->errors, 'PURCHASE_PLAN_NOT_FOUND'];
             if(($payload['IDPlanDeCuentaVentas'] ?? null) && !\App\Models\PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $this->errors = [...$this->errors, 'SALE_PLAN_NOT_FOUND'];

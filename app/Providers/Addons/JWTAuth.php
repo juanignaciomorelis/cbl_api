@@ -7,6 +7,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Http\Request;
 use App\Http\Services\JwtService;
 use App\Models\UsuariosAdicionales;
+use Illuminate\Support\Facades\Redis;
 
 class JWTAuth
 {
@@ -26,6 +27,18 @@ class JWTAuth
                 $this->aditional = $this->isAditional();
                 $this->user = $this->user();
                 $this->aditionalUser = $this->aditionalUser();
+            }
+        } else {
+            //Autorizacion desatendida para los Jobs
+            $redis = json_decode(Redis::connection('ar')->hGet('header', 'token'));
+            if ($redis) {
+                $this->token =  trim(str_replace("Bearer", "", $redis[0]->authorization[0]));
+                $this->decode = $this->decode();
+                if ($this->decode) {
+                    $this->aditional = $this->isAditional();
+                    $this->user = $this->user();
+                    $this->aditionalUser = $this->aditionalUser();
+                }
             }
         }
     }

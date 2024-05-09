@@ -40,7 +40,7 @@ class ProductService extends Service
 
     use ConceptTrait;
     
-    public function store($payload, $isVariant = false){
+    public function store($payload, $isVariant = false, $isJob = false){
 
         $stock = $payload['stock'] ?? [];
         unset($payload['stock']);
@@ -69,22 +69,20 @@ class ProductService extends Service
                 if(Inventario::where('IDUsuario', JWTAuth::id())->whereIn('IDInventario', collect($stock)->pluck('inventary'))->active()->count() != count($stock)) $errors = [...$errors, 'INVENTARY_NOT_FOUND'];
         }
  
-        $this->checkErrors($errors);
-
-        //$concept = DB::connection(JWTAuth::country())->transaction(function() use ($stock, $payload){
+        if($isJob && !empty($errors))
+            return $this->checkErrors($errors, $isJob);
+        else
+            $this->checkErrors($errors);
         
-            $this->conceptService->sanitize($payload);
+        $this->conceptService->sanitize($payload);
             
-            $concept = Transactions::createSql(new Concept, $payload);  
+        $concept = Transactions::createSql(new Concept, $payload);  
             
-            $this->conceptService->store($concept);
+        $this->conceptService->store($concept);
 
-            $this->conceptStock->createZeroStock($concept);
-            if(count($stock) > 0)
-                $this->conceptStock->createStockConcepts($concept, $stock);
-            
-            //return $concept;
-        //});
+        $this->conceptStock->createZeroStock($concept);
+        if(count($stock) > 0)
+            $this->conceptStock->createStockConcepts($concept, $stock);
 
         return ["id" => $concept->IDConcepto];
         
@@ -100,7 +98,7 @@ class ProductService extends Service
         return $query->limit($this->limit)->get();
     }
 
-    public function update($payload, $id, $isVariant = false){
+    public function update($payload, $id, $isVariant = false, $isJob = false){
 
         unset($payload['stock']);
         if(!isset($payload['Tipo'])) $payload = [...$payload, ...["Tipo" => "P"]];
@@ -129,7 +127,11 @@ class ProductService extends Service
             $conceptDb = $this->repository->getConceptWithRelations($id);
         }
 
-        $this->checkErrors($errors);
+        //$this->checkErrors($errors, $isJob);
+        if($isJob && !empty($errors))
+            return $this->checkErrors($errors, $isJob);
+        else
+            $this->checkErrors($errors);
 
         $this->conceptService->sanitize($payload);
 

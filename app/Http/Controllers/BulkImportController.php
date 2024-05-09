@@ -1,0 +1,16 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Controllers\Controller;
+use App\Http\Requests\BulkImportRequest;
+use App\Http\Services\BulkImportService;
+
+class BulkImportController extends Controller
+{
+    public function __construct(public BulkImportService $bulkImportService){}
+    
+    public function store(BulkImportRequest $request){
+        return $this->bulkImportService->store($request->all());
+    }
+}

@@ -106,5 +106,7 @@
   "BARCODE_FORMAT_NOT_FOUND": "This barcode format not exist",
   "LABEL_NO_DATA": "This label has no data",
   "LABEL_IN_ERROR": "The field doesn't have an accepted value",
-  "LABEL_SIZE_NOT_FOUND": "Label size is invalid"
+  "LABEL_SIZE_NOT_FOUND": "Label size is invalid",
+  "BULK_IMPORT_CSV_DISTINC" :"Incorrect number of columns",
+  "IMAGE_URL_ERROR" : "The url of the image is not valid"
 }
