@@ -4,6 +4,7 @@ namespace App\Http\Services;
 
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Repositories\Mongo\BulkImportMongoRepository;
 use App\Repositories\Mssql\BulkImportRepository;
 use App\Repositories\Redis\BulkImportRedis;
 
@@ -76,4 +77,13 @@ class BulkImportService extends Service
         $redis = new BulkImportRedis;
         return $redis->BulkImportRunning();
     }
+
+
+    public function index(){
+        $mongo = new BulkImportMongoRepository;
+        $query = $mongo->getHistory();
+
+        return $query->paginate(5);
+    }
+
 }
