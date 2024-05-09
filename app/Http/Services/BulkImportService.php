@@ -7,6 +7,7 @@ use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mongo\BulkImportMongoRepository;
 use App\Repositories\Mssql\BulkImportRepository;
 use App\Repositories\Redis\BulkImportRedis;
+use Illuminate\Database\Eloquent\Collection;
 
 class BulkImportService extends Service
 {
@@ -82,6 +83,10 @@ class BulkImportService extends Service
     public function index(){
         $mongo = new BulkImportMongoRepository;
         $query = $mongo->getHistory();
+
+        if($this->running() && (request()->input('page', 1) || request()->input('page', null))){
+           if ($first = $query->first()) $first['running'] = 'inProgress';
+        }
 
         return $query->paginate(5);
     }

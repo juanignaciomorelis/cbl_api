@@ -15,7 +15,12 @@ class BulkImportResource extends JsonResource
      */
     public function toArray($request)
     {
-        $countImport = $this->countImports($this->log);
+        if(isset($this->running)) {
+            $this->status = 'inProgress';
+            $countImport = '--/--';
+        }
+        
+        if(!isset($this->running)) $countImport = $this->countImports($this->log);
         $respose = [ 'status' => $this->status, 'countImports' => $countImport];
 
         $resource = $this->mapResource();
