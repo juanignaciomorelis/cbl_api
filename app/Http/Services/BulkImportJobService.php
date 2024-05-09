@@ -13,6 +13,7 @@ use App\Repositories\Mssql\CurrencyRepository;
 use App\Repositories\Mssql\AttributesRepository;
 use App\Repositories\Mssql\SalesPlanRepository;
 use App\Models\JobUserLog;
+use Illuminate\Support\Facades\Schema;
 
 class BulkImportJobService extends Service
 {
@@ -36,7 +37,7 @@ class BulkImportJobService extends Service
         $redis = Redis::connection($country);
         $redis->hSet('job_notify_' . $userId, 'status', 1);
         
-        //Leer la base de datos temporal
+        //Lee la tabla temporal
         $conceptsDB = DB::table('temp_concept_table_' . $userId)->get();
         
         //Procesamiento del array (conceptos unicos o con variantes)
@@ -44,10 +45,13 @@ class BulkImportJobService extends Service
 
         //Ejecucion de los metodos de guardado/edicion
         $this->processConcepts();
-
+        
         //Guardado del log en Mongo
         if(!empty($this->result[0])) JobUserLog::create(['user' => $userId, 'country' => $country, 'log' => $this->result]);
         
+        //Elminia la tabla temporal
+        Schema::dropIfExists('temp_concept_table_' . $userId);
+
         //Final de la bandera en redis [userId][status]
         $redis->del('job_notify_' . $userId);
 
