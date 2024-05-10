@@ -5,6 +5,7 @@ namespace App\Http\Services;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\BulkImportRepository;
+use App\Repositories\Redis\BulkImportRedis;
 
 class BulkImportService extends Service
 {
@@ -13,6 +14,7 @@ class BulkImportService extends Service
 
 
     public function store($payload){
+        if($this->running()) throw new ContabiliumException('BULK_IMPORT_RUNNING');
         unset($payload['file']);
 
         try {
@@ -67,5 +69,11 @@ class BulkImportService extends Service
 
             $this->repository->insetrTable($sql);
         }        
+    }
+
+
+    public function running() : bool {
+        $redis = new BulkImportRedis;
+        return $redis->BulkImportRunning();
     }
 }

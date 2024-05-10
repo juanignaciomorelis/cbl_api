@@ -13,4 +13,8 @@ class BulkImportController extends Controller
     public function store(BulkImportRequest $request){
         return $this->bulkImportService->store($request->all());
     }
+
+    public function running(){
+        return response()->json($this->bulkImportService->running(), 200);
+    }
 }

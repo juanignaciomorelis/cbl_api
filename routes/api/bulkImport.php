@@ -9,6 +9,10 @@ Route::apiResource('bulkimport', BulkImportController::class)->middleware(['auth
     'store',    
 ]);
 
+Route::controller(BulkImportController::class)->middleware(['auth'])->prefix('bulkimport')->group(function() {
+    Route::get('running','running');
+});
+
 Route::controller(BulkImportJobController::class)->middleware(['auth'])->prefix('import')->group(function() {
     Route::post('','createImport');
 });
