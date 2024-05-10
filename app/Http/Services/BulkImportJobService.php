@@ -33,27 +33,31 @@ class BulkImportJobService extends Service
     
     public function create($country, $userId) {
         
-        //Inicio de la bandera en redis [userId][status]
-        $redis = Redis::connection($country);
-        $redis->hSet('job_notify_' . $userId, 'status', 1);
-        
-        //Lee la tabla temporal
-        $conceptsDB = DB::table('temp_concept_table_' . $userId)->get();
-        
-        //Procesamiento del array (conceptos unicos o con variantes)
-        $this->createConcepts($conceptsDB);
+        if(Schema::hasTable('temp_concept_table_' . $userId)) {
 
-        //Ejecucion de los metodos de guardado/edicion
-        $this->processConcepts();
-        
-        //Guardado del log en Mongo
-        if(!empty($this->result[0])) JobUserLog::create(['user' => $userId, 'country' => $country, 'log' => $this->result]);
-        
-        //Elminia la tabla temporal
-        Schema::dropIfExists('temp_concept_table_' . $userId);
+            //Inicio de la bandera en redis [userId][status]
+            $redis = Redis::connection($country);
+            $redis->hSet('job_notify_' . $userId, 'status', 1);
 
-        //Final de la bandera en redis [userId][status]
-        $redis->del('job_notify_' . $userId);
+            //Lee la tabla temporal
+            $conceptsDB = DB::table('temp_concept_table_' . $userId)->get();
+
+            //Procesamiento del array (conceptos unicos o con variantes)
+            $this->createConcepts($conceptsDB);
+
+            //Ejecucion de los metodos de guardado/edicion
+            $this->processConcepts();
+
+            //Guardado del log en Mongo
+            if(!empty($this->result[0])) JobUserLog::create(['user' => $userId, 'country' => $country, 'log' => $this->result]);
+
+            //Elminia la tabla temporal
+            Schema::dropIfExists('temp_concept_table_' . $userId);
+
+            //Final de la bandera en redis [userId][status]
+            $redis->del('job_notify_' . $userId);
+
+        }
 
     }
     
