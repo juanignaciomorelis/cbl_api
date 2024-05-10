@@ -109,5 +109,6 @@
     "LABEL_SIZE_NOT_FOUND": "Label size is invalid",
     "BULK_IMPORT_CSV_DISTINC" :"Incorrect number of columns",
     "IMAGE_URL_ERROR" : "The url of the image is not valid",
-    "BULK_IMPORT_RUNNING" : "There is an import in process"
+    "BULK_IMPORT_RUNNING" : "There is an import in process",
+    "BULK_IMPORT_MAX_ERROR" : "The file exceeded the allowed amount"
 }

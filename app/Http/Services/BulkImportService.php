@@ -88,7 +88,7 @@ class BulkImportService extends Service
            if ($first = $query->first()) $first['running'] = 'inProgress';
         }
 
-        return $query->paginate(5);
+        return $query->paginate(config('bulkimport.limit'));
     }
 
 }

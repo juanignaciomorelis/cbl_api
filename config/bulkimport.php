@@ -33,6 +33,8 @@ $columns = [
 
 return [
     'concept' => [],
+    'max' => 1000,
+    'limit' => 5,
     'variant' => [
         'conection' => [
             'ar' => [

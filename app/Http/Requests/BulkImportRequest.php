@@ -44,6 +44,8 @@ class BulkImportRequest extends FormRequest
         $concept = $this->makeConcept($csv);
         unset($csv);
 
+        if (count($concept) > config('bulkimport.max')) throw new ContabiliumException('BULK_IMPORT_MAX_ERROR');
+
         $this->request->replace([]);
         $this->json->replace([]);
         
