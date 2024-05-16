@@ -11,7 +11,6 @@ use Illuminate\Queue\SerializesModels;
 
 use App\Http\Services\BulkImportJobService;
 use Illuminate\Support\Facades\Redis;
-use App\Providers\Addons\Facades\JWTAuth;
 
 class BulkImportProcess implements ShouldQueue
 {
