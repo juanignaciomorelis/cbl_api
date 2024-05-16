@@ -32,7 +32,7 @@ class BulkImportJobService extends Service
     }
     
     public function create($country, $userId, $token) {
-        //dd($token, $country, $userId);
+
         //Conexion a Redis
         $redis = Redis::connection($country);
         
