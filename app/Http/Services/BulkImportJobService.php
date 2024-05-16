@@ -31,12 +31,14 @@ class BulkImportJobService extends Service
                                 public SalesPlanRepository $salesRepo){
     }
     
-    public function create($country, $userId) {
+    public function create($token, $country, $userId) {
+
+        //Conexion a Redis
+        $redis = Redis::connection($country);
         
         if(Schema::hasTable('temp_concept_table_' . $userId)) {
 
             //Inicio de la bandera en redis [userId][status]
-            $redis = Redis::connection($country);
             $redis->hSet('job_notify_' . $userId, 'status', 1);
 
             //Lee la tabla temporal
@@ -58,6 +60,9 @@ class BulkImportJobService extends Service
             $redis->del('job_notify_' . $userId);
 
         }
+        
+        //Borrado del token desatendido en Redis
+        if ($token == json_decode($redis->hGet('header', 'token'))[0]->authorization[0]) $redis->del('header');
 
     }
     

@@ -11,6 +11,7 @@ use Illuminate\Queue\SerializesModels;
 
 use App\Http\Services\BulkImportJobService;
 use Illuminate\Support\Facades\Redis;
+use App\Providers\Addons\Facades\JWTAuth;
 
 class BulkImportProcess implements ShouldQueue
 {
@@ -21,11 +22,10 @@ class BulkImportProcess implements ShouldQueue
      *
      * @return void
      */
-    private $redis;
-    
-    public function __construct(private $country, private $header, private $userId)
+    public function __construct(private $request)
     {
-        $this->redis = Redis::connection($this->country);
+        $redis = Redis::connection(JWTAuth::country());
+        $redis->hSet('header', 'token', json_encode([$this->request])); //Guardado del token desatendido para el job
     }
 
     /**
@@ -35,8 +35,6 @@ class BulkImportProcess implements ShouldQueue
      */
     public function handle(BulkImportJobService $serviceImport)
     {
-        $this->redis->hSet('header', 'token', json_encode([$this->header]));
-        $serviceImport->create($this->country, $this->userId);
-        //$this->redis->del('header');
+        $serviceImport->create($this->request['authorization'][0], JWTAuth::country(), JWTAuth::id());
     }
 }
