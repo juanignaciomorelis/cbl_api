@@ -22,10 +22,13 @@ class BulkImportProcess implements ShouldQueue
      *
      * @return void
      */
-    public function __construct(private $request)
+    
+    //private $redis;
+
+    public function __construct(private $token, private $country, private $userId)
     {
-        $redis = Redis::connection(JWTAuth::country());
-        $redis->hSet('header', 'token', json_encode([$this->request])); //Guardado del token desatendido para el job
+        //Guardado del token desatendido para el job
+        Redis::connection($country)->hSet('header', 'token', json_encode([$token]));
     }
 
     /**
@@ -35,6 +38,6 @@ class BulkImportProcess implements ShouldQueue
      */
     public function handle(BulkImportJobService $serviceImport)
     {
-        $serviceImport->create($this->request['authorization'][0], JWTAuth::country(), JWTAuth::id());
+        $serviceImport->create($this->country, $this->userId, $this->token);
     }
 }

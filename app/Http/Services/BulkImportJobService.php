@@ -31,8 +31,8 @@ class BulkImportJobService extends Service
                                 public SalesPlanRepository $salesRepo){
     }
     
-    public function create($token, $country, $userId) {
-
+    public function create($country, $userId, $token) {
+        //dd($token, $country, $userId);
         //Conexion a Redis
         $redis = Redis::connection($country);
         
@@ -62,7 +62,7 @@ class BulkImportJobService extends Service
         }
         
         //Borrado del token desatendido en Redis
-        if ($token == json_decode($redis->hGet('header', 'token'))[0]->authorization[0]) $redis->del('header');
+        if ($token == json_decode($redis->hGet('header', 'token'))[0]) $redis->del('header');
 
     }
     
