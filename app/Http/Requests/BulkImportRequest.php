@@ -69,7 +69,7 @@ class BulkImportRequest extends FormRequest
             '*.Url Imagen' => ['nullable','url','max:150', function ($attribute, $value, $error) {
                 $this->urlValidate($value, $error);
             }],
-            '*.Moneda'=> 'required|string',
+            '*.Moneda'=> ['required','string', Rule::in(config('bulkimport.currency.'.JWTAuth::country()))],
             '*.Rubro'=> 'required|string',
             '*.Subrubro'=> 'nullable|string',
             '*.descripcion'=> 'nullable|string|max:500',
@@ -85,6 +85,7 @@ class BulkImportRequest extends FormRequest
             '*.costo interno'=> 'numeric|min:0|decimal:0,3',
             '*.stock minimo'=> 'nullable|integer|min:0|max_digits:10',
             '*.alcanzado rg'=> Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
+            '*.tipo de iva'=> [Rule::in(config('iva.'.JWTAuth::country())), 'required', 'numeric', 'min:0', 'decimal:0,3'],
             
             /*
             '*.SKU variante'=> 'nullable|string|max:50',
@@ -93,7 +94,6 @@ class BulkImportRequest extends FormRequest
             '*.Variante de atributo 1'=> 'nullable|string|max:50|required_with:*.Atributo 1',
             '*.Atributo 2'=> 'nullable|string|max:50',
             '*.Variante de atributo 2'=> 'nullable|string|max:50|required_with:*.Atributo 2',
-            '*.tipo de iva'=> [Rule::in(config('iva.'.JWTAuth::country())), 'required', 'numeric', 'min:0', 'decimal:0,3'],
             '*.Observaciones de variante' => 'nullable|string',
             */
         ];

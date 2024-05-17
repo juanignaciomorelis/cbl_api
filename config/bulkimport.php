@@ -39,6 +39,11 @@ return [
     'concept' => [],
     'max' => 1000,
     'limit' => 5,
+    'currency' => [
+        'ar' => ['ARS', 'USD'],
+        'cl' => ['ARS','USD','UYU','CLP','EUR'],
+        'uy' => ['ARS','USD','UYU']
+    ],
     'variant' => [
         'conection' => [
             'ar' => [
