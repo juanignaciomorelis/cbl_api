@@ -86,6 +86,7 @@ class BulkImportRequest extends FormRequest
             '*.stock minimo'=> 'nullable|integer|min:0|max_digits:10',
             '*.alcanzado rg'=> Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
             
+            /*
             '*.SKU variante'=> 'nullable|string|max:50',
             '*.Nombre de variante'=> 'nullable|max:500|required_with:*.SKU variante',//'required|string|max:500',
             '*.Atributo 1'=> 'nullable|string|max:50|required_with:*.SKU variante',
@@ -94,6 +95,7 @@ class BulkImportRequest extends FormRequest
             '*.Variante de atributo 2'=> 'nullable|string|max:50|required_with:*.Atributo 2',
             '*.tipo de iva'=> [Rule::in(config('iva.'.JWTAuth::country())), 'required', 'numeric', 'min:0', 'decimal:0,3'],
             '*.Observaciones de variante' => 'nullable|string',
+            */
         ];
     }
 
