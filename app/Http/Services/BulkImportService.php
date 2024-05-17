@@ -37,8 +37,8 @@ class BulkImportService extends Service
             $sql = [
                 'IDUsuario' => (int)JWTAuth::id(),
                 'Nombre' => $payload['Nombre'],
-                'Codigo' => $payload['SKU padre'],
-                'Descripcion' => $payload['descripcion'],
+                'Codigo' => $payload['SKU'],
+                'Descripcion' => $payload['descripción'],
                 'PrecioUnitario' => (float)$payload['precio unitario'],
                 'Observaciones' => $payload['observaciones'],
                 'Iva' => (int)$payload['tipo de iva'],
@@ -56,7 +56,7 @@ class BulkImportService extends Service
                 'PlanDeCuentaMercaderia' =>$payload['cuentas mercaderia'] ?? null,
                 'Moneda' => $payload['Moneda'],
                 'CodigoProveedor' => $payload['proveedor origen'] ,
-                'AplicaRG5329' => isset($payload['alcanzado rg']) ?  $payload['alcanzado rg'] : null,
+                'AplicaRG5329' => isset($payload['RG 5329-2023']) ?  $payload['RG 5329-2023'] : null,
                 'Foto' => $payload['Url Imagen'],
                 
                 //Datos de Variante

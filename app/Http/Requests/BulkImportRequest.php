@@ -63,7 +63,7 @@ class BulkImportRequest extends FormRequest
     {
         return [
             '*.Nombre'=> 'required|string|max:500',
-            '*.SKU padre'=> 'required|string|max:50',
+            '*.SKU'=> 'required|string|max:50',
             '*.Tipo'=> ['required', Rule::in(['P', 'S'])],
             '*.Estado' => ['required', Rule::in(['A', 'I'])],
             '*.Url Imagen' => ['nullable','url','max:150', function ($attribute, $value, $error) {
@@ -72,7 +72,7 @@ class BulkImportRequest extends FormRequest
             '*.Moneda'=> ['required','string', Rule::in(config('bulkimport.currency.'.JWTAuth::country()))],
             '*.Rubro'=> 'required|string',
             '*.Subrubro'=> 'nullable|string',
-            '*.descripcion'=> 'nullable|string|max:500',
+            '*.descripción'=> 'nullable|string|max:500',
             '*.observaciones'=> 'nullable|string',
             '*.cod oem'=> 'nullable|string|max:50',
             '*.codigo de barra'=> 'nullable|string|max:128',
@@ -84,7 +84,9 @@ class BulkImportRequest extends FormRequest
             '*.rentabilidad'=> 'numeric|min:0|decimal:0,3',
             '*.costo interno'=> 'numeric|min:0|decimal:0,3',
             '*.stock minimo'=> 'nullable|integer|min:0|max_digits:10',
-            '*.alcanzado rg'=> Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
+            '*.RG 5329-2023'=> [Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),function ($attribute, $value) {
+                $this->notPermitRG($value);
+            }],
             '*.tipo de iva'=> [Rule::in(config('iva.'.JWTAuth::country())), 'required', 'numeric', 'min:0', 'decimal:0,3'],
             
             /*
@@ -102,7 +104,7 @@ class BulkImportRequest extends FormRequest
 
     public function passedValidation()
     {
-        $this->notPermitRG();    
+        //$this->notPermitRG();    
     }
 
 
@@ -111,8 +113,8 @@ class BulkImportRequest extends FormRequest
     }
 
 
-    private function notPermitRG(){
-        if(JWTAuth::country() != 'ar' && !is_null($this->input('RG5329'))) throw new ContabiliumException('CONCEPT_RG_COUNTRY_DISABLED');
+    private function notPermitRG($rg){
+        if(JWTAuth::country() != 'ar' && !is_null($rg)) throw new ContabiliumException('CONCEPT_RG_COUNTRY_DISABLED');
     }
     
 
