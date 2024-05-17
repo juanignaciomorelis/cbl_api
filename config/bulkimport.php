@@ -16,25 +16,34 @@ $columns = [
     'cuenta mercaderia'=>'cuenta mercaderia',
     'alcanzado rg'=>'alcanzado rg',
     'observaciones'=>'observaciones',
-    'Nombre de variante'=>'Nombre de variante',
-    'Atributo 1'=>'Atributo 1',
-    'Variante de atributo 1'=>'Variante de atributo 1',
-    'Atributo 2'=>'Atributo 2',
-    'Variante de atributo 2'=>'Variante de atributo 2',
-    'precio unitario'=>'precio unitario',
     'tipo de iva'=>'tipo de iva',
     'costo interno'=>'costo interno',
     'rentabilidad'=>'rentabilidad',
     'codigo de barra'=>'codigo de barra',
     'stock minimo'=>'stock minimo',
     'cod oem'=>'cod oem',
+
+    /*
+    //Variantes
+    'Nombre de variante'=>'Nombre de variante',
+    'Atributo 1'=>'Atributo 1',
+    'Variante de atributo 1'=>'Variante de atributo 1',
+    'Atributo 2'=>'Atributo 2',
+    'Variante de atributo 2'=>'Variante de atributo 2',
+    'precio unitario'=>'precio unitario',
     'Observaciones de variante'=>'Observaciones de variante',
+    */
 ];
 
 return [
     'concept' => [],
     'max' => 1000,
     'limit' => 5,
+    'currency' => [
+        'ar' => ['ARS', 'USD'],
+        'cl' => ['ARS','USD','UYU','CLP','EUR'],
+        'uy' => ['ARS','USD','UYU']
+    ],
     'variant' => [
         'conection' => [
             'ar' => [

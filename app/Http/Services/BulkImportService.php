@@ -19,10 +19,9 @@ class BulkImportService extends Service
         if($this->running()) throw new ContabiliumException('BULK_IMPORT_RUNNING');
         unset($payload['file']);
 
-        try {
+        if(!$this->repository->createTable()){
+            $this->repository->dropTable();
             $this->repository->createTable();
-        } catch (\Throwable $th) {
-            throw new ContabiliumException("INTERNAL_CODE_ERROR");            
         }
 
         $this->import($payload);
@@ -61,12 +60,12 @@ class BulkImportService extends Service
                 'Foto' => $payload['Url Imagen'],
                 
                 //Datos de Variante
-                'CodigoVariante' => $payload['SKU variante'],
-                'NombreVariante' => $payload['Nombre de variante'],
-                'Atributo1' => $payload['Atributo 1'],
-                'ItemAtributo1' => $payload['Variante de atributo 1'],
-                'Atributo2' => $payload['Atributo 2'],
-                'ItemAtributo2' => $payload['Variante de atributo 2'],
+                'CodigoVariante' => $payload['SKU variante'] ?? null,
+                'NombreVariante' => $payload['Nombre de variante'] ?? null,
+                'Atributo1' => $payload['Atributo 1'] ?? null,
+                'ItemAtributo1' => $payload['Variante de atributo 1'] ?? null,
+                'Atributo2' => $payload['Atributo 2'] ?? null,
+                'ItemAtributo2' => $payload['Variante de atributo 2'] ?? null,
             ];
 
             $this->repository->insetrTable($sql);
