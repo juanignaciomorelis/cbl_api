@@ -26,4 +26,9 @@ class BulkImportController extends Controller
         $history = $this->bulkImportService->index();
         return new BulkImportCollection($history);
     }
+
+
+    public function importView(){
+        return $this->bulkImportService->importView();
+    }
 }

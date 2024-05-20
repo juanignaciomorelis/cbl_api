@@ -90,4 +90,9 @@ class BulkImportService extends Service
         return $query->paginate(config('bulkimport.limit'));
     }
 
+
+    public function importView(){
+        dd($this->repository->getTable());
+    }
+
 }

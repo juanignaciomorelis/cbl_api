@@ -3,6 +3,7 @@
 namespace App\Repositories\Mssql;
 
 use App\Providers\Addons\Facades\JWTAuth;
+use Illuminate\Support\Facades\DB;
 use PDO;
 
 class BulkImportRepository
@@ -131,5 +132,10 @@ class BulkImportRepository
 
     public function dropTable(){
         return $this->sql->exec('DROP TABLE '.SELF::TABLE.$this->userId);
+    }
+
+
+    public function getTable(){
+        return DB::table(SELF::TABLE.$this->userId)->get();
     }
 }
