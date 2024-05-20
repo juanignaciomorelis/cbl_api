@@ -68,7 +68,7 @@ class BulkImportService extends Service
                 'ItemAtributo2' => $payload['Variante de atributo 2'] ?? null,
             ];
 
-            $this->repository->insetrTable($sql);
+            $this->repository->insertTable($sql);
         }        
     }
 
