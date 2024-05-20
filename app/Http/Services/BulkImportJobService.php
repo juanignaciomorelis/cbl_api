@@ -32,12 +32,12 @@ class BulkImportJobService extends Service
     }
     
     public function create($country, $userId, $token) {
-
-        //Conexion a Redis
-        $redis = Redis::connection($country);
         
         if(Schema::hasTable('temp_concept_table_' . $userId)) {
 
+            //Conexion a Redis
+            $redis = Redis::connection($country);
+            
             //Inicio de la bandera en redis [userId][status]
             $redis->hSet('job_notify_' . $userId, 'status', 1);
 
@@ -60,9 +60,6 @@ class BulkImportJobService extends Service
             $redis->del('job_notify_' . $userId);
 
         }
-        
-        //Borrado del token desatendido en Redis
-        if ($token == json_decode($redis->hGet('header', 'token'))[0]) $redis->del('header');
 
     }
     
