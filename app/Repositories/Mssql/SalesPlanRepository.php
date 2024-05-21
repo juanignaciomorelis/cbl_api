@@ -7,6 +7,10 @@ use App\Models\PlanDeCuenta;
 class SalesPlanRepository
 {
     public function getSalesPlanByName($name) {
-        PlanDeCuenta::where('Nombre', $name)->first();
+        return PlanDeCuenta::where('Nombre', $name)->first();
+    }
+    
+    public function getSalesPlanByCode($code) {
+        return PlanDeCuenta::where('Codigo', $code)->first();
     }
 }

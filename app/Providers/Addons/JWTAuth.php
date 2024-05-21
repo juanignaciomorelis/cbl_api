@@ -30,14 +30,16 @@ class JWTAuth
             }
         } else {
             //Autorizacion desatendida para los Jobs
-            $redis = json_decode(Redis::connection('ar')->hGet('header', 'token'));
-            if ($redis) {
-                $this->token =  trim(str_replace("Bearer", "", $redis[0]->authorization[0]));
-                $this->decode = $this->decode();
-                if ($this->decode) {
-                    $this->aditional = $this->isAditional();
-                    $this->user = $this->user();
-                    $this->aditionalUser = $this->aditionalUser();
+            if ($request->path() != 'api/login') {
+                $redis = json_decode(Redis::connection('ar')->lpop('cbl_bulkimport_queue'));
+                if ($redis) {
+                    $this->token =  trim(str_replace("Bearer", "", $redis->token));
+                    $this->decode = $this->decode();
+                    if ($this->decode) {
+                        $this->aditional = $this->isAditional();
+                        $this->user = $this->user();
+                        $this->aditionalUser = $this->aditionalUser();
+                    }
                 }
             }
         }

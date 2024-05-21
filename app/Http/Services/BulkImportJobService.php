@@ -12,6 +12,7 @@ use App\Repositories\Mssql\HeadingRepository;
 use App\Repositories\Mssql\CurrencyRepository;
 use App\Repositories\Mssql\AttributesRepository;
 use App\Repositories\Mssql\SalesPlanRepository;
+use App\Repositories\Mssql\PersonaRepository;
 use App\Models\JobUserLog;
 use Illuminate\Support\Facades\Schema;
 
@@ -28,15 +29,18 @@ class BulkImportJobService extends Service
                                 public HeadingRepository $headingRepo,
                                 public CurrencyRepository $currencyRepo,
                                 public AttributesRepository $attributesRepo,
-                                public SalesPlanRepository $salesRepo){
+                                public SalesPlanRepository $salesRepo,
+                                public PersonaRepository $personaRepo){
     }
     
-    public function create($country, $userId) {
+    public function create($userId, $country, $email) {
         
-        if(Schema::hasTable('temp_concept_table_' . $userId)) {
+        if(Schema::connection($country)->hasTable('temp_concept_table_' . $userId)) {
 
-            //Inicio de la bandera en redis [userId][status]
+            //Conexion a Redis
             $redis = Redis::connection($country);
+            
+            //Inicio de la bandera en redis [userId][status]
             $redis->hSet('job_notify_' . $userId, 'status', 1);
 
             //Lee la tabla temporal
@@ -49,10 +53,10 @@ class BulkImportJobService extends Service
             $this->processConcepts();
 
             //Guardado del log en Mongo
-            if(!empty($this->result[0])) JobUserLog::create(['user' => $userId, 'country' => $country, 'log' => $this->result]);
+            if(!empty($this->result[0])) JobUserLog::create(['user' => $userId, 'country' => $country, 'email' => $email, 'log' => $this->result]);
 
             //Elminia la tabla temporal
-            Schema::dropIfExists('temp_concept_table_' . $userId);
+            Schema::connection($country)->dropIfExists('temp_concept_table_' . $userId);
 
             //Final de la bandera en redis [userId][status]
             $redis->del('job_notify_' . $userId);
@@ -71,23 +75,27 @@ class BulkImportJobService extends Service
             if($concept->Tipo == 'P') $concept->stock = [];
 
             if($concept->PlanDeCuentaVentas) 
-                $concept->IDPlanDeCuentaVentas = $this->salesRepo->getSalesPlanByName($concept->PlanDeCuentaVentas)->IDPlanDeCuenta ?? null;
+                $concept->IDPlanDeCuentaVentas = $this->salesRepo->getSalesPlanByCode($concept->PlanDeCuentaVentas)->IDPlanDeCuenta ?? null;
             else 
                 $concept->IDPlanDeCuentaVentas = null;
 
             if($concept->PlanDeCuentaCompras) 
-                $concept->IDPlanDeCuentaCompras = $this->salesRepo->getSalesPlanByName($concept->PlanDeCuentaCompras)->IDPlanDeCuenta ?? null;
+                $concept->IDPlanDeCuentaCompras = $this->salesRepo->getSalesPlanByCode($concept->PlanDeCuentaCompras)->IDPlanDeCuenta ?? null;
             else
                 $concept->IDPlanDeCuentaCompras = null;
 
             if($concept->PlanDeCuentaMercaderia) 
-                $concept->IDPlanDeCuentaMercaderia = $this->salesRepo->getSalesPlanByName($concept->PlanDeCuentaMercaderia)->IDPlanDeCuenta ?? null;
+                $concept->IDPlanDeCuentaMercaderia = $this->salesRepo->getSalesPlanByCode($concept->PlanDeCuentaMercaderia)->IDPlanDeCuenta ?? null;
             else
                 $concept->IDPlanDeCuentaMercaderia = null;
 
+            if ($concept->CodigoProveedor)
+                $concept->IDPersona = $this->personaRepo->getByCode($concept->CodigoProveedor)->IDPersona ?? null;
+            else
+                $concept->IDPersona = null;
+
             $concept->Visible = true;
-            $concept->IDPersona = null;
-            
+
             unset($concept->IDBulkImport);
             unset($concept->IDUsuario);
             unset($concept->CodigoVariante);
@@ -98,6 +106,7 @@ class BulkImportJobService extends Service
             unset($concept->PlanDeCuentaVentas);
             unset($concept->PlanDeCuentaCompras);
             unset($concept->PlanDeCuentaMercaderia);
+            unset($concept->CodigoProveedor);
             unset($concept->Atributo1);
             unset($concept->ItemAtributo1);
             unset($concept->Atributo2);
