@@ -24,11 +24,10 @@ class BulkImportService extends Service
             $this->repository->createTable();
         }
 
-        $this->repository->insetrTable(array_values($payload));
+        $this->repository->insertTable(array_values($payload));
 
         return response()->json($payload, 200);
     }
-
 
 
     public function running() : bool {

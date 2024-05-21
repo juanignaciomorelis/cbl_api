@@ -61,7 +61,7 @@ class BulkImportRepository
         
     }
 
-    public function insetrTable($params){
+    public function insertTable($params){
         return DB::table(SELF::TABLE.$this->userId)->insert($params);   
     }
 
