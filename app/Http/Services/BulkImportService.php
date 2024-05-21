@@ -24,7 +24,11 @@ class BulkImportService extends Service
             $this->repository->createTable();
         }
 
-        $this->repository->insertTable(array_values($payload));
+        collect(array_values($payload))->chunk(500)->each(
+            function ($payload){
+                $this->repository->insertTable($payload->toArray());
+            }
+        );
 
         return response()->json($payload, 200);
     }
