@@ -3,38 +3,47 @@ $columns = [
     'Nombre' =>'Nombre',
     'Url Imagen' => 'Url Imagen',
     'Estado' => 'Estado',
-    'SKU padre' => 'SKU padre',
+    'SKU' => 'SKU',
     'SKU variante'=>'SKU variante',
     'Tipo'  =>'Tipo',
     'Moneda'=>'Moneda',
     'Rubro' =>'Rubro',
     'Subrubro'=>'Subrubro',
-    'descripcion'=>'descripcion',
+    'descripción'=>'descripción',
     'proveedor origen'=>'proveedor origen',
     'cuentas compra'=>'cuentas compra',
     'cuentas venta'=>'cuentas venta',
     'cuenta mercaderia'=>'cuenta mercaderia',
-    'alcanzado rg'=>'alcanzado rg',
+    'RG 5329-2023'=>'RG 5329-2023',
     'observaciones'=>'observaciones',
-    'Nombre de variante'=>'Nombre de variante',
-    'Atributo 1'=>'Atributo 1',
-    'Variante de atributo 1'=>'Variante de atributo 1',
-    'Atributo 2'=>'Atributo 2',
-    'Variante de atributo 2'=>'Variante de atributo 2',
-    'precio unitario'=>'precio unitario',
     'tipo de iva'=>'tipo de iva',
     'costo interno'=>'costo interno',
     'rentabilidad'=>'rentabilidad',
     'codigo de barra'=>'codigo de barra',
     'stock minimo'=>'stock minimo',
     'cod oem'=>'cod oem',
+
+    /*
+    //Variantes
+    'Nombre de variante'=>'Nombre de variante',
+    'Atributo 1'=>'Atributo 1',
+    'Variante de atributo 1'=>'Variante de atributo 1',
+    'Atributo 2'=>'Atributo 2',
+    'Variante de atributo 2'=>'Variante de atributo 2',
+    'precio unitario'=>'precio unitario',
     'Observaciones de variante'=>'Observaciones de variante',
+    */
 ];
 
 return [
     'concept' => [],
     'max' => 1000,
     'limit' => 5,
+    'currency' => [
+        'ar' => ['ARS', 'USD'],
+        'cl' => ['ARS','USD','UYU','CLP','EUR'],
+        'uy' => ['ARS','USD','UYU']
+    ],
     'variant' => [
         'conection' => [
             'ar' => [
@@ -61,21 +70,22 @@ return [
                 $columns['Nombre']=> 'name',
                 $columns['Rubro']=> 'headingId',
                 $columns['Subrubro']=> 'subHeadingId',
-                $columns['descripcion']=> 'description',
+                $columns['descripción']=> 'description',
                 $columns['Moneda']=> 'currencyId',
                 $columns['tipo de iva']=> 'iva',
-                $columns['SKU padre']=> 'code',
+                $columns['SKU']=> 'code',
                 $columns['proveedor origen']=> 'personId', //revisar
                 $columns['cuentas compra']=> 'purchasePlanId',
                 $columns['cuentas venta']=> 'salePlanId',
                 $columns['cuenta mercaderia']=> 'merchandisePlanId',
-                $columns['alcanzado rg']=> 'RG5329',
+                $columns['RG 5329-2023']=> 'RG5329',
                 $columns['observaciones']=> 'observations',
                 
                 ///Datos globales
                 $columns['codigo de barra'] => 'barcode',
                 $columns['cod oem']=> 'oemCode',
             ],
+            /*
             'children' => [
                 //Datos de la variante
                 $columns['SKU variante'] => 'code',
@@ -96,6 +106,7 @@ return [
                 $columns['Atributo 2'] => 'attribute2',
                 $columns['Variante de atributo 2'] => 'itemAttribute2',
             ],
+            */
         ]
     ]
 ];

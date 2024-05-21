@@ -38,13 +38,13 @@ trait BulkImportTrait
         foreach ($csv as $row){
             $concept = [];
             foreach ($header as $index => $column){
-                if($column == 'alcanzado rg')$row[$index] = $helper->booleanTraslate($row[$index]);
+                if($column == 'RG 5329-2023')$row[$index] = $helper->booleanTraslate($row[$index]);
                 if(strpos($column,'SKU'))mb_strtoupper($row[$index], 'UTF-8');
                 $concept[trim($column)] = (string)$row[$index];
                 unset($row[$index]);
             }
             unset($csv);
-            $concepts[$concept['SKU padre']] = $concept;
+            $concepts[$concept['SKU']] = $concept;
         }
         return $concepts;
     }

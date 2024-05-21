@@ -8,6 +8,7 @@ use App\Repositories\Mongo\BulkImportMongoRepository;
 use App\Repositories\Mssql\BulkImportRepository;
 use App\Repositories\Redis\BulkImportRedis;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class BulkImportService extends Service
 {
@@ -19,10 +20,9 @@ class BulkImportService extends Service
         if($this->running()) throw new ContabiliumException('BULK_IMPORT_RUNNING');
         unset($payload['file']);
 
-        try {
+        if(!$this->repository->createTable()){
+            $this->repository->dropTable();
             $this->repository->createTable();
-        } catch (\Throwable $th) {
-            throw new ContabiliumException("INTERNAL_CODE_ERROR");            
         }
 
         $this->import($payload);
@@ -38,8 +38,8 @@ class BulkImportService extends Service
             $sql = [
                 'IDUsuario' => (int)JWTAuth::id(),
                 'Nombre' => $payload['Nombre'],
-                'Codigo' => $payload['SKU padre'],
-                'Descripcion' => $payload['descripcion'],
+                'Codigo' => $payload['SKU'],
+                'Descripcion' => $payload['descripción'],
                 'PrecioUnitario' => (float)$payload['precio unitario'],
                 'Observaciones' => $payload['observaciones'],
                 'Iva' => (int)$payload['tipo de iva'],
@@ -57,19 +57,19 @@ class BulkImportService extends Service
                 'PlanDeCuentaMercaderia' =>$payload['cuentas mercaderia'] ?? null,
                 'Moneda' => $payload['Moneda'],
                 'CodigoProveedor' => $payload['proveedor origen'] ,
-                'AplicaRG5329' => isset($payload['alcanzado rg']) ?  $payload['alcanzado rg'] : null,
+                'AplicaRG5329' => isset($payload['RG 5329-2023']) ?  $payload['RG 5329-2023'] : null,
                 'Foto' => $payload['Url Imagen'],
                 
                 //Datos de Variante
-                'CodigoVariante' => $payload['SKU variante'],
-                'NombreVariante' => $payload['Nombre de variante'],
-                'Atributo1' => $payload['Atributo 1'],
-                'ItemAtributo1' => $payload['Variante de atributo 1'],
-                'Atributo2' => $payload['Atributo 2'],
-                'ItemAtributo2' => $payload['Variante de atributo 2'],
+                'CodigoVariante' => $payload['SKU variante'] ?? null,
+                'NombreVariante' => $payload['Nombre de variante'] ?? null,
+                'Atributo1' => $payload['Atributo 1'] ?? null,
+                'ItemAtributo1' => $payload['Variante de atributo 1'] ?? null,
+                'Atributo2' => $payload['Atributo 2'] ?? null,
+                'ItemAtributo2' => $payload['Variante de atributo 2'] ?? null,
             ];
 
-            $this->repository->insetrTable($sql);
+            $this->repository->insertTable($sql);
         }        
     }
 
@@ -79,16 +79,56 @@ class BulkImportService extends Service
         return $redis->BulkImportRunning();
     }
 
+    /**
+     * Get history from mongo
+     *
+     * @return LengthAwarePaginator
+     */
+    public function index(): LengthAwarePaginator
+    {
+        $query = $this->getHistory();
 
-    public function index(){
-        $mongo = new BulkImportMongoRepository;
-        $query = $mongo->getHistory();
-
-        if($this->running() && (request()->input('page', 1) || request()->input('page', null))){
-           if ($first = $query->first()) $first['running'] = 'inProgress';
+        if($this->isRunningAndPageOne()) {
+            $this->updateFirstRecord($query->first());
         }
 
         return $query->paginate(config('bulkimport.limit'));
     }
 
+
+    /**
+     * Get history from mongo
+     *
+     * @return Collection
+     */
+    private function getHistory(): Collection
+    {
+        $mongo = new BulkImportMongoRepository;
+        return $mongo->getHistory();
+    }
+
+    /**
+     * Update the first record in the collection
+     *
+     * @param $first
+     * @return void
+     */
+    private function updateFirstRecord($first): void
+    {
+        if ($first) {
+            $first['running'] = 'inProgress';
+            $first['date'] = now();
+            $first['log'] = [];
+        }
+    }
+
+    /**
+     * Check if the application is running and page number is one.
+     *
+     * @return bool
+     */
+    private function isRunningAndPageOne(): bool
+    {
+        return $this->running() && (! request()->has('page') || request()->input('page') == 1);
+    }
 }
