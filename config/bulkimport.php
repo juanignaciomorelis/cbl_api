@@ -85,6 +85,7 @@ return [
                 $columns['codigo de barra'] => 'barcode',
                 $columns['cod oem']=> 'oemCode',
             ],
+            /*
             'children' => [
                 //Datos de la variante
                 $columns['SKU variante'] => 'code',
@@ -105,6 +106,7 @@ return [
                 $columns['Atributo 2'] => 'attribute2',
                 $columns['Variante de atributo 2'] => 'itemAttribute2',
             ],
+            */
         ]
     ]
 ];

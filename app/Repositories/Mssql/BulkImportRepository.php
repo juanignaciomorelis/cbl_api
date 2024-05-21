@@ -60,7 +60,7 @@ class BulkImportRepository
         
     }
 
-    public function insetrTable($params){
+    public function insertTable($params){
         return $this->sql->exec(
             "INSERT INTO ".SELF::TABLE.$this->userId."(
                 IDUsuario,
