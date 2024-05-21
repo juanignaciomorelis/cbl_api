@@ -19,16 +19,10 @@ class BulkImportService extends Service
         if($this->running()) throw new ContabiliumException('BULK_IMPORT_RUNNING');
         unset($payload['file']);
 
-        if(!$this->repository->createTable()){
-            $this->repository->dropTable();
-            $this->repository->createTable();
-        }
+        $this->repository->dropTable();
+        $this->repository->createTable();
 
-        collect(array_values($payload))->chunk(500)->each(
-            function ($payload){
-                $this->repository->insertTable($payload->toArray());
-            }
-        );
+        $this->repository->insertTable(array_values($payload));
 
         return response()->json($payload, 200);
     }
