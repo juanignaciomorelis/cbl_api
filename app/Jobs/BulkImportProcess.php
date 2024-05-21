@@ -24,7 +24,7 @@ class BulkImportProcess implements ShouldQueue
     
     //private $redis;
 
-    public function __construct(private $token, private $country, private $userId)
+    public function __construct(private $token, private $userId, private $country, private $userMail)
     {
         //Guardado del token desatendido para el job
         //Recordar setear un REDIS global para los job sin importar el pais del usuario
@@ -38,6 +38,6 @@ class BulkImportProcess implements ShouldQueue
      */
     public function handle(BulkImportJobService $serviceImport)
     {
-        $serviceImport->create($this->country, $this->userId, $this->token);
+        $serviceImport->create($this->userId, $this->country, $this->userMail);
     }
 }

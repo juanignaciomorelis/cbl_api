@@ -10,6 +10,6 @@ use App\Providers\Addons\Facades\JWTAuth;
 class BulkImportJobController extends Controller
 {    
     public function createImport(Request $request){
-        BulkImportProcess::dispatch($request->bearerToken(), JWTAuth::country(), JWTAuth::id()); //Job
+        BulkImportProcess::dispatch($request->bearerToken(), JWTAuth::id(), JWTAuth::country(), JWTAuth::emailJwt()); //Job
     }
 }
