@@ -3,6 +3,7 @@
 namespace App\Repositories\Mssql;
 
 use App\Providers\Addons\Facades\JWTAuth;
+use Illuminate\Support\Facades\DB;
 use PDO;
 
 class BulkImportRepository
@@ -13,7 +14,7 @@ class BulkImportRepository
 
     public function __construct(){
         $this->userId = JWTAuth::id();
-        $this->sql = new PDO(...config('bulkimport.variant.conection.'.JWTAuth::country()));     
+        $this->sql = new PDO(...config('bulkimport.conection.'.JWTAuth::country()));     
     }
 
     public function createTable(){
@@ -61,72 +62,7 @@ class BulkImportRepository
     }
 
     public function insetrTable($params){
-        return $this->sql->exec(
-            "INSERT INTO ".SELF::TABLE.$this->userId."(
-                IDUsuario,
-                Nombre,
-                Codigo,
-                Descripcion,
-                PrecioUnitario,
-                Observaciones,
-                Iva,
-                Tipo,
-                Estado,
-                Foto,
-                CostoInterno,
-                StockMinimo,
-                CodigoOEM,
-                Rentabilidad,
-                CodigoBarras,
-                Rubro,
-                SubRubro,
-                PlanDeCuentaVentas,
-                PlanDeCuentaCompras,
-                PlanDeCuentaMercaderia,
-                Moneda,
-                CodigoProveedor,
-                AplicaRG5329,
-                
-                CodigoVariante,
-                NombreVariante,
-                Atributo1,
-                ItemAtributo1,
-                Atributo2,
-                ItemAtributo2
-            )
-            VALUES(
-                '".$params['IDUsuario']."',
-                '".$params['Nombre']."',
-                '".$params['Codigo']."',
-                '".$params['Descripcion']."',
-                '".$params['PrecioUnitario']."',
-                '".$params['Observaciones']."',
-                '".$params['Iva']."',
-                '".$params['Tipo']."',
-                '".$params['Estado']."',
-                '".$params['Foto']."',
-                '".$params['CostoInterno']."',
-                '".$params['StockMinimo']."',
-                '".$params['CodigoOEM']."',
-                '".$params['Rentabilidad']."',
-                '".$params['CodigoBarras']."',
-                '".$params['Rubro']."',
-                '".$params['SubRubro']."',
-                '".$params['PlanDeCuentaVentas']."',
-                '".$params['PlanDeCuentaCompras']."',
-                '".$params['PlanDeCuentaMercaderia']."',
-                '".$params['Moneda']."',
-                '".$params['CodigoProveedor']."',
-                '".$params['AplicaRG5329']."',
-            
-                '".$params['CodigoVariante']."',
-                '".$params['NombreVariante']."',
-                '".$params['Atributo1']."',
-                '".$params['ItemAtributo1']."',
-                '".$params['Atributo2']."',
-                '".$params['ItemAtributo2']."'
-            );"
-        );        
+        return DB::table(SELF::TABLE.$this->userId)->insert($params);   
     }
 
     public function dropTable(){
