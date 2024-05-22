@@ -7,70 +7,77 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class BulkImportResource extends JsonResource
 {
     private string $status;
+
     /**
      * Transform the resource into an array.
      *
-     * @param  \Illuminate\Http\Request  $request
+     * @param \Illuminate\Http\Request $request
      * @return array|\Illuminate\Contracts\Support\Arrayable|\JsonSerializable
      */
-    public function toArray($request)
+    public function toArray($request): array|\JsonSerializable|\Illuminate\Contracts\Support\Arrayable
     {
-        if(isset($this->running)) {
-            $this->status = 'inProgress';
-            $countImport = '--/--';
-        }
-        
-        if(!isset($this->running)) $countImport = $this->countImports($this->log);
-        $respose = [ 'status' => $this->status, 'countImports' => $countImport];
+        $countImport = isset($this->running) ? '--/--' : $this->countImports($this->log);
+        $this->status = isset($this->running) ? 'inProgress' : $this->status;
+        $response = ['status' => $this->status, 'countImports' => $countImport];
 
-        $resource = $this->mapResource();
-
-        $respose = array_merge($respose, $resource);
-        
-        return $respose;
+        return array_merge($response, $this->mapResource());
     }
 
 
-    private function mapResource(){
+    /**
+     * Maps the resource attributes based on the defined mapping.
+     *
+     * @return array The mapped resource attributes.
+     */
+    private function mapResource(): array
+    {
         $map = $this->map();
-        $resource = collect([]);
+        $resource = [];
 
-        foreach($map as $key => $value){
-            if ($map[$key] == 'date') $this->{$key} = $this->dateParse($this->created_at);
-            $resource->put($map[$key], $this->{$key});
+        foreach ($map as $key => $value) {
+            $resource[$key] = $value === 'date'
+                ? $this->created_at->format('d-m-Y H:i:s')
+                : $this->{$key};
         }
 
-        return $resource->toArray();
+        return $resource;
     }
 
 
-    private function map(){
+    /**
+     * Returns the mapping of resource attributes.
+     *
+     * @return array The mapping of resource attributes.
+     */
+    private function map(): array
+    {
         return [
             'created_at' => 'date',
+            'email' => 'email',
             'log' => 'logs',
         ];
     }
 
-
-    private function dateParse($date){
-        $date = strtotime($date);
-        return date('d-m-Y H:i:s', $date);        
-    }
-
-
-    private function countImports($logs){
+    /**
+     * Counts the number of successful import logs and total logs.
+     *
+     * @param array $logs The array of import logs.
+     *
+     * @return array An array containing the count of successful imports and total logs.
+     */
+    private function countImports(array $logs): array
+    {
         $quantity = count($logs);
-        $succes = 0;
+        $success = 0;
 
         foreach ($logs as $log) {
-            if (count($log) == 1) $succes += 1;
-
-            continue;
+            if (count($log) == 1) {
+                $success++;
+            }
         }
 
-        if ($succes) $this->status = 'complete';
-            else $this->status = 'error';
+        $this->status = $success ? 'complete' : 'error';
 
-        return ['succes' => $succes, 'of' => $quantity];
+        return ['success' => $success, 'of' => $quantity];
     }
 }
