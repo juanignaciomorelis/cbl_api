@@ -11,11 +11,9 @@ class BulkImportRepository
 {
     CONST TABLE = 'temp_concept_table_';
     private int $userId;
-    private  $sql;
 
     public function __construct(){
-        $this->userId = JWTAuth::id();
-        //$this->sql = new PDO(...config('bulkimport.conection.'.JWTAuth::country()));     
+        $this->userId = JWTAuth::id();     
     }
 
     public function createTable(){
@@ -56,7 +54,7 @@ class BulkImportRepository
     }
 
     public function insertTable($params){
-        collect($params)->chunk(50)->each(
+        collect($params)->chunk(90)->each(
             function ($params){
                 DB::table(SELF::TABLE.$this->userId)->insert($params->toArray());
             }
@@ -65,7 +63,6 @@ class BulkImportRepository
     }
 
     public function dropTable(){
-        //return $this->sql->exec('DROP TABLE '.SELF::TABLE.$this->userId);
         return Schema::dropIfExists(SELF::TABLE.$this->userId);
     }
 }

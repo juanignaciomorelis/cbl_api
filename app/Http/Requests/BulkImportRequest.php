@@ -15,8 +15,7 @@ use Illuminate\Contracts\Validation\Validator;
 class BulkImportRequest extends FormRequest
 {
     use BulkImportTrait;
-    protected $variantRequest;
-
+    private $start;
 
     /**
      * Determine if the user is authorized to make this request.
@@ -33,7 +32,12 @@ class BulkImportRequest extends FormRequest
 
     public function prepareForValidation(){
         if(!$this->file) throw new ContabiliumException('ENTITY_NOT_FOUND');
+        $start = microtime(true);
         $csv = Excel::toArray(new CsvImport, $this->file);
+        $end = microtime(true);
+
+        var_dump(['excel' => ($start - $end)]);
+
         $csv = array_pop($csv);
 
         $this->csvConcept($csv);        
@@ -46,6 +50,7 @@ class BulkImportRequest extends FormRequest
      */
     public function rules()
     {
+        $this->start = microtime(true);
         return [
             '*.Nombre'=> 'required|string|max:500',
             '*.Codigo'=> 'required|string|max:50',
@@ -79,7 +84,8 @@ class BulkImportRequest extends FormRequest
 
     public function passedValidation()
     {
-       
+        $end = microtime(true);
+        var_dump(['Final' => ($this->start - $end)]);       
     }
 
 
@@ -104,20 +110,28 @@ class BulkImportRequest extends FormRequest
 
     
     private function csvConcept($csv = null){
+        $start = microtime(true);
         if(!$csv) throw new ContabiliumException('ENTITY_NOT_FOUND');
         if((count($csv) -1) > config('bulkimport.concept.max')) throw new ContabiliumException('BULK_IMPORT_MAX_ERROR');
 
         $columns = (JWTAuth::country() != 'ar' ? (config('bulkimport.concept.columns')-1) : config('bulkimport.concept.columns'));
         if(count($csv[0]) != $columns) throw new ContabiliumException('BULK_IMPORT_CSV_DISTINC');
+        $end = microtime(true);
+
+        var_dump(['ValidacionCsv' => ($start - $end)]);
 
         $concept = $this->makeConcept($csv);
         unset($csv);
 
+        $start = microtime(true);
         $this->request->replace([]);
         $this->json->replace([]);
         
         $this->request->replace($concept);
         $this->json->replace($concept);
-        unset($concept);        
+        unset($concept);
+        
+        $end = microtime(true);
+        var_dump(['Parseo de datos' => ($start - $end)]);
     }
 }

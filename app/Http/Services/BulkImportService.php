@@ -16,13 +16,26 @@ class BulkImportService extends Service
 
 
     public function store($payload){
+        $start = microtime(true);
         if($this->running()) throw new ContabiliumException('BULK_IMPORT_RUNNING');
         unset($payload['file']);
+        $end = microtime(true);
+        var_dump(['ValidacionStore' => ($start - $end)]);
 
+        $start = microtime(true);
         $this->repository->dropTable();
-        $this->repository->createTable();
+        $end = microtime(true);
+        var_dump(['DropTableStore' => ($start - $end)]);
 
+        $start = microtime(true);
+        $this->repository->createTable();
+        $end = microtime(true);
+        var_dump(['CreateTableStore' => ($start - $end)]);
+
+        $start = microtime(true);
         $this->repository->insertTable(array_values($payload));
+        $end = microtime(true);
+        var_dump(['InsertStore' => ($start - $end)]);
 
         return response()->json($payload, 200);
     }

@@ -7,6 +7,7 @@ use App\Providers\Addons\Facades\JWTAuth;
 trait BulkImportTrait
 {
     protected function makeConcept($csv){
+        $start = microtime(true);
         $helper = new BulkImportHelper;
         $header = $csv[0];        
         unset($csv[0]);
@@ -35,6 +36,8 @@ trait BulkImportTrait
             $numberColumn++;
             $concepts[$numberColumn] = $concept;
         }
+        $end = microtime(true);
+        var_dump(['MakeConcept' => ($start - $end)]);
         return $concepts;
     }
 }
