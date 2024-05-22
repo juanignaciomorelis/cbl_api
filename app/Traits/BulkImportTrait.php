@@ -36,8 +36,7 @@ trait BulkImportTrait
             $numberColumn++;
             $concepts[$numberColumn] = $concept;
         }
-        $end = microtime(true);
-        var_dump(['MakeConcept' => ($start - $end)]);
+        var_dump(['MakeConcept' => microtime(true) - $start, 'hora' => date('H:i:s')]);
         return $concepts;
     }
 }

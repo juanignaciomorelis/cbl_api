@@ -34,12 +34,10 @@ class BulkImportRequest extends FormRequest
         if(!$this->file) throw new ContabiliumException('ENTITY_NOT_FOUND');
         $start = microtime(true);
         $csv = Excel::toArray(new CsvImport, $this->file);
-        $end = microtime(true);
-
-        var_dump(['excel' => ($start - $end)]);
-
+        var_dump(['excel' => microtime(true) - $start, 'hora' => date('H:i:s')]);
+        
         $csv = array_pop($csv);
-
+        
         $this->csvConcept($csv);        
     }
 
@@ -84,8 +82,7 @@ class BulkImportRequest extends FormRequest
 
     public function passedValidation()
     {
-        $end = microtime(true);
-        var_dump(['Final' => ($this->start - $end)]);       
+        var_dump(['Final' => microtime(true) - $this->start, 'hora' => date('H:i:s')]);       
     }
 
 
@@ -113,12 +110,12 @@ class BulkImportRequest extends FormRequest
         $start = microtime(true);
         if(!$csv) throw new ContabiliumException('ENTITY_NOT_FOUND');
         if((count($csv) -1) > config('bulkimport.concept.max')) throw new ContabiliumException('BULK_IMPORT_MAX_ERROR');
+        var_dump(['ValidacionCsv-1' => microtime(true) - $start, 'hora' => date('H:i:s')]);
 
+        $start = microtime(true);
         $columns = (JWTAuth::country() != 'ar' ? (config('bulkimport.concept.columns')-1) : config('bulkimport.concept.columns'));
         if(count($csv[0]) != $columns) throw new ContabiliumException('BULK_IMPORT_CSV_DISTINC');
-        $end = microtime(true);
-
-        var_dump(['ValidacionCsv' => ($start - $end)]);
+        var_dump(['ValidacionCsv-2' => microtime(true) - $start, 'hora' => date('H:i:s')]);
 
         $concept = $this->makeConcept($csv);
         unset($csv);
@@ -131,7 +128,6 @@ class BulkImportRequest extends FormRequest
         $this->json->replace($concept);
         unset($concept);
         
-        $end = microtime(true);
-        var_dump(['Parseo de datos' => ($start - $end)]);
+        var_dump(['Parseo de datos' =>  microtime(true) - $start, 'hora' => date('H:i:s')]);
     }
 }
