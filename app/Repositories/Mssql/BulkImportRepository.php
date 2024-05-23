@@ -56,13 +56,13 @@ class BulkImportRepository
     public function insertTable($params){
         collect($params)->chunk(90)->each(
             function ($params){
-                DB::table(SELF::TABLE.$this->userId)->insert($params->toArray());
+                DB::connection(JWTAuth::country())->table(SELF::TABLE.$this->userId)->insert($params->toArray());
             }
         );
            
     }
 
     public function dropTable(){
-        return Schema::dropIfExists(SELF::TABLE.$this->userId);
+        return Schema::connection(JWTAuth::country())->dropIfExists(SELF::TABLE.$this->userId);
     }
 }

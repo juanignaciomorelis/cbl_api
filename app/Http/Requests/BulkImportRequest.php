@@ -15,7 +15,6 @@ use Illuminate\Contracts\Validation\Validator;
 class BulkImportRequest extends FormRequest
 {
     use BulkImportTrait;
-    private $start;
 
     /**
      * Determine if the user is authorized to make this request.
@@ -31,7 +30,6 @@ class BulkImportRequest extends FormRequest
     }
 
     public function prepareForValidation(){
-        $this->start = microtime(true);
         if(!$this->file) throw new ContabiliumException('ENTITY_NOT_FOUND');
         $concept = $this->csv($this->file);
 
@@ -57,7 +55,7 @@ class BulkImportRequest extends FormRequest
 
     public function passedValidation()
     {
-        var_dump('FormRequest : '.(microtime(true) - $this->start));     
+        //    
     }
 
 

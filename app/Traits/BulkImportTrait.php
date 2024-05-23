@@ -24,7 +24,6 @@ trait BulkImportTrait
     }
 
     protected function makeConcept($csv){
-        $start = microtime(true);
         $errors = [];
         //Cantidad maxima
         if (count($csv)-1 > config('bulkimport.concept.max')) $errors = [...$errors, 'BULK_IMPORT_MAX_ERROR'];
@@ -228,7 +227,6 @@ trait BulkImportTrait
             $numberColumn++;
             $concepts[$numberColumn] = $concept;
         }
-        var_dump('Mapeo y Validacion : '.(microtime(true) - $start));
 
         if(count($errors) > 0) throw new ContabiliumException($errors);
         return $concepts;
