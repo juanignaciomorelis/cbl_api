@@ -53,9 +53,8 @@ class BulkImportService extends Service
         $query = $this->getHistory();
 
         if($this->isRunningAndPageOne()) {
-            $this->updateFirstRecord($query->first());
+            $this->updateFirstRecord($query);
         }
-
         return $query->paginate(config('bulkimport.limit'));
     }
 
@@ -74,15 +73,20 @@ class BulkImportService extends Service
     /**
      * Update the first record in the collection
      *
-     * @param $first
+     * @param Collection $query
      * @return void
      */
-    private function updateFirstRecord($first): void
+    private function updateFirstRecord(Collection $query): void
     {
-        if ($first) {
-            $first['running'] = 'inProgress';
-            $first['date'] = now();
-            $first['log'] = [];
+        if ($query->isNotEmpty()) {
+            $query->transform(function ($item, $key) {
+                if ($key === 0) {
+                    $item['running'] = 'inProgress';
+                    $item['date'] = now();
+                    $item['log'] = [];
+                }
+                return $item;
+            });
         }
     }
 
