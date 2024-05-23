@@ -8,6 +8,7 @@ use App\Repositories\Mongo\BulkImportMongoRepository;
 use App\Repositories\Mssql\BulkImportRepository;
 use App\Repositories\Redis\BulkImportRedis;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Pagination\LengthAwarePaginator;
 
 class BulkImportService extends Service
 {
@@ -42,16 +43,56 @@ class BulkImportService extends Service
         return $redis->BulkImportRunning();
     }
 
+    /**
+     * Get history from mongo
+     *
+     * @return LengthAwarePaginator
+     */
+    public function index(): LengthAwarePaginator
+    {
+        $query = $this->getHistory();
 
-    public function index(){
-        $mongo = new BulkImportMongoRepository;
-        $query = $mongo->getHistory();
-
-        if($this->running() && (request()->input('page', 1) || request()->input('page', null))){
-           if ($first = $query->first()) $first['running'] = 'inProgress';
+        if($this->isRunningAndPageOne()) {
+            $this->updateFirstRecord($query->first());
         }
 
         return $query->paginate(config('bulkimport.limit'));
     }
 
+
+    /**
+     * Get history from mongo
+     *
+     * @return Collection
+     */
+    private function getHistory(): Collection
+    {
+        $mongo = new BulkImportMongoRepository;
+        return $mongo->getHistory();
+    }
+
+    /**
+     * Update the first record in the collection
+     *
+     * @param $first
+     * @return void
+     */
+    private function updateFirstRecord($first): void
+    {
+        if ($first) {
+            $first['running'] = 'inProgress';
+            $first['date'] = now();
+            $first['log'] = [];
+        }
+    }
+
+    /**
+     * Check if the application is running and page number is one.
+     *
+     * @return bool
+     */
+    private function isRunningAndPageOne(): bool
+    {
+        return $this->running() && (! request()->has('page') || request()->input('page') == 1);
+    }
 }

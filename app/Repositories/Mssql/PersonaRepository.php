@@ -49,4 +49,8 @@ class PersonaRepository
     public function getById($id){
         return Persona::user()->person($id);
     }
+    
+    public function getByCode($code) {
+        return Persona::where('Codigo', $code)->first();
+    }
 }
