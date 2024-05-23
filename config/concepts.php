@@ -3,7 +3,7 @@
 return [
     'product' => [],
     'service' => [],
-    'imageType' => ['.jpg', '.jpeg', '.png', '.gif'],
+    'imageType' => ['.jpg', '.jpeg', '.png', '.gif','.JPG', '.JPEG', '.PNG', '.GIF'],
     'combo' => [
         'item' => [
             'min' => 1,
