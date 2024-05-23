@@ -37,6 +37,8 @@ class BulkImportJobService extends Service
         
         if(Schema::connection($country)->hasTable('temp_concept_table_' . $userId)) {
 
+            echo '['. date('Y-m-d H:i:s') .'] INICIO del proceso del job para el usuario: ' . $userId . ' pais: ' . $country . "\n";
+
             //Conexion a Redis
             $redis = Redis::connection($country);
             
@@ -44,7 +46,7 @@ class BulkImportJobService extends Service
             $redis->hSet('job_notify_' . $userId, 'status', 1);
 
             //Lee la tabla temporal
-            $conceptsDB = DB::table('temp_concept_table_' . $userId)->get();
+            $conceptsDB = DB::connection($country)->table('temp_concept_table_' . $userId)->get();
 
             //Procesamiento del array (conceptos unicos o con variantes)
             $this->createConcepts($conceptsDB);
@@ -60,6 +62,8 @@ class BulkImportJobService extends Service
 
             //Final de la bandera en redis [userId][status]
             $redis->del('job_notify_' . $userId);
+            
+            echo '['. date('Y-m-d H:i:s') .'] FINAL del proceso del job para el usuario: ' . $userId . ' pais: ' . $country . "\n";
 
         }
 
