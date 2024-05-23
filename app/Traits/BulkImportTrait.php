@@ -55,7 +55,7 @@ trait BulkImportTrait
                     if(!empty($row[$index])){
                         if(strlen($row[$index]) > 500) $errors = [...$errors, 'Nombre muy largo'];
                     }else {
-                        $errors = [...$errors, 'Campo obligatorio'];
+                        $errors = [...$errors, 'Nombre obligatorio'];
                     }
                 }
                 
@@ -64,7 +64,7 @@ trait BulkImportTrait
                         if(strlen($row[$index]) > 50) $errors = [...$errors, 'sku muy largo'];
                             else $row[$index] = mb_strtoupper($row[$index], 'UTF-8');
                     }else {
-                        $errors = [...$errors, 'Campo obligatorio'];
+                        $errors = [...$errors, 'Codigo obligatorio'];
                     }
                 } 
 
@@ -76,7 +76,7 @@ trait BulkImportTrait
                     if(!empty($row[$index])){
                         if(!in_array($row[$index], ['P','S'])) $errors = [...$errors, 'Tipo incorrecto']; 
                     }else {
-                        $errors = [...$errors, 'Campo obligatorio'];
+                        $errors = [...$errors, 'Tipo obligatorio'];
                     }
                 }
 
@@ -84,7 +84,7 @@ trait BulkImportTrait
                     if(!empty($row[$index])){
                         if(!in_array($row[$index], ['A','I'])) $errors = [...$errors, 'Estado incorrecto']; 
                     }else {
-                        $errors = [...$errors, 'Campo obligatorio'];
+                        $errors = [...$errors, 'Estado obligatorio'];
                     }
                 }
 
@@ -93,7 +93,7 @@ trait BulkImportTrait
                     if(!empty($row[$index])){
                         if(!in_array($row[$index], config('bulkimport.currency.'.$this->country))) $errors = [...$errors, 'Moneda incorrecto'];
                     }else {
-                        $errors = [...$errors, 'Campo obligatorio'];
+                        $errors = [...$errors, 'Moneda obligatorio'];
                     }
                 }
 
@@ -101,23 +101,24 @@ trait BulkImportTrait
                     if(!empty($row[$index])){
                         //revisar
                     }else {
-                        $errors = [...$errors, 'Campo obligatorio'];
+                        $errors = [...$errors, 'Rubro obligatorio'];
                     }
                 }
 
                 if($newColumn == 'Iva'){
-                    if(!empty($row[$index])){
+                    if(isset($row[$index])){
                         if(!in_array($row[$index], config('iva.'.$this->country))) $errors = [...$errors, 'Iva incorrecto'];
                     }else {
-                        $errors = [...$errors, 'Campo obligatorio'];
+                        $errors = [...$errors, 'Iva obligatorio'];
                     }
                 }
 
                 if($newColumn == 'PrecioUnitario'){
-                    if(!empty($row[$index])){
-                        if(!is_numeric($row[$index])) $errors = [...$errors, 'PrecioUnitario incorrecto'];
+                    if(isset($row[$index])){
+                        if(!is_numeric($row[$index]) || strlen($row[$index]) > 18 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
+                            $errors = [...$errors, 'PrecioUnitario incorrecto'];
                     }else {
-                        $errors = [...$errors, 'Campo obligatorio'];
+                        $errors = [...$errors, 'PrecioUnitario obligatorio'];
                     }
                 }
 
@@ -198,20 +199,23 @@ trait BulkImportTrait
 
                 if($newColumn =='Rentabilidad'){
                     if(isset($row[$index])) {
-                        if(!is_numeric($row[$index])) $errors = [...$errors, 'Rentabilidad incorrecto'];
+                        if(!is_numeric($row[$index]) || strlen($row[$index]) > 18 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
+                            $errors = [...$errors, 'Rentabilidad incorrecto'];
                     }
                 }
                 
 
                 if($newColumn =='CostoInterno'){
                     if(isset($row[$index])) {
-                        if(!is_numeric($row[$index])) $errors = [...$errors, 'Costo incorrecto'];
+                        if(!is_numeric($row[$index]) || strlen($row[$index]) > 18 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
+                            $errors = [...$errors, 'Costo incorrecto'];
                     }
                 }
                 
 
                 if($newColumn =='StockMinimo'){
-                    if(isset($row[$index])) {
+                    if(isset($row[$index])){
+                        if($row[$index] == "") $row[$index] = 0;
                         if(!is_numeric($row[$index]) || $row[$index] > 10 || $row[$index] < 0) 
                             $errors = [...$errors, 'StockMinimo incorrecto'];
                     }
