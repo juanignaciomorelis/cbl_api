@@ -5,6 +5,7 @@ namespace App\Traits;
 use App\Exceptions\ContabiliumException;
 use App\Http\Helper\BulkImportHelper;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Repositories\Redis\BulkImportRedis;
 
 use function PHPUnit\Framework\returnSelf;
 
@@ -18,8 +19,9 @@ trait BulkImportTrait
         $this->country = JWTAuth::country();
     }
 
-
+    //To Do Switch entre Conceptos y Variantes
     protected function csv($file){
+        $this->checkRunning();
         return $this->makeConcept(array_map('str_getcsv', file($file)));        
     }
 
@@ -40,20 +42,24 @@ trait BulkImportTrait
 
         $concepts = [];
         $numberColumn = 0;
+        $skus = [];
         foreach ($csv as $row){
             $concept = [];
             $concept['IDUsuario'] = $this->id;
 
             foreach ($header as $index => $column){
                 $column = trim($column);
+                
                 //Mapeo
                 if (config("bulkimport.concept.map.$column")) $newColumn = config("bulkimport.concept.map.$column");
                     else continue;
+                
+                $row[$index] = htmlspecialchars($row[$index], ENT_QUOTES, 'UTF-8');
 
                 //Campos obligatorios
                 if ($newColumn == 'Nombre'){
                     if(!empty($row[$index])){
-                        if(strlen($row[$index]) > 500) $errors = [...$errors, 'Nombre muy largo'];
+                        if(strlen($row[$index]) > 500) $errors = [...$errors, $numberColumn.'Nombre muy largo'];
                     }else {
                         $errors = [...$errors, 'Nombre obligatorio'];
                     }
@@ -61,11 +67,13 @@ trait BulkImportTrait
                 
                 if ($newColumn == 'Codigo'){
                     if(!empty($row[$index])){
-                        if(strlen($row[$index]) > 50) $errors = [...$errors, 'sku muy largo'];
+                        if(strlen($row[$index]) > 50) $errors = [...$errors, $numberColumn.'sku muy largo'];
                             else $row[$index] = mb_strtoupper($row[$index], 'UTF-8');
+                        if(in_array($row[$index], $skus)) $errors = [...$errors, $numberColumn.'sku repetido'];
                     }else {
-                        $errors = [...$errors, 'Codigo obligatorio'];
+                        $errors = [...$errors, $numberColumn.'Codigo obligatorio'];
                     }
+                    $skus[] = $row[$index];
                 } 
 
                 if($newColumn == 'AplicaRG5329'){
@@ -74,51 +82,52 @@ trait BulkImportTrait
 
                 if($newColumn == 'Tipo'){
                     if(!empty($row[$index])){
-                        if(!in_array($row[$index], ['P','S'])) $errors = [...$errors, 'Tipo incorrecto']; 
+                        if(!in_array($row[$index], ['P','S'])) $errors = [...$errors, $numberColumn.'Tipo incorrecto']; 
                     }else {
-                        $errors = [...$errors, 'Tipo obligatorio'];
+                        $errors = [...$errors, $numberColumn.'Tipo obligatorio'];
                     }
                 }
 
                 if($newColumn == 'Estado'){
                     if(!empty($row[$index])){
-                        if(!in_array($row[$index], ['A','I'])) $errors = [...$errors, 'Estado incorrecto']; 
+                        if(!in_array($row[$index], ['A','I'])) $errors = [...$errors, $numberColumn.'Estado incorrecto']; 
                     }else {
-                        $errors = [...$errors, 'Estado obligatorio'];
+                        $errors = [...$errors, $numberColumn.'Estado obligatorio'];
                     }
                 }
 
                 
                 if($newColumn == 'Moneda'){
                     if(!empty($row[$index])){
-                        if(!in_array($row[$index], config('bulkimport.currency.'.$this->country))) $errors = [...$errors, 'Moneda incorrecto'];
+                        if(!in_array($row[$index], config('bulkimport.currency.'.$this->country))) $errors = [...$errors, $numberColumn.'Moneda incorrecto'];
                     }else {
-                        $errors = [...$errors, 'Moneda obligatorio'];
+                        $errors = [...$errors, $numberColumn.'Moneda obligatorio'];
                     }
                 }
 
                 if($newColumn == 'Rubro'){
                     if(!empty($row[$index])){
-                        //revisar
+                        if(strlen($row[$index]) > 128) $errors = [...$errors, $numberColumn.'Rubro muy largo'];
                     }else {
-                        $errors = [...$errors, 'Rubro obligatorio'];
+                        $errors = [...$errors, $numberColumn.'Rubro obligatorio'];
                     }
                 }
 
                 if($newColumn == 'Iva'){
                     if(isset($row[$index])){
-                        if(!in_array($row[$index], config('iva.'.$this->country))) $errors = [...$errors, 'Iva incorrecto'];
+                        $row[$index] = str_replace(',' , '.', $row[$index]);
+                        if(!in_array($row[$index], config('iva.'.$this->country))) $errors = [...$errors, $numberColumn.'Iva incorrecto'];
                     }else {
-                        $errors = [...$errors, 'Iva obligatorio'];
+                        $errors = [...$errors, $numberColumn.'Iva obligatorio'];
                     }
                 }
 
                 if($newColumn == 'PrecioUnitario'){
                     if(isset($row[$index])){
                         if(!is_numeric($row[$index]) || strlen($row[$index]) > 18 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
-                            $errors = [...$errors, 'PrecioUnitario incorrecto'];
+                            $errors = [...$errors, $numberColumn.'PrecioUnitario incorrecto'];
                     }else {
-                        $errors = [...$errors, 'PrecioUnitario obligatorio'];
+                        $errors = [...$errors, $numberColumn.'PrecioUnitario obligatorio'];
                     }
                 }
 
@@ -129,86 +138,86 @@ trait BulkImportTrait
                         $urlType = substr(htmlspecialchars($row[$index]), -4);
                 
                         if($urlType == 'jpeg') $urlType = substr(htmlspecialchars($row[$index]), -5);
-                        if( $urlProtocol != 'https' || !in_array($urlType, config('concepts.imageType'))) $errors = [...$errors, 'IMAGE_URL_ERROR'];  
+                        if( $urlProtocol != 'https' || !in_array($urlType, config('concepts.imageType'))) $errors = [...$errors, $numberColumn.'IMAGE_URL_ERROR'];  
                     }
                 }
                 
 
                 if($newColumn =='Subrubro'){
                     if(isset($row[$index])) {
-                        //
+                        if(strlen($row[$index]) > 128) $errors = [...$errors, $numberColumn.'Subrubro muy largo'];
                     }
                 }
                 
 
                 if($newColumn =='Descripcion'){
                     if(isset($row[$index])) {
-                        if(strlen($row[$index]) > 500) $errors = [...$errors, 'Descripcion muy larga'];
+                        if(strlen($row[$index]) > 500) $errors = [...$errors, $numberColumn.'Descripcion muy larga'];
                     }
                 }
                 
 
                 if($newColumn =='Observaciones'){
                     if(isset($row[$index])) {
-                        //
+                        if(strlen($row[$index]) > 2147483647) $errors = [...$errors, $numberColumn.'Observacion muy larga']; //Valor maximo del text en SQL                        
                     }
                 }
                 
 
                 if($newColumn =='CodigoOEM'){
                     if(isset($row[$index])) {
-                        if(strlen($row[$index]) > 50) $errors = [...$errors, 'CodigoOem muy largo'];
+                        if(strlen($row[$index]) > 50) $errors = [...$errors, $numberColumn.'CodigoOem muy largo'];
                     }
                 }
                 
 
                 if($newColumn =='CodigoBarras'){
                     if(isset($row[$index])) {
-                        if(strlen($row[$index]) > 128) $errors = [...$errors, 'Nombre muy largo'];
+                        if(strlen($row[$index]) > 128) $errors = [...$errors, $numberColumn.'Nombre muy largo'];
                     }
                 }
                 
 
                 if($newColumn =='CodigoProveedor'){
                     if(isset($row[$index])) {
-                        //
+                        if(strlen($row[$index]) > 150) $errors = [...$errors, $numberColumn.'CodigoProveedor muy largo'];
                     }
                 }
                 
 
                 if($newColumn =='PlanDeCuentaCompras'){
                     if(isset($row[$index])) {
-                        //
+                        if(strlen($row[$index]) > 150) $errors = [...$errors, $numberColumn.'PlanDeCuentaCompras muy largo'];
                     }
                 }
                 
 
                 if($newColumn =='PlanDeCuentaVentas'){
                     if(isset($row[$index])) {
-                        //
+                        if(strlen($row[$index]) > 150) $errors = [...$errors, $numberColumn.'PlanDeCuentaVentas muy largo'];
                     }
                 }
                 
 
                 if($newColumn =='PlanDeCuentaMercaderia'){
                     if(isset($row[$index])) {
-                        //
+                        if(strlen($row[$index]) > 150) $errors = [...$errors, $numberColumn.'PlanDeCuentaMercaderia muy largo'];
                     }
                 }
                 
 
                 if($newColumn =='Rentabilidad'){
-                    if(isset($row[$index])) {
+                    if(isset($row[$index]) && $row[$index] != '') {
                         if(!is_numeric($row[$index]) || strlen($row[$index]) > 18 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
-                            $errors = [...$errors, 'Rentabilidad incorrecto'];
+                            $errors = [...$errors, $numberColumn.'Rentabilidad incorrecto'];
                     }
                 }
                 
 
                 if($newColumn =='CostoInterno'){
-                    if(isset($row[$index])) {
+                    if(isset($row[$index]) && $row[$index] != '') {
                         if(!is_numeric($row[$index]) || strlen($row[$index]) > 18 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
-                            $errors = [...$errors, 'Costo incorrecto'];
+                            $errors = [...$errors, $numberColumn.'Costo incorrecto'];
                     }
                 }
                 
@@ -217,7 +226,7 @@ trait BulkImportTrait
                     if(isset($row[$index])){
                         if($row[$index] == "") $row[$index] = 0;
                         if(!is_numeric($row[$index]) || $row[$index] > 10 || $row[$index] < 0) 
-                            $errors = [...$errors, 'StockMinimo incorrecto'];
+                            $errors = [...$errors, $numberColumn.'StockMinimo incorrecto'];
                     }
                 }
 
@@ -231,8 +240,16 @@ trait BulkImportTrait
             $numberColumn++;
             $concepts[$numberColumn] = $concept;
         }
+        unset($numberColumn, $skus);
 
         if(count($errors) > 0) throw new ContabiliumException($errors);
         return $concepts;
-    }    
+    }
+    
+
+    private function checkRunning() : void {
+        $redis = new BulkImportRedis();
+        if($redis->BulkImportRunning()) throw new ContabiliumException('BULK_IMPORT_RUNNING');
+        unset($redis);        
+    }
 }
