@@ -2,13 +2,11 @@
 
 namespace App\Repositories\Redis;
 
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Redis;
 use App\Providers\Addons\Facades\JWTAuth;
 
 class BulkImportRedis
 {
-    const EXPIRED       = "POPUP_PLAN_EXPIRED_";
     /**
      * Redis Client
      *
@@ -22,7 +20,7 @@ class BulkImportRedis
     }
 
     public function BulkImportRunning() : bool {
-        return $this->redis->exists('job_notify_'.JWTAuth::id());
+        return $this->redis->exists('job_notify_'. JWTAuth::country() . '_'.JWTAuth::id());
     }
 
 }
