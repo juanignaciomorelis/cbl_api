@@ -24,7 +24,7 @@ class BulkImportRepository
             $table->string('Codigo', 50)->collation('Modern_Spanish_CI_AS')->notNullable();
             $table->string('Descripcion', 500)->collation('Modern_Spanish_CI_AS')->nullable();
             $table->decimal('PrecioUnitario', 18, 3)->notNullable();
-            $table->text('Observaciones')->collation('Modern_Spanish_CI_AS')->notNullable();
+            $table->text('Observaciones')->collation('Modern_Spanish_CI_AS')->nullable();
             $table->decimal('Iva', 5, 3)->notNullable();
             $table->char('Tipo', 1)->collation('Modern_Spanish_CI_AS')->notNullable();
             $table->char('Estado', 1)->collation('Modern_Spanish_CI_AS')->notNullable();
@@ -32,8 +32,8 @@ class BulkImportRepository
             $table->decimal('CostoInterno', 18, 3)->nullable();
             $table->integer('StockMinimo')->nullable();
             $table->string('CodigoOEM', 50)->collation('Modern_Spanish_CI_AS')->nullable();
-            $table->decimal('Rentabilidad', 18, 3)->default(0)->notNullable();
-            $table->string('CodigoBarras', 128)->collation('Modern_Spanish_CI_AS')->notNullable();
+            $table->decimal('Rentabilidad', 18, 3)->default(0)->nullable();
+            $table->string('CodigoBarras', 128)->collation('Modern_Spanish_CI_AS')->nullable();
             $table->string('Rubro', 128)->collation('Modern_Spanish_CI_AS')->notNullable();
             $table->string('SubRubro', 128)->collation('Modern_Spanish_CI_AS')->nullable();
             $table->string('PlanDeCuentaVentas', 150)->collation('Modern_Spanish_CI_AS')->nullable();
