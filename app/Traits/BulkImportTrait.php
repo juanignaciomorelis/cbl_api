@@ -129,9 +129,6 @@ trait BulkImportTrait
 
                         if(!is_numeric($row[$index]) || strlen($row[$index]) > 18 || !preg_match('/^\d+(.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
                             $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
-                        
-                        $row[$index] = str_replace('.' , ',', $row[$index]);
-                        $row[$index] =strpos($row[$index], ',') ? (float)$row[$index] : (int)$row[$index];
                     }else {
                         $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
                     }
@@ -215,6 +212,9 @@ trait BulkImportTrait
 
                 if($newColumn =='Rentabilidad'){
                     if(isset($row[$index]) && $row[$index] != '') {
+                        $row[$index] = str_replace('.' , '', $row[$index]);
+                        $row[$index] = str_replace(',' , '.', $row[$index]);
+
                         if(!is_numeric($row[$index]) || strlen($row[$index]) > 18 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
                             $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
 
@@ -224,7 +224,10 @@ trait BulkImportTrait
                 
 
                 if($newColumn =='CostoInterno'){
-                    if(isset($row[$index]) && $row[$index] != '') {                        
+                    if(isset($row[$index]) && $row[$index] != '') {
+                        $row[$index] = str_replace('.' , '', $row[$index]);
+                        $row[$index] = str_replace(',' , '.', $row[$index]);
+                                                
                         if(!is_numeric($row[$index]) || strlen($row[$index]) > 18 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
                             $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
 
