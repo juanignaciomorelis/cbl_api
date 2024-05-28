@@ -39,7 +39,7 @@ trait BulkImportTrait
         unset($csv[0]);
 
         $concepts = [];
-        $rowNumber = 0;
+        $rowNumber = 1;
         $skus = [];
         foreach ($csv as $row){
             $concept = [];
@@ -123,10 +123,15 @@ trait BulkImportTrait
 
                 if($newColumn == 'PrecioUnitario'){
                     if(isset($row[$index])){
-                        if(!is_numeric($row[$index]) || strlen($row[$index]) > 18 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
+                        
+                        $row[$index] = str_replace('.' , '', $row[$index]);
+                        $row[$index] = str_replace(',' , '.', $row[$index]);
+
+                        if(!is_numeric($row[$index]) || strlen($row[$index]) > 18 || !preg_match('/^\d+(.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
                             $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
                         
-                        $row[$index] =strpos($row[$index], '.') ? (float)$row[$index] : (int)$row[$index];
+                        $row[$index] = str_replace('.' , ',', $row[$index]);
+                        $row[$index] =strpos($row[$index], ',') ? (float)$row[$index] : (int)$row[$index];
                     }else {
                         $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
                     }
@@ -219,7 +224,7 @@ trait BulkImportTrait
                 
 
                 if($newColumn =='CostoInterno'){
-                    if(isset($row[$index]) && $row[$index] != '') {
+                    if(isset($row[$index]) && $row[$index] != '') {                        
                         if(!is_numeric($row[$index]) || strlen($row[$index]) > 18 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
                             $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
 
@@ -230,9 +235,10 @@ trait BulkImportTrait
 
                 if($newColumn =='StockMinimo'){
                     if(isset($row[$index])){
-                        if($row[$index] == "") $row[$index] = 0;
-                        if(!is_numeric($row[$index]) || $row[$index] > 10 || $row[$index] < 0 || is_float($row[$index])) 
-                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
+                        if($row[$index] == "" || $row[$index] == '0') $row[$index] = 0;
+
+                        if(!is_numeric($row[$index]) || $row[$index] > 10 || $row[$index] < 0 || !is_integer($row[$index])) 
+                        $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
                     }
                 }
 
