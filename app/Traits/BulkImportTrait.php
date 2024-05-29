@@ -241,7 +241,7 @@ trait BulkImportTrait
                         if($row[$index] == "" || $row[$index] == '0') $row[$index] = 0;
                         
                         if(is_numeric($row[$index]) && $row[$index] <= 10 && $row[$index] >= 0 ){
-                            if (is_float($row[$index])) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_INT_ERROR'];
+                            if (strpos($row[$index], '.')) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_INT_ERROR'];
                         }else{
                             $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
                         } 
