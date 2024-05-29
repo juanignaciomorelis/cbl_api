@@ -26,11 +26,11 @@ class BudgetRepository
         if ($queryParams['status'] ?? null) {
             $query->where('Presupuestos.Estado', $queryParams['status']);
         }
-        if ($queryParams['fromDate'] ?? null) {
-            $query->where('Presupuestos.FechaAlta', '>=', $queryParams['fromDate']);
+        if(!($queryParams['toDate'] ?? null)){
+            $queryParams['toDate'] = Carbon::now()->format('Y-m-d H:i:s');
         }
-        if ($queryParams['toDate'] ?? null) {
-            $query->where('Presupuestos.FechaAlta', '<=', $queryParams['toDate']);
+        if (($queryParams['fromDate'] ?? null) && ($queryParams['toDate'] ?? null)) {
+            $query->whereBetween('Presupuestos.FechaAlta', [$queryParams['fromDate'], $queryParams['toDate']]);
         }
 
         if (($queryParams['condition'] ?? null)) {

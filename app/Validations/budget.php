@@ -57,6 +57,8 @@ return [
         "UsuarioAlta" => "userRegister",
         "UsuarioModifica" => "userModifies",
         "Tipo" => "type",
+        "ImporteTotalNeto" => "totalNetAmount",
+        "ImporteTotalBruto" => "grossTotalAmount"
     ],
     "aditional-map" => [
         "IDPresupuesto" => "budgetId",
