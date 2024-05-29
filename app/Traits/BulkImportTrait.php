@@ -239,9 +239,13 @@ trait BulkImportTrait
                 if($newColumn =='StockMinimo'){
                     if(isset($row[$index])){
                         if($row[$index] == "" || $row[$index] == '0') $row[$index] = 0;
-
-                        if(!is_numeric($row[$index]) || $row[$index] > 10 || $row[$index] < 0 || !is_integer($row[$index])) 
-                        $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
+                        
+                        if(is_numeric($row[$index]) && $row[$index] <= 10 && $row[$index] >= 0 ){
+                            if (is_float($row[$index])) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_INT_ERROR'];
+                        }else{
+                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
+                        } 
+                            
                     }
                 }
 
