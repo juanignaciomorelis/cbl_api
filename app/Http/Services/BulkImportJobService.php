@@ -118,6 +118,14 @@ class BulkImportJobService extends Service
 
             if($conceptId){
                 $concept->id = $conceptId->IDConcepto;
+
+                $conceptDb = $this->conceptRepo->getConceptById($concept->id);
+
+                //Si un parametro es null busca su valor anterior en la DB
+                foreach($concept as $key => $param) {
+                    if(is_null($param)) $concept->$key = $conceptDb->$key;
+                }
+
                 $this->conceptsUpdate[] = $concept;
             } else {
                 $this->conceptsCreate[] = $concept;
