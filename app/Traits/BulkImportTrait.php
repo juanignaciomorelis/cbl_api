@@ -129,8 +129,8 @@ trait BulkImportTrait
 
                 if($newColumn == 'Iva'){
                     if(isset($row[$index])){
-                        if (strpos('.', $row[$index])) {
-                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'POINT_ERROR'];
+                        if (strpos($row[$index], '.')) {
+                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
                         } else {
                             $row[$index] = str_replace(',' , '.', $row[$index]);
                             if(!in_array($row[$index], config('iva.'.$this->country))) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'.IN_ERROR'];
@@ -141,9 +141,9 @@ trait BulkImportTrait
                 }
 
                 if($newColumn == 'PrecioUnitario'){
-                    if(isset($row[$index]) || strpos('.', $row[$index])){
-                        if (strpos('.', $row[$index])) {
-                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'POINT_ERROR'];
+                    if(isset($row[$index])){
+                        if (strpos($row[$index], '.')) {
+                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
                         } else {
                             $row[$index] = str_replace(',' , '.', $row[$index]);
                             if(!is_numeric($row[$index]) || strlen($row[$index]) > 18 || !preg_match('/^\d+(.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
@@ -183,7 +183,7 @@ trait BulkImportTrait
 
                 if($newColumn =='Observaciones'){
                     if(isset($row[$index])) {
-                        if(strlen($row[$index]) > 2147483647) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_LIMIT_ERROR']; //Valor maximo del text en SQL                        
+                        if(strlen($row[$index]) > 500) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_LIMIT_ERROR']; //Valor maximo del text en SQL                        
                     }
                 }
                 
@@ -232,8 +232,8 @@ trait BulkImportTrait
 
                 if($newColumn =='Rentabilidad'){
                     if(isset($row[$index])) {
-                        if (strpos('.', $row[$index])){
-                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'POINT_ERROR'];
+                        if (strpos($row[$index], '.')){
+                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
                         } else {
                             $row[$index] = str_replace(',' , '.', $row[$index]);
                             if(!is_numeric($row[$index]) || strlen($row[$index]) > 18 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
@@ -246,8 +246,8 @@ trait BulkImportTrait
 
                 if($newColumn =='CostoInterno'){
                     if(isset($row[$index])) {
-                        if (strpos('.', $row[$index])){
-                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'POINT_ERROR'];
+                        if (strpos($row[$index], '.')){
+                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
                         } else {
                             $row[$index] = str_replace(',' , '.', $row[$index]);
                             if(!is_numeric($row[$index]) || strlen($row[$index]) > 18 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
@@ -259,7 +259,7 @@ trait BulkImportTrait
 
                 if($newColumn =='StockMinimo'){
                     if(isset($row[$index])){
-                        if($row[$index] == '0') $row[$index] = 0;
+                        if($row[$index] === '0') $row[$index] = 0;
                         
                         if(is_numeric($row[$index]) && strlen($row[$index]) <= 5 && $row[$index] >= 0 ){
                             if (strpos($row[$index], '.')) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_INT_ERROR'];
@@ -283,8 +283,8 @@ trait BulkImportTrait
             }
 
             unset($csv);
-            $rowNumber++;
             $concepts[$rowNumber] = $concept;
+            $rowNumber++;
         }
         unset($rowNumber, $skus);
 
