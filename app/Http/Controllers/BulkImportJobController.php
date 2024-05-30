@@ -2,17 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
-use App\Providers\Addons\Facades\JWTAuth;
+use App\Http\Controllers\Controller;
 use App\Jobs\BulkImportProcess;
+use App\Providers\Addons\Facades\JWTAuth;
 
 class BulkImportJobController extends Controller
-{
-    public function __construct(){
-    }
-    
+{    
     public function createImport(Request $request){
-        BulkImportProcess::dispatch(JWTAuth::country(), $request->header(), JWTAuth::id());
+        BulkImportProcess::dispatch($request->bearerToken(), JWTAuth::id(), JWTAuth::country(), JWTAuth::emailJwt()); //Job
     }
 }
