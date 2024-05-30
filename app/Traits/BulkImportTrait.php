@@ -7,8 +7,9 @@ use App\Http\Helper\BulkImportHelper;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Redis\BulkImportRedis;
 
-use function PHPUnit\Framework\returnSelf;
 
+use Maatwebsite\Excel\Facades\Excel;
+use App\Imports\CsvImport;
 trait BulkImportTrait
 {
     private int $id;
@@ -22,7 +23,11 @@ trait BulkImportTrait
     //To Do Switch entre Conceptos y Variantes
     protected function csv($file){
         $this->checkRunning();
-        return $this->makeConcept(array_map('str_getcsv', file($file)));        
+
+        $csv = Excel::toArray(new CsvImport, $this->file);
+        $csv = array_pop($csv);
+
+        return $this->makeConcept($csv);        
     }
 
     protected function makeConcept($csv){
@@ -64,7 +69,7 @@ trait BulkImportTrait
                 $column = trim($column);
                 
                 //Mapeo
-                $newColumn = config("bulkimport.concept.map.$column");                
+                $newColumn = config("bulkimport.concept.map.$column");             
                 if (!isset($row[$index]) || $row[$index] == '') $row[$index] = null;
 
                 //Campos obligatorios
@@ -88,6 +93,7 @@ trait BulkImportTrait
                 } 
 
                 if($newColumn == 'AplicaRG5329'){
+                    if ($this->country == 'ar' && empty($row[$index])) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
                     $row[$index] = $helper->booleanTraslate($row[$index]);
                 }
 
