@@ -24,8 +24,11 @@ trait BulkImportTrait
     protected function csv($file){
         $this->checkRunning();
 
-        $csv = Excel::toArray(new CsvImport, $this->file);
+        $csv = Excel::toArray(new CsvImport, $file);
+        var_dump('Antes del array_pop');
+        var_dump($csv);
         $csv = array_pop($csv);
+        var_dump($csv);
 
         return $this->makeConcept($csv);        
     }
@@ -49,6 +52,8 @@ trait BulkImportTrait
 
         if ($this->country != 'ar') unset($map['rg 5329-2023']);
         if ($map != $header) throw new ContabiliumException('BULK_IMPORT_CSV_DISTINC');
+        var_dump('Map y header');
+        var_dump($map, $header);
         unset($map , $header);
 
         $header = $csv[0];
@@ -71,7 +76,9 @@ trait BulkImportTrait
                 //Mapeo
                 $newColumn = config("bulkimport.concept.map.$column");                
                 if (!isset($row[$index]) || $row[$index] == '') $row[$index] = null;
-                    else $row[$index] = trim($row[$index], '\"');                
+                    else $row[$index] = trim($row[$index], '\"');
+                
+                var_dump($newColumn, $row[$index]);
 
                 //Campos obligatorios
                 if ($newColumn == 'Nombre'){
