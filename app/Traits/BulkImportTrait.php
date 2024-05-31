@@ -7,9 +7,6 @@ use App\Http\Helper\BulkImportHelper;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Redis\BulkImportRedis;
 
-
-use Maatwebsite\Excel\Facades\Excel;
-use App\Imports\CsvImport;
 trait BulkImportTrait
 {
     private int $id;
@@ -23,11 +20,7 @@ trait BulkImportTrait
     //To Do Switch entre Conceptos y Variantes
     protected function csv($file){
         $this->checkRunning();
-
-        $csv = Excel::toArray(new CsvImport, $this->file);
-        $csv = array_pop($csv);
-
-        return $this->makeConcept($csv);        
+        return $this->makeConcept(array_map('str_getcsv', file($file)));        
     }
 
     protected function makeConcept($csv){
@@ -71,6 +64,10 @@ trait BulkImportTrait
                 //Mapeo
                 $newColumn = config("bulkimport.concept.map.$column");             
                 if (!isset($row[$index]) || $row[$index] == '') $row[$index] = null;
+
+                //encoding utf-8
+                if ($row[$index] && !mb_check_encoding($row[$index], 'UTF-8')) $row[$index] = mb_convert_encoding($row[$index], 'UTF-8', 'auto');
+                if ($row[$index]) $row[$index] = iconv("UTF-8", "ISO-8859-1//TRANSLIT", $row[$index]);
 
                 //Campos obligatorios
                 if ($newColumn == 'Nombre'){
