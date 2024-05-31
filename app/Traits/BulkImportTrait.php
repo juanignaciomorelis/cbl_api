@@ -7,8 +7,9 @@ use App\Http\Helper\BulkImportHelper;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Redis\BulkImportRedis;
 
-use function PHPUnit\Framework\returnSelf;
 
+use Maatwebsite\Excel\Facades\Excel;
+use App\Imports\CsvImport;
 trait BulkImportTrait
 {
     private int $id;
@@ -22,7 +23,11 @@ trait BulkImportTrait
     //To Do Switch entre Conceptos y Variantes
     protected function csv($file){
         $this->checkRunning();
-        return $this->makeConcept(array_map('str_getcsv', file($file)));        
+
+        $csv = Excel::toArray(new CsvImport, $this->file);
+        $csv = array_pop($csv);
+
+        return $this->makeConcept($csv);        
     }
 
     protected function makeConcept($csv){
@@ -42,7 +47,7 @@ trait BulkImportTrait
         sort($map);
         sort($header);
 
-        if ($this->country != 'ar') array_pop($map);
+        if ($this->country != 'ar') unset($map['rg 5329-2023']);
         if ($map != $header) throw new ContabiliumException('BULK_IMPORT_CSV_DISTINC');
         unset($map , $header);
 
@@ -66,6 +71,7 @@ trait BulkImportTrait
                 //Mapeo
                 $newColumn = config("bulkimport.concept.map.$column");                
                 if (!isset($row[$index]) || $row[$index] == '') $row[$index] = null;
+                    else $row[$index] = trim($row[$index], '\"');                
 
                 //Campos obligatorios
                 if ($newColumn == 'Nombre'){
@@ -88,6 +94,7 @@ trait BulkImportTrait
                 } 
 
                 if($newColumn == 'AplicaRG5329'){
+                    if ($this->country == 'ar' && empty($row[$index])) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
                     $row[$index] = $helper->booleanTraslate($row[$index]);
                 }
 
