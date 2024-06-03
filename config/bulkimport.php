@@ -31,23 +31,6 @@ return [
         'cl' => ['ARS','USD','UYU','CLP','EUR'],
         'uy' => ['ARS','USD','UYU']
     ],
-    'conection' => [
-        'ar' => [
-            env('DB_CONNECTION', 'sqlsrv').":server=".env('DB_HOST').";database=".env('DB_DATABASE'),
-            env('DB_USERNAME'),
-            env('DB_PASSWORD'),
-        ],
-        'cl' => [
-            env('DB_CONNECTION', 'sqlsrv').":server=".env('DB_HOST_CL').";database=".env('DB_DATABASE_CL'),
-            env('DB_USERNAME_CL'),
-            env('DB_PASSWORD_CL'),
-        ],
-        'uy' =>[ 
-            env('DB_CONNECTION', 'sqlsrv').":server=".env('DB_HOST_UY').";database=".env('DB_DATABASE_UY'),
-            env('DB_USERNAME_UY'),
-            env('DB_PASSWORD_UY'),
-        ]
-    ],
     'concept' => [
         'max' => 1000,
         'columns' => count($concept),
