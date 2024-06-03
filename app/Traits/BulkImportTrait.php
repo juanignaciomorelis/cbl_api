@@ -7,9 +7,6 @@ use App\Http\Helper\BulkImportHelper;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Redis\BulkImportRedis;
 
-
-use Maatwebsite\Excel\Facades\Excel;
-use App\Imports\CsvImport;
 trait BulkImportTrait
 {
     private int $id;
@@ -23,11 +20,7 @@ trait BulkImportTrait
     //To Do Switch entre Conceptos y Variantes
     protected function csv($file){
         $this->checkRunning();
-
-        $csv = Excel::toArray(new CsvImport, $file);
-        $csv = array_pop($csv);
-
-        return $this->makeConcept($csv);        
+        return $this->makeConcept($this->readCsv($file));
     }
 
     protected function makeConcept($csv){
@@ -41,15 +34,16 @@ trait BulkImportTrait
 
         $map = [];
         foreach (config('bulkimport.concept.map') as $key => $columns){
+            if ($key == 'RG 5329-2023' && $this->country != 'ar') continue;
             $map[] = trim(strtolower($key));
         }
 
         sort($map);
         sort($header);
 
-        if ($this->country != 'ar') unset($map['rg 5329-2023']);
         if ($map != $header) throw new ContabiliumException('BULK_IMPORT_CSV_DISTINC');
         unset($map , $header);
+        exit;
 
         $header = $csv[0];
         unset($csv[0]);
@@ -154,7 +148,7 @@ trait BulkImportTrait
                             $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
                         } else {
                             $row[$index] = str_replace(',' , '.', $row[$index]);
-                            if(!is_numeric($row[$index]) || strlen($row[$index]) > 18 || !preg_match('/^\d+(.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
+                            if(!is_numeric($row[$index]) || strlen($row[$index]) > 18 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
                                 $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
                         }
                     }else {
@@ -269,7 +263,7 @@ trait BulkImportTrait
                     if(isset($row[$index])){
                         if($row[$index] === '0') $row[$index] = 0;
                         
-                        if(is_numeric($row[$index]) && strlen($row[$index]) <= 5 && $row[$index] >= 0 ){
+                        if(is_numeric($row[$index]) && strlen($row[$index]) <= 4 && $row[$index] >= 0 ){
                             if (strpos($row[$index], '.')) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_INT_ERROR'];
                         }else{
                             $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
@@ -305,5 +299,15 @@ trait BulkImportTrait
         $redis = new BulkImportRedis();
         if($redis->BulkImportRunning()) throw new ContabiliumException('BULK_IMPORT_RUNNING');
         unset($redis);        
+    }
+
+    
+    private function readCsv($file) : array {
+        try {
+            return array_map('str_getcsv', file($file));
+        } catch (\Throwable $th) {
+            //En caso de que se pase un csv vacio.
+            throw new ContabiliumException('ENTITY_NOT_FOUND');
+        }
     }
 }
