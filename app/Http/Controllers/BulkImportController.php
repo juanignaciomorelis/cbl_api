@@ -4,9 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\BulkImportRequest;
-use App\Http\Resources\Collection\BulkImportCollection;
 use App\Http\Services\BulkImportService;
-use Illuminate\Http\Request;
 
 class BulkImportController extends Controller
 {
@@ -16,14 +14,11 @@ class BulkImportController extends Controller
         return $this->bulkImportService->store($request->all());
     }
 
-
     public function running(){
         return response()->json($this->bulkImportService->running(), 200);
     }
 
-
     public function index(){
-        $history = $this->bulkImportService->index();
-        return new BulkImportCollection($history);
+        return $this->bulkImportService->index();
     }
 }
