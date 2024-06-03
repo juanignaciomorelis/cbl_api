@@ -238,7 +238,7 @@ trait BulkImportTrait
                             $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
                         } else {
                             $row[$index] = str_replace(',' , '.', $row[$index]);
-                            if(!is_numeric($row[$index]) || strlen($row[$index]) > 18 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
+                            if(!is_numeric($row[$index]) || strlen($row[$index]) > 10 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
                                 $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
                         }                       
 
@@ -252,7 +252,7 @@ trait BulkImportTrait
                             $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
                         } else {
                             $row[$index] = str_replace(',' , '.', $row[$index]);
-                            if(!is_numeric($row[$index]) || strlen($row[$index]) > 18 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
+                            if(!is_numeric($row[$index]) || strlen($row[$index]) > 13 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
                                 $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
                         }                                                
                     }
