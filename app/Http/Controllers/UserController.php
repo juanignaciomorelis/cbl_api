@@ -126,5 +126,10 @@ class UserController extends Controller
         if(JWTAuth::guest()) return;
         return new AuthResource(Usuario::on(JWTAuth::country())->where('IDUsuario', JWTAuth::id())->with(['plan', 'plan.plan', 'rounding'])->first());
         
-    }   
+    }
+    
+    public function showAdditionals(Request $request){
+        $userService = new UserService();
+        return $userService->getAdditionalUsers(JWTAuth::id(), JWTAuth::isAditional(), JWTAuth::aditionalId(), $request->Query());
+    }
 }

@@ -554,6 +554,30 @@ class UserService
         return $permissions;
     }
 
+    public function getAdditionalUsers($userId, $isAdditional, $aditionalId, array $params){
+        
+        $limit = isset($params['limit']) ? $params['limit']:null;
+        $force = isset($params['force']) ? $params['force']:null;
+        
+        $result = [];
+        
+        if($isAdditional && !$force) {
+            
+            $additionalUser = UsuariosAdicionales::select('IDUsuarioAdicional', 'Email', 'Tipo', 'Activo')->where('IDUsuarioAdicional', $aditionalId)->first();
+            
+            if($additionalUser->Tipo != 'C')
+                $result = UsuariosAdicionales::select('IDUsuarioAdicional', 'Email', 'Tipo', 'Activo')->where('IDUsuario', $userId)->get();
+            else
+                $result = $additionalUser;
+
+        } else {
+            $result = UsuariosAdicionales::select('IDUsuarioAdicional', 'Email', 'Tipo', 'Activo')->where('IDUsuario', $userId)->get();
+        }
+
+        return !$limit ? $result:collect($result)->paginate($limit);
+        
+    }
+
     private function isFromLandingTelecom(Request $request)
     {
         return isset($request->promotion_code) && $request->promotion_code == "standard|partners|Lead|abierta|Telecom-arg";
