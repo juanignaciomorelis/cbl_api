@@ -77,6 +77,13 @@ class CondicionesVentaRepository
                 'IDCaja' => null,
                 'Activa' => 1, 
                 'FormaDePago' => null
+            ],
+            'PagoNube' => [
+                'CobranzaAutomatica' => false,
+                'PorDefecto' => 0,
+                'IDCaja' => null,
+                'Activa' => 1, 
+                'FormaDePago' => 'Transferencia'
             ]
         ];
 
