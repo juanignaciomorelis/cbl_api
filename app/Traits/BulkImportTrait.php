@@ -158,12 +158,16 @@ trait BulkImportTrait
                 //Campos no obligatorios 
                 if($newColumn =='Foto'){
                     if(!empty($row[$index])) {
-                        $urlProtocol = substr(htmlspecialchars($row[$index]), 0, 5);
-                        $urlType = substr(htmlspecialchars($row[$index]), -4);
-                
-                        if($urlType == 'jpeg') $urlType = substr(htmlspecialchars($row[$index]), -5);
-                        if( $urlProtocol != 'https' || !in_array($urlType, config('concepts.imageType'))) 
-                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];  
+                        if (strlen($row[$index]) > 150) {
+                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_ERROR'];
+                        } else {
+                            $urlProtocol = substr(htmlspecialchars($row[$index]), 0, 5);
+                            $urlType = substr(htmlspecialchars($row[$index]), -4);
+                    
+                            if($urlType == 'jpeg') $urlType = substr(htmlspecialchars($row[$index]), -5);
+                            if( $urlProtocol != 'https' || !in_array($urlType, config('concepts.imageType'))) 
+                                $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR']; 
+                        } 
                     }
                 }
                 
