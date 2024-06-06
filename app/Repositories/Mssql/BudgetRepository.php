@@ -32,6 +32,12 @@ class BudgetRepository
         if ($queryParams['toDate'] ?? null) {
             $query->where('Presupuestos.FechaAlta', '<=', $queryParams['toDate']);
         }
+        if ($queryParams['dateValidity'] ?? null) {
+            $query->where('Presupuestos.FechaValidez', $queryParams['dateValidity']);
+        }
+        if ($queryParams['userRegister'] ?? null) {
+            $query->where('Presupuestos.UsuarioAlta', $queryParams['userRegister']);
+        }
 
         if (($queryParams['condition'] ?? null)) {
             $condition = str_replace('-', '', $queryParams['condition']);

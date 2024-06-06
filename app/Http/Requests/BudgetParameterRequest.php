@@ -66,6 +66,12 @@ class BudgetParameterRequest extends FormRequest
                 'fromDate' => Carbon::now()->subDays($this->get('period'))->format('Y-m-d')
             ]);
         }
+        
+        if ($this->has('dateValidity')) {
+            $this->merge([
+                'dateValidity' => Carbon::createFromFormat('d/m/Y', $this->get('dateValidity'))->format('Y-m-d')
+            ]);
+        }
 
     }
 }
