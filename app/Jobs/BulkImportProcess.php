@@ -29,6 +29,9 @@ class BulkImportProcess implements ShouldQueue
         //Guardado del token desatendido para el job
         //Recordar setear un REDIS global para los job sin importar el pais del usuario
         Redis::connection('ar')->rpush('cbl_bulkimport_queue', json_encode(['userid' => $userId, 'country' => $country, 'token' => $token]));
+        
+        //Inicio de la bandera en redis [country][userId][status]
+        Redis::connection($country)->hSet('job_notify_' . $country . '_' . $userId, 'status', 1);
     }
 
     /**

@@ -67,7 +67,7 @@ class BulkImportService extends Service
             if(!isset($document['running'])){
                 $countConceptStatus = $this->countConceptSuccessLog($document['log']);
                 $document['countImports'] = ['success' => $countConceptStatus['success'], 'error' => $countConceptStatus['error'], 'of' => $countConceptStatus['of']];
-                $document['status'] = ($countConceptStatus['success'] == $countConceptStatus['of']) ? 'complete':'error';
+                $document['status'] = ($countConceptStatus['success'] == 0) ? 'error':'complete';
                 $document['updated_at'] = Carbon::createFromFormat('Y-m-d\TH:i:s.uP', $document['updated_at'])->format('d-m-Y H:i:s');
                 $document['created_at'] = Carbon::createFromFormat('Y-m-d\TH:i:s.uP', $document['created_at'])->format('d-m-Y H:i:s');
                 
@@ -91,7 +91,6 @@ class BulkImportService extends Service
         
         return ['success' => $success, 'error' => $error, 'of' => $of];
     }
-
 
     /**
      * Get history from mongo
