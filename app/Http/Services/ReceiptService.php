@@ -22,4 +22,9 @@ class ReceiptService extends Service
          return $query->limit($this->limit)->get();
      }
 
+     public function getReceiptsById($id): \Illuminate\Database\Eloquent\Model|\Illuminate\Database\Eloquent\Collection|\Illuminate\Database\Eloquent\Builder|array|null
+     {
+         return $this->receiptRepository->getReceiptsById($id);
+     }
+
 }

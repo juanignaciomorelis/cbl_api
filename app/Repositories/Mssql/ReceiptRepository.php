@@ -68,4 +68,14 @@ class ReceiptRepository
         return $query;
     }
 
+    public function getReceiptsById($id): \Illuminate\Database\Eloquent\Model|\Illuminate\Database\Eloquent\Collection|\Illuminate\Database\Eloquent\Builder|array|null
+    {
+        return Receipt::with([
+            'user',
+            'currency',
+            'currency.currencybase',
+            'person',
+            'salePoint'
+        ])->find($id);
+    }
 }
