@@ -112,5 +112,6 @@
     "IMAGE_URL_ERROR" : "The url of the image is not valid",
     "BULK_IMPORT_RUNNING" : "There is an import in process",
     "BULK_IMPORT_MAX_ERROR" : "The file exceeded the allowed amount",
-    "TYPE_NOT_MATCH" : "The type value is not identical to that of the concept"
+    "TYPE_NOT_MATCH" : "The type value is not identical to that of the concept",
+    "BULK_IMPORT_CSV_NOT_EXIST" :"The selected csv file is not found"
 }

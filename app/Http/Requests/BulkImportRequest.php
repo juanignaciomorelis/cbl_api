@@ -27,7 +27,7 @@ class BulkImportRequest extends FormRequest
     }
 
     public function prepareForValidation(){
-        if(!$this->file) throw new ContabiliumException('ENTITY_NOT_FOUND');
+        if(!$this->file) throw new ContabiliumException('BULK_IMPORT_CSV_NOT_EXIST');
         $concept = $this->csv($this->file);
 
         $this->request->replace([]);
