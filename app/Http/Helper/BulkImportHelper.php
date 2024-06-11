@@ -11,11 +11,11 @@ class BulkImportHelper
 
 
     public function separateNumber(float $number) : array {
-        $explode = explode('.',  $number);
+        $explode = explode('.',  (string)$number);
 
         return [
-            'int' => intval($explode[0]),
-            'decimals' => isset($explode[1]) ? intval($explode[1]) : 0,
+            'int' => (string)$explode[0],
+            'decimals' => isset($explode[1]) ? (string)$explode[1] : 0,
         ];
     }
 }
