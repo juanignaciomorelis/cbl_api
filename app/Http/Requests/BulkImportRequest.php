@@ -20,7 +20,7 @@ class BulkImportRequest extends FormRequest
      */
     public function authorize()
     {
-        if(!(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39])) || JWTAuth::hasPlan("Basic")) 
+        if(!(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39,46])) || JWTAuth::hasPlan("Basic")) 
             throw new ContabiliumException('UNAUTHORIZED'); 
 
         return true;

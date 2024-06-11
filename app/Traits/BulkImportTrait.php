@@ -64,9 +64,7 @@ trait BulkImportTrait
                 
                 //Mapeo
                 $newColumn = config("bulkimport.concept.map.$column");                
-                if (!isset($row[$index]) || $row[$index] == '') $row[$index] = null;
-                    else $row[$index] = trim($row[$index], '\"');
-                
+                if (!isset($row[$index]) || $row[$index] == '') $row[$index] = null;                
 
                 //Campos obligatorios
                 if ($newColumn == 'Nombre'){
@@ -90,6 +88,7 @@ trait BulkImportTrait
 
                 if($newColumn == 'AplicaRG5329'){
                     if ($this->country == 'ar' && empty($row[$index])) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
+                    if (!in_array(strtoupper($row[$index]), ['SI', 'NO'])) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
                     $row[$index] = $helper->booleanTraslate($row[$index]);
                 }
 
@@ -147,8 +146,11 @@ trait BulkImportTrait
                         if (strpos($row[$index], '.')) {
                             $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
                         } else {
+                            $digits = 19;
+                            $digits = strpos($row[$index], '.') ? $digits : $digits -1;
+
                             $row[$index] = str_replace(',' , '.', $row[$index]);
-                            if(!is_numeric($row[$index]) || strlen($row[$index]) > 19 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
+                            if(!is_numeric($row[$index]) || strlen($row[$index]) > $digits || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
                                 $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
                         }
                     }else {
@@ -241,8 +243,11 @@ trait BulkImportTrait
                         if (strpos($row[$index], '.')){
                             $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
                         } else {
+                            $digits = 10;
+                            $digits = strpos($row[$index], '.') ? $digits : $digits -1;
+
                             $row[$index] = str_replace(',' , '.', $row[$index]);
-                            if(!is_numeric($row[$index]) || strlen($row[$index]) > 10 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
+                            if(!is_numeric($row[$index]) || strlen($row[$index]) > $digits || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
                                 $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
                         }                       
 
@@ -255,8 +260,11 @@ trait BulkImportTrait
                         if (strpos($row[$index], '.')){
                             $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
                         } else {
+                            $digits = 13;
+                            $digits = strpos($row[$index], '.') ? $digits : $digits -1;
+
                             $row[$index] = str_replace(',' , '.', $row[$index]);
-                            if(!is_numeric($row[$index]) || strlen($row[$index]) > 13 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
+                            if(!is_numeric($row[$index]) || strlen($row[$index]) > $digits || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
                                 $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
                         }                                                
                     }
