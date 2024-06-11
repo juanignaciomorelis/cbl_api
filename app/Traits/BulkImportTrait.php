@@ -87,7 +87,6 @@ trait BulkImportTrait
                 } 
 
                 if($newColumn == 'AplicaRG5329'){
-                    if ($this->country == 'ar' && empty($row[$index])) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
                     if (isset($row[$index]) && !in_array(strtoupper($row[$index]), ['SI', 'NO'])) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
                     $row[$index] = $helper->booleanTraslate($row[$index]);
                 }
