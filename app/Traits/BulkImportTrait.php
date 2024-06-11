@@ -4,6 +4,7 @@ namespace App\Traits;
 
 use App\Exceptions\ContabiliumException;
 use App\Http\Helper\BulkImportHelper;
+use App\Models\Country;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Redis\BulkImportRedis;
 
@@ -20,7 +21,9 @@ trait BulkImportTrait
     //To Do Switch entre Conceptos y Variantes
     protected function csv($file){
         $this->checkRunning();
-        return $this->makeConcept($this->readCsv($file));
+        $csv = $this->readCsv($file);
+        
+        return $this->makeConcept($csv);
     }
 
     protected function makeConcept($csv){
@@ -46,8 +49,6 @@ trait BulkImportTrait
 
         $header = $csv[0];
         unset($csv[0]);
-        //Cantidad maxima
-        if (count($csv) > config('bulkimport.concept.max')) throw new ContabiliumException('BULK_IMPORT_MAX_ERROR');
 
         $helper = new BulkImportHelper;
 
@@ -63,9 +64,7 @@ trait BulkImportTrait
                 
                 //Mapeo
                 $newColumn = config("bulkimport.concept.map.$column");                
-                if (!isset($row[$index]) || $row[$index] == '') $row[$index] = null;
-                    else $row[$index] = trim($row[$index], '\"');
-                
+                if (!isset($row[$index]) || $row[$index] == '') $row[$index] = null;                
 
                 //Campos obligatorios
                 if ($newColumn == 'Nombre'){
@@ -89,6 +88,7 @@ trait BulkImportTrait
 
                 if($newColumn == 'AplicaRG5329'){
                     if ($this->country == 'ar' && empty($row[$index])) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
+                    if (!in_array(strtoupper($row[$index]), ['SI', 'NO'])) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
                     $row[$index] = $helper->booleanTraslate($row[$index]);
                 }
 
@@ -146,8 +146,11 @@ trait BulkImportTrait
                         if (strpos($row[$index], '.')) {
                             $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
                         } else {
+                            $digits = 19;
+                            $digits = strpos($row[$index], '.') ? $digits : $digits -1;
+
                             $row[$index] = str_replace(',' , '.', $row[$index]);
-                            if(!is_numeric($row[$index]) || strlen($row[$index]) > 19 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
+                            if(!is_numeric($row[$index]) || strlen($row[$index]) > $digits || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
                                 $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
                         }
                     }else {
@@ -240,8 +243,11 @@ trait BulkImportTrait
                         if (strpos($row[$index], '.')){
                             $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
                         } else {
+                            $digits = 10;
+                            $digits = strpos($row[$index], '.') ? $digits : $digits -1;
+
                             $row[$index] = str_replace(',' , '.', $row[$index]);
-                            if(!is_numeric($row[$index]) || strlen($row[$index]) > 10 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
+                            if(!is_numeric($row[$index]) || strlen($row[$index]) > $digits || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
                                 $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
                         }                       
 
@@ -254,8 +260,11 @@ trait BulkImportTrait
                         if (strpos($row[$index], '.')){
                             $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
                         } else {
+                            $digits = 13;
+                            $digits = strpos($row[$index], '.') ? $digits : $digits -1;
+
                             $row[$index] = str_replace(',' , '.', $row[$index]);
-                            if(!is_numeric($row[$index]) || strlen($row[$index]) > 13 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
+                            if(!is_numeric($row[$index]) || strlen($row[$index]) > $digits || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
                                 $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
                         }                                                
                     }
@@ -306,11 +315,14 @@ trait BulkImportTrait
 
     
     private function readCsv($file) : array {
-        try {
-            return array_map('str_getcsv', file($file));
-        } catch (\Throwable $th) {
-            //En caso de que se pase un csv vacio.
-            throw new ContabiliumException('ENTITY_NOT_FOUND');
-        }
+        $csvLines = file($file, FILE_SKIP_EMPTY_LINES);
+        
+        if (count($csvLines) < 2) throw new ContabiliumException('BULK_IMPORT_EMPTY_CSV');
+
+        //Cantidad maxima
+        if (count($csvLines) -1 > config('bulkimport.concept.max')) throw new ContabiliumException('BULK_IMPORT_MAX_ERROR');
+        
+        
+        return array_map('str_getcsv', $csvLines);
     }
 }

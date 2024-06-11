@@ -20,14 +20,14 @@ class BulkImportRequest extends FormRequest
      */
     public function authorize()
     {
-        if(!(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39])) || JWTAuth::hasPlan("Basic")) 
+        if(!(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39,46])) || JWTAuth::hasPlan("Basic")) 
             throw new ContabiliumException('UNAUTHORIZED'); 
 
         return true;
     }
 
     public function prepareForValidation(){
-        if(!$this->file) throw new ContabiliumException('ENTITY_NOT_FOUND');
+        if(!$this->file) throw new ContabiliumException('BULK_IMPORT_CSV_NOT_EXIST');
         $concept = $this->csv($this->file);
 
         $this->request->replace([]);
