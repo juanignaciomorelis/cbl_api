@@ -31,7 +31,7 @@ class JWTAuth
         } else {
             //Autorizacion desatendida para los Jobs
             if ($request->path() != 'api/login') {
-                $redis = json_decode(Redis::connection('ar')->lpop('cbl_bulkimport_queue'));
+                $redis = json_decode(Redis::connection(config('queue.connections.redis.connection'))->lpop('cbl_bulkimport_queue'));
                 if ($redis) {
                     $this->token =  trim(str_replace("Bearer", "", $redis->token));
                     $this->decode = $this->decode();
