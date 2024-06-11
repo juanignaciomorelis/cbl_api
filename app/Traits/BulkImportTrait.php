@@ -87,8 +87,7 @@ trait BulkImportTrait
                 } 
 
                 if($newColumn == 'AplicaRG5329'){
-                    if ($this->country == 'ar' && empty($row[$index])) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
-                    if (!in_array(strtoupper($row[$index]), ['SI', 'NO'])) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
+                    if (isset($row[$index]) && !in_array(strtoupper($row[$index]), ['SI', 'NO'])) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
                     $row[$index] = $helper->booleanTraslate($row[$index]);
                 }
 
@@ -146,12 +145,16 @@ trait BulkImportTrait
                         if (strpos($row[$index], '.')) {
                             $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
                         } else {
-                            $digits = 19;
-                            $digits = strpos($row[$index], '.') ? $digits : $digits -1;
-
                             $row[$index] = str_replace(',' , '.', $row[$index]);
-                            if(!is_numeric($row[$index]) || strlen($row[$index]) > $digits || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
+
+                            if(!is_numeric($row[$index]) || strlen($row[$index]) > 19 || $row[$index] < 0){
                                 $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
+                            } else {
+                                //Se validan la cantidad de enteros y decimales
+                                $number = $helper->separateNumber($row[$index]);
+                                if( strlen($number['int']) > 15 || strlen($number['decimals']) > 3) 
+                                    $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'MAX_DIGITS_ERROR'];
+                            }
                         }
                     }else {
                         $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
@@ -243,12 +246,16 @@ trait BulkImportTrait
                         if (strpos($row[$index], '.')){
                             $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
                         } else {
-                            $digits = 10;
-                            $digits = strpos($row[$index], '.') ? $digits : $digits -1;
-
                             $row[$index] = str_replace(',' , '.', $row[$index]);
-                            if(!is_numeric($row[$index]) || strlen($row[$index]) > $digits || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
+
+                            if(!is_numeric($row[$index]) || strlen($row[$index]) > 10 || $row[$index] < 0){
                                 $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
+                            } else {
+                                //Se validan la cantidad de enteros y decimales
+                                $number = $helper->separateNumber($row[$index]);
+                                if( strlen($number['int']) > 6 || strlen($number['decimals']) > 3) 
+                                    $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'MAX_DIGITS_ERROR'];
+                            }
                         }                       
 
                     }
@@ -260,12 +267,16 @@ trait BulkImportTrait
                         if (strpos($row[$index], '.')){
                             $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
                         } else {
-                            $digits = 13;
-                            $digits = strpos($row[$index], '.') ? $digits : $digits -1;
-
                             $row[$index] = str_replace(',' , '.', $row[$index]);
-                            if(!is_numeric($row[$index]) || strlen($row[$index]) > $digits || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
+
+                            if(!is_numeric($row[$index]) || strlen($row[$index]) > 13 || $row[$index] < 0){
                                 $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
+                            } else {
+                                //Se validan la cantidad de enteros y decimales
+                                $number = $helper->separateNumber($row[$index]);
+                                if( strlen($number['int']) > 9 || strlen($number['decimals']) > 3) 
+                                    $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'MAX_DIGITS_ERROR'];
+                            }
                         }                                                
                     }
                 }
