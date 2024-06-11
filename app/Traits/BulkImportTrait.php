@@ -4,6 +4,7 @@ namespace App\Traits;
 
 use App\Exceptions\ContabiliumException;
 use App\Http\Helper\BulkImportHelper;
+use App\Models\Country;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Redis\BulkImportRedis;
 
@@ -20,7 +21,9 @@ trait BulkImportTrait
     //To Do Switch entre Conceptos y Variantes
     protected function csv($file){
         $this->checkRunning();
-        return $this->makeConcept($this->readCsv($file));
+        $csv = $this->readCsv($file);
+        
+        return $this->makeConcept($csv);
     }
 
     protected function makeConcept($csv){
@@ -46,8 +49,6 @@ trait BulkImportTrait
 
         $header = $csv[0];
         unset($csv[0]);
-        //Cantidad maxima
-        if (count($csv) > config('bulkimport.concept.max')) throw new ContabiliumException('BULK_IMPORT_MAX_ERROR');
 
         $helper = new BulkImportHelper;
 
@@ -306,11 +307,14 @@ trait BulkImportTrait
 
     
     private function readCsv($file) : array {
-        try {
-            return array_map('str_getcsv', file($file));
-        } catch (\Throwable $th) {
-            //En caso de que se pase un csv vacio.
-            throw new ContabiliumException('ENTITY_NOT_FOUND');
-        }
+        $csvLines = file($file, FILE_SKIP_EMPTY_LINES);
+        
+        if (count($csvLines) < 2) throw new ContabiliumException('BULK_IMPORT_EMPTY_CSV');
+
+        //Cantidad maxima
+        if (count($csvLines) -1 > config('bulkimport.concept.max')) throw new ContabiliumException('BULK_IMPORT_MAX_ERROR');
+        
+        
+        return array_map('str_getcsv', $csvLines);
     }
 }
