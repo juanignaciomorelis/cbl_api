@@ -9,6 +9,7 @@ use App\Repositories\Mssql\BulkImportRepository;
 use App\Repositories\Redis\BulkImportRedis;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
+use Carbon\Carbon;
 
 class BulkImportService extends Service
 {
@@ -41,14 +42,55 @@ class BulkImportService extends Service
      */
     public function index(): LengthAwarePaginator
     {
-        $query = $this->getHistory();
+        $documents = $this->getHistory()->toArray();
 
-        if($this->isRunningAndPageOne()) {
-            $this->updateFirstRecord($query);
+        if ($this->running()) {
+            array_unshift($documents,
+                    ['running' => 'inProgress',
+                     'countImports' => '--/--',
+                     'user' => JWTAuth::id(),
+                     'country' => JWTAuth::country(),
+                     'email' => JWTAuth::emailJwt(),
+                     'log' => [],
+                     'created_at' => now()->format('d-m-Y H:i:s')]
+                    );
         }
-        return $query->paginate(config('bulkimport.limit'));
-    }
+        
+        $history = $this->sanitizeHistory($documents);
 
+        return collect($history)->paginate(config('bulkimport.limit'));
+    }
+    
+    private function sanitizeHistory($documents) {
+        
+        foreach($documents as $key => $document) {
+            if(!isset($document['running'])){
+                $countConceptStatus = $this->countConceptSuccessLog($document['log']);
+                $document['countImports'] = ['success' => $countConceptStatus['success'], 'error' => $countConceptStatus['error'], 'of' => $countConceptStatus['of']];
+                $document['status'] = ($countConceptStatus['success'] == 0) ? 'error':'complete';
+                $document['updated_at'] = Carbon::createFromFormat('Y-m-d\TH:i:s.uP', $document['updated_at'])->format('d-m-Y H:i:s');
+                $document['created_at'] = Carbon::createFromFormat('Y-m-d\TH:i:s.uP', $document['created_at'])->format('d-m-Y H:i:s');
+                
+                $documents[$key] = $document;
+            }
+        }
+        
+        return $documents;
+    }
+    
+    private function countConceptSuccessLog($logs) {
+        
+        $success = 0;
+        $error = 0;
+        $of = count($logs);
+
+        foreach($logs as $log) {
+            if(isset($log['id'])) $success++;
+            if(isset($log['code_error'])) $error++;
+        }
+        
+        return ['success' => $success, 'error' => $error, 'of' => $of];
+    }
 
     /**
      * Get history from mongo
@@ -59,35 +101,5 @@ class BulkImportService extends Service
     {
         $mongo = new BulkImportMongoRepository;
         return $mongo->getHistory();
-    }
-
-    /**
-     * Update the first record in the collection
-     *
-     * @param Collection $query
-     * @return void
-     */
-    private function updateFirstRecord(Collection $query): void
-    {
-        if ($query->isNotEmpty()) {
-            $query->transform(function ($item, $key) {
-                if ($key === 0) {
-                    $item['running'] = 'inProgress';
-                    $item['date'] = now();
-                    $item['log'] = [];
-                }
-                return $item;
-            });
-        }
-    }
-
-    /**
-     * Check if the application is running and page number is one.
-     *
-     * @return bool
-     */
-    private function isRunningAndPageOne(): bool
-    {
-        return $this->running() && (! request()->has('page') || request()->input('page') == 1);
     }
 }

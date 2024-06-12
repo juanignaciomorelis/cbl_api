@@ -31,6 +31,7 @@ use App\Repositories\Mssql\CondicionesVentaRepository;
 use App\Repositories\Mssql\UsuariosAdicionalesRepository;
 use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mssql\UsuariosConfirmacionRepository;
+use App\Exceptions\ContabiliumException;
 
 class UserService
 {
@@ -552,6 +553,31 @@ class UserService
         }
 
         return $permissions;
+    }
+
+    public function getAdditionalUsers($userId, $isAdditional, $aditionalId, array $params)
+    {
+        try{
+            $limit = isset($params['limit']) ? $params['limit']:null;
+            $force = isset($params['force']) ? $params['force']:null;
+
+            $columns = ['IDUsuarioAdicional AS idUserAdditional', 'Email AS email', 'Tipo as type', 'Activo as active'];
+
+            if($isAdditional && !$force) {
+
+                if($additionalUser->Tipo != 'C')
+                    $result = UsuariosAdicionales::select($columns)->where('IDUsuario', $userId)->get();
+                else
+                    $result = UsuariosAdicionales::select($columns)->where('IDUsuarioAdicional', $aditionalId)->first();
+
+            } else {
+                $result = UsuariosAdicionales::select($columns)->where('IDUsuario', $userId)->get();
+            }
+
+            return !$limit ? $result:collect($result)->paginate($limit);
+        } catch (Exception $ex) {
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
     }
 
     private function isFromLandingTelecom(Request $request)

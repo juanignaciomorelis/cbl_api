@@ -106,11 +106,17 @@ class ProductService extends Service
 
         if (!$isVariant) {
             if(!$conceptDb = $this->repository->getConceptWithRelations($id))  $errors = [...$errors, 'ENTITY_NOT_FOUND'];
-            if($this->repository->duplicateCode($payload['Codigo'], $id))  $errors = [...$errors, 'SKU_DUPLICATED'];    
-
+            if($this->repository->duplicateCode($payload['Codigo'], $id))  $errors = [...$errors, 'SKU_DUPLICATED'];
+            
+            //Validacion de Tipo para importacion masiva
+            if($payload['Tipo'] != $conceptDb->Tipo) $errors = [...$errors, 'TYPE_NOT_MATCH'];
+            
             if(!Heading::where('IDRubro', $payload['IDRubro'])->whereNull('IDRubroPadre')->first()) $errors = [...$errors, 'HEADING_NOT_FOUND'];
             if(($payload['IDSubRubro'] ?? null) && !Heading::where('IDRubro', $payload['IDSubRubro'])->where('IDRubroPadre', $payload['IDRubro'])->first()) $errors = [...$errors, 'SUBHEADING_NOT_FOUND'];
 
+            //Validacion de moneda para importacion masiva
+            if($payload['IDMoneda'] != $conceptDb->IDMoneda) $errors = [...$errors, 'CURRENCY_NOT_MATCH'];
+            
             if (!Currency::where('IDMoneda', $payload['IDMoneda'])->first())
                 $errors = [...$errors, 'CURRENCY_NOT_FOUND'];
             else
@@ -127,7 +133,7 @@ class ProductService extends Service
             $conceptDb = $this->repository->getConceptWithRelations($id);
         }
 
-        //$this->checkErrors($errors, $isJob);
+        //Condicional que aplica para importacion masiva
         if($isJob && !empty($errors))
             return $this->checkErrors($errors, $isJob);
         else

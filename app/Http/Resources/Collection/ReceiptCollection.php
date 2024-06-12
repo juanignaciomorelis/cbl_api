@@ -7,6 +7,7 @@ use Illuminate\Http\Resources\Json\ResourceCollection;
 use Illuminate\Pagination\AbstractPaginator;
 use App\Http\Resources\CustomPaginatedResourceResponse;
 use Illuminate\Http\Resources\Json\PaginatedResourceResponse;
+use Jenssegers\Mongodb\Eloquent\Builder;
 
 class ReceiptCollection extends ResourceCollection
 {
@@ -38,7 +39,7 @@ class ReceiptCollection extends ResourceCollection
      */
     public function toArray($request)
     {
-        return  ReceiptResource::collection($this->collection);
+        return ReceiptResource::collection($this->collection);
     }
 
     public function toResponse($request)

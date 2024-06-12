@@ -8,9 +8,11 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
+use Throwable;
 
 use App\Http\Services\BulkImportJobService;
 use Illuminate\Support\Facades\Redis;
+use App\Models\JobUserLog;
 
 class BulkImportProcess implements ShouldQueue
 {
@@ -28,7 +30,10 @@ class BulkImportProcess implements ShouldQueue
     {
         //Guardado del token desatendido para el job
         //Recordar setear un REDIS global para los job sin importar el pais del usuario
-        Redis::connection('ar')->rpush('cbl_bulkimport_queue', json_encode(['userid' => $userId, 'country' => $country, 'token' => $token]));
+        Redis::connection(config('queue.connections.redis.connection'))->rpush('cbl_bulkimport_queue', json_encode(['userid' => $userId, 'country' => $country, 'token' => $token]));
+        
+        //Inicio de la bandera en redis [country][userId][status]
+        Redis::connection($country)->hSet('job_notify_' . $country . '_' . $userId, 'status', 1);
     }
 
     /**
@@ -39,5 +44,23 @@ class BulkImportProcess implements ShouldQueue
     public function handle(BulkImportJobService $serviceImport)
     {
         $serviceImport->create($this->userId, $this->country, $this->userMail);
+    }
+    
+    /*
+     * Metodo que toma los errores al procesar el job
+     */
+    public function failed(?Throwable $exception): void
+    {
+        //Se guarda el error en mongo
+        $log = [['code' => "INTERNAL_JOB_ERROR", 'message' => 'Please contact your administrator',
+            'error' => [
+                'file' => $exception->getFile(),
+                'line' => $exception->getLine(),
+                'message' => $exception->getMessage()
+                ]
+        ]];
+        JobUserLog::create(['user' => $this->userId, 'country' => $this->country, 'log' => $log]);
+        //Se elimina la bandera de redis
+        Redis::connection($this->country)->del('job_notify_' . $this->country . '_' . $this->userId);
     }
 }

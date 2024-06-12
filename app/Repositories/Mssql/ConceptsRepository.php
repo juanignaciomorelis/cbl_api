@@ -148,6 +148,10 @@ class ConceptsRepository {
         ])->get();
     }
     
+    public function getConceptById(int $id) {
+        return Concept::where('IDConcepto', $id)->first();
+    }
+    
     public function getConceptBySku(string $code) {
         return Concept::where('Codigo', $code)->first();
     }

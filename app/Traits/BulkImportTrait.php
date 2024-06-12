@@ -4,10 +4,9 @@ namespace App\Traits;
 
 use App\Exceptions\ContabiliumException;
 use App\Http\Helper\BulkImportHelper;
+use App\Models\Country;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Redis\BulkImportRedis;
-
-use function PHPUnit\Framework\returnSelf;
 
 trait BulkImportTrait
 {
@@ -22,24 +21,39 @@ trait BulkImportTrait
     //To Do Switch entre Conceptos y Variantes
     protected function csv($file){
         $this->checkRunning();
-        return $this->makeConcept(array_map('str_getcsv', file($file)));        
+        $csv = $this->readCsv($file);
+        
+        return $this->makeConcept($csv);
     }
 
     protected function makeConcept($csv){
         $errors = [];
-        //Cantidad maxima
-        if (count($csv)-1 > config('bulkimport.concept.max')) throw new ContabiliumException('BULK_IMPORT_MAX_ERROR');
         
-        //Columnas
-        $columns = ($this->country != 'ar' ? (config('bulkimport.concept.columns')-1) : config('bulkimport.concept.columns'));
-        if(count($csv[0]) != $columns) $errors = throw new ContabiliumException('BULK_IMPORT_CSV_DISTINC');
-        
-        $helper = new BulkImportHelper;
+        //Headers
+        $header=[];
+        foreach ($csv[0] as $csvHeader){
+            $header[] = trim(strtolower($csvHeader));
+        }
+
+        $map = [];
+        foreach (config('bulkimport.concept.map') as $key => $columns){
+            if ($key == 'RG 5329-2023' && $this->country != 'ar') continue;
+            $map[] = trim(strtolower($key));
+        }
+
+        sort($map);
+        sort($header);
+
+        if ($map != $header) throw new ContabiliumException('BULK_IMPORT_CSV_DISTINC');
+        unset($map , $header);
+
         $header = $csv[0];
         unset($csv[0]);
 
+        $helper = new BulkImportHelper;
+
         $concepts = [];
-        $rowNumber = 0;
+        $rowNumber = 1;
         $skus = [];
         foreach ($csv as $row){
             $concept = [];
@@ -49,11 +63,8 @@ trait BulkImportTrait
                 $column = trim($column);
                 
                 //Mapeo
-                if (config("bulkimport.concept.map.$column")) $newColumn = config("bulkimport.concept.map.$column");
-                    else continue;
-                
-                $row[$index] = htmlspecialchars($row[$index], ENT_QUOTES, 'UTF-8');
-                if (!isset($row[$index]) || $row[$index] == '') $row[$index] = null;
+                $newColumn = config("bulkimport.concept.map.$column");                
+                if (!isset($row[$index]) || $row[$index] == '') $row[$index] = null;                
 
                 //Campos obligatorios
                 if ($newColumn == 'Nombre'){
@@ -76,12 +87,14 @@ trait BulkImportTrait
                 } 
 
                 if($newColumn == 'AplicaRG5329'){
+                    if (isset($row[$index]) && !in_array(strtoupper($row[$index]), ['SI', 'NO'])) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
                     $row[$index] = $helper->booleanTraslate($row[$index]);
                 }
 
                 if($newColumn == 'Tipo'){
                     if(!empty($row[$index])){
-                        if(!in_array($row[$index], ['P','S'])) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'.IN_ERROR']; 
+                        $row[$index] = strtoupper($row[$index]);
+                        if(!in_array($row[$index], ['P','S'])) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IN_ERROR']; 
                     }else {
                         $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
                     }
@@ -89,7 +102,8 @@ trait BulkImportTrait
 
                 if($newColumn == 'Estado'){
                     if(!empty($row[$index])){
-                        if(!in_array($row[$index], ['A','I'])) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'.IN_ERROR']; 
+                        $row[$index] = strtoupper($row[$index]);
+                        if(!in_array($row[$index], ['A','I'])) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IN_ERROR']; 
                     }else {
                         $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
                     }
@@ -98,7 +112,8 @@ trait BulkImportTrait
                 
                 if($newColumn == 'Moneda'){
                     if(!empty($row[$index])){
-                        if(!in_array($row[$index], config('bulkimport.currency.'.$this->country))) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'.IN_ERROR'];
+                        $row[$index] = strtoupper($row[$index]);
+                        if(!in_array($row[$index], config('bulkimport.currency.'.$this->country))) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IN_ERROR'];
                     }else {
                         $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
                     }
@@ -114,8 +129,12 @@ trait BulkImportTrait
 
                 if($newColumn == 'Iva'){
                     if(isset($row[$index])){
-                        $row[$index] = str_replace(',' , '.', $row[$index]);
-                        if(!in_array($row[$index], config('iva.'.$this->country))) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'.IN_ERROR'];
+                        if (strpos($row[$index], '.')) {
+                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
+                        } else {
+                            $row[$index] = str_replace(',' , '.', $row[$index]);
+                            if(!in_array($row[$index], config('iva.'.$this->country))) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'.IN_ERROR'];
+                        }
                     }else {
                         $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
                     }
@@ -123,10 +142,20 @@ trait BulkImportTrait
 
                 if($newColumn == 'PrecioUnitario'){
                     if(isset($row[$index])){
-                        if(!is_numeric($row[$index]) || strlen($row[$index]) > 18 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
-                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
-                        
-                        $row[$index] =strpos($row[$index], '.') ? (float)$row[$index] : (int)$row[$index];
+                        if (strpos($row[$index], '.')) {
+                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
+                        } else {
+                            $row[$index] = str_replace(',' , '.', $row[$index]);
+
+                            if(!is_numeric($row[$index]) || strlen($row[$index]) > 19 || $row[$index] < 0){
+                                $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
+                            } else {
+                                //Se validan la cantidad de enteros y decimales
+                                $number = $helper->separateNumber($row[$index]);
+                                if( strlen($number['int']) > 15 || strlen($number['decimals']) > 3) 
+                                    $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_DIGITS_ERROR'];
+                            }
+                        }
                     }else {
                         $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
                     }
@@ -135,12 +164,16 @@ trait BulkImportTrait
                 //Campos no obligatorios 
                 if($newColumn =='Foto'){
                     if(!empty($row[$index])) {
-                        $urlProtocol = substr(htmlspecialchars($row[$index]), 0, 5);
-                        $urlType = substr(htmlspecialchars($row[$index]), -4);
-                
-                        if($urlType == 'jpeg') $urlType = substr(htmlspecialchars($row[$index]), -5);
-                        if( $urlProtocol != 'https' || !in_array($urlType, config('concepts.imageType'))) 
-                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];  
+                        if (strlen($row[$index]) > 150) {
+                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_ERROR'];
+                        } else {
+                            $urlProtocol = substr(htmlspecialchars($row[$index]), 0, 5);
+                            $urlType = substr(htmlspecialchars($row[$index]), -4);
+                    
+                            if($urlType == 'jpeg') $urlType = substr(htmlspecialchars($row[$index]), -5);
+                            if( $urlProtocol != 'https' || !in_array($urlType, config('concepts.imageType'))) 
+                                $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR']; 
+                        } 
                     }
                 }
                 
@@ -161,7 +194,7 @@ trait BulkImportTrait
 
                 if($newColumn =='Observaciones'){
                     if(isset($row[$index])) {
-                        if(strlen($row[$index]) > 2147483647) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_LIMIT_ERROR']; //Valor maximo del text en SQL                        
+                        if(strlen($row[$index]) > 500) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_LIMIT_ERROR']; //Valor maximo del text en SQL                        
                     }
                 }
                 
@@ -209,30 +242,56 @@ trait BulkImportTrait
                 
 
                 if($newColumn =='Rentabilidad'){
-                    if(isset($row[$index]) && $row[$index] != '') {
-                        if(!is_numeric($row[$index]) || strlen($row[$index]) > 18 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
-                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
+                    if(isset($row[$index])) {
+                        if (strpos($row[$index], '.')){
+                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
+                        } else {
+                            $row[$index] = str_replace(',' , '.', $row[$index]);
 
-                        $row[$index] =strpos($row[$index], '.') ? (float)$row[$index] : (int)$row[$index];
+                            if(!is_numeric($row[$index]) || strlen($row[$index]) > 10 || $row[$index] < 0){
+                                $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
+                            } else {
+                                //Se validan la cantidad de enteros y decimales
+                                $number = $helper->separateNumber($row[$index]);
+                                if( strlen($number['int']) > 6 || strlen($number['decimals']) > 3) 
+                                    $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_DIGITS_ERROR'];
+                            }
+                        }                       
+
                     }
                 }
                 
 
                 if($newColumn =='CostoInterno'){
-                    if(isset($row[$index]) && $row[$index] != '') {
-                        if(!is_numeric($row[$index]) || strlen($row[$index]) > 18 || !preg_match('/^\d+(\.\d{1,3})?$/', $row[$index]) || $row[$index] < 0) 
-                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
+                    if(isset($row[$index])) {
+                        if (strpos($row[$index], '.')){
+                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
+                        } else {
+                            $row[$index] = str_replace(',' , '.', $row[$index]);
 
-                        $row[$index] =strpos($row[$index], '.') ? (float)$row[$index] : (int)$row[$index];
+                            if(!is_numeric($row[$index]) || strlen($row[$index]) > 13 || $row[$index] < 0){
+                                $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
+                            } else {
+                                //Se validan la cantidad de enteros y decimales
+                                $number = $helper->separateNumber($row[$index]);
+                                if( strlen($number['int']) > 9 || strlen($number['decimals']) > 3) 
+                                    $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_DIGITS_ERROR'];
+                            }
+                        }                                                
                     }
                 }
                 
 
                 if($newColumn =='StockMinimo'){
                     if(isset($row[$index])){
-                        if($row[$index] == "") $row[$index] = 0;
-                        if(!is_numeric($row[$index]) || $row[$index] > 10 || $row[$index] < 0) 
+                        if($row[$index] === '0') $row[$index] = 0;
+                        
+                        if(is_numeric($row[$index]) && strlen($row[$index]) <= 4 && $row[$index] >= 0 ){
+                            if (strpos($row[$index], '.')) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_INT_ERROR'];
+                        }else{
                             $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
+                        } 
+                            
                     }
                 }
 
@@ -242,9 +301,15 @@ trait BulkImportTrait
                 unset($row[$index]);
             }
             
+            //Se quita la rentabilidad si no hay costo interno
+            if (isset($concept['Rentabilidad'])){
+                if (!$concept['CostoInterno'] || $concept['CostoInterno'] == 0)  
+                    $concept['Rentabilidad'] = null;
+            }
+
             unset($csv);
-            $rowNumber++;
             $concepts[$rowNumber] = $concept;
+            $rowNumber++;
         }
         unset($rowNumber, $skus);
 
@@ -257,5 +322,18 @@ trait BulkImportTrait
         $redis = new BulkImportRedis();
         if($redis->BulkImportRunning()) throw new ContabiliumException('BULK_IMPORT_RUNNING');
         unset($redis);        
+    }
+
+    
+    private function readCsv($file) : array {
+        $csvLines = file($file, FILE_SKIP_EMPTY_LINES);
+        
+        if (count($csvLines) < 2) throw new ContabiliumException('BULK_IMPORT_EMPTY_CSV');
+
+        //Cantidad maxima
+        if (count($csvLines) -1 > config('bulkimport.concept.max')) throw new ContabiliumException('BULK_IMPORT_MAX_ERROR');
+        
+        
+        return array_map('str_getcsv', $csvLines);
     }
 }

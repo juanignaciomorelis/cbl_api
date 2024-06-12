@@ -7,5 +7,15 @@ class BulkImportHelper
         if (is_bool($value)) return $value;
         $value = mb_strtoupper($value, 'UTF-8');
         return $value == 'SI' ? 1 : 0;
-    }    
+    }
+
+
+    public function separateNumber(float $number) : array {
+        $explode = explode('.',  (string)$number);
+
+        return [
+            'int' => (string)$explode[0],
+            'decimals' => isset($explode[1]) ? (string)$explode[1] : 0,
+        ];
+    }
 }
