@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers;
 
-
-use App\Exceptions\ContabiliumException;
 use App\Http\Services\SaleConditionService;
 use Illuminate\Http\Request;
 use App\Providers\Addons\Facades\JWTAuth;
