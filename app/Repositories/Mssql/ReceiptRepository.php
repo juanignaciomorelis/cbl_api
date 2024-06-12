@@ -68,4 +68,20 @@ class ReceiptRepository
         return $query;
     }
 
+    /**
+     * Get a receipt by its ID
+     *
+     * @param int $id The ID of the receipt
+     * @return \Illuminate\Database\Eloquent\Model|\Illuminate\Database\Eloquent\Collection|\Illuminate\Database\Eloquent\Builder|array|null The receipt model or collection, or null if not found
+     */
+    public function getReceiptsById($id): \Illuminate\Database\Eloquent\Model|\Illuminate\Database\Eloquent\Collection|\Illuminate\Database\Eloquent\Builder|array|null
+    {
+        return Receipt::with([
+            'user',
+            'currency',
+            'currency.currencybase',
+            'person',
+            'salePoint'
+        ])->find($id);
+    }
 }

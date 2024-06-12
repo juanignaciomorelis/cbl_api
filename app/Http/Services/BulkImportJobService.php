@@ -41,9 +41,6 @@ class BulkImportJobService extends Service
 
             //Conexion a Redis
             $redis = Redis::connection($country);
-            
-            //Inicio de la bandera en redis [userId][status]
-            $redis->hSet('job_notify_' . $country . '_' . $userId, 'status', 1);
 
             //Lee la tabla temporal
             $conceptsDB = DB::connection($country)->table('temp_concept_table_' . $userId)->get();
@@ -60,7 +57,7 @@ class BulkImportJobService extends Service
             //Elminia la tabla temporal
             Schema::connection($country)->dropIfExists('temp_concept_table_' . $userId);
 
-            //Final de la bandera en redis [userId][status]
+            //Final de la bandera en redis [country][userId]
             $redis->del('job_notify_' . $country . '_' . $userId);
             
             echo '['. date('Y-m-d H:i:s') .'] FINAL del proceso del job para el usuario: ' . $userId . ' pais: ' . $country . "\n";
