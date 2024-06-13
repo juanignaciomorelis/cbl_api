@@ -9,7 +9,7 @@ use PDO;
 
 class BulkImportRepository
 {
-    CONST TABLE = 'p_temp_concept_table_';
+    CONST TABLE = 'temp_concept_table_';
     private int $userId;
 
     public function __construct(){
