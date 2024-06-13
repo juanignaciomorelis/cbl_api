@@ -49,7 +49,8 @@ class Persona extends MasterModel
      */
     protected $guarded = [];
 
-    public static function booted(): void{
+    public static function booted(): void
+    {
         static::addGlobalScope(new CountryScope);
         static::addGlobalScope(new UserScope);
     }
@@ -59,24 +60,30 @@ class Persona extends MasterModel
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
     }
 
-    public function scopeUser($q){
+    public function scopeUser($q)
+    {
         return $q->where('IDUsuario', JWTAuth::id());
     }
 
-    public function scopeProvider($q){
+    public function scopeProvider($q)
+    {
         return $q->where('Tipo', "P");
     }
 
-    public function scopeClient($q){
+    public function scopeClient($q)
+    {
         return $q->where('Tipo', "C");
     }
 
-    public function scopeSearch($query, $search){
+    public function scopeSearch($query, $search)
+    {
         return $query->where('RazonSocial', 'like', "%{$search}%")
+                    ->orWhere('Codigo', $search)
                     ->orWhere('NroDocumento', 'like', "%{$search}%");
     }
 
-    public function scopePerson($q, $id){
+    public function scopePerson($q, $id)
+    {
         return $q->where('IDPersona', $id);
     }
 }

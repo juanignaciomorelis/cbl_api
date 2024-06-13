@@ -24,9 +24,11 @@ class PeopleServiceProvider extends ServiceProvider implements DeferrableProvide
         $this->app->when(PersonController::class)
             ->needs(Person::class)
             ->give(function($app){
-                if(request()->type == "C") return new ClientService(new PersonaRepository());
-                if(request()->type == "P") return new ProviderService(new PersonaRepository());
-                if(request()->type == null) return new PersonaService(null, null, new PersonaRepository());
+                return match (request()->type) {
+                    "C" => new ClientService(new PersonaRepository()),
+                    "P" => new ProviderService(new PersonaRepository()),
+                    default => new PersonaService(new PersonaRepository()),
+                };
             });
 
     }
