@@ -9,7 +9,7 @@ use PDO;
 
 class BulkImportRepository
 {
-    CONST TABLE = 'temp_concept_table_';
+    CONST TABLE = 'p_temp_concept_table_';
     private int $userId;
 
     public function __construct(){
@@ -49,7 +49,10 @@ class BulkImportRepository
             $table->string('Atributo1', 50)->collation('Modern_Spanish_CI_AS')->nullable();
             $table->string('ItemAtributo1', 50)->collation('Modern_Spanish_CI_AS')->nullable();
             $table->string('Atributo2', 50)->collation('Modern_Spanish_CI_AS')->nullable();
-            $table->string('ItemAtributo2', 50)->collation('Modern_Spanish_CI_AS')->nullable();       
+            $table->string('ItemAtributo2', 50)->collation('Modern_Spanish_CI_AS')->nullable();
+            
+            //Errores
+            $table->text('Errores')->collation('Modern_Spanish_CI_AS')->nullable();
         });
     }
 
@@ -64,5 +67,10 @@ class BulkImportRepository
 
     public function dropTable(){
         return Schema::connection(JWTAuth::country())->dropIfExists(SELF::TABLE.$this->userId);
+    }
+
+
+    public function getTempData() {
+        return DB::connection(JWTAuth::country())->table(SELF::TABLE.$this->userId)->get();
     }
 }
