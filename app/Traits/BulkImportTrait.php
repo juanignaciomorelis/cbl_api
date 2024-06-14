@@ -156,7 +156,7 @@ trait BulkImportTrait
                         } else {
                             //Se validan la cantidad de enteros y decimales
                             $number = $helper->separateNumber($row[$index]);
-                            if( strlen($number['int']) > 15 || strlen($number['decimals']) > 3) 
+                            if( strlen($number['int']) > 9 || strlen($number['decimals']) > 3) 
                                 $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_DIGITS_ERROR'];
                         }
                     }else {
