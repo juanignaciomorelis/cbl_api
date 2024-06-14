@@ -6,7 +6,6 @@ use App\Contracts\Person;
 use App\Exceptions\ContabiliumException;
 use App\Http\Resources\Collection\PersonCollection;
 use App\Http\Resources\PersonResource;
-use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Http\Request;
 
 class PersonController extends Controller

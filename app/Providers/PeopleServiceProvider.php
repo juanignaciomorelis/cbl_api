@@ -27,7 +27,7 @@ class PeopleServiceProvider extends ServiceProvider implements DeferrableProvide
                 return match (request()->type) {
                     "C" => new ClientService(new PersonaRepository()),
                     "P" => new ProviderService(new PersonaRepository()),
-                    default => new PersonaService(new PersonaRepository()),
+                    null => new PersonaService(new PersonaRepository()),
                 };
             });
 
