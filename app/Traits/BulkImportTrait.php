@@ -151,7 +151,7 @@ trait BulkImportTrait
                     if(isset($row[$index])){
                         $row[$index] = str_replace(',' , '.', $row[$index]);
 
-                        if(!is_numeric($row[$index]) || strlen($row[$index]) > 19 || $row[$index] < 0){
+                        if(!is_numeric($row[$index]) || strlen($row[$index]) > 12 || $row[$index] < 0){
                             $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
                         } else {
                             //Se validan la cantidad de enteros y decimales
@@ -190,14 +190,20 @@ trait BulkImportTrait
 
                 if($newColumn =='Descripcion'){
                     if(isset($row[$index])) {
-                        if(strlen($row[$index]) > 500) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_LIMIT_ERROR'];
+                        if(strlen($row[$index]) > 500) 
+                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_LIMIT_ERROR'];
+                        else 
+                            $row[$index] = $helper->lineBreack($row[$index]);
                     }
                 }
                 
 
                 if($newColumn =='Observaciones'){
                     if(isset($row[$index])) {
-                        if(strlen($row[$index]) > 500) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_LIMIT_ERROR'];                       
+                        if(strlen($row[$index]) > 500) 
+                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_LIMIT_ERROR'];
+                        else 
+                            $row[$index] = $helper->lineBreack($row[$index]);                      
                     }
                 }
                 
