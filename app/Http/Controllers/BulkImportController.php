@@ -21,4 +21,9 @@ class BulkImportController extends Controller
     public function index(){
         return $this->bulkImportService->index();
     }
+
+
+    public function importView(){
+        return $this->bulkImportService->importView();
+    }
 }

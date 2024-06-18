@@ -12,6 +12,7 @@ Route::apiResource('bulkimport', BulkImportController::class)->middleware(['auth
 
 Route::controller(BulkImportController::class)->middleware(['auth'])->prefix('bulkimport')->group(function() {
     Route::get('running','running');
+    Route::get('view','importView');
 });
 
 Route::controller(BulkImportJobController::class)->middleware(['auth'])->prefix('import')->group(function() {
