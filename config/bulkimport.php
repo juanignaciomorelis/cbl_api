@@ -1,19 +1,19 @@
 <?php
 $concept = [
-    'Nombre' => 'Nombre',
-    'Url Imagen' => 'Foto',
-    'Estado' => 'Estado',
-    'SKU' => 'Codigo',
-    'Tipo' => 'Tipo',
-    'Moneda' => 'Moneda',
-    'Rubro' => 'Rubro',
-    'Subrubro' => 'Subrubro',
+    'nombre' => 'Nombre',
+    'url imagen' => 'Foto',
+    'estado' => 'Estado',
+    'sku' => 'Codigo',
+    'tipo' => 'Tipo',
+    'moneda' => 'Moneda',
+    'rubro' => 'Rubro',
+    'subrubro' => 'Subrubro',
     'descripción' => 'Descripcion',
     'proveedor origen' => 'CodigoProveedor',
     'cuentas compra' => 'PlanDeCuentaCompras',
     'cuentas venta' => 'PlanDeCuentaVentas',
     'cuenta mercaderia' => 'PlanDeCuentaMercaderia',
-    'RG 5329-2023' => 'AplicaRG5329',
+    'rg 5329-2023' => 'AplicaRG5329',
     'observaciones' => 'Observaciones',
     'tipo de iva' => 'Iva',
     'costo interno' => 'CostoInterno',
@@ -27,13 +27,15 @@ $concept = [
 return [
     'limit' => 5,
     'currency' => [
-        'ar' => ['ARS', 'USD'],
-        'cl' => ['ARS','USD','UYU','CLP','EUR'],
-        'uy' => ['ARS','USD','UYU']
+        'ar' => ['ARS', 'USD', '$', 'U$S'],
+        'cl' => ['ARS','USD', '$', 'U$S','UYU','CLP','EUR'],
+        'uy' => ['ARS','USD', '$', 'U$S','UYU']
     ],
     'concept' => [
         'max' => 1000,
         'columns' => count($concept),
         'map' => $concept
     ],
+    'type' => ['P', 'PRODUCTO', 'S', 'SERVICIO'],
+    'status' => ['A', 'ACTIVO', 'I', 'INACTIVO'],
 ];
