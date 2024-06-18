@@ -13,7 +13,7 @@ class PersonaService implements Person
 
     public function __construct(
         public $country_db = null,
-               $user_id = null,
+        $user_id = null,
         public PersonaRepository $personRepo
 
         ){
@@ -70,8 +70,8 @@ class PersonaService implements Person
     public function get($queryParams){
         $query = $this->personRepo->getAll($queryParams);
 
-        if ($queryParams['paginate'] ?? null && filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
-            return $query->paginate($queryParams['limit'] ?? 15);
+        if ($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
+            return $query->paginate($queryParams['limit']??15);
 
             return $query->get();
     }
