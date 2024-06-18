@@ -12,8 +12,14 @@ use Illuminate\Http\Request;
 
 class RemittanceController extends Controller
 {
+    /**
+     * @param RemittanceService $remittanceService
+     * @throws \Throwable
+     */
     public function __construct(private readonly RemittanceService $remittanceService)
     {
+        throw_unless(Gate::forUser(JWTAuth::user())
+            ->allows('check-permissions', [2, [35, 36, 37, 148]]), new ContabiliumException('UNAUTHORIZED'));
     }
 
     /**
@@ -22,12 +28,9 @@ class RemittanceController extends Controller
      * @param Request $request The HTTP request containing the query parameters.
      *
      * @return RemittanceCollection The collection of remittances.
-     * @throws \Throwable
      */
     public function index(Request $request)
     {
-        throw_unless(Gate::forUser(JWTAuth::user())
-            ->allows('check-permissions', [2, [35, 36, 37, 122]]), new ContabiliumException('UNAUTHORIZED'));
         return new RemittanceCollection($this->remittanceService->getRemittances($request->query()));
     }
 
@@ -36,12 +39,9 @@ class RemittanceController extends Controller
      *
      * @param int $id The ID of the resource
      * @return RemittanceResource The resource representation
-     * @throws \Throwable
      */
-    public function show($id)
+    public function show(int $id)
     {
-        throw_unless(Gate::forUser(JWTAuth::user())
-            ->allows('check-permissions', [2, [35, 36, 37, 122]]), new ContabiliumException('UNAUTHORIZED'));
         return new RemittanceResource($this->remittanceService->getRemittanceById($id));
     }
 }
