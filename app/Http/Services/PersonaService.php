@@ -13,10 +13,10 @@ class PersonaService implements Person
 
     public function __construct(
         public $country_db = null,
-        $user_id = null,
+               $user_id = null,
         public PersonaRepository $personRepo
 
-    ){
+        ){
         $this->country_db = $country_db;
         $this->user_id = $user_id;
         $this->persona_repository = new PersonaRepository($country_db, $user_id);
@@ -29,34 +29,34 @@ class PersonaService implements Person
 
     public function createBilytTreggo()
     {
-        return $this->persona_repository->create([
-            'RazonSocial' => 'URBAN TECHNOLOGIES S.A',
-            'CondicionIva' => 'RI',
-            'Personeria' => 'J',
-            'TipoDocumento' => 'CUIT',
-            'NroDocumento' => '30715304887',
-            'Telefono' => '',
-            'Email' => '',
-            'IDProvincia' => '',
-            'Observaciones' => '',
-            'Tipo' => 'C',
-            'Email' => '',
-            'Domicilio' => 'CHARLONE 42',
-            'PisoDepto' => '',
-            'CodigoPostal' => '1427',
-            'EmailsEnvioFc' => '',
-            'IDUsuario' => (int) $this->user_id,
-            'AlicuotaIvaDefecto' => '',
-            'TipoComprobanteDefecto' => '',
-            'ExentoRetIIBB' => 0,
-            'ExentoPerIIBB' => 0,
-            'IDPais' => 10,
-            'ExentoRetIIBBArba' => 0,
-            'ExentoPerIIBBArba' => 0,
-            'IDCiudad' => 5003,
-            'IDProvincia' => 2,
-            'FechaAlta' => date('Y-m-d H:i:s')
-        ]);
+         return $this->persona_repository->create([
+             'RazonSocial' => 'URBAN TECHNOLOGIES S.A',
+             'CondicionIva' => 'RI',
+             'Personeria' => 'J',
+             'TipoDocumento' => 'CUIT',
+             'NroDocumento' => '30715304887',
+             'Telefono' => '',
+             'Email' => '',
+             'IDProvincia' => '',
+             'Observaciones' => '',
+             'Tipo' => 'C',
+             'Email' => '',
+             'Domicilio' => 'CHARLONE 42',
+             'PisoDepto' => '',
+             'CodigoPostal' => '1427',
+             'EmailsEnvioFc' => '',
+             'IDUsuario' => (int) $this->user_id,
+             'AlicuotaIvaDefecto' => '',
+             'TipoComprobanteDefecto' => '',
+             'ExentoRetIIBB' => 0,
+             'ExentoPerIIBB' => 0,
+             'IDPais' => 10,
+             'ExentoRetIIBBArba' => 0,
+             'ExentoPerIIBBArba' => 0,
+             'IDCiudad' => 5003,
+             'IDProvincia' => 2,
+             'FechaAlta' => date('Y-m-d H:i:s')
+         ]);
 
 
     }
@@ -67,13 +67,13 @@ class PersonaService implements Person
      * @param array $queryParams The query parameters.
      * @return \Illuminate\Pagination\LengthAwarePaginator|\Illuminate\Database\Eloquent\Collection The retrieved data.
      */
-    public function get($queryParams)
-    {
+    public function get($queryParams){
         $query = $this->personRepo->getAll($queryParams);
+
         if ($queryParams['paginate'] ?? null && filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
             return $query->paginate($queryParams['limit'] ?? 15);
 
-        return $query->get();
+            return $query->get();
     }
 
     /**
@@ -82,8 +82,7 @@ class PersonaService implements Person
      * @param int $id The ID of the person to retrieve.
      * @return \Illuminate\Database\Eloquent\Model|int The retrieved person if found, null otherwise.
      */
-    public function show($id)
-    {
+    public function show($id){
         return $this->personRepo->getById($id)->first();
     }
 }

@@ -20,8 +20,7 @@ class PersonController extends Controller
      * @param Request $request
      * @return PersonCollection
      */
-    public function index(Request $request): PersonCollection
-    {
+    public function index(Request $request){
         $response = $this->person->get($request->query->all());
         return new PersonCollection($response);
     }

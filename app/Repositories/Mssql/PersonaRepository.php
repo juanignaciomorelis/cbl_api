@@ -71,16 +71,11 @@ class PersonaRepository
      * @return Builder The query builder instance.
      */
     public function getAll(array $queryParams){
-        $query = Persona::on($this->country);
-        $query->when(!empty($queryParams['id']), fn($query) => $query->where('IDPersona', $queryParams['id']))
-            ->when(!empty($queryParams['search']), fn($query) => $query->search($queryParams['search']));
-
-        $query->orderBy(
-            $queryParams['order_by'] ?? 'FechaAlta',
-            $queryParams['order_dir'] ?? 'DESC'
-        );
-
+        $query = Persona::user();
         $query->configQuery($queryParams);
+        if($queryParams['id'] ?? null) $query->where('IDPersona', $queryParams['id']);
+        if($queryParams['search'] ?? null)
+            $query->search($queryParams['search']);
         return $query;
     }
 
@@ -91,7 +86,7 @@ class PersonaRepository
      * @return Model|int|null The persona model instance, or null if not found.
      */
     public function getById($id){
-        return Persona::on($this->country)->user()->person($id);
+        return Persona::user()->person($id);
     }
 
     /**
@@ -101,6 +96,6 @@ class PersonaRepository
      * @return Model|Collection|null The persona model instance or null if not found.
      */
     public function getByCode(string $code) {
-        return Persona::on($this->country)->where('Codigo', $code)->first();
+        return Persona::where('Codigo', $code)->first();
     }
 }
