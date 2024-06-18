@@ -500,14 +500,13 @@ class VariantService extends Service
 
         }
 
-        //si tienen solo se desactivan no se borran
+        //si tienen comprobantes solo se desactivan no se borran
         if ($hasInvoice) {
-            //-- Si tienen no se borra conceptAttributes
+            //-- Si tienen comprobantes no se borra conceptAttributes
             $concept->Estado = 'I';
             $concept->save();
             
-            //$variants->update(['Estado', 'I']); //Dont exist
-            
+            Concept::where('IDConceptoPadre', $conceptId)->update(['Estado' => 'I']);
         } else {
             //traer conceptosAtributos
             $attributes = ConceptsAttributes::where('IDConcepto', $conceptId)->get();
