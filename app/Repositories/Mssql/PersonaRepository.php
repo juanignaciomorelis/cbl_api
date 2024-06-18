@@ -22,9 +22,9 @@ class PersonaRepository
      * Creates a new persona entry.
      *
      * @param array $persona The persona data to be created.
-     * @return Builder|Model The query builder or model instance.
+     * @return Persona The query builder or model instance.
      */
-    public function create(array $persona)
+    public function create(array $persona): Persona
     {
         return Persona::on($this->country)->create($persona);
     }
@@ -46,8 +46,7 @@ class PersonaRepository
      * @param array $queryParams The query parameters to filter the providers.
      * @return Builder The query builder instance.
      */
-    public function getProviders(array $queryParams)
-    {
+    public function getProviders(array $queryParams){
         $query = $this->getAll($queryParams);
         $query->provider();
         return $query;
@@ -59,8 +58,7 @@ class PersonaRepository
      * @param array $queryParams The query parameters.
      * @return Builder The query builder instance.
      */
-    public function getClients(array $queryParams)
-    {
+    public function getClients(array $queryParams){
         $query = $this->getAll($queryParams);
         $query->client();
         return $query;
@@ -72,8 +70,7 @@ class PersonaRepository
      * @param array $queryParams The query parameters.
      * @return Builder The query builder instance.
      */
-    public function getAll(array $queryParams)
-    {
+    public function getAll(array $queryParams){
         $query = Persona::on($this->country);
         $query->when(!empty($queryParams['id']), fn($query) => $query->where('IDPersona', $queryParams['id']))
             ->when(!empty($queryParams['search']), fn($query) => $query->search($queryParams['search']));
@@ -93,8 +90,7 @@ class PersonaRepository
      * @param int $id The ID of the persona.
      * @return Model|int|null The persona model instance, or null if not found.
      */
-    public function getById($id)
-    {
+    public function getById($id){
         return Persona::on($this->country)->user()->person($id);
     }
 
@@ -104,8 +100,7 @@ class PersonaRepository
      * @param string $code The code of the persona.
      * @return Model|Collection|null The persona model instance or null if not found.
      */
-    public function getByCode(string $code)
-    {
+    public function getByCode(string $code) {
         return Persona::on($this->country)->where('Codigo', $code)->first();
     }
 }

@@ -21,15 +21,13 @@ class ClientService extends Service implements Person
      *
      * @return Collection|LengthAwarePaginator The collection of clients or pagination result
      */
-    public function get($queryParams)
-    {
+    public function get($queryParams){
         $query = $this->personRepo->getClients($queryParams);
 
-        if (! empty($queryParams['paginate']) &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN)) {
+        if ($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
             return $query->paginate($this->limit);
-        }
 
-        return $query->limit((int)$this->limit)->get();
+        return $query->limit($this->limit)->get();
     }
 
     /**

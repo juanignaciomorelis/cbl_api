@@ -8,17 +8,28 @@ use App\Repositories\Mssql\PersonaRepository;
 
 class PersonaService implements Person
 {
+    private $user_id;
+    private PersonaRepository $persona_repository;
+
     public function __construct(
-        private readonly PersonaRepository $personRepo,
-        private                            $userId = null
-    )
+        public $country_db = null,
+        $user_id = null,
+        public PersonaRepository $personRepo
+
+    ){
+        $this->country_db = $country_db;
+        $this->user_id = $user_id;
+        $this->persona_repository = new PersonaRepository($country_db, $user_id);
+    }
+
+    public function create(Request $request)
     {
     }
 
 
     public function createBilytTreggo()
     {
-        return $this->personRepo->create([
+        return $this->persona_repository->create([
             'RazonSocial' => 'URBAN TECHNOLOGIES S.A',
             'CondicionIva' => 'RI',
             'Personeria' => 'J',
@@ -26,13 +37,15 @@ class PersonaService implements Person
             'NroDocumento' => '30715304887',
             'Telefono' => '',
             'Email' => '',
+            'IDProvincia' => '',
             'Observaciones' => '',
             'Tipo' => 'C',
+            'Email' => '',
             'Domicilio' => 'CHARLONE 42',
             'PisoDepto' => '',
             'CodigoPostal' => '1427',
             'EmailsEnvioFc' => '',
-            'IDUsuario' => (int)$this->userId,
+            'IDUsuario' => (int) $this->user_id,
             'AlicuotaIvaDefecto' => '',
             'TipoComprobanteDefecto' => '',
             'ExentoRetIIBB' => 0,
