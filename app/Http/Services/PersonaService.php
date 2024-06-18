@@ -70,7 +70,7 @@ class PersonaService implements Person
     public function get($queryParams){
         $query = $this->personRepo->getAll($queryParams);
 
-        if ($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
+        if($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
             return $query->paginate($queryParams['limit']??15);
 
             return $query->get();
