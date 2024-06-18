@@ -2,10 +2,9 @@
 
 namespace App\Http\Controllers;
 
-
-use App\Exceptions\ContabiliumException;
 use App\Http\Services\SaleConditionService;
 use Illuminate\Http\Request;
+use App\Providers\Addons\Facades\JWTAuth;
 
 class SaleConditionController extends Controller
 {
@@ -15,7 +14,7 @@ class SaleConditionController extends Controller
 
     public function index(Request $request)
     {
-        return $this->saleConditionService->getSaleCondition();
+        return $this->saleConditionService->getSaleCondition(JWTAuth::id(), $request->active ?? false);
     }
 
 }
