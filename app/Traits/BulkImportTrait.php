@@ -4,7 +4,6 @@ namespace App\Traits;
 
 use App\Exceptions\ContabiliumException;
 use App\Http\Helper\BulkImportHelper;
-use App\Models\Country;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Redis\BulkImportRedis;
 
@@ -28,6 +27,7 @@ trait BulkImportTrait
 
     protected function makeConcept($csv){
         $errors = [];
+        $msg = '#!Error';
         
         //Headers
         $header=[];
@@ -63,78 +63,70 @@ trait BulkImportTrait
                 $column = trim($column);
                 
                 //Mapeo
-                $newColumn = config('bulkimport.concept.map.'.strtolower($column));                
-                if (!isset($row[$index]) || $row[$index] == '') $row[$index] = null;                
-
+                $newColumn = config('bulkimport.concept.map.'.strtolower($column));
+                if (!isset($row[$index]) || $row[$index] == '') $row[$index] = null;
+                
                 //Campos obligatorios
-                if ($newColumn == 'Nombre'){
-                    if(!empty($row[$index])){
-                        if(strlen($row[$index]) > 500) $errors = [...$errors, $rowNumber.' : '.strtoupper($column).'_MAX_LIMIT_ERROR'];
-                    }else {
-                        $errors = [...$errors, $rowNumber.' : '.strtoupper($column).'_IS_REQUIRED'];
-                    }
+                if ($newColumn == 'Nombre' && $error = $this->stringValidation($newColumn,$row[$index],true)){
+                        $row[$index] = $msg;
+                        $errors = [...$errors, $error];
                 }
                 
+                
                 if ($newColumn == 'Codigo'){
-                    if(!empty($row[$index])){
-                        if(strlen($row[$index]) > 50) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_LIMIT_ERROR'];
-                            else $row[$index] = mb_strtoupper($row[$index], 'UTF-8');
-                        if(in_array($row[$index], $skus)) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_REPEATED'];
-                    }else {
-                        $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
+                    if ($error = $this->stringValidation($newColumn,$row[$index],true)) {
+                        $row[$index] = $msg;
+                        $errors = [...$errors, $error];
+                    } else {
+                        $row[$index] = mb_strtoupper($row[$index], 'UTF-8');
+                        if(in_array($row[$index], $skus)) $errors = [...$errors, 'SKU_REPEATED'];
+
                     }
                     $skus[] = $row[$index];
-                } 
+                    
+                }
+
 
                 if($newColumn == 'AplicaRG5329'){
-                    if (isset($row[$index]) && !in_array(strtoupper($row[$index]), ['SI', 'NO'])) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
+                    if (isset($row[$index]) && !in_array(strtoupper($row[$index]), ['SI', 'NO'])) $errors = [...$errors, 'RG5329_ERROR'];
                     $row[$index] = $helper->booleanTraslate($row[$index]);
                 }
 
+
                 if($newColumn == 'Tipo'){
-                    if(!empty($row[$index])){
-                        $row[$index] = strtoupper($row[$index]);
-                        if(!in_array($row[$index], config('bulkimport.type'))) 
-                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IN_ERROR'];
-                        else
-                            $row[$index] = substr($row[$index],0,1); //Se parsea a P | S
-                    }else {
-                        $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
+                    if ($error = $this->expectedParametersValidation($newColumn, $row[$index])) {
+                        $row[$index] = $msg;
+                        $errors = [...$errors, $error];
                     }
+                    $row[$index] = substr($row[$index],0,1);
                 }
 
+
                 if($newColumn == 'Estado'){
-                    if(!empty($row[$index])){
-                        $row[$index] = strtoupper($row[$index]);
-                        if(!in_array($row[$index], config('bulkimport.status'))) 
-                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IN_ERROR'];
-                        else
-                            $row[$index] = substr($row[$index],0,1); //Se parsea a A | I
-                    }else {
-                        $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
+                    if ($error = $this->expectedParametersValidation($newColumn, $row[$index])) {
+                        $row[$index] = $msg;
+                        $errors = [...$errors, $error];
                     }
+                    
+                    $row[$index] = substr($row[$index],0,1);
                 }
 
                 
                 if($newColumn == 'Moneda'){
-                    if(!empty($row[$index])){
-                        $row[$index] = strtoupper($row[$index]);
-                        if(!in_array($row[$index], config('bulkimport.currency.'.$this->country))) 
-                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IN_ERROR'];
-                        else
-                            $row[$index] = $helper->sanatizeCurrency($row[$index]); //Se parsea a el codigo ISO correspondiente
-                    }else {
-                        $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
+                    if ($error = $this->expectedParametersValidation($newColumn, $row[$index])) {
+                        $row[$index] = $msg;
+                        $errors = [...$errors, $error];
                     }
+                        
+                    $row[$index] = substr($row[$index],0,1);
                 }
 
-                if($newColumn == 'Rubro'){
-                    if(!empty($row[$index])){
-                        if(strlen($row[$index]) > 128) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IN_ERROR'];
-                    }else {
-                        $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
-                    }
+
+                if($newColumn == 'Rubro' && $error = $this->stringValidation($newColumn, $row[$index], true)){
+                    $row[$index] = $msg;
+                    $errors = [...$errors, $error];
                 }
+
 
                 if($newColumn == 'Iva'){
                     if(isset($row[$index])){
@@ -146,139 +138,91 @@ trait BulkImportTrait
                         $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
                     }
                 }
+                
 
-                if($newColumn == 'PrecioUnitario'){
-                    if(isset($row[$index])){
-                        $row[$index] = str_replace(',' , '.', $row[$index]);
-
-                        if(!is_numeric($row[$index]) || strlen($row[$index]) > 13 || $row[$index] < 0){
-                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
-                        } else {
-                            //Se validan la cantidad de enteros y decimales
-                            $number = $helper->separateNumber($row[$index]);
-                            if( strlen($number['int']) > 9 || strlen($number['decimals']) > 3) 
-                                $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_DIGITS_ERROR'];
-                        }
-                    }else {
-                        $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
-                    }
+                if($newColumn == 'PrecioUnitario' && $error = $this->floatValidation($newColumn, $row[$index], true)){
+                    $row[$index] = 0;
+                    $errors = [...$errors, $error];
                 }
 
-                //Campos no obligatorios 
-                if($newColumn =='Foto'){
-                    if(!empty($row[$index])) {
-                        if (strlen($row[$index]) > 150) {
-                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_ERROR'];
-                        } else {
-                            $urlProtocol = substr(htmlspecialchars($row[$index]), 0, 5);
-                            $urlType = substr(htmlspecialchars($row[$index]), -4);
-                    
-                            if($urlType == 'jpeg') $urlType = substr(htmlspecialchars($row[$index]), -5);
-                            if( $urlProtocol != 'https' || !in_array($urlType, config('concepts.imageType'))) 
-                                $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR']; 
-                        } 
-                    }
+                //Campos no obligatorios
+                if($newColumn =='Foto' && !empty($row[$index]) && $error = $this->imgUrlValidate($row[$index])){
+                    $row[$index] = $msg;
+                    $errors = [...$errors, $error];
                 }
                 
 
-                if($newColumn =='Subrubro'){
-                    if(isset($row[$index])) {
-                        if(strlen($row[$index]) > 128) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_LIMIT_ERROR'];
-                    }
+                if($newColumn =='Subrubro' && $error = $this->floatValidation($newColumn, $row[$index])){
+                    $row[$index] = $msg;
+                    $errors = [...$errors, $error];
                 }
                 
 
                 if($newColumn =='Descripcion'){
-                    if(isset($row[$index])) {
-                        if(strlen($row[$index]) > 500) 
-                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_LIMIT_ERROR'];
-                        else 
-                            $row[$index] = $helper->lineBreack($row[$index]);
+                    if($error = $this->floatValidation($newColumn, $row[$index])){
+                        $row[$index] = $msg;
+                        $errors = [...$errors, $error];
+                    } else {
+                        $row[$index] = $helper->lineBreack($row[$index]);
                     }
                 }
                 
 
                 if($newColumn =='Observaciones'){
-                    if(isset($row[$index])) {
-                        if(strlen($row[$index]) > 500) 
-                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_LIMIT_ERROR'];
-                        else 
-                            $row[$index] = $helper->lineBreack($row[$index]);                      
+                    if($error = $this->floatValidation($newColumn, $row[$index])){
+                        $row[$index] = $msg;
+                        $errors = [...$errors, $error];
+                    } else {
+                        $row[$index] = $helper->lineBreack($row[$index]);
                     }
                 }
                 
 
-                if($newColumn =='CodigoOEM'){
-                    if(isset($row[$index])) {
-                        if(strlen($row[$index]) > 50) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_LIMIT_ERROR'];
-                    }
+                if($newColumn =='CodigoOEM' && $error = $this->floatValidation($newColumn, $row[$index])){
+                    $row[$index] = $msg;
+                    $errors = [...$errors, $error];
                 }
                 
 
-                if($newColumn =='CodigoBarras'){
-                    if(isset($row[$index])) {
-                        if(strlen($row[$index]) > 128) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_LIMIT_ERROR'];
-                    }
+                if($newColumn =='CodigoBarras' && $error = $this->floatValidation($newColumn, $row[$index])){
+                    $row[$index] = $msg;
+                    $errors = [...$errors, $error];
                 }
                 
 
-                if($newColumn =='CodigoProveedor'){
-                    if(isset($row[$index])) {
-                        if(strlen($row[$index]) > 150) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_LIMIT_ERROR'];
-                    }
+                if($newColumn =='CodigoProveedor' && $error = $this->floatValidation($newColumn, $row[$index])){
+                    $row[$index] = $msg;
+                    $errors = [...$errors, $error];
                 }
                 
 
-                if($newColumn =='PlanDeCuentaCompras'){
-                    if(isset($row[$index])) {
-                        if(strlen($row[$index]) > 150) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_LIMIT_ERROR'];
-                    }
+                if($newColumn =='PlanDeCuentaCompras' && $error = $this->floatValidation($newColumn, $row[$index])){
+                    $row[$index] = $msg;
+                    $errors = [...$errors, $error];
                 }
                 
 
-                if($newColumn =='PlanDeCuentaVentas'){
-                    if(isset($row[$index])) {
-                        if(strlen($row[$index]) > 150) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_LIMIT_ERROR'];
-                    }
+                if($newColumn =='PlanDeCuentaVentas' && $error = $this->floatValidation($newColumn, $row[$index])){
+                    $row[$index] = $msg;
+                    $errors = [...$errors, $error];
                 }
                 
 
-                if($newColumn =='PlanDeCuentaMercaderia'){
-                    if(isset($row[$index])) {
-                        if(strlen($row[$index]) > 150) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_LIMIT_ERROR'];
-                    }
+                if($newColumn =='PlanDeCuentaMercaderia' && $error = $this->floatValidation($newColumn, $row[$index])){
+                    $row[$index] = $msg;
+                    $errors = [...$errors, $error];
                 }
                 
 
-                if($newColumn =='Rentabilidad'){
-                    if(isset($row[$index])) {
-                        $row[$index] = str_replace(',' , '.', $row[$index]);
-
-                        if(!is_numeric($row[$index]) || strlen($row[$index]) > 10 || $row[$index] < 0){
-                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
-                        } else {
-                            //Se validan la cantidad de enteros y decimales
-                            $number = $helper->separateNumber($row[$index]);
-                            if( strlen($number['int']) > 6 || strlen($number['decimals']) > 3) 
-                                $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_DIGITS_ERROR'];
-                        }
-                    }
+                if($newColumn =='Rentabilidad' && $error = $this->floatValidation($newColumn, $row[$index])){
+                    $row[$index] = 0;
+                    $errors = [...$errors, $error];
                 }
                 
 
-                if($newColumn =='CostoInterno'){
-                    if(isset($row[$index])) {
-                        $row[$index] = str_replace(',' , '.', $row[$index]);
-
-                        if(!is_numeric($row[$index]) || strlen($row[$index]) > 13 || $row[$index] < 0){
-                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
-                        } else {
-                            //Se validan la cantidad de enteros y decimales
-                            $number = $helper->separateNumber($row[$index]);
-                            if( strlen($number['int']) > 9 || strlen($number['decimals']) > 3) 
-                                $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_DIGITS_ERROR'];
-                        }                                             
-                    }
+                if($newColumn =='CostoInterno' && $error = $this->floatValidation($newColumn, $row[$index])){
+                    $row[$index] = 0;
+                    $errors = [...$errors, $error];
                 }
                 
 
@@ -302,10 +246,8 @@ trait BulkImportTrait
             }
             
             //Se quita la rentabilidad si no hay costo interno
-            if (isset($concept['Rentabilidad'])){
-                if (!$concept['CostoInterno'] || $concept['CostoInterno'] == 0)  
-                    $concept['Rentabilidad'] = null;
-            }
+            if (isset($concept['Rentabilidad']) && (!$concept['CostoInterno'] || $concept['CostoInterno'] == 0))
+                $concept['Rentabilidad'] = null;
 
             unset($csv);
             $concepts[$rowNumber] = $concept;
@@ -321,7 +263,7 @@ trait BulkImportTrait
     private function checkRunning() : void {
         $redis = new BulkImportRedis();
         if($redis->BulkImportRunning()) throw new ContabiliumException('BULK_IMPORT_RUNNING');
-        unset($redis);        
+        unset($redis);
     }
 
     
@@ -336,4 +278,56 @@ trait BulkImportTrait
         
         return array_map('str_getcsv', $csvLines);
     }
+
+
+    private function floatValidation(string $column, string $num, bool $required = false) : string {
+        $num = str_replace(',' , '.', $num);
+        $leng = config("bulkimport.leng.$column");
+        $column = strtoupper(config("bulkimport.mapEng.concept.$column"));
+        $maxLeng = $leng+4;
+
+        if ($required && empty($num)) return  $column.'_IS_REQUIRED';
+
+        if(!is_numeric($num)) return  $column.'_STRING_ERROR';
+
+        //Se validan la cantidad de enteros y decimales
+        $helper = new BulkImportHelper;
+        $number = $helper->separateNumber($num);
+        if (strlen($num) > $maxLeng || strlen($number['int']) > $leng || strlen($number['decimals']) > 3)
+            return $column.'_MAX_DIGITS_ERROR';
+    }
+
+
+    private function stringValidation(string $column, string $str, bool $required = false) : string {
+        $leng = config("bulkimport.leng.$column");
+        $column = strtoupper(config("bulkimport.mapEng.concept.$column"));
+
+        if ($required && empty($str)) return  $column.'_IS_REQUIRED';
+
+        if(strlen($str) > $leng) return $column.'_MAX_LIMIT_ERROR';
+        
+    }
+
+
+    private function imgUrlValidate(string $url) : string {
+        $leng = config("bulkimport.leng.Foto");
+        $column = strtoupper(config("bulkimport.mapEng.concept.Foto"));
+
+        if(strlen($url) > $leng) return $column.'_MAX_LIMIT_ERROR';
+
+        $urlProtocol = substr(htmlspecialchars($url), 0, 5);
+        $urlType = substr(htmlspecialchars($url), -4);
+
+        if($urlType == 'jpeg') $urlType = substr(htmlspecialchars($url), -5);
+        if( $urlProtocol != 'https' || !in_array($urlType, config('concepts.imageType'))) return $column.'_ERROR';
+    }
+
+    
+    private function expectedParametersValidation(string $column, string $str) : string {
+        $column = config("bulkimport.mapEng.concept.$column");
+        if (empty($str)) return  strtoupper($column).'_IS_REQUIRED';
+
+        if(!in_array($str, config('bulkimport.'.strtolower($column)))) return strtoupper($column).'_IN_ERROR';
+    }
+
 }
