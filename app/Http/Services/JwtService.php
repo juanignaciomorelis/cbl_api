@@ -277,7 +277,24 @@ class JwtService
         ];
     }
     
+    /**
+     * Allows to generate JWT token for Zendesk.
+     *
+     * @param  object $userData
+     * @return string
+     */
+    public function generateZendeskJWT($userData)
+    {
+        $payload = [
+            "external_id"=> $userData->userId,
+            "scope"=> "user",
+            "name"=> $userData->business_name,
+            "email"=> $userData->email,
+            "email_verified"=> true
+        ];
 
+        return JWT::encode($payload, $_ENV['ZENDESK_KEY'], $_ENV['ZENDESK_KEY_ALG'], $_ENV['ZENDESK_KEY_ID']);
+    }
     
     public function isAdditional($user) : bool
     {
