@@ -30,4 +30,8 @@ class BulkImportRedis
     public function getError() : bool {
         return $this->redis->exists('job_table_error_'.JWTAuth::country() . '_'.JWTAuth::id());
     }
+
+    public function del($redisKey) : void {
+        $this->redis->del($redisKey);
+    }
 }
