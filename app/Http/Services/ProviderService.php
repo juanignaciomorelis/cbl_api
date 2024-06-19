@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Services;
 
 use App\Contracts\Person;
@@ -10,6 +11,13 @@ class ProviderService extends Service implements Person{
         public PersonaRepository $personRepo
     ){}
 
+    /**
+     * Get providers based on query parameters.
+     *
+     * @param array $queryParams The query parameters.
+     *
+     * @return \Illuminate\Contracts\Pagination\LengthAwarePaginator|\Illuminate\Database\Eloquent\Collection The paginated results or the collection.
+     */
     public function get($queryParams){
         $query = $this->personRepo->getProviders($queryParams);
         
@@ -19,7 +27,14 @@ class ProviderService extends Service implements Person{
             return $query->get();
     }
 
+    /**
+     * Show the provider based on the given ID.
+     *
+     * @param int $id The ID of the provider.
+     *
+     * @return \Illuminate\Database\Eloquent\Collection The collection of providers.
+     */
     public function show($id){
-        return $this->personRepo->getById($id)->provider()->get();
+        return $this->personRepo->getById($id)->provider()->first();
     }
 }

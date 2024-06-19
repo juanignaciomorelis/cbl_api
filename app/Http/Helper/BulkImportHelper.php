@@ -18,4 +18,19 @@ class BulkImportHelper
             'decimals' => isset($explode[1]) ? (string)$explode[1] : 0,
         ];
     }
+
+    
+    public function sanatizeCurrency(string $currency) : string  {
+        if ( $currency === '$') $currency = 'ARS';
+        if ($currency === 'U$S') $currency = 'USD';
+        return $currency;
+    }
+
+    
+    public function lineBreack(string $str) : string {
+        $str = str_replace('\\r', "\r",$str);
+        $str = str_replace('\\n', "\n",$str);
+        return $str;
+    }
+
 }
