@@ -555,7 +555,7 @@ class UserService
         return $permissions;
     }
 
-    public function getAdditionalUsers($userId, $isAdditional, $aditionalId, array $params)
+    public function getAdditionalUsers($userId, $isAdditional, $aditionalId, $country, array $params)
     {
         try{
             $limit = isset($params['limit']) ? $params['limit']:null;
@@ -563,17 +563,17 @@ class UserService
 
             $columns = ['IDUsuarioAdicional AS idUserAdditional', 'Email AS email', 'Tipo as type', 'Activo as active'];
             
-            $additionalUser = UsuariosAdicionales::select($columns)->where('IDUsuarioAdicional', $aditionalId)->first();
+            $additionalUser = UsuariosAdicionales::on($country)->select($columns)->where('IDUsuarioAdicional', $aditionalId)->first();
             
             if($isAdditional && !$force) {
 
                 if($additionalUser->type != 'C')
-                    $result = UsuariosAdicionales::select($columns)->where('IDUsuario', $userId)->get();
+                    $result = UsuariosAdicionales::on($country)->select($columns)->where('IDUsuario', $userId)->get();
                 else
                     $result = $additionalUser;
 
             } else {
-                $result = UsuariosAdicionales::select($columns)->where('IDUsuario', $userId)->get();
+                $result = UsuariosAdicionales::on($country)->select($columns)->where('IDUsuario', $userId)->get();
             }
 
             return !$limit ? $result:collect($result)->paginate($limit);
