@@ -5,19 +5,18 @@ namespace App\Repositories\Mssql;
 use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
-use PDO;
 
 class BulkImportRepository
 {
-    CONST TABLE = 'temp_concept_table_';
+    const TABLE = 'temp_concept_table_';
     private int $userId;
 
     public function __construct(){
         $this->userId = JWTAuth::id();
     }
 
-    public function createTable(){
-        return Schema::connection(JWTAuth::country())->create(SELF::TABLE.$this->userId, function ($table){
+    public function createTable($errors = false){
+        return Schema::connection(JWTAuth::country())->create(SELF::TABLE.$this->userId, function ($table) use ($errors){
             $table->bigIncrements('IDBulkImport');
             $table->integer('IDUsuario')->unsigned()->notNullable();
             $table->string('Nombre', 500)->collation('Modern_Spanish_CI_AS')->notNullable();
@@ -50,6 +49,9 @@ class BulkImportRepository
             $table->string('ItemAtributo1', 50)->collation('Modern_Spanish_CI_AS')->nullable();
             $table->string('Atributo2', 50)->collation('Modern_Spanish_CI_AS')->nullable();
             $table->string('ItemAtributo2', 50)->collation('Modern_Spanish_CI_AS')->nullable();
+            
+            //Errores
+            $table->text('Errores')->collation('Modern_Spanish_CI_AS')->nullable();
         });
     }
 
@@ -67,7 +69,7 @@ class BulkImportRepository
     }
 
 
-    public function getTable(){
-        return DB::table(SELF::TABLE.$this->userId)->get();
+    public function getTempData() {
+        return DB::connection(JWTAuth::country())->table(SELF::TABLE.$this->userId)->get();
     }
 }

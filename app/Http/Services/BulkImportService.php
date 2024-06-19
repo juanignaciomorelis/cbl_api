@@ -13,16 +13,17 @@ use Carbon\Carbon;
 
 class BulkImportService extends Service
 {
-    public function __construct(public BulkImportRepository $repository){       
+    public function __construct(public BulkImportRepository $repository){
     }
 
 
     public function store($payload){
         if($this->running()) throw new ContabiliumException('BULK_IMPORT_RUNNING');
-        unset($payload['file']);
+        $errors = !empty($payload['errors']);
+        unset($payload['file'], $payload['errors']);
 
         $this->repository->dropTable();
-        $this->repository->createTable();
+        $this->repository->createTable($errors);
 
         $this->repository->insertTable(array_values($payload));
 
@@ -102,4 +103,28 @@ class BulkImportService extends Service
         $mongo = new BulkImportMongoRepository;
         return $mongo->getHistory();
     }
+
+
+    public function getView(){
+        $errors = $this->sanatizeErrors();
+        return collect($errors)->paginate(config('bulkimport.limit'));
+    }
+
+
+    private function sanatizeErrors() {
+        $concepts = $this->repository->getTempData();
+        foreach ($concepts as $concept ){
+            //Eliminar variantes 
+            foreach($concept as $product => $key){
+                if (strpos(strtolower($product), 'variante') !== false|| strpos(strtolower($product), 'atributo') !== false) {
+                    unset($concept->{$product});
+                }
+            }
+
+            $concept->Errores = json_decode($concept->Errores,true);
+        }
+
+        return $concepts;
+    }
+
 }

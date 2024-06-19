@@ -7,12 +7,12 @@ use Illuminate\Support\Facades\Route;
 
 Route::apiResource('bulkimport', BulkImportController::class)->middleware(['auth'])->only([
     'store',
-    'index',    
+    'index',
 ]);
 
 Route::controller(BulkImportController::class)->middleware(['auth'])->prefix('bulkimport')->group(function() {
     Route::get('running','running');
-    Route::get('view','importView');
+    Route::get('view', 'view');
 });
 
 Route::controller(BulkImportJobController::class)->middleware(['auth'])->prefix('import')->group(function() {

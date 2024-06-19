@@ -21,9 +21,11 @@ class BulkImportHelper
 
     
     public function sanatizeCurrency(string $currency) : string  {
-        if ( $currency === '$') $currency = 'ARS';
-        if ($currency === 'U$S') $currency = 'USD';
-        return $currency;
+        return match ($currency) {
+            '$' => 'ARS',
+            'U$S' => 'USD',
+            default => $currency
+            };
     }
 
     
