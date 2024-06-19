@@ -3,20 +3,42 @@
 namespace App\Http\Controllers;
 
 use App\Contracts\Person;
-use App\Http\Requests\PersonParameterRequest;
+use App\Exceptions\ContabiliumException;
 use App\Http\Resources\Collection\PersonCollection;
+use App\Http\Resources\PersonResource;
+use Illuminate\Http\Request;
 
 class PersonController extends Controller
 {
-    public function __construct(protected Person $person){}
-    
-    public function index(PersonParameterRequest $request){
+    public function __construct(private readonly Person $person)
+    {
+    }
+
+    /**
+     * Retrieve a collection of person records.
+     *
+     * @param Request $request
+     * @return PersonCollection
+     */
+    public function index(Request $request){
         $response = $this->person->get($request->query->all());
         return new PersonCollection($response);
     }
 
-    public function show(PersonParameterRequest $request, $id){
-        $response = $this->person->show($id);
-        return new PersonCollection($response);
+    /**
+     * Show the specified person.
+     *
+     * @param int $id
+     * @return PersonResource
+     * @throws ContabiliumException
+     */
+    public function show(int $id): PersonResource
+    {
+        try {
+            $response = $this->person->show($id);
+            return new PersonResource($response);
+        } catch (\Throwable $th) {
+            throw new ContabiliumException('PARAMETER_VALUE_NOT_ALLOWED');
+        }
     }
 }

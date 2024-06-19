@@ -12,7 +12,7 @@ class PersonaService implements Person
     private PersonaRepository $persona_repository;
 
     public function __construct(
-        public $country_db = null, 
+        public $country_db = null,
         $user_id = null,
         public PersonaRepository $personRepo
 
@@ -28,7 +28,7 @@ class PersonaService implements Person
 
 
     public function createBilytTreggo()
-    { 
+    {
          return $this->persona_repository->create([
              'RazonSocial' => 'URBAN TECHNOLOGIES S.A',
              'CondicionIva' => 'RI',
@@ -57,21 +57,32 @@ class PersonaService implements Person
              'IDProvincia' => 2,
              'FechaAlta' => date('Y-m-d H:i:s')
          ]);
-        
-       
+
+
     }
 
+    /**
+     * Retrieves data from the person repository based on the given query parameters.
+     *
+     * @param array $queryParams The query parameters.
+     * @return \Illuminate\Pagination\LengthAwarePaginator|\Illuminate\Database\Eloquent\Collection The retrieved data.
+     */
     public function get($queryParams){
         $query = $this->personRepo->getAll($queryParams);
-    
+
         if($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
             return $query->paginate($queryParams['limit']??15);
 
             return $query->get();
     }
 
+    /**
+     * Retrieves a person by their ID.
+     *
+     * @param int $id The ID of the person to retrieve.
+     * @return \Illuminate\Database\Eloquent\Model|int The retrieved person if found, null otherwise.
+     */
     public function show($id){
-        return $this->personRepo->getById($id)->get();
+        return $this->personRepo->getById($id)->first();
     }
-
 }
