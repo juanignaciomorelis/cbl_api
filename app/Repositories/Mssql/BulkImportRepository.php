@@ -51,7 +51,7 @@ class BulkImportRepository
             $table->string('ItemAtributo2', 50)->collation('Modern_Spanish_CI_AS')->nullable();
             
             //Errores
-            $table->text('Errores')->collation('Modern_Spanish_CI_AS')->nullable();
+            if ($errors) $table->text('Errores')->collation('Modern_Spanish_CI_AS')->nullable();
         });
     }
 

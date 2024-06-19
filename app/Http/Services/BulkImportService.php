@@ -22,6 +22,8 @@ class BulkImportService extends Service
         $errors = !empty($payload['errors']);
         unset($payload['file'], $payload['errors']);
 
+        $this->handleErrorStatus($errors);
+
         $this->repository->dropTable();
         $this->repository->createTable($errors);
 
@@ -106,25 +108,41 @@ class BulkImportService extends Service
 
 
     public function getView(){
-        $errors = $this->sanatizeErrors();
-        return collect($errors)->paginate(config('bulkimport.limit'));
+        return collect($this->sanatizeView())->paginate(config('bulkimport.limit'));
     }
 
-
-    private function sanatizeErrors() {
+    private function sanatizeView() {
         $concepts = $this->repository->getTempData();
+        $map = collect();
+
         foreach ($concepts as $concept ){
-            //Eliminar variantes 
-            foreach($concept as $product => $key){
-                if (strpos(strtolower($product), 'variante') !== false|| strpos(strtolower($product), 'atributo') !== false) {
-                    unset($concept->{$product});
+            //Eliminar variantes
+            foreach($concept as $key => $value){
+                if (strpos(strtolower($key), 'variante') !== false|| strpos(strtolower($key), 'atributo') !== false) {
+                    unset($concept->{$key});
+                }
+
+                if ($name = config('bulkimport.concept.mapEng.'.$key)) {
+                    $traslate[$name] = $value;
                 }
             }
 
-            $concept->Errores = json_decode($concept->Errores,true);
+            if (isset($concept->Errores)) $traslate['errors'] = json_decode($concept->Errores,true);
+            $map->add($traslate);
         }
 
-        return $concepts;
+        return $map;
+    }
+
+
+    private function handleErrorStatus(bool $error) : void {
+        $redis = new BulkImportRedis;
+        if($error){
+            $redis->setError();
+        }else{
+            if($redis->getError()) 
+                $redis->del('job_table_error_'.JWTAuth::country() . '_'.JWTAuth::id());
+        }
     }
 
 }

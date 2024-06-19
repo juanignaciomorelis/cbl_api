@@ -54,11 +54,14 @@ trait BulkImportTrait
         $this->helper = new BulkImportHelper;
 
         $concepts = [];
+        $concepts['errors'] = 0;
+        $conceptError = [];
         $rowNumber = 1;
         $skus = [];
         foreach ($csv as $row){
             $concept = [];
             $concept['IDUsuario'] = $this->id;
+            $concept['Errores'] = null;
 
             foreach ($header as $index => $column){
                 $column = trim($column);
@@ -116,13 +119,10 @@ trait BulkImportTrait
                 }
 
                 
-                if($newColumn == 'Moneda'){
-                    if ($error = $this->expectedParametersValidation($newColumn, $row[$index])) {
-                        $row[$index] = $msg;
-                        $errors = [...$errors, $error];
-                    }
-                        
-                    $row[$index] = substr($row[$index],0,1);
+                if($newColumn == 'Moneda' && $error = $this->expectedParametersValidation($newColumn, $row[$index])){
+                    $row[$index] = $msg;
+                    $errors = [...$errors, $error];
+                    $row[$index] = substr($row[$index],0,3);
                 }
 
 
@@ -235,13 +235,12 @@ trait BulkImportTrait
 
                 }
 
-                //Guardar errores
-                if (!empty($errors)) $conceptErrors[$rowNumber][$newColumn] = $errors[0];
-                    
-                $errors = [];
-
                 //Mapeo Final
                 $concept[$newColumn] = $row[$index];
+
+                if (!empty($errors)) $conceptError[$rowNumber][$newColumn] = $errors[0];
+
+                $errors = [];
                 unset($row[$index]);
             }
             
@@ -249,17 +248,18 @@ trait BulkImportTrait
             if (isset($concept['Rentabilidad']) && (!$concept['CostoInterno'] || $concept['CostoInterno'] == 0))
                 $concept['Rentabilidad'] = null;
 
-            if (isset($conceptErrors[$rowNumber])) {
-                $concept['Errores'] = json_encode($conceptErrors[$rowNumber]);
+            if (!empty($conceptError[$rowNumber])){
+                $concept['Errores'] = json_encode($conceptError[$rowNumber]);
                 $concepts['errors'] = 1;
-                unset($conceptErrors[$rowNumber]);
             }
+
+            if (!$concepts['errors']) unset($concept['Errores']);
 
             unset($csv);
             $concepts[$rowNumber] = $concept;
             $rowNumber++;
         }
-        unset($rowNumber, $skus, $conceptErrors);
+        unset($rowNumber, $skus);
 
         return $concepts;
     }
@@ -291,7 +291,7 @@ trait BulkImportTrait
         $column = strtoupper(config("bulkimport.mapEng.concept.$column"));
         $maxLeng = $leng+4;
 
-        if ($required && empty($num)) return  $column.'_IS_REQUIRED';
+        if ($required && !isset($num)) return  $column.'_IS_REQUIRED';
 
         if(!is_numeric($num)) return  $column.'_STRING_ERROR';
 
@@ -327,9 +327,10 @@ trait BulkImportTrait
     }
 
     
-    private function expectedParametersValidation(string $column, string $str) {
+    private function expectedParametersValidation(string $column, string &$str) {
+        $str = strtoupper($str);
         $column = config("bulkimport.concept.mapEng.$column");
-        if (empty($str)) return  strtoupper($column).'_IS_REQUIRED';
+        if (!isset($str)) return  strtoupper($column).'_IS_REQUIRED';
 
         switch ($column) {
             case 'currency':
