@@ -37,7 +37,7 @@ trait BulkImportTrait
 
         $map = [];
         foreach (config('bulkimport.concept.map') as $key => $columns){
-            if ($key == 'RG 5329-2023' && $this->country != 'ar') continue;
+            if ($key == 'rg 5329-2023' && $this->country != 'ar') continue;
             $map[] = trim(strtolower($key));
         }
 
@@ -63,7 +63,7 @@ trait BulkImportTrait
                 $column = trim($column);
                 
                 //Mapeo
-                $newColumn = config("bulkimport.concept.map.$column");                
+                $newColumn = config('bulkimport.concept.map.'.strtolower($column));                
                 if (!isset($row[$index]) || $row[$index] == '') $row[$index] = null;                
 
                 //Campos obligatorios
@@ -79,7 +79,7 @@ trait BulkImportTrait
                     if(!empty($row[$index])){
                         if(strlen($row[$index]) > 50) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_LIMIT_ERROR'];
                             else $row[$index] = mb_strtoupper($row[$index], 'UTF-8');
-                        if(in_array($row[$index], $skus)) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'._REPEATED'];
+                        if(in_array($row[$index], $skus)) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_REPEATED'];
                     }else {
                         $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
                     }
@@ -94,7 +94,10 @@ trait BulkImportTrait
                 if($newColumn == 'Tipo'){
                     if(!empty($row[$index])){
                         $row[$index] = strtoupper($row[$index]);
-                        if(!in_array($row[$index], ['P','S'])) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IN_ERROR']; 
+                        if(!in_array($row[$index], config('bulkimport.type'))) 
+                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IN_ERROR'];
+                        else
+                            $row[$index] = substr($row[$index],0,1); //Se parsea a P | S
                     }else {
                         $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
                     }
@@ -103,7 +106,10 @@ trait BulkImportTrait
                 if($newColumn == 'Estado'){
                     if(!empty($row[$index])){
                         $row[$index] = strtoupper($row[$index]);
-                        if(!in_array($row[$index], ['A','I'])) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IN_ERROR']; 
+                        if(!in_array($row[$index], config('bulkimport.status'))) 
+                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IN_ERROR'];
+                        else
+                            $row[$index] = substr($row[$index],0,1); //Se parsea a A | I
                     }else {
                         $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
                     }
@@ -113,7 +119,10 @@ trait BulkImportTrait
                 if($newColumn == 'Moneda'){
                     if(!empty($row[$index])){
                         $row[$index] = strtoupper($row[$index]);
-                        if(!in_array($row[$index], config('bulkimport.currency.'.$this->country))) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IN_ERROR'];
+                        if(!in_array($row[$index], config('bulkimport.currency.'.$this->country))) 
+                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IN_ERROR'];
+                        else
+                            $row[$index] = $helper->sanatizeCurrency($row[$index]); //Se parsea a el codigo ISO correspondiente
                     }else {
                         $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
                     }
@@ -121,7 +130,7 @@ trait BulkImportTrait
 
                 if($newColumn == 'Rubro'){
                     if(!empty($row[$index])){
-                        if(strlen($row[$index]) > 128) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'.IN_ERROR'];
+                        if(strlen($row[$index]) > 128) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IN_ERROR'];
                     }else {
                         $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
                     }
@@ -129,12 +138,10 @@ trait BulkImportTrait
 
                 if($newColumn == 'Iva'){
                     if(isset($row[$index])){
-                        if (strpos($row[$index], '.')) {
-                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
-                        } else {
-                            $row[$index] = str_replace(',' , '.', $row[$index]);
-                            if(!in_array($row[$index], config('iva.'.$this->country))) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'.IN_ERROR'];
-                        }
+                        $row[$index] = str_replace(',' , '.', $row[$index]);
+
+                        if(!in_array($row[$index], config('iva.'.$this->country))) 
+                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IN_ERROR'];
                     }else {
                         $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
                     }
@@ -142,19 +149,15 @@ trait BulkImportTrait
 
                 if($newColumn == 'PrecioUnitario'){
                     if(isset($row[$index])){
-                        if (strpos($row[$index], '.')) {
-                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
-                        } else {
-                            $row[$index] = str_replace(',' , '.', $row[$index]);
+                        $row[$index] = str_replace(',' , '.', $row[$index]);
 
-                            if(!is_numeric($row[$index]) || strlen($row[$index]) > 19 || $row[$index] < 0){
-                                $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
-                            } else {
-                                //Se validan la cantidad de enteros y decimales
-                                $number = $helper->separateNumber($row[$index]);
-                                if( strlen($number['int']) > 15 || strlen($number['decimals']) > 3) 
-                                    $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_DIGITS_ERROR'];
-                            }
+                        if(!is_numeric($row[$index]) || strlen($row[$index]) > 13 || $row[$index] < 0){
+                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
+                        } else {
+                            //Se validan la cantidad de enteros y decimales
+                            $number = $helper->separateNumber($row[$index]);
+                            if( strlen($number['int']) > 9 || strlen($number['decimals']) > 3) 
+                                $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_DIGITS_ERROR'];
                         }
                     }else {
                         $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_IS_REQUIRED'];
@@ -187,14 +190,20 @@ trait BulkImportTrait
 
                 if($newColumn =='Descripcion'){
                     if(isset($row[$index])) {
-                        if(strlen($row[$index]) > 500) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_LIMIT_ERROR'];
+                        if(strlen($row[$index]) > 500) 
+                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_LIMIT_ERROR'];
+                        else 
+                            $row[$index] = $helper->lineBreack($row[$index]);
                     }
                 }
                 
 
                 if($newColumn =='Observaciones'){
                     if(isset($row[$index])) {
-                        if(strlen($row[$index]) > 500) $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_LIMIT_ERROR']; //Valor maximo del text en SQL                        
+                        if(strlen($row[$index]) > 500) 
+                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_LIMIT_ERROR'];
+                        else 
+                            $row[$index] = $helper->lineBreack($row[$index]);                      
                     }
                 }
                 
@@ -243,41 +252,32 @@ trait BulkImportTrait
 
                 if($newColumn =='Rentabilidad'){
                     if(isset($row[$index])) {
-                        if (strpos($row[$index], '.')){
-                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
+                        $row[$index] = str_replace(',' , '.', $row[$index]);
+
+                        if(!is_numeric($row[$index]) || strlen($row[$index]) > 10 || $row[$index] < 0){
+                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
                         } else {
-                            $row[$index] = str_replace(',' , '.', $row[$index]);
-
-                            if(!is_numeric($row[$index]) || strlen($row[$index]) > 10 || $row[$index] < 0){
-                                $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
-                            } else {
-                                //Se validan la cantidad de enteros y decimales
-                                $number = $helper->separateNumber($row[$index]);
-                                if( strlen($number['int']) > 6 || strlen($number['decimals']) > 3) 
-                                    $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_DIGITS_ERROR'];
-                            }
-                        }                       
-
+                            //Se validan la cantidad de enteros y decimales
+                            $number = $helper->separateNumber($row[$index]);
+                            if( strlen($number['int']) > 6 || strlen($number['decimals']) > 3) 
+                                $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_DIGITS_ERROR'];
+                        }
                     }
                 }
                 
 
                 if($newColumn =='CostoInterno'){
                     if(isset($row[$index])) {
-                        if (strpos($row[$index], '.')){
-                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_DOT_ERROR'];
-                        } else {
-                            $row[$index] = str_replace(',' , '.', $row[$index]);
+                        $row[$index] = str_replace(',' , '.', $row[$index]);
 
-                            if(!is_numeric($row[$index]) || strlen($row[$index]) > 13 || $row[$index] < 0){
-                                $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
-                            } else {
-                                //Se validan la cantidad de enteros y decimales
-                                $number = $helper->separateNumber($row[$index]);
-                                if( strlen($number['int']) > 9 || strlen($number['decimals']) > 3) 
-                                    $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_DIGITS_ERROR'];
-                            }
-                        }                                                
+                        if(!is_numeric($row[$index]) || strlen($row[$index]) > 13 || $row[$index] < 0){
+                            $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_ERROR'];
+                        } else {
+                            //Se validan la cantidad de enteros y decimales
+                            $number = $helper->separateNumber($row[$index]);
+                            if( strlen($number['int']) > 9 || strlen($number['decimals']) > 3) 
+                                $errors = [...$errors, $rowNumber.' : '. strtoupper($column).'_MAX_DIGITS_ERROR'];
+                        }                                             
                     }
                 }
                 
