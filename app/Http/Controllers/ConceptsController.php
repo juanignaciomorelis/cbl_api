@@ -40,7 +40,7 @@ class ConceptsController extends Controller
     
     public function destroy(ConceptParameterRequest $request, $concept){
             $concept = $this->concept->deleteConcept($concept);
-            return response()->json('', 200);
+            return response()->json(null, 200);
     }
     
     public function show(ConceptParameterRequest $request, $concept){
