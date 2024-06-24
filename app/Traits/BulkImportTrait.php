@@ -28,7 +28,7 @@ trait BulkImportTrait
 
     protected function makeConcept($csv){
         $errors = [];
-        $msg = 0;
+        $msg = '#!Error';
         
         //Headers
         $header=[];
@@ -252,11 +252,10 @@ trait BulkImportTrait
                     }else{
                         $errors = [...$errors, 'ERROR'];
                     }
-
                 }
-
+                
                 //Mapeo Final
-                $concept[$newColumn] = $row[$index];
+                $concept[$newColumn] = (string)$row[$index];
 
                 if (!empty($errors)){
                     $engName = strtoupper(config("bulkimport.concept.mapEng.$newColumn"));
@@ -323,6 +322,8 @@ trait BulkImportTrait
         $number = $this->helper->separateNumber($num);
         if (strlen($num) > $maxLeng || strlen($number['int']) > $leng || strlen($number['decimals']) > 3)
             return 'MAX_DIGITS_ERROR';
+
+        $num = (float)$num;
     }
 
 

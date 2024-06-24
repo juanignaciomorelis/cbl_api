@@ -61,7 +61,6 @@ class BulkImportRepository
                 DB::connection(JWTAuth::country())->table(SELF::TABLE.$this->userId)->insert($params->toArray());
             }
         );
-           
     }
 
     public function dropTable(){

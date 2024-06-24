@@ -140,7 +140,7 @@ class BulkImportService extends Service
         if($error){
             $redis->setError();
         }else{
-            if($redis->getError()) 
+            if($redis->getError())
                 $redis->del('job_table_error_'.JWTAuth::country() . '_'.JWTAuth::id());
         }
     }
