@@ -514,8 +514,8 @@ class VariantService extends Service
             if($attributes->toArray()) $attributes->each->delete(); //-- Se borra conceptAttributes
             
             //si No tienen se procede al borrado
-            $variants->each->delete();
-            $concept->delete();
+            foreach($variants as $variant){$this->conceptRepository->deleteConcept($variant);}
+            $this->conceptRepository->deleteConcept($concept);
         }
 
     }
