@@ -31,11 +31,6 @@ class StockConcept extends MasterModel
     public $timestamps = false;
 
     protected $casts = [
-        'IDConcepto' => 'integer|exists:Conceptos,IDConcepto',
-        'IDInventario' => 'integer|exists:Inventarios,IDInventario',
-        'Stock' => 'float',
-        'StockMinimo' => 'integer',
-        'Reserva' => 'float',
         'FechaModificacion' => 'datetime',
     ];
 

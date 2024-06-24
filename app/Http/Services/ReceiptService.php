@@ -9,6 +9,7 @@ class ReceiptService extends Service
 
     public function __construct(public ReceiptRepository $receiptRepository)
     {
+        parent::__construct();
     }
 
      public function getReceipts(array $queryParams = []){
