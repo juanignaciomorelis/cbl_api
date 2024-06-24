@@ -16,7 +16,7 @@ class RemittanceController extends Controller
      * @param RemittanceService $remittanceService
      * @throws \Throwable
      */
-    public function __construct(private readonly RemittanceService $remittanceService)
+    public function __construct(private RemittanceService $remittanceService)
     {
         throw_unless(Gate::forUser(JWTAuth::user())
             ->allows('check-permissions', [2, [35, 36, 37, 148]]), new ContabiliumException('UNAUTHORIZED'));
