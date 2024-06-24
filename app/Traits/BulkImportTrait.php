@@ -28,7 +28,7 @@ trait BulkImportTrait
 
     protected function makeConcept($csv){
         $errors = [];
-        $msg = '#!Error';
+        $msg = 0;
         
         //Headers
         $header=[];
@@ -259,8 +259,9 @@ trait BulkImportTrait
                 $concept[$newColumn] = $row[$index];
 
                 if (!empty($errors)){
-                    $conceptError[$rowNumber][$newColumn] = ['code' => $errors[0], 'field' => $field];
-                } 
+                    $engName = strtoupper(config("bulkimport.concept.mapEng.$newColumn"));
+                    $conceptError[$rowNumber][$engName] = ['code' => $errors[0], 'field' => $field];
+                }
                     
 
                 $errors = [];
@@ -271,6 +272,7 @@ trait BulkImportTrait
             if (isset($concept['Rentabilidad']) && (!$concept['CostoInterno'] || $concept['CostoInterno'] == 0))
                 $concept['Rentabilidad'] = null;
 
+            //Manejo de errores
             if (!empty($conceptError[$rowNumber])){
                 $concept['Errores'] = json_encode($conceptError[$rowNumber]);
                 $concepts['errors'] = 1;
@@ -311,49 +313,45 @@ trait BulkImportTrait
     private function floatValidation(string $column, string|null &$num, bool $required = false) {
         $num = str_replace(',' , '.', $num);
         $leng = config("bulkimport.leng.$column");
-        $column = strtoupper(config("bulkimport.mapEng.concept.$column"));
         $maxLeng = $leng+4;
 
-        if ($required && !isset($num)) return  $column.'_IS_REQUIRED';
+        if ($required && !isset($num)) return  'IS_REQUIRED';
 
-        if(!is_numeric($num)) return  $column.'_STRING_ERROR';
+        if(!is_numeric($num)) return  'STRING_ERROR';
 
         //Se validan la cantidad de enteros y decimales
         $number = $this->helper->separateNumber($num);
         if (strlen($num) > $maxLeng || strlen($number['int']) > $leng || strlen($number['decimals']) > 3)
-            return $column.'_MAX_DIGITS_ERROR';
+            return 'MAX_DIGITS_ERROR';
     }
 
 
     private function stringValidation(string $column, string|null $str, bool $required = false) {
         $leng = config("bulkimport.leng.$column");
-        $column = strtoupper(config("bulkimport.mapEng.concept.$column"));
 
-        if ($required && empty($str)) return  $column.'_IS_REQUIRED';
+        if ($required && empty($str)) return  'IS_REQUIRED';
 
-        if(strlen($str) > $leng) return $column.'_MAX_LIMIT_ERROR';
+        if(strlen($str) > $leng) return 'MAX_LIMIT_ERROR';
         
     }
 
 
     private function imgUrlValidate(string $url) {
         $leng = config("bulkimport.leng.Foto");
-        $column = strtoupper(config("bulkimport.mapEng.concept.Foto"));
-
-        if(strlen($url) > $leng) return $column.'_MAX_LIMIT_ERROR';
+        if(strlen($url) > $leng) return 'MAX_LIMIT_ERROR';
 
         $urlProtocol = substr(htmlspecialchars($url), 0, 5);
         $urlType = substr(htmlspecialchars($url), -4);
 
         if($urlType == 'jpeg') $urlType = substr(htmlspecialchars($url), -5);
-        if( $urlProtocol != 'https' || !in_array($urlType, config('concepts.imageType'))) return $column.'_ERROR';
+        if( $urlProtocol != 'https' || !in_array($urlType, config('concepts.imageType'))) return 'ERROR';
     }
 
     
     private function expectedParametersValidation(string $column, string &$str) {
         $str = strtoupper($str);
         $column = config("bulkimport.concept.mapEng.$column");
-        if (!isset($str)) return  strtoupper($column).'_IS_REQUIRED';
+        if (!isset($str)) return  'IS_REQUIRED';
 
         switch ($column) {
             case 'currency':
@@ -367,6 +365,6 @@ trait BulkImportTrait
                 break;
         }
 
-        if(!in_array($str, $expected)) return strtoupper($column).'_IN_ERROR';
+        if(!in_array($str, $expected)) return 'IN_ERROR';
     }
 }
