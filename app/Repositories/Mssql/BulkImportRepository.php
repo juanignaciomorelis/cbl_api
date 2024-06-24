@@ -56,7 +56,7 @@ class BulkImportRepository
     }
 
     public function insertTable($params){
-        collect($params)->chunk(90)->each(
+        collect($params)->chunk(50)->each(
             function ($params){
                 DB::connection(JWTAuth::country())->table(SELF::TABLE.$this->userId)->insert($params->toArray());
             }
