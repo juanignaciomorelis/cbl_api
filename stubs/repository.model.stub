@@ -1,0 +1,64 @@
+<?php
+
+namespace $NAMESPACE$;
+
+use App\Models\$CLASS_NAME$;
+
+class $CLASS_NAME$Repository
+{
+    private int $limit;
+
+    public function getAll($queryParams)
+    {
+        $this->setLimit($queryParams['limit']);
+
+        $query = $CLASS_NAME$::query();
+
+        $query->configQuery($queryParams);
+
+        if ($queryParams['paginate']){
+            return $query->paginate($this->limit);
+        }
+
+        return $query->limit($this->limit)->get();
+    }
+
+    public function getById($id)
+    {
+        return $CLASS_NAME$::findOrFail($id);
+    }
+
+    public function create($data)
+    {
+        return $CLASS_NAME$::create($data);
+    }
+
+    public function update($id, $data)
+    {
+        $model = $CLASS_NAME$::findOrFail($id);
+        $model->update($data);
+        return $model;
+    }
+
+    public function delete($id)
+    {
+        $model = $CLASS_NAME$::findOrFail($id);
+        $model->delete();
+        return true;
+    }
+
+    /**
+     * Set the limit for the query results.
+     *
+     * @param int|null $limit The limit for the query results.
+     * @return void
+     */
+    private function setLimit($limit = null): void
+    {
+        $defaultLimit = config('contabilium.pagination.default');
+        $maxLimit = config('contabilium.pagination.max-limit');
+
+        $limit = (isNull($limit) || $limit <= 0) ? $defaultLimit : $limit;
+        $this->limit = min($limit, $maxLimit);
+    }
+}
