@@ -3,14 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\PurchaseOrderParameterRequest;
-use App\Http\Requests\ReceiptParameterRequest;
-
 use App\Http\Resources\Collection\PurchaseOrderCollection;
-use App\Http\Resources\Collection\ReceiptCollection;
-use App\Http\Resources\ReceiptResource;
 use App\Http\Services\PurchaseOrderService;
-use App\Exceptions\ContabiliumException;
-use Illuminate\Http\Request;
 
 class PurchaseOrderController extends Controller
 {
