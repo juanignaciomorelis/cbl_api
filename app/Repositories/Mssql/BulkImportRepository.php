@@ -18,37 +18,37 @@ class BulkImportRepository
     public function createTable($errors = false){
         return Schema::connection(JWTAuth::country())->create(SELF::TABLE.$this->userId, function ($table) use ($errors){
             $table->bigIncrements('IDBulkImport');
-            $table->integer('IDUsuario')->unsigned()->notNullable();
-            $table->string('Nombre', 500)->collation('Modern_Spanish_CI_AS')->notNullable();
-            $table->string('Codigo', 50)->collation('Modern_Spanish_CI_AS')->notNullable();
-            $table->string('Descripcion', 500)->collation('Modern_Spanish_CI_AS')->nullable();
-            $table->string('PrecioUnitario', 18)->notNullable();
+            $table->text('IDUsuario')->unsigned()->nullable();
+            $table->text('Nombre')->collation('Modern_Spanish_CI_AS')->nullable();
+            $table->text('Codigo')->collation('Modern_Spanish_CI_AS')->nullable();
+            $table->text('Descripcion')->collation('Modern_Spanish_CI_AS')->nullable();
+            $table->text('PrecioUnitario')->nullable();
             $table->text('Observaciones')->collation('Modern_Spanish_CI_AS')->nullable();
-            $table->string('Iva', 5)->notNullable();
-            $table->char('Tipo', 1)->collation('Modern_Spanish_CI_AS')->notNullable();
-            $table->char('Estado', 1)->collation('Modern_Spanish_CI_AS')->notNullable();
-            $table->string('Foto', 150)->collation('Modern_Spanish_CI_AS')->nullable();
-            $table->string('CostoInterno', 18)->nullable();
-            $table->integer('StockMinimo')->nullable();
-            $table->string('CodigoOEM', 50)->collation('Modern_Spanish_CI_AS')->nullable();
-            $table->string('Rentabilidad', 18)->default(0)->nullable();
-            $table->string('CodigoBarras', 128)->collation('Modern_Spanish_CI_AS')->nullable();
-            $table->string('Rubro', 128)->collation('Modern_Spanish_CI_AS')->notNullable();
-            $table->string('SubRubro', 128)->collation('Modern_Spanish_CI_AS')->nullable();
-            $table->string('PlanDeCuentaVentas', 150)->collation('Modern_Spanish_CI_AS')->nullable();
-            $table->string('PlanDeCuentaCompras', 150)->collation('Modern_Spanish_CI_AS')->nullable();
-            $table->string('PlanDeCuentaMercaderia', 150)->collation('Modern_Spanish_CI_AS')->nullable();
-            $table->string('Moneda', 3)->collation('Modern_Spanish_CI_AS')->notNullable();
-            $table->string('CodigoProveedor', 50)->collation('Modern_Spanish_CI_AS')->nullable();
-            $table->boolean('AplicaRG5329')->default(false)->notNullable();
+            $table->text('Iva')->nullable();
+            $table->text('Tipo')->collation('Modern_Spanish_CI_AS')->nullable();
+            $table->text('Estado')->collation('Modern_Spanish_CI_AS')->nullable();
+            $table->text('Foto')->collation('Modern_Spanish_CI_AS')->nullable();
+            $table->text('CostoInterno')->nullable();
+            $table->text('StockMinimo')->nullable();
+            $table->text('CodigoOEM')->collation('Modern_Spanish_CI_AS')->nullable();
+            $table->text('Rentabilidad')->default(0)->nullable();
+            $table->text('CodigoBarras')->collation('Modern_Spanish_CI_AS')->nullable();
+            $table->text('Rubro')->collation('Modern_Spanish_CI_AS')->nullable();
+            $table->text('SubRubro')->collation('Modern_Spanish_CI_AS')->nullable();
+            $table->text('PlanDeCuentaVentas')->collation('Modern_Spanish_CI_AS')->nullable();
+            $table->text('PlanDeCuentaCompras')->collation('Modern_Spanish_CI_AS')->nullable();
+            $table->text('PlanDeCuentaMercaderia')->collation('Modern_Spanish_CI_AS')->nullable();
+            $table->text('Moneda')->collation('Modern_Spanish_CI_AS')->nullable();
+            $table->text('CodigoProveedor')->collation('Modern_Spanish_CI_AS')->nullable();
+            $table->text('AplicaRG5329')->default(false)->nullable();
 
             //Variantes
-            $table->string('CodigoVariante', 50)->collation('Modern_Spanish_CI_AS')->nullable();
-            $table->string('NombreVariante', 500)->collation('Modern_Spanish_CI_AS')->nullable();
-            $table->string('Atributo1', 50)->collation('Modern_Spanish_CI_AS')->nullable();
-            $table->string('ItemAtributo1', 50)->collation('Modern_Spanish_CI_AS')->nullable();
-            $table->string('Atributo2', 50)->collation('Modern_Spanish_CI_AS')->nullable();
-            $table->string('ItemAtributo2', 50)->collation('Modern_Spanish_CI_AS')->nullable();
+            $table->text('CodigoVariante')->collation('Modern_Spanish_CI_AS')->nullable();
+            $table->text('NombreVariante')->collation('Modern_Spanish_CI_AS')->nullable();
+            $table->text('Atributo1')->collation('Modern_Spanish_CI_AS')->nullable();
+            $table->text('ItemAtributo1')->collation('Modern_Spanish_CI_AS')->nullable();
+            $table->text('Atributo2')->collation('Modern_Spanish_CI_AS')->nullable();
+            $table->text('ItemAtributo2')->collation('Modern_Spanish_CI_AS')->nullable();
             
             //Errores
             if ($errors) $table->text('Errores')->collation('Modern_Spanish_CI_AS')->nullable();

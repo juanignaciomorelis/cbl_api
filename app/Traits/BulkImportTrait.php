@@ -126,13 +126,12 @@ trait BulkImportTrait
 
 
                 if($newColumn == 'Iva' && $error = $this->expectedParametersValidation($newColumn, $row[$index])){
-                    $row[$index] = 0;
+                    $row[$index] = substr($row[$index],0,5);
                     $errors = [...$errors, $error];
                 }
                 
 
                 if($newColumn == 'PrecioUnitario' && $error = $this->floatValidation($newColumn, $row[$index], true)){
-                    $row[$index] = 0;
                     $errors = [...$errors, $error];
                 }
 
@@ -213,7 +212,7 @@ trait BulkImportTrait
                         $errors = [...$errors,'STRING_ERROR'];
                     }elseif($row[$index] < 0) {
                         $errors = [...$errors, 'MIN_ERROR'];
-                    }elseif (strlen($row[$index]) > 5) {
+                    }elseif (strlen($row[$index]) > 4) {
                         $errors = [...$errors,'MAX_ERROR'];
                     }elseif (strpos($row[$index], '.')) {
                         $errors = [...$errors, 'INT_ERROR'];
@@ -285,16 +284,16 @@ trait BulkImportTrait
 
         if ($required && !isset($num)) $msg =  'IS_REQUIRED';
 
-        if(!is_numeric($num)) $msg =  'STRING_ERROR';
+        if (!is_numeric($num)) $msg =  'STRING_ERROR';
 
-        if($num < 0) $msg = 'MIN_ERROR';
+        if ($num < 0) $msg = 'MIN_ERROR';
+
+        if ($msg) return $msg;
 
         //Se validan la cantidad de enteros y decimales
         $number = $this->helper->separateNumber($num);
         if (strlen($num) > $maxLeng || strlen($number['int']) > $leng || strlen($number['decimals']) > 3)
-            $msg = 'MAX_DIGITS_ERROR';
-
-        if ($msg) return $msg;
+            return 'MAX_DIGITS_ERROR';
     }
 
 
