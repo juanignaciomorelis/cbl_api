@@ -7,11 +7,10 @@ use App\Models\Scopes\CountryScope;
 use App\Models\Concept;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\SoftDeletes;
 
 class ConceptsAttributes extends MasterModel
 {
-    use HasFactory, SoftDeletes;
+    use HasFactory;
 
     public static function booted(): void{
         static::addGlobalScope(new CountryScope);
@@ -43,7 +42,7 @@ class ConceptsAttributes extends MasterModel
      * Table primary key.
      * @var string.
      */
-    protected $primaryKey = 'IDConceptosAtributos';
+    protected $primaryKey = 'IDConceptoAtributo';
 
     /**
      * Table primary key autoincrementing?.

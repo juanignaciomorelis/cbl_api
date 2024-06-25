@@ -467,4 +467,56 @@ class VariantService extends Service
         
         return $concept;
     }
+    
+    public function delete($conceptId){
+        
+        //traer concepto padre
+        if(!$concept = Concept::where('IDConcepto', $conceptId)->first())
+            throw new ContabiliumException('ENTITY_NOT_FOUND');
+        
+
+        //traer conceptos hijos
+        $variants = Concept::where('IDConceptoPadre', $conceptId)->get();
+
+        if(!$variants->toArray())
+            throw new ContabiliumException('ENTITY_CHILD_NOT_FOUND');
+
+        $hasInvoice = false;
+        
+        //revisar que no tengan comprobantes y o facturas asignadas las variantes
+        foreach($variants as $variant) {
+
+            $this->conceptRepository->getConceptToDelete($variant->IDConcepto);
+
+            //Validar si se puede borrar (si tiene comprobantes, facturas, etc)
+            if($concept->purchaseRetail->count() > 0) $hasInvoice = true;
+            if($concept->budgetDetail->count() > 0) $hasInvoice = true;
+            if($concept->vouchersDetail->count() > 0) $hasInvoice = true;
+            if($concept->saleOrderDetail->count() > 0) $hasInvoice = true;
+            if($concept->paymentsDetail->count() > 0) $hasInvoice = true;
+            if($concept->combo->count() > 0) $hasInvoice = true;
+            if($concept->deliveryNoteDetail->count() > 0) $hasInvoice = true;
+            if($concept->purchaseOrdersDetail->count() > 0) $hasInvoice = true;
+
+        }
+
+        //si tienen comprobantes solo se desactivan no se borran
+        if ($hasInvoice) {
+            //-- Si tienen comprobantes no se borra conceptAttributes
+            $concept->Estado = 'I';
+            $concept->save();
+            
+            Concept::where('IDConceptoPadre', $conceptId)->update(['Estado' => 'I']);
+        } else {
+            //traer conceptosAtributos
+            $attributes = ConceptsAttributes::where('IDConcepto', $conceptId)->get();
+
+            if($attributes->toArray()) $attributes->each->delete(); //-- Se borra conceptAttributes
+            
+            //si No tienen se procede al borrado
+            foreach($variants as $variant){$this->conceptRepository->deleteConcept($variant);}
+            $this->conceptRepository->deleteConcept($concept);
+        }
+
+    }
 }
