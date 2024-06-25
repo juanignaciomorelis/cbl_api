@@ -76,9 +76,9 @@ class BulkImportRepository
             $queryParams['errors'] ? $query->whereNotNull('Errores') : $query->whereNull('Errores');
 
         $query->when($queryParams["type"] ?? null, fn($q) => $q->where('Tipo', explode(",",$queryParams["type"])));
-        $query->when($queryParams["currency"] ?? null, fn($q) => $q->where('IDMoneda', $queryParams["currency"]));
-        $query->when($queryParams["subHeading"] ?? null, fn($q) => $q->where('IDSubRubro', $queryParams["subHeading"]));
-        $query->when($queryParams["heading"] ?? null, fn($q) => $q->where('IDRubro', $queryParams["heading"]));
+        $query->when($queryParams["currency"] ?? null, fn($q) => $q->where('Moneda', $queryParams["currency"]));
+        $query->when($queryParams["subHeading"] ?? null, fn($q) => $q->where('SubRubro', $queryParams["subHeading"]));
+        $query->when($queryParams["heading"] ?? null, fn($q) => $q->where('Rubro', $queryParams["heading"]));
 
         return $query->orderBy('IDBulkImport');
     }
