@@ -107,21 +107,27 @@ class BulkImportService extends Service
     }
 
 
-    public function getView(){
-        return collect($this->sanatizeView())->paginate(config('bulkimport.limit'));
+    public function getView($queryParams){
+        $concepts = $this->repository->getTempData($queryParams);
+        $limit = isset($queryParams['limit']) ? $queryParams['limit'] : config('bulkimport.limit');
+        //Se le suma 1 al limit dado que el contador siempre sera visible
+        $limit += 1;
+        return collect($this->sanatizeView($concepts->get()))->paginate($limit);
     }
 
-    private function sanatizeView() {
-        $concepts = $this->repository->getTempData();
+    private function sanatizeView($concepts) {
         $map = collect();
 
+        $map->add($this->repository->viewErrorCount());
+
         foreach ($concepts as $concept ){
-            //Eliminar variantes
             foreach($concept as $key => $value){
+                //Eliminar variantes
                 if (strpos(strtolower($key), 'variante') !== false|| strpos(strtolower($key), 'atributo') !== false) {
                     unset($concept->{$key});
                 }
 
+                //Traducir los nombres
                 if ($name = config('bulkimport.concept.mapEng.'.$key)) {
                     $traslate[$name] = $value;
                 }
@@ -144,5 +150,4 @@ class BulkImportService extends Service
                 $redis->del('job_table_error_'.JWTAuth::country() . '_'.JWTAuth::id());
         }
     }
-
 }

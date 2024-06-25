@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Mssql;
 
+use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -68,7 +69,36 @@ class BulkImportRepository
     }
 
 
-    public function getTempData() {
-        return DB::connection(JWTAuth::country())->table(SELF::TABLE.$this->userId)->get();
+    public function getTempData($queryParams = null) {
+        $query = DB::connection(JWTAuth::country())->table(SELF::TABLE.$this->userId);
+
+        if(isset($queryParams['errors']) && Schema::connection(JWTAuth::country())->hasColumn(SELF::TABLE.$this->userId, 'Errores'))
+            $queryParams['errors'] ? $query->whereNotNull('Errores') : $query->whereNull('Errores');
+
+        $query->when($queryParams["type"] ?? null, fn($q) => $q->where('Tipo', explode(",",$queryParams["type"])));
+        $query->when($queryParams["currency"] ?? null, fn($q) => $q->where('IDMoneda', $queryParams["currency"]));
+        $query->when($queryParams["subHeading"] ?? null, fn($q) => $q->where('IDSubRubro', $queryParams["subHeading"]));
+        $query->when($queryParams["heading"] ?? null, fn($q) => $q->where('IDRubro', $queryParams["heading"]));
+
+        return $query->orderBy('IDBulkImport');
     }
+
+
+    public function viewErrorCount() : array{
+        $table = SELF::TABLE . $this->userId;
+        $query = DB::connection(JWTAuth::country())->table($table);
+    
+        $totalRecords = $query->count('IDBulkImport');
+    
+        $errorCount = 0;
+        if (Schema::hasColumn($table, 'Errores')) {
+            $errorCount = $query->whereNotNull('Errores')->count('IDBulkImport');
+        }
+    
+        return [
+            'total' => $totalRecords,
+            'wrong' => $errorCount,
+        ];
+    }
+
 }
