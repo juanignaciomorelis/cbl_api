@@ -286,11 +286,11 @@ class JwtService
     public function generateZendeskJWT($userData)
     {
         $payload = [
-            "external_id"=> $userData->userId,
-            "scope"=> "user",
-            "name"=> $userData->business_name,
-            "email"=> $userData->email,
-            "email_verified"=> true
+            "external_id" => (string)$userData->userId,
+            "scope" => "user",
+            "name" => $userData->business_name,
+            "email" => $userData->email,
+            "email_verified" => true
         ];
 
         return JWT::encode($payload, $_ENV['ZENDESK_KEY'], $_ENV['ZENDESK_KEY_ALG'], $_ENV['ZENDESK_KEY_ID']);
