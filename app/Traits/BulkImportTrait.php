@@ -6,6 +6,7 @@ use App\Exceptions\ContabiliumException;
 use App\Http\Helper\BulkImportHelper;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Redis\BulkImportRedis;
+use SebastianBergmann\Type\VoidType;
 
 trait BulkImportTrait
 {
@@ -28,7 +29,6 @@ trait BulkImportTrait
 
     protected function makeConcept($csv){
         $errors = [];
-        $msg = '#!Error';
         
         //Headers
         $header=[];
@@ -70,20 +70,15 @@ trait BulkImportTrait
                 //Mapeo
                 $newColumn = config('bulkimport.concept.map.'.strtolower($column));
                 if (!isset($row[$index]) || $row[$index] == '') $row[$index] = null;
-
                 
                 //Campos obligatorios
                 if ($newColumn == 'Nombre' && $error = $this->stringValidation($newColumn,$row[$index],true)){
-                    $field = substr($row[$index], 0,500);
-                        $row[$index] = $msg;
-                        $errors = [...$errors, $error];
+                    $errors = [...$errors, $error];
                 }
                 
                 
                 if ($newColumn == 'Codigo'){
                     if ($error = $this->stringValidation($newColumn,$row[$index],true)) {
-                        $field = substr($row[$index], 0,500);
-                        $row[$index] = $msg;
                         $errors = [...$errors, $error];
                     } else {
                         $row[$index] = mb_strtoupper($row[$index], 'UTF-8');
@@ -104,8 +99,6 @@ trait BulkImportTrait
 
                 if($newColumn == 'Tipo'){
                     if ($error = $this->expectedParametersValidation($newColumn, $row[$index])) {
-                        $field = substr($row[$index], 0,500);
-                        $row[$index] = $msg;
                         $errors = [...$errors, $error];
                     }
                     $row[$index] = substr($row[$index],0,1);
@@ -114,8 +107,6 @@ trait BulkImportTrait
 
                 if($newColumn == 'Estado'){
                     if ($error = $this->expectedParametersValidation($newColumn, $row[$index])) {
-                        $field = substr($row[$index], 0,500);
-                        $row[$index] = $msg;
                         $errors = [...$errors, $error];
                     }
                     
@@ -124,52 +115,40 @@ trait BulkImportTrait
 
                 
                 if($newColumn == 'Moneda' && $error = $this->expectedParametersValidation($newColumn, $row[$index])){
-                    $field = substr($row[$index], 0,500);
-                    $row[$index] = $msg;
                     $errors = [...$errors, $error];
                     $row[$index] = substr($row[$index],0,3);
                 }
 
 
                 if($newColumn == 'Rubro' && $error = $this->stringValidation($newColumn, $row[$index], true)){
-                    $field = substr($row[$index], 0,500);
-                    $row[$index] = $msg;
                     $errors = [...$errors, $error];
                 }
 
 
                 if($newColumn == 'Iva' && $error = $this->expectedParametersValidation($newColumn, $row[$index])){
-                    $field = substr($row[$index], 0,500);
                     $row[$index] = 0;
                     $errors = [...$errors, $error];
                 }
                 
 
                 if($newColumn == 'PrecioUnitario' && $error = $this->floatValidation($newColumn, $row[$index], true)){
-                    $field = substr($row[$index], 0,500);
                     $row[$index] = 0;
                     $errors = [...$errors, $error];
                 }
 
                 //Campos no obligatorios
                 if($newColumn =='Foto' && !empty($row[$index]) && $error = $this->imgUrlValidate($row[$index])){
-                    $field = substr($row[$index], 0,500);
-                    $row[$index] = $msg;
                     $errors = [...$errors, $error];
                 }
                 
 
                 if($newColumn =='Subrubro' && isset($row[$index]) && $error = $this->stringValidation($newColumn, $row[$index])){
-                    $field = substr($row[$index], 0,500);
-                    $row[$index] = $msg;
                     $errors = [...$errors, $error];
                 }
                 
 
                 if($newColumn =='Descripcion' && isset($row[$index])){
                     if($error = $this->stringValidation($newColumn, $row[$index])){
-                        $field = substr($row[$index], 0,500);
-                        $row[$index] = $msg;
                         $errors = [...$errors, $error];
                     } else {
                         $row[$index] = $this->helper->lineBreack($row[$index]);
@@ -179,8 +158,6 @@ trait BulkImportTrait
 
                 if($newColumn =='Observaciones' && isset($row[$index])){
                     if($error = $this->stringValidation($newColumn, $row[$index])){
-                        $field = substr($row[$index], 0,500);
-                        $row[$index] = $msg;
                         $errors = [...$errors, $error];
                     } else {
                         $row[$index] = $this->helper->lineBreack($row[$index]);
@@ -189,79 +166,70 @@ trait BulkImportTrait
                 
 
                 if($newColumn =='CodigoOEM' && isset($row[$index])  && $error = $this->stringValidation($newColumn, $row[$index])){
-                    $field = substr($row[$index], 0,500);
-                    $row[$index] = $msg;
                     $errors = [...$errors, $error];
                 }
                 
 
                 if($newColumn =='CodigoBarras' && isset($row[$index]) && $error = $this->stringValidation($newColumn, $row[$index])){
-                    $field = substr($row[$index], 0,500);
-                    $row[$index] = $msg;
                     $errors = [...$errors, $error];
                 }
                 
 
                 if($newColumn =='CodigoProveedor' && isset($row[$index]) && $error = $this->stringValidation($newColumn, $row[$index])){
-                    $field = substr($row[$index], 0,500);
-                    $row[$index] = $msg;
                     $errors = [...$errors, $error];
                 }
                 
 
                 if($newColumn =='PlanDeCuentaCompras' && isset($row[$index]) && $error = $this->stringValidation($newColumn, $row[$index])){
-                    $field = substr($row[$index], 0,500);
-                    $row[$index] = $msg;
                     $errors = [...$errors, $error];
                 }
                 
 
                 if($newColumn =='PlanDeCuentaVentas' && isset($row[$index]) && $error = $this->stringValidation($newColumn, $row[$index])){
-                    $field = substr($row[$index], 0,500);
-                    $row[$index] = $msg;
                     $errors = [...$errors, $error];
                 }
                 
 
                 if($newColumn =='PlanDeCuentaMercaderia' && isset($row[$index]) && $error = $this->stringValidation($newColumn, $row[$index])){
-                    $field = substr($row[$index], 0,500);
-                    $row[$index] = $msg;
                     $errors = [...$errors, $error];
                 }
                 
 
                 if($newColumn =='Rentabilidad' && isset($row[$index]) && $error = $this->floatValidation($newColumn, $row[$index])){
-                    $field = substr($row[$index], 0,500);
-                    $row[$index] = 0;
                     $errors = [...$errors, $error];
                 }
                 
 
                 if($newColumn =='CostoInterno' && isset($row[$index]) && $error = $this->floatValidation($newColumn, $row[$index])){
-                    $field = substr($row[$index], 0,500);
-                    $row[$index] = 0;
                     $errors = [...$errors, $error];
                 }
                 
 
                 if($newColumn =='StockMinimo' && isset($row[$index])){
+                    $row[$index] = str_replace(',' , '.', $row[$index]);
                     if($row[$index] === '0') $row[$index] = 0;
-                        
-                    if(is_numeric($row[$index]) && strlen($row[$index]) <= 4 && $row[$index] >= 0 ){
-                        if (strpos($row[$index], '.')) $errors = [...$errors, 'INT_ERROR'];
-                    }else{
-                        $errors = [...$errors, 'ERROR'];
+
+                    if (!is_numeric($row[$index])) {
+                        $errors = [...$errors,'STRING_ERROR'];
+                    }elseif($row[$index] < 0) {
+                        $errors = [...$errors, 'MIN_ERROR'];
+                    }elseif (strlen($row[$index]) > 5) {
+                        $errors = [...$errors,'MAX_ERROR'];
+                    }elseif (strpos($row[$index], '.')) {
+                        $errors = [...$errors, 'INT_ERROR'];
                     }
                 }
+    
                 
                 //Mapeo Final
-                $concept[$newColumn] = (string)$row[$index];
-
                 if (!empty($errors)){
+                    $limit = config("bulkimport.leng.$newColumn") ?? 500;
+                    $row[$index] = mb_substr($row[$index], 0, $limit, 'UTF-8');
                     $engName = strtoupper(config("bulkimport.concept.mapEng.$newColumn"));
-                    $conceptError[$rowNumber][$engName] = ['code' => $errors[0], 'field' => $field];
+                    $conceptError[$rowNumber][$engName] = ['code' => $errors[0]];
                 }
-                    
+
+                $concept[$newColumn] = (string)$row[$index];
 
                 $errors = [];
                 unset($row[$index]);
@@ -271,7 +239,7 @@ trait BulkImportTrait
             if (isset($concept['Rentabilidad']) && (!$concept['CostoInterno'] || $concept['CostoInterno'] == 0))
                 $concept['Rentabilidad'] = null;
 
-            //Manejo de errores
+            //Se guardan los errores
             if (!empty($conceptError[$rowNumber])){
                 $concept['Errores'] = json_encode($conceptError[$rowNumber]);
                 $concepts['errors'] = 1;
@@ -310,20 +278,23 @@ trait BulkImportTrait
 
 
     private function floatValidation(string $column, string|null &$num, bool $required = false) {
+        $msg = null;
         $num = str_replace(',' , '.', $num);
         $leng = config("bulkimport.leng.$column");
         $maxLeng = $leng+4;
 
-        if ($required && !isset($num)) return  'IS_REQUIRED';
+        if ($required && !isset($num)) $msg =  'IS_REQUIRED';
 
-        if(!is_numeric($num)) return  'STRING_ERROR';
+        if(!is_numeric($num)) $msg =  'STRING_ERROR';
+
+        if($num < 0) $msg = 'MIN_ERROR';
 
         //Se validan la cantidad de enteros y decimales
         $number = $this->helper->separateNumber($num);
         if (strlen($num) > $maxLeng || strlen($number['int']) > $leng || strlen($number['decimals']) > 3)
-            return 'MAX_DIGITS_ERROR';
+            $msg = 'MAX_DIGITS_ERROR';
 
-        $num = (float)$num;
+        if ($msg) return $msg;
     }
 
 
