@@ -222,9 +222,8 @@ trait BulkImportTrait
                 
                 //Mapeo Final
                 if (!empty($errors)){
-                    $limit = config("bulkimport.leng.$newColumn") ?? 500;
-                    $row[$index] = mb_substr($row[$index], 0, $limit, 'UTF-8');
-                    $engName = strtoupper(config("bulkimport.concept.mapEng.$newColumn"));
+                    $row[$index] = mb_substr($row[$index], 0, 500, 'UTF-8');
+                    $engName = config("bulkimport.concept.mapEng.$newColumn");
                     $conceptError[$rowNumber][$engName] = ['code' => $errors[0]];
                 }
 
