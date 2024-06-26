@@ -97,26 +97,18 @@ trait BulkImportTrait
                 }
 
 
-                if($newColumn == 'Tipo'){
-                    if ($error = $this->expectedParametersValidation($newColumn, $row[$index])) {
-                        $errors = [...$errors, $error];
-                    }
-                    $row[$index] = substr($row[$index],0,1);
+                if($newColumn == 'Tipo' && $error = $this->expectedParametersValidation($newColumn, $row[$index])){
+                    $errors = [...$errors, $error];
                 }
 
 
-                if($newColumn == 'Estado'){
-                    if ($error = $this->expectedParametersValidation($newColumn, $row[$index])) {
-                        $errors = [...$errors, $error];
-                    }
-                    
-                    $row[$index] = substr($row[$index],0,1);
+                if($newColumn == 'Estado' && $error = $this->expectedParametersValidation($newColumn, $row[$index])){
+                    $errors = [...$errors, $error];
                 }
 
                 
                 if($newColumn == 'Moneda' && $error = $this->expectedParametersValidation($newColumn, $row[$index])){
                     $errors = [...$errors, $error];
-                    $row[$index] = substr($row[$index],0,3);
                 }
 
 
@@ -125,9 +117,9 @@ trait BulkImportTrait
                 }
 
 
-                if($newColumn == 'Iva' && $error = $this->expectedParametersValidation($newColumn, $row[$index])){
-                    $row[$index] = substr($row[$index],0,5);
-                    $errors = [...$errors, $error];
+                if($newColumn == 'Iva'){
+                    $row[$index] = str_replace(',' , '.', $row[$index]);
+                    if ($error = $this->expectedParametersValidation($newColumn, $row[$index])) $errors = [...$errors, $error];
                 }
                 
 
