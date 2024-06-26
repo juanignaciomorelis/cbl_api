@@ -112,10 +112,11 @@ class BulkImportService extends Service
         $limit = isset($queryParams['limit']) ? $queryParams['limit'] : config('bulkimport.limit');
         //Se le suma 1 al limit dado que el contador siempre sera visible
         $limit += 1;
-        return collect($this->sanatizeView($concepts->get()))->paginate($limit);
+        return collect($this->sanatizeView($concepts))->paginate($limit);
     }
 
     private function sanatizeView($concepts) {
+        $traslate = [];
         $map = collect();
 
         $map->add($this->repository->viewErrorCount());
@@ -134,8 +135,11 @@ class BulkImportService extends Service
             }
 
             if (isset($concept->Errores)) $traslate['errors'] = json_decode($concept->Errores,true);
+            elseif (empty($concept->Errores) && isset($traslate['errors'])) unset($traslate['errors']);
+
             $map->add($traslate);
         }
+        
 
         return $map;
     }

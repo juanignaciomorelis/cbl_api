@@ -72,15 +72,16 @@ class BulkImportRepository
     public function getTempData($queryParams = null) {
         $query = DB::connection(JWTAuth::country())->table(SELF::TABLE.$this->userId);
 
-        if(isset($queryParams['errors']) && Schema::connection(JWTAuth::country())->hasColumn(SELF::TABLE.$this->userId, 'Errores'))
+        if(isset($queryParams['errors']) && $column = Schema::connection(JWTAuth::country())->hasColumn(SELF::TABLE.$this->userId, 'Errores'))
             $queryParams['errors'] ? $query->whereNotNull('Errores') : $query->whereNull('Errores');
+        elseif(!empty($queryParams['errors']) && !$column) return collect([]);
 
         $query->when($queryParams["type"] ?? null, fn($q) => $q->where('Tipo', explode(",",$queryParams["type"])));
         $query->when($queryParams["currency"] ?? null, fn($q) => $q->where('Moneda', $queryParams["currency"]));
         $query->when($queryParams["subHeading"] ?? null, fn($q) => $q->where('SubRubro', $queryParams["subHeading"]));
         $query->when($queryParams["heading"] ?? null, fn($q) => $q->where('Rubro', $queryParams["heading"]));
 
-        return $query->orderBy('IDBulkImport');
+        return $query->orderBy('IDBulkImport')->get();
     }
 
 
