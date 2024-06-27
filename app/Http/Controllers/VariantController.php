@@ -37,4 +37,8 @@ class VariantController extends Controller
     public function destroy(Request $request, $conceptId) {
         return response()->json($this->service->delete($conceptId), 204);
     }
+    
+    public function destroyAll(Request $request) {
+        return response()->json($this->service->deleteAll(), 204);
+    }
 }

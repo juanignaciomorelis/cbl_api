@@ -468,35 +468,37 @@ class VariantService extends Service
         return $concept;
     }
     
-    public function delete($conceptId){
-        
+    public function delete($conceptId, $force = false){
+
         //traer concepto padre
         if(!$concept = Concept::where('IDConcepto', $conceptId)->first())
             throw new ContabiliumException('ENTITY_NOT_FOUND');
-        
 
+        //comprueba si es una variante
+        if(!in_array($concept->Tipo, ['V', 'G'])) throw new ContabiliumException('CONCEPT_TYPE_DISTINCT');
+        
         //traer conceptos hijos
         $variants = Concept::where('IDConceptoPadre', $conceptId)->get();
 
-        if(!$variants->toArray())
-            throw new ContabiliumException('ENTITY_CHILD_NOT_FOUND');
+        if(!$variants->toArray() && $force) $this->conceptRepository->deleteConcept($concept);
+        if(!$variants->toArray() && !$force) throw new ContabiliumException('ENTITY_CHILD_NOT_FOUND');
 
         $hasInvoice = false;
         
         //revisar que no tengan comprobantes y o facturas asignadas las variantes
         foreach($variants as $variant) {
 
-            $this->conceptRepository->getConceptToDelete($variant->IDConcepto);
+            $conceptValidate = $this->conceptRepository->getConceptToDelete($variant->IDConcepto);
 
             //Validar si se puede borrar (si tiene comprobantes, facturas, etc)
-            if($concept->purchaseRetail->count() > 0) $hasInvoice = true;
-            if($concept->budgetDetail->count() > 0) $hasInvoice = true;
-            if($concept->vouchersDetail->count() > 0) $hasInvoice = true;
-            if($concept->saleOrderDetail->count() > 0) $hasInvoice = true;
-            if($concept->paymentsDetail->count() > 0) $hasInvoice = true;
-            if($concept->combo->count() > 0) $hasInvoice = true;
-            if($concept->deliveryNoteDetail->count() > 0) $hasInvoice = true;
-            if($concept->purchaseOrdersDetail->count() > 0) $hasInvoice = true;
+            if($conceptValidate->purchaseRetail->count() > 0) $hasInvoice = true;
+            if($conceptValidate->budgetDetail->count() > 0) $hasInvoice = true;
+            if($conceptValidate->vouchersDetail->count() > 0) $hasInvoice = true;
+            if($conceptValidate->saleOrderDetail->count() > 0) $hasInvoice = true;
+            if($conceptValidate->paymentsDetail->count() > 0) $hasInvoice = true;
+            if($conceptValidate->combo->count() > 0) $hasInvoice = true;
+            if($conceptValidate->deliveryNoteDetail->count() > 0) $hasInvoice = true;
+            if($conceptValidate->purchaseOrdersDetail->count() > 0) $hasInvoice = true;
 
         }
 
@@ -519,4 +521,71 @@ class VariantService extends Service
         }
 
     }
+    
+    public function deleteAll(){
+
+        $concepts = Concept::whereIn('Tipo', ['V', 'G'])->get();
+
+        //$variants = Concept::whereIn('IDConceptoPadre', $concepts->pluck('IDConcepto')->toArray())->get();
+        
+        $chunkConcepts = array_chunk(($concepts)->toArray(), 2000);
+        
+        $variantsArr = [];
+        
+        foreach ($chunkConcepts as $chunk) {
+            // Procesa cada bloque de 50 elementos
+            $variantsArr[] = Concept::whereIn('IDConceptoPadre', collect($chunk)->pluck('IDConcepto')->toArray())->get();
+        }
+        
+        $conceptValidate = [];
+        
+        foreach($variantsArr as $variants) {
+            $variantsChunk = array_chunk(($variants)->toArray(), 2000);
+            
+            foreach($variantsChunk as $chunk){
+                $conceptValidate[] = Concept::with(['purchaseOrdersDetail', 'purchaseRetail', 'budgetDetail', 'vouchersDetail',
+                    'saleOrderDetail', 'paymentsDetail', 'deliveryNoteDetail', 'combo'])
+                        ->wherein('IDConcepto', collect($chunk)->pluck('IDConcepto')->toArray())
+                        ->get();
+            }
+        }
+
+        $inactivateConcepts = [];
+        $activeConcepts = [];
+
+        foreach($conceptValidate as $concept) {
+            dd($concept);
+            //Validar si se puede borrar (si tiene comprobantes, facturas, etc)
+            if ($concept->purchaseRetail->toArray() || $concept->budgetDetail->toArray() || $concept->vouchersDetail->toArray() ||
+                $concept->saleOrderDetail->toArray() || $concept->paymentsDetail->toArray() || $concept->combo->toArray() ||
+                $concept->deliveryNoteDetail->toArray() || $concept->purchaseOrdersDetail->toArray()){
+                $inactivateConcepts[] = $concept; //Inactivar
+            } else {
+                $activeConcepts[] = $concept; //Eliminar
+            }
+        }
+
+        //si tienen comprobantes solo se desactivan no se borran
+        if ($inactivateConcepts) {
+            //-- Si tienen comprobantes no se borra conceptAttributes
+            $inactivateConceptCollection = collect($inactivateConcepts);
+
+            Concept::whereIn('IDConcepto', $inactivateConceptCollection->pluck('IDConceptoPadre')->toArray())->update(['Estado' => 'I']);
+            Concept::whereIn('IDConceptoPadre', $inactivateConceptCollection->pluck('IDConcepto')->toArray())->update(['Estado' => 'I']);
+        } 
+        
+        if ($activeConcepts) {
+            //traer conceptosAtributos
+            $attributes = ConceptsAttributes::whereIn('IDConcepto', collect($activeConcepts)->pluck('IDConcepto')->toArray())->get();
+
+            if($attributes->toArray()) $attributes->each->delete(); //-- Se borra conceptAttributes
+            
+            //si No tienen se procede al borrado
+            foreach($activeConcepts as $concept){
+                $this->conceptRepository->deleteConcept($concept);
+            }
+        }
+
+    }
+    
 }
