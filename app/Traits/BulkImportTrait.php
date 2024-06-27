@@ -141,7 +141,7 @@ trait BulkImportTrait
                 }
                 
 
-                if($newColumn =='Subrubro' && isset($row[$index]) && $error = $this->stringValidation($newColumn, $row[$index])){
+                if($newColumn =='SubRubro' && isset($row[$index]) && $error = $this->stringValidation($newColumn, $row[$index])){
                     $errors = [...$errors, $error];
                 }
                 
