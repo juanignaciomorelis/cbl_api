@@ -318,7 +318,7 @@ trait BulkImportTrait
     }
 
     
-    private function expectedParametersValidation(string $column, string &$str) {
+    private function expectedParametersValidation(string $column, string|null &$str) {
         $str = strtoupper($str);
         $column = config("bulkimport.concept.mapEng.$column");
         if (!isset($str)) return  'IS_REQUIRED';
