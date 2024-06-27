@@ -81,5 +81,6 @@ return [
         "PlanDeCuentaMercaderia" => 150,
         "Foto" => 150,
         "CodigoProveedor" => 150,
-    ]
+    ],
+    'maxSize' => 1000000 // bytes
 ];

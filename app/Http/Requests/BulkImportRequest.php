@@ -8,6 +8,7 @@ use App\Providers\Addons\Facades\JWTAuth;
 use App\Traits\BulkImportTrait;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
+use Nette\Utils\FileInfo;
 
 class BulkImportRequest extends FormRequest
 {
@@ -20,14 +21,19 @@ class BulkImportRequest extends FormRequest
      */
     public function authorize()
     {
-        if(!(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39,46])) || JWTAuth::hasPlan("Basic")) 
-            throw new ContabiliumException('UNAUTHORIZED'); 
+        if(!(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39,46])) || JWTAuth::hasPlan("Basic"))
+            throw new ContabiliumException('UNAUTHORIZED');
 
         return true;
     }
 
     public function prepareForValidation(){
-        if(!$this->file) throw new ContabiliumException('BULK_IMPORT_CSV_NOT_EXIST');
+        if (!$this->file) throw new ContabiliumException('BULK_IMPORT_CSV_NOT_EXIST');
+        //Se verifica que el archivo pasado sea un texto plano.
+        if (mime_content_type($this->file->getRealPath()) !== 'text/plain') throw new ContabiliumException('BULK_IMPORT_INVALID_FILE');
+        
+        if (filesize($this->file->getRealPath()) > config('bulkimport.maxSize')) throw new ContabiliumException('BULK_IMPORT_TOO_LARGE');
+
         $concept = $this->csv($this->file);
 
         $this->request->replace([]);
