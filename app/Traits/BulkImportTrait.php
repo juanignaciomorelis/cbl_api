@@ -255,6 +255,11 @@ trait BulkImportTrait
 
     
     private function readCsv($file) : array {
+        $maxSize = 600 * 1024;
+        if (filesize($file) > $maxSize) {
+            throw new ContabiliumException('BULK_IMPORT_FILE_TOO_LARGE');
+        }
+
         $csvLines = file($file, FILE_SKIP_EMPTY_LINES);
         
         if (count($csvLines) < 2) throw new ContabiliumException('BULK_IMPORT_EMPTY_CSV');
@@ -306,7 +311,7 @@ trait BulkImportTrait
         $urlType = substr(htmlspecialchars($url), -4);
 
         if($urlType == 'jpeg') $urlType = substr(htmlspecialchars($url), -5);
-        if( $urlProtocol != 'https' || !in_array($urlType, config('concepts.imageType'))) return 'ERROR';
+        if( $urlProtocol != 'https' || !in_array($urlType, config('concepts.imageType'))) return 'IMAGE_URL_ERROR';
     }
 
     
