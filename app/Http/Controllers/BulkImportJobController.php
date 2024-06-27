@@ -15,7 +15,7 @@ class BulkImportJobController extends Controller
         if(!(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39,46])) || JWTAuth::hasPlan("Basic"))
             throw new ContabiliumException('UNAUTHORIZED');
 
-        if((new BulkImportRedis)->getError()) throw new ContabiliumException('UNAUTHORIZED');
+        if((new BulkImportRedis)->getError()) throw new ContabiliumException('BULK_IMPORT_WHIT_ERRORS');
     }
 
     public function createImport(Request $request){
