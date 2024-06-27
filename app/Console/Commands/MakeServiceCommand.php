@@ -13,7 +13,7 @@ class MakeServiceCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'make:service {name}';
+    protected $signature = 'make:service {name} {--repository=}';
 
     /**
      * The console command description.
@@ -60,6 +60,9 @@ class MakeServiceCommand extends Command
      */
     public function getStubPath()
     {
+        if ($this->option('repository')) {
+            return __DIR__ . '/../../../stubs/service.repository.stub';
+        }
         return __DIR__ . '/../../../stubs/service.stub';
     }
 

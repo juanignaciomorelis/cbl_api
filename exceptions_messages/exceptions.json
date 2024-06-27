@@ -114,5 +114,6 @@
     "BULK_IMPORT_MAX_ERROR" : "The file exceeded the allowed amount",
     "TYPE_NOT_MATCH" : "The type value is not identical to that of the concept",
     "BULK_IMPORT_EMPTY_CSV" : "The CSV file is empty. No data was found to import.",
-    "BULK_IMPORT_CSV_NOT_EXIST" :"The selected csv file is not found"
+    "BULK_IMPORT_CSV_NOT_EXIST" :"The selected csv file is not found",
+    "ENTITY_CHILD_NOT_FOUND": "Entity child does not exist"
 }
