@@ -255,11 +255,6 @@ trait BulkImportTrait
 
     
     private function readCsv($file) : array {
-        $maxSize = 600 * 1024;
-        if (filesize($file) > $maxSize) {
-            throw new ContabiliumException('BULK_IMPORT_FILE_TOO_LARGE');
-        }
-
         $csvLines = file($file, FILE_SKIP_EMPTY_LINES);
         
         if (count($csvLines) < 2) throw new ContabiliumException('BULK_IMPORT_EMPTY_CSV');
