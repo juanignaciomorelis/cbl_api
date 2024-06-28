@@ -117,9 +117,8 @@ trait BulkImportTrait
                 }
 
 
-                if($newColumn == 'Iva'){
-                    $row[$index] = str_replace(',' , '.', $row[$index]);
-                    if ($error = $this->expectedParametersValidation($newColumn, $row[$index])) $errors = [...$errors, $error];
+                if($newColumn == 'Iva' && $error = $this->expectedParametersValidation($newColumn, $row[$index])){
+                    $errors = [...$errors, $error];
                 }
                 
 
@@ -266,12 +265,13 @@ trait BulkImportTrait
 
 
     private function floatValidation(string $column, string|null &$num, bool $required = false) {
+        if ($required && !isset($num)) return 'IS_REQUIRED';
+        
         $msg = null;
         $num = str_replace(',' , '.', $num);
         $leng = config("bulkimport.leng.$column");
         $maxLeng = $leng+4;
 
-        if ($required && !isset($num)) $msg =  'IS_REQUIRED';
 
         if (!is_numeric($num)) $msg =  'STRING_ERROR';
 
@@ -326,6 +326,7 @@ trait BulkImportTrait
                 break;
         }
 
-        if(!in_array($str, $expected)) return 'IN_ERROR';
+        if(!in_array(str_replace(',' , '.', $str), $expected)) return 'IN_ERROR';
+        $str = str_replace(',' , '.', $str);
     }
 }
