@@ -130,6 +130,7 @@ class BulkImportService extends Service
 
                 //Traducir los nombres
                 if ($name = config('bulkimport.concept.mapEng.'.$key)) {
+                    if($name == 'RG5329' && is_bool($value)) $value = $value ? 'SI' : 'NO';
                     $traslate[$name] = $value;
                 }
             }

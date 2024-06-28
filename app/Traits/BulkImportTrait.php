@@ -89,11 +89,11 @@ trait BulkImportTrait
                 }
 
 
-                if($newColumn == 'AplicaRG5329'){
-                    if (isset($row[$index]) && !in_array(strtoupper($row[$index]), ['SI', 'NO']))
-                        $errors = [...$errors, 'RG5329_ERROR'];
-
-                    $row[$index] = $this->helper->booleanTraslate($row[$index]);
+                if($newColumn == 'AplicaRG5329' && isset($row[$index])){
+                    if (!in_array(strtoupper($row[$index]), ['SI', 'NO'])) $errors = [...$errors, 'RG5329_ERROR'];
+                    else $row[$index] = $this->helper->booleanTraslate($row[$index]);
+                }elseif($newColumn == 'AplicaRG5329' && !isset($row[$index])){
+                    $row[$index] = 0;
                 }
 
 
