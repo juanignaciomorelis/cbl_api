@@ -242,7 +242,6 @@ trait BulkImportTrait
             $rowNumber++;
         }
         unset($rowNumber, $skus);
-        exit;
         return $concepts;
     }
     
