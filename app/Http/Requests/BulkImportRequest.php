@@ -29,8 +29,8 @@ class BulkImportRequest extends FormRequest
 
     public function prepareForValidation(){
         if (!$this->file) throw new ContabiliumException('BULK_IMPORT_CSV_NOT_EXIST');
-        //Se verifica que el archivo pasado sea un texto plano.
-        if (mime_content_type($this->file->getRealPath()) !== 'text/plain') throw new ContabiliumException('BULK_IMPORT_INVALID_FILE');
+        //Se verifica que el archivo pasado sea un texto csv.
+        if (mime_content_type($this->file->getRealPath()) !== 'text/csv') throw new ContabiliumException('BULK_IMPORT_INVALID_FILE');
         
         if (filesize($this->file->getRealPath()) > config('bulkimport.maxSize')) throw new ContabiliumException('BULK_IMPORT_TOO_LARGE');
 

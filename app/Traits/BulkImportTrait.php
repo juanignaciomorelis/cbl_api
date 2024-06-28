@@ -242,7 +242,7 @@ trait BulkImportTrait
             $rowNumber++;
         }
         unset($rowNumber, $skus);
-
+        exit;
         return $concepts;
     }
     
@@ -309,10 +309,11 @@ trait BulkImportTrait
     }
 
     
-    private function expectedParametersValidation(string $column, string &$str) {
+    private function expectedParametersValidation(string $column, string|null &$str) {
+        if (!isset($str)) return  'IS_REQUIRED';
+        
         $str = strtoupper($str);
         $column = config("bulkimport.concept.mapEng.$column");
-        if (!isset($str)) return  'IS_REQUIRED';
 
         switch ($column) {
             case 'currency':
