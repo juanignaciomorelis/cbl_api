@@ -524,67 +524,60 @@ class VariantService extends Service
     
     public function deleteAll(){
 
-        $concepts = Concept::whereIn('Tipo', ['V', 'G'])->get();
+        $getConcepts = Concept::whereIn('Tipo', [config('concepts.variant.step.productType'), config('concepts.variant.step.serviceType')])
+                ->where('Estado', 'A')
+                ->get();
 
-        //$variants = Concept::whereIn('IDConceptoPadre', $concepts->pluck('IDConcepto')->toArray())->get();
-        
-        $chunkConcepts = array_chunk(($concepts)->toArray(), 2000);
-        
-        $variantsArr = [];
-        
-        foreach ($chunkConcepts as $chunk) {
-            // Procesa cada bloque de 50 elementos
-            $variantsArr[] = Concept::whereIn('IDConceptoPadre', collect($chunk)->pluck('IDConcepto')->toArray())->get();
-        }
-        
-        $conceptValidate = [];
-        
-        foreach($variantsArr as $variants) {
-            $variantsChunk = array_chunk(($variants)->toArray(), 2000);
-            
-            foreach($variantsChunk as $chunk){
-                $conceptValidate[] = Concept::with(['purchaseOrdersDetail', 'purchaseRetail', 'budgetDetail', 'vouchersDetail',
+        collect($getConcepts)->chunk(100)->each(function ($concepts) {
+
+            $variants = Concept::whereIn('IDConceptoPadre', $concepts->pluck('IDConcepto')->toArray())->get();
+
+            $conceptValidate = Concept::with(['purchaseOrdersDetail', 'purchaseRetail', 'budgetDetail', 'vouchersDetail',
                     'saleOrderDetail', 'paymentsDetail', 'deliveryNoteDetail', 'combo'])
-                        ->wherein('IDConcepto', collect($chunk)->pluck('IDConcepto')->toArray())
-                        ->get();
+                    ->wherein('IDConcepto', $variants->pluck('IDConcepto')->toArray())
+                    ->get();
+
+            $inactivateConcepts = [];
+            $activeConcepts = [];
+
+            foreach($conceptValidate as $concept) {
+                //Validar si se puede borrar (si tiene comprobantes, facturas, etc)
+                if ($concept->purchaseRetail->toArray() || $concept->budgetDetail->toArray() || $concept->vouchersDetail->toArray() ||
+                    $concept->saleOrderDetail->toArray() || $concept->paymentsDetail->toArray() || $concept->combo->toArray() ||
+                    $concept->deliveryNoteDetail->toArray() || $concept->purchaseOrdersDetail->toArray()){
+                    $inactivateConcepts[] = $concept; //Inactivar
+                } else {
+                    $activeConcepts[] = $concept; //Eliminar
+                }
             }
-        }
 
-        $inactivateConcepts = [];
-        $activeConcepts = [];
-
-        foreach($conceptValidate as $concept) {
-            dd($concept);
-            //Validar si se puede borrar (si tiene comprobantes, facturas, etc)
-            if ($concept->purchaseRetail->toArray() || $concept->budgetDetail->toArray() || $concept->vouchersDetail->toArray() ||
-                $concept->saleOrderDetail->toArray() || $concept->paymentsDetail->toArray() || $concept->combo->toArray() ||
-                $concept->deliveryNoteDetail->toArray() || $concept->purchaseOrdersDetail->toArray()){
-                $inactivateConcepts[] = $concept; //Inactivar
-            } else {
-                $activeConcepts[] = $concept; //Eliminar
-            }
-        }
-
-        //si tienen comprobantes solo se desactivan no se borran
-        if ($inactivateConcepts) {
-            //-- Si tienen comprobantes no se borra conceptAttributes
-            $inactivateConceptCollection = collect($inactivateConcepts);
-
-            Concept::whereIn('IDConcepto', $inactivateConceptCollection->pluck('IDConceptoPadre')->toArray())->update(['Estado' => 'I']);
-            Concept::whereIn('IDConceptoPadre', $inactivateConceptCollection->pluck('IDConcepto')->toArray())->update(['Estado' => 'I']);
-        } 
-        
-        if ($activeConcepts) {
-            //traer conceptosAtributos
-            $attributes = ConceptsAttributes::whereIn('IDConcepto', collect($activeConcepts)->pluck('IDConcepto')->toArray())->get();
-
-            if($attributes->toArray()) $attributes->each->delete(); //-- Se borra conceptAttributes
+            //si tienen comprobantes solo se desactivan no se borran
+            if ($inactivateConcepts) {
+                //-- Si tienen comprobantes no se borra conceptAttributes
+                $inactivateConceptCollection = collect($inactivateConcepts);
+                
+                Concept::whereIn('IDConcepto', $inactivateConceptCollection->pluck('IDConcepto')->toArray())->update(['Estado' => 'I']);
+                Concept::whereIn('IDConcepto', $inactivateConceptCollection->pluck('IDConceptoPadre')->toArray())->update(['Estado' => 'I']);
+            } 
             
-            //si No tienen se procede al borrado
-            foreach($activeConcepts as $concept){
-                $this->conceptRepository->deleteConcept($concept);
+            if ($activeConcepts) {
+
+                //traer conceptosAtributos
+                $attributes = ConceptsAttributes::whereIn('IDConcepto', collect($concepts)->pluck('IDConcepto')->toArray())->delete(); //-- Se borra conceptAttributes
+
+                //si No tienen se procede al borrado
+                foreach($activeConcepts as $variant){
+                    $this->conceptRepository->deleteConcept($variant);
+                }
+                
+                foreach($concepts as $concept){
+                    if(!in_array($concept->IDConcepto, collect($inactivateConcepts)->pluck('IDConceptoPadre')->toArray()))
+                            $this->conceptRepository->deleteConcept($concept);
+                }
+
             }
-        }
+            
+        });
 
     }
     
