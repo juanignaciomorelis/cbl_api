@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\BulkImportRequest;
 use App\Http\Services\BulkImportService;
+use Illuminate\Http\Request;
 
 class BulkImportController extends Controller
 {
@@ -22,7 +23,7 @@ class BulkImportController extends Controller
         return $this->bulkImportService->index();
     }
 
-    public function view(){
-        return $this->bulkImportService->getView();
+    public function view(Request $request){
+        return $this->bulkImportService->getView($request->query());
     }
 }
