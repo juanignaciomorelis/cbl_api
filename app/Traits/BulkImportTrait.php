@@ -234,12 +234,12 @@ trait BulkImportTrait
                 $concepts['errors'] = 1;
             }
 
-            if (!$concepts['errors']) unset($concept['Errores']);
-
+            
             unset($csv);
             $concepts[$rowNumber] = $concept;
             $rowNumber++;
         }
+        if (!$concepts['errors']) unset($concept['Errores']);
         unset($rowNumber, $skus);
         return $concepts;
     }
@@ -268,21 +268,23 @@ trait BulkImportTrait
         if ($required && !isset($num)) return 'IS_REQUIRED';
         
         $msg = null;
-        $num = str_replace(',' , '.', $num);
+        $float = str_replace(',' , '.', $num);
         $leng = config("bulkimport.leng.$column");
         $maxLeng = $leng+4;
 
 
-        if (!is_numeric($num)) $msg =  'STRING_ERROR';
+        if (!is_numeric($float)) $msg =  'STRING_ERROR';
 
-        if ($num < 0) $msg = 'MIN_ERROR';
+        if ($float < 0) $msg = 'MIN_ERROR';
 
         if ($msg) return $msg;
 
         //Se validan la cantidad de enteros y decimales
         $number = $this->helper->separateNumber($num);
-        if (strlen($num) > $maxLeng || strlen($number['int']) > $leng || strlen($number['decimals']) > 3)
+        if (strlen($float) > $maxLeng || strlen($number['int']) > $leng || strlen($number['decimals']) > 3)
             return 'MAX_DIGITS_ERROR';
+
+        $num = $float;
     }
 
 
@@ -327,6 +329,9 @@ trait BulkImportTrait
         }
 
         if(!in_array(str_replace(',' , '.', $str), $expected)) return 'IN_ERROR';
-        $str = str_replace(',' , '.', $str);
+        
+        if($column == 'iva') $str = str_replace(',' , '.', $str);
+        if($column == 'currency') $str = $this->helper->sanatizeCurrency($str);
+        if($column == 'type' || $column == 'status') $str = substr($str,0,1);
     }
 }
