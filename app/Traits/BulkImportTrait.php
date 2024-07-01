@@ -280,7 +280,7 @@ trait BulkImportTrait
         if ($msg) return $msg;
 
         //Se validan la cantidad de enteros y decimales
-        $number = $this->helper->separateNumber($num);
+        $number = $this->helper->separateNumber($float);
         if (strlen($float) > $maxLeng || strlen($number['int']) > $leng || strlen($number['decimals']) > 3)
             return 'MAX_DIGITS_ERROR';
 
@@ -329,7 +329,7 @@ trait BulkImportTrait
         }
 
         if(!in_array(str_replace(',' , '.', $str), $expected)) return 'IN_ERROR';
-        
+        $str = strtoupper($str);
         if($column == 'iva') $str = str_replace(',' , '.', $str);
         if($column == 'currency') $str = $this->helper->sanatizeCurrency($str);
         if($column == 'type' || $column == 'status') $str = substr($str,0,1);
