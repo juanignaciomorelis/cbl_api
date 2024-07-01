@@ -116,5 +116,7 @@
     "BULK_IMPORT_EMPTY_CSV" : "The CSV file is empty. No data was found to import.",
     "BULK_IMPORT_CSV_NOT_EXIST" :"The selected csv file is not found",
     "ENTITY_CHILD_NOT_FOUND": "Entity child does not exist",
-    "BULK_IMPORT_WHIT_ERRORS" :"The file being attempted to import contains errors"
+    "BULK_IMPORT_WHIT_ERRORS" :"The file being attempted to import contains errors",
+    "BULK_IMPORT_INVALID_FILE": "The file is not a valid CSV file",
+    "BULK_IMPORT_TOO_LARGE": "The file size exceeds the maximum limit"
 }
