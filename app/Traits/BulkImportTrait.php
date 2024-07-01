@@ -239,7 +239,14 @@ trait BulkImportTrait
             $concepts[$rowNumber] = $concept;
             $rowNumber++;
         }
-        if (!$concepts['errors']) unset($concept['Errores']);
+
+        //Eliminar errores
+        if(!$concepts['errors']){
+            for ($i=1; $i < $rowNumber; $i++) {
+                unset($concepts[$i]['Errores']);
+            }
+        }
+
         unset($rowNumber, $skus);
         return $concepts;
     }
