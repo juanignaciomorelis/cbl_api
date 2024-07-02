@@ -110,8 +110,9 @@ class BulkImportService extends Service
     public function getView($queryParams){
         $concepts = $this->repository->getTempData($queryParams);
         $limit = isset($queryParams['limit']) ? $queryParams['limit'] : config('bulkimport.limit');
-        //Se le suma 1 al limit dado que el contador siempre sera visible
-        $limit += 1;
+        
+        //Se le suma 1 al limit dado que el contador siempre sera visible en la primera pagina
+        if(!isset($queryParams['page']) || $queryParams['page'] == 1) $limit += 1;
         return collect($this->sanatizeView($concepts))->paginate($limit);
     }
 
