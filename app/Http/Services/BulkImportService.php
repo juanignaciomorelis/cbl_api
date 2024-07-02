@@ -108,11 +108,11 @@ class BulkImportService extends Service
 
 
     public function getView($queryParams){
+        if(isset($queryParams['page']) || $queryParams['page'] == 0) return collect($this->repository->viewErrorCount());
+        
         $concepts = $this->repository->getTempData($queryParams);
         $limit = isset($queryParams['limit']) ? $queryParams['limit'] : config('bulkimport.limit');
         
-        //Se le suma 1 al limit dado que el contador siempre sera visible en la primera pagina
-        if(!isset($queryParams['page']) || $queryParams['page'] == 1) $limit += 1;
         return collect($this->sanatizeView($concepts))->paginate($limit);
     }
 
@@ -120,9 +120,7 @@ class BulkImportService extends Service
         $traslate = [];
         $map = collect();
 
-        $map->add($this->repository->viewErrorCount());
-
-        foreach ($concepts as $concept ){
+        foreach ($concepts as $concept){
             foreach($concept as $key => $value){
                 //Eliminar variantes
                 if (strpos(strtolower($key), 'variante') !== false|| strpos(strtolower($key), 'atributo') !== false) {

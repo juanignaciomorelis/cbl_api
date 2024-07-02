@@ -195,19 +195,8 @@ trait BulkImportTrait
                 }
                 
 
-                if($newColumn =='StockMinimo' && isset($row[$index])){
-                    $row[$index] = str_replace(',' , '.', $row[$index]);
-                    if($row[$index] === '0') $row[$index] = 0;
-
-                    if (!is_numeric($row[$index])) {
-                        $errors = [...$errors,'STRING_ERROR'];
-                    }elseif($row[$index] < 0) {
-                        $errors = [...$errors, 'MIN_ERROR'];
-                    }elseif (strlen($row[$index]) > 4) {
-                        $errors = [...$errors,'MAX_ERROR'];
-                    }elseif (strpos($row[$index], '.')) {
-                        $errors = [...$errors, 'INT_ERROR'];
-                    }
+                if($newColumn =='StockMinimo' && isset($row[$index]) && $error = $this->intValidation($newColumn, $row[$index])){
+                    $errors = [...$errors, $error];
                 }
     
                 
@@ -340,5 +329,29 @@ trait BulkImportTrait
         if($column == 'iva') $str = str_replace(',' , '.', $str);
         if($column == 'currency') $str = $this->helper->sanatizeCurrency($str);
         if($column == 'type' || $column == 'status') $str = substr($str,0,1);
+    }
+
+
+    private function intValidation(string $column, string|null &$num, bool $required = false) {
+        if ($required && !isset($num)) return 'IS_REQUIRED';
+
+        $leng = config("bulkimport.leng.$column");
+        $msg = null;
+        $int = str_replace(',' , '.', $num);
+
+        if($int === '0') $int = 0;
+
+        if (!is_numeric($int)) {
+            $msg = 'STRING_ERROR';
+        }elseif (strpos($int, '.')) {
+            $msg =  'INT_ERROR';
+        }elseif($int < 0) {
+            $msg =  'MIN_ERROR';
+        }elseif (strlen($int) > $leng) {
+            $msg = 'MAX_ERROR';
+        }
+
+        if($msg) return $msg;
+            else $num = $int;
     }
 }
