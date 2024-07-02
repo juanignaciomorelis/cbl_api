@@ -509,8 +509,13 @@ class DashboardService {
         $savingBankView = $this->getSavingBankView($user_id, $id_saving_bank, $db_country);
         
         foreach ($savingBankView as $sbv) {
-            if ($sbv->TipoMovimiento == 'Egreso') $sbv->Importe = $sbv->Importe * (-1);
-            if ($sbv->TipoDeCambio == 0) $sbv->TipoDeCambio = 1; 
+            if ($sbv->TipoDeCambio == 0) $sbv->TipoDeCambio = 1;
+            if ($sbv->TipoMovimiento == 'Egreso') {
+                if($idMonedaCaja != $idMonedaDef)
+                    $sbv->Importe = ($sbv->Importe * (-1)) / $sbv->TipoDeCambio;
+                else
+                    $sbv->Importe = $sbv->Importe * (-1);
+            }
             if ($sbv->TipoMovimiento == 'Ingreso' && $sbv->IDMonedaMovimiento != $idMonedaCaja) $sbv->Importe = $this->getTotalChange($sbv->Importe, $sbv->TipoDeCambio, $idMonedaCaja, $sbv->IDMonedaMovimiento, $idMonedaDef); 
         }
 
