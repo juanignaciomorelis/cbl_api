@@ -288,7 +288,7 @@ class JwtService
         $payload = [
             "external_id" => (string)$userData->userId,
             "scope" => "user",
-            "name" => $userData->business_name,
+            "name" => $userData->business_name . " #" . (string)$userData->userId,
             "email" => $userData->email,
             "email_verified" => true
         ];
