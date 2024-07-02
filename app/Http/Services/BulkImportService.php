@@ -118,7 +118,7 @@ class BulkImportService extends Service
     }
 
     private function sanatizeView($concepts) {
-        $traslate = [];
+        $translation = [];
         $map = collect();
 
         foreach ($concepts as $concept){
@@ -131,14 +131,14 @@ class BulkImportService extends Service
                 //Traducir los nombres
                 if ($name = config('bulkimport.concept.mapEng.'.$key)) {
                     if($name == 'RG5329' && in_array($value, ["0","1"])) $value = $value ? 'SI' : 'NO';
-                    $traslate[$name] = $value;
+                    $translation[$name] = $value;
                 }
             }
 
-            if (isset($concept->Errores)) $traslate['errors'] = json_decode($concept->Errores,true);
-            elseif (empty($concept->Errores) && isset($traslate['errors'])) unset($traslate['errors']);
+            if (isset($concept->Errores)) $translation['errors'] = json_decode($concept->Errores,true);
+            elseif (empty($concept->Errores) && isset($translation['errors'])) unset($translation['errors']);
 
-            $map->add($traslate);
+            $map->add($translation);
         }
         
 
