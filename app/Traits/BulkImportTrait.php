@@ -90,7 +90,7 @@ trait BulkImportTrait
 
 
                 if($newColumn == 'AplicaRG5329' && isset($row[$index])){
-                    if (!in_array(strtoupper($row[$index]), ['SI', 'NO', '0', '1'])) $errors = [...$errors, 'RG5329_ERROR'];
+                    if (!in_array(strtoupper($row[$index]), ['SI', 'NO', true, false], false)) $errors = [...$errors, 'RG5329_ERROR'];
                     else $row[$index] = $this->helper->booleanTraslate($row[$index]);
                 }elseif($newColumn == 'AplicaRG5329' && !isset($row[$index])){
                     $row[$index] = 0;
@@ -207,7 +207,7 @@ trait BulkImportTrait
                     $conceptError[$rowNumber][$engName] = ['code' => $errors[0]];
                 }
 
-                $concept[$newColumn] = $row[$index];
+                $concept[$newColumn] = (string)$row[$index] ?? null;
 
                 $errors = [];
                 unset($row[$index]);
