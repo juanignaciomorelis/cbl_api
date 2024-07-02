@@ -108,6 +108,7 @@ class BulkImportService extends Service
 
 
     public function getView($queryParams){
+        if(!$this->repository->existsTable()) throw new ContabiliumException('BULK_IMPORT_TABLE_NO_EXIST');
         if(isset($queryParams['page']) && $queryParams['page'] == 0) return collect($this->repository->viewErrorCount());
         
         $concepts = $this->repository->getTempData($queryParams);

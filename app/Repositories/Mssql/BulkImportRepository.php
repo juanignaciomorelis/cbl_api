@@ -57,6 +57,8 @@ class BulkImportRepository
     }
 
     public function insertTable($params){
+        if(!$this->existsTable()) throw new ContabiliumException('BULK_IMPORT_TABLE_NO_EXIST');
+
         $sql = DB::connection(JWTAuth::country())->table(SELF::TABLE.$this->userId);
         $chunk = array_chunk($params, 50);
 
@@ -101,6 +103,11 @@ class BulkImportRepository
             'total' => $totalRecords,
             'wrong' => $errorCount,
         ];
+    }
+
+
+    public function existsTable() : bool {
+        return Schema::hasTable(SELF::TABLE.$this->userId);
     }
 
 }
