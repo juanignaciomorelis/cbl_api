@@ -4,9 +4,12 @@ namespace App\Http\Helper;
 class BulkImportHelper
 {
     public function booleanTraslate($value) : int {
-        if (is_bool($value)) return $value;
         $value = mb_strtoupper($value, 'UTF-8');
-        return $value == 'SI' ? 1 : 0;
+        return match ($value) {
+            'SI' => 1,
+            'NO' => 0,
+            default => (int)$value
+        };
     }
 
 
