@@ -108,7 +108,7 @@ class BulkImportService extends Service
 
 
     public function getView($queryParams){
-        if(isset($queryParams['page']) || $queryParams['page'] == 0) return collect($this->repository->viewErrorCount());
+        if(isset($queryParams['page']) && $queryParams['page'] == 0) return collect($this->repository->viewErrorCount());
         
         $concepts = $this->repository->getTempData($queryParams);
         $limit = isset($queryParams['limit']) ? $queryParams['limit'] : config('bulkimport.limit');
