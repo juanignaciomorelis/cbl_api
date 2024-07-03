@@ -26,6 +26,12 @@ class BudgetRepository
         if ($queryParams['status'] ?? null) {
             $query->where('Presupuestos.Estado', $queryParams['status']);
         }
+        if ($queryParams['userRegister'] ?? null) {
+            $query->where('Presupuestos.UsuarioAlta', $queryParams['userRegister']);
+        }
+        if ($queryParams['sellerId'] ?? null) {
+            $query->where('Presupuestos.IdVendedor', $queryParams['sellerId']);
+        }
         if(!($queryParams['toDate'] ?? null)){
             $queryParams['toDate'] = Carbon::now()->format('Y-m-d H:i:s');
         }
@@ -34,9 +40,6 @@ class BudgetRepository
         }
         if ($queryParams['dateValidity'] ?? null) {
             $query->where('Presupuestos.FechaValidez', $queryParams['dateValidity']);
-        }
-        if ($queryParams['userRegister'] ?? null) {
-            $query->where('Presupuestos.UsuarioAlta', $queryParams['userRegister']);
         }
 
         if (($queryParams['condition'] ?? null)) {

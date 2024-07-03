@@ -12,6 +12,9 @@ return [
         "paginate" => ['boolean'],
         "limit" => ['integer'],
         "net" => ['boolean'],
+        "dateValidity" => ['date_format:d/m/Y'],
+        "userRegister" => ['email'],
+        "sellerId" => ['integer']
     ],
     "net" => [
         "Estado" => "Estado",
