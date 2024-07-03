@@ -95,7 +95,7 @@ class BulkImportRepository
         $totalRecords = $query->count('IDBulkImport');
     
         $errorCount = 0;
-        if (Schema::hasColumn($table, 'Errores')) {
+        if (Schema::connection(JWTAuth::country())->hasColumn($table, 'Errores')) {
             $errorCount = $query->whereNotNull('Errores')->count('IDBulkImport');
         }
     
