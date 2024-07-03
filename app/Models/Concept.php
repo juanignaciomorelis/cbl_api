@@ -70,7 +70,7 @@ class Concept extends MasterModel
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
     }
     public function combo(){
-        return $this->hasMany(ComboConcept::class, 'IDConceptoItem', 'IDConcepto');
+        return $this->hasMany(ComboConcept::class, 'IDConceptoCombo', 'IDConcepto');
     }
     public function stock(){
         return $this->hasMany(ConceptStock::class, 'IDConcepto', 'IDConcepto');
