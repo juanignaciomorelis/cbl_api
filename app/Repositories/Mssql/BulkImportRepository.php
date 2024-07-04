@@ -109,5 +109,5 @@ class BulkImportRepository
     public function existsTable() : bool {
         return Schema::connection(JWTAuth::country())->hasTable(SELF::TABLE.$this->userId);
     }
-
+    
 }
