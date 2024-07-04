@@ -520,7 +520,7 @@ class VariantService extends Service
                 ->where('Estado', 'A')
                 ->get();
 
-        collect($getConcepts)->chunk(30)->each(function ($concepts) {
+        $getConcepts->chunk(config('concepts.variant.delete_chunk'))->each(function ($concepts) {
 
             $variants = Concept::whereIn('IDConceptoPadre', $concepts->pluck('IDConcepto')->toArray())->get();
 
