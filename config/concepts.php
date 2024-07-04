@@ -16,6 +16,7 @@ return [
     'variant' => [
         'attribute_max' => 2,
         'attribute_item_max' => 10,
+        'delete_chunk' => 10,
         'map' => [
             'name' => 'Nombre',
             'code' => 'Codigo',
