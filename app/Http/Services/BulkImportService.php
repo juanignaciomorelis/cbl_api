@@ -86,10 +86,10 @@ class BulkImportService extends Service
         $success = 0;
         $error = 0;
         $of = count($logs);
-
+        
         foreach($logs as $log) {
-            if(isset($log['id'])) $success++;
-            if(isset($log['code_error'])) $error++;
+            if(isset($log[1]['id'])) $success++;
+            if(isset($log[1]['code_error'])) $error++;
         }
         
         return ['success' => $success, 'error' => $error, 'of' => $of];
