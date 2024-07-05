@@ -117,7 +117,7 @@ class ConceptsRepository {
     public function deleteConcept($concept){
         
         $configIntegrations = ConfigPublishIntegration::where('IDConcepto', $concept->IDConcepto)->get();
-        
+
         try{
             if ($configIntegrations->count() > 0) ConfigPublishIntegration::where('IDConcepto', $concept->IDConcepto)->update(['IDConcepto' => null]);
                     
@@ -134,7 +134,7 @@ class ConceptsRepository {
             //$archivo = $concept->Foto;
             $concept->delete();    
         }catch(Exception $e){
-            throw new ContabiliumException("SQL_FAILED", $e->getMessage());
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
         
     }
