@@ -185,15 +185,13 @@ class BulkImportService extends Service
         $response = [];
         $rowNumber= 1;
         foreach ($payload as $concepts) {
-            var_dump($concepts);
-            exit;
             $errors = [];
             
             if(!in_array($concepts["Rubro"], $headingName)){
                 $errors["heading"] = 'HEADING_ERROR';
             }
                 
-            if(isset($concepts['SubRubro']) && !in_array($concepts["SubRubro"], $subHeadingNames)){
+            if(!empty($concepts['SubRubro']) && !in_array($concepts["SubRubro"], $subHeadingNames)){
                 $errors["subHeading"] = 'SUB_HEADING_ERROR';
             }
 
