@@ -174,9 +174,9 @@ class BulkImportJobService extends Service
         if ($this->conceptsCreate) {
             foreach($this->conceptsCreate as $concept) {
                 if($concept->Tipo == 'P')
-                    $this->result[] = ['sku' => $concept->Codigo , $this->productService->store((array)$concept, false, true)];
+                    $this->result[] = [['sku' => $concept->Codigo] , $this->productService->store((array)$concept, false, true)];
                 else
-                    $this->result[] = ['sku' => $concept->Codigo , $this->serviceConceptService->store((array)$concept, false, true)];
+                    $this->result[] = [['sku' => $concept->Codigo] , $this->serviceConceptService->store((array)$concept, false, true)];
             }
         }
         
@@ -186,9 +186,9 @@ class BulkImportJobService extends Service
                 unset($concept->id);
 
                 if($concept->Tipo == 'P')
-                    $this->result[] = ['sku' => $concept->Codigo ,$this->productService->update((array)$concept, $conceptId, false, true)];
+                    $this->result[] = [['sku' => $concept->Codigo] ,$this->productService->update((array)$concept, $conceptId, false, true)];
                 else
-                    $this->result[] = ['sku' => $concept->Codigo ,$this->serviceConceptService->update((array)$concept, $conceptId, false, true)];
+                    $this->result[] = [['sku' => $concept->Codigo] ,$this->serviceConceptService->update((array)$concept, $conceptId, false, true)];
             }
         }
         
