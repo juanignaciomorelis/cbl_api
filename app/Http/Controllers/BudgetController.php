@@ -49,4 +49,10 @@ class BudgetController extends Controller
         $response = $this->budgetService->update($request->all(), $id);
         return response()->json($response, 201);
     }
+    
+    //public function export(BudgetParameterRequest $request){
+    public function export(Request $request){
+        dd($request);
+        return $this->budgetService->excelExport($budgets);
+    }
 }

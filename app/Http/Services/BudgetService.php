@@ -11,14 +11,16 @@ use App\Repositories\Mssql\BudgetRepository;
 use App\Exceptions\ContabiliumException;
 use App\Repositories\Mssql\CurrencyRepository;
 use App\Repositories\Mssql\PersonaRepository;
+use App\Exports\BudgetExport;
+use Maatwebsite\Excel\Facades\Excel;
 
 class BudgetService extends Service
 {
 
     public function __construct(
-        public BudgetRepository   $budgetRepository,
-        public PersonaRepository  $personaRepository,
-        public CurrencyRepository $currencyRepository,
+            public BudgetRepository   $budgetRepository,
+            public PersonaRepository  $personaRepository,
+            public CurrencyRepository $currencyRepository
     )
     {
     }
@@ -64,29 +66,35 @@ class BudgetService extends Service
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
+    
+    public function excelExport($budgets){
+        $query = $this->budgetRepository->getBudgets($queryParams);
+        return Excel::download(new BudgetExport($query), 'budgets.xlsx');
+    }
 
-     private function validate($budget){
-         //Valida si existe el cliente seleccionado
-         if (!$this->personaRepository->getById($budget['IDPersona'])->first()) {
-             throw new ContabiliumException('CUSTOMER_SELECTED_NOT_FOUND');
-         }
-         //Valida si existe el moneda seleccionado
-         if (!$this->currencyRepository->getCurrency($budget['IDMoneda'])) {
-             throw new ContabiliumException('CURRENCY_SELECTED_NOT_FOUND');
-         }
+    private function validate($budget){
+        //Valida si existe el cliente seleccionado
+        if (!$this->personaRepository->getById($budget['IDPersona'])->first()) {
+            throw new ContabiliumException('CUSTOMER_SELECTED_NOT_FOUND');
+        }
 
-         //Valida si existe el vendedor de venta seleccionado
-         if (!empty($budget['IdVendedor']) && !UsuariosAdicionales::where(['IDUsuarioAdicional' => $budget['IdVendedor'], 'IDUsuario' => JWTAuth::id()])->first()) {
-             throw new ContabiliumException('SELLER_SELECTED_NOT_FOUND');
-         }
+        //Valida si existe el moneda seleccionado
+        if (!$this->currencyRepository->getCurrency($budget['IDMoneda'])) {
+            throw new ContabiliumException('CURRENCY_SELECTED_NOT_FOUND');
+        }
 
-         //Valida si existe la condicion de venta seleccionado
-         if (!SaleCondition::where(['IDCondicionVenta' => $budget['IDCondicionVenta'], 'IDUsuario' => JWTAuth::id()])->first()) {
-             throw new ContabiliumException('SALE_CONDITION_SELECTED_NOT_FOUND');
-         }
+        //Valida si existe el vendedor de venta seleccionado
+        if (!empty($budget['IdVendedor']) && !UsuariosAdicionales::where(['IDUsuarioAdicional' => $budget['IdVendedor'], 'IDUsuario' => JWTAuth::id()])->first()) {
+            throw new ContabiliumException('SELLER_SELECTED_NOT_FOUND');
+        }
 
-         return true;
-     }
+        //Valida si existe la condicion de venta seleccionado
+        if (!SaleCondition::where(['IDCondicionVenta' => $budget['IDCondicionVenta'], 'IDUsuario' => JWTAuth::id()])->first()) {
+            throw new ContabiliumException('SALE_CONDITION_SELECTED_NOT_FOUND');
+        }
+
+        return true;
+    }
 
      private function validateItem($items){
         foreach ($items as $item){
