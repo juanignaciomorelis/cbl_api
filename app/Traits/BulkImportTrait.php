@@ -210,8 +210,8 @@ trait BulkImportTrait
                     $conceptError[$rowNumber][$engName] = ['code' => $errors[0]];
                 }
 
-                if (!isset($row[$index]) || $row[$index] == '') $row[$index] = null;
-                $concept[$newColumn] = $row[$index];
+                if (!isset($row[$index]) || $row[$index] == '') $concept[$newColumn] = null;
+                    else $concept[$newColumn] = (string)$row[$index];
 
                 $errors = [];
                 unset($row[$index]);
