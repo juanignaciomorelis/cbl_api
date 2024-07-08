@@ -188,16 +188,24 @@ class BulkImportService extends Service
             $errors = [];
             
             if(!in_array($concepts["Rubro"], $headingName)){
-                $errors["heading"] = 'HEADING_ERROR';
+                $errors["heading"] = ['code' => 'HEADING_ERROR'];
             }
                 
-            if(!empty($concepts['SubRubro']) && !in_array($concepts["SubRubro"], $subHeadingNames)){
-                $errors["subHeading"] = 'SUB_HEADING_ERROR';
+            if(isset($concepts['SubRubro']) && !in_array($concepts["SubRubro"], $subHeadingNames)){
+                $errors["subHeading"] = ['code' => 'SUB_HEADING_ERROR'];
             }
 
-            if(!isset($concepts['Errores']) && $errors) $concepts['Errores'] = json_encode($errors);
-            elseif(isset($concepts['Errores']) && $errors) $concepts['Errores'] .= json_encode($errors);
-            else $concepts['Errores'] = null;
+            if (!empty($errors)) {
+                if (!isset($concepts['Errores'])) {
+                    $concepts['Errores'] = json_encode($errors);
+                } else {
+                    $existingErrors = json_decode($concepts['Errores'], true);
+                    $mergedErrors = array_merge($existingErrors, $errors);
+                    $concepts['Errores'] = json_encode($mergedErrors);
+                }
+            }
+
+            if (!isset($concepts['Errores']) && !$errors) $concepts['Errores'] = null;
 
             if($errors && !$withError) $withError = 1;
             
