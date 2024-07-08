@@ -428,7 +428,7 @@ class StepService extends Service
         $attribute2 = trim($attribute2);
         $attribute3 = trim($attribute3);
 
-        $conc = (strlen($concept) > 30) ? mb_substr($concept, 0, 29):$concept;
+        $conc = (strlen($concept) > 30) ? mb_substr($concept, 0, 30):$concept;
         $attr0 = trim((strlen($attribute1) > 3) ? mb_substr($attribute1, 0, 3):$attribute1);
         $attr1 = trim((strlen($attribute2) > 3) ? mb_substr($attribute2, 0, 3):$attribute2);
         $attr2 = trim((strlen($attribute3) > 3) ? mb_substr($attribute3, 0, 3):$attribute3);
