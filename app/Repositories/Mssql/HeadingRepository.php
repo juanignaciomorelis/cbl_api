@@ -38,6 +38,6 @@ class HeadingRepository extends Heading{
 
 
     public function getSubHeadingsList(array $ids){
-        return Heading::whereIn('IDRubroPadre', $ids)->orderBy('Nombre', 'ASC');
+        return Heading::whereIn('IDRubroPadre', $ids)->where('Activo',1)->orderBy('Nombre', 'ASC');
     }
 }

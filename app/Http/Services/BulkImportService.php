@@ -168,7 +168,7 @@ class BulkImportService extends Service
         unset($payload['errors']);
 
         $headingRepository = new HeadingRepository;
-        $headings = $headingRepository->getHeadings(null)->select('IDRubro', 'Nombre')->get()->toArray();
+        $headings = $headingRepository->getHeadings(null)->where('Activo',1)->select('IDRubro', 'Nombre')->get()->toArray();
         
         $headingName = [];
         $ids = [];
@@ -194,7 +194,6 @@ class BulkImportService extends Service
             if(!empty($concepts['SubRubro']) && !in_array($concepts["SubRubro"], $subHeadingNames)){
                 $errors["subHeading"] = 'SUB_HEADING_ERROR';
             }
-
 
             if(!isset($concepts['Errores']) && $errors) $concepts['Errores'] = json_encode($errors);
             elseif(isset($concepts['Errores']) && $errors) $concepts['Errores'] .= json_encode($errors);
