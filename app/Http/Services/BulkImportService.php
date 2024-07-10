@@ -187,7 +187,7 @@ class BulkImportService extends Service
         foreach ($payload as $concepts) {
             $errors = [];
             
-            if(!in_array($concepts["Rubro"], $headingName)){
+            if(isset($concepts['SubRubro']) && !in_array($concepts["Rubro"], $headingName)){
                 $errors["heading"] = ['code' => 'HEADING_ERROR'];
             }
                 
