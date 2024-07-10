@@ -47,7 +47,8 @@ class BudgetExport implements FromCollection, WithHeadings, WithEvents, WithStyl
     {
         return [
             AfterSheet::class => function(AfterSheet $event) {
-                $event->sheet->setAutoFilter('A1:M1000');
+                $lastRow = $event->sheet->getHighestRow(); //Cantidad de filas de todo el documento
+                $event->sheet->setAutoFilter("A1:M{$lastRow}"); //Filtro dinamico
             },
         ];
     }
@@ -74,7 +75,7 @@ class BudgetExport implements FromCollection, WithHeadings, WithEvents, WithStyl
         $rows = [];
 
         foreach($data as $row){
-
+            //TODO: Agregar estados completos (cfg) y darle formato a las fechas
             $dataRow['numero'] =  $row->Numero;
             $dataRow['razon'] =  $row->user->RazonSocial;
             $dataRow['fecha'] =  $row->FechaAlta;
