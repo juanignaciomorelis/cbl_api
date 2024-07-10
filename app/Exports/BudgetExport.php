@@ -7,8 +7,10 @@ use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
+use Maatwebsite\Excel\Concerns\WithEvents;
+use Maatwebsite\Excel\Events\AfterSheet;
 
-class BudgetExport implements FromCollection, WithHeadings, WithStyles, ShouldAutoSize
+class BudgetExport implements FromCollection, WithHeadings, WithEvents, WithStyles, ShouldAutoSize
 {
     protected $data;
 
@@ -38,6 +40,15 @@ class BudgetExport implements FromCollection, WithHeadings, WithStyles, ShouldAu
             "Usuario Alta",
             "Usuario Modifica",
             "Vendedor"
+        ];
+    }
+    
+    public function registerEvents(): array
+    {
+        return [
+            AfterSheet::class => function(AfterSheet $event) {
+                $event->sheet->setAutoFilter('A1:M1000');
+            },
         ];
     }
     
