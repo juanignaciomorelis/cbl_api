@@ -67,9 +67,9 @@ class BudgetService extends Service
         }
     }
     
-    public function excelExport($budgets){
-        $query = $this->budgetRepository->getBudgets($queryParams);
-        return Excel::download(new BudgetExport($query), 'budgets.xlsx');
+    public function excelExport(array $queryParams = []){
+        $query = $this->budgetRepository->getBudgets($queryParams)->get();
+        return Excel::download(new BudgetExport($query), 'budgets.xlsx', \Maatwebsite\Excel\Excel::XLSX);
     }
 
     private function validate($budget){

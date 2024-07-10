@@ -12,5 +12,5 @@ Route::apiResource('budgets', BudgetController::class)->middleware(['auth'])->on
 ]);
 
 Route::controller(BudgetController::class)->middleware(['auth'])->prefix('budgets')->group(function(){
-    Route::get('/export','export');
+    Route::post('/export','export');
 });
