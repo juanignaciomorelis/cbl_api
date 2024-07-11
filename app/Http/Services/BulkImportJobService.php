@@ -43,7 +43,7 @@ class BulkImportJobService extends Service
             $redis = Redis::connection($country);
 
             //Lee la tabla temporal
-            $conceptsDB = DB::connection($country)->table('temp_concept_table_' . $userId)->get();
+            $conceptsDB = DB::connection($country)->table('temp_concept_table_' . $userId)->whereNull('Errores')->get();
 
             //Procesamiento del array (conceptos unicos o con variantes)
             $this->createConcepts($conceptsDB);
@@ -97,6 +97,7 @@ class BulkImportJobService extends Service
 
             $concept->Visible = true;
 
+            unset($concept->Errores);
             unset($concept->IDBulkImport);
             unset($concept->IDUsuario);
             unset($concept->CodigoVariante);

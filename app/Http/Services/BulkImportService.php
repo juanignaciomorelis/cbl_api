@@ -30,7 +30,7 @@ class BulkImportService extends Service
         $this->handleErrorStatus($errors);
         
         $this->repository->dropTable();
-        $this->repository->createTable($errors);
+        $this->repository->createTable();
         
         $this->repository->insertTable(array_values($payload));
 
@@ -146,7 +146,6 @@ class BulkImportService extends Service
 
             $map->add($translation);
         }
-        
 
         return $map;
     }
@@ -183,7 +182,6 @@ class BulkImportService extends Service
         unset($subHeading);
         
         $response = [];
-        $rowNumber= 1;
         foreach ($payload as $concepts) {
             $errors = [];
             
@@ -210,16 +208,7 @@ class BulkImportService extends Service
             if($errors && !$withError) $withError = 1;
             
             $response[] = $concepts;
-            $rowNumber++;
         }
-
-        //Eliminar errores
-        if (!$withError) {
-            for ($i = 0; $i < $rowNumber; $i++) {
-                unset($response[$i]['Errores']);
-            }
-        }
-        unset($rowNumber);
 
         return array_merge(['errors' => $withError], $response);
     }

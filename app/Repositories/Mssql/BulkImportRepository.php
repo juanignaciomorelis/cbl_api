@@ -16,8 +16,8 @@ class BulkImportRepository
         $this->userId = JWTAuth::id();
     }
 
-    public function createTable($errors = false){
-        return Schema::connection(JWTAuth::country())->create(SELF::TABLE.$this->userId, function ($table) use ($errors){
+    public function createTable(){
+        return Schema::connection(JWTAuth::country())->create(SELF::TABLE.$this->userId, function ($table) {
             $table->bigIncrements('IDBulkImport');
             $table->text('IDUsuario')->nullable();
             $table->text('Nombre')->collation('Modern_Spanish_CI_AS')->nullable();
@@ -52,7 +52,7 @@ class BulkImportRepository
             $table->text('ItemAtributo2')->collation('Modern_Spanish_CI_AS')->nullable();
             
             //Errores
-            if ($errors) $table->text('Errores')->default(null)->collation('Modern_Spanish_CI_AS')->nullable();
+            $table->text('Errores')->default(null)->collation('Modern_Spanish_CI_AS')->nullable();
         });
     }
 
