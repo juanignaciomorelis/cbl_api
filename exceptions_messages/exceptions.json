@@ -119,5 +119,6 @@
     "CONCEPT_TYPE_DISTINCT": "The type concept is not a variant.",
     "BULK_IMPORT_WHIT_ERRORS" :"The file being attempted to import contains errors",
     "BULK_IMPORT_INVALID_FILE": "The file is not a valid CSV file",
-    "BULK_IMPORT_TOO_LARGE": "The file size exceeds the maximum limit"
+    "BULK_IMPORT_TOO_LARGE": "The file size exceeds the maximum limit",
+    "BULK_IMPORT_TABLE_NO_EXIST" : "The table does not exist"
 }
