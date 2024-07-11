@@ -13,16 +13,19 @@ use Carbon\Carbon;
 
 class BulkImportService extends Service
 {
-    public function __construct(public BulkImportRepository $repository){       
+    public function __construct(public BulkImportRepository $repository){
     }
 
 
     public function store($payload){
         if($this->running()) throw new ContabiliumException('BULK_IMPORT_RUNNING');
-        unset($payload['file']);
+        $errors = !empty($payload['errors']);
+        unset($payload['file'], $payload['errors']);
+
+        $this->handleErrorStatus($errors);
 
         $this->repository->dropTable();
-        $this->repository->createTable();
+        $this->repository->createTable($errors);
 
         $this->repository->insertTable(array_values($payload));
 
@@ -102,4 +105,44 @@ class BulkImportService extends Service
         $mongo = new BulkImportMongoRepository;
         return $mongo->getHistory();
     }
+
+
+    public function getView(){
+        return collect($this->sanatizeView())->paginate(config('bulkimport.limit'));
+    }
+
+    private function sanatizeView() {
+        $concepts = $this->repository->getTempData();
+        $map = collect();
+
+        foreach ($concepts as $concept ){
+            //Eliminar variantes
+            foreach($concept as $key => $value){
+                if (strpos(strtolower($key), 'variante') !== false|| strpos(strtolower($key), 'atributo') !== false) {
+                    unset($concept->{$key});
+                }
+
+                if ($name = config('bulkimport.concept.mapEng.'.$key)) {
+                    $traslate[$name] = $value;
+                }
+            }
+
+            if (isset($concept->Errores)) $traslate['errors'] = json_decode($concept->Errores,true);
+            $map->add($traslate);
+        }
+
+        return $map;
+    }
+
+
+    private function handleErrorStatus(bool $error) : void {
+        $redis = new BulkImportRedis;
+        if($error){
+            $redis->setError();
+        }else{
+            if($redis->getError())
+                $redis->del('job_table_error_'.JWTAuth::country() . '_'.JWTAuth::id());
+        }
+    }
+
 }
