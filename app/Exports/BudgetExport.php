@@ -9,6 +9,7 @@ use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Events\AfterSheet;
+use Carbon\Carbon;
 
 class BudgetExport implements FromCollection, WithHeadings, WithEvents, WithStyles, ShouldAutoSize
 {
@@ -75,13 +76,13 @@ class BudgetExport implements FromCollection, WithHeadings, WithEvents, WithStyl
         $rows = [];
 
         foreach($data as $row){
-            //TODO: Agregar estados completos (cfg) y darle formato a las fechas
+
             $dataRow['numero'] =  $row->Numero;
             $dataRow['razon'] =  $row->user->RazonSocial;
-            $dataRow['fecha'] =  $row->FechaAlta;
-            $dataRow['estado'] =  $row->Estado;
+            $dataRow['fecha'] =  $row->FechaAlta->format('d/m/Y');
+            $dataRow['estado'] =  config('budget.' . $row->Estado);
             $dataRow['nombre'] =  $row->Nombre;
-            $dataRow['validez'] =  $row->FechaValidez;
+            $dataRow['validez'] =  $row->FechaValidez->format('d/m/Y');
             $dataRow['pago'] =  $row->FormaDePago;
             $dataRow['observaciones'] =  $row->Observaciones;
             $dataRow['moneda'] =  $row->currency->currencybase->CodigoMoneda;
