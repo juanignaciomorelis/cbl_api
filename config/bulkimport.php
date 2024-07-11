@@ -69,7 +69,7 @@ return [
         "Descripcion" => 500,
         "PrecioUnitario" => 9,
         "Observaciones" => 500,
-        "CostoInterno" => 13,
+        "CostoInterno" => 9,
         "StockMinimo" => 4,
         "CodigoOEM" => 50,
         "Rentabilidad" => 6,
@@ -81,5 +81,6 @@ return [
         "PlanDeCuentaMercaderia" => 150,
         "Foto" => 150,
         "CodigoProveedor" => 150,
-    ]
+    ],
+    'maxSize' => 1000000 // bytes
 ];
