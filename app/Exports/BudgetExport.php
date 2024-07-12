@@ -7,8 +7,11 @@ use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStyles;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
+use Maatwebsite\Excel\Concerns\WithEvents;
+use Maatwebsite\Excel\Events\AfterSheet;
+use Carbon\Carbon;
 
-class BudgetExport implements FromCollection, WithHeadings, WithStyles, ShouldAutoSize
+class BudgetExport implements FromCollection, WithHeadings, WithEvents, WithStyles, ShouldAutoSize
 {
     protected $data;
 
@@ -41,6 +44,16 @@ class BudgetExport implements FromCollection, WithHeadings, WithStyles, ShouldAu
         ];
     }
     
+    public function registerEvents(): array
+    {
+        return [
+            AfterSheet::class => function(AfterSheet $event) {
+                $lastRow = $event->sheet->getHighestRow(); //Cantidad de filas de todo el documento
+                $event->sheet->setAutoFilter("A1:M{$lastRow}"); //Filtro dinamico
+            },
+        ];
+    }
+    
     public function styles(Worksheet $sheet)
     {
         return [
@@ -66,10 +79,10 @@ class BudgetExport implements FromCollection, WithHeadings, WithStyles, ShouldAu
 
             $dataRow['numero'] =  $row->Numero;
             $dataRow['razon'] =  $row->user->RazonSocial;
-            $dataRow['fecha'] =  $row->FechaAlta;
-            $dataRow['estado'] =  $row->Estado;
+            $dataRow['fecha'] =  $row->FechaAlta->format('d/m/Y');
+            $dataRow['estado'] =  config('budget.' . $row->Estado);
             $dataRow['nombre'] =  $row->Nombre;
-            $dataRow['validez'] =  $row->FechaValidez;
+            $dataRow['validez'] =  $row->FechaValidez->format('d/m/Y');
             $dataRow['pago'] =  $row->FormaDePago;
             $dataRow['observaciones'] =  $row->Observaciones;
             $dataRow['moneda'] =  $row->currency->currencybase->CodigoMoneda;
