@@ -27,7 +27,7 @@ class BulkImportService extends Service
         unset($payload['errors']);
         
         if ($errors) $errors = $this->continueWithoutErrors($payload);
-        
+
         $this->handleErrorStatus($errors);
         unset($errors);
         
@@ -217,8 +217,8 @@ class BulkImportService extends Service
 
     private function continueWithoutErrors($payload) : bool {
         foreach ($payload as $concept) {
-            if (!$concept['Errores']) return true;
+            if (!$concept['Errores']) return false;
         }
-        return false;
+        return true;
     }
 }
