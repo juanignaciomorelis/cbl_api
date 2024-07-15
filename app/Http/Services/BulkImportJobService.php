@@ -5,6 +5,7 @@ namespace App\Http\Services;
 use App\Http\Services\ProductService;
 use App\Http\Services\ServiceConceptService;
 use App\Http\Services\VariantService;
+use App\Http\Services\BulkImportService;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\DB;
 use App\Repositories\Mssql\ConceptsRepository;
@@ -25,6 +26,7 @@ class BulkImportJobService extends Service
     public function __construct(public ProductService $productService,
                                 public ServiceConceptService $serviceConceptService,
                                 public VariantService $variantService,
+                                public BulkImportService $importService,
                                 public ConceptsRepository $conceptRepo,
                                 public HeadingRepository $headingRepo,
                                 public CurrencyRepository $currencyRepo,
@@ -37,7 +39,9 @@ class BulkImportJobService extends Service
         
         if(Schema::connection($country)->hasTable('temp_concept_table_' . $userId)) {
 
-            echo '['. date('Y-m-d H:i:s') .'] INICIO del proceso del job para el usuario: ' . $userId . ' pais: ' . $country . "\n";
+            $initialTime = date('Y-m-d H:i:s');
+            
+            echo '['. $initialTime .'] INICIO del proceso del job para el usuario: ' . $userId . ' pais: ' . $country . "\n";
 
             //Conexion a Redis
             $redis = Redis::connection($country);
@@ -60,7 +64,12 @@ class BulkImportJobService extends Service
             //Final de la bandera en redis [country][userId]
             $redis->del('job_notify_' . $country . '_' . $userId);
             
-            echo '['. date('Y-m-d H:i:s') .'] FINAL del proceso del job para el usuario: ' . $userId . ' pais: ' . $country . "\n";
+            $finishTime = date('Y-m-d H:i:s');
+            
+            //Guarda log para el backoffice
+            $this->createLogProcesoMasivo($userId, $country, $this->result, $initialTime, $finishTime);
+            
+            echo '['. $finishTime .'] FINAL del proceso del job para el usuario: ' . $userId . ' pais: ' . $country . "\n";
 
         }
 
@@ -192,6 +201,22 @@ class BulkImportJobService extends Service
             }
         }
         
+    }
+    
+    private function createLogProcesoMasivo($userId, $country, $result, $initialTime, $finishTime){
+        
+        $countLog = $this->importService->countConceptSuccessLog($result);
+            
+        $procesosMasivos = [
+            'IDUsuario' => $userId,
+            'Proceso' => 'ActualizarMasivamenteProductosYServicios',
+            'Inicio' => $initialTime,
+            'Fin' => $finishTime,
+            'Detalle' => $countLog['error'] ? 'Cant: ' . $countLog['error']. '/' .  $countLog['of']:'Cant: ' . $countLog['success']. '/' .  $countLog['of']
+        ];
+          
+        DB::connection($country)->table('LogProcesosMasivos')->insert($procesosMasivos);
+
     }
     
 }

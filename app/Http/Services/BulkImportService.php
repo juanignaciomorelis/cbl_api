@@ -78,13 +78,14 @@ class BulkImportService extends Service
         return $documents;
     }
     
-    private function countConceptSuccessLog($logs) {
+    public function countConceptSuccessLog($logs) {
         
         $success = 0;
         $error = 0;
         $of = count($logs);
 
         foreach($logs as $log) {
+            if(gettype($log) == 'object') $log = (array)$log;
             if(isset($log['id'])) $success++;
             if(isset($log['code_error'])) $error++;
         }
