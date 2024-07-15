@@ -38,4 +38,8 @@ return [
     ],
     'type' => ['P', 'PRODUCTO', 'S', 'SERVICIO'],
     'status' => ['A', 'ACTIVO', 'I', 'INACTIVO'],
+    'massiveProcess' => [
+        'name' => 'ActualizarMasivamenteProductosYServicios',
+        'table' => 'LogProcesosMasivos'
+    ]
 ];

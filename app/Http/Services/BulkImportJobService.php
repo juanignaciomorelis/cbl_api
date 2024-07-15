@@ -41,7 +41,7 @@ class BulkImportJobService extends Service
 
             $initialTime = date('Y-m-d H:i:s');
             
-            echo '['. $initialTime .'] INICIO del proceso del job para el usuario: ' . $userId . ' pais: ' . $country . "\n";
+            echo '['. $initialTime .'] INICIO del proceso del job para el usuario: ' . $userId . ' pais: ' . $country . "\n"; //supervisor log
 
             //Conexion a Redis
             $redis = Redis::connection($country);
@@ -67,9 +67,9 @@ class BulkImportJobService extends Service
             $finishTime = date('Y-m-d H:i:s');
             
             //Guarda log para el backoffice
-            $this->createLogProcesoMasivo($userId, $country, $this->result, $initialTime, $finishTime);
+            $this->createMassiveProcessLog($userId, $country, $this->result, $initialTime, $finishTime);
             
-            echo '['. $finishTime .'] FINAL del proceso del job para el usuario: ' . $userId . ' pais: ' . $country . "\n";
+            echo '['. $finishTime .'] FINAL del proceso del job para el usuario: ' . $userId . ' pais: ' . $country . "\n"; //supervisor log
 
         }
 
@@ -203,19 +203,19 @@ class BulkImportJobService extends Service
         
     }
     
-    private function createLogProcesoMasivo($userId, $country, $result, $initialTime, $finishTime){
+    private function createMassiveProcessLog($userId, $country, $result, $initialTime, $finishTime){
         
         $countLog = $this->importService->countConceptSuccessLog($result);
             
-        $procesosMasivos = [
+        $massiveProcess = [
             'IDUsuario' => $userId,
-            'Proceso' => 'ActualizarMasivamenteProductosYServicios',
+            'Proceso' => config('bulkimport.massiveProcess.name'),
             'Inicio' => $initialTime,
             'Fin' => $finishTime,
             'Detalle' => $countLog['error'] ? 'Cant: ' . $countLog['error']. '/' .  $countLog['of']:'Cant: ' . $countLog['success']. '/' .  $countLog['of']
         ];
           
-        DB::connection($country)->table('LogProcesosMasivos')->insert($procesosMasivos);
+        DB::connection($country)->table(config('bulkimport.massiveProcess.table'))->insert($massiveProcess);
 
     }
     
