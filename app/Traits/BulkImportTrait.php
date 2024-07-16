@@ -226,18 +226,10 @@ trait BulkImportTrait
                 $concept['Errores'] = json_encode($conceptError[$rowNumber]);
                 $concepts['errors'] = 1;
             }
-
             
             unset($csv);
             $concepts[$rowNumber] = $concept;
             $rowNumber++;
-        }
-
-        //Eliminar errores
-        if(!$concepts['errors']){
-            for ($i=1; $i < $rowNumber; $i++) {
-                unset($concepts[$i]['Errores']);
-            }
         }
 
         unset($rowNumber, $skus);

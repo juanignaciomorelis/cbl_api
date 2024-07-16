@@ -43,7 +43,7 @@ class BulkImportJobService extends Service
             $redis = Redis::connection($country);
 
             //Lee la tabla temporal
-            $conceptsDB = DB::connection($country)->table('temp_concept_table_' . $userId)->get();
+            $conceptsDB = DB::connection($country)->table('temp_concept_table_' . $userId)->whereNull('Errores')->get();
 
             //Procesamiento del array (conceptos unicos o con variantes)
             $this->createConcepts($conceptsDB);
@@ -97,6 +97,7 @@ class BulkImportJobService extends Service
 
             $concept->Visible = true;
 
+            unset($concept->Errores);
             unset($concept->IDBulkImport);
             unset($concept->IDUsuario);
             unset($concept->CodigoVariante);
@@ -173,10 +174,10 @@ class BulkImportJobService extends Service
         
         if ($this->conceptsCreate) {
             foreach($this->conceptsCreate as $concept) {
-                if($concept->Tipo == 'P') 
-                    $this->result[] = $this->productService->store((array)$concept, false, true);
-                else 
-                    $this->result[] = $this->serviceConceptService->store((array)$concept, false, true);
+                if($concept->Tipo == 'P')
+                    $this->result[] = [(object)['sku' => $concept->Codigo] , $this->productService->store((array)$concept, false, true)];
+                else
+                    $this->result[] = [(object)['sku' => $concept->Codigo] , $this->serviceConceptService->store((array)$concept, false, true)];
             }
         }
         
@@ -186,12 +187,11 @@ class BulkImportJobService extends Service
                 unset($concept->id);
 
                 if($concept->Tipo == 'P')
-                    $this->result[] = $this->productService->update((array)$concept, $conceptId, false, true);
+                    $this->result[] = [(object)['sku' => $concept->Codigo] ,$this->productService->update((array)$concept, $conceptId, false, true)];
                 else
-                    $this->result[] = $this->serviceConceptService->update((array)$concept, $conceptId, false, true);
+                    $this->result[] = [(object)['sku' => $concept->Codigo] ,$this->serviceConceptService->update((array)$concept, $conceptId, false, true)];
             }
         }
-        
     }
     
 }

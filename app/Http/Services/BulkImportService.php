@@ -26,10 +26,13 @@ class BulkImportService extends Service
         $errors = !empty($payload['errors']);
         unset($payload['errors']);
         
+        if ($errors) $errors = $this->continueWithoutErrors($payload);
+
         $this->handleErrorStatus($errors);
+        unset($errors);
         
         $this->repository->dropTable();
-        $this->repository->createTable($errors);
+        $this->repository->createTable();
         
         $this->repository->insertTable(array_values($payload));
 
@@ -90,10 +93,10 @@ class BulkImportService extends Service
         $success = 0;
         $error = 0;
         $of = count($logs);
-
+        
         foreach($logs as $log) {
-            if(isset($log['id'])) $success++;
-            if(isset($log['code_error'])) $error++;
+            if(isset($log[1]['id'])) $success++;
+            if(isset($log[1]['code_error'])) $error++;
         }
         
         return ['success' => $success, 'error' => $error, 'of' => $of];
@@ -144,7 +147,6 @@ class BulkImportService extends Service
 
             $map->add($translation);
         }
-        
 
         return $map;
     }
@@ -166,7 +168,7 @@ class BulkImportService extends Service
         unset($payload['errors']);
 
         $headingRepository = new HeadingRepository;
-        $headings = $headingRepository->getHeadings(null)->where('Activo',1)->select('IDRubro', 'Nombre')->get()->toArray();
+        $headings = $headingRepository->getHeadings(null)->select('IDRubro', 'Nombre')->get()->toArray();
         
         $headingName = [];
         $ids = [];
@@ -181,7 +183,6 @@ class BulkImportService extends Service
         unset($subHeading);
         
         $response = [];
-        $rowNumber= 1;
         foreach ($payload as $concepts) {
             $errors = [];
             
@@ -208,17 +209,16 @@ class BulkImportService extends Service
             if($errors && !$withError) $withError = 1;
             
             $response[] = $concepts;
-            $rowNumber++;
         }
-
-        //Eliminar errores
-        if (!$withError) {
-            for ($i = 0; $i < $rowNumber; $i++) {
-                unset($response[$i]['Errores']);
-            }
-        }
-        unset($rowNumber);
 
         return array_merge(['errors' => $withError], $response);
+    }
+
+
+    private function continueWithoutErrors($payload) : bool {
+        foreach ($payload as $concept) {
+            if (!$concept['Errores']) return false;
+        }
+        return true;
     }
 }
