@@ -168,7 +168,7 @@ class BulkImportService extends Service
         unset($payload['errors']);
 
         $headingRepository = new HeadingRepository;
-        $headings = $headingRepository->getHeadings(null)->where('Activo',1)->select('IDRubro', 'Nombre')->get()->toArray();
+        $headings = $headingRepository->getHeadings(null)->select('IDRubro', 'Nombre')->get()->toArray();
         
         $headingName = [];
         $ids = [];
