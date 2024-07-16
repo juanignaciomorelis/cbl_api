@@ -82,5 +82,9 @@ return [
         "Foto" => 150,
         "CodigoProveedor" => 150,
     ],
-    'maxSize' => 1000000 // bytes
+    'maxSize' => 1000000, // bytes
+    'massiveProcess' => [
+        'name' => 'ActualizarMasivamenteProductosYServicios',
+        'table' => 'LogProcesosMasivos'
+    ]
 ];
