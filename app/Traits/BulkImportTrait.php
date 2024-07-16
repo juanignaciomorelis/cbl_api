@@ -133,7 +133,7 @@ trait BulkImportTrait
                 }
                 
 
-                if($newColumn =='Subrubro' && isset($row[$index]) && $error = $this->stringValidation($newColumn, $row[$index])){
+                if($newColumn =='SubRubro' && isset($row[$index]) && $error = $this->stringValidation($newColumn, $row[$index])){
                     $errors = [...$errors, $error];
                 }
                 
@@ -310,7 +310,7 @@ trait BulkImportTrait
     }
 
     
-    private function expectedParametersValidation(string $column, string &$str) {
+    private function expectedParametersValidation(string $column, string|null &$str) {
         $str = strtoupper($str);
         $column = config("bulkimport.concept.mapEng.$column");
         if (!isset($str)) return  'IS_REQUIRED';
