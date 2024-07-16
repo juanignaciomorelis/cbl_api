@@ -59,7 +59,7 @@ return [
         "MostrarDetallado" => "showDetailed",
         "ConDespacho" => "withDispatched",
         "AplicaRG5329" => "RG5329",
-        "FechaAlta" => "createdAt",    
+        "FechaAlta" => "createdAt",
         "Foto" => "image",
         "IDConceptoPadre" => "parentConceptId",
         "PrecioFinal" => "finalPrice",
