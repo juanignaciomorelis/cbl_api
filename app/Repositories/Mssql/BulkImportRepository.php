@@ -19,7 +19,7 @@ class BulkImportRepository
     public function createTable($errors = false){
         return Schema::connection(JWTAuth::country())->create(SELF::TABLE.$this->userId, function ($table) use ($errors){
             $table->bigIncrements('IDBulkImport');
-            $table->text('IDUsuario')->unsigned()->nullable();
+            $table->text('IDUsuario')->nullable();
             $table->text('Nombre')->collation('Modern_Spanish_CI_AS')->nullable();
             $table->text('Codigo')->collation('Modern_Spanish_CI_AS')->nullable();
             $table->text('Descripcion')->collation('Modern_Spanish_CI_AS')->nullable();
@@ -52,16 +52,19 @@ class BulkImportRepository
             $table->text('ItemAtributo2')->collation('Modern_Spanish_CI_AS')->nullable();
             
             //Errores
-            if ($errors) $table->text('Errores')->collation('Modern_Spanish_CI_AS')->nullable();
+            if ($errors) $table->text('Errores')->default(null)->collation('Modern_Spanish_CI_AS')->nullable();
         });
     }
 
     public function insertTable($params){
-        collect($params)->chunk(50)->each(
-            function ($params){
-                DB::connection(JWTAuth::country())->table(SELF::TABLE.$this->userId)->insert($params->toArray());
-            }
-        );
+        if(!$this->existsTable()) throw new ContabiliumException('BULK_IMPORT_TABLE_NO_EXIST');
+
+        $sql = DB::connection(JWTAuth::country())->table(SELF::TABLE.$this->userId);
+        $chunk = array_chunk($params, 50);
+
+        foreach ($chunk as $param) {
+            $sql->insert($param);
+        }
     }
 
     public function dropTable(){
@@ -92,7 +95,7 @@ class BulkImportRepository
         $totalRecords = $query->count('IDBulkImport');
     
         $errorCount = 0;
-        if (Schema::hasColumn($table, 'Errores')) {
+        if (Schema::connection(JWTAuth::country())->hasColumn($table, 'Errores')) {
             $errorCount = $query->whereNotNull('Errores')->count('IDBulkImport');
         }
     
@@ -102,4 +105,9 @@ class BulkImportRepository
         ];
     }
 
+
+    public function existsTable() : bool {
+        return Schema::connection(JWTAuth::country())->hasTable(SELF::TABLE.$this->userId);
+    }
+    
 }

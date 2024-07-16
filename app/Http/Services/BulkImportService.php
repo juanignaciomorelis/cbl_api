@@ -6,6 +6,7 @@ use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mongo\BulkImportMongoRepository;
 use App\Repositories\Mssql\BulkImportRepository;
+use App\Repositories\Mssql\HeadingRepository;
 use App\Repositories\Redis\BulkImportRedis;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -19,14 +20,17 @@ class BulkImportService extends Service
 
     public function store($payload){
         if($this->running()) throw new ContabiliumException('BULK_IMPORT_RUNNING');
+        unset($payload['file']);
+        
+        $payload = $this->compareCsvWithDatabase($payload);
         $errors = !empty($payload['errors']);
-        unset($payload['file'], $payload['errors']);
-
+        unset($payload['errors']);
+        
         $this->handleErrorStatus($errors);
-
+        
         $this->repository->dropTable();
         $this->repository->createTable($errors);
-
+        
         $this->repository->insertTable(array_values($payload));
 
         return response()->json($payload, 200);
@@ -108,20 +112,20 @@ class BulkImportService extends Service
 
 
     public function getView($queryParams){
+        if(!$this->repository->existsTable()) throw new ContabiliumException('BULK_IMPORT_TABLE_NO_EXIST');
+        if(isset($queryParams['page']) && $queryParams['page'] == 0) return collect($this->repository->viewErrorCount());
+        
         $concepts = $this->repository->getTempData($queryParams);
         $limit = isset($queryParams['limit']) ? $queryParams['limit'] : config('bulkimport.limit');
-        //Se le suma 1 al limit dado que el contador siempre sera visible
-        $limit += 1;
+        
         return collect($this->sanatizeView($concepts))->paginate($limit);
     }
 
     private function sanatizeView($concepts) {
-        $traslate = [];
+        $translation = [];
         $map = collect();
 
-        $map->add($this->repository->viewErrorCount());
-
-        foreach ($concepts as $concept ){
+        foreach ($concepts as $concept){
             foreach($concept as $key => $value){
                 //Eliminar variantes
                 if (strpos(strtolower($key), 'variante') !== false|| strpos(strtolower($key), 'atributo') !== false) {
@@ -131,14 +135,14 @@ class BulkImportService extends Service
                 //Traducir los nombres
                 if ($name = config('bulkimport.concept.mapEng.'.$key)) {
                     if($name == 'RG5329' && in_array($value, ["0","1"])) $value = $value ? 'SI' : 'NO';
-                    $traslate[$name] = $value;
+                    $translation[$name] = $value;
                 }
             }
 
-            if (isset($concept->Errores)) $traslate['errors'] = json_decode($concept->Errores,true);
-            elseif (empty($concept->Errores) && isset($traslate['errors'])) unset($traslate['errors']);
+            if (isset($concept->Errores)) $translation['errors'] = json_decode($concept->Errores,true);
+            elseif (empty($concept->Errores) && isset($translation['errors'])) unset($translation['errors']);
 
-            $map->add($traslate);
+            $map->add($translation);
         }
         
 
@@ -154,5 +158,67 @@ class BulkImportService extends Service
             if($redis->getError())
                 $redis->del('job_table_error_'.JWTAuth::country() . '_'.JWTAuth::id());
         }
+    }
+
+
+    private function compareCsvWithDatabase($payload) {
+        $withError = $payload['errors'];
+        unset($payload['errors']);
+
+        $headingRepository = new HeadingRepository;
+        $headings = $headingRepository->getHeadings(null)->where('Activo',1)->select('IDRubro', 'Nombre')->get()->toArray();
+        
+        $headingName = [];
+        $ids = [];
+        foreach ($headings as $heading) {
+            $headingName[] = $heading['Nombre'];
+            $ids[] = $heading['IDRubro'];
+        }
+        unset($headings, $heading);
+
+        $subHeading = $headingRepository->getSubHeadingsList($ids)->get('Nombre')->toArray();
+        $subHeadingNames = array_column($subHeading, 'Nombre');
+        unset($subHeading);
+        
+        $response = [];
+        $rowNumber= 1;
+        foreach ($payload as $concepts) {
+            $errors = [];
+            
+            if(isset($concepts['SubRubro']) && !in_array($concepts["Rubro"], $headingName)){
+                $errors["heading"] = ['code' => 'HEADING_ERROR'];
+            }
+                
+            if(isset($concepts['SubRubro']) && !in_array($concepts["SubRubro"], $subHeadingNames)){
+                $errors["subHeading"] = ['code' => 'SUB_HEADING_ERROR'];
+            }
+
+            if (!empty($errors)) {
+                if (!isset($concepts['Errores'])) {
+                    $concepts['Errores'] = json_encode($errors);
+                } else {
+                    $existingErrors = json_decode($concepts['Errores'], true);
+                    $mergedErrors = array_merge($existingErrors, $errors);
+                    $concepts['Errores'] = json_encode($mergedErrors);
+                }
+            }
+
+            if (!isset($concepts['Errores']) && !$errors) $concepts['Errores'] = null;
+
+            if($errors && !$withError) $withError = 1;
+            
+            $response[] = $concepts;
+            $rowNumber++;
+        }
+
+        //Eliminar errores
+        if (!$withError) {
+            for ($i = 0; $i < $rowNumber; $i++) {
+                unset($response[$i]['Errores']);
+            }
+        }
+        unset($rowNumber);
+
+        return array_merge(['errors' => $withError], $response);
     }
 }

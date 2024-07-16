@@ -90,8 +90,11 @@ trait BulkImportTrait
 
 
                 if($newColumn == 'AplicaRG5329' && isset($row[$index])){
-                    if (!in_array(strtoupper($row[$index]), ['SI', 'NO', '0', '1'])) $errors = [...$errors, 'RG5329_ERROR'];
-                    else $row[$index] = $this->helper->booleanTraslate($row[$index]);
+                    if (!in_array(strtoupper($row[$index]), ['SI', 'NO', '1', '0'], true)){
+                        $errors = [...$errors, 'RG5329_ERROR'];
+                    } else{
+                        $row[$index] = $this->helper->booleanTraslate($row[$index]);
+                    }
                 }elseif($newColumn == 'AplicaRG5329' && !isset($row[$index])){
                     $row[$index] = 0;
                 }
@@ -195,19 +198,8 @@ trait BulkImportTrait
                 }
                 
 
-                if($newColumn =='StockMinimo' && isset($row[$index])){
-                    $row[$index] = str_replace(',' , '.', $row[$index]);
-                    if($row[$index] === '0') $row[$index] = 0;
-
-                    if (!is_numeric($row[$index])) {
-                        $errors = [...$errors,'STRING_ERROR'];
-                    }elseif($row[$index] < 0) {
-                        $errors = [...$errors, 'MIN_ERROR'];
-                    }elseif (strlen($row[$index]) > 4) {
-                        $errors = [...$errors,'MAX_ERROR'];
-                    }elseif (strpos($row[$index], '.')) {
-                        $errors = [...$errors, 'INT_ERROR'];
-                    }
+                if($newColumn =='StockMinimo' && isset($row[$index]) && $error = $this->intValidation($newColumn, $row[$index])){
+                    $errors = [...$errors, $error];
                 }
     
                 
@@ -218,7 +210,8 @@ trait BulkImportTrait
                     $conceptError[$rowNumber][$engName] = ['code' => $errors[0]];
                 }
 
-                $concept[$newColumn] = (string)$row[$index];
+                if (!isset($row[$index]) || $row[$index] == '') $concept[$newColumn] = null;
+                    else $concept[$newColumn] = (string)$row[$index];
 
                 $errors = [];
                 unset($row[$index]);
@@ -234,12 +227,19 @@ trait BulkImportTrait
                 $concepts['errors'] = 1;
             }
 
-            if (!$concepts['errors']) unset($concept['Errores']);
-
+            
             unset($csv);
             $concepts[$rowNumber] = $concept;
             $rowNumber++;
         }
+
+        //Eliminar errores
+        if(!$concepts['errors']){
+            for ($i=1; $i < $rowNumber; $i++) {
+                unset($concepts[$i]['Errores']);
+            }
+        }
+
         unset($rowNumber, $skus);
         return $concepts;
     }
@@ -268,21 +268,23 @@ trait BulkImportTrait
         if ($required && !isset($num)) return 'IS_REQUIRED';
         
         $msg = null;
-        $num = str_replace(',' , '.', $num);
+        $float = str_replace(',' , '.', $num);
         $leng = config("bulkimport.leng.$column");
         $maxLeng = $leng+4;
 
 
-        if (!is_numeric($num)) $msg =  'STRING_ERROR';
+        if (!is_numeric($float)) $msg =  'STRING_ERROR';
 
-        if ($num < 0) $msg = 'MIN_ERROR';
+        if ($float < 0) $msg = 'MIN_ERROR';
 
         if ($msg) return $msg;
 
         //Se validan la cantidad de enteros y decimales
-        $number = $this->helper->separateNumber($num);
-        if (strlen($num) > $maxLeng || strlen($number['int']) > $leng || strlen($number['decimals']) > 3)
+        $number = $this->helper->separateNumber($float);
+        if (strlen($float) > $maxLeng || strlen($number['int']) > $leng || strlen($number['decimals']) > 3)
             return 'MAX_DIGITS_ERROR';
+
+        $num = $float;
     }
 
 
@@ -327,6 +329,33 @@ trait BulkImportTrait
         }
 
         if(!in_array(str_replace(',' , '.', $str), $expected)) return 'IN_ERROR';
-        $str = str_replace(',' , '.', $str);
+        $str = strtoupper($str);
+        if($column == 'iva') $str = str_replace(',' , '.', $str);
+        if($column == 'currency') $str = $this->helper->sanatizeCurrency($str);
+        if($column == 'type' || $column == 'status') $str = substr($str,0,1);
+    }
+
+
+    private function intValidation(string $column, string|null &$num, bool $required = false) {
+        if ($required && !isset($num)) return 'IS_REQUIRED';
+
+        $leng = config("bulkimport.leng.$column");
+        $msg = null;
+        $int = str_replace(',' , '.', $num);
+
+        if($int === '0') $int = 0;
+
+        if (!is_numeric($int)) {
+            $msg = 'STRING_ERROR';
+        }elseif (strpos($int, '.')) {
+            $msg =  'INT_ERROR';
+        }elseif($int < 0) {
+            $msg =  'MIN_ERROR';
+        }elseif (strlen($int) > $leng) {
+            $msg = 'MAX_ERROR';
+        }
+
+        if($msg) return $msg;
+            else $num = $int;
     }
 }
