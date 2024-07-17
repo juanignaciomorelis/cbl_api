@@ -17,7 +17,7 @@ class SaleConditionService extends Service
          try{
              $salesCondition = SaleCondition::selectRaw('IDCondicionVenta as saleConditionId,'
                      . 'Nombre as name,'
-                     . 'CASE WHEN PorDefecto = 0 THEN \'false\' ELSE \'true\' END AS [default]')
+                     . 'PorDefecto as [default]')
                      ->where('IDUsuario', $idUsuario);
              if($active) $salesCondition = $salesCondition->where('Activa', $active);
 
