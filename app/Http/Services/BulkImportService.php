@@ -11,12 +11,14 @@ use App\Repositories\Redis\BulkImportRedis;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Carbon\Carbon;
+use \App\Traits\CountConceptLog;
 
 class BulkImportService extends Service
 {
     public function __construct(public BulkImportRepository $repository){
     }
 
+    use CountConceptLog;
 
     public function store($payload){
         if($this->running()) throw new ContabiliumException('BULK_IMPORT_RUNNING');
@@ -75,7 +77,7 @@ class BulkImportService extends Service
         
         foreach($documents as $key => $document) {
             if(!isset($document['running'])){
-                $countConceptStatus = $this->countConceptSuccessLog($document['log']);
+                $countConceptStatus = $this->countLog($document['log']);
                 $document['countImports'] = ['success' => $countConceptStatus['success'], 'error' => $countConceptStatus['error'], 'of' => $countConceptStatus['of']];
                 $document['status'] = ($countConceptStatus['success'] == 0) ? 'error':'complete';
                 $document['updated_at'] = Carbon::createFromFormat('Y-m-d\TH:i:s.uP', $document['updated_at'])->format('d-m-Y H:i:s');
@@ -86,21 +88,6 @@ class BulkImportService extends Service
         }
         
         return $documents;
-    }
-    
-    public function countConceptSuccessLog($logs) {
-        
-        $success = 0;
-        $error = 0;
-        $of = count($logs);
-        
-        foreach($logs as $log) {
-            if(gettype($log) == 'object') $log = (array)$log;
-            if(isset($log[1]['id'])) $success++;
-            if(isset($log[1]['code_error'])) $error++;
-        }
-        
-        return ['success' => $success, 'error' => $error, 'of' => $of];
     }
 
     /**
