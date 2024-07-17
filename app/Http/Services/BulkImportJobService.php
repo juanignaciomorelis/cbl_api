@@ -5,7 +5,6 @@ namespace App\Http\Services;
 use App\Http\Services\ProductService;
 use App\Http\Services\ServiceConceptService;
 use App\Http\Services\VariantService;
-use App\Http\Services\BulkImportService;
 use Illuminate\Support\Facades\Redis;
 use Illuminate\Support\Facades\DB;
 use App\Repositories\Mssql\ConceptsRepository;
@@ -16,6 +15,7 @@ use App\Repositories\Mssql\SalesPlanRepository;
 use App\Repositories\Mssql\PersonaRepository;
 use App\Models\JobUserLog;
 use Illuminate\Support\Facades\Schema;
+use \App\Traits\CountConceptLog;
 
 class BulkImportJobService extends Service
 {
@@ -26,7 +26,6 @@ class BulkImportJobService extends Service
     public function __construct(public ProductService $productService,
                                 public ServiceConceptService $serviceConceptService,
                                 public VariantService $variantService,
-                                public BulkImportService $importService,
                                 public ConceptsRepository $conceptRepo,
                                 public HeadingRepository $headingRepo,
                                 public CurrencyRepository $currencyRepo,
@@ -34,6 +33,8 @@ class BulkImportJobService extends Service
                                 public SalesPlanRepository $salesRepo,
                                 public PersonaRepository $personaRepo){
     }
+    
+    use CountConceptLog;
     
     public function create($userId, $country, $email) {
         
@@ -205,7 +206,7 @@ class BulkImportJobService extends Service
     
     private function createMassiveProcessLog($userId, $country, $result, $initialTime, $finishTime){
         
-        $countLog = $this->importService->countConceptSuccessLog($result);
+        $countLog = $this->countLog($result);
             
         $massiveProcess = [
             'IDUsuario' => $userId,
