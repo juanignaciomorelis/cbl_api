@@ -29,13 +29,29 @@ class PreviewPDFService
 
     public function budget() {
         $this->pdf->AddPage();
-        $budgets = $this->budgetRepository->getBudgets([])->get();
+        $repository = $this->budgetRepository->getBudgets([])->get();
 
-        foreach ($budgets as $budget) {
-            var_dump($budget);
-            exit;
-        }
-
+        $budgets = $repository->map(function ($budget) {
+            return [
+                'Numero' => $budget->Numero,
+                'Nombre' => $budget->Nombre,
+                'Descripcion' => $budget->Descripcion,
+                'Observaciones' => $budget->Observaciones,
+                'ImporteTotalNeto' => $budget->ImporteTotalNeto,
+                'ImporteTotalBruto' => $budget->ImporteTotalBruto,
+                'IDCondicionVenta' => $budget->IDCondicionVenta,
+                'IDMoneda' => $budget->IDMoneda,
+                'TipoDeCambio' => $budget->TipoDeCambio,
+                'IdVendedor' => $budget->IdVendedor,
+                'Persona' => $budget->person ? [
+                    'RazonSocial' => $budget->person->RazonSocial,
+                    'Telefono' => $budget->person->Telefono,
+                    'Domicilio' => $budget->person->Domicilio,
+                    'NroDocumento' => $budget->person->NroDocumento,
+                ] : null,
+            ];
+        });
+        
 
         $html = '
                 <!DOCTYPE html>
@@ -58,11 +74,11 @@ class PreviewPDFService
                         <h1>Presupuesto</h1>
                     </div>
                     <div class="content">
-                        <p><strong>Razón social:</strong> ' . htmlspecialchars($budgets[0]['RazonSocial']) . '</p>
-                        <p><strong>Domicilio:</strong> ' . htmlspecialchars($budgets[0]['IDCiudad']) . '</p>
-                        <p><strong>Teléfono:</strong> ' . htmlspecialchars($budgets[0]['Telefono']) . '</p>
+                        <p><strong>Razón social:</strong> ' . htmlspecialchars($budgets->Personas->RazonSocial) . '</p>
+                        <p><strong>Domicilio:</strong> ' . htmlspecialchars($budgets->Personas->Domicilio) . '</p>
+                        <p><strong>Teléfono:</strong> ' . htmlspecialchars($budgets->Personas->Telefono) . '</p>
                         <p><strong>CUIT:</strong> ' . htmlspecialchars($budgets[0]['CUIT']) . '</p>
-                        <p><strong>Condición de venta:</strong> ' . htmlspecialchars($budgets[0]['IDCondicionVenta']) . '</p>
+                        <p><strong>Condición de venta:</strong> ' . htmlspecialchars($budgets->IDCondicionVenta) . '</p>
                         
                         <table>
                             <thead>
@@ -79,6 +95,7 @@ class PreviewPDFService
                             <tbody>';
 
         foreach ($budgets as $item) {
+            unset($item['Personas']);
             $html .= '<tr>
                             <td>' . htmlspecialchars($item['CantidadEmpresas']) . '</td>
                             <td>' . htmlspecialchars($item['Codigo']) . '</td>
