@@ -196,10 +196,10 @@ class BulkImportService extends Service
             }
 
             if (!empty($errors)) {
-                if (!isset($concepts['Errores'])) {
+                if (empty($concepts['Errores'])) {
                     $concepts['Errores'] = json_encode($errors);
                 } else {
-                    $existingErrors = json_decode($concepts['Errores'], true);
+                    $existingErrors = [json_decode($concepts['Errores'], true)];
                     $mergedErrors = array_merge($existingErrors, $errors);
                     $concepts['Errores'] = json_encode($mergedErrors);
                 }
