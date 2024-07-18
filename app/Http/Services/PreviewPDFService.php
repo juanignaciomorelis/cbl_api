@@ -21,12 +21,7 @@ class PreviewPDFService
         $this->pdf->setPrintFooter(false);
     }
 
-    public function preview($id)
-    {
-        $html = $this->generateHtml();
-        $this->pdf->writeHTML($html, true, false, true, false, '');
-        return $this->pdf->Output('', 'S');
-
+    public function preview($id){
         $data = $this->budget($id);
         $html = $this->generateHtml($data);
         return $this->pdf->Output('', 'S');
@@ -37,12 +32,19 @@ class PreviewPDFService
         $repository = $this->budgetRepository->getBudget($id);
 
         $userInfo = $repository->user->first();
+        
         $user = [
-            'name' => $userInfo->Nombre,
-            'cuit' => $userInfo->Cuit,
+            'businessName'  => $userInfo->RazonSocial,
+            'cuit'  => $userInfo->CUIT,
+            'phone' => $userInfo->Telefono,
+            'city' => ($repository->person->city->first())->Nombre,
+            'country' => ($repository->person->country->first())->Nombre,
+            'province' => ($repository->person->province->first())->Nombre,
         ];
 
         dd($user);
+
+        return array_merge($user, $repository->get()->toArray());
     }
 
 
