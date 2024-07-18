@@ -13,8 +13,8 @@ class PreviewPDFController extends Controller
         $this->fileName = 'budget_' . Carbon::now();
     }
 
-    public function preview(Request $request){
-        $file = $this->conceptService->preview();
+    public function preview(Request $request, $id){
+        $file = $this->conceptService->preview($id);
 
         return response()->streamDownload(function() use (&$file) {echo $file;}, $this->fileName, [
             "Content-type" => "application/pdf",

@@ -17,5 +17,5 @@ Route::controller(BudgetController::class)->middleware(['auth'])->prefix('budget
 });
 
 Route::controller(PreviewPDFController::class)->middleware(['auth'])->prefix('budgets')->group(function(){
-    Route::post('/preview','preview');
+    Route::post('/preview/{id}','preview');
 });
