@@ -23,11 +23,12 @@ class PreviewPDFService
 
     public function preview($id)
     {
-        return $this->generateHtml($data)
+        $html = $this->generateHtml();
+        $this->pdf->writeHTML($html, true, false, true, false, '');
+        return $this->pdf->Output('', 'S');
 
         $data = $this->budget($id);
         $html = $this->generateHtml($data);
-        $this->pdf->writeHTML($html, true, false, true, false, '');
         return $this->pdf->Output('', 'S');
     }
 
@@ -88,6 +89,21 @@ class PreviewPDFService
                     </thead>
                     <tbody>';
 
+
+        for ($i=1; $i < 10; $i++) {
+            $html .= '
+            <tr>
+                <td>' . htmlspecialchars('CantidadEmpresas') . '</td>
+                <td>' . htmlspecialchars('Codigo') . '</td>
+                <td>' . htmlspecialchars('Descripcion') . '</td>
+                <td>' . htmlspecialchars('ImporteTotalNeto') . '</td>
+                <td>' . htmlspecialchars('CondicionIva') . '</td>
+                <td>' . htmlspecialchars('Ver') . '</td>
+                <td>' . htmlspecialchars('ImporteTotalNeto') . '</td>
+            </tr>';
+        }
+
+        /*
         foreach ($data as $item) {
             $html .= '<tr>
                     <td>' . htmlspecialchars('CantidadEmpresas') . '</td>
@@ -99,6 +115,7 @@ class PreviewPDFService
                     <td>' . htmlspecialchars('ImporteTotalNeto') . '</td>
                 </tr>';
         }
+        */
 
         $html .= '</tbody>
                 </table>
