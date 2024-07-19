@@ -2,7 +2,6 @@
 
 namespace App\Http\Services;
 
-use App\Http\Resources\Collection\BudgetCollection;
 use App\Repositories\Mssql\BudgetRepository;
 use TCPDF;
 
@@ -42,14 +41,13 @@ class PreviewPDFService
             'province' => ($repository->person->province->first())->Nombre,
         ];
 
-        dd($user);
-
         return array_merge($user, $repository->get()->toArray());
     }
 
 
     public function generateHtml($data = null){
         $this->pdf->AddPage();
+
         $html = '
         <!DOCTYPE html>
         <html lang="es">
