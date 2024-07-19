@@ -32,16 +32,40 @@ class PreviewPDFService
 
         $userInfo = $repository->user->first();
         
+        $location   = ($repository->person->province->first()) 
+                    ? ($repository->person->province->first())->Nombre . ' , ' . ($repository->person->city->first())->Nombre
+                    : ($repository->person->city->first())->Nombre;
+
+        $ivaCondition = isset($userInfo->CondicionIva) ? config('previewpdf.ivaCondition.'.$userInfo->CondicionIva) : 'Consumidor Final';
+
+        $startActivities    = isset($userInfo->FechaInicioActividades)
+                            ? date('d-m-Y', strtotime($userInfo->FechaInicioActividades))
+                            : date('d-m-Y');
+
+        $cuit = $userInfo->CUIT != '' ? str_replace('-', '', $userInfo->CUIT) : '';
+
         $user = [
+            'name' => $userInfo->Nombre,
             'businessName'  => $userInfo->RazonSocial,
-            'cuit'  => $userInfo->CUIT,
+            'cuit'  => $cuit,
             'phone' => $userInfo->Telefono,
-            'city' => ($repository->person->city->first())->Nombre,
-            'country' => ($repository->person->country->first())->Nombre,
-            'province' => ($repository->person->province->first())->Nombre,
+            'residence' => $repository->user->Domicilio,
+            'location' => $location,
+            'ivaCondition' => $ivaCondition,
+            'startActivities' => $startActivities,
         ];
 
-        return array_merge($user, $repository->get()->toArray());
+        $budgetInfo = $repository->first();
+        $budget = [
+            'dischargeDate' => date('d-m-Y', strtotime($budgetInfo->FechaAlta)),
+            'validityDate' => date('d-m-Y', strtotime($budgetInfo->FechaValidez)),
+            'saleCondition' => ($repository->saleCondition->first())->Nombre ?? '',
+            'currencySymbol' => ($repository->currency->currencyBase->first())->CodigoMoneda,
+        ];
+
+        return array_merge(
+            ['general' => array_merge($user,$budget)],
+            ['budgets' => $repository->get()->toArray()]);
     }
 
 
