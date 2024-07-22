@@ -146,9 +146,6 @@ class FCAInvoiceDTO implements ReceiptDTOInterface
         $this->salesCondition = $salesCondition;
     }
 
-    /**
-     * @throws \Exception
-     */
     public function setNumber(string $number): void
     {
         $this->number = $number === "" ? "0" : $number;
