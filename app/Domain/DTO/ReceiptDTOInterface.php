@@ -2,13 +2,9 @@
 
 namespace App\Domain\DTO;
 
-use Carbon\Carbon;
-
 interface ReceiptDTOInterface
 {
     public function setId(?int $id): void;
-
-    public function setUserId(int $userId): void;
 
     public function setSalesPointID(int $salesPointId): void;
 
@@ -22,21 +18,21 @@ interface ReceiptDTOInterface
 
     public function setType(string $type): void;
 
-    public function setReceiptDate(Carbon $receiptDate): void;
+    public function setReceiptDate(string $receiptDate): void;
 
-    public function setExpirationDate(Carbon $expirationDate): void;
+    public function setExpirationDate(string $expirationDate): void;
 
     public function setTotalNetAmount(float $totalNetAmount): void;
 
     public function setTotalGrossAmount(float $totalGrossAmount): void;
 
-    public function setConditionSale(string $conditionSale): void;
+    public function setSalesCondition(?string $salesCondition): void;
 
-    public function setNumber(int $number): void;
+    public function setNumber(string $number): void;
 
     public function setTypeConcept(int $typeConcept): void;
 
-    public function setHighDate(Carbon $highDate): void;
+    public function setHighDate(?string $highDate): void;
 
     public function setSent(bool $sent): void;
 
@@ -48,29 +44,29 @@ interface ReceiptDTOInterface
 
     public function setPerceptionIIBB(float $PerceptionIIBB): void;
 
-    public function setSalesConditionID(int $salesConditionID): void;
+    public function setSalesConditionID(?int $salesConditionID): void;
 
-    public function setIDCurrency(int $idCurrency): void;
+    public function setCurrencyId(int $currencyId): void;
 
     public function setExchangeRate(float $exchangeRate): void;
 
-    public function setAttributes(array $attributes): void;
+    public function setAttributes(?array $attributes): void;
 
     public function setApplyPerceptionRG5329(bool $applyPerceptionRG5329): void;
 
     public function setCAE(?string $cae): void;
 
-    public function setDateCAE(?Carbon $dateCAE): void;
+    public function setDateCAE(?string $dateCAE): void;
 
     public function setError(?array $error): void;
 
-    public function setDateProcess(?Carbon $dateProcess): void;
+    public function setDateProcess(?string $dateProcess): void;
 
-    public function setSendDate(?Carbon $sendDate): void;
+    public function setSendDate(?string $sendDate): void;
 
     public function setShippingError(?array $shippingError): void;
 
-    public function setDateReceived(?Carbon $dateReceived): void;
+    public function setDateReceived(?string $dateReceived): void;
 
     public function setObservations(?string $observations): void;
 
@@ -84,7 +80,7 @@ interface ReceiptDTOInterface
 
     public function setIntegrationId(?int $integrationId): void;
 
-    public function setInventoryId(?int $InventoryId): void;
+    public function setInventoryId(?int $inventoryId): void;
 
     public function setRemittanceNumber(?int $remittanceNumber): void;
 
@@ -98,21 +94,21 @@ interface ReceiptDTOInterface
 
     public function setAssociatedReceiptId(?int $associatedReceiptId): void;
 
-    public function setDateServiceSince(?Carbon $dateServiceSince): void;
+    public function setDateServiceSince(?string $dateServiceSince): void;
 
-    public function setDateServiceTo(?Carbon $dateServiceTo): void;
+    public function setDateServiceTo(?string $dateServiceTo): void;
 
     public function setExternalRef(?string $externalRef): void;
 
-    public function setPosOriginId(?int $PosOriginId): void;
+    public function setPosOriginId(?int $posOriginId): void;
 
-    public function setModificationDate(?Carbon $modificationDate): void;
+    public function setModificationDate(?string $modificationDate): void;
 
     public function setSellerID(?int $sellerID): void;
 
-    public function setVATPerceptionRG53293(?float $vATPerceptionRG53293): void;
+    public function setVATPerceptionRG53293(?float $VATPerceptionRG53293): void;
 
-    public function setVATPerceptionRG532915(?float $vATPerceptionRG532915): void;
+    public function setVATPerceptionRG532915(?float $VATPerceptionRG532915): void;
 
     public function setAfipObservations(?string $afipObservations): void;
 
