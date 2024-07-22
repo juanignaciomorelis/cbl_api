@@ -148,7 +148,7 @@ class PreviewPDFService
                  <td align="right" class="headerTableData"><p class="budgetNumber">Nº: 00000220</p></td>
                 </tr>
                 <tr class="headerTableRow">
-                    <td class="headerTableData"><p>Demo SRL</p></td>
+                    <td class="headerTableData"><p>'.$person['name'].'</p></td>
                     <td align="right" class="headerTableData"><p class="budgetNumber">Fecha:'.date('d-m-Y').'</p></td>
                 </tr>
                 <tr class="headerTableRow">
@@ -156,7 +156,7 @@ class PreviewPDFService
                     <td align="right" class="headerTableData"><p>Validez: '.$person['validityDate'].'</p></td>
                 </tr>
                 <tr class="headerTableRow">
-                    <td class="headerTableData"><p>SIN IDENTIFICAR, Ciudad de Buenos Aires</p></td>
+                    <td class="headerTableData"><p>'.$person['location'].'</p></td>
                     <td align="right" class="headerTableData"><p>CUIT: 30708951842</p></td>
                 </tr>
                 <tr class="headerTableRow">
@@ -171,22 +171,21 @@ class PreviewPDFService
                     <td class="noSpacing" margin="0" height="5" colspan="2"></td>
                 </tr>
             </table>
+            
             <table class="infoTable">
                 <tr class="infoTableRow">
                         <td height="15" class="infoTableData" colspan="2"></td>
                 </tr>
                 <tr class="infoTableRow">
-                        <td class="infoTableData" colspan="2"><p>Razón social ' . htmlspecialchars('RazonSocial') . '</p></td>
+                        <td class="infoTableData" colspan="2"><p>Razón social '.htmlspecialchars($person['businessName']). '</p></td>
                 </tr>
                 <tr class="infoTableRow">
-                        <td class="infoTableData" colspan="2"><p>Domicilio ' . htmlspecialchars('Domicilio') . '  Tel ' . htmlspecialchars('Telefono') . '</p></td>
+                        <td class="infoTableData" colspan="2"><p>Domicilio ' . htmlspecialchars($person['residence']) . '  Tel ' . htmlspecialchars($person['phone']) . '</p></td>
                 </tr>
                     <tr class="infoTableRow">
                         <td class="infoTableData"><p>CUIT ' . htmlspecialchars('CUIT') . '</p></td>
-                        <td class="infoTableData"><p>CUIT ' . htmlspecialchars('CUIT') . '</p></td>
                     </tr>
                     <tr  class="infoTableRow">
-                        <td class="infoTableData"><p>Condición de venta ' . htmlspecialchars('CondicionVenta') . '</p></td>
                         <td class="infoTableData"><p>Condición de venta ' . htmlspecialchars('CondicionVenta') . '</p></td>
                     </tr>
                     <tr class="noSpacing" margin="0" height="5">
