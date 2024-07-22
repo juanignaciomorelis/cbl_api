@@ -118,10 +118,10 @@ class CondicionesVentaRepository
         return CondicionesVenta::on($this->country)
             ->where('IDUsuario', $this->user_id)
             ->when($conditionId, function(Builder $query) use ($conditionId) {
-                return $query->where('IDCondicionVenta', $conditionId);
+                $query->where('IDCondicionVenta', $conditionId);
             })
             ->when(!$conditionId && $conditionName, function(Builder $query) use ($conditionName) {
-                return $query->where('Nombre', $conditionName);
+                $query->where('Nombre', $conditionName);
             })
             ->first();
     }
