@@ -2,11 +2,8 @@
 
 namespace App\Repositories\Mssql;
 
-use App\Exceptions\ContabiliumException;
 use App\Models\CondicionesVenta;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Http\Response;
-use Illuminate\Support\Str;
 
 
 class CondicionesVentaRepository
@@ -111,9 +108,9 @@ class CondicionesVentaRepository
      *
      * @param int|null $conditionId (optional) The ID of the condition of sale
      * @param string|null $conditionName (optional) The name of the condition of sale
-     * @return CondicionesVenta The retrieved condition of sale
+     * @return CondicionesVenta|null The retrieved condition of sale
      */
-    public function getCondition(?int $conditionId = null, ?string $conditionName = "Cuenta Corriente"): CondicionesVenta
+    public function getCondition(?int $conditionId = null, ?string $conditionName = "Cuenta Corriente"): ?CondicionesVenta
     {
         return CondicionesVenta::on($this->country)
             ->where('IDUsuario', $this->user_id)

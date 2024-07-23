@@ -16,8 +16,6 @@ interface ReceiptDTOInterface
 
     public function setMode(string $mode): void;
 
-    public function setType(string $type): void;
-
     public function setReceiptDate(string $receiptDate): void;
 
     public function setExpirationDate(string $expirationDate): void;
@@ -42,7 +40,7 @@ interface ReceiptDTOInterface
 
     public function setVATPerception(float $VATPerception): void;
 
-    public function setPerceptionIIBB(float $PerceptionIIBB): void;
+    public function setPerceptionIIBB(float $perceptionIIBB): void;
 
     public function setSalesConditionID(?int $salesConditionID): void;
 
@@ -111,6 +109,8 @@ interface ReceiptDTOInterface
     public function setVATPerceptionRG532915(?float $VATPerceptionRG532915): void;
 
     public function setAfipObservations(?string $afipObservations): void;
+
+    public function setItems(?array $items): void;
 
     public function getPayload(): array;
 }
