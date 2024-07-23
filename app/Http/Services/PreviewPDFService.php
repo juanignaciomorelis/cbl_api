@@ -8,10 +8,12 @@ use TCPDF;
 class PreviewPDFService
 {
     protected \TCPDF $pdf;
+    protected int $rows;
 
     public function __construct(public BudgetRepository $budgetRepository)
     {
-        $this->pdf = new TCPDF();
+        $this->rows = config('previewpdf.items');
+        $this->pdf  = new TCPDF();
 
         $this->pdf->setAutoPageBreak(true, 0);
         $this->pdf->SetAuthor('Contabilium');
@@ -99,7 +101,7 @@ class PreviewPDFService
         $header = $this->htmlHeader($data['general']);
         $footer = $this->htmlFooter($data['footer']);
 
-        $budgets = array_chunk($data['budgets'], 25);
+        $budgets = array_chunk($data['budgets'], $this->rows);
         foreach ($budgets as $budget){
             $this->pdf->AddPage();
             //Quitar Style de HTML y pasarlo como Style
@@ -285,8 +287,8 @@ class PreviewPDFService
             $tableQuantity++;
         }
 
-        if($tableQuantity < 25){
-            while ($tableQuantity <= 25) {
+        if($tableQuantity < $this->rows){
+            while ($tableQuantity <= $this->rows) {
                 $html .= '
                 <tr class="itemsTableRow">
                     <td class="itemsTableData"></td>

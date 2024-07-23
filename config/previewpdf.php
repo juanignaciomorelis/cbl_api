@@ -6,5 +6,6 @@ return [
         'MO' => 'Monotributo',
         'EX' => 'Exento',
         'NA' => 'IVA No Alcanzado',
-    ]
+    ],
+    'items' => 17,
 ];
