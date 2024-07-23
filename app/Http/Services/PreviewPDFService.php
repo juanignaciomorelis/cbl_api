@@ -92,7 +92,7 @@ class PreviewPDFService
 
         return array_merge(
             ['general' => array_merge($user,$budget)],
-            ['budgets' => $repository->get()->toArray()],
+            ['budgets' => $repository->budgetDetails->toArray()],
             ['footer'  => $footer]);
     }
 
@@ -151,7 +151,8 @@ class PreviewPDFService
 
             $html .= $header;
             $html .= $this->htmlItems($budget);
-            $html .= $footer;
+            array_pop($budgets);
+            if(!$budgets) $html .= $footer;
 
             $this->pdf->writeHTML($html);
         }
@@ -273,15 +274,16 @@ class PreviewPDFService
             <tbody height="650" class="itemsTableBody"> ';
         
         foreach ($items as $item) {
+            $total = $item['PrecioUnitario'] * $item['Cantidad'];
             $html .= '
                 <tr height="20" class="itemsTableRow">
-                    <td width="60" align="center" height="20" class="itemsTableData">' . htmlspecialchars('CantidadEmpresas') . '</td>
+                    <td width="60" align="center" height="20" class="itemsTableData">' . htmlspecialchars($item['Cantidad']) . '</td>
                     <td width="80" align="center" height="20" class="itemsTableData">' . htmlspecialchars('Codigo') . '</td>
-                    <td width="150" align="center" height="20" class="itemsTableData">' . htmlspecialchars($item['Descripcion']) . '</td>
-                    <td width="80" align="right" height="20" class="itemsTableData">' . htmlspecialchars('ImporteTotalNeto') . '</td>
-                    <td width="40" align="right" height="20" class="itemsTableData">' . htmlspecialchars('CondicionIva') . '</td>
-                    <td width="40" align="right" height="20" class="itemsTableData">' . htmlspecialchars('Ver') . '</td>
-                    <td width="80" align="right" height="20" class="itemsTableData last">' . htmlspecialchars('ImporteTotalNeto') . '</td>
+                    <td width="150" align="center" height="20" class="itemsTableData">' . htmlspecialchars($item['Concepto']) . '</td>
+                    <td width="80" align="right" height="20" class="itemsTableData">' . htmlspecialchars($item['PrecioUnitario']) . '</td>
+                    <td width="40" align="right" height="20" class="itemsTableData">' . htmlspecialchars($item['Iva']) . '</td>
+                    <td width="40" align="right" height="20" class="itemsTableData">' . htmlspecialchars($item['Bonificacion']) . '</td>
+                    <td width="80" align="right" height="20" class="itemsTableData last">' . htmlspecialchars($total) . '</td>
                 </tr>';
 
             $tableQuantity++;
