@@ -18,6 +18,9 @@ class PreviewPDFService
         $this->pdf->SetTitle('Presupuesto');
         $this->pdf->setPrintHeader(false);
         $this->pdf->setPrintFooter(false);
+        $this->pdf->SetMargins(0, 0, 0);
+        $this->pdf->SetHeaderMargin(0);
+        $this->pdf->SetFooterMargin(0);
     }
 
     public function preview($id){
@@ -49,84 +52,111 @@ class PreviewPDFService
             'businessName'  => $userInfo->RazonSocial,
             'cuit'  => $cuit,
             'phone' => $userInfo->Telefono,
-            'residence' => $repository->user->Domicilio,
+            'residence' => $userInfo->Domicilio .' '. ($repository->person->first())->PisoDepto,
             'location' => $location,
             'ivaCondition' => $ivaCondition,
             'startActivities' => $startActivities,
+            'saleCondition' => ($repository->saleCondition->first())->Nombre ?? '',
         ];
 
         $budgetInfo = $repository->first();
         $budget = [
+            'Nº' => $repository->Numero,
             'dischargeDate' => date('d-m-Y', strtotime($budgetInfo->FechaAlta)),
             'validityDate' => date('d-m-Y', strtotime($budgetInfo->FechaValidez)),
-            'saleCondition' => ($repository->saleCondition->first())->Nombre ?? '',
+        ];
+
+        $netAmount = $repository->budgetDetails->where('Iva','>', 0)->sum(function ($bd){
+            $subtotal = $bd->PrecioUnitario;
+            if ($bd->Bonificacion > 0) {
+                $subtotal = $subtotal - ($subtotal * $bd->Bonificacion / 100);
+            }
+            return $bd->Cantidad * $subtotal;
+        });
+
+        $iva = $repository->budgetDetails->sum(function ($x) {
+            return (($x->PrecioUnitario * (1 - $x->Bonificacion / 100)) * ($x->Iva / 100)) * $x->Cantidad;
+        });
+
+        $decimals = $userInfo->CantidadDecimales;
+
+        $footer = [
             'currencySymbol' => ($repository->currency->currencyBase->first())->CodigoMoneda,
+            'netAmount' => round($netAmount, $decimals),
+            'iva' => ($repository->budgetDetails->first())->Iva,
+            'ivaAmount' => round($iva, $decimals),
+            'total' => round($repository->ImporteTotalNeto, $decimals),
         ];
 
         return array_merge(
             ['general' => array_merge($user,$budget)],
-            ['budgets' => $repository->get()->toArray()]);
+            ['budgets' => $repository->get()->toArray()],
+            ['footer'  => $footer]);
     }
 
 
     private function generateHtml($data = null){
-        $this->pdf->AddPage();
-        
-        //Quitar Style de HTML y pasarlo como Style
-        $html = '
-        <!DOCTYPE html>
-        <html lang="es">
-        <head>
-            <meta charset="UTF-8">
-            <title>Presupuesto</title>
-            <style>
-                * { box-sizing: border-box; }
-                body { font-family: Arial, sans-serif; margin: 0px; }
-                .header { background-color: #EBF2F9; padding: 0px , margin: 0px}
-                .content { margin: 0px; background-color: #fff; }
-                table { width: "100%"; border-collapse: collapse; margin: 0px; padding: 0xp 5px 0xp 10px }
-                th, td { padding: 0px; margin: 0px; text-align: left; }
-                tr { padding: 0px; margin: 0px;}
-                h1 { margin: 0px; }
-                p { margin: 0px;  font-size: 9px; line-height: 1.4 }
-                .headerTable { background-color: #EBF2F9 }
-                .infoTable { background-color: #D9D9D9; }
-                .infoTableData { padding: 5px 10px }
-                .headerTableRow { margin: 10px }
-                .itemsTable {}
-                .itemsTableHeader { background-color: #828282; color: white, text-align: center; padding: 5px 5px; font-size: 9px; }
-                .itemsTableHeader { background-color: #828282; font-weight: 400; padding: 5px 5px; font-size: 9px; }
-                .headerTableData { padding: 2px 5px; font-size: 9px; }
-                .itemsTableData { padding: 2px 5px; font-size: 8px; border-left: 1px solid #D9D9D9; height: 20px; }
-                .last { border-right: 1px solid #D9D9D9; }
-                .itemsTableBody { border-bottom: 1px solid #D9D9D9; }
-                .footer { background-color: #D9D9D9; padding: 10px; text-align: center; }
-                .total { font-size: 9px; text-align: right; }
-                .footerTable { background-color: #F2F2F2 }
-                .footerTableData { height: 20px }
-                .budgetTitle { font-size: 12px }
-                .budgetNumber { font-size: 13px !important }
-                .smallFont { font-size: 8px }
-                .codeCell { background-color: #BFBFBF; color: #fff }
-                .noSpacing {
-                    margin:0; 
-                    padding: 0; 
-                    line-height: 0;
-                }
-            </style>
-        </head>
-        <body>';
+        $header = $this->htmlHeader($data['general']);
+        $footer = $this->htmlFooter($data['footer']);
 
-        $html .= $this->htmlHeader($data['general']);
-        $html .= $this->htmlItems($data['budgets']);
-        $html .= $this->htmlFooter($data['budgets']); //Calcular Iva;
-        $html .= '</body></html>';
-        
-        return $this->pdf->writeHTML($html);
+        $budgets = array_chunk($data['budgets'], 25);
+        foreach ($budgets as $budget){
+            $this->pdf->AddPage();
+            //Quitar Style de HTML y pasarlo como Style
+            $html = '
+            <!DOCTYPE html>
+            <html lang="es">
+            <head>
+                <meta charset="UTF-8">
+                <title>Presupuesto</title>
+                <style>
+                    * { box-sizing: border-box; }
+                    body { font-family: Arial, sans-serif; margin: 0px; }
+                    .header { background-color: #EBF2F9; padding: 0px , margin: 0px}
+                    .content { margin: 0px; background-color: #fff; }
+                    table { width: "100%"; border-collapse: collapse; margin: 0px; padding: 0xp 5px 0xp 10px }
+                    th, td { padding: 0px; margin: 0px; text-align: left; }
+                    tr { padding: 0px; margin: 0px;}
+                    h1 { margin: 0px; }
+                    p { margin: 0px;  font-size: 9px; line-height: 1.4 }
+                    .headerTable { background-color: #EBF2F9 }
+                    .infoTable { background-color: #D9D9D9; }
+                    .infoTableData { padding: 5px 10px }
+                    .headerTableRow { margin: 10px }
+                    .itemsTable {}
+                    .itemsTableHeader { background-color: #828282; color: white, text-align: center; padding: 5px 5px; font-size: 9px; }
+                    .itemsTableHeader { background-color: #828282; font-weight: 400; padding: 5px 5px; font-size: 9px; }
+                    .headerTableData { padding: 2px 5px; font-size: 9px; }
+                    .itemsTableData { padding: 2px 5px; font-size: 8px; border-left: 1px solid #D9D9D9; height: 20px; }
+                    .last { border-right: 1px solid #D9D9D9; }
+                    .itemsTableBody { border-bottom: 1px solid #D9D9D9; }
+                    .footer { background-color: #D9D9D9; padding: 10px; text-align: center; }
+                    .total { font-size: 9px; text-align: right; }
+                    .footerTable { background-color: #F2F2F2 }
+                    .footerTableData { height: 20px }
+                    .budgetTitle { font-size: 12px }
+                    .budgetNumber { font-size: 13px !important }
+                    .smallFont { font-size: 8px }
+                    .codeCell { background-color: #BFBFBF; color: #fff }
+                    .noSpacing {
+                        margin:0;
+                        padding: 0;
+                        line-height: 0;
+                    }
+                </style>
+            </head>
+            <body>';
+
+            $html .= $header;
+            $html .= $this->htmlItems($budget);
+            $html .= $footer;
+
+            $this->pdf->writeHTML($html);
+        }
     }
 
 
-    private function htmlHeader($person){
+    private function htmlHeader($header){
         return '
             <table class="headerTable">
                 <tr height="20" class="headerTableRow">
@@ -145,27 +175,27 @@ class PreviewPDFService
             <table class="headerTable">
                 <tr class="headerTableRow">
                  <td class="headerTableData"></td>
-                 <td align="right" class="headerTableData"><p class="budgetNumber">Nº: 00000220</p></td>
+                 <td align="right" class="headerTableData"><p class="budgetNumber">Nº: '.$header['Nº'].'</p></td>
                 </tr>
                 <tr class="headerTableRow">
-                    <td class="headerTableData"><p>'.$person['name'].'</p></td>
+                    <td class="headerTableData"><p>'.$header['name'].'</p></td>
                     <td align="right" class="headerTableData"><p class="budgetNumber">Fecha:'.date('d-m-Y').'</p></td>
                 </tr>
                 <tr class="headerTableRow">
                     <td class="headerTableData"><p>SUIPACHA 250 1</p></td>
-                    <td align="right" class="headerTableData"><p>Validez: '.$person['validityDate'].'</p></td>
+                    <td align="right" class="headerTableData"><p>Validez: '.$header['validityDate'].'</p></td>
                 </tr>
                 <tr class="headerTableRow">
-                    <td class="headerTableData"><p>'.$person['location'].'</p></td>
+                    <td class="headerTableData"><p>'.$header['location'].'</p></td>
                     <td align="right" class="headerTableData"><p>CUIT: 30708951842</p></td>
                 </tr>
                 <tr class="headerTableRow">
-                    <td class="headerTableData"><p>Tel.: '.$person['phone'].'</p></td>
+                    <td class="headerTableData"><p>Tel.: '.$header['phone'].'</p></td>
                     <td align="right" class="headerTableData"></td>
                 </tr>
                 <tr class="headerTableRow">
-                    <td class="headerTableData"><p>'.$person['ivaCondition'].'</p></td>
-                    <td align="right" class="headerTableData"><p>Inicio de actividades: '.$person['startActivities'].'</p></td>
+                    <td class="headerTableData"><p>'.$header['ivaCondition'].'</p></td>
+                    <td align="right" class="headerTableData"><p>Inicio de actividades: '.$header['startActivities'].'</p></td>
                 </tr>
                 <tr class="noSpacing" margin="0" height="5">
                     <td class="noSpacing" margin="0" height="5" colspan="2"></td>
@@ -177,16 +207,16 @@ class PreviewPDFService
                         <td height="15" class="infoTableData" colspan="2"></td>
                 </tr>
                 <tr class="infoTableRow">
-                        <td class="infoTableData" colspan="2"><p>Razón social '.htmlspecialchars($person['businessName']). '</p></td>
+                        <td class="infoTableData" colspan="2"><p>Razón social '.htmlspecialchars($header['businessName']). '</p></td>
                 </tr>
                 <tr class="infoTableRow">
-                        <td class="infoTableData" colspan="2"><p>Domicilio ' . htmlspecialchars($person['residence']) . '  Tel ' . htmlspecialchars($person['phone']) . '</p></td>
+                        <td class="infoTableData" colspan="2"><p>Domicilio ' . htmlspecialchars($header['residence']) . '  Tel ' . htmlspecialchars($header['phone']) . '</p></td>
                 </tr>
                     <tr class="infoTableRow">
-                        <td class="infoTableData"><p>CUIT ' . htmlspecialchars('CUIT') . '</p></td>
+                        <td class="infoTableData"><p>CUIT ' . htmlspecialchars($header['cuit']) . '</p></td>
                     </tr>
                     <tr  class="infoTableRow">
-                        <td class="infoTableData"><p>Condición de venta ' . htmlspecialchars('CondicionVenta') . '</p></td>
+                        <td class="infoTableData"><p>Condición de venta ' . htmlspecialchars($header['saleCondition']) . '</p></td>
                     </tr>
                     <tr class="noSpacing" margin="0" height="5">
                         <td class="noSpacing" margin="0" height="5" colspan="2"></td>
@@ -196,6 +226,7 @@ class PreviewPDFService
 
 
     private function htmlFooter($footer){
+        $symbol = $footer['currencySymbol'];
         return '
             <table class="footerTable">
                 <tr class="noSpacing" margin="0" height="5">
@@ -203,11 +234,11 @@ class PreviewPDFService
                 </tr>
                 <tr class="footerTableRow">
                     <td class="footerTableData"></td>
-                    <td align="right" class="footerTableData"><p>Importe Neto Gravado: $5.000.000.000,00</p></td>
+                    <td align="right" class="footerTableData"><p>Importe Neto Gravado: '.$symbol.$footer['netAmount'].'</p></td>
                 </tr>
                 <tr>
                     <td class="footerTableData"><p>Son Pesos SEIS MIL CINCUENTA MILLONES con CERO</p></td>
-                    <td align="right" class="footerTableData"><p>IVA 21%: $1.050.000.000,00</p></td>
+                    <td align="right" class="footerTableData"><p>IVA '.$footer['iva'].'%: '.$footer['ivaAmount'].'</p></td>
                 </tr>
                 <tr>
                     <td colspan="2" class="footerTableData"><p style="font-size: 8px">Nuestro horario de atención es de Lunes a Sábado de 9 a 20hs</p></td>
@@ -217,13 +248,14 @@ class PreviewPDFService
                 </tr>
                  <tr>
                     <td class="footerTableData"></td>
-                    <td align="right" class="footerTableData"><p  class="budgetNumber">Importe Total: $' . 'ImporteTotalNeto' . '</p></td>
+                    <td align="right" class="footerTableData"><p  class="budgetNumber">Importe Total: '.$symbol.' '.$footer['total']. '</p></td>
                 </tr>
             </table>';
     }
 
     private function htmlItems($items){
-        return '
+        $tableQuantity = 0;
+        $html = '
             <table cellpadding="3" class="itemsTable itemsTableBody">
                 <thead class="itemsTableHead">
                     <tr class="itemsTableRow">
@@ -236,116 +268,39 @@ class PreviewPDFService
                         <th width="80" color="white" align="center" class="itemsTableHeader">Importe</th>
                     </tr>
                 </thead>
-                <tbody height="650" class="itemsTableBody">
-                    <tr height="20" class="itemsTableRow">
-                        <td width="60" align="center" height="20" class="itemsTableData">' . htmlspecialchars('CantidadEmpresas') . '</td>
-                        <td width="80" align="center" height="20" class="itemsTableData">' . htmlspecialchars('Codigo') . '</td>
-                        <td width="150" align="center" height="20" class="itemsTableData">' . htmlspecialchars('Descripcion') . '</td>
-                        <td width="80" align="right" height="20" class="itemsTableData">' . htmlspecialchars('ImporteTotalNeto') . '</td>
-                        <td width="40" align="right" height="20" class="itemsTableData">' . htmlspecialchars('CondicionIva') . '</td>
-                        <td width="40" align="right" height="20" class="itemsTableData">' . htmlspecialchars('Ver') . '</td>
-                        <td width="80" align="right" height="20" class="itemsTableData last">' . htmlspecialchars('ImporteTotalNeto') . '</td>
-                    </tr>
-                    <tr height="20" class="itemsTableRow">
-                        <td width="60" align="center" height="20" class="itemsTableData">' . htmlspecialchars('CantidadEmpresas') . '</td>
-                        <td width="80" align="center" height="20" class="itemsTableData">' . htmlspecialchars('Codigo') . '</td>
-                        <td width="150" align="center" height="20" class="itemsTableData">' . htmlspecialchars('Descripcion') . '</td>
-                        <td width="80" align="right" height="20" class="itemsTableData">' . htmlspecialchars('ImporteTotalNeto') . '</td>
-                        <td width="40" align="right" height="20" class="itemsTableData">' . htmlspecialchars('CondicionIva') . '</td>
-                        <td width="40" align="right" height="20" class="itemsTableData">' . htmlspecialchars('Ver') . '</td>
-                        <td width="80" align="right" height="20" class="itemsTableData last">' . htmlspecialchars('ImporteTotalNeto') . '</td>
-                    </tr>
-                    <tr class="itemsTableRow">
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData last"></td>
-                    </tr>
-                    <tr class="itemsTableRow">
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData last"></td>
-                    </tr>
-                    <tr class="itemsTableRow">
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData last"></td>
-                    </tr>
-                    <tr class="itemsTableRow">
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData last"></td>
-                    </tr>
-                    <tr class="itemsTableRow">
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData last"></td>
-                    </tr>
-                    <tr class="itemsTableRow">
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData last"></td>
-                    </tr>
-                    <tr class="itemsTableRow">
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData last"></td>
-                    </tr>
-                    <tr class="itemsTableRow">
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData last"></td>
-                    </tr>
-                    <tr class="itemsTableRow">
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData last"></td>
-                    </tr>
-                    <tr class="itemsTableRow">
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData"></td>
-                        <td class="itemsTableData last"></td>
-                    </tr>
-                </tbody>
-            </table>';
+            <tbody height="650" class="itemsTableBody"> ';
+        
+        foreach ($items as $item) {
+            $html .= '
+                <tr height="20" class="itemsTableRow">
+                    <td width="60" align="center" height="20" class="itemsTableData">' . htmlspecialchars('CantidadEmpresas') . '</td>
+                    <td width="80" align="center" height="20" class="itemsTableData">' . htmlspecialchars('Codigo') . '</td>
+                    <td width="150" align="center" height="20" class="itemsTableData">' . htmlspecialchars($item['Descripcion']) . '</td>
+                    <td width="80" align="right" height="20" class="itemsTableData">' . htmlspecialchars('ImporteTotalNeto') . '</td>
+                    <td width="40" align="right" height="20" class="itemsTableData">' . htmlspecialchars('CondicionIva') . '</td>
+                    <td width="40" align="right" height="20" class="itemsTableData">' . htmlspecialchars('Ver') . '</td>
+                    <td width="80" align="right" height="20" class="itemsTableData last">' . htmlspecialchars('ImporteTotalNeto') . '</td>
+                </tr>';
+
+            $tableQuantity++;
+        }
+
+        if($tableQuantity < 25){
+            while ($tableQuantity <= 25) {
+                $html .= '
+                <tr class="itemsTableRow">
+                    <td class="itemsTableData"></td>
+                    <td class="itemsTableData"></td>
+                    <td class="itemsTableData"></td>
+                    <td class="itemsTableData"></td>
+                    <td class="itemsTableData"></td>
+                    <td class="itemsTableData"></td>
+                    <td class="itemsTableData last"></td>
+                </tr>';
+
+                $tableQuantity++;
+            }
+        }
+        return $html .= '</tbody></table>';
     }
 }
