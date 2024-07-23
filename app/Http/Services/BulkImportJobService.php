@@ -213,7 +213,7 @@ class BulkImportJobService extends Service
             'Proceso' => config('bulkimport.massiveProcess.name'),
             'Inicio' => $initialTime,
             'Fin' => $finishTime,
-            'Detalle' => 'Cant: '.$countLog['success'].'/'.$countLog['of']]
+            'Detalle' => 'Cant: '.$countLog['success'].'/'.$countLog['of']
         ];
           
         DB::connection($country)->table(config('bulkimport.massiveProcess.table'))->insert($massiveProcess);
