@@ -9,12 +9,12 @@ use Carbon\Carbon;
 class PreviewPDFController extends Controller
 {
     private $fileName;
-    public function __construct(public PreviewPDFService $conceptService){
-        $this->fileName = 'budget_' . Carbon::now();
+    public function __construct(public PreviewPDFService $previewService){
+        $this->fileName = 'preview_' . Carbon::now();
     }
 
     public function preview(Request $request, $id){
-        $file = $this->conceptService->preview($id);
+        $file = $this->previewService->preview($id);
 
         return response()->streamDownload(function() use (&$file) {echo $file;}, $this->fileName, [
             "Content-type" => "application/pdf",

@@ -3,14 +3,17 @@
 namespace App\Http\Services;
 
 use App\Repositories\Mssql\BudgetRepository;
+use Luecano\NumeroALetras\NumeroALetras;
 use TCPDF;
 
 class PreviewPDFService
 {
     protected \TCPDF $pdf;
     protected int $rows;
+    protected string $theme;
+    protected int $decimals;
 
-    public function __construct(public BudgetRepository $budgetRepository)
+    public function __construct()
     {
         $this->rows = config('previewpdf.items');
         $this->pdf  = new TCPDF();
@@ -20,26 +23,29 @@ class PreviewPDFService
         $this->pdf->SetTitle('Presupuesto');
         $this->pdf->setPrintHeader(false);
         $this->pdf->setPrintFooter(false);
-        $this->pdf->SetMargins(0, 0, 0);
+        $this->pdf->SetMargins(2, 5, 5);
         $this->pdf->SetHeaderMargin(0);
         $this->pdf->SetFooterMargin(0);
     }
 
-    public function preview($id){
-        $data = $this->budget($id);
-        $html = $this->generateHtml($data);
+    public function preview($id, $type = null){
+        match ($type) {
+            default => $this->budgetHtml($this->budget($id)),
+        };
+        
         return $this->pdf->Output('', 'S');
     }
 
 
-    public function budget($id){
-        $repository = $this->budgetRepository->getBudget($id);
-
-        $userInfo = $repository->user->first();
+    private function budget($id){
+        $repository = (new BudgetRepository)->getBudget($id);
+        $this->decimals = $repository->user->CantidadDecimales;
+        $this->theme = $repository->user->Theme;
+        $userInfo = $repository->person;
         
-        $location   = ($repository->person->province->first())
-                    ? ($repository->person->province->first())->Nombre . ' , ' . ($repository->person->city->first())->Nombre
-                    : ($repository->person->city->first())->Nombre;
+        $location   = $repository->person->province
+                    ? $repository->person->province->Nombre . ' , ' . $repository->person->city->Nombre
+                    : $repository->person->city->Nombre;
 
         $ivaCondition = isset($userInfo->CondicionIva) ? config('previewpdf.ivaCondition.'.$userInfo->CondicionIva) : 'Consumidor Final';
 
@@ -47,18 +53,21 @@ class PreviewPDFService
                             ? date('d-m-Y', strtotime($userInfo->FechaInicioActividades))
                             : date('d-m-Y');
 
-        $cuit = $userInfo->CUIT != '' ? str_replace('-', '', $userInfo->CUIT) : '';
+        $documentType = $userInfo->TipoDocumento;
+        if($documentType == 'CUIT') $document = $userInfo->NroDocumento != '' ? str_replace('-', '', $userInfo->CUIT) : '';
+        else $document = $userInfo->NroDocumento;
 
         $user = [
             'name' => $userInfo->Nombre,
             'businessName'  => $userInfo->RazonSocial,
-            'cuit'  => $cuit,
+            'cuit'  => $document,
             'phone' => $userInfo->Telefono,
-            'residence' => $userInfo->Domicilio .' '. ($repository->person->first())->PisoDepto,
+            'residence' => $userInfo->Domicilio .' '. $userInfo->PisoDepto,
             'location' => $location,
             'ivaCondition' => $ivaCondition,
             'startActivities' => $startActivities,
-            'saleCondition' => ($repository->saleCondition->first())->Nombre ?? '',
+            'saleCondition' => $repository->saleCondition->Nombre ?? '',
+            'seller' => $repository->seller->Email ? 'Vendedor: '.$repository->seller->Email  :'',
         ];
 
         $budgetInfo = $repository->first();
@@ -80,14 +89,13 @@ class PreviewPDFService
             return (($x->PrecioUnitario * (1 - $x->Bonificacion / 100)) * ($x->Iva / 100)) * $x->Cantidad;
         });
 
-        $decimals = $userInfo->CantidadDecimales;
-
         $footer = [
-            'currencySymbol' => ($repository->currency->currencyBase->first())->CodigoMoneda,
-            'netAmount' => round($netAmount, $decimals),
+            'currencySymbol' => $repository->currency->currencyBase->CodigoMoneda,
+            'netAmount' => round($netAmount, $this->decimals),
             'iva' => ($repository->budgetDetails->first())->Iva,
-            'ivaAmount' => round($iva, $decimals),
-            'total' => round($repository->ImporteTotalNeto, $decimals),
+            'ivaAmount' => round($iva, $this->decimals),
+            'total' => round($repository->ImporteTotalNeto, $this->decimals),
+            'observations' => $repository->Observaciones,
         ];
 
         return array_merge(
@@ -97,13 +105,13 @@ class PreviewPDFService
     }
 
 
-    private function generateHtml($data = null){
+    private function budgetHtml($data = null){
         $header = $this->htmlHeader($data['general']);
         $footer = $this->htmlFooter($data['footer']);
 
         $budgets = array_chunk($data['budgets'], $this->rows);
         foreach ($budgets as $budget){
-            $this->pdf->AddPage();
+            $this->pdf->AddPage('P', 'A4');
             //Quitar Style de HTML y pasarlo como Style
             $html = '
             <!DOCTYPE html>
@@ -113,7 +121,7 @@ class PreviewPDFService
                 <title>Presupuesto</title>
                 <style>
                     * { box-sizing: border-box; }
-                    body { font-family: Arial, sans-serif; margin: 0px; }
+                    body { font-family: Arial, sans-serif; margin: 0px }
                     .header { background-color: #EBF2F9; padding: 0px , margin: 0px}
                     .content { margin: 0px; background-color: #fff; }
                     table { width: "100%"; border-collapse: collapse; margin: 0px; padding: 0xp 5px 0xp 10px }
@@ -129,7 +137,7 @@ class PreviewPDFService
                     .itemsTableHeader { background-color: #828282; color: white, text-align: center; padding: 5px 5px; font-size: 9px; }
                     .itemsTableHeader { background-color: #828282; font-weight: 400; padding: 5px 5px; font-size: 9px; }
                     .headerTableData { padding: 2px 5px; font-size: 9px; }
-                    .itemsTableData { padding: 2px 5px; font-size: 8px; border-left: 1px solid #D9D9D9; height: 20px; }
+                    .itemsTableData { font-size: 8px; border-left: 1px solid #D9D9D9; }
                     .last { border-right: 1px solid #D9D9D9; }
                     .itemsTableBody { border-bottom: 1px solid #D9D9D9; }
                     .footer { background-color: #D9D9D9; padding: 10px; text-align: center; }
@@ -145,6 +153,7 @@ class PreviewPDFService
                         padding: 0;
                         line-height: 0;
                     }
+                    .itemText { padding-top: 10px }
                 </style>
             </head>
             <body>';
@@ -162,13 +171,20 @@ class PreviewPDFService
     private function htmlHeader($header){
         return '
             <table class="headerTable">
+            
+                <tr class="noSpacing" margin="0" padding="0" height="5">
+                    <td width="258" height="5" class="noSpacing"></td>
+                    <td valign="middle" height="5" width="52" align="center" class="codeCell noSpacing"></td>
+                    <td width="258" height="5" align="right" class="noSpacing"></td>
+                </tr>
                 <tr height="20" class="headerTableRow">
-                    <td width="240" class="headerTableData"></td>
+                    <td rowspan="3" width="258" height="45" class="headerTableData">
+                        <img style="max-height: 45px" src="https://contabilium.com/static/images/logo_header.png" alt="logo de Contabilum" width="180">
+                    </td>
                     <td valign="middle" height="35" width="52" rowspan="3" align="center" class="codeCell"><p style="font-size: 18px; line-height: 1">X <span style="font-size: 9px; line-height: 1"> Cod. P</span> </p></td>
-                    <td width="240" align="right" class="headerTableData"><p class="budgetTitle">Presupuesto</p></td>
+                    <td width="258" align="right" class="headerTableData"><p class="budgetTitle">Presupuesto</p></td>
                 </tr>
                 <tr class="headerTableRow">
-                    <td class="headerTableData"></td>
                     <td align="right" class="headerTableData"><p class="smallFont">Original</p></td>
                 </tr>
                 <tr class="noSpacing" margin="0" height="10">
@@ -206,8 +222,11 @@ class PreviewPDFService
             </table>
             
             <table class="infoTable">
-                <tr class="infoTableRow">
-                        <td height="15" class="infoTableData" colspan="2"></td>
+                <tr height="5"  class="infoTableRow noSpacing">
+                    <td align="right" class="infoTableData noSpacing" height="5" colspan="2"></td>
+                </tr>
+                 <tr class="infoTableRow">
+                        <td align="right" class="infoTableData" colspan="2"><p>'.htmlspecialchars($header['seller']). '</p></td>
                 </tr>
                 <tr class="infoTableRow">
                         <td class="infoTableData" colspan="2"><p>Razón social '.htmlspecialchars($header['businessName']). '</p></td>
@@ -216,10 +235,12 @@ class PreviewPDFService
                         <td class="infoTableData" colspan="2"><p>Domicilio ' . htmlspecialchars($header['residence']) . '  Tel ' . htmlspecialchars($header['phone']) . '</p></td>
                 </tr>
                     <tr class="infoTableRow">
-                        <td class="infoTableData"><p>CUIT ' . htmlspecialchars($header['cuit']) . '</p></td>
+                        <td class="infoTableData"><p>Ubicación ' . htmlspecialchars($header['location']) . '</p></td>
+                        <td class="infoTableData"><p>DNI: ' . htmlspecialchars($header['cuit']) . '</p></td>
                     </tr>
                     <tr  class="infoTableRow">
                         <td class="infoTableData"><p>Condición de venta ' . htmlspecialchars($header['saleCondition']) . '</p></td>
+                        <td class="infoTableData"><p>Condición de IVA: ' . htmlspecialchars($header['ivaCondition']) . '</p></td>
                     </tr>
                     <tr class="noSpacing" margin="0" height="5">
                         <td class="noSpacing" margin="0" height="5" colspan="2"></td>
@@ -229,6 +250,7 @@ class PreviewPDFService
 
 
     private function htmlFooter($footer){
+        $toText = (new NumeroALetras)->toMoney($footer['total'], $this->decimals);
         $symbol = $footer['currencySymbol'];
         return '
             <table class="footerTable">
@@ -237,14 +259,14 @@ class PreviewPDFService
                 </tr>
                 <tr class="footerTableRow">
                     <td class="footerTableData"></td>
-                    <td align="right" class="footerTableData"><p>Importe Neto Gravado: '.$symbol.$footer['netAmount'].'</p></td>
+                    <td align="right" class="footerTableData"><p>Importe Neto Gravado: '.$symbol.round($footer['netAmount'], $this->decimals).'</p></td>
                 </tr>
                 <tr>
-                    <td class="footerTableData"><p>Son Pesos SEIS MIL CINCUENTA MILLONES con CERO</p></td>
+                    <td class="footerTableData"><p>'.'Son Pesos '.$toText.'</p></td>
                     <td align="right" class="footerTableData"><p>IVA '.$footer['iva'].'%: '.$footer['ivaAmount'].'</p></td>
                 </tr>
                 <tr>
-                    <td colspan="2" class="footerTableData"><p style="font-size: 8px">Nuestro horario de atención es de Lunes a Sábado de 9 a 20hs</p></td>
+                    <td colspan="2" class="footerTableData"><p style="font-size: 8px">'.nl2br($footer['observations']).'</p></td>
                 </tr>
                 <tr class="noSpacing" margin="0" height="65">
                     <td class="noSpacing" margin="0" height="65" colspan="2"></td>
@@ -264,27 +286,46 @@ class PreviewPDFService
                     <tr class="itemsTableRow">
                         <th width="60" color="white" align="center" class="itemsTableHeader">Cantidad</th>
                         <th width="80" color="white" align="center" class="itemsTableHeader">Código</th>
-                        <th width="150" color="white" align="center" class="itemsTableHeader">Descripción</th>
-                        <th width="80" color="white" align="center" class="itemsTableHeader">Precio unitario</th>
+                        <th width="185" color="white" align="center" class="itemsTableHeader">Descripción</th>
+                        <th width="84" color="white" align="center" class="itemsTableHeader">Precio unitario</th>
                         <th width="40" color="white" align="center" class="itemsTableHeader">IVA</th>
                         <th width="40" color="white" align="center" class="itemsTableHeader">Bonif.</th>
                         <th width="80" color="white" align="center" class="itemsTableHeader">Importe</th>
                     </tr>
                 </thead>
-            <tbody height="650" class="itemsTableBody"> ';
+            <tbody height="650" class="itemsTableBody">
+                 <tr class="noSpacing itemsTableRow" margin="0" height="10">
+                    <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="80" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="185" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="84" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="80" class="noSpacing itemsTableData last" margin="0" height="10"></td>
+                </tr>';
         
         foreach ($items as $item) {
             $total = $item['PrecioUnitario'] * $item['Cantidad'];
             $html .= '
-                <tr height="20" class="itemsTableRow">
-                    <td width="60" align="center" height="20" class="itemsTableData">' . htmlspecialchars($item['Cantidad']) . '</td>
-                    <td width="80" align="center" height="20" class="itemsTableData">' . htmlspecialchars('Codigo') . '</td>
-                    <td width="150" align="center" height="20" class="itemsTableData">' . htmlspecialchars($item['Concepto']) . '</td>
-                    <td width="80" align="right" height="20" class="itemsTableData">' . htmlspecialchars($item['PrecioUnitario']) . '</td>
-                    <td width="40" align="right" height="20" class="itemsTableData">' . htmlspecialchars($item['Iva']) . '</td>
-                    <td width="40" align="right" height="20" class="itemsTableData">' . htmlspecialchars($item['Bonificacion']) . '</td>
-                    <td width="80" align="right" height="20" class="itemsTableData last">' . htmlspecialchars($total) . '</td>
-                </tr>';
+                <tr valign="middle"  class="itemsTableRow">
+                    <td width="60" valign="middle" align="center" class="itemsTableData">' . htmlspecialchars($item['Cantidad']) . '</td>
+                    <td width="80" valign="middle" align="center" class="itemsTableData">' . htmlspecialchars('Codigo') . '</td>
+                    <td width="185" valign="middle" align="center" class="itemsTableData">' . htmlspecialchars($item['Concepto']) . '</td>
+                    <td width="84" valign="middle" align="right" class="itemsTableData">' . htmlspecialchars($item['PrecioUnitario']) . '</td>
+                    <td width="40" valign="middle" align="right" class="itemsTableData">' . htmlspecialchars($item['Iva']) . '</td>
+                    <td width="40" valign="middle" align="right" class="itemsTableData">' . htmlspecialchars($item['Bonificacion']) . '</td>
+                    <td width="80" valign="middle" align="right" class="itemsTableData last">' . htmlspecialchars($total) . '</td>
+                </tr>
+                 <tr class="noSpacing itemsTableRow" margin="0" height="10">
+                    <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="80" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="185" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="84" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="80" class="noSpacing itemsTableData last" margin="0" height="10"></td>
+                </tr>
+                ';
 
             $tableQuantity++;
         }
