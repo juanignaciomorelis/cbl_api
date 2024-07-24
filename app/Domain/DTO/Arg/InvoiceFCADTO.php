@@ -3,14 +3,9 @@
 namespace App\Domain\DTO\Arg;
 
 use App\Domain\DTO\ReceiptDTOInterface;
-use App\Exceptions\ContabiliumException;
 use App\Models\CondicionesVenta;
-use App\Models\Persona;
-use App\Models\Usuario;
-use App\Models\UsuarioAddin;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\CondicionesVentaRepository;
-use App\Repositories\Mssql\ReceiptRepository;
 use App\Repositories\Mssql\UsuarioAdicionalRepository;
 use App\Utilities\DateParser;
 use Carbon\Carbon;

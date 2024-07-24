@@ -380,7 +380,7 @@ class InvoiceFCBDTOTest extends TestCase
 
         $dto = new InvoiceFCADTO(null, null);
 
-        $dto->setAmountNotRecorded($VATPerception);
+        $dto->setVATPerception($VATPerception);
 
         $this->assertEquals($VATPerception, $dto->getPayload()['VATPerception']);
     }
