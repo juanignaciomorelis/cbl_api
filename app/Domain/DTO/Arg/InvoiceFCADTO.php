@@ -17,7 +17,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
-class FCAInvoiceDTO implements ReceiptDTOInterface
+class InvoiceFCADTO implements ReceiptDTOInterface
 {
     private ?int $id;
     private int $userId;
