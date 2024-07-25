@@ -39,7 +39,7 @@ class PreviewPDFService
 
     private function budget($id){
         $repository = (new BudgetRepository)->getBudget($id);
-        $this->decimals = $repository->user->CantidadDecimales;
+        $this->decimals = $repository->user->CantidadDecimales ?? 2;
         $this->theme = $repository->user->Theme;
         $userInfo = $repository->person;
         
@@ -89,18 +89,45 @@ class PreviewPDFService
             return (($x->PrecioUnitario * (1 - $x->Bonificacion / 100)) * ($x->Iva / 100)) * $x->Cantidad;
         });
 
+        $nonTaxed = $repository->budgetDetails->where('Iva', 0)->sum(function ($bd){
+            $subtotal = $bd->PrecioUnitario;
+            if ($bd->Bonificacion > 0) {
+                $subtotal = $subtotal - ($subtotal * $bd->Bonificacion / 100);
+            }
+            return $bd->Cantidad * $subtotal;
+        });
+
         $footer = [
             'currencySymbol' => $repository->currency->currencyBase->CodigoMoneda,
             'netAmount' => round($netAmount, $this->decimals),
+            'nonTaxed' => $nonTaxed,
             'iva' => ($repository->budgetDetails->first())->Iva,
             'ivaAmount' => round($iva, $this->decimals),
             'total' => round($repository->ImporteTotalNeto, $this->decimals),
             'observations' => $repository->Observaciones,
         ];
 
+        $details = [];
+        foreach ($repository->budgetDetails as $budgetDetails){
+            $bonus = 0;
+            if(isset($budgetDetails->Bonificacion)) $bonus = number_format($budgetDetails->Bonificacion,2, ',', '.');
+
+            $iva = 0;
+            if(isset($budgetDetails->Iva))$iva = number_format($budgetDetails->Iva,2, ',', '.');
+
+            $details[] = [
+                'description' => $budgetDetails->Concepto,
+                'unitPrice' => $budgetDetails->PrecioUnitario,
+                'quantity' => $budgetDetails->Cantidad,
+                'bonus' => $bonus,
+                'code' => $budgetDetails->concept->Codigo ?? '',
+                'iva' => $iva,
+            ];
+        }
+
         return array_merge(
             ['general' => array_merge($user,$budget)],
-            ['budgets' => $repository->budgetDetails->toArray()],
+            ['budgets' => $details],
             ['footer'  => $footer]);
     }
 
@@ -305,16 +332,16 @@ class PreviewPDFService
                 </tr>';
         
         foreach ($items as $item) {
-            $total = $item['PrecioUnitario'] * $item['Cantidad'];
+            $total = $item['unitPrice'] * $item['quantity'];
             $html .= '
                 <tr valign="middle"  class="itemsTableRow">
-                    <td width="60" valign="middle" align="center" class="itemsTableData">' . htmlspecialchars($item['Cantidad']) . '</td>
-                    <td width="80" valign="middle" align="center" class="itemsTableData">' . htmlspecialchars('Codigo') . '</td>
-                    <td width="185" valign="middle" align="center" class="itemsTableData">' . htmlspecialchars($item['Concepto']) . '</td>
-                    <td width="84" valign="middle" align="right" class="itemsTableData">' . htmlspecialchars($item['PrecioUnitario']) . '</td>
-                    <td width="40" valign="middle" align="right" class="itemsTableData">' . htmlspecialchars($item['Iva']) . '</td>
-                    <td width="40" valign="middle" align="right" class="itemsTableData">' . htmlspecialchars($item['Bonificacion']) . '</td>
-                    <td width="80" valign="middle" align="right" class="itemsTableData last">' . htmlspecialchars($total) . '</td>
+                    <td width="60" valign="middle" align="center" class="itemsTableData">'.$item['quantity'].'</td>
+                    <td width="80" valign="middle" align="center" class="itemsTableData">'.$item['code'].'</td>
+                    <td width="185" valign="middle" align="center" class="itemsTableData">'.$item['description'].'</td>
+                    <td width="84" valign="middle" align="right" class="itemsTableData">'.$item['unitPrice'].'</td>
+                    <td width="40" valign="middle" align="right" class="itemsTableData">'.$item['iva'].' % </td>
+                    <td width="40" valign="middle" align="right" class="itemsTableData">'.$item['bonus'].' %</td>
+                    <td width="80" valign="middle" align="right" class="itemsTableData last">'.$total.'</td>
                 </tr>
                  <tr class="noSpacing itemsTableRow" margin="0" height="10">
                     <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
