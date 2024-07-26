@@ -2,11 +2,8 @@
 
 namespace Domain\DTO\Arg;
 
-use App\Domain\DTO\Arg\InvoiceFCADTO;
 use App\Domain\DTO\Arg\InvoiceFCEDTO;
-use App\Models\CondicionesVenta;
 use App\Providers\Addons\Facades\JWTAuth;
-use App\Repositories\Mssql\CondicionesVentaRepository;
 use Tests\TestCase;
 
 class InvoiceFCEDTOTest extends TestCase
