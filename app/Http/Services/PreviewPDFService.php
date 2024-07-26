@@ -9,13 +9,14 @@ use TCPDF;
 class PreviewPDFService
 {
     protected \TCPDF $pdf;
-    protected int $rows;
+    protected int $budgetHeight;
     protected string $theme;
     protected int $decimals;
+    protected int $tableHeight;
 
     public function __construct()
     {
-        $this->rows = config('previewpdf.items');
+        $this->budgetHeight = config('previewpdf.itemsHeight');
         $this->pdf  = new TCPDF();
 
         $this->pdf->setAutoPageBreak(true, 0);
@@ -67,7 +68,7 @@ class PreviewPDFService
             'ivaCondition' => $ivaCondition,
             'startActivities' => $startActivities,
             'saleCondition' => $repository->saleCondition->Nombre ?? '',
-            'seller' => $repository->seller->Email ? 'Vendedor: '.$repository->seller->Email  :'',
+            'seller' => isset($repository->seller->Email )? 'Vendedor: '.$repository->seller->Email  :'',
         ];
 
         $budgetInfo = $repository->first();
@@ -136,7 +137,30 @@ class PreviewPDFService
         $header = $this->htmlHeader($data['general']);
         $footer = $this->htmlFooter($data['footer']);
 
-        $budgets = array_chunk($data['budgets'], $this->rows);
+        $budgets=[];
+        $budgetHeight = 0;
+        $this->tableHeight = 0;
+        $count = count($data['budgets']);
+        $b = 0;
+        
+        for ($i=0; $i < $count; $i++){
+            $budgetDescription = $this->calculateTextHeight($data['budgets'][$i]['description'],185,8);
+            $budgetCode = $this->calculateTextHeight($data['budgets'][$i]['code'],80,8);
+            
+            $budgetHeight = ($budgetCode > $budgetDescription) ? $budgetCode : $budgetDescription;
+
+            var_dump($budgetCode, $budgetDescription, $budgetHeight);
+            
+            $this->tableHeight += ($budgetHeight + 20);
+            $budgets[$b][] = [...$data['budgets'][$i], 'tableHeight' => $this->tableHeight];
+            if($this->tableHeight > $this->budgetHeight){
+                if(($count-1) != $i) $this->tableHeight = 0;
+                $b++;
+            }
+        }
+
+        exit;
+
         foreach ($budgets as $budget){
             $this->pdf->AddPage('P', 'A4');
             //Quitar Style de HTML y pasarlo como Style
@@ -186,9 +210,16 @@ class PreviewPDFService
             <body>';
 
             $html .= $header;
+
+            //if ($budget[0] == $budgets[0][0]) $budget['noTable'] = 1;
             $html .= $this->htmlItems($budget);
             array_pop($budgets);
-            if(!$budgets) $html .= $footer;
+            if(!$budgets){
+                $html .= $this->lastTable() . '</tbody></table>';
+                $html .= $footer;
+            } else {
+                $html .= '</tbody></table>';
+            }
 
             $this->pdf->writeHTML($html);
         }
@@ -306,7 +337,6 @@ class PreviewPDFService
     }
 
     private function htmlItems($items){
-        $tableQuantity = 0;
         $html = '
             <table cellpadding="3" class="itemsTable itemsTableBody">
                 <thead class="itemsTableHead">
@@ -331,8 +361,11 @@ class PreviewPDFService
                     <td width="80" class="noSpacing itemsTableData last" margin="0" height="10"></td>
                 </tr>';
         
+        $noTable = isset($items['noTable']) ? $items['noTable'] : 0;
+        unset($items['noTable']);
         foreach ($items as $item) {
-            $total = $item['unitPrice'] * $item['quantity'];
+            if (!is_numeric($item['unitPrice']) && is_numeric($item['quantity'])) $total = $item['unitPrice'] * $item['quantity'];
+                else $total = '';
             $html .= '
                 <tr valign="middle"  class="itemsTableRow">
                     <td width="60" valign="middle" align="center" class="itemsTableData">'.$item['quantity'].'</td>
@@ -353,26 +386,48 @@ class PreviewPDFService
                     <td width="80" class="noSpacing itemsTableData last" margin="0" height="10"></td>
                 </tr>
                 ';
+            
+            if (!$noTable && $item == end($items)){
+                $total = (570 - $item['tableHeight']);
+                $total = 0;
 
-            $tableQuantity++;
-        }
-
-        if($tableQuantity < $this->rows){
-            while ($tableQuantity <= $this->rows) {
-                $html .= '
-                <tr class="itemsTableRow">
-                    <td class="itemsTableData"></td>
-                    <td class="itemsTableData"></td>
-                    <td class="itemsTableData"></td>
-                    <td class="itemsTableData"></td>
-                    <td class="itemsTableData"></td>
-                    <td class="itemsTableData"></td>
-                    <td class="itemsTableData last"></td>
-                </tr>';
-
-                $tableQuantity++;
+                $html .='
+                    <tr height="'.$total.'" bgColor="blue" class="itemsTableRow">
+                        <td height="'.$total.'" class="itemsTableData"></td>
+                        <td height="'.$total.'" class="itemsTableData"></td>
+                        <td height="'.$total.'" class="itemsTableData"></td>
+                        <td height="'.$total.'" class="itemsTableData"></td>
+                        <td height="'.$total.'" class="itemsTableData"></td>
+                        <td height="'.$total.'" class="itemsTableData"></td>
+                        <td height="'.$total.'" class="itemsTableData last"></td>
+                    </tr>';
             }
         }
-        return $html .= '</tbody></table>';
+        
+        return $html;
     }
+
+    private function lastTable(){
+        $total = (420 - $this->tableHeight);
+        return '
+            <tr height="'.$total.'" bgColor="red" class="itemsTableRow">
+                <td height="'.$total.'" class="itemsTableData"></td>
+                <td height="'.$total.'" class="itemsTableData"></td>
+                <td height="'.$total.'" class="itemsTableData"></td>
+                <td height="'.$total.'" class="itemsTableData"></td>
+                <td height="'.$total.'" class="itemsTableData"></td>
+                <td height="'.$total.'" class="itemsTableData"></td>
+                <td height="'.$total.'" class="itemsTableData last"></td>
+            </tr>';
+    }
+
+
+    private function calculateTextHeight($text, $width, $fontSize) {
+        $avergateCharWhitd = $fontSize * 0.55;
+        $textWhitd = strlen($text) * $avergateCharWhitd;
+        $lines = ceil($textWhitd / $width);
+
+        return $lines * ($fontSize + 2);
+    }
+
 }
