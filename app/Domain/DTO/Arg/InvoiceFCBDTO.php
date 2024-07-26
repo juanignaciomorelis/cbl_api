@@ -3,10 +3,8 @@
 namespace App\Domain\DTO\Arg;
 
 use App\Domain\DTO\ReceiptDTOInterface;
-use App\Models\CondicionesVenta;
+use App\Domain\DTO\Trait\DTOCommonMethodsTrait;
 use App\Providers\Addons\Facades\JWTAuth;
-use App\Repositories\Mssql\CondicionesVentaRepository;
-use App\Repositories\Mssql\UsuarioAdicionalRepository;
 use App\Utilities\DateParser;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -14,6 +12,8 @@ use Illuminate\Support\Str;
 
 class InvoiceFCBDTO implements ReceiptDTOInterface
 {
+    use DTOCommonMethodsTrait;
+
     private ?int $id;
     private int $userId;
     private int $salesPointID;
@@ -26,7 +26,7 @@ class InvoiceFCBDTO implements ReceiptDTOInterface
     private float $totalNetAmount;
     private float $totalGrossAmount;
     private ?string $salesCondition;
-    private int $number;
+    private string $number;
     private int $typeConcept;
     private Carbon $highDate;
     private bool $sent;
@@ -355,93 +355,66 @@ class InvoiceFCBDTO implements ReceiptDTOInterface
     {
         $salesCondition = $this->getSalesCondition();
         $payload = [
-            "id" => $this->id ?? null,
-            "userId" => $this->userId ?? null,
-            "salesPointID" => $this->salesPointID ?? null,
-            "personId" => $this->personId ?? null,
-            "recipientType" => $this->recipientType ?? null,
-            "documentNumber" => $this->documentNumber ?? null,
-            "mode" => $this->mode ?? null,
-            "type" => "FCB",
-            "receiptDate" => $this->receiptDate ?? null,
-            "expirationDate" => $this->expirationDate ?? null,
-            "totalNetAmount" => $this->totalNetAmount ?? null,
-            "totalGrossAmount" => $this->totalGrossAmount ?? null,
-            "salesCondition" => $salesCondition->Nombre ?? '',
-            "number" => $this->number ?? null,
-            "typeConcept" => $this->typeConcept ?? null,
-            "highDate" => $this->highDate ?? null,
-            "sent" => $this->sent ?? null,
-            "balance" => $this->balance ?? null,
-            "amountNotRecorded" => $this->amountNotRecorded ?? null,
-            "VATPerception" => $this->VATPerception ?? null,
-            "perceptionIIBB" => $this->perceptionIIBB ?? null,
-            "salesConditionID" => $salesCondition->IDCondicionVenta ?? 0,
-            "currencyId" => $this->currencyId ?? null,
-            "exchangeRate" => $this->exchangeRate ?? null,
-            "attributes" => $this->attributes ?? null,
-            "applyPerceptionRG5329" => $this->applyPerceptionRG5329 ?? null,
-            "cae" => $this->cae ?? null,
-            "dateCAE" => $this->dateCAE ?? null,
-            "error" => $this->error ?? null,
-            "dateProcess" => $this->dateProcess ?? null,
-            "sendDate" => $this->sendDate ?? null,
-            "shippingError" => $this->shippingError ?? null,
-            "dateReceived" => $this->dateReceived ?? null,
-            "observations" => $this->observations ?? null,
-            "idJurisdiction" => $this->idJurisdiction ?? null,
-            "userHigh" => $this->userHigh ?? null,
-            "userModify" => $this->userModify ?? null,
-            "idSaleIntegration" => $this->idSaleIntegration ?? null,
-            "integrationId" => $this->integrationId ?? null,
-            "inventoryId" => $this->inventoryId ?? null,
-            "remittanceNumber" => $this->remittanceNumber ?? null,
-            "purchaseOrderNumber" => $this->purchaseOrderNumber ?? null,
-            "additionalUserId" => $this->additionalUserId ?? null,
-            "commission" => ($this->commission ?? null) ?: $this->getCommission(),
-            "salesOrderId" => $this->salesOrderId ?? null,
-            "associatedReceiptId" => $this->associatedReceiptId ?? null,
-            "dateServiceSince" => $this->dateServiceSince ?? null,
-            "dateServiceTo" => $this->dateServiceTo ?? null,
-            "externalRef" => $this->externalRef ?? null,
-            "posOriginId" => $this->posOriginId ?? null,
-            "modificationDate" => $this->modificationDate ?? null,
-            "sellerID" => $this->sellerID ?? null,
-            "VATPerceptionRG53293" => $this->VATPerceptionRG53293 ?? null,
-            "VATPerceptionRG532915" => $this->VATPerceptionRG532915 ?? null,
-            "afipObservations" => $this->afipObservations ?? null,
+            "IDComprobante" => $this->id ?? null,
+            "IDUsuario" => $this->userId ?? null,
+            "IDPuntoVenta" => $this->salesPointID ?? null,
+            "IDPersona" => $this->personId ?? null,
+            "TipoDestinatario" => $this->recipientType ?? null,
+            "NumeroDocumento" => $this->documentNumber ?? null,
+            "Modo" => $this->mode ?? null,
+            "Tipo" => "FCB",
+            "FechaComprobante" => $this->receiptDate ?? null,
+            "FechaVencimiento" => $this->expirationDate ?? null,
+            "ImporteTotalNeto" => $this->totalNetAmount ?? null,
+            "ImporteTotalBruto" => $this->totalGrossAmount ?? null,
+            "CondicionVenta" => $salesCondition->Nombre ?? '',
+            "Numero" => $this->number ?? null,
+            "TipoConcepto" => $this->typeConcept ?? null,
+            "FechaAlta" => $this->highDate ?? null,
+            "Enviada" => $this->sent ?? null,
+            "Saldo" => $this->balance ?? null,
+            "ImporteNoGrabado" => $this->amountNotRecorded ?? null,
+            "PercepcionIVA" => $this->VATPerception ?? null,
+            "PercepcionIIBB" => $this->perceptionIIBB ?? null,
+            "IDCondicionVenta" => $salesCondition->IDCondicionVenta ?? 0,
+            "IDMoneda" => $this->currencyId ?? null,
+            "TipoCambio" => $this->exchangeRate ?? null,
+            "Atributos" => $this->attributes ?? null,
+            "AplicarPercepcionRG5329" => $this->applyPerceptionRG5329 ?? null,
+            "CAE" => $this->cae ?? null,
+            "FechaCAE" => $this->dateCAE ?? null,
+            "Error" => $this->error ?? null,
+            "FechaProceso" => $this->dateProcess ?? null,
+            "FechaEnvio" => $this->sendDate ?? null,
+            "ErrorEnvio" => $this->shippingError ?? null,
+            "FechaRecepcion" => $this->dateReceived ?? null,
+            "Observaciones" => $this->observations ?? null,
+            "IDJurisdiccion" => $this->idJurisdiction ?? null,
+            "UsuarioAlta" => $this->userHigh ?? null,
+            "UsuarioModificacion" => $this->userModify ?? null,
+            "IDIntegracionVenta" => $this->idSaleIntegration ?? null,
+            "IDIntegracion" => $this->integrationId ?? null,
+            "IDInventario" => $this->inventoryId ?? null,
+            "NumeroRemesa" => $this->remittanceNumber ?? null,
+            "NumeroOrdenCompra" => $this->purchaseOrderNumber ?? null,
+            "IDUsuarioAdicional" => $this->additionalUserId ?? null,
+            "Comision" => ($this->commission ?? null) ?: $this->getCommission(),
+            "IDOrdenVenta" => $this->salesOrderId ?? null,
+            "IDComprobanteAsociado" => $this->associatedReceiptId ?? null,
+            "FechaServicioDesde" => $this->dateServiceSince ?? null,
+            "FechaServicioHasta" => $this->dateServiceTo ?? null,
+            "ReferenciaExterna" => $this->externalRef ?? null,
+            "IDOrigenPOS" => $this->posOriginId ?? null,
+            "FechaModificacion" => $this->modificationDate ?? null,
+            "IDVendedor" => $this->sellerID ?? null,
+            "PercepcionIVARG53293" => $this->VATPerceptionRG53293 ?? null,
+            "PercepcionIVARG532915" => $this->VATPerceptionRG532915 ?? null,
+            "ObservacionesAFIP" => $this->afipObservations ?? null,
             "items" => $this->items ?? null,
         ];
 
         return array_filter($payload, function ($value) {
             return !is_null($value);
         });
-    }
-
-    /**
-     * @return CondicionesVenta|null
-     */
-    private function getSalesCondition(): ?CondicionesVenta
-    {
-        $salesConditionID = $this->salesConditionID ?? null;
-        $salesCondition = $this->salesCondition ?? null;
-
-        $salesConditionRepository = new CondicionesVentaRepository($this->userId, $this->country);
-        return $salesConditionRepository->getCondition(
-            $salesConditionID,
-            $salesCondition ? Str::ucfirst($salesCondition) : null);
-    }
-
-    /**
-     * @return float|null
-     */
-    private function getCommission(): ?float
-    {
-        if (!isset($this->sellerID) && !isset($this->additionalUserId)) {
-            return null;
-        }
-
-        $userId = $this->sellerID ?? $this->additionalUserId;
-        return (new UsuarioAdicionalRepository($userId, $this->country))->getCommission();
     }
 }

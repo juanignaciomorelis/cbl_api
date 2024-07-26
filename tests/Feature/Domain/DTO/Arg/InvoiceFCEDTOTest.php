@@ -3,6 +3,7 @@
 namespace Domain\DTO\Arg;
 
 use App\Domain\DTO\Arg\InvoiceFCADTO;
+use App\Domain\DTO\Arg\InvoiceFCEDTO;
 use App\Models\CondicionesVenta;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\CondicionesVentaRepository;
@@ -29,10 +30,10 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('country')->andReturn($country);
 
         // Call the constructor
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
 
         // Test user ID
-        $this->assertEquals($userId, $dto->getPayload()['userId']);
+        $this->assertEquals($userId, $dto->getPayload()['IDUsuario']);
     }
 
     public function testConstructWithParameters()
@@ -42,10 +43,10 @@ class InvoiceFCEDTOTest extends TestCase
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceFCEDTO($userId, $country);
 
         // Test user ID and country
-        $this->assertEquals($userId, $dto->getPayload()['userId']);
+        $this->assertEquals($userId, $dto->getPayload()['IDUsuario']);
     }
 
     public function testSetId()
@@ -58,10 +59,10 @@ class InvoiceFCEDTOTest extends TestCase
         // Simulate calling JWTAuth::country()
         JWTAuth::shouldReceive('country')->andReturn("ar");
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
 
         $dto->setId($id);
-        $this->assertEquals($id, $dto->getPayload()['id']);
+        $this->assertEquals($id, $dto->getPayload()['IDComprobante']);
     }
 
     public function testSetSalesPointID()
@@ -72,13 +73,13 @@ class InvoiceFCEDTOTest extends TestCase
         $salesPointId = 1234;
 
         // Call the constructor
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
 
         //Call the method to be tested
         $dto->setSalesPointID($salesPointId);
 
         // Test Sales Point ID
-        $this->assertEquals($salesPointId, $dto->getPayload()['salesPointID']);
+        $this->assertEquals($salesPointId, $dto->getPayload()['IDPuntoVenta']);
     }
 
     public function testSetPersonId()
@@ -88,11 +89,11 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('country')->andReturn('ar');
         $personId = 1234;
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
 
         $dto->setPersonId($personId);
 
-        $this->assertEquals($personId, $dto->getPayload()['personId']);
+        $this->assertEquals($personId, $dto->getPayload()['IDPersona']);
     }
 
     public function testSetRecipientType()
@@ -102,11 +103,11 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('country')->andReturn('ar');
         $recipientType = 'individual';
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
 
         $dto->setRecipientType($recipientType);
 
-        $this->assertEquals("INDIVIDUAL", $dto->getPayload()['recipientType']);
+        $this->assertEquals("INDIVIDUAL", $dto->getPayload()['TipoDestinatario']);
     }
 
     public function testSetDocumentNumber()
@@ -116,11 +117,11 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('country')->andReturn('ar');
         $documentNumber = '1233211231';
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
 
         $dto->setDocumentNumber($documentNumber);
 
-        $this->assertEquals($documentNumber, $dto->getPayload()['documentNumber']);
+        $this->assertEquals($documentNumber, $dto->getPayload()['NumeroDocumento']);
     }
 
     public function testSetMode()
@@ -129,10 +130,10 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('id')->andReturn(1);
         JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
 
         $dto->setMode($mode);
-        $this->assertEquals($mode, $dto->getPayload()['mode']);
+        $this->assertEquals($mode, $dto->getPayload()['Modo']);
     }
 
     public function testSetReceiptDate()
@@ -141,10 +142,10 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('id')->andReturn(1);
         JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
 
         $dto->setReceiptDate($receiptDate);
-        $this->assertEquals($receiptDate, $dto->getPayload()['receiptDate']->format('d/m/Y'));
+        $this->assertEquals($receiptDate, $dto->getPayload()['FechaComprobante']->format('d/m/Y'));
     }
 
     public function testSetReceiptDateWhenDateFormatIsInvalid()
@@ -153,7 +154,7 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('id')->andReturn(1);
         JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
 
         try {
             $dto->setReceiptDate($receiptDate);
@@ -168,10 +169,10 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('id')->andReturn(1);
         JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
 
         $dto->setExpirationDate($expirationDate);
-        $this->assertEquals($expirationDate, $dto->getPayload()['expirationDate']->format('d/m/Y'));
+        $this->assertEquals($expirationDate, $dto->getPayload()['FechaVencimiento']->format('d/m/Y'));
     }
 
     public function testSetExpirationDateWhenDateFormatIsInvalid()
@@ -180,7 +181,7 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('id')->andReturn(1);
         JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
 
         try {
             $dto->setReceiptDate($expirationDate);
@@ -196,9 +197,9 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('id')->andReturn(1);
         JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
         $dto->setTotalNetAmount($totalNetAmount);
-        $this->assertEquals($totalNetAmount, $dto->getPayload()['totalNetAmount']);
+        $this->assertEquals($totalNetAmount, $dto->getPayload()['ImporteTotalNeto']);
     }
 
     public function testSetTotalNetAmountWithNegativeAmount()
@@ -208,9 +209,9 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('id')->andReturn(1);
         JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
         $dto->setTotalNetAmount($totalNetAmount);
-        $this->assertEquals($totalNetAmount, $dto->getPayload()['totalNetAmount']);
+        $this->assertEquals($totalNetAmount, $dto->getPayload()['ImporteTotalNeto']);
     }
 
     public function testSetTotalGrossAmount()
@@ -220,9 +221,9 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('id')->andReturn(1);
         JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
         $dto->setTotalGrossAmount($totalGrossAmount);
-        $this->assertEquals($totalGrossAmount, $dto->getPayload()['totalGrossAmount']);
+        $this->assertEquals($totalGrossAmount, $dto->getPayload()['ImporteTotalBruto']);
     }
 
     public function testSetTotalGrossAmountWithNegativeAmount()
@@ -232,9 +233,9 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('id')->andReturn(1);
         JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
         $dto->setTotalGrossAmount($totalGrossAmount);
-        $this->assertEquals($totalGrossAmount, $dto->getPayload()['totalGrossAmount']);
+        $this->assertEquals($totalGrossAmount, $dto->getPayload()['ImporteTotalBruto']);
     }
 
     public function testSetSalesCondition()
@@ -244,9 +245,9 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('id')->andReturn(2);
         JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
         $dto->setSalesCondition($salesCondition);
-        $this->assertEquals($salesCondition, $dto->getPayload()['salesCondition']);
+        $this->assertEquals($salesCondition, $dto->getPayload()['CondicionVenta']);
     }
 
     public function testSetSalesConditionIsEmpty()
@@ -256,9 +257,9 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('id')->andReturn(1);
         JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
         $dto->setSalesCondition($salesCondition);
-        $this->assertEmpty($dto->getPayload()['salesCondition']);
+        $this->assertEmpty($dto->getPayload()['CondicionVenta']);
     }
 
     public function testSetNumber()
@@ -268,9 +269,9 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('id')->andReturn(1);
         JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
         $dto->setNumber($number);
-        $this->assertEquals($number, $dto->getPayload()['number']);
+        $this->assertEquals($number, $dto->getPayload()['Numero']);
     }
 
     public function testSetNumberWithEmptyString()
@@ -279,9 +280,9 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('id')->andReturn(1);
         JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
         $dto->setNumber($number);
-        $this->assertEquals(0, $dto->getPayload()['number']);
+        $this->assertEquals(0, $dto->getPayload()['Numero']);
     }
 
     public function testSetTypeConcept()
@@ -290,11 +291,10 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('country')->andReturn('ar');
         $typeConcept = 123;
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
 
         $dto->setTypeConcept($typeConcept);
-
-        $this->assertEquals($typeConcept, $dto->getPayload()['typeConcept']);
+        $this->assertEquals($typeConcept, $dto->getPayload()['TipoConcepto']);
     }
 
     public function testSetHighDateWithValidDate()
@@ -303,9 +303,9 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('id')->andReturn(1);
         JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
         $dto->setHighDate($highDate);
-        $this->assertEquals($highDate, $dto->getPayload()['highDate']->format('Y-m-d'));
+        $this->assertEquals($highDate, $dto->getPayload()['FechaAlta']->format('Y-m-d'));
     }
 
     public function testSetHighDateWithNullDate()
@@ -314,9 +314,9 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('id')->andReturn(1);
         JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
         $dto->setHighDate($highDate);
-        $this->assertNotNull($dto->getPayload()['highDate']);
+        $this->assertNotNull($dto->getPayload()['FechaAlta']);
     }
 
     public function testSetHighDateWithInvalidDate()
@@ -325,7 +325,7 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('id')->andReturn(1);
         JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
 
         try {
             $dto->setHighDate($highDate);
@@ -339,11 +339,10 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('id')->andReturn(1);
         JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
 
         $dto->setSent(true);
-
-        $this->assertTrue($dto->getPayload()['sent']);
+        $this->assertTrue($dto->getPayload()['Enviada']);
     }
 
     public function testSetBalance()
@@ -352,11 +351,10 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('country')->andReturn('ar');
         $balance = 55.50;
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
 
         $dto->setBalance($balance);
-
-        $this->assertEquals($balance, $dto->getPayload()['balance']);
+        $this->assertEquals($balance, $dto->getPayload()['Saldo']);
     }
 
     public function testSetAmountNotRecorded()
@@ -365,11 +363,10 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('country')->andReturn('ar');
         $amountNotRecorded = 123.50;
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
 
         $dto->setAmountNotRecorded($amountNotRecorded);
-
-        $this->assertEquals($amountNotRecorded, $dto->getPayload()['amountNotRecorded']);
+        $this->assertEquals($amountNotRecorded, $dto->getPayload()['ImporteNoGrabado']);
     }
 
     public function testSetVATPerception()
@@ -378,11 +375,10 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('country')->andReturn('ar');
         $VATPerception = 123.05;
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
 
         $dto->setVATPerception($VATPerception);
-
-        $this->assertEquals($VATPerception, $dto->getPayload()['VATPerception']);
+        $this->assertEquals($VATPerception, $dto->getPayload()['PercepcionIVA']);
     }
 
     public function testSetPerceptionIIBB()
@@ -391,11 +387,10 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('country')->andReturn('ar');
         $perceptionIIBB = 123;
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
 
         $dto->setPerceptionIIBB($perceptionIIBB);
-
-        $this->assertEquals($perceptionIIBB, $dto->getPayload()['perceptionIIBB']);
+        $this->assertEquals($perceptionIIBB, $dto->getPayload()['PercepcionIIBB']);
     }
 
     public function testSetSalesConditionID()
@@ -405,9 +400,9 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('id')->andReturn(2);
         JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
         $dto->setSalesConditionID($salesConditionID);
-        $this->assertEquals($salesConditionID, $dto->getPayload()['salesConditionID']);
+        $this->assertEquals($salesConditionID, $dto->getPayload()['IDCondicionVenta']);
     }
 
     public function testSetSalesConditionIDIsEmpty()
@@ -417,9 +412,9 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('id')->andReturn(1);
         JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
         $dto->setSalesConditionID($salesConditionID);
-        $this->assertEmpty($dto->getPayload()['salesConditionID']);
+        $this->assertEmpty($dto->getPayload()['IDCondicionVenta']);
     }
 
     public function testSetCurrencyId()
@@ -429,9 +424,9 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('id')->andReturn(1);
         JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
         $dto->setCurrencyId($currencyId);
-        $this->assertEquals($currencyId, $dto->getPayload()['currencyId']);
+        $this->assertEquals($currencyId, $dto->getPayload()['IDMoneda']);
     }
 
     public function testSetExchangeRate()
@@ -441,24 +436,24 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('id')->andReturn(1);
         JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
         $dto->setExchangeRate($exchangeRate);
-        $this->assertEquals($exchangeRate, $dto->getPayload()['exchangeRate']);
+        $this->assertEquals($exchangeRate, $dto->getPayload()['TipoCambio']);
     }
 
     public function testGetCommission()
-{
-    // Prepare data
-    JWTAuth::shouldReceive('id')->andReturn(1);
-    JWTAuth::shouldReceive('country')->andReturn('ar');
+    {
+        // Prepare data
+        JWTAuth::shouldReceive('id')->andReturn(1);
+        JWTAuth::shouldReceive('country')->andReturn('ar');
 
-    $dto = new InvoiceFCADTO(null, null);
-    $dto->setAdditionalUserId(639);
-    $dto->setCommission(22.09);
-    $commission = $dto->getPayload()['commission'];
-    $this->assertNotNull($commission);
-    $this->assertEquals(22.09, $commission);
-}
+        $dto = new InvoiceFCEDTO(null, null);
+        $dto->setAdditionalUserId(639);
+        $dto->setCommission(22.09);
+        $commission = $dto->getPayload()['Comision'];
+        $this->assertNotNull($commission);
+        $this->assertEquals(22.09, $commission);
+    }
 
     public function testGetCommissionReturnsValueWhenSellerIDIsSet()
     {
@@ -466,9 +461,9 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('id')->andReturn(1);
         JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
         $dto->setSellerID(55);
-        $commission = $dto->getPayload()['commission'];
+        $commission = $dto->getPayload()['Comision'];
         $this->assertNotNull($commission);
         $this->assertEquals(20, $commission);
     }
@@ -479,9 +474,9 @@ class InvoiceFCEDTOTest extends TestCase
         JWTAuth::shouldReceive('id')->andReturn(1);
         JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new InvoiceFCADTO(null, null);
+        $dto = new InvoiceFCEDTO(null, null);
         $dto->setAdditionalUserId(639);
-        $commission = $dto->getPayload()['commission'];
+        $commission = $dto->getPayload()['Comision'];
         $this->assertNotNull($commission);
         $this->assertEquals(99.0, $commission);
     }

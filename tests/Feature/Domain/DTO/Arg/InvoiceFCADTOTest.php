@@ -32,7 +32,7 @@ class InvoiceFCADTOTest extends TestCase
         $dto = new InvoiceFCADTO(null, null);
 
         // Test user ID
-        $this->assertEquals($userId, $dto->getPayload()['userId']);
+        $this->assertEquals($userId, $dto->getPayload()['IDUsuario']);
     }
 
     public function testConstructWithParameters()
@@ -45,7 +45,7 @@ class InvoiceFCADTOTest extends TestCase
         $dto = new InvoiceFCADTO($userId, $country);
 
         // Test user ID and country
-        $this->assertEquals($userId, $dto->getPayload()['userId']);
+        $this->assertEquals($userId, $dto->getPayload()['IDUsuario']);
     }
 
     public function testSetId()
@@ -61,7 +61,7 @@ class InvoiceFCADTOTest extends TestCase
         $dto = new InvoiceFCADTO(null, null);
 
         $dto->setId($id);
-        $this->assertEquals($id, $dto->getPayload()['id']);
+        $this->assertEquals($id, $dto->getPayload()['IDComprobante']);
     }
 
     public function testSetSalesPointID()
@@ -78,7 +78,7 @@ class InvoiceFCADTOTest extends TestCase
         $dto->setSalesPointID($salesPointId);
 
         // Test Sales Point ID
-        $this->assertEquals($salesPointId, $dto->getPayload()['salesPointID']);
+        $this->assertEquals($salesPointId, $dto->getPayload()['IDPuntoVenta']);
     }
 
     public function testSetPersonId()
@@ -92,7 +92,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto->setPersonId($personId);
 
-        $this->assertEquals($personId, $dto->getPayload()['personId']);
+        $this->assertEquals($personId, $dto->getPayload()['IDPersona']);
     }
 
     public function testSetRecipientType()
@@ -106,7 +106,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto->setRecipientType($recipientType);
 
-        $this->assertEquals("INDIVIDUAL", $dto->getPayload()['recipientType']);
+        $this->assertEquals("INDIVIDUAL", $dto->getPayload()['TipoDestinatario']);
     }
 
     public function testSetDocumentNumber()
@@ -120,7 +120,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto->setDocumentNumber($documentNumber);
 
-        $this->assertEquals($documentNumber, $dto->getPayload()['documentNumber']);
+        $this->assertEquals($documentNumber, $dto->getPayload()['NumeroDocumento']);
     }
 
     public function testSetMode()
@@ -132,7 +132,7 @@ class InvoiceFCADTOTest extends TestCase
         $dto = new InvoiceFCADTO(null, null);
 
         $dto->setMode($mode);
-        $this->assertEquals($mode, $dto->getPayload()['mode']);
+        $this->assertEquals($mode, $dto->getPayload()['Modo']);
     }
 
     public function testSetReceiptDate()
@@ -144,7 +144,7 @@ class InvoiceFCADTOTest extends TestCase
         $dto = new InvoiceFCADTO(null, null);
 
         $dto->setReceiptDate($receiptDate);
-        $this->assertEquals($receiptDate, $dto->getPayload()['receiptDate']->format('d/m/Y'));
+        $this->assertEquals($receiptDate, $dto->getPayload()['FechaComprobante']->format('d/m/Y'));
     }
 
     public function testSetReceiptDateWhenDateFormatIsInvalid()
@@ -171,7 +171,7 @@ class InvoiceFCADTOTest extends TestCase
         $dto = new InvoiceFCADTO(null, null);
 
         $dto->setExpirationDate($expirationDate);
-        $this->assertEquals($expirationDate, $dto->getPayload()['expirationDate']->format('d/m/Y'));
+        $this->assertEquals($expirationDate, $dto->getPayload()['FechaVencimiento']->format('d/m/Y'));
     }
 
     public function testSetExpirationDateWhenDateFormatIsInvalid()
@@ -198,7 +198,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto = new InvoiceFCADTO(null, null);
         $dto->setTotalNetAmount($totalNetAmount);
-        $this->assertEquals($totalNetAmount, $dto->getPayload()['totalNetAmount']);
+        $this->assertEquals($totalNetAmount, $dto->getPayload()['ImporteTotalNeto']);
     }
 
     public function testSetTotalNetAmountWithNegativeAmount()
@@ -210,7 +210,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto = new InvoiceFCADTO(null, null);
         $dto->setTotalNetAmount($totalNetAmount);
-        $this->assertEquals($totalNetAmount, $dto->getPayload()['totalNetAmount']);
+        $this->assertEquals($totalNetAmount, $dto->getPayload()['ImporteTotalNeto']);
     }
 
     public function testSetTotalGrossAmount()
@@ -222,7 +222,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto = new InvoiceFCADTO(null, null);
         $dto->setTotalGrossAmount($totalGrossAmount);
-        $this->assertEquals($totalGrossAmount, $dto->getPayload()['totalGrossAmount']);
+        $this->assertEquals($totalGrossAmount, $dto->getPayload()['ImporteTotalBruto']);
     }
 
     public function testSetTotalGrossAmountWithNegativeAmount()
@@ -234,7 +234,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto = new InvoiceFCADTO(null, null);
         $dto->setTotalGrossAmount($totalGrossAmount);
-        $this->assertEquals($totalGrossAmount, $dto->getPayload()['totalGrossAmount']);
+        $this->assertEquals($totalGrossAmount, $dto->getPayload()['ImporteTotalBruto']);
     }
 
     public function testSetSalesCondition()
@@ -246,7 +246,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto = new InvoiceFCADTO(null, null);
         $dto->setSalesCondition($salesCondition);
-        $this->assertEquals($salesCondition, $dto->getPayload()['salesCondition']);
+        $this->assertEquals($salesCondition, $dto->getPayload()['CondicionVenta']);
     }
 
     public function testSetSalesConditionIsEmpty()
@@ -258,7 +258,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto = new InvoiceFCADTO(null, null);
         $dto->setSalesCondition($salesCondition);
-        $this->assertEmpty($dto->getPayload()['salesCondition']);
+        $this->assertEmpty($dto->getPayload()['CondicionVenta']);
     }
 
     public function testSetNumber()
@@ -270,7 +270,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto = new InvoiceFCADTO(null, null);
         $dto->setNumber($number);
-        $this->assertEquals($number, $dto->getPayload()['number']);
+        $this->assertEquals($number, $dto->getPayload()['Numero']);
     }
 
     public function testSetNumberWithEmptyString()
@@ -281,7 +281,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto = new InvoiceFCADTO(null, null);
         $dto->setNumber($number);
-        $this->assertEquals(0, $dto->getPayload()['number']);
+        $this->assertEquals(0, $dto->getPayload()['Numero']);
     }
 
     public function testSetTypeConcept()
@@ -294,7 +294,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto->setTypeConcept($typeConcept);
 
-        $this->assertEquals($typeConcept, $dto->getPayload()['typeConcept']);
+        $this->assertEquals($typeConcept, $dto->getPayload()['TipoConcepto']);
     }
 
     public function testSetHighDateWithValidDate()
@@ -305,7 +305,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto = new InvoiceFCADTO(null, null);
         $dto->setHighDate($highDate);
-        $this->assertEquals($highDate, $dto->getPayload()['highDate']->format('Y-m-d'));
+        $this->assertEquals($highDate, $dto->getPayload()['FechaAlta']->format('Y-m-d'));
     }
 
     public function testSetHighDateWithNullDate()
@@ -316,7 +316,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto = new InvoiceFCADTO(null, null);
         $dto->setHighDate($highDate);
-        $this->assertNotNull($dto->getPayload()['highDate']);
+        $this->assertNotNull($dto->getPayload()['FechaAlta']);
     }
 
     public function testSetHighDateWithInvalidDate()
@@ -343,7 +343,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto->setSent(true);
 
-        $this->assertTrue($dto->getPayload()['sent']);
+        $this->assertTrue($dto->getPayload()['Enviada']);
     }
 
     public function testSetBalance()
@@ -356,7 +356,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto->setBalance($balance);
 
-        $this->assertEquals($balance, $dto->getPayload()['balance']);
+        $this->assertEquals($balance, $dto->getPayload()['Saldo']);
     }
 
     public function testSetAmountNotRecorded()
@@ -369,7 +369,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto->setAmountNotRecorded($amountNotRecorded);
 
-        $this->assertEquals($amountNotRecorded, $dto->getPayload()['amountNotRecorded']);
+        $this->assertEquals($amountNotRecorded, $dto->getPayload()['ImporteNoGrabado']);
     }
 
     public function testSetVATPerception()
@@ -382,7 +382,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto->setVATPerception($VATPerception);
 
-        $this->assertEquals($VATPerception, $dto->getPayload()['VATPerception']);
+        $this->assertEquals($VATPerception, $dto->getPayload()['PercepcionIVA']);
     }
 
     public function testSetPerceptionIIBB()
@@ -395,7 +395,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto->setPerceptionIIBB($perceptionIIBB);
 
-        $this->assertEquals($perceptionIIBB, $dto->getPayload()['perceptionIIBB']);
+        $this->assertEquals($perceptionIIBB, $dto->getPayload()['PercepcionIIBB']);
     }
 
     public function testSetSalesConditionID()
@@ -407,7 +407,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto = new InvoiceFCADTO(null, null);
         $dto->setSalesConditionID($salesConditionID);
-        $this->assertEquals($salesConditionID, $dto->getPayload()['salesConditionID']);
+        $this->assertEquals($salesConditionID, $dto->getPayload()['IDCondicionVenta']);
     }
 
     public function testSetSalesConditionIDIsEmpty()
@@ -419,7 +419,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto = new InvoiceFCADTO(null, null);
         $dto->setSalesConditionID($salesConditionID);
-        $this->assertEmpty($dto->getPayload()['salesConditionID']);
+        $this->assertEmpty($dto->getPayload()['IDCondicionVenta']);
     }
 
     public function testSetCurrencyId()
@@ -431,7 +431,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto = new InvoiceFCADTO(null, null);
         $dto->setCurrencyId($currencyId);
-        $this->assertEquals($currencyId, $dto->getPayload()['currencyId']);
+        $this->assertEquals($currencyId, $dto->getPayload()['IDMoneda']);
     }
 
     public function testSetExchangeRate()
@@ -443,7 +443,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto = new InvoiceFCADTO(null, null);
         $dto->setExchangeRate($exchangeRate);
-        $this->assertEquals($exchangeRate, $dto->getPayload()['exchangeRate']);
+        $this->assertEquals($exchangeRate, $dto->getPayload()['TipoCambio']);
     }
 
     public function testGetCommission()
@@ -455,7 +455,7 @@ class InvoiceFCADTOTest extends TestCase
     $dto = new InvoiceFCADTO(null, null);
     $dto->setAdditionalUserId(639);
     $dto->setCommission(22.09);
-    $commission = $dto->getPayload()['commission'];
+    $commission = $dto->getPayload()['Comision'];
     $this->assertNotNull($commission);
     $this->assertEquals(22.09, $commission);
 }
@@ -468,7 +468,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto = new InvoiceFCADTO(null, null);
         $dto->setSellerID(55);
-        $commission = $dto->getPayload()['commission'];
+        $commission = $dto->getPayload()['Comision'];
         $this->assertNotNull($commission);
         $this->assertEquals(20, $commission);
     }
@@ -481,7 +481,7 @@ class InvoiceFCADTOTest extends TestCase
 
         $dto = new InvoiceFCADTO(null, null);
         $dto->setAdditionalUserId(639);
-        $commission = $dto->getPayload()['commission'];
+        $commission = $dto->getPayload()['Comision'];
         $this->assertNotNull($commission);
         $this->assertEquals(99.0, $commission);
     }

@@ -92,7 +92,7 @@ class ReceiptRepository
         $max = Receipt::where('IDUsuario', $userId)
             ->where('Tipo', $type)
             ->where('IDPuntoVenta', $salePointId)
-            ->max(DB::raw('CAST(Numero AS UNSIGNED)'));
+            ->max(DB::raw('CAST(Numero AS BIGINT)'));
 
         if ($max > 0) {
             $number = str_pad($max + 1, 8, '0', STR_PAD_LEFT);
