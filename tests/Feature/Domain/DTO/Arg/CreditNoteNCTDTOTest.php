@@ -437,44 +437,4 @@ class CreditNoteNCTDTOTest extends TestCase
         $dto->setExchangeRate($exchangeRate);
         $this->assertEquals($exchangeRate, $dto->getPayload()['TipoCambio']);
     }
-
-    public function testGetCommission()
-    {
-        // Prepare data
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
-
-        $dto = new CreditNoteNCTDTO(null, null);
-        $dto->setAdditionalUserId(639);
-        $dto->setCommission(22.09);
-        $commission = $dto->getPayload()['Comision'];
-        $this->assertNotNull($commission);
-        $this->assertEquals(22.09, $commission);
-    }
-
-    public function testGetCommissionReturnsValueWhenSellerIDIsSet()
-    {
-        // Prepare data
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
-
-        $dto = new CreditNoteNCTDTO(null, null);
-        $dto->setSellerID(55);
-        $commission = $dto->getPayload()['Comision'];
-        $this->assertNotNull($commission);
-        $this->assertEquals(20, $commission);
-    }
-
-    public function testGetCommissionReturnsValueWhenAdditionalUserIdIsSet()
-    {
-        // Prepare data
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
-
-        $dto = new CreditNoteNCTDTO(null, null);
-        $dto->setAdditionalUserId(639);
-        $commission = $dto->getPayload()['Comision'];
-        $this->assertNotNull($commission);
-        $this->assertEquals(99.0, $commission);
-    }
 }

@@ -4,7 +4,9 @@ namespace App\Domain\DTO\Arg;
 
 use App\Domain\DTO\ReceiptDTOInterface;
 use App\Domain\DTO\Trait\DTOCommonMethodsTrait;
+use App\Models\CondicionesVenta;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Repositories\Mssql\CondicionesVentaRepository;
 use App\Utilities\DateParser;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
@@ -21,8 +23,6 @@ class CreditNoteNCBDTO implements ReceiptDTOInterface
     private string $recipientType;
     private string $documentNumber;
     private string $mode;
-    private Carbon $receiptDate;
-    private Carbon $expirationDate;
     private float $totalNetAmount;
     private float $totalGrossAmount;
     private ?string $salesCondition;
@@ -110,12 +110,10 @@ class CreditNoteNCBDTO implements ReceiptDTOInterface
 
     public function setReceiptDate(string $receiptDate): void
     {
-        $this->receiptDate = DateParser::parse($receiptDate);
     }
 
     public function setExpirationDate(string $expirationDate): void
     {
-        $this->expirationDate = DateParser::parse($expirationDate);
     }
 
     public function setTotalNetAmount(float $totalNetAmount): void
@@ -363,8 +361,8 @@ class CreditNoteNCBDTO implements ReceiptDTOInterface
             "NumeroDocumento" => $this->documentNumber ?? null,
             "Modo" => $this->mode ?? null,
             "Tipo" => "NCB",
-            "FechaComprobante" => $this->receiptDate ?? null,
-            "FechaVencimiento" => $this->expirationDate ?? null,
+            "FechaComprobante" => now(),
+            "FechaVencimiento" => now()->addDay(),
             "ImporteTotalNeto" => $this->totalNetAmount ?? null,
             "ImporteTotalBruto" => $this->totalGrossAmount ?? null,
             "CondicionVenta" => $salesCondition->Nombre ?? '',
@@ -416,5 +414,14 @@ class CreditNoteNCBDTO implements ReceiptDTOInterface
         return array_filter($payload, function ($value) {
             return !is_null($value);
         });
+    }
+
+    /**
+     * @return CondicionesVenta|null
+     */
+    private function getSalesCondition(): ?CondicionesVenta
+    {
+        $salesConditionRepository = new CondicionesVentaRepository($this->userId, $this->country);
+        return $salesConditionRepository->getCondition($this->salesConditionID ?? null);
     }
 }
