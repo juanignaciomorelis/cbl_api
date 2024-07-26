@@ -148,8 +148,6 @@ class PreviewPDFService
             $budgetCode = $this->calculateTextHeight($data['budgets'][$i]['code'],80,8);
             
             $budgetHeight = ($budgetCode > $budgetDescription) ? $budgetCode : $budgetDescription;
-
-            var_dump($budgetCode, $budgetDescription, $budgetHeight);
             
             $this->tableHeight += ($budgetHeight + 20);
             $budgets[$b][] = [...$data['budgets'][$i], 'tableHeight' => $this->tableHeight];
@@ -158,8 +156,6 @@ class PreviewPDFService
                 $b++;
             }
         }
-
-        exit;
 
         foreach ($budgets as $budget){
             $this->pdf->AddPage('P', 'A4');
