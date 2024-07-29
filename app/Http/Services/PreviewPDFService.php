@@ -3,11 +3,14 @@
 namespace App\Http\Services;
 
 use App\Repositories\Mssql\BudgetRepository;
+use App\Traits\PreviewPDFTrait;
 use Luecano\NumeroALetras\NumeroALetras;
 use TCPDF;
 
 class PreviewPDFService
 {
+    use PreviewPDFTrait;
+
     protected \TCPDF $pdf;
     protected int $budgetHeight;
     protected string $theme;
@@ -61,7 +64,7 @@ class PreviewPDFService
         $user = [
             'name' => $userInfo->Nombre,
             'businessName'  => $userInfo->RazonSocial,
-            'cuit'  => $document,
+            'document'  => $document,
             'phone' => $userInfo->Telefono,
             'residence' => $userInfo->Domicilio .' '. $userInfo->PisoDepto,
             'location' => $location,
@@ -69,6 +72,7 @@ class PreviewPDFService
             'startActivities' => $startActivities,
             'saleCondition' => $repository->saleCondition->Nombre ?? '',
             'seller' => isset($repository->seller->Email )? 'Vendedor: '.$repository->seller->Email  :'',
+            'documentType' => $documentType,
         ];
 
         $budgetInfo = $repository->first();
@@ -137,77 +141,18 @@ class PreviewPDFService
         $header = $this->htmlHeader($data['general']);
         $footer = $this->htmlFooter($data['footer']);
 
-        $budgets=[];
-        $budgetHeight = 0;
-        $this->tableHeight = 0;
-        $count = count($data['budgets']);
-        $b = 0;
+        $budgets = $this->arrayChunky($data, $this->budgetHeight);
+        $this->tableHeight = $budgets[1];
+        unset($budgets[1]);
         
-        for ($i=0; $i < $count; $i++){
-            $budgetDescription = $this->calculateTextHeight($data['budgets'][$i]['description'],185,8);
-            $budgetCode = $this->calculateTextHeight($data['budgets'][$i]['code'],80,8);
-            
-            $budgetHeight = ($budgetCode > $budgetDescription) ? $budgetCode : $budgetDescription;
-            
-            $this->tableHeight += ($budgetHeight + 20);
-            $budgets[$b][] = [...$data['budgets'][$i], 'tableHeight' => $this->tableHeight];
-            if($this->tableHeight > $this->budgetHeight){
-                if(($count-1) != $i) $this->tableHeight = 0;
-                $b++;
-            }
-        }
-
+        $budgets = $budgets[0];
         foreach ($budgets as $budget){
             $this->pdf->AddPage('P', 'A4');
-            //Quitar Style de HTML y pasarlo como Style
-            $html = '
-            <!DOCTYPE html>
-            <html lang="es">
-            <head>
-                <meta charset="UTF-8">
-                <title>Presupuesto</title>
-                <style>
-                    * { box-sizing: border-box; }
-                    body { font-family: Arial, sans-serif; margin: 0px }
-                    .header { background-color: #EBF2F9; padding: 0px , margin: 0px}
-                    .content { margin: 0px; background-color: #fff; }
-                    table { width: "100%"; border-collapse: collapse; margin: 0px; padding: 0xp 5px 0xp 10px }
-                    th, td { padding: 0px; margin: 0px; text-align: left; }
-                    tr { padding: 0px; margin: 0px;}
-                    h1 { margin: 0px; }
-                    p { margin: 0px;  font-size: 9px; line-height: 1.4 }
-                    .headerTable { background-color: #EBF2F9 }
-                    .infoTable { background-color: #D9D9D9; }
-                    .infoTableData { padding: 5px 10px }
-                    .headerTableRow { margin: 10px }
-                    .itemsTable {}
-                    .itemsTableHeader { background-color: #828282; color: white, text-align: center; padding: 5px 5px; font-size: 9px; }
-                    .itemsTableHeader { background-color: #828282; font-weight: 400; padding: 5px 5px; font-size: 9px; }
-                    .headerTableData { padding: 2px 5px; font-size: 9px; }
-                    .itemsTableData { font-size: 8px; border-left: 1px solid #D9D9D9; }
-                    .last { border-right: 1px solid #D9D9D9; }
-                    .itemsTableBody { border-bottom: 1px solid #D9D9D9; }
-                    .footer { background-color: #D9D9D9; padding: 10px; text-align: center; }
-                    .total { font-size: 9px; text-align: right; }
-                    .footerTable { background-color: #F2F2F2 }
-                    .footerTableData { height: 20px }
-                    .budgetTitle { font-size: 12px }
-                    .budgetNumber { font-size: 13px !important }
-                    .smallFont { font-size: 8px }
-                    .codeCell { background-color: #BFBFBF; color: #fff }
-                    .noSpacing {
-                        margin:0;
-                        padding: 0;
-                        line-height: 0;
-                    }
-                    .itemText { padding-top: 10px }
-                </style>
-            </head>
-            <body>';
+            $html = $this->htmlTitle();
 
             $html .= $header;
 
-            //if ($budget[0] == $budgets[0][0]) $budget['noTable'] = 1;
+            if ($budget == end($budgets))$budget['noTable'] = 1;
             $html .= $this->htmlItems($budget);
             array_pop($budgets);
             if(!$budgets){
@@ -216,9 +161,65 @@ class PreviewPDFService
             } else {
                 $html .= '</tbody></table>';
             }
-
+            
+            $html = preg_replace("/[\r\n|\n|\r]+/", '', $html);
             $this->pdf->writeHTML($html);
         }
+    }
+
+    private function htmlTitle(){
+        $html = '
+            <!DOCTYPE html>
+            <html lang="es">
+            <head>
+                <meta charset="UTF-8">
+                <title>Presupuesto</title>
+                '.$this->htmlStyle().'
+            </head>
+            <body>';
+
+        return preg_replace("/[\r\n|\n|\r]+/", '', $html);
+    }
+
+    
+    private function htmlStyle(){
+        return '
+            <style>
+                * { box-sizing: border-box; }
+                body { font-family: Arial, sans-serif; margin: 0px }
+                .header { background-color: #EBF2F9; padding: 0px , margin: 0px}
+                .content { margin: 0px; background-color: #fff; }
+                table { width: "100%"; border-collapse: collapse; margin: 0px; padding: 0xp 5px 0xp 10px }
+                th, td { padding: 0px; margin: 0px; text-align: left; }
+                tr { padding: 0px; margin: 0px;}
+                h1 { margin: 0px; }
+                p { margin: 0px;  font-size: 9px; line-height: 1.4 }
+                .headerTable { background-color: #EBF2F9 }
+                .infoTable { background-color: #D9D9D9; }
+                .infoTableData { padding: 5px 10px }
+                .headerTableRow { margin: 10px }
+                .itemsTable {}
+                .itemsTableHeader { background-color: #828282; color: white, text-align: center; padding: 5px 5px; font-size: 9px; }
+                .itemsTableHeader { background-color: #828282; font-weight: 400; padding: 5px 5px; font-size: 9px; }
+                .headerTableData { padding: 2px 5px; font-size: 9px; }
+                .itemsTableData { font-size: 8px; border-left: 1px solid #D9D9D9; }
+                .last { border-right: 1px solid #D9D9D9; }
+                .itemsTableBody { border-bottom: 1px solid #D9D9D9; }
+                .footer { background-color: #D9D9D9; padding: 10px; text-align: center; }
+                .total { font-size: 9px; text-align: right; }
+                .footerTable { background-color: #F2F2F2 }
+                .footerTableData { height: 20px }
+                .budgetTitle { font-size: 12px }
+                .budgetNumber { font-size: 13px !important }
+                .smallFont { font-size: 8px }
+                .codeCell { background-color: #BFBFBF; color: #fff }
+                .noSpacing {
+                    margin:0;
+                    padding: 0;
+                    line-height: 0;
+                }
+                .itemText { padding-top: 10px }
+            </style>';
     }
 
 
@@ -255,12 +256,12 @@ class PreviewPDFService
                     <td align="right" class="headerTableData"><p class="budgetNumber">Fecha:'.date('d-m-Y').'</p></td>
                 </tr>
                 <tr class="headerTableRow">
-                    <td class="headerTableData"><p>SUIPACHA 250 1</p></td>
+                    <td class="headerTableData"><p>'.$header['residence'].'</p></td>
                     <td align="right" class="headerTableData"><p>Validez: '.$header['validityDate'].'</p></td>
                 </tr>
                 <tr class="headerTableRow">
                     <td class="headerTableData"><p>'.$header['location'].'</p></td>
-                    <td align="right" class="headerTableData"><p>CUIT: 30708951842</p></td>
+                    <td align="right" class="headerTableData"><p>'.$header['documentType'].': '.$header['document'].'</p></td>
                 </tr>
                 <tr class="headerTableRow">
                     <td class="headerTableData"><p>Tel.: '.$header['phone'].'</p></td>
@@ -290,7 +291,7 @@ class PreviewPDFService
                 </tr>
                     <tr class="infoTableRow">
                         <td class="infoTableData"><p>Ubicación ' . htmlspecialchars($header['location']) . '</p></td>
-                        <td class="infoTableData"><p>DNI: ' . htmlspecialchars($header['cuit']) . '</p></td>
+                        <td class="infoTableData"><p>DNI: ' . htmlspecialchars($header['document']) . '</p></td>
                     </tr>
                     <tr  class="infoTableRow">
                         <td class="infoTableData"><p>Condición de venta ' . htmlspecialchars($header['saleCondition']) . '</p></td>
@@ -415,15 +416,6 @@ class PreviewPDFService
                 <td height="'.$total.'" class="itemsTableData"></td>
                 <td height="'.$total.'" class="itemsTableData last"></td>
             </tr>';
-    }
-
-
-    private function calculateTextHeight($text, $width, $fontSize) {
-        $avergateCharWhitd = $fontSize * 0.55;
-        $textWhitd = strlen($text) * $avergateCharWhitd;
-        $lines = ceil($textWhitd / $width);
-
-        return $lines * ($fontSize + 2);
     }
 
 }
