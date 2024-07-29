@@ -2,7 +2,7 @@
 
 namespace App\Domain\DTO\Arg;
 
-use App\Domain\DTO\BaseReceiptDTOInterface;
+use App\Domain\DTO\ReceiptDTOInterface;
 use App\Domain\DTO\Trait\DTOCommonMethodsTrait;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\ReceiptRepository;
@@ -11,7 +11,7 @@ use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
-class InvoiceCOTDTO implements BaseReceiptDTOInterface
+class InvoiceCOTDTO implements ReceiptDTOInterface
 {
     use DTOCommonMethodsTrait;
 
@@ -40,11 +40,11 @@ class InvoiceCOTDTO implements BaseReceiptDTOInterface
     private string $attributes;
     private bool $applyPerceptionRG5329;
     private ?string $cae;
-    private ?Carbon $dateCAE;
+    private ?Carbon $CAEDate;
     private ?array $error;
     private ?Carbon $sendDate;
     private ?array $shippingError;
-    private ?Carbon $dateReceived;
+    private ?Carbon $receivedDat;
     private ?string $observations;
     private ?int $idJurisdiction;
     private ?string $userHigh;
@@ -71,7 +71,7 @@ class InvoiceCOTDTO implements BaseReceiptDTOInterface
     private Collection $items;
     private string $country;
 
-    public function __construct(?int $userId, ?string $country)
+    public function __construct(?int $userId = null, ?string $country = null)
     {
         $this->userId = $userId ?? JWTAuth::id();
         $this->country = $country ?? JWTAuth::country();
@@ -197,9 +197,9 @@ class InvoiceCOTDTO implements BaseReceiptDTOInterface
         $this->cae = $cae ?? null;
     }
 
-    public function setDateCAE(?string $dateCAE): void
+    public function setCAEDate(?string $CAEDate): void
     {
-        $this->dateCAE = $dateCAE ? DateParser::parse($dateCAE) : null;
+        $this->CAEDate = $CAEDate ? DateParser::parse($CAEDate) : null;
     }
 
     public function setError(?array $error): void
@@ -217,9 +217,9 @@ class InvoiceCOTDTO implements BaseReceiptDTOInterface
         $this->shippingError = $shippingError ?? null;
     }
 
-    public function setDateReceived(?string $dateReceived): void
+    public function setReceivedDate(?string $receivedDate): void
     {
-        $this->dateReceived = $dateReceived ? DateParser::parse($dateReceived) : null;
+        $this->receivedDat = $receivedDate ? DateParser::parse($receivedDate) : null;
     }
 
     public function setObservations(?string $observations): void
@@ -337,6 +337,16 @@ class InvoiceCOTDTO implements BaseReceiptDTOInterface
         $this->items = collect($items);
     }
 
+    public function setMode(string $mode): void
+    {
+        // TODO: Implement setMode() method.
+    }
+
+    public function setProcessDate(?string $processDate): void
+    {
+        // TODO: Implement setDateProcess() method.
+    }
+
     /**
      * @return array
      */
@@ -374,12 +384,12 @@ class InvoiceCOTDTO implements BaseReceiptDTOInterface
             "Atributos" => $this->attributes ?? null,
             "AplicarPercepcionRG5329" => $this->applyPerceptionRG5329 ?? null,
             "CAE" => $this->cae ?? null,
-            "FechaCAE" => $this->dateCAE ?? null,
+            "FechaCAE" => $this->CAEDate ?? null,
             "Error" => $this->error ?? null,
             "FechaProceso" => now(),
             "FechaEnvio" => $this->sendDate ?? null,
             "ErrorEnvio" => $this->shippingError ?? null,
-            "FechaRecepcion" => $this->dateReceived ?? null,
+            "FechaRecepcion" => $this->receivedDat ?? null,
             "Observaciones" => $this->observations ?? null,
             "IDJurisdiccion" => $this->idJurisdiction ?? null,
             "UsuarioAlta" => $this->userHigh ?? null,

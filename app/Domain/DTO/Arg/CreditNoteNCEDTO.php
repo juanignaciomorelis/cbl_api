@@ -5,7 +5,6 @@ namespace App\Domain\DTO\Arg;
 use App\Domain\DTO\ReceiptDTOInterface;
 use App\Domain\DTO\Trait\DTOCommonMethodsTrait;
 use App\Models\CondicionesVenta;
-use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\CondicionesVentaRepository;
 use App\Utilities\DateParser;
 use Carbon\Carbon;
@@ -42,12 +41,12 @@ class CreditNoteNCEDTO implements ReceiptDTOInterface
     private string $attributes;
     private bool $applyPerceptionRG5329;
     private ?string $cae;
-    private ?Carbon $dateCAE;
+    private ?Carbon $CAEDate;
     private ?array $error;
-    private ?Carbon $dateProcess;
+    private ?Carbon $processDate;
     private ?Carbon $sendDate;
     private ?array $shippingError;
-    private ?Carbon $dateReceived;
+    private ?Carbon $receivedDate;
     private ?string $observations;
     private ?int $idJurisdiction;
     private ?string $userHigh;
@@ -74,10 +73,10 @@ class CreditNoteNCEDTO implements ReceiptDTOInterface
     private Collection $items;
     private string $country;
 
-    public function __construct(?int $userId, ?string $country)
+    public function __construct(?int $userId = null, ?string $country = null)
     {
-        $this->userId = $userId ?? JWTAuth::id();
-        $this->country = $country ?? JWTAuth::country();
+        $this->userId = $userId;
+        $this->country = $country;
     }
 
     public function setId(?int $id): void
@@ -205,9 +204,9 @@ class CreditNoteNCEDTO implements ReceiptDTOInterface
         $this->cae = $cae ?? null;
     }
 
-    public function setDateCAE(?string $dateCAE): void
+    public function setCAEDate(?string $CAEDate): void
     {
-        $this->dateCAE = $dateCAE ? DateParser::parse($dateCAE) : null;
+        $this->CAEDate = $CAEDate ? DateParser::parse($CAEDate) : null;
     }
 
     public function setError(?array $error): void
@@ -215,9 +214,9 @@ class CreditNoteNCEDTO implements ReceiptDTOInterface
         $this->error = $error ?? null;
     }
 
-    public function setDateProcess(?string $dateProcess): void
+    public function setProcessDate(?string $processDate): void
     {
-        $this->dateProcess = $dateProcess ? DateParser::parse($dateProcess) : null;
+        $this->processDate = $processDate ? DateParser::parse($processDate) : null;
     }
 
     public function setSendDate(?string $sendDate): void
@@ -230,9 +229,9 @@ class CreditNoteNCEDTO implements ReceiptDTOInterface
         $this->shippingError = $shippingError ?? null;
     }
 
-    public function setDateReceived(?string $dateReceived): void
+    public function setReceivedDate(?string $receivedDate): void
     {
-        $this->dateReceived = $dateReceived ? DateParser::parse($dateReceived) : null;
+        $this->receivedDate = $receivedDate ? DateParser::parse($receivedDate) : null;
     }
 
     public function setObservations(?string $observations): void
@@ -384,12 +383,12 @@ class CreditNoteNCEDTO implements ReceiptDTOInterface
             "Atributos" => $this->attributes ?? null,
             "AplicarPercepcionRG5329" => $this->applyPerceptionRG5329 ?? null,
             "CAE" => $this->cae ?? null,
-            "FechaCAE" => $this->dateCAE ?? null,
+            "FechaCAE" => $this->CAEDate ?? null,
             "Error" => $this->error ?? null,
-            "FechaProceso" => $this->dateProcess ?? null,
+            "FechaProceso" => $this->processDate ?? null,
             "FechaEnvio" => $this->sendDate ?? null,
             "ErrorEnvio" => $this->shippingError ?? null,
-            "FechaRecepcion" => $this->dateReceived ?? null,
+            "FechaRecepcion" => $this->receivedDate ?? null,
             "Observaciones" => $this->observations ?? null,
             "IDJurisdiccion" => $this->idJurisdiction ?? null,
             "UsuarioAlta" => $this->userHigh ?? null,

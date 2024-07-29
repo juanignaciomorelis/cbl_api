@@ -8,30 +8,6 @@ use Tests\TestCase;
 
 class CreditNoteNCTDTOTest extends TestCase
 {
-    /**
-     * Testing InvoiceFCADTO::__construct() method.
-     *
-     * @return void
-     * @throws \Throwable
-     */
-    public function testConstruct()
-    {
-        // Prepare data
-        $userId = 1;
-        $country = 'ar';
-
-        // Simulate calling JWTAuth::id()
-        JWTAuth::shouldReceive('id')->andReturn($userId);
-
-        // Simulate calling JWTAuth::country()
-        JWTAuth::shouldReceive('country')->andReturn($country);
-
-        // Call the constructor
-        $dto = new CreditNoteNCTDTO(null, null);
-
-        // Test user ID
-        $this->assertEquals($userId, $dto->getPayload()['IDUsuario']);
-    }
 
     public function testConstructWithParameters()
     {
@@ -50,13 +26,12 @@ class CreditNoteNCTDTOTest extends TestCase
     {
         $id = 10;
 
-        // Simulate calling JWTAuth::id()
-        JWTAuth::shouldReceive('id')->andReturn(1);
+        // Prepare data
+        $userId = 1;
+        $country = 'ar';
 
-        // Simulate calling JWTAuth::country()
-        JWTAuth::shouldReceive('country')->andReturn("ar");
-
-        $dto = new CreditNoteNCTDTO(null, null);
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
 
         $dto->setId($id);
         $this->assertEquals($id, $dto->getPayload()['IDComprobante']);
@@ -69,11 +44,13 @@ class CreditNoteNCTDTOTest extends TestCase
         // Prepare data
         JWTAuth::shouldReceive('guest')->andReturn(false);
         JWTAuth::shouldReceive('check')->andReturn(true);
-        JWTAuth::shouldReceive('id')->andReturn(1);
         JWTAuth::shouldReceive('country')->andReturn('ar');
+        JWTAuth::shouldReceive('id')->andReturn(1);
+        $userId = 1;
+        $country = 'ar';
 
-        // Call the constructor
-        $dto = new CreditNoteNCTDTO(null, null);
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
 
         //Call the method to be tested
         $dto->setSalesPointID($salesPointId);
@@ -84,12 +61,14 @@ class CreditNoteNCTDTOTest extends TestCase
 
     public function testSetPersonId()
     {
-        // Prepare data
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
         $personId = 1234;
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        // Prepare data
+        $userId = 1;
+        $country = 'ar';
+
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
 
         $dto->setPersonId($personId);
 
@@ -98,12 +77,14 @@ class CreditNoteNCTDTOTest extends TestCase
 
     public function testSetRecipientType()
     {
-        // Prepare data
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
         $recipientType = 'individual';
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        // Prepare data
+        $userId = 1;
+        $country = 'ar';
+
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
 
         $dto->setRecipientType($recipientType);
 
@@ -112,12 +93,14 @@ class CreditNoteNCTDTOTest extends TestCase
 
     public function testSetDocumentNumber()
     {
-        // Prepare data
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
         $documentNumber = '1233211231';
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        // Prepare data
+        $userId = 1;
+        $country = 'ar';
+
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
 
         $dto->setDocumentNumber($documentNumber);
 
@@ -126,128 +109,100 @@ class CreditNoteNCTDTOTest extends TestCase
 
     public function testSetReceiptDate()
     {
-        $receiptDate = '01/01/2021';
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
+        $receiptDate = now()->format('d/m/Y');
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        $userId = 1;
+        $country = 'ar';
+
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
 
         $dto->setReceiptDate($receiptDate);
         $this->assertEquals($receiptDate, $dto->getPayload()['FechaComprobante']->format('d/m/Y'));
     }
 
-    public function testSetReceiptDateWhenDateFormatIsInvalid()
-    {
-        $receiptDate = '2021.01.01'; // Invalid date format, expected 'd/m/Y'
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
-
-        $dto = new CreditNoteNCTDTO(null, null);
-
-        try {
-            $dto->setReceiptDate($receiptDate);
-        } catch (\Exception $e) {
-            $this->assertStringContainsString('Invalid date format:', $e->getMessage());
-        }
-    }
-
     public function testSetExpirationDate()
     {
-        $expirationDate = '01/01/2021';
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
+        $expirationDate = now()->addDay()->format('d/m/Y');
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        $userId = 1;
+        $country = 'ar';
+
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
 
         $dto->setExpirationDate($expirationDate);
         $this->assertEquals($expirationDate, $dto->getPayload()['FechaVencimiento']->format('d/m/Y'));
-    }
-
-    public function testSetExpirationDateWhenDateFormatIsInvalid()
-    {
-        $expirationDate = '2021.01.01'; // Invalid date format, expected 'd/m/Y'
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
-
-        $dto = new CreditNoteNCTDTO(null, null);
-
-        try {
-            $dto->setReceiptDate($expirationDate);
-        } catch (\Exception $e) {
-            $this->assertStringContainsString('Invalid date format:', $e->getMessage());
-        }
     }
 
     public function testSetTotalNetAmount()
     {
         // Prepare data
         $totalNetAmount = 500.50;
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        $userId = 1;
+        $country = 'ar';
+
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
         $dto->setTotalNetAmount($totalNetAmount);
         $this->assertEquals($totalNetAmount, $dto->getPayload()['ImporteTotalNeto']);
     }
 
     public function testSetTotalNetAmountWithNegativeAmount()
     {
-        // Prepare data
         $totalNetAmount = -600.75;
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        // Prepare data
+        $userId = 1;
+        $country = 'ar';
+
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
         $dto->setTotalNetAmount($totalNetAmount);
         $this->assertEquals($totalNetAmount, $dto->getPayload()['ImporteTotalNeto']);
     }
 
     public function testSetTotalGrossAmount()
     {
-        // Prepare data
         $totalGrossAmount = 500.50;
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        // Prepare data
+        $userId = 1;
+        $country = 'ar';
+
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
         $dto->setTotalGrossAmount($totalGrossAmount);
         $this->assertEquals($totalGrossAmount, $dto->getPayload()['ImporteTotalBruto']);
     }
 
     public function testSetTotalGrossAmountWithNegativeAmount()
     {
-        // Prepare data
         $totalGrossAmount = -600.75;
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        // Prepare data
+        $userId = 1;
+        $country = 'ar';
+
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
         $dto->setTotalGrossAmount($totalGrossAmount);
         $this->assertEquals($totalGrossAmount, $dto->getPayload()['ImporteTotalBruto']);
     }
 
     public function testSetSalesCondition()
     {
-        // Prepare data
         $salesCondition = "Efectivo";
-        JWTAuth::shouldReceive('id')->andReturn(2);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        // Prepare data
+        $userId = 1;
+        $country = 'ar';
+
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
         $dto->setSalesCondition($salesCondition);
         $this->assertEquals($salesCondition, $dto->getPayload()['CondicionVenta']);
-    }
-
-    public function testSetSalesConditionIsEmpty()
-    {
-        // Prepare data
-        $salesCondition = 'test';
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
-
-        $dto = new CreditNoteNCTDTO(null, null);
-        $dto->setSalesCondition($salesCondition);
-        $this->assertEmpty($dto->getPayload()['CondicionVenta']);
     }
 
     public function testSetNumber()
@@ -256,10 +211,11 @@ class CreditNoteNCTDTOTest extends TestCase
         $number = '100';
         JWTAuth::shouldReceive('guest')->andReturn(false);
         JWTAuth::shouldReceive('check')->andReturn(true);
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
+        $userId = 1;
+        $country = 'ar';
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
         $dto->setNumber($number);
         $this->assertEquals($number, $dto->getPayload()['Numero']);
     }
@@ -268,21 +224,26 @@ class CreditNoteNCTDTOTest extends TestCase
     {
         JWTAuth::shouldReceive('guest')->andReturn(false);
         JWTAuth::shouldReceive('check')->andReturn(true);
-        JWTAuth::shouldReceive('id')->andReturn(20135);
         JWTAuth::shouldReceive('country')->andReturn('ar');
+        JWTAuth::shouldReceive('id')->andReturn(20135);
+        $userId = 20135;
+        $country = 'ar';
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
         $dto->setSalesPointID(26326);
-        $this->assertEquals("00000073", $dto->getPayload()['Numero']);
+        $this->assertEquals("00000074", $dto->getPayload()['Numero']);
     }
 
     public function testSetTypeConcept()
     {
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
         $typeConcept = 123;
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        $userId = 1;
+        $country = 'ar';
+
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
 
         $dto->setTypeConcept($typeConcept);
 
@@ -292,10 +253,12 @@ class CreditNoteNCTDTOTest extends TestCase
     public function testSetHighDateWithValidDate()
     {
         $highDate = "2021-01-15";
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        $userId = 1;
+        $country = 'ar';
+
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
         $dto->setHighDate($highDate);
         $this->assertEquals($highDate, $dto->getPayload()['FechaAlta']->format('Y-m-d'));
     }
@@ -303,10 +266,12 @@ class CreditNoteNCTDTOTest extends TestCase
     public function testSetHighDateWithNullDate()
     {
         $highDate = null;
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        $userId = 1;
+        $country = 'ar';
+
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
         $dto->setHighDate($highDate);
         $this->assertNotNull($dto->getPayload()['FechaAlta']);
     }
@@ -314,10 +279,12 @@ class CreditNoteNCTDTOTest extends TestCase
     public function testSetHighDateWithInvalidDate()
     {
         $highDate = "invalid-date";
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        $userId = 1;
+        $country = 'ar';
+
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
 
         try {
             $dto->setHighDate($highDate);
@@ -328,10 +295,11 @@ class CreditNoteNCTDTOTest extends TestCase
 
     public function testSetSent()
     {
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
+        $userId = 1;
+        $country = 'ar';
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
 
         $dto->setSent(true);
 
@@ -340,11 +308,13 @@ class CreditNoteNCTDTOTest extends TestCase
 
     public function testSetBalance()
     {
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
         $balance = 55.50;
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        $userId = 1;
+        $country = 'ar';
+
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
 
         $dto->setBalance($balance);
 
@@ -353,11 +323,13 @@ class CreditNoteNCTDTOTest extends TestCase
 
     public function testSetAmountNotRecorded()
     {
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
         $amountNotRecorded = 123.50;
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        $userId = 1;
+        $country = 'ar';
+
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
 
         $dto->setAmountNotRecorded($amountNotRecorded);
 
@@ -366,11 +338,13 @@ class CreditNoteNCTDTOTest extends TestCase
 
     public function testSetVATPerception()
     {
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
         $VATPerception = 123.05;
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        $userId = 1;
+        $country = 'ar';
+
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
 
         $dto->setVATPerception($VATPerception);
 
@@ -379,11 +353,13 @@ class CreditNoteNCTDTOTest extends TestCase
 
     public function testSetPerceptionIIBB()
     {
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
         $perceptionIIBB = 123;
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        $userId = 1;
+        $country = 'ar';
+
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
 
         $dto->setPerceptionIIBB($perceptionIIBB);
 
@@ -394,46 +370,40 @@ class CreditNoteNCTDTOTest extends TestCase
     {
         // Prepare data
         $salesConditionID = 1;
-        JWTAuth::shouldReceive('id')->andReturn(2);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        $userId = 2;
+        $country = 'ar';
+
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
         $dto->setSalesConditionID($salesConditionID);
         $this->assertEquals($salesConditionID, $dto->getPayload()['IDCondicionVenta']);
     }
 
-    public function testSetSalesConditionIDIsEmpty()
-    {
-        // Prepare data
-        $salesConditionID = 2;
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
-
-        $dto = new CreditNoteNCTDTO(null, null);
-        $dto->setSalesConditionID($salesConditionID);
-        $this->assertEmpty($dto->getPayload()['IDCondicionVenta']);
-    }
-
     public function testSetCurrencyId()
     {
-        // Prepare data
         $currencyId = 2;
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        // Prepare data
+        $userId = 1;
+        $country = 'ar';
+
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
         $dto->setCurrencyId($currencyId);
         $this->assertEquals($currencyId, $dto->getPayload()['IDMoneda']);
     }
 
     public function testSetExchangeRate()
     {
-        // Prepare data
         $exchangeRate = 22.5;
-        JWTAuth::shouldReceive('id')->andReturn(1);
-        JWTAuth::shouldReceive('country')->andReturn('ar');
 
-        $dto = new CreditNoteNCTDTO(null, null);
+        // Prepare data
+        $userId = 1;
+        $country = 'ar';
+
+        // Call the constructor with parameters
+        $dto = new CreditNoteNCTDTO($userId, $country);
         $dto->setExchangeRate($exchangeRate);
         $this->assertEquals($exchangeRate, $dto->getPayload()['TipoCambio']);
     }

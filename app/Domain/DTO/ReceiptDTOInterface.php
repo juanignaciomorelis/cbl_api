@@ -6,7 +6,7 @@ interface ReceiptDTOInterface
 {
     public function setMode(string $mode): void;
 
-    public function setDateProcess(?string $dateProcess): void;
+    public function setProcessDate(?string $processDate): void;
 
     public function setReceiptDate(string $receiptDate): void;
 
@@ -56,7 +56,7 @@ interface ReceiptDTOInterface
 
     public function setCAE(?string $cae): void;
 
-    public function setDateCAE(?string $dateCAE): void;
+    public function setCAEDate(?string $CAEDate): void;
 
     public function setError(?array $error): void;
 
@@ -64,7 +64,7 @@ interface ReceiptDTOInterface
 
     public function setShippingError(?array $shippingError): void;
 
-    public function setDateReceived(?string $dateReceived): void;
+    public function setReceivedDate(?string $receivedDate): void;
 
     public function setObservations(?string $observations): void;
 

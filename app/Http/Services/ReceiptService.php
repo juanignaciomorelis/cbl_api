@@ -34,4 +34,13 @@ class ReceiptService extends Service
          return $this->receiptRepository->getReceiptsById($id);
      }
 
+    /**
+     * @param array $payload
+     * @return \App\Models\Receipt
+     * @throws \Exception
+     */
+    public function create(array $payload): \App\Models\Receipt
+    {
+        return $this->receiptRepository->create($payload);
+    }
 }

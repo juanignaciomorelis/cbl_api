@@ -5,6 +5,7 @@ namespace App\Repositories\Mssql;
 use App\Models\Receipt;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Traits\DocumentNumberTrait;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 class ReceiptRepository
@@ -85,6 +86,14 @@ class ReceiptRepository
         ])->find($id);
     }
 
+    /**
+     * Get the next receipt number for a given type, user ID, and sale point ID
+     *
+     * @param string $type The type of the receipt
+     * @param int $userId The ID of the user
+     * @param int $salePointId The ID of the sale point
+     * @return string The next receipt number
+     */
     public static function getNextReceiptNumber(string $type, int $userId, int $salePointId): string
     {
         $number = "00000001";
@@ -99,5 +108,28 @@ class ReceiptRepository
         }
 
         return $number;
+    }
+
+    /**
+     * Create a new receipt
+     * @param array $payload
+     * @return Receipt
+     * @throws \Exception
+     */
+    public function create(array $payload): Receipt
+    {
+        DB::beginTransaction();
+
+        try {
+            $receipt = new Receipt();
+            $receipt->fill(Arr::except($payload, ['items']));
+            $receipt->save();
+
+            DB::commit();
+            return $receipt;
+        } catch (\Exception $e) {
+            DB::rollBack();
+            throw $e;
+        }
     }
 }
