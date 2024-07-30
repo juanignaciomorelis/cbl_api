@@ -7,5 +7,5 @@ return [
         'EX' => 'Exento',
         'NA' => 'IVA No Alcanzado',
     ],
-    'itemsHeight' => 300,
+    'itemsHeight' => 600,
 ];
