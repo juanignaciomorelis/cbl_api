@@ -389,7 +389,7 @@ class PreviewPDFService
                 $total = 0;
 
                 $html .='
-                    <tr height="'.$total.'" bgColor="blue" class="itemsTableRow">
+                    <tr height="'.$total.'" class="itemsTableRow">
                         <td height="'.$total.'" class="itemsTableData"></td>
                         <td height="'.$total.'" class="itemsTableData"></td>
                         <td height="'.$total.'" class="itemsTableData"></td>
@@ -405,9 +405,9 @@ class PreviewPDFService
     }
 
     private function lastTable(){
-        $total = (420 - $this->tableHeight);
+        $total = (350 - $this->tableHeight);
         return '
-            <tr height="'.$total.'" bgColor="red" class="itemsTableRow">
+            <tr height="'.$total.'" class="itemsTableRow">
                 <td height="'.$total.'" class="itemsTableData"></td>
                 <td height="'.$total.'" class="itemsTableData"></td>
                 <td height="'.$total.'" class="itemsTableData"></td>
