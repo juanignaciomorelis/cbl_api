@@ -3,6 +3,7 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\CondicionesVenta;
+use Illuminate\Database\Eloquent\Builder;
 
 
 class CondicionesVentaRepository
@@ -101,4 +102,24 @@ class CondicionesVentaRepository
         }
     }
 
+    /**
+     * Retrieves the condition of sale based on the provided condition ID or condition name. If no condition ID is provided,
+     * it defaults to "Cuenta Corriente".
+     *
+     * @param int|null $conditionId (optional) The ID of the condition of sale
+     * @param string|null $conditionName (optional) The name of the condition of sale
+     * @return CondicionesVenta|null The retrieved condition of sale
+     */
+    public function getCondition(?int $conditionId = null, ?string $conditionName = "Cuenta Corriente"): ?CondicionesVenta
+    {
+        return CondicionesVenta::on($this->country)
+            ->where('IDUsuario', $this->user_id)
+            ->when($conditionId, function(Builder $query) use ($conditionId) {
+                $query->where('IDCondicionVenta', $conditionId);
+            })
+            ->when(!$conditionId && $conditionName, function(Builder $query) use ($conditionName) {
+                $query->where('Nombre', $conditionName);
+            })
+            ->first();
+    }
 }
