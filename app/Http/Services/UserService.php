@@ -585,10 +585,10 @@ class UserService
     public function getObservations($country, $user){
 
         $columns = [
-            'ObservacionesRemito AS dispatchNoteObserver',
-            'ObservacionesFc AS fcObserver',
-            'ObservacionesPresupuestos as budgetObserver',
-            'ObservacionesOrdenesPago as paymentOrderobserver'
+            'ObservacionesRemito AS dispatchNoteObservation',
+            'ObservacionesFc AS fcObservation',
+            'ObservacionesPresupuestos as budgetObservation',
+            'ObservacionesOrdenesPago as paymentOrderObservation'
             ];
         
         return Usuario::on($country)->select($columns)
