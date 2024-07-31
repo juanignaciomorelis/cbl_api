@@ -76,7 +76,6 @@ class BudgetExport implements FromCollection, WithHeadings, WithEvents, WithStyl
         $rows = [];
 
         foreach($data as $row){
-            //dd($row);
             $dataRow['numero'] =  $row->Numero;
             $dataRow['razon'] =  strtoupper($row->person->RazonSocial);
             $dataRow['fecha'] =  $row->FechaAlta->format('d/m/Y');
