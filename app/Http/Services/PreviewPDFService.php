@@ -15,7 +15,7 @@ class PreviewPDFService
 
     public function __construct()
     {
-        $this->budgetHeight = config('previewpdf.itemsHeight');
+        $this->budgetHeight = config('previewpdf.budget.itemsHeight');
         $this->pdf  = new TCPDF();
 
         $this->pdf->setAutoPageBreak(true, 0);
@@ -39,12 +39,10 @@ class PreviewPDFService
     private function budgetHtml($id){
         $budgetPreview = new BudgetPreviewService;
         $data   = $budgetPreview->makeBudget($id);
-
         $header = $budgetPreview->htmlHeader($data['header']);
         $footer = $budgetPreview->htmlFooter($data['footer']);
 
         $budgets = $this->arrayChunky($data['budgets'], $this->budgetHeight);
-
         $this->tableHeight = $budgets[1];
         unset($budgets[1]);
         $budgets = $budgets[0];

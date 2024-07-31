@@ -4,6 +4,7 @@ namespace App\Http\Services;
 
 use App\Models\City;
 use App\Models\Province;
+use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\BudgetRepository;
 use Carbon\Carbon;
 use Luecano\NumeroALetras\NumeroALetras;
@@ -15,7 +16,7 @@ class BudgetPreviewService {
     public function makeBudget($id){
         $repository = (new BudgetRepository)->getBudget($id);
         $this->decimals = $repository->user->CantidadDecimales ?? 2;
-        $this->theme = $repository->user->Theme;
+        $this->theme = (JWTAuth::country() == 'ar') ? $repository->user->TemplateFc : 'default';
         
         return [
            'header' => [
@@ -100,10 +101,10 @@ class BudgetPreviewService {
 
         return [
             'currencySymbol' => $repository->currency->currencyBase->CodigoMoneda,
-            'netAmount' => number_format($netAmount, $this->decimals, ',', ''),
+            'netAmount' => number_format($netAmount, $this->decimals, ',', '.'),
             'nonTaxed' => $nonTaxed,
             'iva' => ($repository->budgetDetails->first())->Iva,
-            'ivaAmount' => number_format($iva, $this->decimals, ',', ''),
+            'ivaAmount' => number_format($iva, $this->decimals, ',', '.'),
             'total' => $repository->ImporteTotalNeto,
             'observations' => $observations,
         ];
@@ -151,14 +152,14 @@ class BudgetPreviewService {
             <style>
                 * { box-sizing: border-box; }
                 body { font-family: Arial, sans-serif; margin: 0px }
-                .header { background-color: #EBF2F9; padding: 0px , margin: 0px}
+                .header { background-color: '.config('previewpdf.budget.template.'.$this->theme).'; padding: 0px , margin: 0px}
                 .content { margin: 0px; background-color: #fff; }
                 table { width: "100%"; border-collapse: collapse; margin: 0px; padding: 0xp 5px 0xp 10px }
                 th, td { padding: 0px; margin: 0px; text-align: left; }
                 tr { padding: 0px; margin: 0px;}
                 h1 { margin: 0px; }
                 p { margin: 0px;  font-size: 9px; line-height: 1.4 }
-                .headerTable { background-color: #EBF2F9 }
+                .headerTable { background-color: '.config('previewpdf.budget.template.'.$this->theme).' }
                 .infoTable { background-color: #D9D9D9; }
                 .infoTableData { padding: 5px 10px }
                 .headerTableRow { margin: 10px }
@@ -275,7 +276,7 @@ class BudgetPreviewService {
 
     public function htmlFooter($footer){
         $toText = (new NumeroALetras)->toMoney($footer['total'], $this->decimals);
-        $total = number_format($footer['total'], $this->decimals, ',', '');
+        $total = number_format(round($footer['total'], $this->decimals), $this->decimals, ',', '.');
         $symbol = $footer['currencySymbol'];
         return '
             <table class="footerTable">
@@ -331,14 +332,18 @@ class BudgetPreviewService {
         $noTable = isset($items['noTable']) ? $items['noTable'] : 0;
         unset($items['noTable']);
         foreach ($items as $item) {
-            if (!is_numeric($item['unitPrice']) && is_numeric($item['quantity'])) $total = $item['unitPrice'] * $item['quantity'];
+            if (is_numeric($item['unitPrice']) && is_numeric($item['quantity'])) $total = $item['unitPrice'] * $item['quantity'];
                 else $total = '';
+            
+            if (is_numeric($total)) $total = number_format(round($total,$this->decimals),$this->decimals, ',', '.');
+            $unitPrice = number_format(round($item['unitPrice'],$this->decimals),$this->decimals, ',', '.');
+            
             $html .= '
                 <tr height="'.$item['itemHeight'].'" valign="middle"  class="itemsTableRow">
                     <td height="'.$item['itemHeight'].'" width="60" valign="middle" align="center" class="itemsTableData">'.$item['quantity'].'</td>
                     <td width="80" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$item['code'].'</td>
                     <td width="185" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$item['description'].'</td>
-                    <td width="84" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$item['unitPrice'].'</td>
+                    <td width="84" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$unitPrice.'</td>
                     <td width="40" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$item['iva'].' % </td>
                     <td width="40" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$item['bonus'].' %</td>
                     <td width="80" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData last">'.$total.'</td>
