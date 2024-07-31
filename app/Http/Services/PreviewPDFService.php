@@ -36,9 +36,10 @@ class PreviewPDFService
         return $this->pdf->Output('', 'S');
     }
 
-    private function budgetHtml($id){
+    private function budgetHtml($id = null, $body = []){
         $budgetPreview = new BudgetPreviewService;
-        $data   = $budgetPreview->makeBudget($id);
+        
+        $data   = $id ? $budgetPreview->makeBudget($id) : $budgetPreview->makeBudgetBody($body);
         $header = $budgetPreview->htmlHeader($data['header']);
         $footer = $budgetPreview->htmlFooter($data['footer']);
 
@@ -67,5 +68,14 @@ class PreviewPDFService
             $html = preg_replace("/[\r\n|\n|\r]+/", '', $html);
             $this->pdf->writeHTML($html);
         }
+    }
+
+
+    public function bodyPreview($request, $type = null) {
+        match ($type) {
+            default => $this->budgetHtml(null,$request),
+        };
+        
+        return $this->pdf->Output('', 'S');
     }
 }

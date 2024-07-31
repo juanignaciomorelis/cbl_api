@@ -21,4 +21,13 @@ class PreviewPDFController extends Controller
             "Content-Disposition" => "attachment; filename=$this->fileName"
         ]);
     }
+
+    public function bodyPreview(Request $request) {
+        $file = $this->previewService->bodyPreview($request->all());
+
+        return response()->streamDownload(function() use (&$file) {echo $file;}, $this->fileName, [
+            "Content-type" => "application/pdf",
+            "Content-Disposition" => "attachment; filename=$this->fileName"
+        ]);
+    }
 }
