@@ -5,6 +5,7 @@ namespace App\Repositories\Mssql;
 use App\Models\Receipt;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Traits\DocumentNumberTrait;
+use Illuminate\Support\Facades\DB;
 
 class ReceiptRepository
 {
@@ -78,10 +79,25 @@ class ReceiptRepository
     {
         return Receipt::with([
             'user',
-            'currency',
             'currency.currencybase',
             'person',
             'salePoint'
         ])->find($id);
+    }
+
+    public static function getNextReceiptNumber(string $type, int $userId, int $salePointId): string
+    {
+        $number = "00000001";
+
+        $max = Receipt::where('IDUsuario', $userId)
+            ->where('Tipo', $type)
+            ->where('IDPuntoVenta', $salePointId)
+            ->max(DB::raw('CAST(Numero AS BIGINT)'));
+
+        if ($max > 0) {
+            $number = str_pad($max + 1, 8, '0', STR_PAD_LEFT);
+        }
+
+        return $number;
     }
 }
