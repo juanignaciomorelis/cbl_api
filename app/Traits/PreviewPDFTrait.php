@@ -18,8 +18,10 @@ trait PreviewPDFTrait{
         $b = 0;
         
         for ($i=0; $i < $count; $i++){
+            if (isset($budgets[$i]['code'])) $budgetCode = $this->calculateTextHeight($budgets[$i]['code'],80,8);
+            else $budgetCode = 0;
+
             $budgetDescription = $this->calculateTextHeight($budgets[$i]['description'],185,8);
-            $budgetCode = $this->calculateTextHeight($budgets[$i]['code'],80,8);
             
             $budgetHeight = ($budgetCode > $budgetDescription) ? $budgetCode : $budgetDescription;
             

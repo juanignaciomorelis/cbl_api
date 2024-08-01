@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Requests\BudgetPreviewRequest;
 use App\Http\Services\PreviewPDFService;
 use Illuminate\Http\Request;
 use Carbon\Carbon;
@@ -22,7 +23,7 @@ class PreviewPDFController extends Controller
         ]);
     }
 
-    public function bodyPreview(Request $request) {
+    public function bodyPreview(BudgetPreviewRequest $request) {
         $file = $this->previewService->bodyPreview($request->all());
 
         return response()->streamDownload(function() use (&$file) {echo $file;}, $this->fileName, [
