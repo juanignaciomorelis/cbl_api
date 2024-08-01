@@ -36,13 +36,13 @@ class BudgetRequest extends FormRequest
             "observations" => 'nullable|string|max:500',
             "type" => 'required|integer|min:1|max:3',
             "exchangeRate" => 'required|numeric|min:0',
-            'items' => ['required', 'array', 'max:50'],
+            'items' => ['required', 'array', 'max:1000'],
             'items.*.total' => ['required', 'integer','min:1'],
             'items.*.concept' => ['required', 'max:250'],
             'items.*.unitPrice' => ['required', 'numeric'],
             'items.*.iva' => ['required', 'numeric', 'min:0'],
             'items.*.bonus' => ['required', 'numeric', 'min:0'],
-            'items.*.conceptId' => ['required', 'integer', 'min:1'],
+            'items.*.conceptId' => ['nullable', 'integer', 'min:1'],
         ];
     }
 
@@ -68,7 +68,7 @@ class BudgetRequest extends FormRequest
                             "PrecioUnitario" => $item['unitPrice'],
                             "Iva" => $item['iva'],
                             "Bonificacion" => $item['bonus'],
-                            "IDConcepto" => $item['conceptId']
+                            "IDConcepto" => ($item['conceptId'] ?? null)
                         ];
                 }
                 $newMap[$value] = $newItems;
