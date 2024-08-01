@@ -7,4 +7,5 @@ Route::apiResource('receipt',  ReceiptController::class)->middleware(['auth'])->
     'index',
     'show',
     'store',
+    'update',
 ]);

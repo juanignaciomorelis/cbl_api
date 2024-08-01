@@ -49,14 +49,54 @@ class ReceiptController extends Controller
      */
     public function store(Request $request)
     {
-        $fields = [
-            'id',
+        $userId = JWTAuth::id();
+        $country = JWTAuth::country();
+        try {
+            $payload = ReceiptStrategyFactory::create($userId, $country)->build($request->only($this->getFields()));
+            $receipt = $this->receiptService->create($payload);
+            return new ReceiptResource($receipt);
+        } catch (\Exception $e) {
+            throw new ContabiliumException($e->getMessage());
+        }
+    }
+
+    /**
+     * Update a receipt by its ID.
+     *
+     * @param int $id
+     * @param Request $request
+     * @return ReceiptResource
+     * @throws ContabiliumException
+     */
+    public function update(int $id, Request $request)
+    {
+        $userId = JWTAuth::id();
+        $country = JWTAuth::country();
+        try {
+            $payload = ReceiptStrategyFactory::create($userId, $country)->build($request->only($this->getFields()));
+            $receipt = $this->receiptService->update($id, $payload);
+            return new ReceiptResource($receipt);
+        } catch (\Exception $e) {
+            throw new ContabiliumException($e->getMessage());
+        }
+    }
+
+    /**
+     * Obtener los campos requeridos para construir el payload.
+     *
+     * @return array
+     */
+    private function getFields(): array
+    {
+        return [
             'user_id',
             'sales_point_id',
             'person_id',
             'recipient_type',
+            'document_type',
             'document_number',
             'mode',
+            'type',
             'receipt_date',
             'expiration_date',
             'total_net_amount',
@@ -106,14 +146,5 @@ class ReceiptController extends Controller
             'afip_observations',
             'items',
         ];
-        $id = JWTAuth::id();
-        $country = JWTAuth::country();
-        $payload = ReceiptStrategyFactory::create($id, $country)->build($request->only($fields));
-        try {
-            $receipt = $this->receiptService->create($payload);
-            return new ReceiptResource($receipt);
-        } catch (\Exception $e) {
-            throw new ContabiliumException($e->getMessage());
-        }
     }
 }

@@ -1,15 +1,17 @@
 <?php
 
-namespace App\Domain\DTO\Arg;
+namespace App\Domain\DTO\Ar;
 
-use App\Domain\DTO\ReceiptDTOInterface;
+use App\Domain\DTO\InvoiceDTOInterface;
 use App\Domain\DTO\Trait\DTOCommonMethodsTrait;
+use App\Providers\Addons\Facades\JWTAuth;
+use App\Repositories\Mssql\ReceiptRepository;
 use App\Utilities\DateParser;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
-class InvoiceFCCDTO implements ReceiptDTOInterface
+class InvoiceCOTDTO implements InvoiceDTOInterface
 {
     use DTOCommonMethodsTrait;
 
@@ -18,8 +20,8 @@ class InvoiceFCCDTO implements ReceiptDTOInterface
     private int $salesPointID;
     private int $personId;
     private string $recipientType;
+    private string $documentType;
     private string $documentNumber;
-    private string $mode;
     private Carbon $receiptDate;
     private Carbon $expirationDate;
     private float $totalNetAmount;
@@ -41,10 +43,9 @@ class InvoiceFCCDTO implements ReceiptDTOInterface
     private ?string $cae;
     private ?Carbon $CAEDate;
     private ?array $error;
-    private ?Carbon $processDate;
     private ?Carbon $sendDate;
     private ?array $shippingError;
-    private ?Carbon $receivedDate;
+    private ?Carbon $receivedDat;
     private ?string $observations;
     private ?int $idJurisdiction;
     private ?string $userHigh;
@@ -71,10 +72,10 @@ class InvoiceFCCDTO implements ReceiptDTOInterface
     private Collection $items;
     private string $country;
 
-    public function __construct(int $userId = null, string $country = null)
+    public function __construct(?int $userId = null, ?string $country = null)
     {
-        $this->userId = $userId;
-        $this->country = $country;
+        $this->userId = $userId ?? JWTAuth::id();
+        $this->country = $country ?? JWTAuth::country();
     }
 
     public function setId(?int $id): void
@@ -97,14 +98,14 @@ class InvoiceFCCDTO implements ReceiptDTOInterface
         $this->recipientType = Str::upper($recipientType);
     }
 
+    public function setDocumentType(string $documentType): void
+    {
+        $this->documentType = $documentType;
+    }
+
     public function setDocumentNumber(string $documentNumber): void
     {
         $this->documentNumber = $documentNumber;
-    }
-
-    public function setMode(string $mode): void
-    {
-        $this->mode = $mode;
     }
 
     public function setReceiptDate(string $receiptDate): void
@@ -134,7 +135,7 @@ class InvoiceFCCDTO implements ReceiptDTOInterface
 
     public function setNumber(string $number): void
     {
-        $this->number = $number === "" ? 0 : intval($number);
+        $this->number = $number;
     }
 
     public function setTypeConcept(int $typeConcept): void
@@ -212,11 +213,6 @@ class InvoiceFCCDTO implements ReceiptDTOInterface
         $this->error = $error ?? null;
     }
 
-    public function setProcessDate(?string $processDate): void
-    {
-        $this->processDate = $processDate ? DateParser::parse($processDate) : null;
-    }
-
     public function setSendDate(?string $sendDate): void
     {
         $this->sendDate = $sendDate ? DateParser::parse($sendDate) : null;
@@ -229,7 +225,7 @@ class InvoiceFCCDTO implements ReceiptDTOInterface
 
     public function setReceivedDate(?string $receivedDate): void
     {
-        $this->receivedDate = $receivedDate ? DateParser::parse($receivedDate) : null;
+        $this->receivedDat = $receivedDate ? DateParser::parse($receivedDate) : null;
     }
 
     public function setObservations(?string $observations): void
@@ -347,21 +343,35 @@ class InvoiceFCCDTO implements ReceiptDTOInterface
         $this->items = collect($items);
     }
 
+    public function setMode(string $mode): void
+    {
+        // TODO: Implement setMode() method.
+    }
+
+    public function setProcessDate(?string $processDate): void
+    {
+        // TODO: Implement setDateProcess() method.
+    }
+
     /**
      * @return array
      */
     public function getPayload(): array
     {
+        $type = "COT";
         $salesCondition = $this->getSalesCondition();
+        $this->updateReceiptNumber($type);
+
         $payload = [
             "IDComprobante" => $this->id ?? null,
             "IDUsuario" => $this->userId ?? null,
             "IDPuntoVenta" => $this->salesPointID ?? null,
             "IDPersona" => $this->personId ?? null,
             "TipoDestinatario" => $this->recipientType ?? null,
-            "NumeroDocumento" => $this->documentNumber ?? null,
-            "Modo" => $this->mode ?? null,
-            "Tipo" => "FCC",
+            "TipoDocumento" => $this->documentType ?? null,
+            "NroDocumento" => $this->documentNumber ?? null,
+            "Modo" => "O",
+            "Tipo" => $type,
             "FechaComprobante" => $this->receiptDate ?? null,
             "FechaVencimiento" => $this->expirationDate ?? null,
             "ImporteTotalNeto" => $this->totalNetAmount ?? null,
@@ -383,10 +393,10 @@ class InvoiceFCCDTO implements ReceiptDTOInterface
             "CAE" => $this->cae ?? null,
             "FechaCAE" => $this->CAEDate ?? null,
             "Error" => $this->error ?? null,
-            "FechaProceso" => $this->processDate ?? null,
+            "FechaProceso" => now(),
             "FechaEnvio" => $this->sendDate ?? null,
             "ErrorEnvio" => $this->shippingError ?? null,
-            "FechaRecepcion" => $this->receivedDate ?? null,
+            "FechaRecepcion" => $this->receivedDat ?? null,
             "Observaciones" => $this->observations ?? null,
             "IDJurisdiccion" => $this->idJurisdiction ?? null,
             "UsuarioAlta" => $this->userHigh ?? null,
@@ -415,5 +425,12 @@ class InvoiceFCCDTO implements ReceiptDTOInterface
         return array_filter($payload, function ($value) {
             return !is_null($value);
         });
+    }
+
+    private function updateReceiptNumber(string $type): void
+    {
+        if (isset($this->salesPointID) && isset($this->userId)) {
+            $this->number = ReceiptRepository::getNextReceiptNumber($type, $this->userId, $this->salesPointID);
+        }
     }
 }

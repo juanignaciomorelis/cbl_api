@@ -5,7 +5,6 @@ namespace App\Repositories\Mssql;
 use App\Models\Receipt;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Traits\DocumentNumberTrait;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 class ReceiptRepository
@@ -112,6 +111,7 @@ class ReceiptRepository
 
     /**
      * Create a new receipt
+     *
      * @param array $payload
      * @return Receipt
      * @throws \Exception
@@ -122,8 +122,47 @@ class ReceiptRepository
 
         try {
             $receipt = new Receipt();
-            $receipt->fill(Arr::except($payload, ['items']));
+            $receipt->fill($payload);
             $receipt->save();
+
+            $receipt->load([
+                'user',
+                'currency.currencybase',
+                'person',
+                'salePoint'
+            ]);
+
+            DB::commit();
+            return $receipt;
+        } catch (\Exception $e) {
+            DB::rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * Update a receipt
+     *
+     * @param int $id
+     * @param array $payload
+     * @return Receipt
+     * @throws \Exception
+     */
+    public function update(int $id, array $payload): Receipt
+    {
+        DB::beginTransaction();
+
+        try {
+            $receipt = Receipt::findOrFail($id);
+            $receipt->fill($payload);
+            $receipt->save();
+
+            $receipt->load([
+                'user',
+                'currency.currencybase',
+                'person',
+                'salePoint'
+            ]);
 
             DB::commit();
             return $receipt;

@@ -1,24 +1,29 @@
 <?php
 
-namespace App\Domain\DTO\Arg;
+namespace App\Domain\DTO\Ar;
 
-use App\Domain\DTO\ReceiptDTOInterface;
-use App\Models\CondicionesVenta;
-use App\Repositories\Mssql\CondicionesVentaRepository;
+use App\Domain\DTO\InvoiceDTOInterface;
+use App\Domain\DTO\Trait\DTOCommonMethodsTrait;
 use App\Utilities\DateParser;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
-class CreditNoteNCCDTO implements ReceiptDTOInterface
+class InvoiceDTO implements InvoiceDTOInterface
 {
+    use DTOCommonMethodsTrait;
+
     private ?int $id;
     private int $userId;
     private int $salesPointID;
-    private int $personId;
+    private ?int $personId;
+    private string $type;
     private string $recipientType;
+    private string $documentType;
     private string $documentNumber;
     private string $mode;
+    private Carbon $receiptDate;
+    private Carbon $expirationDate;
     private float $totalNetAmount;
     private float $totalGrossAmount;
     private ?string $salesCondition;
@@ -84,7 +89,7 @@ class CreditNoteNCCDTO implements ReceiptDTOInterface
         $this->salesPointID = $salesPointId;
     }
 
-    public function setPersonId(int $personId): void
+    public function setPersonId(?int $personId): void
     {
         $this->personId = $personId;
     }
@@ -94,7 +99,17 @@ class CreditNoteNCCDTO implements ReceiptDTOInterface
         $this->recipientType = Str::upper($recipientType);
     }
 
-    public function setDocumentNumber(string $documentNumber): void
+    public function setDocumentType(string $documentType): void
+    {
+        $this->documentType = $documentType;
+    }
+
+    public function setType(string $type): void
+    {
+        $this->type = $type;
+    }
+
+        public function setDocumentNumber(string $documentNumber): void
     {
         $this->documentNumber = $documentNumber;
     }
@@ -106,10 +121,12 @@ class CreditNoteNCCDTO implements ReceiptDTOInterface
 
     public function setReceiptDate(string $receiptDate): void
     {
+        $this->receiptDate = DateParser::parse($receiptDate);
     }
 
     public function setExpirationDate(string $expirationDate): void
     {
+        $this->expirationDate = DateParser::parse($expirationDate);
     }
 
     public function setTotalNetAmount(float $totalNetAmount): void
@@ -343,7 +360,10 @@ class CreditNoteNCCDTO implements ReceiptDTOInterface
     }
 
     /**
+     * Get the payload for the application.
+     *
      * @return array
+     * @throws \Throwable
      */
     public function getPayload(): array
     {
@@ -354,15 +374,16 @@ class CreditNoteNCCDTO implements ReceiptDTOInterface
             "IDPuntoVenta" => $this->salesPointID ?? null,
             "IDPersona" => $this->personId ?? null,
             "TipoDestinatario" => $this->recipientType ?? null,
-            "NumeroDocumento" => $this->documentNumber ?? null,
-            "Modo" => $this->mode ?? null,
-            "Tipo" => "NCC",
-            "FechaComprobante" => now(),
-            "FechaVencimiento" => now()->addDay(),
+            "TipoDocumento" => $this->documentType ?? null,
+            "NroDocumento" => $this->documentNumber ?? null,
+            "Modo" => $this->getUpdatedMode(),
+            "Tipo" => $this->type ?? null,
+            "FechaComprobante" => $this->receiptDate ?? null,
+            "FechaVencimiento" => $this->expirationDate ?? null,
             "ImporteTotalNeto" => $this->totalNetAmount ?? null,
             "ImporteTotalBruto" => $this->totalGrossAmount ?? null,
-            "CondicionVenta" => $salesCondition->Nombre ?? $this->salesCondition ?? '',
-            "Numero" => $this->number ?? null,
+            "CondicionVenta" => $salesCondition->Nombre ?? '',
+            "Numero" => $this->getUpdatedReceiptNumber(),
             "TipoConcepto" => $this->typeConcept ?? null,
             "FechaAlta" => $this->highDate ?? null,
             "Enviada" => $this->sent ?? null,
@@ -370,15 +391,15 @@ class CreditNoteNCCDTO implements ReceiptDTOInterface
             "ImporteNoGrabado" => $this->amountNotRecorded ?? null,
             "PercepcionIVA" => $this->VATPerception ?? null,
             "PercepcionIIBB" => $this->perceptionIIBB ?? null,
-            "IDCondicionVenta" => $this->salesConditionID ?? "0",
+            "IDCondicionVenta" => $salesCondition->IDCondicionVenta ?? 0,
             "IDMoneda" => $this->currencyId ?? null,
-            "TipoCambio" => $this->exchangeRate ?? null,
+            "TipoDeCambio" => $this->getUpdatedExchangeRate(),
             "Atributos" => $this->attributes ?? null,
-            "AplicarPercepcionRG5329" => $this->applyPerceptionRG5329 ?? null,
+            "AplicaPercepcionRG5329" => $this->applyPerceptionRG5329 ?? null,
             "CAE" => $this->cae ?? null,
             "FechaCAE" => $this->CAEDate ?? null,
             "Error" => $this->error ?? null,
-            "FechaProceso" => $this->processDate ?? null,
+            "FechaProceso" => $this->getUpdatedProcessDate(),
             "FechaEnvio" => $this->sendDate ?? null,
             "ErrorEnvio" => $this->shippingError ?? null,
             "FechaRecepcion" => $this->receivedDate ?? null,
@@ -388,11 +409,11 @@ class CreditNoteNCCDTO implements ReceiptDTOInterface
             "UsuarioModificacion" => $this->userModify ?? null,
             "IDIntegracionVenta" => $this->idSaleIntegration ?? null,
             "IDIntegracion" => $this->integrationId ?? null,
-            "IDInventario" => $this->inventoryId ?? null,
-            "NumeroRemesa" => $this->remittanceNumber ?? null,
-            "NumeroOrdenCompra" => $this->purchaseOrderNumber ?? null,
+            "IDInventario" => $this->getUpdatedInventory(),
+            "NroRemito" => $this->remittanceNumber ?? null,
+            "NroOrdenCompra" => $this->purchaseOrderNumber ?? null,
             "IDUsuarioAdicional" => $this->additionalUserId ?? null,
-            "Comision" => $this->commission ?? null,
+            "Comision" => ($this->commission ?? null) ?: $this->getCommission(),
             "IDOrdenVenta" => $this->salesOrderId ?? null,
             "IDComprobanteAsociado" => $this->associatedReceiptId ?? null,
             "FechaServicioDesde" => $this->dateServiceSince ?? null,
@@ -410,14 +431,5 @@ class CreditNoteNCCDTO implements ReceiptDTOInterface
         return array_filter($payload, function ($value) {
             return !is_null($value);
         });
-    }
-
-    /**
-     * @return CondicionesVenta|null
-     */
-    private function getSalesCondition(): ?CondicionesVenta
-    {
-        $salesConditionRepository = new CondicionesVentaRepository($this->userId, $this->country);
-        return $salesConditionRepository->getCondition($this->salesConditionID ?? null);
     }
 }

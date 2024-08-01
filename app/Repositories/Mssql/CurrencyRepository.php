@@ -48,8 +48,8 @@ class CurrencyRepository extends Currency{
     {
         $currency = Currency::where('IDUsuario', $userId)
             ->where('IDMoneda', $currencyId)
-            ->first();
+            ->firstOrFail();
 
-        return $currency && $currency->Activa === 'true';
+        return $currency->Activa === 'true';
     }
 }

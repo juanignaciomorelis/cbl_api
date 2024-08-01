@@ -2,33 +2,43 @@
 
 namespace Tests\Feature\Domain\DTO\Arg;
 
-use App\Domain\DTO\Arg\InvoiceFCADTO;
+use App\Domain\DTO\Ar\InvoiceDTO;
 use Tests\TestCase;
 
-class InvoiceFCADTOTest extends TestCase
+class InvoiceDTOTest extends TestCase
 {
     public function testConstructWithParameters()
     {
         // Prepare data
-        $userId = 1;
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
-
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
         // Test user ID and country
         $this->assertEquals($userId, $dto->getPayload()['IDUsuario']);
     }
 
     public function testSetId()
     {
-        $id = 10;
 
-        $userId = 1;
+        $id = 15057363;
+
+        // Prepare data
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
 
         $dto->setId($id);
         $this->assertEquals($id, $dto->getPayload()['IDComprobante']);
@@ -39,11 +49,16 @@ class InvoiceFCADTOTest extends TestCase
         $salesPointId = 1234;
 
         // Prepare data
-        $userId = 1;
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
 
         //Call the method to be tested
         $dto->setSalesPointID($salesPointId);
@@ -54,14 +69,19 @@ class InvoiceFCADTOTest extends TestCase
 
     public function testSetPersonId()
     {
-        $personId = 1234;
+        $personId = 1;
 
         // Prepare data
-        $userId = 1;
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
 
         $dto->setPersonId($personId);
 
@@ -73,11 +93,16 @@ class InvoiceFCADTOTest extends TestCase
         $recipientType = 'individual';
 
         // Prepare data
-        $userId = 1;
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
 
         $dto->setRecipientType($recipientType);
 
@@ -89,28 +114,38 @@ class InvoiceFCADTOTest extends TestCase
         $documentNumber = '1233211231';
 
         // Prepare data
-        $userId = 1;
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
 
         $dto->setDocumentNumber($documentNumber);
 
-        $this->assertEquals($documentNumber, $dto->getPayload()['NumeroDocumento']);
+        $this->assertEquals($documentNumber, $dto->getPayload()['NroDocumento']);
     }
 
     public function testSetMode()
     {
-        $mode = 'test';
+        $mode = 'O';
 
-        $userId = 1;
+        // Prepare data
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
-
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
         $dto->setMode($mode);
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
+
         $this->assertEquals($mode, $dto->getPayload()['Modo']);
     }
 
@@ -118,11 +153,17 @@ class InvoiceFCADTOTest extends TestCase
     {
         $receiptDate = '01/01/2021';
 
-        $userId = 1;
+        // Prepare data
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
 
         $dto->setReceiptDate($receiptDate);
         $this->assertEquals($receiptDate, $dto->getPayload()['FechaComprobante']->format('d/m/Y'));
@@ -132,11 +173,17 @@ class InvoiceFCADTOTest extends TestCase
     {
         $receiptDate = '2021.01.01'; // Invalid date format, expected 'd/m/Y'
 
-        $userId = 1;
+        // Prepare data
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
 
         try {
             $dto->setReceiptDate($receiptDate);
@@ -149,11 +196,17 @@ class InvoiceFCADTOTest extends TestCase
     {
         $expirationDate = '01/01/2021';
 
-        $userId = 1;
+        // Prepare data
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
 
         $dto->setExpirationDate($expirationDate);
         $this->assertEquals($expirationDate, $dto->getPayload()['FechaVencimiento']->format('d/m/Y'));
@@ -163,11 +216,17 @@ class InvoiceFCADTOTest extends TestCase
     {
         $expirationDate = '2021.01.01'; // Invalid date format, expected 'd/m/Y'
 
-        $userId = 1;
+        // Prepare data
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
 
         try {
             $dto->setReceiptDate($expirationDate);
@@ -181,11 +240,17 @@ class InvoiceFCADTOTest extends TestCase
         $totalNetAmount = 500.50;
 
         // Prepare data
-        $userId = 1;
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
+
         $dto->setTotalNetAmount($totalNetAmount);
         $this->assertEquals($totalNetAmount, $dto->getPayload()['ImporteTotalNeto']);
     }
@@ -195,11 +260,17 @@ class InvoiceFCADTOTest extends TestCase
         $totalNetAmount = -600.75;
 
         // Prepare data
-        $userId = 1;
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
+
         $dto->setTotalNetAmount($totalNetAmount);
         $this->assertEquals($totalNetAmount, $dto->getPayload()['ImporteTotalNeto']);
     }
@@ -209,11 +280,17 @@ class InvoiceFCADTOTest extends TestCase
         $totalGrossAmount = 500.50;
 
         // Prepare data
-        $userId = 1;
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
+
         $dto->setTotalGrossAmount($totalGrossAmount);
         $this->assertEquals($totalGrossAmount, $dto->getPayload()['ImporteTotalBruto']);
     }
@@ -223,11 +300,17 @@ class InvoiceFCADTOTest extends TestCase
         $totalGrossAmount = -600.75;
 
         // Prepare data
-        $userId = 1;
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
+
         $dto->setTotalGrossAmount($totalGrossAmount);
         $this->assertEquals($totalGrossAmount, $dto->getPayload()['ImporteTotalBruto']);
     }
@@ -237,11 +320,16 @@ class InvoiceFCADTOTest extends TestCase
         $salesCondition = "Efectivo";
 
         // Prepare data
-        $userId = 2;
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
+
         $dto->setSalesCondition($salesCondition);
         $this->assertEquals($salesCondition, $dto->getPayload()['CondicionVenta']);
     }
@@ -251,13 +339,22 @@ class InvoiceFCADTOTest extends TestCase
         $salesCondition = 'test';
 
         // Prepare data
-        $userId = 1;
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
-        $dto->setSalesCondition($salesCondition);
-        $this->assertEmpty($dto->getPayload()['CondicionVenta']);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
+
+        try {
+            $dto->setSalesCondition($salesCondition);
+            $dto->getPayload();
+        } catch (\Exception $e) {
+            $this->assertStringContainsString('La condicion de venta no se encuentra configurada.', $e->getMessage());
+        }
     }
 
     public function testSetNumber()
@@ -265,11 +362,17 @@ class InvoiceFCADTOTest extends TestCase
         $number = '100';
 
         // Prepare data
-        $userId = 1;
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
+
         $dto->setNumber($number);
         $this->assertEquals($number, $dto->getPayload()['Numero']);
     }
@@ -278,11 +381,18 @@ class InvoiceFCADTOTest extends TestCase
     {
         $number = '';
 
-        $userId = 1;
+        // Prepare data
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
+
         $dto->setNumber($number);
         $this->assertEquals(0, $dto->getPayload()['Numero']);
     }
@@ -291,11 +401,17 @@ class InvoiceFCADTOTest extends TestCase
     {
         $typeConcept = 123;
 
-        $userId = 1;
+        // Prepare data
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
 
         $dto->setTypeConcept($typeConcept);
 
@@ -306,11 +422,18 @@ class InvoiceFCADTOTest extends TestCase
     {
         $highDate = "2021-01-15";
 
-        $userId = 1;
+        // Prepare data
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
+
         $dto->setHighDate($highDate);
         $this->assertEquals($highDate, $dto->getPayload()['FechaAlta']->format('Y-m-d'));
     }
@@ -319,11 +442,18 @@ class InvoiceFCADTOTest extends TestCase
     {
         $highDate = null;
 
-        $userId = 1;
+        // Prepare data
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
+
         $dto->setHighDate($highDate);
         $this->assertNotNull($dto->getPayload()['FechaAlta']);
     }
@@ -332,11 +462,17 @@ class InvoiceFCADTOTest extends TestCase
     {
         $highDate = "invalid-date";
 
-        $userId = 1;
+        // Prepare data
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
 
         try {
             $dto->setHighDate($highDate);
@@ -347,11 +483,17 @@ class InvoiceFCADTOTest extends TestCase
 
     public function testSetSent()
     {
-        $userId = 1;
+        // Prepare data
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
 
         $dto->setSent(true);
 
@@ -362,14 +504,19 @@ class InvoiceFCADTOTest extends TestCase
     {
         $balance = 55.50;
 
-        $userId = 1;
+        // Prepare data
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
 
         $dto->setBalance($balance);
-
         $this->assertEquals($balance, $dto->getPayload()['Saldo']);
     }
 
@@ -377,14 +524,19 @@ class InvoiceFCADTOTest extends TestCase
     {
         $amountNotRecorded = 123.50;
 
-        $userId = 1;
+        // Prepare data
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
 
         $dto->setAmountNotRecorded($amountNotRecorded);
-
         $this->assertEquals($amountNotRecorded, $dto->getPayload()['ImporteNoGrabado']);
     }
 
@@ -392,14 +544,19 @@ class InvoiceFCADTOTest extends TestCase
     {
         $VATPerception = 123.05;
 
-        $userId = 1;
+        // Prepare data
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
 
         $dto->setVATPerception($VATPerception);
-
         $this->assertEquals($VATPerception, $dto->getPayload()['PercepcionIVA']);
     }
 
@@ -407,27 +564,37 @@ class InvoiceFCADTOTest extends TestCase
     {
         $perceptionIIBB = 123;
 
-        $userId = 1;
+        // Prepare data
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
 
         $dto->setPerceptionIIBB($perceptionIIBB);
-
         $this->assertEquals($perceptionIIBB, $dto->getPayload()['PercepcionIIBB']);
     }
 
     public function testSetSalesConditionID()
     {
-        $salesConditionID = 1;
+        $salesConditionID = 383043;
 
         // Prepare data
-        $userId = 2;
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
+
         $dto->setSalesConditionID($salesConditionID);
         $this->assertEquals($salesConditionID, $dto->getPayload()['IDCondicionVenta']);
     }
@@ -437,25 +604,40 @@ class InvoiceFCADTOTest extends TestCase
         $salesConditionID = 2;
 
         // Prepare data
-        $userId = 1;
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
-        $dto->setSalesConditionID($salesConditionID);
-        $this->assertEmpty($dto->getPayload()['IDCondicionVenta']);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
+
+        try {
+            $dto->setSalesConditionID($salesConditionID);
+            $dto->getPayload();
+        } catch (\Exception $e) {
+            $this->assertStringContainsString('La condicion de venta no se encuentra configurada.', $e->getMessage());
+        }
     }
 
     public function testSetCurrencyId()
     {
-        $currencyId = 2;
+        $currencyId = 53571;
 
         // Prepare data
-        $userId = 1;
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
+
         $dto->setCurrencyId($currencyId);
         $this->assertEquals($currencyId, $dto->getPayload()['IDMoneda']);
     }
@@ -465,23 +647,35 @@ class InvoiceFCADTOTest extends TestCase
         $exchangeRate = 22.5;
 
         // Prepare data
-        $userId = 1;
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
+
         $dto->setExchangeRate($exchangeRate);
-        $this->assertEquals($exchangeRate, $dto->getPayload()['TipoCambio']);
+        $this->assertEquals($exchangeRate, $dto->getPayload()['TipoDeCambio']);
     }
 
     public function testGetCommission()
 {
     // Prepare data
-    $userId = 1;
+    $userId = 56724;
     $country = 'ar';
 
     // Call the constructor with parameters
-    $dto = new InvoiceFCADTO($userId, $country);
+    $dto = new InvoiceDTO($userId, $country);
+    $dto->setSalesConditionID(383043);
+    $dto->setType('FCA');
+    $dto->setMode('O');
+    $dto->setCurrencyId(53571);
+    $dto->setExchangeRate(1.0);
+
     $dto->setAdditionalUserId(639);
     $dto->setCommission(22.09);
     $commission = $dto->getPayload()['Comision'];
@@ -492,11 +686,17 @@ class InvoiceFCADTOTest extends TestCase
     public function testGetCommissionReturnsValueWhenSellerIDIsSet()
     {
         // Prepare data
-        $userId = 1;
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
+
         $dto->setSellerID(55);
         $commission = $dto->getPayload()['Comision'];
         $this->assertNotNull($commission);
@@ -506,11 +706,17 @@ class InvoiceFCADTOTest extends TestCase
     public function testGetCommissionReturnsValueWhenAdditionalUserIdIsSet()
     {
         // Prepare data
-        $userId = 1;
+        $userId = 56724;
         $country = 'ar';
 
         // Call the constructor with parameters
-        $dto = new InvoiceFCADTO($userId, $country);
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
+
         $dto->setAdditionalUserId(639);
         $commission = $dto->getPayload()['Comision'];
         $this->assertNotNull($commission);

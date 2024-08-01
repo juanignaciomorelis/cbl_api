@@ -2,7 +2,7 @@
 
 namespace App\Domain\DTO;
 
-interface ReceiptDTOInterface
+interface InvoiceDTOInterface
 {
     public function setMode(string $mode): void;
 
@@ -14,6 +14,8 @@ interface ReceiptDTOInterface
 
     public function setId(?int $id): void;
 
+    public function setType(string $type): void;
+
     public function setSalesPointID(int $salesPointId): void;
 
     public function setPersonId(int $personId): void;
@@ -21,6 +23,8 @@ interface ReceiptDTOInterface
     public function setRecipientType(string $recipientType): void;
 
     public function setDocumentNumber(string $documentNumber): void;
+
+    public function setDocumentType(string $documentType): void;
 
     public function setTotalNetAmount(float $totalNetAmount): void;
 

@@ -2,7 +2,8 @@
 
 namespace App\Domain\Strategy\Ar;
 
-use App\Domain\DTO\ReceiptDTOFactory;
+use App\Domain\DTO\Ar\InvoiceDTO;
+use App\Domain\DTO\Ar\ReceiptDTOFactory;
 use App\Domain\Strategy\ReceiptStrategyInterface;
 
 class ReceiptStrategy implements ReceiptStrategyInterface
@@ -14,13 +15,15 @@ class ReceiptStrategy implements ReceiptStrategyInterface
 
     public function build(array $payload): array
     {
-        $dto = ReceiptDTOFactory::create($payload['recipient_type'], $this->id, $this->country);
+        $dto = new InvoiceDTO($this->id, $this->country);
+        $dto->setType($payload['type']);
         $dto->setMode($payload['mode']);
         $dto->setReceiptDate($payload['receipt_date']);
         $dto->setExpirationDate($payload['expiration_date']);
         $dto->setSalesPointID($payload['sales_point_id']);
         $dto->setPersonId($payload['person_id']);
         $dto->setRecipientType($payload['recipient_type']);
+        $dto->setDocumentType($payload['document_type']);
         $dto->setDocumentNumber($payload['document_number']);
         $dto->setTotalNetAmount($payload['total_net_amount']);
         $dto->setTotalGrossAmount($payload['total_gross_amount']);
