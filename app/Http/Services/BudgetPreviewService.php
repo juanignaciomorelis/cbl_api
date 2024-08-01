@@ -10,8 +10,6 @@ use App\Repositories\Mssql\BudgetRepository;
 use Carbon\Carbon;
 use Luecano\NumeroALetras\NumeroALetras;
 
-use function PHPUnit\Framework\returnSelf;
-
 class BudgetPreviewService {
     private int $decimals;
     private string $theme;
@@ -376,11 +374,12 @@ class BudgetPreviewService {
             
             if (is_numeric($total)) $total = number_format(round($total,$this->decimals),$this->decimals, ',', '.');
             $unitPrice = number_format(round($item['unitPrice'],$this->decimals),$this->decimals, ',', '.');
+            $code = $item['code'] ?? '';
             
             $html .= '
                 <tr height="'.$item['itemHeight'].'" valign="middle"  class="itemsTableRow">
                     <td height="'.$item['itemHeight'].'" width="60" valign="middle" align="center" class="itemsTableData">'.$item['quantity'].'</td>
-                    <td width="80" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$item['code'].'</td>
+                    <td width="80" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$code.'</td>
                     <td width="185" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$item['description'].'</td>
                     <td width="84" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$unitPrice.'</td>
                     <td width="40" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$item['iva'].' % </td>
@@ -434,23 +433,56 @@ class BudgetPreviewService {
 
 
     public function makeBudgetBody($body) {
+        $user = (Usuario::on(JWTAuth::country())->where('IDUsuario', JWTAuth::id()))->first();
+        $this->decimals = $user->CantidadDecimales ?? 2;
+        $this->theme = (JWTAuth::country() == 'ar') ? $user->TemplateFc : 'default';
+
+        $observations =
+            isset($body['footer']['observations'])
+                ? $body['footer']['observations']
+                : $user->ObservacionesPresupuestos;
+        
+        unset($body['footer']['observations']);
+        
         return [
             'header' => [
-                 'user' => $this->makeUserData(Usuario::on(JWTAuth::country())->where('IDUsuario', JWTAuth::id())),
-                 'person' => [
-                     ...$body['header']['person'],
-                     //Todo Provincia , ciudad
+                'user' => $this->makeUserData($user),
+                'person' => [
+                    'businessName' => $body['header']['person']['businessName'] ?? '',
+                    'province' =>
+                        (Province::select('Nombre')->where('IDProvincia', $body['header']['person']['provinceId'])->first())?->Nombre ?? '',
+                    'city' =>
+                        (City::select('Nombre')->where('IDCiudad', $body['header']['person']['cityId'])->first())?->Nombre ?? '',
+                    'addres' => $body['header']['person']['addres'] ?? '',
+                    'phone' => $body['header']['person']['phone'] ?? '',
+                    'ivaCondition' => config('previewpdf.ivaCondition.' .$body['header']['person']['ivaCondition']),
+                    'documentType' => $body['header']['person']['documentType'] ?? '',
+                    'documentNº' => $body['header']['person']['documentNº'] ?? '',
+                    'seller' => $body['header']['person']['seller'] ?? '',
+                    'salesCondition' => $body['header']['person']['salesCondition'] ?? '',
                  ],
-                 'budget' => $body['header']['budget'],
+                'budget' => $body['header']['budget'],
              ],
              'budgets' => $body['budgets'],
              'footer' => [
                 ...$body['footer'],
-                'iva'=> [
-                    //Todo
-                ]
+                'observations' => $observations ?? '',
+                'ivas'=> $this->makeIvas($body['budgets'])
              ],
          ];
+    }
+
+    private function makeIvas($budgets){
+        $ivas = [];
+        foreach ($budgets as $budget) {
+            $amount = ($budget['unitPrice'] * ($budget['iva'] / 100));
+            if(isset($budget['iva']))$iva = number_format($budget['iva'],2, ',', '');
+
+            if(isset($ivas[$iva])) $ivas[$iva] += $amount;
+            else $ivas[$iva] = $amount;
+        }
+        
+        return $ivas;
     }
 
 }
