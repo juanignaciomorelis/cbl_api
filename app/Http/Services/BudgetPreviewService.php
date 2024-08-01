@@ -120,14 +120,15 @@ class BudgetPreviewService {
         $details = [];
         $ivas = [];
         foreach ($budgets as $budgetDetails){
+            $amount = ($budgetDetails->PrecioUnitario * ($budgetDetails->Iva / 100));
             $bonus = 0;
             if(isset($budgetDetails->Bonificacion)) $bonus = number_format($budgetDetails->Bonificacion,2, ',', '');
 
             $iva = 0;
             if(isset($budgetDetails->Iva))$iva = number_format($budgetDetails->Iva,2, ',', '');
 
-            if(isset($ivas[$iva])) $ivas[$iva] = ($ivas[$iva] + $budgetDetails->PrecioUnitario);
-                else $ivas[$iva] = $budgetDetails->PrecioUnitario;
+            if(isset($ivas[$iva])) $ivas[$iva] += $amount ;
+                else $ivas[$iva] = $amount;
             
             $details[] = [
                 'description' => $budgetDetails->Concepto,
