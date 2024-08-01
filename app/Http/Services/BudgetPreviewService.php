@@ -4,6 +4,7 @@ namespace App\Http\Services;
 
 use App\Models\City;
 use App\Models\Province;
+use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\BudgetRepository;
 use Carbon\Carbon;
@@ -391,6 +392,27 @@ class BudgetPreviewService {
                 <td height="'.$total.'" class="itemsTableData"></td>
                 <td height="'.$total.'" class="itemsTableData last"></td>
             </tr>';
+    }
+
+
+    public function makeBudgetBody($body) {
+        return [
+            'header' => [
+                 'user' => $this->makeUserData(Usuario::on(JWTAuth::country())->where('IDUsuario', JWTAuth::id())),
+                 'person' => [
+                     ...$body['header']['person'],
+                     //Todo Provincia , ciudad
+                 ],
+                 'budget' => $body['header']['budget'],
+             ],
+             'budgets' => $body['budgets'],
+             'footer' => [
+                ...$body['footer'],
+                'iva'=> [
+                    //Todo
+                ]
+             ],
+         ];
     }
 
 }
