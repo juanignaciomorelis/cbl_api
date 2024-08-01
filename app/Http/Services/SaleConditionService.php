@@ -15,7 +15,10 @@ class SaleConditionService extends Service
      public function getSaleCondition(int $idUsuario, bool $active)
      {
          try{
-             $salesCondition = SaleCondition::selectRaw('IDCondicionVenta as saleConditionId, Nombre as name')->where('IDUsuario', $idUsuario);
+             $salesCondition = SaleCondition::selectRaw('IDCondicionVenta as saleConditionId,'
+                     . 'Nombre as name,'
+                     . 'PorDefecto as [default]')
+                     ->where('IDUsuario', $idUsuario);
              if($active) $salesCondition = $salesCondition->where('Activa', $active);
 
              return $salesCondition->get();
