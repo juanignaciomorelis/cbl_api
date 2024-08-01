@@ -10,6 +10,8 @@ use App\Repositories\Mssql\BudgetRepository;
 use Carbon\Carbon;
 use Luecano\NumeroALetras\NumeroALetras;
 
+use function PHPUnit\Framework\returnSelf;
+
 class BudgetPreviewService {
     private int $decimals;
     private string $theme;
@@ -19,6 +21,7 @@ class BudgetPreviewService {
         $this->decimals = $repository->user->CantidadDecimales ?? 2;
         $this->theme = (JWTAuth::country() == 'ar') ? $repository->user->TemplateFc : 'default';
         
+        $budgetDetails = $this->makeBudgetDetails($repository->budgetDetails);
         return [
            'header' => [
                 'user' => $this->makeUserData($repository->user),
@@ -33,8 +36,11 @@ class BudgetPreviewService {
                     'validityDate' => (new Carbon($repository->FechaValidez))->format('d-m-Y'),
                 ],
             ],
-            'budgets' => $this->makeBudgetDetails($repository->budgetDetails),
-            'footer' => $this->makeFooter($repository),
+            'budgets' => $budgetDetails['details'],
+            'footer' => [
+                ...$this->makeFooter($repository),
+                'ivas' => $budgetDetails['ivas'],
+            ],
         ];
     }
     
@@ -113,13 +119,18 @@ class BudgetPreviewService {
 
     private function makeBudgetDetails($budgets) : array {
         $details = [];
+        $ivas = [];
         foreach ($budgets as $budgetDetails){
+            $amount = ($budgetDetails->PrecioUnitario * ($budgetDetails->Iva / 100));
             $bonus = 0;
             if(isset($budgetDetails->Bonificacion)) $bonus = number_format($budgetDetails->Bonificacion,2, ',', '');
 
             $iva = 0;
             if(isset($budgetDetails->Iva))$iva = number_format($budgetDetails->Iva,2, ',', '');
 
+            if(isset($ivas[$iva])) $ivas[$iva] += $amount ;
+                else $ivas[$iva] = $amount;
+            
             $details[] = [
                 'description' => $budgetDetails->Concepto,
                 'unitPrice' => $budgetDetails->PrecioUnitario,
@@ -129,7 +140,7 @@ class BudgetPreviewService {
                 'iva' => $iva,
             ];
         }
-        return $details;
+        return [ 'details'=> $details, 'ivas'=> $ivas ];
     }
 
 
@@ -279,6 +290,7 @@ class BudgetPreviewService {
         $toText = (new NumeroALetras)->toMoney($footer['total'], $this->decimals);
         $total = number_format(round($footer['total'], $this->decimals), $this->decimals, ',', '.');
         $symbol = $footer['currencySymbol'];
+
         return '
             <table class="footerTable">
                 <tr class="noSpacing" margin="0" height="5">
@@ -289,9 +301,8 @@ class BudgetPreviewService {
                     <td align="right" class="footerTableData"><p>Importe Neto Gravado: '.$symbol.$footer['netAmount'].'</p></td>
                 </tr>
                 <tr>
-                    <td class="footerTableData"><p>'.'Son Pesos '.$toText.'</p></td>
-                    <td align="right" class="footerTableData"><p>IVA '.$footer['iva'].'%: '.$footer['ivaAmount'].'</p></td>
-                </tr>
+                    <td class="footerTableData"><p>'.'Son Pesos '.$toText.'</p></td>'.
+                    $this->ivasFooter($footer['ivas']).'
                 <tr>
                     <td colspan="2" class="footerTableData"><p style="font-size: 8px">'.nl2br($footer['observations']).'</p></td>
                 </tr>
@@ -304,6 +315,33 @@ class BudgetPreviewService {
                 </tr>
             </table>';
     }
+
+
+    private function ivasFooter($ivas = null) : string {
+        if(!$ivas)
+            return '<td align="right" class="footerTableData"><p></p></td>';
+        
+        $html = '';
+        $first = true;
+        foreach ($ivas as $key => $value) {
+            $value = number_format(round($value,$this->decimals),$this->decimals, ',', '.');
+            
+            if ($first){
+                $html .= '<td align="right" class="footerTableData"><p>IVA '.$key.'%: '.$value.'</p></td></tr>';
+                $first = false;
+                continue;
+            }
+            
+            $html .='
+            <tr>
+                <td class="footerTableData"><p></p></td>
+                <td align="right" class="footerTableData"><p>IVA '.$key.'%: '.$value.'</p></td>
+            </tr>';
+        }
+        
+        return $html;
+    }
+
 
     public function htmlItems($items){
         $html = '
