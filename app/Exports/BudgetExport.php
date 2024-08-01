@@ -89,8 +89,8 @@ class BudgetExport implements FromCollection, WithHeadings, WithEvents, WithStyl
             $dataRow['total'] =  $row->ImporteTotalNeto;
             $dataRow['alta'] =  $row->UsuarioAlta;
             $dataRow['modifica'] =  $row->UsuarioModifica;
-            $dataRow['vendedor'] =  $row->person->Email;
-            
+            $dataRow['vendedor'] =  $row->seller->Email ?? null;
+
             $rows[] = $dataRow;
         }
 
