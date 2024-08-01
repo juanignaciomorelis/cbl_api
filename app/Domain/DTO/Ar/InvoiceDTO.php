@@ -109,7 +109,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->type = $type;
     }
 
-        public function setDocumentNumber(string $documentNumber): void
+    public function setDocumentNumber(string $documentNumber): void
     {
         $this->documentNumber = $documentNumber;
     }

@@ -74,7 +74,7 @@ trait DTOCommonMethodsTrait
      */
     private function getUpdatedExchangeRate(): float
     {
-        if (CurrencyRepository::isActiveCurrency($this->userId, $this->currencyId) || ! empty($this->id)) {
+        if (CurrencyRepository::isActiveCurrency($this->userId, $this->currencyId) || !empty($this->id)) {
             return $this->exchangeRate;
         }
 

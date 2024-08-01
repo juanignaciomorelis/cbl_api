@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Domain\DTO\Arg;
+namespace Tests\Feature\Domain\DTO\Ar;
 
 use App\Domain\DTO\Ar\InvoiceDTO;
 use Tests\TestCase;
@@ -663,25 +663,25 @@ class InvoiceDTOTest extends TestCase
     }
 
     public function testGetCommission()
-{
-    // Prepare data
-    $userId = 56724;
-    $country = 'ar';
+    {
+        // Prepare data
+        $userId = 56724;
+        $country = 'ar';
 
-    // Call the constructor with parameters
-    $dto = new InvoiceDTO($userId, $country);
-    $dto->setSalesConditionID(383043);
-    $dto->setType('FCA');
-    $dto->setMode('O');
-    $dto->setCurrencyId(53571);
-    $dto->setExchangeRate(1.0);
+        // Call the constructor with parameters
+        $dto = new InvoiceDTO($userId, $country);
+        $dto->setSalesConditionID(383043);
+        $dto->setType('FCA');
+        $dto->setMode('O');
+        $dto->setCurrencyId(53571);
+        $dto->setExchangeRate(1.0);
 
-    $dto->setAdditionalUserId(639);
-    $dto->setCommission(22.09);
-    $commission = $dto->getPayload()['Comision'];
-    $this->assertNotNull($commission);
-    $this->assertEquals(22.09, $commission);
-}
+        $dto->setAdditionalUserId(639);
+        $dto->setCommission(22.09);
+        $commission = $dto->getPayload()['Comision'];
+        $this->assertNotNull($commission);
+        $this->assertEquals(22.09, $commission);
+    }
 
     public function testGetCommissionReturnsValueWhenSellerIDIsSet()
     {
