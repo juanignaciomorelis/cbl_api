@@ -3,6 +3,7 @@
 namespace App\Http\Services;
 
 use App\Repositories\Mssql\ReceiptRepository;
+use Illuminate\Support\Arr;
 
 class ReceiptService extends Service
 {
@@ -34,4 +35,26 @@ class ReceiptService extends Service
          return $this->receiptRepository->getReceiptsById($id);
      }
 
+    /**
+     * @param array $payload
+     * @return \App\Models\Receipt
+     * @throws \Exception
+     */
+    public function create(array $payload): \App\Models\Receipt
+    {
+        return $this->receiptRepository->create(Arr::except($payload, ['items']));
+    }
+
+    /**
+     * Update the receipt by the given ID.
+     *
+     * @param int $id The ID of the receipt.
+     * @param array $payload The data to update the receipt.
+     * @return \App\Models\Receipt The updated receipt.
+     * @throws \Exception
+     */
+    public function update(int $id, array $payload): \App\Models\Receipt
+    {
+        return $this->receiptRepository->update($id, Arr::except($payload, ['items']));
+    }
 }

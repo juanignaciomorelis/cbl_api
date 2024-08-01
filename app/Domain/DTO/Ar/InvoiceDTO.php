@@ -1,24 +1,25 @@
 <?php
 
-namespace App\Domain\DTO\Arg;
+namespace App\Domain\DTO\Ar;
 
-use App\Domain\DTO\ReceiptDTOInterface;
+use App\Domain\DTO\InvoiceDTOInterface;
 use App\Domain\DTO\Trait\DTOCommonMethodsTrait;
-use App\Providers\Addons\Facades\JWTAuth;
 use App\Utilities\DateParser;
 use Carbon\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
-class InvoiceFCBDTO implements ReceiptDTOInterface
+class InvoiceDTO implements InvoiceDTOInterface
 {
     use DTOCommonMethodsTrait;
 
     private ?int $id;
     private int $userId;
     private int $salesPointID;
-    private int $personId;
+    private ?int $personId;
+    private string $type;
     private string $recipientType;
+    private string $documentType;
     private string $documentNumber;
     private string $mode;
     private Carbon $receiptDate;
@@ -40,12 +41,12 @@ class InvoiceFCBDTO implements ReceiptDTOInterface
     private string $attributes;
     private bool $applyPerceptionRG5329;
     private ?string $cae;
-    private ?Carbon $dateCAE;
+    private ?Carbon $CAEDate;
     private ?array $error;
-    private ?Carbon $dateProcess;
+    private ?Carbon $processDate;
     private ?Carbon $sendDate;
     private ?array $shippingError;
-    private ?Carbon $dateReceived;
+    private ?Carbon $receivedDate;
     private ?string $observations;
     private ?int $idJurisdiction;
     private ?string $userHigh;
@@ -72,10 +73,10 @@ class InvoiceFCBDTO implements ReceiptDTOInterface
     private Collection $items;
     private string $country;
 
-    public function __construct(?int $userId, ?string $country)
+    public function __construct(int $userId = null, string $country = null)
     {
-        $this->userId = $userId ?? JWTAuth::id();
-        $this->country = $country ?? JWTAuth::country();
+        $this->userId = $userId;
+        $this->country = $country;
     }
 
     public function setId(?int $id): void
@@ -88,7 +89,7 @@ class InvoiceFCBDTO implements ReceiptDTOInterface
         $this->salesPointID = $salesPointId;
     }
 
-    public function setPersonId(int $personId): void
+    public function setPersonId(?int $personId): void
     {
         $this->personId = $personId;
     }
@@ -96,6 +97,16 @@ class InvoiceFCBDTO implements ReceiptDTOInterface
     public function setRecipientType(string $recipientType): void
     {
         $this->recipientType = Str::upper($recipientType);
+    }
+
+    public function setDocumentType(string $documentType): void
+    {
+        $this->documentType = $documentType;
+    }
+
+    public function setType(string $type): void
+    {
+        $this->type = $type;
     }
 
     public function setDocumentNumber(string $documentNumber): void
@@ -203,9 +214,9 @@ class InvoiceFCBDTO implements ReceiptDTOInterface
         $this->cae = $cae ?? null;
     }
 
-    public function setDateCAE(?string $dateCAE): void
+    public function setCAEDate(?string $CAEDate): void
     {
-        $this->dateCAE = $dateCAE ? DateParser::parse($dateCAE) : null;
+        $this->CAEDate = $CAEDate ? DateParser::parse($CAEDate) : null;
     }
 
     public function setError(?array $error): void
@@ -213,9 +224,9 @@ class InvoiceFCBDTO implements ReceiptDTOInterface
         $this->error = $error ?? null;
     }
 
-    public function setDateProcess(?string $dateProcess): void
+    public function setProcessDate(?string $processDate): void
     {
-        $this->dateProcess = $dateProcess ? DateParser::parse($dateProcess) : null;
+        $this->processDate = $processDate ? DateParser::parse($processDate) : null;
     }
 
     public function setSendDate(?string $sendDate): void
@@ -228,9 +239,9 @@ class InvoiceFCBDTO implements ReceiptDTOInterface
         $this->shippingError = $shippingError ?? null;
     }
 
-    public function setDateReceived(?string $dateReceived): void
+    public function setReceivedDate(?string $receivedDate): void
     {
-        $this->dateReceived = $dateReceived ? DateParser::parse($dateReceived) : null;
+        $this->receivedDate = $receivedDate ? DateParser::parse($receivedDate) : null;
     }
 
     public function setObservations(?string $observations): void
@@ -349,7 +360,10 @@ class InvoiceFCBDTO implements ReceiptDTOInterface
     }
 
     /**
+     * Get the payload for the application.
+     *
      * @return array
+     * @throws \Throwable
      */
     public function getPayload(): array
     {
@@ -360,15 +374,16 @@ class InvoiceFCBDTO implements ReceiptDTOInterface
             "IDPuntoVenta" => $this->salesPointID ?? null,
             "IDPersona" => $this->personId ?? null,
             "TipoDestinatario" => $this->recipientType ?? null,
-            "NumeroDocumento" => $this->documentNumber ?? null,
-            "Modo" => $this->mode ?? null,
-            "Tipo" => "FCB",
+            "TipoDocumento" => $this->documentType ?? null,
+            "NroDocumento" => $this->documentNumber ?? null,
+            "Modo" => $this->getUpdatedMode(),
+            "Tipo" => $this->type ?? null,
             "FechaComprobante" => $this->receiptDate ?? null,
             "FechaVencimiento" => $this->expirationDate ?? null,
             "ImporteTotalNeto" => $this->totalNetAmount ?? null,
             "ImporteTotalBruto" => $this->totalGrossAmount ?? null,
             "CondicionVenta" => $salesCondition->Nombre ?? '',
-            "Numero" => $this->number ?? null,
+            "Numero" => $this->getUpdatedReceiptNumber(),
             "TipoConcepto" => $this->typeConcept ?? null,
             "FechaAlta" => $this->highDate ?? null,
             "Enviada" => $this->sent ?? null,
@@ -378,25 +393,25 @@ class InvoiceFCBDTO implements ReceiptDTOInterface
             "PercepcionIIBB" => $this->perceptionIIBB ?? null,
             "IDCondicionVenta" => $salesCondition->IDCondicionVenta ?? 0,
             "IDMoneda" => $this->currencyId ?? null,
-            "TipoCambio" => $this->exchangeRate ?? null,
+            "TipoDeCambio" => $this->getUpdatedExchangeRate(),
             "Atributos" => $this->attributes ?? null,
-            "AplicarPercepcionRG5329" => $this->applyPerceptionRG5329 ?? null,
+            "AplicaPercepcionRG5329" => $this->applyPerceptionRG5329 ?? null,
             "CAE" => $this->cae ?? null,
-            "FechaCAE" => $this->dateCAE ?? null,
+            "FechaCAE" => $this->CAEDate ?? null,
             "Error" => $this->error ?? null,
-            "FechaProceso" => $this->dateProcess ?? null,
+            "FechaProceso" => $this->getUpdatedProcessDate(),
             "FechaEnvio" => $this->sendDate ?? null,
             "ErrorEnvio" => $this->shippingError ?? null,
-            "FechaRecepcion" => $this->dateReceived ?? null,
+            "FechaRecepcion" => $this->receivedDate ?? null,
             "Observaciones" => $this->observations ?? null,
             "IDJurisdiccion" => $this->idJurisdiction ?? null,
             "UsuarioAlta" => $this->userHigh ?? null,
             "UsuarioModificacion" => $this->userModify ?? null,
             "IDIntegracionVenta" => $this->idSaleIntegration ?? null,
             "IDIntegracion" => $this->integrationId ?? null,
-            "IDInventario" => $this->inventoryId ?? null,
-            "NumeroRemesa" => $this->remittanceNumber ?? null,
-            "NumeroOrdenCompra" => $this->purchaseOrderNumber ?? null,
+            "IDInventario" => $this->getUpdatedInventory(),
+            "NroRemito" => $this->remittanceNumber ?? null,
+            "NroOrdenCompra" => $this->purchaseOrderNumber ?? null,
             "IDUsuarioAdicional" => $this->additionalUserId ?? null,
             "Comision" => ($this->commission ?? null) ?: $this->getCommission(),
             "IDOrdenVenta" => $this->salesOrderId ?? null,

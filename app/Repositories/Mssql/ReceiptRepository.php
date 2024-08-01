@@ -85,6 +85,14 @@ class ReceiptRepository
         ])->find($id);
     }
 
+    /**
+     * Get the next receipt number for a given type, user ID, and sale point ID
+     *
+     * @param string $type The type of the receipt
+     * @param int $userId The ID of the user
+     * @param int $salePointId The ID of the sale point
+     * @return string The next receipt number
+     */
     public static function getNextReceiptNumber(string $type, int $userId, int $salePointId): string
     {
         $number = "00000001";
@@ -99,5 +107,68 @@ class ReceiptRepository
         }
 
         return $number;
+    }
+
+    /**
+     * Create a new receipt
+     *
+     * @param array $payload
+     * @return Receipt
+     * @throws \Exception
+     */
+    public function create(array $payload): Receipt
+    {
+        DB::beginTransaction();
+
+        try {
+            $receipt = new Receipt();
+            $receipt->fill($payload);
+            $receipt->save();
+
+            $receipt->load([
+                'user',
+                'currency.currencybase',
+                'person',
+                'salePoint'
+            ]);
+
+            DB::commit();
+            return $receipt;
+        } catch (\Exception $e) {
+            DB::rollBack();
+            throw $e;
+        }
+    }
+
+    /**
+     * Update a receipt
+     *
+     * @param int $id
+     * @param array $payload
+     * @return Receipt
+     * @throws \Exception
+     */
+    public function update(int $id, array $payload): Receipt
+    {
+        DB::beginTransaction();
+
+        try {
+            $receipt = Receipt::findOrFail($id);
+            $receipt->fill($payload);
+            $receipt->save();
+
+            $receipt->load([
+                'user',
+                'currency.currencybase',
+                'person',
+                'salePoint'
+            ]);
+
+            DB::commit();
+            return $receipt;
+        } catch (\Exception $e) {
+            DB::rollBack();
+            throw $e;
+        }
     }
 }
