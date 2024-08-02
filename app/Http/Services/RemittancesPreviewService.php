@@ -1,0 +1,495 @@
+<?php
+
+namespace App\Http\Services;
+
+use App\Models\City;
+use App\Models\Province;
+use App\Models\Remittance;
+use App\Models\Usuario;
+use App\Providers\Addons\Facades\JWTAuth;
+use App\Repositories\Mssql\RemittanceRepository;
+use Carbon\Carbon;
+use Luecano\NumeroALetras\NumeroALetras;
+
+class RemittancesPreviewService extends Service {
+    private int $decimals;
+    private string $theme;
+
+    public function __construct(private readonly RemittanceRepository $remittanceRepository)
+    {
+        parent::__construct();
+    }
+
+    public function makeBudget($id){
+        $repository = (new RemittanceRepository((new Remittance)))->getById($id);
+        dd($remittanceRepository->getById($id));
+        $this->decimals = $repository->user->CantidadDecimales ?? 2;
+        $this->theme = (JWTAuth::country() == 'ar') ? $repository->user->TemplateFc : 'default';
+        
+        $budgetDetails = $this->makeBudgetDetails($repository->budgetDetails);
+        return [
+           'header' => [
+                'user' => $this->makeUserData($repository->user),
+                'person' => [
+                    ...$this->makePersonData($repository->person),
+                    'seller' => $repository->seller?->Email ?? '',
+                    'salesCondition' => $repository->saleCondition?->Nombre ?? '',
+                ],
+                'budget' => [
+                    'Nº' => $repository->Numero,
+                    'dischargeDate' => (new Carbon($repository->FechaAlta))->format('d-m-Y'),
+                    'validityDate' => (new Carbon($repository->FechaValidez))->format('d-m-Y'),
+                ],
+            ],
+            'budgets' => $budgetDetails['details'],
+            'footer' => [
+                ...$this->makeFooter($repository),
+                'ivas' => $budgetDetails['ivas'],
+            ],
+        ];
+    }
+    
+
+    private function makeUserData($user) : array {
+        return [
+            'businessName' => $user->RazonSocial ?? '',
+            'addres' => $user->Domicilio ?? '',
+            'province' => (Province::select('Nombre')->where('IDProvincia', $user->IDProvincia)->first())?->Nombre ?? '',
+            'city' => (City::select('Nombre')->where('IDCiudad', $user->IDCiudad)->first())?->Nombre ?? '',
+            'phone'=> $user->Telefono ?? '',
+            'ivaCondition'  => config('previewpdf.ivaCondition.'.$user->CondicionIva), //¿Puede ser null?
+            'startActivities' => date('d-m-Y', strtotime($user->FechaInicioActividades)),
+            'cuit' => $user->CUIT ?? '', // ¿Siempre es cuit?
+        ];
+    }
+    
+    private function makePersonData($person) : array {
+        //En base a .NET Revisar
+        if(($type = $person->TipoDocumento) == 'CUIT' && ($document = $person->NroDocumento) != '')
+            $document = str_replace('-', '', $document);
+        
+        return [
+            'businessName' => $person->RazonSocial ?? '',
+            'province' => $person->province?->Nombre ?? '',
+            'addres' => $person->Domicilio ?? '',
+            'city' => $person->city?->Nombre ?? '',
+            'phone' => $person->Telefono ?? '',
+            'ivaCondition' =>
+                // En base a .NET Revisar
+                isset($person->CondicionIva)
+                    ? config('previewpdf.ivaCondition.'.$person->CondicionIva)
+                    : 'Consumidor Final',
+            'documentType' => $type ?? '',
+            'documentNº' => $document ?? '',
+        ];
+    }
+
+    private function makeFooter($repository) : array {
+        $netAmount = $repository->budgetDetails->where('Iva','>', 0)->sum(function ($bd){
+            $subtotal = $bd->PrecioUnitario;
+            if ($bd->Bonificacion > 0) {
+                $subtotal = $subtotal - ($subtotal * $bd->Bonificacion / 100);
+            }
+            return $bd->Cantidad * $subtotal;
+        });
+
+        $iva = $repository->budgetDetails->sum(function ($x) {
+            return (($x->PrecioUnitario * (1 - $x->Bonificacion / 100)) * ($x->Iva / 100)) * $x->Cantidad;
+        });
+
+        $nonTaxed = $repository->budgetDetails->where('Iva', 0)->sum(function ($bd){
+            $subtotal = $bd->PrecioUnitario;
+            if ($bd->Bonificacion > 0) {
+                $subtotal = $subtotal - ($subtotal * $bd->Bonificacion / 100);
+            }
+            return $bd->Cantidad * $subtotal;
+        });
+
+        //Revisar
+        $observations =
+            $repository->Observaciones
+                ? $repository->Observaciones
+                : $repository->user->ObservacionesPresupuestos;
+
+        return [
+            'currencySymbol' => $repository->currency->currencyBase->CodigoMoneda,
+            'netAmount' => number_format($netAmount, $this->decimals, ',', '.'),
+            'nonTaxed' => $nonTaxed,
+            'iva' => ($repository->budgetDetails->first())->Iva,
+            'ivaAmount' => number_format($iva, $this->decimals, ',', '.'),
+            'total' => $repository->ImporteTotalNeto,
+            'observations' => $observations,
+        ];
+    }
+
+    private function makeBudgetDetails($budgets) : array {
+        $details = [];
+        $ivas = [];
+        foreach ($budgets as $budgetDetails){
+            $amount = ($budgetDetails->PrecioUnitario * ($budgetDetails->Iva / 100));
+            $bonus = 0;
+            if(isset($budgetDetails->Bonificacion)) $bonus = number_format($budgetDetails->Bonificacion,2, ',', '');
+
+            $iva = 0;
+            if(isset($budgetDetails->Iva))$iva = number_format($budgetDetails->Iva,2, ',', '');
+
+            if(isset($ivas[$iva])) $ivas[$iva] += $amount ;
+                else $ivas[$iva] = $amount;
+            
+            $details[] = [
+                'description' => $budgetDetails->Concepto,
+                'unitPrice' => $budgetDetails->PrecioUnitario,
+                'quantity' => $budgetDetails->Cantidad,
+                'bonus' => $bonus,
+                'code' => $budgetDetails->concept->Codigo ?? '',
+                'iva' => $iva,
+            ];
+        }
+        return [ 'details'=> $details, 'ivas'=> $ivas ];
+    }
+
+
+    public function htmlTitle(){
+        $html = '
+            <!DOCTYPE html>
+            <html lang="es">
+            <head>
+                <meta charset="UTF-8">
+                <title>Presupuesto</title>
+                '.$this->htmlStyle().'
+            </head>
+            <body>';
+
+        return preg_replace("/[\r\n|\n|\r]+/", '', $html);
+    }
+
+    
+    private function htmlStyle(){
+        return '
+            <style>
+                * { box-sizing: border-box; }
+                body { font-family: Arial, sans-serif; margin: 0px }
+                .header { background-color: '.config('previewpdf.budget.template.'.$this->theme).'; padding: 0px , margin: 0px}
+                .content { margin: 0px; background-color: #fff; }
+                table { width: "100%"; border-collapse: collapse; margin: 0px; padding: 0xp 5px 0xp 10px }
+                th, td { padding: 0px; margin: 0px; text-align: left; }
+                tr { padding: 0px; margin: 0px;}
+                h1 { margin: 0px; }
+                p { margin: 0px;  font-size: 9px; line-height: 1.4 }
+                .headerTable { background-color: '.config('previewpdf.budget.template.'.$this->theme).' }
+                .infoTable { background-color: #D9D9D9; }
+                .infoTableData { padding: 5px 10px }
+                .headerTableRow { margin: 10px }
+                .itemsTable {}
+                .itemsTableHeader { background-color: #828282; color: white, text-align: center; padding: 5px 5px; font-size: 9px; }
+                .itemsTableHeader { background-color: #828282; font-weight: 400; padding: 5px 5px; font-size: 9px; }
+                .headerTableData { padding: 2px 5px; font-size: 9px; }
+                .itemsTableData { font-size: 8px; border-left: 1px solid #D9D9D9; }
+                .last { border-right: 1px solid #D9D9D9; }
+                .itemsTableBody { border-bottom: 1px solid #D9D9D9; }
+                .footer { background-color: #D9D9D9; padding: 10px; text-align: center; }
+                .total { font-size: 9px; text-align: right; }
+                .footerTable { background-color: #F2F2F2 }
+                .footerTableData { height: 20px }
+                .budgetTitle { font-size: 12px }
+                .budgetNumber { font-size: 13px !important }
+                .smallFont { font-size: 8px }
+                .codeCell { background-color: #BFBFBF; color: #fff }
+                .noSpacing {
+                    margin:0;
+                    padding: 0;
+                    line-height: 0;
+                }
+                .itemText { padding-top: 10px }
+            </style>';
+    }
+
+
+    public function htmlHeader($header){
+        //Hay 3 tipos de datos [user], [person], [budget]
+        $html = '
+            <table class="headerTable">
+                <tr class="noSpacing" margin="0" padding="0" height="5">
+                    <td width="258" height="5" class="noSpacing"></td>
+                    <td valign="middle" height="5" width="52" align="center" class="codeCell noSpacing"></td>
+                    <td width="258" height="5" align="right" class="noSpacing"></td>
+                </tr>
+                <tr height="20" class="headerTableRow">
+                    <td rowspan="3" width="258" height="45" class="headerTableData">
+                        <img style="max-height: 45px" src="https://contabilium.com/static/images/logo_header.png" alt="logo de Contabilum" width="180">
+                    </td>
+                    <td valign="middle" height="35" width="52" rowspan="3" align="center" class="codeCell"><p style="font-size: 18px; line-height: 1">X <span style="font-size: 9px; line-height: 1"> Cod. P</span> </p></td>
+                    <td width="258" align="right" class="headerTableData"><p class="budgetTitle">Presupuesto</p></td>
+                </tr>
+                <tr class="headerTableRow">
+                    <td align="right" class="headerTableData"><p class="smallFont">Original</p></td>
+                </tr>
+                <tr class="noSpacing" margin="0" height="10">
+                    <td class="noSpacing" margin="0" height="10" colspan="2"></td>
+                </tr>
+            </table>
+            <table class="headerTable">
+                <tr class="headerTableRow">
+                 <td class="headerTableData"></td>
+                 <td align="right" class="headerTableData"><p class="budgetNumber">Nº: '.$header['budget']['Nº'].'</p></td>
+                </tr>
+                <tr class="headerTableRow">
+                    <td class="headerTableData"><p>'.$header['user']['businessName'].'</p></td>
+                    <td align="right" class="headerTableData"><p class="budgetNumber">Fecha:'.$header['budget']['dischargeDate'].'</p></td>
+                </tr>
+                <tr class="headerTableRow">
+                    <td class="headerTableData"><p>'.$header['user']['addres'].'</p></td>
+                    <td align="right" class="headerTableData"><p>Validez: '.$header['budget']['validityDate'].'</p></td>
+                </tr>
+                <tr class="headerTableRow">
+                    <td class="headerTableData"><p>'.$header['user']['province'].' '.$header['user']['city'].'</p></td>
+                    <td align="right" class="headerTableData"><p>CUIT: '.$header['user']['cuit'].'</p></td>
+                </tr>
+                <tr class="headerTableRow">
+                    <td class="headerTableData"><p>Tel.: '.$header['user']['phone'].'</p></td>
+                    <td align="right" class="headerTableData"></td>
+                </tr>
+                <tr class="headerTableRow">
+                    <td class="headerTableData"><p>'.$header['user']['ivaCondition'].'</p></td>
+                    <td align="right" class="headerTableData"><p>Inicio de actividades: '.$header['user']['startActivities'].'</p></td>
+                </tr>
+                <tr class="noSpacing" margin="0" height="5">
+                    <td class="noSpacing" margin="0" height="5" colspan="2"></td>
+                </tr>
+            </table>
+            
+            <!-- Person -->
+            <table class="infoTable">
+                <tr height="5"  class="infoTableRow noSpacing">
+                    <td align="right" class="infoTableData noSpacing" height="5" colspan="2"></td>
+                </tr>
+                 <tr class="infoTableRow">
+                        <td align="right" class="infoTableData" colspan="2"><p>'.$header['person']['seller'].'</p></td>
+                </tr>
+                <tr class="infoTableRow">
+                        <td class="infoTableData" colspan="2"><p>Razón social '.$header['person']['businessName'].'</p></td>
+                </tr>
+                <tr class="infoTableRow">
+                        <td class="infoTableData" colspan="2"><p>Domicilio '.$header['person']['addres'].'  Tel '.$header['person']['phone'].'</p></td>
+                </tr>
+                    <tr class="infoTableRow">
+                        <td class="infoTableData"><p>Ubicación '.$header['person']['province'].' '.$header['person']['city'].'</p></td>
+                        <td class="infoTableData"><p>'.$header['person']['documentType'].' : '.$header['person']['documentNº'].'</p></td>
+                    </tr>
+                    <tr  class="infoTableRow">
+                        <td class="infoTableData">
+                            <p>Condición de venta '.$header['person']['salesCondition'].'</p>
+                        </td>
+                        <td class="infoTableData"><p>Condición de IVA: '.$header['person']['ivaCondition'].'</p></td>
+                    </tr>
+                    <tr class="noSpacing" margin="0" height="5">
+                        <td class="noSpacing" margin="0" height="5" colspan="2"></td>
+                    </tr>
+            </table>';
+        
+        return preg_replace("/[\r\n|\n|\r]+/", '', $html);
+    }
+
+
+    public function htmlFooter($footer){
+        $toText = (new NumeroALetras)->toMoney($footer['total'], $this->decimals);
+        $total = number_format(round($footer['total'], $this->decimals), $this->decimals, ',', '.');
+        $symbol = $footer['currencySymbol'];
+
+        return '
+            <table class="footerTable">
+                <tr class="noSpacing" margin="0" height="5">
+                    <td class="noSpacing" margin="0" height="5" colspan="2"></td>
+                </tr>
+                <tr class="footerTableRow">
+                    <td class="footerTableData"></td>
+                    <td align="right" class="footerTableData"><p>Importe Neto Gravado: '.$symbol.$footer['netAmount'].'</p></td>
+                </tr>
+                <tr>
+                    <td class="footerTableData"><p>'.'Son Pesos '.$toText.'</p></td>'.
+                    $this->ivasFooter($footer['ivas']).'
+                <tr>
+                    <td colspan="2" class="footerTableData"><p style="font-size: 8px">'.nl2br($footer['observations']).'</p></td>
+                </tr>
+                <tr class="noSpacing" margin="0" height="65">
+                    <td class="noSpacing" margin="0" height="65" colspan="2"></td>
+                </tr>
+                 <tr>
+                    <td class="footerTableData"></td>
+                    <td align="right" class="footerTableData"><p  class="budgetNumber">Importe Total: '.$symbol.' '.$total. '</p></td>
+                </tr>
+            </table>';
+    }
+
+
+    private function ivasFooter($ivas = null) : string {
+        if(!$ivas)
+            return '<td align="right" class="footerTableData"><p></p></td>';
+        
+        $html = '';
+        $first = true;
+        foreach ($ivas as $key => $value) {
+            $value = number_format(round($value,$this->decimals),$this->decimals, ',', '.');
+            
+            if ($first){
+                $html .= '<td align="right" class="footerTableData"><p>IVA '.$key.'%: '.$value.'</p></td></tr>';
+                $first = false;
+                continue;
+            }
+            
+            $html .='
+            <tr>
+                <td class="footerTableData"><p></p></td>
+                <td align="right" class="footerTableData"><p>IVA '.$key.'%: '.$value.'</p></td>
+            </tr>';
+        }
+        
+        return $html;
+    }
+
+
+    public function htmlItems($items){
+        $html = '
+            <table cellpadding="3" class="itemsTable itemsTableBody">
+                <thead class="itemsTableHead">
+                    <tr class="itemsTableRow">
+                        <th width="60" color="white" align="center" class="itemsTableHeader">Cantidad</th>
+                        <th width="80" color="white" align="center" class="itemsTableHeader">Código</th>
+                        <th width="185" color="white" align="center" class="itemsTableHeader">Descripción</th>
+                        <th width="84" color="white" align="center" class="itemsTableHeader">Precio unitario</th>
+                        <th width="40" color="white" align="center" class="itemsTableHeader">IVA</th>
+                        <th width="40" color="white" align="center" class="itemsTableHeader">Bonif.</th>
+                        <th width="80" color="white" align="center" class="itemsTableHeader">Importe</th>
+                    </tr>
+                </thead>
+            <tbody height="650" class="itemsTableBody">
+                 <tr class="noSpacing itemsTableRow" margin="0" height="10">
+                    <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="80" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="185" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="84" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="80" class="noSpacing itemsTableData last" margin="0" height="10"></td>
+                </tr>';
+        
+        $noTable = isset($items['noTable']) ? $items['noTable'] : 0;
+        unset($items['noTable']);
+        foreach ($items as $item) {
+            if (is_numeric($item['unitPrice']) && is_numeric($item['quantity'])) $total = $item['unitPrice'] * $item['quantity'];
+                else $total = '';
+            
+            if (is_numeric($total)) $total = number_format(round($total,$this->decimals),$this->decimals, ',', '.');
+            $unitPrice = number_format(round($item['unitPrice'],$this->decimals),$this->decimals, ',', '.');
+            $code = $item['code'] ?? '';
+            
+            $html .= '
+                <tr height="'.$item['itemHeight'].'" valign="middle"  class="itemsTableRow">
+                    <td height="'.$item['itemHeight'].'" width="60" valign="middle" align="center" class="itemsTableData">'.$item['quantity'].'</td>
+                    <td width="80" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$code.'</td>
+                    <td width="185" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$item['description'].'</td>
+                    <td width="84" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$unitPrice.'</td>
+                    <td width="40" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$item['iva'].' % </td>
+                    <td width="40" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$item['bonus'].' %</td>
+                    <td width="80" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData last">'.$total.'</td>
+                </tr>
+                <tr class="noSpacing itemsTableRow" margin="0" height="10">
+                    <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="80" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="185" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="84" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="80" class="noSpacing itemsTableData last" margin="0" height="10"></td>
+                </tr>
+                ';
+            
+            if (!$noTable && $item == end($items)){
+                $total = (570 - $item['tableHeight']);
+                $total = 0;
+
+                $html .='
+                    <tr height="'.$total.'" class="itemsTableRow">
+                        <td height="'.$total.'" class="itemsTableData"></td>
+                        <td height="'.$total.'" class="itemsTableData"></td>
+                        <td height="'.$total.'" class="itemsTableData"></td>
+                        <td height="'.$total.'" class="itemsTableData"></td>
+                        <td height="'.$total.'" class="itemsTableData"></td>
+                        <td height="'.$total.'" class="itemsTableData"></td>
+                        <td height="'.$total.'" class="itemsTableData last"></td>
+                    </tr>';
+            }
+        }
+        
+        return $html;
+    }
+
+    public function lastTable($tableHeight){
+        $total = (350 - $tableHeight);
+        return '
+            <tr height="'.$total.'" class="itemsTableRow">
+                <td height="'.$total.'" class="itemsTableData"></td>
+                <td height="'.$total.'" class="itemsTableData"></td>
+                <td height="'.$total.'" class="itemsTableData"></td>
+                <td height="'.$total.'" class="itemsTableData"></td>
+                <td height="'.$total.'" class="itemsTableData"></td>
+                <td height="'.$total.'" class="itemsTableData"></td>
+                <td height="'.$total.'" class="itemsTableData last"></td>
+            </tr>';
+    }
+
+
+    public function makeBudgetBody($body) {
+        $user = (Usuario::on(JWTAuth::country())->where('IDUsuario', JWTAuth::id()))->first();
+        $this->decimals = $user->CantidadDecimales ?? 2;
+        $this->theme = (JWTAuth::country() == 'ar') ? $user->TemplateFc : 'default';
+
+        $observations =
+            isset($body['footer']['observations'])
+                ? $body['footer']['observations']
+                : $user->ObservacionesPresupuestos;
+        
+        unset($body['footer']['observations']);
+        
+        return [
+            'header' => [
+                'user' => $this->makeUserData($user),
+                'person' => [
+                    'businessName' => $body['header']['person']['businessName'] ?? '',
+                    'province' =>
+                        (Province::select('Nombre')->where('IDProvincia', $body['header']['person']['provinceId'])->first())?->Nombre ?? '',
+                    'city' =>
+                        (City::select('Nombre')->where('IDCiudad', $body['header']['person']['cityId'])->first())?->Nombre ?? '',
+                    'addres' => $body['header']['person']['addres'] ?? '',
+                    'phone' => $body['header']['person']['phone'] ?? '',
+                    'ivaCondition' => config('previewpdf.ivaCondition.' .$body['header']['person']['ivaCondition']),
+                    'documentType' => $body['header']['person']['documentType'] ?? '',
+                    'documentNº' => $body['header']['person']['documentNº'] ?? '',
+                    'seller' => $body['header']['person']['seller'] ?? '',
+                    'salesCondition' => $body['header']['person']['salesCondition'] ?? '',
+                 ],
+                'budget' => $body['header']['budget'],
+             ],
+             'budgets' => $body['budgets'],
+             'footer' => [
+                ...$body['footer'],
+                'observations' => $observations ?? '',
+                'ivas'=> $this->makeIvas($body['budgets'])
+             ],
+         ];
+    }
+
+    private function makeIvas($budgets){
+        $ivas = [];
+        foreach ($budgets as $budget) {
+            $amount = ($budget['unitPrice'] * ($budget['iva'] / 100));
+            if(isset($budget['iva']))$iva = number_format($budget['iva'],2, ',', '');
+
+            if(isset($ivas[$iva])) $ivas[$iva] += $amount;
+            else $ivas[$iva] = $amount;
+        }
+        
+        return $ivas;
+    }
+
+}
