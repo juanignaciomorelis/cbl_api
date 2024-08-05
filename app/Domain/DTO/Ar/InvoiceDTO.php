@@ -13,7 +13,6 @@ class InvoiceDTO implements InvoiceDTOInterface
 {
     use DTOCommonMethodsTrait;
 
-    private ?int $id;
     private int $userId;
     private int $salesPointID;
     private ?int $personId;
@@ -79,12 +78,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->country = $country;
     }
 
-    public function setId(?int $id): void
-    {
-        $this->id = $id ?? null;
-    }
-
-    public function setSalesPointID(int $salesPointId): void
+    public function setSalesPointId(int $salesPointId): void
     {
         $this->salesPointID = $salesPointId;
     }
@@ -184,7 +178,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->perceptionIIBB = $perceptionIIBB;
     }
 
-    public function setSalesConditionID(?int $salesConditionID): void
+    public function setSalesConditionId(?int $salesConditionID): void
     {
         $this->salesConditionID = $salesConditionID;
     }
@@ -249,7 +243,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->observations = $observations ?? null;
     }
 
-    public function setIdJurisdiction(?int $idJurisdiction): void
+    public function setJurisdictionId(?int $idJurisdiction): void
     {
         $this->idJurisdiction = $idJurisdiction ?? null;
     }
@@ -264,7 +258,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->userModify = $userModify ?? null;
     }
 
-    public function setIdSaleIntegration(?int $idSaleIntegration): void
+    public function setSaleIntegrationId(?int $idSaleIntegration): void
     {
         $this->idSaleIntegration = $idSaleIntegration ?? null;
     }
@@ -334,7 +328,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->modificationDate = $modificationDate ? DateParser::parse($modificationDate) : null;
     }
 
-    public function setSellerID(?int $sellerID): void
+    public function setSellerId(?int $sellerID): void
     {
         $this->sellerID = $sellerID ?? null;
     }
@@ -354,11 +348,6 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->afipObservations = $afipObservations ?? null;
     }
 
-    public function setItems(?array $items): void
-    {
-        $this->items = collect($items);
-    }
-
     /**
      * Get the payload for the application.
      *
@@ -369,7 +358,6 @@ class InvoiceDTO implements InvoiceDTOInterface
     {
         $salesCondition = $this->getSalesCondition();
         $payload = [
-            "IDComprobante" => $this->id ?? null,
             "IDUsuario" => $this->userId ?? null,
             "IDPuntoVenta" => $this->salesPointID ?? null,
             "IDPersona" => $this->personId ?? null,

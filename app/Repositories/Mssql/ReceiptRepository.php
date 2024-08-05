@@ -114,30 +114,21 @@ class ReceiptRepository
      *
      * @param array $payload
      * @return Receipt
-     * @throws \Exception
      */
-    public function create(array $payload): Receipt
+    public function save(array $payload): Receipt
     {
-        DB::beginTransaction();
+        $receipt = new Receipt();
+        $receipt->fill($payload);
+        $receipt->save();
 
-        try {
-            $receipt = new Receipt();
-            $receipt->fill($payload);
-            $receipt->save();
+        $receipt->load([
+            'user',
+            'currency.currencybase',
+            'person',
+            'salePoint'
+        ]);
 
-            $receipt->load([
-                'user',
-                'currency.currencybase',
-                'person',
-                'salePoint'
-            ]);
-
-            DB::commit();
-            return $receipt;
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+        return $receipt;
     }
 
     /**
@@ -146,29 +137,13 @@ class ReceiptRepository
      * @param int $id
      * @param array $payload
      * @return Receipt
-     * @throws \Exception
      */
     public function update(int $id, array $payload): Receipt
     {
-        DB::beginTransaction();
+        $receipt = Receipt::findOrFail($id);
+        $receipt->fill($payload);
+        $receipt->save();
 
-        try {
-            $receipt = Receipt::findOrFail($id);
-            $receipt->fill($payload);
-            $receipt->save();
-
-            $receipt->load([
-                'user',
-                'currency.currencybase',
-                'person',
-                'salePoint'
-            ]);
-
-            DB::commit();
-            return $receipt;
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+        return $receipt;
     }
 }

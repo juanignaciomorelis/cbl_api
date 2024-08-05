@@ -12,11 +12,9 @@ interface InvoiceDTOInterface
 
     public function setExpirationDate(string $expirationDate): void;
 
-    public function setId(?int $id): void;
-
     public function setType(string $type): void;
 
-    public function setSalesPointID(int $salesPointId): void;
+    public function setSalesPointId(int $salesPointId): void;
 
     public function setPersonId(int $personId): void;
 
@@ -48,7 +46,7 @@ interface InvoiceDTOInterface
 
     public function setPerceptionIIBB(float $perceptionIIBB): void;
 
-    public function setSalesConditionID(?int $salesConditionID): void;
+    public function setSalesConditionId(?int $salesConditionID): void;
 
     public function setCurrencyId(int $currencyId): void;
 
@@ -72,13 +70,13 @@ interface InvoiceDTOInterface
 
     public function setObservations(?string $observations): void;
 
-    public function setIdJurisdiction(?int $idJurisdiction): void;
+    public function setJurisdictionId(?int $idJurisdiction): void;
 
     public function setUserHigh(?string $userHigh): void;
 
     public function setUserModify(?string $userModify): void;
 
-    public function setIdSaleIntegration(?int $idSaleIntegration): void;
+    public function setSaleIntegrationId(?int $idSaleIntegration): void;
 
     public function setIntegrationId(?int $integrationId): void;
 
@@ -106,15 +104,13 @@ interface InvoiceDTOInterface
 
     public function setModificationDate(?string $modificationDate): void;
 
-    public function setSellerID(?int $sellerID): void;
+    public function setSellerId(?int $sellerID): void;
 
     public function setVATPerceptionRG53293(?float $VATPerceptionRG53293): void;
 
     public function setVATPerceptionRG532915(?float $VATPerceptionRG532915): void;
 
     public function setAfipObservations(?string $afipObservations): void;
-
-    public function setItems(?array $items): void;
 
     public function getPayload(): array;
 }
