@@ -82,12 +82,10 @@ class PreviewPDFService
     }
 
 
-    public function remittancesHtml($id = null, $body = null,) {
+    public function remittancesHtml($id) {
         $remittancePreview = new RemittancesPreviewService;
+        $data = $remittancePreview->makeRemittance($id);
         
-        $data   = $id ? $remittancePreview->makeBudget($id) : $remittancePreview->makeBudgetBody($body);
-        
-        exit;
         $header = $remittancePreview->htmlHeader($data['header']);
         $footer = $remittancePreview->htmlFooter($data['footer']);
 

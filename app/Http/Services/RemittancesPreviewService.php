@@ -4,29 +4,20 @@ namespace App\Http\Services;
 
 use App\Models\City;
 use App\Models\Province;
-use App\Models\Remittance;
-use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
-use App\Repositories\Mssql\RemittanceRepository;
+use App\Repositories\Mssql\BudgetRepository;
 use Carbon\Carbon;
-use Luecano\NumeroALetras\NumeroALetras;
 
 class RemittancesPreviewService extends Service {
     private int $decimals;
     private string $theme;
 
-    public function __construct(private readonly RemittanceRepository $remittanceRepository)
-    {
-        parent::__construct();
-    }
 
-    public function makeBudget($id){
-        $repository = (new RemittanceRepository((new Remittance)))->getById($id);
-        dd($remittanceRepository->getById($id));
+    public function makeRemittance($id){
+        $repository = (new BudgetRepository)->getBudget($id);
         $this->decimals = $repository->user->CantidadDecimales ?? 2;
         $this->theme = (JWTAuth::country() == 'ar') ? $repository->user->TemplateFc : 'default';
         
-        $budgetDetails = $this->makeBudgetDetails($repository->budgetDetails);
         return [
            'header' => [
                 'user' => $this->makeUserData($repository->user),
@@ -41,11 +32,8 @@ class RemittancesPreviewService extends Service {
                     'validityDate' => (new Carbon($repository->FechaValidez))->format('d-m-Y'),
                 ],
             ],
-            'budgets' => $budgetDetails['details'],
-            'footer' => [
-                ...$this->makeFooter($repository),
-                'ivas' => $budgetDetails['ivas'],
-            ],
+            'budgets' => $this->makeRemittanceDetails($repository->budgetDetails),
+            'footer' => $this->makeFooter($repository),
         ];
     }
     
@@ -93,18 +81,6 @@ class RemittancesPreviewService extends Service {
             return $bd->Cantidad * $subtotal;
         });
 
-        $iva = $repository->budgetDetails->sum(function ($x) {
-            return (($x->PrecioUnitario * (1 - $x->Bonificacion / 100)) * ($x->Iva / 100)) * $x->Cantidad;
-        });
-
-        $nonTaxed = $repository->budgetDetails->where('Iva', 0)->sum(function ($bd){
-            $subtotal = $bd->PrecioUnitario;
-            if ($bd->Bonificacion > 0) {
-                $subtotal = $subtotal - ($subtotal * $bd->Bonificacion / 100);
-            }
-            return $bd->Cantidad * $subtotal;
-        });
-
         //Revisar
         $observations =
             $repository->Observaciones
@@ -113,39 +89,21 @@ class RemittancesPreviewService extends Service {
 
         return [
             'currencySymbol' => $repository->currency->currencyBase->CodigoMoneda,
-            'netAmount' => number_format($netAmount, $this->decimals, ',', '.'),
-            'nonTaxed' => $nonTaxed,
-            'iva' => ($repository->budgetDetails->first())->Iva,
-            'ivaAmount' => number_format($iva, $this->decimals, ',', '.'),
-            'total' => $repository->ImporteTotalNeto,
+            'netAmount' => $netAmount,
+            'quantity' => $repository->budgetDetails->sum('Cantidad'),
             'observations' => $observations,
         ];
     }
 
-    private function makeBudgetDetails($budgets) : array {
-        $details = [];
-        $ivas = [];
-        foreach ($budgets as $budgetDetails){
-            $amount = ($budgetDetails->PrecioUnitario * ($budgetDetails->Iva / 100));
-            $bonus = 0;
-            if(isset($budgetDetails->Bonificacion)) $bonus = number_format($budgetDetails->Bonificacion,2, ',', '');
-
-            $iva = 0;
-            if(isset($budgetDetails->Iva))$iva = number_format($budgetDetails->Iva,2, ',', '');
-
-            if(isset($ivas[$iva])) $ivas[$iva] += $amount ;
-                else $ivas[$iva] = $amount;
-            
+    private function makeRemittanceDetails($remittance) : array {
+        foreach ($remittance as $remittanceDetails){
             $details[] = [
-                'description' => $budgetDetails->Concepto,
-                'unitPrice' => $budgetDetails->PrecioUnitario,
-                'quantity' => $budgetDetails->Cantidad,
-                'bonus' => $bonus,
-                'code' => $budgetDetails->concept->Codigo ?? '',
-                'iva' => $iva,
+                'description' =>  $remittanceDetails->Concepto,
+                'quantity' =>  $remittanceDetails->Cantidad,
+                'code' =>  $remittanceDetails->concept->Codigo ?? '',
             ];
         }
-        return [ 'details'=> $details, 'ivas'=> $ivas ];
+        return $details;
     }
 
 
@@ -292,8 +250,7 @@ class RemittancesPreviewService extends Service {
 
 
     public function htmlFooter($footer){
-        $toText = (new NumeroALetras)->toMoney($footer['total'], $this->decimals);
-        $total = number_format(round($footer['total'], $this->decimals), $this->decimals, ',', '.');
+        $total = number_format(round($footer['netAmount'], $this->decimals), $this->decimals, ',', '.');
         $symbol = $footer['currencySymbol'];
 
         return '
@@ -301,13 +258,6 @@ class RemittancesPreviewService extends Service {
                 <tr class="noSpacing" margin="0" height="5">
                     <td class="noSpacing" margin="0" height="5" colspan="2"></td>
                 </tr>
-                <tr class="footerTableRow">
-                    <td class="footerTableData"></td>
-                    <td align="right" class="footerTableData"><p>Importe Neto Gravado: '.$symbol.$footer['netAmount'].'</p></td>
-                </tr>
-                <tr>
-                    <td class="footerTableData"><p>'.'Son Pesos '.$toText.'</p></td>'.
-                    $this->ivasFooter($footer['ivas']).'
                 <tr>
                     <td colspan="2" class="footerTableData"><p style="font-size: 8px">'.nl2br($footer['observations']).'</p></td>
                 </tr>
@@ -316,35 +266,10 @@ class RemittancesPreviewService extends Service {
                 </tr>
                  <tr>
                     <td class="footerTableData"></td>
-                    <td align="right" class="footerTableData"><p  class="budgetNumber">Importe Total: '.$symbol.' '.$total. '</p></td>
+                    <td align="right" class="footerTableData"><p  class="budgetNumber">VPS: '.$symbol.' '.$total. '</p></td>
+                    <td align="right" class="footerTableData"><p  class="budgetNumber">Cantidad: '.$footer['quantity'].'</p></td>
                 </tr>
             </table>';
-    }
-
-
-    private function ivasFooter($ivas = null) : string {
-        if(!$ivas)
-            return '<td align="right" class="footerTableData"><p></p></td>';
-        
-        $html = '';
-        $first = true;
-        foreach ($ivas as $key => $value) {
-            $value = number_format(round($value,$this->decimals),$this->decimals, ',', '.');
-            
-            if ($first){
-                $html .= '<td align="right" class="footerTableData"><p>IVA '.$key.'%: '.$value.'</p></td></tr>';
-                $first = false;
-                continue;
-            }
-            
-            $html .='
-            <tr>
-                <td class="footerTableData"><p></p></td>
-                <td align="right" class="footerTableData"><p>IVA '.$key.'%: '.$value.'</p></td>
-            </tr>';
-        }
-        
-        return $html;
     }
 
 
@@ -376,11 +301,6 @@ class RemittancesPreviewService extends Service {
         $noTable = isset($items['noTable']) ? $items['noTable'] : 0;
         unset($items['noTable']);
         foreach ($items as $item) {
-            if (is_numeric($item['unitPrice']) && is_numeric($item['quantity'])) $total = $item['unitPrice'] * $item['quantity'];
-                else $total = '';
-            
-            if (is_numeric($total)) $total = number_format(round($total,$this->decimals),$this->decimals, ',', '.');
-            $unitPrice = number_format(round($item['unitPrice'],$this->decimals),$this->decimals, ',', '.');
             $code = $item['code'] ?? '';
             
             $html .= '
@@ -388,35 +308,22 @@ class RemittancesPreviewService extends Service {
                     <td height="'.$item['itemHeight'].'" width="60" valign="middle" align="center" class="itemsTableData">'.$item['quantity'].'</td>
                     <td width="80" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$code.'</td>
                     <td width="185" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$item['description'].'</td>
-                    <td width="84" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$unitPrice.'</td>
-                    <td width="40" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$item['iva'].' % </td>
-                    <td width="40" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$item['bonus'].' %</td>
-                    <td width="80" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData last">'.$total.'</td>
                 </tr>
                 <tr class="noSpacing itemsTableRow" margin="0" height="10">
                     <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="80" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="185" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="84" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="80" class="noSpacing itemsTableData last" margin="0" height="10"></td>
                 </tr>
                 ';
             
             if (!$noTable && $item == end($items)){
                 $total = (570 - $item['tableHeight']);
-                $total = 0;
 
                 $html .='
                     <tr height="'.$total.'" class="itemsTableRow">
                         <td height="'.$total.'" class="itemsTableData"></td>
                         <td height="'.$total.'" class="itemsTableData"></td>
                         <td height="'.$total.'" class="itemsTableData"></td>
-                        <td height="'.$total.'" class="itemsTableData"></td>
-                        <td height="'.$total.'" class="itemsTableData"></td>
-                        <td height="'.$total.'" class="itemsTableData"></td>
-                        <td height="'.$total.'" class="itemsTableData last"></td>
                     </tr>';
             }
         }
@@ -430,66 +337,7 @@ class RemittancesPreviewService extends Service {
             <tr height="'.$total.'" class="itemsTableRow">
                 <td height="'.$total.'" class="itemsTableData"></td>
                 <td height="'.$total.'" class="itemsTableData"></td>
-                <td height="'.$total.'" class="itemsTableData"></td>
-                <td height="'.$total.'" class="itemsTableData"></td>
-                <td height="'.$total.'" class="itemsTableData"></td>
-                <td height="'.$total.'" class="itemsTableData"></td>
                 <td height="'.$total.'" class="itemsTableData last"></td>
             </tr>';
     }
-
-
-    public function makeBudgetBody($body) {
-        $user = (Usuario::on(JWTAuth::country())->where('IDUsuario', JWTAuth::id()))->first();
-        $this->decimals = $user->CantidadDecimales ?? 2;
-        $this->theme = (JWTAuth::country() == 'ar') ? $user->TemplateFc : 'default';
-
-        $observations =
-            isset($body['footer']['observations'])
-                ? $body['footer']['observations']
-                : $user->ObservacionesPresupuestos;
-        
-        unset($body['footer']['observations']);
-        
-        return [
-            'header' => [
-                'user' => $this->makeUserData($user),
-                'person' => [
-                    'businessName' => $body['header']['person']['businessName'] ?? '',
-                    'province' =>
-                        (Province::select('Nombre')->where('IDProvincia', $body['header']['person']['provinceId'])->first())?->Nombre ?? '',
-                    'city' =>
-                        (City::select('Nombre')->where('IDCiudad', $body['header']['person']['cityId'])->first())?->Nombre ?? '',
-                    'addres' => $body['header']['person']['addres'] ?? '',
-                    'phone' => $body['header']['person']['phone'] ?? '',
-                    'ivaCondition' => config('previewpdf.ivaCondition.' .$body['header']['person']['ivaCondition']),
-                    'documentType' => $body['header']['person']['documentType'] ?? '',
-                    'documentNº' => $body['header']['person']['documentNº'] ?? '',
-                    'seller' => $body['header']['person']['seller'] ?? '',
-                    'salesCondition' => $body['header']['person']['salesCondition'] ?? '',
-                 ],
-                'budget' => $body['header']['budget'],
-             ],
-             'budgets' => $body['budgets'],
-             'footer' => [
-                ...$body['footer'],
-                'observations' => $observations ?? '',
-                'ivas'=> $this->makeIvas($body['budgets'])
-             ],
-         ];
-    }
-
-    private function makeIvas($budgets){
-        $ivas = [];
-        foreach ($budgets as $budget) {
-            $amount = ($budget['unitPrice'] * ($budget['iva'] / 100));
-            if(isset($budget['iva']))$iva = number_format($budget['iva'],2, ',', '');
-
-            if(isset($ivas[$iva])) $ivas[$iva] += $amount;
-            else $ivas[$iva] = $amount;
-        }
-        
-        return $ivas;
-    }
-
 }
