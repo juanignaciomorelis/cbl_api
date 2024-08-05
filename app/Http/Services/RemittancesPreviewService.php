@@ -6,6 +6,7 @@ use App\Models\City;
 use App\Models\Province;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\BudgetRepository;
+use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use Carbon\Carbon;
 
 class RemittancesPreviewService extends Service {
@@ -81,6 +82,9 @@ class RemittancesPreviewService extends Service {
             return $bd->Cantidad * $subtotal;
         });
 
+        if ($vps = $this->userVPS() > 0) $netAmount = $netAmount * $vps;
+        unset($vps);
+
         //Revisar
         $observations =
             $repository->Observaciones
@@ -93,6 +97,12 @@ class RemittancesPreviewService extends Service {
             'quantity' => $repository->budgetDetails->sum('Cantidad'),
             'observations' => $observations,
         ];
+    }
+
+    private function userVPS() : int|float {
+        $userConfig = (new ConfiguracionUsuarioRepository(JWTAuth::id(), JWTAuth::country()))->getVPS();
+        $value = $userConfig->Valor ?? 0;
+        return is_numeric($value) ? $value : 0;
     }
 
     private function makeRemittanceDetails($remittance) : array {

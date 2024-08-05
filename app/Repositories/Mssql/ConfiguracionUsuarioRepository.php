@@ -84,4 +84,9 @@ class ConfiguracionUsuarioRepository extends ConfiguracionUsuario
     public function getUserLabelConfig(){
         return ConfiguracionUsuario::on($this->country)->where([['IDUsuario', $this->user_id],['Nombre','ConfiguracionEtiquetas']])->first();
     }
+
+
+    public function getVPS(){
+        return ConfiguracionUsuario::on($this->country)->where([['IDUsuario', $this->user_id],['Nombre','VPS']])->first();
+    }
 }
