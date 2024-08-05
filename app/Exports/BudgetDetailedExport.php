@@ -3,6 +3,7 @@
 namespace App\Exports;
 
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithHeadings;
 use Maatwebsite\Excel\Concerns\WithStyles;
@@ -17,7 +18,7 @@ class BudgetDetailedExport implements FromCollection, WithHeadings, WithEvents, 
 
     public function __construct($data)
     {
-        $this->data = $data;
+        $this->data = $this->makeRows($data);
     }
 
     public function collection()
@@ -62,6 +63,8 @@ class BudgetDetailedExport implements FromCollection, WithHeadings, WithEvents, 
     
     public function styles(Worksheet $sheet)
     {
+        $sheet->getStyle('N:N')->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+
         return [
             //Aplica estilo al rango de celdas del encabezado
             'A1:S1' => [
@@ -76,4 +79,41 @@ class BudgetDetailedExport implements FromCollection, WithHeadings, WithEvents, 
             ],
         ];
     }
+    
+     private function makeRows($query)
+    {
+        $rows = [];
+        
+        foreach($query as $budget){
+
+            foreach($budget->budgetDetails as $item){
+                $budgetItem['numero'] = $budget->Numero;
+                $budgetItem['razon'] = strtoupper($budget->person->RazonSocial);
+                $budgetItem['fecha'] =  $budget->FechaAlta->format('d/m/Y');
+                $budgetItem['estado'] =  config('budget.' . $budget->Estado);
+                $budgetItem['nombre'] =  $budget->Nombre;
+                $budgetItem['validez'] =  $budget->FechaValidez->format('d/m/Y');
+                $budgetItem['pago'] =  $budget->saleCondition->Nombre;
+                $budgetItem['observaciones'] =  $budget->Observaciones;
+                $budgetItem['moneda'] =  $budget->currency->currencybase->CodigoMoneda;
+                $budgetItem['total'] =  $budget->ImporteTotalNeto;
+                $budgetItem['alta'] =  $budget->UsuarioAlta;
+                $budgetItem['modifica'] =  $budget->UsuarioModifica;
+                $budgetItem['vendedor'] =  $budget->seller->Email ?? null;
+                
+                $budgetItem['codigo'] = $item->concept->Codigo ?? null;
+                $budgetItem['producto'] = $item->Concepto;
+                $budgetItem['cantidad'] = $item->Cantidad;
+                $budgetItem['PrecioUnitario'] = $item->PrecioUnitario;
+                $budgetItem['bonificacion'] = $item->Bonificacion;
+                $budgetItem['iva'] = $item->Iva;
+                
+                $rows[] = $budgetItem;
+            }
+
+        }
+
+        return $rows;
+    }
+
 }

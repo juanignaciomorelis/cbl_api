@@ -71,10 +71,8 @@ class BudgetService extends Service
     public function excelExport(array $queryParams = []){
         $query = $this->budgetRepository->getBudgets($queryParams)->get();
 
-        if(isset($queryParams['type']) && $queryParams['type'] == 'detailed') {
-            $budgetDetailed = $this->exportDetailed($query);
-            return Excel::download(new BudgetDetailedExport($budgetDetailed), 'budgetsDetailed.xlsx', \Maatwebsite\Excel\Excel::XLSX);
-        }
+        if(isset($queryParams['type']) && $queryParams['type'] == 'detailed')
+            return Excel::download(new BudgetDetailedExport($query), 'budgetsDetailed.xlsx', \Maatwebsite\Excel\Excel::XLSX);
 
         return Excel::download(new BudgetExport($query), 'budgets.xlsx', \Maatwebsite\Excel\Excel::XLSX);
     }
@@ -121,41 +119,5 @@ class BudgetService extends Service
             ->orderBy('Numero', 'desc')->limit(1)->first();
         return $lastBudget ? $lastBudget->Numero + 1 : 1;
     }
-    
-    private function exportDetailed($query)
-    {
-        $budgets = [];
-        
-        foreach($query as $budget){
 
-            foreach($budget->budgetDetails as $item){
-                $budgetItem['numero'] = $budget->Numero;
-                $budgetItem['razon'] = $budget->Numero;
-                $budgetItem['fecha'] =  $budget->FechaAlta->format('d/m/Y');
-                $budgetItem['estado'] =  config('budget.' . $budget->Estado);
-                $budgetItem['nombre'] =  $budget->Nombre;
-                $budgetItem['validez'] =  $budget->FechaValidez->format('d/m/Y');
-                $budgetItem['pago'] =  $budget->FormaDePago;
-                $budgetItem['observaciones'] =  $budget->Observaciones;
-                $budgetItem['moneda'] =  $budget->currency->currencybase->CodigoMoneda;
-                $budgetItem['total'] =  $budget->ImporteTotalNeto;
-                $budgetItem['alta'] =  $budget->UsuarioAlta;
-                $budgetItem['modifica'] =  $budget->UsuarioModifica;
-                $budgetItem['vendedor'] =  $budget->seller->Email ?? null;
-                
-                $budgetItem['codigo'] = $item->concept->Codigo ?? null;
-                $budgetItem['producto'] = $item->Concepto;
-                $budgetItem['cantidad'] = $item->Cantidad;
-                $budgetItem['PrecioUnitario'] = $item->PrecioUnitario;
-                $budgetItem['bonificacion'] = $item->Bonificacion;
-                $budgetItem['iva'] = $item->Iva;
-                
-                $budgets[] = $budgetItem;
-                
-            }
-
-        }
-
-        return $budgets;
-    }
 }
