@@ -5,6 +5,7 @@ namespace App\Http\Services;
 use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Models\Receipt;
 use App\Repositories\Mssql\ReceiptRepository;
+use Arr;
 use Illuminate\Support\Facades\DB;
 
 class ReceiptService extends Service
@@ -48,7 +49,7 @@ class ReceiptService extends Service
     {
         DB::beginTransaction();
         try {
-            $payload = ReceiptStrategyFactory::create($userId, $country)->build(\Arr::only($receiptData, $this->getFields()));
+            $payload = ReceiptStrategyFactory::create($userId, $country)->build(Arr::only($receiptData, $this->getFields()));
             $receipt = $this->receiptRepository->save($payload);
             /*$receiptId = $receipt->id;
 
@@ -87,7 +88,7 @@ class ReceiptService extends Service
 
         DB::beginTransaction();
         try {
-            $payload = ReceiptStrategyFactory::create($userId, $country)->build(\Arr::only($receiptData, $this->getFields()));
+            $payload = ReceiptStrategyFactory::create($userId, $country)->build(Arr::only($receiptData, $this->getFields()));
             $receipt = $this->receiptRepository->update($receiptId, $payload);
 
             /*if (!empty($detailsData)) {

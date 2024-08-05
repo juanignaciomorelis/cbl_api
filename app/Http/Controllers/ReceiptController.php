@@ -72,13 +72,20 @@ class ReceiptController extends Controller
      */
     public function update(int $receiptId, Request $request)
     {
+        $data = $request->all();
+        $data['user_modify'] = JWTAuth::user()->Email;
+        $data['modification_date'] = now();
         try {
-            $receipt = $this->receiptService->update($receiptId,JWTAuth::id(), JWTAuth::country(),  $request->all());
+            $receipt = $this->receiptService->update($receiptId, JWTAuth::id(), JWTAuth::country(), $data);
+            $receipt->load([
+                'user',
+                'currency.currencybase',
+                'person',
+                'salePoint',
+            ]);
             return new ReceiptResource($receipt);
         } catch (\Exception $e) {
             throw new ContabiliumException($e->getMessage());
         }
     }
-
-
 }
