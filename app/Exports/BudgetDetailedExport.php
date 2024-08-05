@@ -1,0 +1,79 @@
+<?php
+
+namespace App\Exports;
+
+use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
+use Maatwebsite\Excel\Concerns\FromCollection;
+use Maatwebsite\Excel\Concerns\WithHeadings;
+use Maatwebsite\Excel\Concerns\WithStyles;
+use Maatwebsite\Excel\Concerns\ShouldAutoSize;
+use Maatwebsite\Excel\Concerns\WithEvents;
+use Maatwebsite\Excel\Events\AfterSheet;
+use Carbon\Carbon;
+
+class BudgetDetailedExport implements FromCollection, WithHeadings, WithEvents, WithStyles, ShouldAutoSize
+{
+    protected $data;
+
+    public function __construct($data)
+    {
+        $this->data = $data;
+    }
+
+    public function collection()
+    {
+        return collect($this->data);
+    }
+
+    public function headings(): array
+    {
+        return [
+            "Numero",
+            "Razon Social",
+            "Fecha",
+            "Estado",
+            "Nombre",
+            "Fecha Validez",
+            "Forma De Pago",
+            "Observaciones",
+            "Moneda",
+            "Total",
+            "Usuario Alta",
+            "Usuario Modifica",
+            "Vendedor",
+            "codigo",
+            "producto",
+            "cantidad",
+            "PrecioUnitario",
+            "bonificacion",
+            "iva"
+        ];
+    }
+    
+    public function registerEvents(): array
+    {
+        return [
+            AfterSheet::class => function(AfterSheet $event) {
+                $lastRow = $event->sheet->getHighestRow(); //Cantidad de filas de todo el documento
+                $event->sheet->setAutoFilter("A1:S{$lastRow}"); //Filtro dinamico
+            },
+        ];
+    }
+    
+    public function styles(Worksheet $sheet)
+    {
+        return [
+            //Aplica estilo al rango de celdas del encabezado
+            'A1:S1' => [
+                //'autosize' => true, //Ajusta las columnas al tamano de la celda
+                'font' => [
+                    'color' => ['rgb' => 'FFFFFF'] //Color de las letras del encabezado
+                ],
+                'fill' => [
+                    'fillType' => \PhpOffice\PhpSpreadsheet\Style\Fill::FILL_SOLID,
+                    'color' => ['rgb' => '4F81BD'] //Color del encabezado
+                ],
+            ],
+        ];
+    }
+}
