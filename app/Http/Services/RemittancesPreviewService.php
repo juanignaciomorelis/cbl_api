@@ -49,6 +49,7 @@ class RemittancesPreviewService extends Service {
             'ivaCondition'  => config('previewpdf.ivaCondition.'.$user->CondicionIva), //¿Puede ser null?
             'startActivities' => date('d-m-Y', strtotime($user->FechaInicioActividades)),
             'cuit' => $user->CUIT ?? '', // ¿Siempre es cuit?
+            'logo' => $user->Logo ?? '',
         ];
     }
     
@@ -175,6 +176,12 @@ class RemittancesPreviewService extends Service {
 
     public function htmlHeader($header){
         //Hay 3 tipos de datos [user], [person], [budget]
+        $logo = '';
+        if (!empty($header['user']['logo'])){
+            $domain = env(strtoupper(JWTAuth::country()).'_DOMAIN');
+            $logo = 'https://'.$domain.'/static/images/'.$header['user']['logo'];
+        }
+
         $html = '
             <table class="headerTable">
                 <tr class="noSpacing" margin="0" padding="0" height="5">
@@ -184,7 +191,7 @@ class RemittancesPreviewService extends Service {
                 </tr>
                 <tr height="20" class="headerTableRow">
                     <td rowspan="3" width="258" height="45" class="headerTableData">
-                        <img style="max-height: 45px" src="https://contabilium.com/static/images/logo_header.png" alt="logo de Contabilum" width="180">
+                        <img style="max-height: 45px" src="'.$logo.'" alt="logo de Contabilum" width="180">
                     </td>
                     <td valign="middle" height="35" width="52" rowspan="3" align="center" class="codeCell"><p style="font-size: 18px; line-height: 1">X <span style="font-size: 9px; line-height: 1"> Cod. P</span> </p></td>
                     <td width="258" align="right" class="headerTableData"><p class="budgetTitle">Presupuesto</p></td>
