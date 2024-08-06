@@ -32,7 +32,7 @@ class PreviewPDFService
         match ($type) {
             'remittance' => $this->remittancesHtml($id),
             'budget' => $this->budgetHtml($id),
-            default => $this->remittancesHtml($id),
+            default => $this->budgetHtml($id),
         };
         
         return $this->pdf->Output('', 'S');

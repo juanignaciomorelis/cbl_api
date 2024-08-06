@@ -79,6 +79,7 @@ class BudgetPreviewService {
     }
 
     private function makeFooter($repository) : array {
+        dd($repository->TipoDeCambio, JWTAuth::user()->currencies->where('PorDefecto',1)->first(), $repository->currency->currencybase);
         $netAmount = $repository->budgetDetails->where('Iva','>', 0)->sum(function ($bd){
             $subtotal = $bd->PrecioUnitario;
             if ($bd->Bonificacion > 0) {
@@ -104,6 +105,26 @@ class BudgetPreviewService {
             $repository->Observaciones
                 ? $repository->Observaciones
                 : $repository->user->ObservacionesPresupuestos;
+
+        
+        if ($observations == '<montopresupuesto>')
+            $observations = $repository->ImporteTotalNeto;
+
+        if ($observations == '<montofc_sec>'){
+            $default = JWTAuth::user()->currencies->where('PorDefecto',1)->first();
+            $currency = $repository->currency->currencybase;
+
+            if ($currency != $default && $currency == 1)
+                $observations = ($repository->ImporteTotalNeto * $repository->TipoDeCambio);
+
+            if ($currency != $default && $currency == 2)
+                $observations = ($repository->ImporteTotalNeto / $repository->TipoDeCambio);
+        }
+
+        if ($observations == '<tipodecambio>') {
+            $observations = $repository->ImporteTotalNeto * $repository->TipoDeCambio;
+        }
+
 
         return [
             'currencySymbol' => $repository->currency->currencyBase->CodigoMoneda,
