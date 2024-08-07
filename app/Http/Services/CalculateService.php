@@ -8,13 +8,13 @@ use App\Models\Usuario;
 class CalculateService extends Service
 {
     //Service para los calculos de precio
-    
+
     public $decimals = 0;
-    
+
     public function __construct(public ConfiguracionUsuarioRepository $userConfig){
         $this->decimals = $this->userConfig->getImportDecimals();
     }
-    
+
     public function calculatePrice($price, $iva, $profitability, $withIva = false) {
 
         //Metodo que calcula el precio con/sin IVA o precio con rentabilidad con/sin IVA
@@ -31,11 +31,7 @@ class CalculateService extends Service
         //TODO: Falta implementar la parte de combos
 
     }
-        
-    private function calculatePercent($number, $iva = false){
-        return $iva ? $number / 100 + 1 : $number / 100; # IVA / Rentabilidad
-    }
-    
+
     public function roundWithMultiple($price) {
         
         $multiple = Usuario::on(JWTAuth::country())
@@ -46,5 +42,13 @@ class CalculateService extends Service
         
         return ($multiple > 0) ? round($price / $multiple) * $multiple : $price;
 
+    }
+
+    public function getUserDecimals(){
+        return $this->decimals;
+    }
+
+    private function calculatePercent($number, $iva = false){
+        return $iva ? $number / 100 + 1 : $number / 100; # IVA / Rentabilidad
     }
 }

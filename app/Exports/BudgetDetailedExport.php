@@ -11,14 +11,15 @@ use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Events\AfterSheet;
 use Carbon\Carbon;
+use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 
 class BudgetDetailedExport implements FromCollection, WithHeadings, WithEvents, WithStyles, ShouldAutoSize
 {
     protected $data;
 
-    public function __construct($data)
+    public function __construct($data, $userDecimals)
     {
-        $this->data = $this->makeRows($data);
+        $this->data = $this->makeRows($data, $userDecimals);
     }
 
     public function collection()
@@ -80,7 +81,7 @@ class BudgetDetailedExport implements FromCollection, WithHeadings, WithEvents, 
         ];
     }
     
-     private function makeRows($query)
+     private function makeRows($query, $userDecimals)
     {
         $rows = [];
         
@@ -100,11 +101,10 @@ class BudgetDetailedExport implements FromCollection, WithHeadings, WithEvents, 
                 $budgetItem['alta'] =  $budget->UsuarioAlta;
                 $budgetItem['modifica'] =  $budget->UsuarioModifica;
                 $budgetItem['vendedor'] =  $budget->seller->Email ?? null;
-                
                 $budgetItem['codigo'] = $item->concept->Codigo ?? null;
                 $budgetItem['producto'] = $item->Concepto;
                 $budgetItem['cantidad'] = $item->Cantidad;
-                $budgetItem['PrecioUnitario'] = $item->PrecioUnitario;
+                $budgetItem['PrecioUnitario'] = round($item->PrecioUnitario, $userDecimals);
                 $budgetItem['bonificacion'] = $item->Bonificacion;
                 $budgetItem['iva'] = $item->Iva;
                 
