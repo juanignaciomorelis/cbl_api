@@ -15,7 +15,8 @@ class PreviewPDFController extends Controller
     }
 
     public function preview(Request $request, $id){
-        $file = $this->previewService->preview($id);
+        $type = ($request->query())['type'] ?? null;
+        $file = $this->previewService->preview($id,$type);
 
         return response()->streamDownload(function() use (&$file) {echo $file;}, $this->fileName, [
             "Content-type" => "application/pdf",

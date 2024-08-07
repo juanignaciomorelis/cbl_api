@@ -29,6 +29,7 @@ class PreviewPDFService
     }
 
     public function preview($id, $type = null){
+        
         match ($type) {
             'remittance' => $this->remittancesHtml($id),
             'budget' => $this->budgetHtml($id),
