@@ -22,6 +22,15 @@ class BudgetRepository
             'saleCondition',
             'person'
         ]);
+        
+        if (isset($queryParams['type']) && $queryParams['type'] == 'detailed') {
+            $query->with([
+                'budgetDetails',
+                'budgetDetails.concept',
+                'budgetDetails.currency',
+                'budgetDetails.currency.currencybase'
+            ]);
+        }
 
         $query->where('Presupuestos.IDUsuario', JWTAuth::id());
 

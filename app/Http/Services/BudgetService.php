@@ -12,6 +12,7 @@ use App\Exceptions\ContabiliumException;
 use App\Repositories\Mssql\CurrencyRepository;
 use App\Repositories\Mssql\PersonaRepository;
 use App\Exports\BudgetExport;
+use App\Exports\BudgetDetailedExport;
 use Maatwebsite\Excel\Facades\Excel;
 
 class BudgetService extends Service
@@ -69,6 +70,10 @@ class BudgetService extends Service
     
     public function excelExport(array $queryParams = []){
         $query = $this->budgetRepository->getBudgets($queryParams)->get();
+
+        if(isset($queryParams['type']) && $queryParams['type'] == 'detailed')
+            return Excel::download(new BudgetDetailedExport($query), 'budgetsDetailed.xlsx', \Maatwebsite\Excel\Excel::XLSX);
+
         return Excel::download(new BudgetExport($query), 'budgets.xlsx', \Maatwebsite\Excel\Excel::XLSX);
     }
 
@@ -114,4 +119,5 @@ class BudgetService extends Service
             ->orderBy('Numero', 'desc')->limit(1)->first();
         return $lastBudget ? $lastBudget->Numero + 1 : 1;
     }
+
 }
