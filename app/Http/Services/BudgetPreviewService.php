@@ -79,7 +79,6 @@ class BudgetPreviewService {
     }
 
     private function makeFooter($repository) : array {
-        dd($repository->TipoDeCambio, JWTAuth::user()->currencies->where('PorDefecto',1)->first(), $repository->currency->currencybase);
         $netAmount = $repository->budgetDetails->where('Iva','>', 0)->sum(function ($bd){
             $subtotal = $bd->PrecioUnitario;
             if ($bd->Bonificacion > 0) {
