@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\ContabiliumException;
 use App\Http\Requests\BudgetPreviewRequest;
 use App\Http\Services\PreviewPDFService;
 use Illuminate\Http\Request;
@@ -16,6 +17,7 @@ class PreviewPDFController extends Controller
 
     public function preview(Request $request, $id){
         $type = ($request->query())['type'] ?? null;
+        if (!is_numeric($type)) throw new ContabiliumException('PREVIEW_INVALID_ID');
         $file = $this->previewService->preview($id,$type);
 
         return response()->streamDownload(function() use (&$file) {echo $file;}, $this->fileName, [

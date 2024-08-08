@@ -2,6 +2,7 @@
 
 namespace App\Http\Services;
 
+use App\Exceptions\ContabiliumException;
 use App\Models\City;
 use App\Models\Province;
 use App\Providers\Addons\Facades\JWTAuth;
@@ -16,6 +17,7 @@ class RemittancesPreviewService extends Service {
 
     public function makeRemittance($id){
         $repository = (new BudgetRepository)->getBudget($id);
+        if (!$repository) throw new ContabiliumException('BUDGET_NOT_FOUND');
         $this->decimals = $repository->user->CantidadDecimales ?? 2;
         $this->theme = (JWTAuth::country() == 'ar') ? $repository->user->TemplateFc : 'default';
         
@@ -182,6 +184,9 @@ class RemittancesPreviewService extends Service {
             $logo = 'https://'.$domain.'/static/images/'.$header['user']['logo'];
         }
 
+        $documentType = (JWTAuth::country() == 'cl') ? 'RUT' : 'CUIT';
+        $budgetName = (JWTAuth::country() == 'cl') ? 'Cotizaciones' : 'Presupuesto';
+
         $html = '
             <table class="headerTable">
                 <tr class="noSpacing" margin="0" padding="0" height="5">
@@ -194,7 +199,7 @@ class RemittancesPreviewService extends Service {
                         <img style="max-height: 45px" src="'.$logo.'" alt="logo de Contabilum" width="180">
                     </td>
                     <td valign="middle" height="35" width="52" rowspan="3" align="center" class="codeCell"><p style="font-size: 18px; line-height: 1">X <span style="font-size: 9px; line-height: 1"> Cod. P</span> </p></td>
-                    <td width="258" align="right" class="headerTableData"><p class="budgetTitle">Presupuesto</p></td>
+                    <td width="258" align="right" class="headerTableData"><p class="budgetTitle">'.$budgetName.'</p></td>
                 </tr>
                 <tr class="headerTableRow">
                     <td align="right" class="headerTableData"><p class="smallFont">Original</p></td>
@@ -218,7 +223,7 @@ class RemittancesPreviewService extends Service {
                 </tr>
                 <tr class="headerTableRow">
                     <td class="headerTableData"><p>'.$header['user']['province'].' '.$header['user']['city'].'</p></td>
-                    <td align="right" class="headerTableData"><p>CUIT: '.$header['user']['cuit'].'</p></td>
+                    <td align="right" class="headerTableData"><p>'.$documentType.': '.$header['user']['cuit'].'</p></td>
                 </tr>
                 <tr class="headerTableRow">
                     <td class="headerTableData"><p>Tel.: '.$header['user']['phone'].'</p></td>
