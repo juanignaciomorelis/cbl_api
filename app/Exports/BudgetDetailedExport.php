@@ -100,7 +100,6 @@ class BudgetDetailedExport implements FromCollection, WithHeadings, WithEvents, 
                 $budgetItem['alta'] =  $budget->UsuarioAlta;
                 $budgetItem['modifica'] =  $budget->UsuarioModifica;
                 $budgetItem['vendedor'] =  $budget->seller->Email ?? null;
-                
                 $budgetItem['codigo'] = $item->concept->Codigo ?? null;
                 $budgetItem['producto'] = $item->Concepto;
                 $budgetItem['cantidad'] = $item->Cantidad;

@@ -15,7 +15,7 @@ return [
         "dateValidity" => ['date_format:d/m/Y'],
         "userRegister" => ['email'],
         "sellerId" => ['integer'],
-        "type" => [Rule::in(['detailed'])]
+        "type" => ['in:detailed']
     ],
     "net" => [
         "Estado" => "Estado",
