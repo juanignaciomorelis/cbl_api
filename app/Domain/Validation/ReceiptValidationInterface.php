@@ -7,9 +7,10 @@ interface ReceiptValidationInterface
     /**
      * Get the validation rules for this application.
      *
+     * @param array $data
      * @return array
      */
-    public function getRules(): array;
+    public function getRules(array $data = []): array;
 
     /**
      * Get the error messages for this application.

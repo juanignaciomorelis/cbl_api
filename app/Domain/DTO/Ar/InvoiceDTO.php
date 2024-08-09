@@ -4,15 +4,16 @@ namespace App\Domain\DTO\Ar;
 
 use App\Domain\DTO\InvoiceDTOInterface;
 use App\Domain\DTO\Trait\DTOCommonMethodsTrait;
+use App\Models\Currency;
 use App\Utilities\DateParser;
 use Carbon\Carbon;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 class InvoiceDTO implements InvoiceDTOInterface
 {
     use DTOCommonMethodsTrait;
 
+    private ?int $id;
     private int $userId;
     private int $salesPointID;
     private ?int $personId;
@@ -34,7 +35,7 @@ class InvoiceDTO implements InvoiceDTOInterface
     private float $amountNotRecorded;
     private float $VATPerception;
     private float $perceptionIIBB;
-    private ?int $salesConditionID;
+    private ?int $salesConditionId;
     private int $currencyId;
     private float $exchangeRate;
     private string $attributes;
@@ -47,10 +48,10 @@ class InvoiceDTO implements InvoiceDTOInterface
     private ?array $shippingError;
     private ?Carbon $receivedDate;
     private ?string $observations;
-    private ?int $idJurisdiction;
+    private ?int $jurisdictionId;
     private ?string $userHigh;
     private ?string $userModify;
-    private ?int $idSaleIntegration;
+    private ?int $saleIntegrationId;
     private ?int $integrationId;
     private ?int $inventoryId;
     private ?int $remittanceNumber;
@@ -64,18 +65,25 @@ class InvoiceDTO implements InvoiceDTOInterface
     private ?string $externalRef;
     private ?int $posOriginId;
     private ?Carbon $modificationDate;
-    private ?int $sellerID;
+    private ?int $sellerId;
     private ?float $VATPerceptionRG53293;
     private ?float $VATPerceptionRG532915;
     private ?string $afipObservations;
-
-    private Collection $items;
     private string $country;
+    private array $items;
+    private array $taxes;
+    private float $subtotal;
+    private float $total;
 
     public function __construct(int $userId = null, string $country = null)
     {
         $this->userId = $userId;
         $this->country = $country;
+    }
+
+    public function setId(?int $id): void
+    {
+        $this->id = $id;
     }
 
     public function setSalesPointId(int $salesPointId): void
@@ -178,9 +186,9 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->perceptionIIBB = $perceptionIIBB;
     }
 
-    public function setSalesConditionId(?int $salesConditionID): void
+    public function setSalesConditionId(?int $salesConditionId): void
     {
-        $this->salesConditionID = $salesConditionID;
+        $this->salesConditionId = $salesConditionId;
     }
 
     public function setCurrencyId(int $currencyId): void
@@ -243,9 +251,9 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->observations = $observations ?? null;
     }
 
-    public function setJurisdictionId(?int $idJurisdiction): void
+    public function setJurisdictionId(?int $jurisdictionId): void
     {
-        $this->idJurisdiction = $idJurisdiction ?? null;
+        $this->jurisdictionId = $jurisdictionId ?? null;
     }
 
     public function setUserHigh(?string $userHigh): void
@@ -258,9 +266,9 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->userModify = $userModify ?? null;
     }
 
-    public function setSaleIntegrationId(?int $idSaleIntegration): void
+    public function setSaleIntegrationId(?int $saleIntegrationId): void
     {
-        $this->idSaleIntegration = $idSaleIntegration ?? null;
+        $this->saleIntegrationId = $saleIntegrationId ?? null;
     }
 
     public function setIntegrationId(?int $integrationId): void
@@ -328,9 +336,9 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->modificationDate = $modificationDate ? DateParser::parse($modificationDate) : null;
     }
 
-    public function setSellerId(?int $sellerID): void
+    public function setSellerId(?int $sellerId): void
     {
-        $this->sellerID = $sellerID ?? null;
+        $this->sellerId = $sellerId ?? null;
     }
 
     public function setVATPerceptionRG53293(?float $VATPerceptionRG53293): void
@@ -346,6 +354,26 @@ class InvoiceDTO implements InvoiceDTOInterface
     public function setAfipObservations(?string $afipObservations): void
     {
         $this->afipObservations = $afipObservations ?? null;
+    }
+
+    public function setItems(array $items): void
+    {
+        $this->items = $items;
+    }
+
+    public function setSubtotal(float $subtotal): void
+    {
+        $this->subtotal = $subtotal;
+    }
+
+    public function setTotal(float $total): void
+    {
+        $this->total = $total;
+    }
+
+    public function setTaxes(array $taxes): void
+    {
+        $this->taxes = $taxes;
     }
 
     /**
@@ -392,10 +420,10 @@ class InvoiceDTO implements InvoiceDTOInterface
             "ErrorEnvio" => $this->shippingError ?? null,
             "FechaRecepcion" => $this->receivedDate ?? null,
             "Observaciones" => $this->observations ?? null,
-            "IDJurisdiccion" => $this->idJurisdiction ?? null,
+            "IDJurisdiccion" => $this->jurisdictionId ?? null,
             "UsuarioAlta" => $this->userModify ? null : ($this->userHigh ?? null),
             "UsuarioModificacion" => $this->userModify ?? null,
-            "IDIntegracionVenta" => $this->idSaleIntegration ?? null,
+            "IDIntegracionVenta" => $this->saleIntegrationId ?? null,
             "IDIntegracion" => $this->integrationId ?? null,
             "IDInventario" => $this->getUpdatedInventory(),
             "NroRemito" => $this->remittanceNumber ?? null,
@@ -409,15 +437,86 @@ class InvoiceDTO implements InvoiceDTOInterface
             "ReferenciaExterna" => $this->externalRef ?? null,
             "IDOrigenPOS" => $this->posOriginId ?? null,
             "FechaModificacion" => $this->modificationDate ?? null,
-            "IDVendedor" => $this->sellerID ?? null,
+            "IDVendedor" => $this->sellerId ?? null,
             "PercepcionIVARG53293" => $this->VATPerceptionRG53293 ?? null,
             "PercepcionIVARG532915" => $this->VATPerceptionRG532915 ?? null,
             "ObservacionesAFIP" => $this->afipObservations ?? null,
-            "items" => $this->items ?? null,
         ];
 
         return array_filter($payload, function ($value) {
             return !is_null($value);
         });
+    }
+
+    public function getCurrency(): Currency
+    {
+        return Currency::find($this->currencyId);
+    }
+
+    public function getVAT(): float
+    {
+        return collect($this->items)->where('iva', '>', 0)->sum(function($item) {
+            return $item->TotalConIva - $item->TotalSinIva;
+        });
+    }
+
+    public function getPerceptionIvaRG5329_15(): float
+    {
+        $total = 0;
+
+        foreach ($this->items as $item) {
+            if ($item->AplicaPercepcionRG5329 && $item->Iva == 10.5) {
+                $total += ($item->Bonificacion > 0)
+                    ? ($item->PrecioUnitario * $item->Cantidad) - ($item->PrecioUnitario * $item->Cantidad * $item->Bonificacion / 100)
+                    : $item->PrecioUnitario * $item->Cantidad;
+            }
+        }
+
+        return $total * 1.5 / 100;
+    }
+
+    public function getPerceptionIvaRG5329_3(): float
+    {
+        $total = 0;
+
+        foreach ($this->items as $item) {
+            if ($item->AplicaPercepcionRG5329 && $item->Iva == 21) {
+                $total += ($item->Bonificacion > 0)
+                    ? ($item->PrecioUnitario * $item->Cantidad) - ($item->PrecioUnitario * $item->Cantidad * $item->Bonificacion / 100)
+                    : $item->PrecioUnitario * $item->Cantidad;
+            }
+        }
+
+        return $total * 3 / 100;
+    }
+
+    public function getPerceptionIIBB(): float
+    {
+        return $this->perceptionIIBB > 0 ? ($this->getSubtotal() * $this->perceptionIIBB / 100) : 0;
+    }
+
+    public function getVATPerception(): float
+    {
+        return $this->VATPerception > 0 ? ($this->getSubtotal() * $this->VATPerception / 100) : 0;
+    }
+
+    public function getInternalTaxes()
+    {
+        return ! empty($this->taxes) ? collect($this->taxes)->first()->Importe : 0;
+    }
+
+    public function getSubtotal(): float
+    {
+        return collect($this->items)->sum('TotalSinIva');
+    }
+
+    public function getSubTotalWithVAT(): float
+    {
+        return collect($this->items)->sum('TotalConIva');
+    }
+
+    public function getTotal(): float
+    {
+        return $this->getVAT() + $this->getSubTotal() + $this->amountNotRecorded + $this->getVATPerception() + $this->getPerceptionIIBB() + $this->getInternalTaxes();
     }
 }

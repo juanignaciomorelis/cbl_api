@@ -3,6 +3,7 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\Usuario;
+use Carbon\Carbon;
 
 class UsuariosRepository
 {   
@@ -76,5 +77,26 @@ class UsuariosRepository
             ['EstaBloqueado', 0]
             ])
         ->get('Telefono');
+    }
+
+    /**
+     * @param int $userId
+     * @param string $country
+     * @param string|null $date
+     * @return bool
+     */
+    public static function validateLoadLimitDate(int $userId, string $country, ?string $date): bool
+    {
+        if ($date) {
+            $dateLimitLoad = Usuario::on($country)->where('IDUsuario', $userId)->value('FechaLimiteCarga');
+            if ($dateLimitLoad) {
+                $date = Carbon::parse($date);
+                $dateLimitLoad = Carbon::parse($dateLimitLoad);
+
+                return $date->lt($dateLimitLoad);
+            }
+        }
+
+        return false;
     }
 }

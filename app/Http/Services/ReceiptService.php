@@ -88,7 +88,7 @@ class ReceiptService extends Service
 
         DB::beginTransaction();
         try {
-            $payload = ReceiptStrategyFactory::create($userId, $country)->build(Arr::only($receiptData, $this->getFields()));
+            $payload = ReceiptStrategyFactory::create($userId, $country)->build(Arr::only($receiptData, $this->getFields()), $receiptId);
             $receipt = $this->receiptRepository->update($receiptId, $payload);
 
             /*if (!empty($detailsData)) {
@@ -174,6 +174,7 @@ class ReceiptService extends Service
             'vat_perception_rg53293',
             'vat_perception_rg532915',
             'afip_observations',
+            'fceMiPYME',
         ];
     }
 }

@@ -18,7 +18,7 @@ trait DTOCommonMethodsTrait
      */
     private function getSalesCondition(): ?CondicionesVenta
     {
-        $salesConditionID = $this->salesConditionID ?? null;
+        $salesConditionID = $this->salesConditionId ?? null;
         $salesCondition = $this->salesCondition ?? null;
 
         $salesConditionRepository = new CondicionesVentaRepository($this->userId, $this->country);
@@ -35,11 +35,11 @@ trait DTOCommonMethodsTrait
      */
     private function getCommission(): ?float
     {
-        if (!isset($this->sellerID) && !isset($this->additionalUserId)) {
+        if (!isset($this->sellerId) && !isset($this->additionalUserId)) {
             return null;
         }
 
-        $userId = $this->sellerID ?? $this->additionalUserId;
+        $userId = $this->sellerId ?? $this->additionalUserId;
         return (new UsuarioAdicionalRepository($userId, $this->country))->getCommission();
     }
 
@@ -60,7 +60,7 @@ trait DTOCommonMethodsTrait
     /**
      * Retrieves the updated commission for the user
      *
-     * @return string
+     * @return string|null
      */
     private function getUpdatedMode(): ?string
     {
@@ -110,15 +110,5 @@ trait DTOCommonMethodsTrait
         }
 
         return $this->processDate ?? null;
-    }
-
-    private function isCreditNote(): bool
-    {
-        return str_starts_with($this->type, 'NC');
-    }
-
-    private function isInvoice(): bool
-    {
-        return str_starts_with($this->type, 'FC');
     }
 }

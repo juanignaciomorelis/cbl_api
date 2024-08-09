@@ -2,8 +2,12 @@
 
 namespace App\Domain\DTO;
 
+use App\Models\Currency;
+
 interface InvoiceDTOInterface
 {
+    public function setId(?int $id): void;
+
     public function setMode(string $mode): void;
 
     public function setProcessDate(?string $processDate): void;
@@ -70,13 +74,13 @@ interface InvoiceDTOInterface
 
     public function setObservations(?string $observations): void;
 
-    public function setJurisdictionId(?int $idJurisdiction): void;
+    public function setJurisdictionId(?int $jurisdictionId): void;
 
     public function setUserHigh(?string $userHigh): void;
 
     public function setUserModify(?string $userModify): void;
 
-    public function setSaleIntegrationId(?int $idSaleIntegration): void;
+    public function setSaleIntegrationId(?int $saleIntegrationId): void;
 
     public function setIntegrationId(?int $integrationId): void;
 
@@ -104,7 +108,7 @@ interface InvoiceDTOInterface
 
     public function setModificationDate(?string $modificationDate): void;
 
-    public function setSellerId(?int $sellerID): void;
+    public function setSellerId(?int $sellerId): void;
 
     public function setVATPerceptionRG53293(?float $VATPerceptionRG53293): void;
 
@@ -112,5 +116,31 @@ interface InvoiceDTOInterface
 
     public function setAfipObservations(?string $afipObservations): void;
 
+    public function setItems(array $items): void;
+
+    public function setTaxes(array $taxes): void;
+
+    public function setSubtotal(float $subtotal): void;
+
+    public function setTotal(float $total): void;
+
     public function getPayload(): array;
+
+    public function getCurrency(): Currency;
+
+    public function getSubtotal(): float;
+
+    public function getSubTotalWithVAT(): float;
+
+    public function getVAT(): float;
+
+    public function getTotal(): float;
+
+    public function getPerceptionIvaRG5329_15(): float;
+
+    public function getPerceptionIvaRG5329_3(): float;
+
+    public function getPerceptionIIBB(): float;
+
+    public function getVATPerception(): float;
 }

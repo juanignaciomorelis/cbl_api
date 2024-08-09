@@ -19,10 +19,11 @@ class ReceiptStrategy implements ReceiptStrategyInterface
      * @return array The payload array of the Invoice DTO object.
      * @throws \Throwable
      */
-    public function build(array $payload): array
+    public function build(array $payload, ?int $id = null): array
     {
         $dto = new InvoiceDTO($this->userId, $this->country);
 
+        $dto->setId($id);
         $dto->setType($payload['type']);
         $dto->setMode($payload['mode']);
         $dto->setReceiptDate($payload['receipt_date']);
