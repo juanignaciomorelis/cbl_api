@@ -9,6 +9,8 @@ use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\ReceiptRepository;
 use App\Repositories\Mssql\UsuarioAdicionalRepository;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Validator;
 
 trait DTOCommonMethodsTrait
 {
@@ -26,7 +28,13 @@ trait DTOCommonMethodsTrait
             $salesConditionID,
             $salesCondition ? Str::ucfirst($salesCondition) : null
         );
-        throw_if(empty($salesConditionModel), new \Exception('La condicion de venta no se encuentra configurada.'));
+        $validator = Validator::make(
+            ['sales_condition' => $salesConditionModel],
+            ['sales_condition' => 'required'],
+            ['required' => 'La condición de venta no se encuentra configurada.']
+        );
+
+        throw_if($validator->fails(), new ValidationException($validator));
         return $salesConditionModel;
     }
 
@@ -89,12 +97,19 @@ trait DTOCommonMethodsTrait
      * Retrieves the updated inventory ID for the user
      *
      * @return int The ID of the updated inventory
-     * @throws \Throwable When the main inventory is not configured for the user
+     * @throws \Throwable
      */
     private function getUpdatedInventory(): int
     {
         $inventory = InventariosRepository::getInventoryByUserAndDefault($this->userId);
-        throw_if(empty($inventory), new \Exception("Por favor, configure su inventario principal"));
+
+        $validator = Validator::make(
+            ['inventory' => $inventory],
+            ['inventory' => 'required'],
+            ['required' => 'Por favor, configure su inventario principal']
+        );
+
+        throw_if($validator->fails(), new ValidationException($validator));
         return $inventory->IDInventario;
     }
 

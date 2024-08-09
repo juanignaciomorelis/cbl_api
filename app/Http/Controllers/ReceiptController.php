@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\ContabiliumException;
+use App\Exceptions\ContabiliumValidatorException;
 use App\Http\Requests\ReceiptParameterRequest;
 use App\Http\Resources\Collection\ReceiptCollection;
 use App\Http\Resources\ReceiptResource;
@@ -10,6 +11,7 @@ use App\Http\Services\ReceiptService;
 use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 
 class ReceiptController extends Controller
 {
@@ -45,6 +47,7 @@ class ReceiptController extends Controller
      * @param Request $request The request object containing the receipt data.
      * @return ReceiptResource The created receipt wrapped in a resource.
      * @throws ContabiliumException if an error occurs while creating the receipt.
+     * @throws ContabiliumValidatorException
      */
     public function store(Request $request)
     {
@@ -57,6 +60,8 @@ class ReceiptController extends Controller
                 'salePoint',
             ]);
             return new ReceiptResource($receipt);
+        } catch (ValidationException $exception) {
+            throw new ContabiliumValidatorException($exception->validator->errors());
         } catch (\Exception $e) {
             throw new ContabiliumException($e->getMessage());
         }
@@ -69,6 +74,7 @@ class ReceiptController extends Controller
      * @param Request $request
      * @return ReceiptResource
      * @throws ContabiliumException
+     * @throws ContabiliumValidatorException
      */
     public function update(int $receiptId, Request $request)
     {
@@ -84,6 +90,8 @@ class ReceiptController extends Controller
                 'salePoint',
             ]);
             return new ReceiptResource($receipt);
+        } catch (ValidationException $exception) {
+            throw new ContabiliumValidatorException($exception->validator->errors());
         } catch (\Exception $e) {
             throw new ContabiliumException($e->getMessage());
         }
