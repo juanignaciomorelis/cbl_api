@@ -51,7 +51,7 @@ return [
         "IDPersona" => "personId",
         "Estado" => "status",
         "IDCondicionVenta" => "saleConditionId",
-        "IdVendedor" => "sellerId",
+        "IDVendedor" => "sellerId",
         "FechaAlta" => "createdAt",
         "FechaValidez" => "dateValidity",
         "Numero" => "number",
