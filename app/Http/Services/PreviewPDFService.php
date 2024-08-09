@@ -2,6 +2,7 @@
 
 namespace App\Http\Services;
 
+use App\Exceptions\ContabiliumException;
 use App\Traits\PreviewPDFTrait;
 use TCPDF;
 
@@ -29,7 +30,6 @@ class PreviewPDFService
     }
 
     public function preview($id, $type = null){
-        
         match ($type) {
             'remittance' => $this->remittancesHtml($id),
             'budget' => $this->budgetHtml($id),
