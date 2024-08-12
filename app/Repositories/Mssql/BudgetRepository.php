@@ -25,9 +25,7 @@ class BudgetRepository
         
         if (isset($queryParams['type']) && $queryParams['type'] == 'detailed') {
             $query->with([
-                'budgetDetails',
                 'budgetDetails.concept',
-                'budgetDetails.currency',
                 'budgetDetails.currency.currencybase'
             ]);
         }
