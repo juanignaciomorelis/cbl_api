@@ -81,7 +81,7 @@ class BudgetDetailedExport implements FromCollection, WithHeadings, WithEvents, 
         ];
     }
     
-     private function makeRows($query, $userDecimals)
+    private function makeRows($query, $userDecimals)
     {
         $rows = [];
         
