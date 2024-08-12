@@ -118,9 +118,10 @@ class BudgetService extends Service
         
         $nextNumber = $lastBudget ? $lastBudget->Numero + 1 : 1;
         
-        if($cast)
+        if($cast) {
             return str_pad($nextNumber, 8, '0', STR_PAD_LEFT);
-        else
-            return $nextNumber;
+        }
+        
+        return $nextNumber;
     }
 }
