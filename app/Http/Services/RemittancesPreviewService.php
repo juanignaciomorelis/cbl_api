@@ -20,9 +20,10 @@ class RemittancesPreviewService extends Service {
         if (!$repository) throw new ContabiliumException('BUDGET_NOT_FOUND');
         $this->decimals = $repository->user->CantidadDecimales ?? 2;
         $this->theme = (JWTAuth::country() == 'ar') ? $repository->user->TemplateFc : 'default';
-        
+
         return [
-           'header' => [
+            'personalized' => !in_array($this->theme, array_keys(config('previewpdf.budget.template'))),
+            'header' => [
                 'user' => $this->makeUserData($repository->user),
                 'person' => [
                     ...$this->makePersonData($repository->person),

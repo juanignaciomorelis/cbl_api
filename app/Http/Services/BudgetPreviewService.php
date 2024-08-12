@@ -24,24 +24,25 @@ class BudgetPreviewService {
         
         $budgetDetails = $this->makeBudgetDetails($repository->budgetDetails);
         return [
-           'header' => [
-                'user' => $this->makeUserData($repository->user),
-                'person' => [
-                    ...$this->makePersonData($repository->person),
-                    'seller' => $repository->seller?->Email ?? '',
-                    'salesCondition' => $repository->saleCondition?->Nombre ?? '',
-                ],
-                'budget' => [
-                    'Nº' => $repository->Numero,
-                    'dischargeDate' => (new Carbon($repository->FechaAlta))->format('d-m-Y'),
-                    'validityDate' => (new Carbon($repository->FechaValidez))->format('d-m-Y'),
-                ],
-            ],
-            'budgets' => $budgetDetails['details'],
-            'footer' => [
-                ...$this->makeFooter($repository),
-                'ivas' => $budgetDetails['ivas'],
-            ],
+            'personalized' => !in_array($this->theme, array_keys(config('previewpdf.budget.template'))),
+            'header' => [
+                 'user' => $this->makeUserData($repository->user),
+                 'person' => [
+                     ...$this->makePersonData($repository->person),
+                     'seller' => $repository->seller?->Email ?? '',
+                     'salesCondition' => $repository->saleCondition?->Nombre ?? '',
+                 ],
+                 'budget' => [
+                     'Nº' => $repository->Numero,
+                     'dischargeDate' => (new Carbon($repository->FechaAlta))->format('d-m-Y'),
+                     'validityDate' => (new Carbon($repository->FechaValidez))->format('d-m-Y'),
+                 ],
+             ],
+             'budgets' => $budgetDetails['details'],
+             'footer' => [
+                 ...$this->makeFooter($repository),
+                 'ivas' => $budgetDetails['ivas'],
+             ],
         ];
     }
     

@@ -4,20 +4,21 @@ namespace App\Http\Services;
 
 use App\Exceptions\ContabiliumException;
 use App\Traits\PreviewPDFTrait;
+use setasign\Fpdi\Tcpdf\Fpdi;
 use TCPDF;
 
 class PreviewPDFService
 {
     use PreviewPDFTrait;
 
-    protected \TCPDF $pdf;
+    protected $pdf;
     protected int $budgetHeight;
     protected int $tableHeight;
 
     public function __construct()
     {
         $this->budgetHeight = config('previewpdf.budget.itemsHeight');
-        $this->pdf  = new TCPDF();
+        $this->pdf  = new Fpdi();
 
         $this->pdf->setAutoPageBreak(true, 0);
         $this->pdf->SetAuthor('Contabilium');
@@ -34,8 +35,8 @@ class PreviewPDFService
             'remittance' => $this->remittancesHtml($id),
             'budget' => $this->budgetHtml($id),
             default => $this->budgetHtml($id),
-        };
-        
+        };        
+
         return $this->pdf->Output('', 'S');
     }
 
@@ -43,6 +44,12 @@ class PreviewPDFService
         $budgetPreview = new BudgetPreviewService;
         
         $data   = $id ? $budgetPreview->makeBudget($id) : $budgetPreview->makeBudgetBody($body);
+        
+        // Valida si es personalizado
+        //if ($data['personalized']) $budgetPreview = new PreviewPersonalizedService;
+        
+        $budgetPreview = new PreviewPersonalizedService;
+
         $header = $budgetPreview->htmlHeader($data['header']);
         $footer = $budgetPreview->htmlFooter($data['footer']);
 
@@ -53,6 +60,8 @@ class PreviewPDFService
         
         foreach ($budgets as $budget){
             $this->pdf->AddPage('P', 'A4');
+            if($data['personalized']) $this->personalizedPreview();
+            
             $html = $budgetPreview->htmlTitle();
 
             $html .= $header;
@@ -86,6 +95,11 @@ class PreviewPDFService
     public function remittancesHtml($id) {
         $remittancePreview = new RemittancesPreviewService;
         $data = $remittancePreview->makeRemittance($id);
+
+        // Valida si es personalizado
+        //if ($data['personalized']) $remittancePreview = new PreviewPersonalizedService;
+
+        $remittancePreview = new PreviewPersonalizedService(true);
         
         $header = $remittancePreview->htmlHeader($data['header']);
         $footer = $remittancePreview->htmlFooter($data['footer']);
@@ -97,6 +111,9 @@ class PreviewPDFService
         
         foreach ($budgets as $budget){
             $this->pdf->AddPage('P', 'A4');
+            //Carga los personalizados
+            //if($data['personalized']) $this->personalizedPreview();
+            $this->personalizedPreview();
             $html = $remittancePreview->htmlTitle();
 
             $html .= $header;
@@ -116,4 +133,20 @@ class PreviewPDFService
             $this->pdf->writeHTML($html);
         }
     }
+
+    private function personalizedPreview(){
+        $filePath = resource_path('pdfPreview/TemplateCBL.pdf');
+        if (!file_exists($filePath)) {
+            die("Archivo no encontrado: $filePath");
+        }
+        $this->pdf->setSourceFile($filePath);
+        $tplId = $this->pdf->importPage(1);
+
+        $widthA4 = 210;
+        $heightA4 = 297;
+
+        // Usar la plantilla con tamaño A4
+        $this->pdf->useTemplate($tplId, 0, 0, $widthA4, $heightA4);
+    }
+
 }
