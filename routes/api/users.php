@@ -5,3 +5,4 @@ use App\Http\Controllers\UserController;
 
 Route::get('/users/config', [UserController::class, 'showAuthenticated'])->middleware(['auth']);
 Route::get('/users/additionals', [UserController::class, 'showAdditionals'])->middleware(['auth']);
+Route::get('/users/observations', [UserController::class, 'showObservations'])->middleware(['auth']);

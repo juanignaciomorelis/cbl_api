@@ -1,0 +1,27 @@
+<?php
+
+namespace App\Domain\Validation;
+
+interface ReceiptValidationInterface
+{
+    /**
+     * Get the validation rules for this application.
+     *
+     * @return array
+     */
+    public function getRules(): array;
+
+    /**
+     * Get the error messages for this application.
+     *
+     * @return array
+     */
+    public function getMessages(): array;
+
+    /**
+     * Retrieve the attributes for the Laravel application.
+     *
+     * @return array The attributes for the Laravel application.
+     */
+    public function getAttributes(): array;
+}

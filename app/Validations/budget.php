@@ -14,7 +14,8 @@ return [
         "net" => ['boolean'],
         "dateValidity" => ['date_format:d/m/Y'],
         "userRegister" => ['email'],
-        "sellerId" => ['integer']
+        "sellerId" => ['integer'],
+        "type" => ['in:detailed']
     ],
     "net" => [
         "Estado" => "Estado",

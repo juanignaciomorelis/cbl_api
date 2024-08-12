@@ -36,5 +36,20 @@ class CurrencyRepository extends Currency{
                 ->where('MonedasBase.CodigoISO', $code)
                 ->first();
     }
-    
+
+    /**
+     * Checks if the currency is active for the given user.
+     *
+     * @param int $userId The ID of the user.
+     * @param int $currencyId The ID of the currency.
+     * @return bool Returns true if the currency is active, false otherwise.
+     */
+    public static function isActiveCurrency(int $userId, int $currencyId): bool
+    {
+        $currency = Currency::where('IDUsuario', $userId)
+            ->where('IDMoneda', $currencyId)
+            ->firstOrFail();
+
+        return $currency->Activa === 'true';
+    }
 }

@@ -76,21 +76,20 @@ class BudgetExport implements FromCollection, WithHeadings, WithEvents, WithStyl
         $rows = [];
 
         foreach($data as $row){
-
             $dataRow['numero'] =  $row->Numero;
-            $dataRow['razon'] =  $row->user->RazonSocial;
+            $dataRow['razon'] =  strtoupper($row->person->RazonSocial);
             $dataRow['fecha'] =  $row->FechaAlta->format('d/m/Y');
             $dataRow['estado'] =  config('budget.' . $row->Estado);
             $dataRow['nombre'] =  $row->Nombre;
             $dataRow['validez'] =  $row->FechaValidez->format('d/m/Y');
-            $dataRow['pago'] =  $row->FormaDePago;
+            $dataRow['pago'] =  $row->saleCondition->Nombre;
             $dataRow['observaciones'] =  $row->Observaciones;
             $dataRow['moneda'] =  $row->currency->currencybase->CodigoMoneda;
             $dataRow['total'] =  $row->ImporteTotalNeto;
             $dataRow['alta'] =  $row->UsuarioAlta;
             $dataRow['modifica'] =  $row->UsuarioModifica;
-            $dataRow['vendedor'] =  $row->person->Email;
-            
+            $dataRow['vendedor'] =  $row->seller->Email ?? null;
+
             $rows[] = $dataRow;
         }
 

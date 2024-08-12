@@ -51,6 +51,6 @@ class BudgetController extends Controller
     }
 
     public function export(BudgetParameterRequest $request){
-        return $this->budgetService->excelExport($request->query());
+        return $this->budgetService->excelExport($request->all());
     }
 }
