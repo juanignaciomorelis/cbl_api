@@ -35,7 +35,7 @@ class PreviewPDFService
             'remittance' => $this->remittancesHtml($id),
             'budget' => $this->budgetHtml($id),
             default => $this->budgetHtml($id),
-        };        
+        };
 
         return $this->pdf->Output('', 'S');
     }
@@ -60,6 +60,7 @@ class PreviewPDFService
         foreach ($budgets as $budget){
             $this->pdf->AddPage('P', 'A4');
             if($data['personalized']) $this->personalizedPreview();
+            $this->personalizedPreview();
             
             $html = $budgetPreview->htmlTitle();
 
