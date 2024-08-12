@@ -7,11 +7,9 @@ use Luecano\NumeroALetras\NumeroALetras;
 
 class PreviewPersonalizedService {
     private int $decimals;
-    private bool $remittance;
 
-    public function __construct(bool $remittance = false) {
+    public function __construct() {
         $this->decimals = JWTAuth::user()->CantidadDecimales;
-        $this->remittance = $remittance;
     }
 
     public function htmlTitle(){
@@ -166,7 +164,33 @@ class PreviewPersonalizedService {
 
 
     public function htmlFooter($footer){
-        return $this->remittance ? $this->remittanceFooter($footer) : $this->budgetFooter($footer);
+        $toText = (new NumeroALetras)->toMoney($footer['total'], $this->decimals);
+        $total = number_format(round($footer['total'], $this->decimals), $this->decimals, ',', '.');
+        $symbol = $footer['currencySymbol'];
+
+        return '
+            <table class="footerTable">
+                <tr class="noSpacing" margin="0" height="5">
+                    <td class="noSpacing" margin="0" height="5" colspan="2"></td>
+                </tr>
+                <tr class="footerTableRow">
+                    <td class="footerTableData"></td>
+                    <td align="right" class="footerTableData"><p>Importe Neto Gravado: '.$symbol.$footer['netAmount'].'</p></td>
+                </tr>
+                <tr>
+                    <td class="footerTableData"><p>'.'Son Pesos '.$toText.'</p></td>'.
+                    $this->ivasFooter($footer['ivas']).'
+                <tr>
+                    <td colspan="2" class="footerTableData"><p style="font-size: 8px">'.nl2br($footer['observations']).'</p></td>
+                </tr>
+                <tr class="noSpacing" margin="0" height="65">
+                    <td class="noSpacing" margin="0" height="65" colspan="2"></td>
+                </tr>
+                 <tr>
+                    <td class="footerTableData"></td>
+                    <td align="right" class="footerTableData"><p  class="budgetNumber">Importe Total: '.$symbol.' '.$total. '</p></td>
+                </tr>
+            </table>';
     }
 
 
@@ -197,25 +221,6 @@ class PreviewPersonalizedService {
 
 
     public function htmlItems($items){
-        return $this->remittance ? $this->remittanceBody($items) : $this->budgetBody($items);
-    }
-
-
-    public function lastTable($tableHeight){
-        $total = (350 - $tableHeight);
-        return '
-            <tr height="'.$total.'" class="itemsTableRow">
-                <td height="'.$total.'" class="itemsTableData"></td>
-                <td height="'.$total.'" class="itemsTableData"></td>
-                <td height="'.$total.'" class="itemsTableData"></td>
-                <td height="'.$total.'" class="itemsTableData"></td>
-                <td height="'.$total.'" class="itemsTableData"></td>
-                <td height="'.$total.'" class="itemsTableData"></td>
-                <td height="'.$total.'" class="itemsTableData last"></td>
-            </tr>';
-    }
-
-    private function budgetBody($items){
         $html = '
             <table cellpadding="3" class="itemsTable itemsTableBody">
                 <thead class="itemsTableHead">
@@ -291,116 +296,18 @@ class PreviewPersonalizedService {
         return $html;
     }
 
-
-    private function remittanceBody($items) {
-        $html = '
-        <table cellpadding="3" class="itemsTable itemsTableBody">
-            <thead class="itemsTableHead">
-                <tr class="itemsTableRow">
-                    <th width="60" color="white" align="center" class="itemsTableHeader">Cantidad</th>
-                    <th width="80" color="white" align="center" class="itemsTableHeader">Código</th>
-                    <th width="185" color="white" align="center" class="itemsTableHeader">Descripción</th>
-                    <th width="84" color="white" align="center" class="itemsTableHeader">Precio unitario</th>
-                    <th width="40" color="white" align="center" class="itemsTableHeader">IVA</th>
-                    <th width="40" color="white" align="center" class="itemsTableHeader">Bonif.</th>
-                    <th width="80" color="white" align="center" class="itemsTableHeader">Importe</th>
-                </tr>
-            </thead>
-        <tbody height="650" class="itemsTableBody">
-             <tr class="noSpacing itemsTableRow" margin="0" height="10">
-                <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                <td width="80" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                <td width="185" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                <td width="84" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                <td width="80" class="noSpacing itemsTableData last" margin="0" height="10"></td>
+    public function lastTable($tableHeight){
+        $total = (350 - $tableHeight);
+        return '
+            <tr height="'.$total.'" class="itemsTableRow">
+                <td height="'.$total.'" class="itemsTableData"></td>
+                <td height="'.$total.'" class="itemsTableData"></td>
+                <td height="'.$total.'" class="itemsTableData"></td>
+                <td height="'.$total.'" class="itemsTableData"></td>
+                <td height="'.$total.'" class="itemsTableData"></td>
+                <td height="'.$total.'" class="itemsTableData"></td>
+                <td height="'.$total.'" class="itemsTableData last"></td>
             </tr>';
-
-        $noTable = isset($items['noTable']) ? $items['noTable'] : 0;
-        unset($items['noTable']);
-        foreach ($items as $item) {
-            $code = $item['code'] ?? '';
-
-            $html .= '
-            <tr height="' . $item['itemHeight'] . '" valign="middle"  class="itemsTableRow">
-                <td height="' . $item['itemHeight'] . '" width="60" valign="middle" align="center" class="itemsTableData">' . $item['quantity'] . '</td>
-                <td width="80" height="' . $item['itemHeight'] . '" valign="middle" align="center" class="itemsTableData">' . $code . '</td>
-                <td width="185" height="' . $item['itemHeight'] . '" valign="middle" align="center" class="itemsTableData">' . $item['description'] . '</td>
-            </tr>
-            <tr class="noSpacing itemsTableRow" margin="0" height="10">
-                <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                <td width="80" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                <td width="185" class="noSpacing itemsTableData" margin="0" height="10"></td>
-            </tr>
-            ';
-
-            if (!$noTable && $item == end($items)) {
-                $total = (570 - $item['tableHeight']);
-
-                $html .= '
-                <tr height="' . $total . '" class="itemsTableRow">
-                    <td height="' . $total . '" class="itemsTableData"></td>
-                    <td height="' . $total . '" class="itemsTableData"></td>
-                    <td height="' . $total . '" class="itemsTableData"></td>
-                </tr>';
-            }
-        }
-
-        return $html;
-    }
-
-    private function remittanceFooter($footer) {
-        $total = number_format(round($footer['netAmount'], $this->decimals), $this->decimals, ',', '.');
-        $symbol = $footer['currencySymbol'];
-
-        return '
-            <table class="footerTable">
-                <tr class="noSpacing" margin="0" height="5">
-                    <td class="noSpacing" margin="0" height="5" colspan="2"></td>
-                </tr>
-                <tr>
-                    <td colspan="2" class="footerTableData"><p style="font-size: 8px">'.nl2br($footer['observations']).'</p></td>
-                </tr>
-                <tr class="noSpacing" margin="0" height="65">
-                    <td class="noSpacing" margin="0" height="65" colspan="2"></td>
-                </tr>
-                 <tr>
-                    <td class="footerTableData"></td>
-                    <td align="right" class="footerTableData"><p  class="budgetNumber">VPS: '.$symbol.' '.$total. '</p></td>
-                    <td align="right" class="footerTableData"><p  class="budgetNumber">Cantidad: '.$footer['quantity'].'</p></td>
-                </tr>
-            </table>';
-    }
-
-    private function budgetFooter($footer){
-        $toText = (new NumeroALetras)->toMoney($footer['total'], $this->decimals);
-        $total = number_format(round($footer['total'], $this->decimals), $this->decimals, ',', '.');
-        $symbol = $footer['currencySymbol'];
-
-        return '
-            <table class="footerTable">
-                <tr class="noSpacing" margin="0" height="5">
-                    <td class="noSpacing" margin="0" height="5" colspan="2"></td>
-                </tr>
-                <tr class="footerTableRow">
-                    <td class="footerTableData"></td>
-                    <td align="right" class="footerTableData"><p>Importe Neto Gravado: '.$symbol.$footer['netAmount'].'</p></td>
-                </tr>
-                <tr>
-                    <td class="footerTableData"><p>'.'Son Pesos '.$toText.'</p></td>'.
-                    $this->ivasFooter($footer['ivas']).'
-                <tr>
-                    <td colspan="2" class="footerTableData"><p style="font-size: 8px">'.nl2br($footer['observations']).'</p></td>
-                </tr>
-                <tr class="noSpacing" margin="0" height="65">
-                    <td class="noSpacing" margin="0" height="65" colspan="2"></td>
-                </tr>
-                 <tr>
-                    <td class="footerTableData"></td>
-                    <td align="right" class="footerTableData"><p  class="budgetNumber">Importe Total: '.$symbol.' '.$total. '</p></td>
-                </tr>
-            </table>';
     }
 
 }

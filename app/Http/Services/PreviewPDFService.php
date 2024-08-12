@@ -49,7 +49,6 @@ class PreviewPDFService
         //if ($data['personalized']) $budgetPreview = new PreviewPersonalizedService;
         
         $budgetPreview = new PreviewPersonalizedService;
-
         $header = $budgetPreview->htmlHeader($data['header']);
         $footer = $budgetPreview->htmlFooter($data['footer']);
 
@@ -95,11 +94,6 @@ class PreviewPDFService
     public function remittancesHtml($id) {
         $remittancePreview = new RemittancesPreviewService;
         $data = $remittancePreview->makeRemittance($id);
-
-        // Valida si es personalizado
-        //if ($data['personalized']) $remittancePreview = new PreviewPersonalizedService;
-
-        $remittancePreview = new PreviewPersonalizedService(true);
         
         $header = $remittancePreview->htmlHeader($data['header']);
         $footer = $remittancePreview->htmlFooter($data['footer']);
@@ -111,9 +105,6 @@ class PreviewPDFService
         
         foreach ($budgets as $budget){
             $this->pdf->AddPage('P', 'A4');
-            //Carga los personalizados
-            //if($data['personalized']) $this->personalizedPreview();
-            $this->personalizedPreview();
             $html = $remittancePreview->htmlTitle();
 
             $html .= $header;
