@@ -76,6 +76,10 @@ class BudgetService extends Service
 
         return Excel::download(new BudgetExport($query), 'budgets.xlsx', \Maatwebsite\Excel\Excel::XLSX);
     }
+    
+    public function lastNumber(){
+        return ['number' => $this->getNextNumber(true)];
+    }
 
     private function validate($budget){
         //Valida si existe el cliente seleccionado
@@ -113,11 +117,17 @@ class BudgetService extends Service
         return true;
      }
 
-    private function getNextNumber()
+    private function getNextNumber($cast = false)
     {
-        $lastBudget = Budget::where(['IDUsuario' => JWTAuth::id()])
-            ->orderBy('Numero', 'desc')->limit(1)->first();
-        return $lastBudget ? $lastBudget->Numero + 1 : 1;
+        $lastBudget = Budget::where(['IDUsuario' => JWTAuth::id()])->orderBy('Numero', 'desc')->limit(1)->first();
+        
+        $nextNumber = $lastBudget ? $lastBudget->Numero + 1 : 1;
+        
+        if($cast) {
+            return str_pad($nextNumber, 8, '0', STR_PAD_LEFT);
+        }
+        
+        return $nextNumber;
     }
 
 }
