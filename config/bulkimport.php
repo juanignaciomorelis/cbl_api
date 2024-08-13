@@ -28,8 +28,8 @@ return [
     'limit' => 5,
     'currency' => [
         'ar' => ['ARS', 'USD', '$', 'U$S'],
-        'cl' => ['USD', '$', 'U$S','CLP','EUR'],
-        'uy' => ['USD', '$', 'U$S','UYU']
+        'cl' => ['USD', 'U$S','CLP','EUR'],
+        'uy' => ['USD', 'U$S','UYU']
     ],
     'concept' => [
         'max' => 1000,
