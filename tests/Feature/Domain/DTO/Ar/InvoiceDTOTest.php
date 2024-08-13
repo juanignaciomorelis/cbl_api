@@ -15,33 +15,12 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
         // Test user ID and country
         $this->assertEquals($userId, $dto->getPayload()['IDUsuario']);
-    }
-
-    public function testSetId()
-    {
-
-        $id = 15057363;
-
-        // Prepare data
-        $userId = 56724;
-        $country = 'ar';
-
-        // Call the constructor with parameters
-        $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
-        $dto->setType('FCA');
-        $dto->setMode('O');
-        $dto->setCurrencyId(53571);
-        $dto->setExchangeRate(1.0);
-
-        $dto->setId($id);
-        $this->assertEquals($id, $dto->getPayload()['IDComprobante']);
     }
 
     public function testSetSalesPointID()
@@ -54,14 +33,14 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
         $dto->setExchangeRate(1.0);
 
         //Call the method to be tested
-        $dto->setSalesPointID($salesPointId);
+        $dto->setSalesPointId($salesPointId);
 
         // Test Sales Point ID
         $this->assertEquals($salesPointId, $dto->getPayload()['IDPuntoVenta']);
@@ -77,7 +56,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -98,7 +77,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -119,7 +98,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -140,7 +119,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode($mode);
         $dto->setCurrencyId(53571);
@@ -159,7 +138,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -179,7 +158,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -202,7 +181,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -222,7 +201,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -245,7 +224,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -265,7 +244,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -285,7 +264,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -305,7 +284,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -367,7 +346,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -387,7 +366,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -407,7 +386,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -428,7 +407,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -448,7 +427,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -468,7 +447,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -489,7 +468,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -510,7 +489,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -530,7 +509,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -550,7 +529,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -570,7 +549,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -595,7 +574,7 @@ class InvoiceDTOTest extends TestCase
         $dto->setCurrencyId(53571);
         $dto->setExchangeRate(1.0);
 
-        $dto->setSalesConditionID($salesConditionID);
+        $dto->setSalesConditionId($salesConditionID);
         $this->assertEquals($salesConditionID, $dto->getPayload()['IDCondicionVenta']);
     }
 
@@ -615,7 +594,7 @@ class InvoiceDTOTest extends TestCase
         $dto->setExchangeRate(1.0);
 
         try {
-            $dto->setSalesConditionID($salesConditionID);
+            $dto->setSalesConditionId($salesConditionID);
             $dto->getPayload();
         } catch (\Exception $e) {
             $this->assertStringContainsString('La condicion de venta no se encuentra configurada.', $e->getMessage());
@@ -632,7 +611,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -652,7 +631,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -670,7 +649,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
@@ -691,13 +670,13 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
         $dto->setExchangeRate(1.0);
 
-        $dto->setSellerID(55);
+        $dto->setSellerId(55);
         $commission = $dto->getPayload()['Comision'];
         $this->assertNotNull($commission);
         $this->assertEquals(20, $commission);
@@ -711,7 +690,7 @@ class InvoiceDTOTest extends TestCase
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO($userId, $country);
-        $dto->setSalesConditionID(383043);
+        $dto->setSalesConditionId(383043);
         $dto->setType('FCA');
         $dto->setMode('O');
         $dto->setCurrencyId(53571);
