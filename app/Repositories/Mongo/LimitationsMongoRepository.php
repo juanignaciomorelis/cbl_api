@@ -8,6 +8,8 @@ use App\Models\PlanLimitations;
 
 class LimitationsMongoRepository {
     public function getLimitations() {
-        return UserLimitations::all();
+        //Harcodeo las pruebas
+        //return UserLimitations::where('userId', JWTAuth::id())->first();
+        return UserLimitations::where('userId', 807)->first();
     }
 }

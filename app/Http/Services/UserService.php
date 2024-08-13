@@ -603,14 +603,17 @@ class UserService
     }
 
 
-    public function getLimitations($country, $user){
-        dd((new LimitationsMongoRepository)->getLimitations());
+    public function getLimitations($queryParams = []){
+        //Mejorar el codigo de respuesta
+        if(!$query = (new LimitationsMongoRepository)->getLimitations())
+            throw new ContabiliumException('ENTITY_NOT_FOUND');
+        
         return [
             "limitations"=> [
               "receipts"=> [
-                "max"=> 10,
-                "count"=> 0,
-                "available"=> 10
+                "max"=>$max = $query->limitations['invoice']['max'],
+                "count"=> $used = $query->limitations['invoice']['totals'][date('Y-m')],
+                "available"=> ($max - $used)
               ],
               "integrations"=> [
                 "max"=> 1,

@@ -139,6 +139,6 @@ class UserController extends Controller
     }
 
     public function showLimitations(Request $request) {
-        return (new UserService())->getLimitations(JWTAuth::country(), JWTAuth::id());
+        return (new UserService())->getLimitations($request->query());
     }
 }
