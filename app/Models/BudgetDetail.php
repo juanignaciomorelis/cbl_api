@@ -19,7 +19,7 @@ class BudgetDetail extends MasterModel
     protected $casts = [
         "IDPresupuestoDetalle" => "integer",
         "IDPresupuesto" => "integer",
-        "Cantidad" => "integer",
+        "Cantidad" => "float",
         "Concepto" => "string",
         "PrecioUnitario" => "float",
         "Iva" => "float",
