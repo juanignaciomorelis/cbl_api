@@ -13,6 +13,7 @@ use Maatwebsite\Excel\Events\AfterSheet;
 use Carbon\Carbon;
 use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 
+
 class BudgetDetailedExport implements FromCollection, WithHeadings, WithEvents, WithStyles, ShouldAutoSize
 {
     protected $data;
@@ -80,7 +81,8 @@ class BudgetDetailedExport implements FromCollection, WithHeadings, WithEvents, 
             ],
         ];
     }
-    
+
+  
     private function makeRows($query, $userDecimals)
     {
         $rows = [];
