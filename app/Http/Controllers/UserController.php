@@ -94,7 +94,7 @@ class UserController extends Controller
      * @return \Illuminate\Http\Response
      */
     public function validateJwt(Request $request)
-    {   
+    {
         $jwt = $request->header('Authorization');
 
         $decoded = $this->mockJwtService()->decode($jwt);
@@ -136,5 +136,9 @@ class UserController extends Controller
     public function showObservations() {
         $userService = new UserService();
         return $userService->getObservations(JWTAuth::country(), JWTAuth::id());
+    }
+
+    public function showLimitations(Request $request) {
+        return (new UserService())->getLimitations(JWTAuth::country(), JWTAuth::id());
     }
 }

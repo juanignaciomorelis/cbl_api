@@ -32,6 +32,7 @@ use App\Repositories\Mssql\UsuariosAdicionalesRepository;
 use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mssql\UsuariosConfirmacionRepository;
 use App\Exceptions\ContabiliumException;
+use App\Repositories\Mongo\LimitationsMongoRepository;
 
 class UserService
 {
@@ -601,4 +602,75 @@ class UserService
         return isset($request->promotion_code) && $request->promotion_code == "standard|partners|Lead|abierta|Telecom-arg";
     }
 
+
+    public function getLimitations($country, $user){
+        dd((new LimitationsMongoRepository)->getLimitations());
+        return [
+            "limitations"=> [
+              "receipts"=> [
+                "max"=> 10,
+                "count"=> 0,
+                "available"=> 10
+              ],
+              "integrations"=> [
+                "max"=> 1,
+                "count"=> 0,
+                "available"=> 1
+              ],
+              "publications"=> [
+                "max"=> 10,
+                "count"=> 0,
+                "available"=> 10
+              ],
+              "skus"=> [
+                "max"=> 10,
+                "count"=> 0,
+                "available"=> 10
+              ],
+              "cuits"=> [
+                "max"=> 1,
+                "count"=> 0,
+                "available"=> 1
+              ],
+              "salesPoints"=> [
+                "max"=> 1,
+                "count"=> 0,
+                "available"=> 1
+              ],
+              "additionalUsers"=> [
+                "max"=> 0,
+                "count"=> 0,
+                "available"=> 0
+              ]
+            ],
+            "additionalCUIT"=> false,
+            "priceLists"=> false,
+            "clients"=> false,
+            "salesOrders"=> false,
+            "collections"=> false,
+            "budgets"=> false,
+            "subscriptions"=> false,
+            "remittances"=> false,
+            "autoBilling"=> false,
+            "biCurrency"=> false,
+            "purchaseOrders"=> false,
+            "vouchers"=> false,
+            "suppliers"=> false,
+            "payments"=> false,
+            "entities"=> false,
+            "boxes"=> false,
+            "checks"=> false,
+            "bankTransactions"=> false,
+            "fundTransfers"=> false,
+            "deposits"=> false,
+            "stockModification"=> false,
+            "depositsTransfers"=> false,
+            "bulkImport"=> false,
+            "bulkStockUpdate"=> false,
+            "customPermissions"=> false,
+            "productTags"=> false,
+            "customEmails"=> false,
+            "dispatch"=> false
+        ];
+    }
 }
