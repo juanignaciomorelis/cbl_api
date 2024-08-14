@@ -605,75 +605,73 @@ class UserService
 
     public function getLimitations($queryParams = []){
         //Mejorar el codigo de respuesta
-        if(!$query = (new LimitationsMongoRepository)->getLimitations())
+        if (!$query = (new LimitationsMongoRepository)->getLimitations())
             throw new ContabiliumException('ENTITY_NOT_FOUND');
-        
+
         return [
-            "limitations"=> [
-              "receipts"=> [
-                "max"=>$max = $query->limitations['invoice']['max'],
-                "count"=> $used = $query->limitations['invoice']['totals'][date('Y-m')],
-                "available"=> ($max - $used)
-              ],
-              "integrations"=> [
-                "max"=> 1,
-                "count"=> 0,
-                "available"=> 1
-              ],
-              "publications"=> [
-                "max"=> 10,
-                "count"=> 0,
-                "available"=> 10
-              ],
-              "skus"=> [
-                "max"=> 10,
-                "count"=> 0,
-                "available"=> 10
-              ],
-              "cuits"=> [
-                "max"=> 1,
-                "count"=> 0,
-                "available"=> 1
-              ],
-              "salesPoints"=> [
-                "max"=> 1,
-                "count"=> 0,
-                "available"=> 1
-              ],
-              "additionalUsers"=> [
-                "max"=> 0,
-                "count"=> 0,
-                "available"=> 0
-              ]
+            "invoice" => [
+                "max" => $max = $query->limitations['invoice']['max'],
+                "count" => $used = $query->limitations['invoice']['totals'][date('Y-m')],
+                "available" => ($max - $used)
             ],
-            "additionalCUIT"=> false,
-            "priceLists"=> false,
-            "clients"=> false,
-            "salesOrders"=> false,
-            "collections"=> false,
-            "budgets"=> false,
-            "subscriptions"=> false,
-            "remittances"=> false,
-            "autoBilling"=> false,
-            "biCurrency"=> false,
-            "purchaseOrders"=> false,
-            "vouchers"=> false,
-            "suppliers"=> false,
-            "payments"=> false,
-            "entities"=> false,
-            "boxes"=> false,
-            "checks"=> false,
-            "bankTransactions"=> false,
-            "fundTransfers"=> false,
-            "deposits"=> false,
-            "stockModification"=> false,
-            "depositsTransfers"=> false,
-            "bulkImport"=> false,
-            "bulkStockUpdate"=> false,
-            "customPermissions"=> false,
-            "productTags"=> false,
-            "customEmails"=> false,
-            "dispatch"=> false
+            "integrations" => [
+                "max" => 1,
+                "count" => 0,
+                "available" => 1
+            ],
+            "publications" => [
+                "max" => 10,
+                "count" => 0,
+                "available" => 10
+            ],
+            "skus" => [
+                "max" => 10,
+                "count" => 0,
+                "available" => 10
+            ],
+            "cuits" => [
+                "max" => 1,
+                "count" => 0,
+                "available" => 1
+            ],
+            "salesPoints" => [
+                "max" => 1,
+                "count" => 0,
+                "available" => 1
+            ],
+            "additionalUsers" => [
+                "max" => 0,
+                "count" => 0,
+                "available" => 0
+            ],
+            "additionalCUIT" => false,
+            "priceLists" => false,
+            "clients" => false,
+            "salesOrders" => false,
+            "collections" => false,
+            "budgets" => false,
+            "subscriptions" => false,
+            "remittances" => false,
+            "autoBilling" => false,
+            "biCurrency" => false,
+            "purchaseOrders" => false,
+            "vouchers" => false,
+            "suppliers" => false,
+            "payments" => false,
+            "entities" => false,
+            "boxes" => false,
+            "checks" => false,
+            "bankTransactions" => false,
+            "fundTransfers" => false,
+            "deposits" => false,
+            "stockModification" => false,
+            "depositsTransfers" => false,
+            "bulkImport" => false,
+            "bulkStockUpdate" => false,
+            "customPermissions" => false,
+            "productTags" => false,
+            "customEmails" => false,
+            "dispatch" => false
         ];
     }
 }
