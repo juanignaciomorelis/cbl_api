@@ -74,8 +74,7 @@ class BudgetService extends Service
     }
     
     public function sendMail($payload){
-        $file = $this->$pdfPreviewService->preview($payload['budgetId'], $payload['entity']);
-        dd($file);
+        $file = $this->pdfPreviewService->preview($payload['budgetId'], $payload['entity']);
     }
 
     private function validate($budget){
