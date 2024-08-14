@@ -11,7 +11,8 @@ class ReceiptRepository
 {
     use DocumentNumberTrait;
 
-    CONST INT_MAX = 2147483647;
+    const INT_MAX = 2147483647;
+
     public function getReceipts($queryParams)
     {
         $query = Receipt::with([
@@ -32,7 +33,7 @@ class ReceiptRepository
             $condition = str_replace('-', '', $queryParams['condition']);
             if ($this->validateDocumentNumber($queryParams['condition'], JWTAuth::country())) {
                 $query->where('NroDocumento', 'like', "%{$condition}%");
-            } elseif (!preg_match('/[^0-9]/', $queryParams['condition']) && (int)$queryParams['condition'] <= self::INT_MAX)  {
+            } elseif (!preg_match('/[^0-9]/', $queryParams['condition']) && (int)$queryParams['condition'] <= self::INT_MAX) {
                 $query->where('Numero', (int)$condition);
             } elseif (str_contains($queryParams['condition'], "-")) {
                 list($salePoint, $number) = explode("-", $queryParams['condition']);
@@ -145,5 +146,45 @@ class ReceiptRepository
         $receipt->save();
 
         return $receipt;
+    }
+
+    public static function validateSequential(int $receiptId, int $userId, int $salePointId, string $number, string $type, bool $fceMiPyme): bool
+    {
+        $existingInvoice = Receipt::where('Tipo', $type)
+            ->where('Numero', intval($number))
+            ->where('IDPuntoVenta', $salePointId)
+            ->where('IDUsuario', $userId)
+            ->where('Modo', '!=', 'E')
+            ->where('IDComprobante', '!=', $receiptId);
+
+        if ($fceMiPyme) {
+            $existingInvoice->whereNotNull('Atributos')
+                ->where('Atributos', '!=', '');
+        } else {
+            $existingInvoice->where(function ($query) {
+                $query->whereNull('Atributos')
+                    ->orWhere('Atributos', '');
+            });
+        }
+
+        return $existingInvoice->exists();
+    }
+
+    public static function findExistingInvoice(
+        int    $userId,
+        int    $salePointId,
+        string $number,
+        string $type,
+        int   $personId,
+        ?int   $receiptId = null
+    ): bool
+    {
+        return Receipt::where('Tipo', $type)
+            ->where('Numero', intval($number))
+            ->where('IDPersona', $personId)
+            ->where('IDPuntoVenta', $salePointId)
+            ->where('IDUsuario', $userId)
+            ->when($receiptId, fn($q) => $q->where('IDComprobante', '!=', $receiptId))
+            ->exists();
     }
 }

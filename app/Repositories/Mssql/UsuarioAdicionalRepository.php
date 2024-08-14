@@ -27,11 +27,8 @@ class UsuarioAdicionalRepository
      */
     public function getCommission(): float
     {
-        $additionalUser = UsuariosAdicionales::on($this->country)->select('PorcentajeComision')
+        return UsuariosAdicionales::on($this->country)->select('PorcentajeComision')
             ->where('IDUsuarioAdicional', $this->user_id)
-            ->first();
-
-        return $additionalUser->PorcentajeComision;
+            ->value('PorcentajeComision');
     }
-
 }

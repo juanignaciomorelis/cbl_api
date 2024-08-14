@@ -9,6 +9,8 @@ use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\ReceiptRepository;
 use App\Repositories\Mssql\UsuarioAdicionalRepository;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
+use Validator;
 
 trait DTOCommonMethodsTrait
 {
@@ -18,7 +20,7 @@ trait DTOCommonMethodsTrait
      */
     private function getSalesCondition(): ?CondicionesVenta
     {
-        $salesConditionID = $this->salesConditionID ?? null;
+        $salesConditionID = $this->salesConditionId ?? null;
         $salesCondition = $this->salesCondition ?? null;
 
         $salesConditionRepository = new CondicionesVentaRepository($this->userId, $this->country);
@@ -26,7 +28,13 @@ trait DTOCommonMethodsTrait
             $salesConditionID,
             $salesCondition ? Str::ucfirst($salesCondition) : null
         );
-        throw_if(empty($salesConditionModel), new \Exception('La condicion de venta no se encuentra configurada.'));
+        $validator = Validator::make(
+            ['sales_condition' => $salesConditionModel],
+            ['sales_condition' => 'required'],
+            ['required' => 'La condición de venta no se encuentra configurada.']
+        );
+
+        throw_if($validator->fails(), new ValidationException($validator));
         return $salesConditionModel;
     }
 
@@ -35,11 +43,11 @@ trait DTOCommonMethodsTrait
      */
     private function getCommission(): ?float
     {
-        if (!isset($this->sellerID) && !isset($this->additionalUserId)) {
+        if (!isset($this->sellerId) && !isset($this->additionalUserId)) {
             return null;
         }
 
-        $userId = $this->sellerID ?? $this->additionalUserId;
+        $userId = $this->sellerId ?? $this->additionalUserId;
         return (new UsuarioAdicionalRepository($userId, $this->country))->getCommission();
     }
 
@@ -60,7 +68,7 @@ trait DTOCommonMethodsTrait
     /**
      * Retrieves the updated commission for the user
      *
-     * @return string
+     * @return string|null
      */
     private function getUpdatedMode(): ?string
     {
@@ -89,12 +97,19 @@ trait DTOCommonMethodsTrait
      * Retrieves the updated inventory ID for the user
      *
      * @return int The ID of the updated inventory
-     * @throws \Throwable When the main inventory is not configured for the user
+     * @throws \Throwable
      */
     private function getUpdatedInventory(): int
     {
         $inventory = InventariosRepository::getInventoryByUserAndDefault($this->userId);
-        throw_if(empty($inventory), new \Exception("Por favor, configure su inventario principal"));
+
+        $validator = Validator::make(
+            ['inventory' => $inventory],
+            ['inventory' => 'required'],
+            ['required' => 'Por favor, configure su inventario principal']
+        );
+
+        throw_if($validator->fails(), new ValidationException($validator));
         return $inventory->IDInventario;
     }
 
@@ -110,15 +125,5 @@ trait DTOCommonMethodsTrait
         }
 
         return $this->processDate ?? null;
-    }
-
-    private function isCreditNote(): bool
-    {
-        return str_starts_with($this->type, 'NC');
-    }
-
-    private function isInvoice(): bool
-    {
-        return str_starts_with($this->type, 'FC');
     }
 }
