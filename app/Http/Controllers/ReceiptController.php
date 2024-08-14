@@ -5,11 +5,11 @@ namespace App\Http\Controllers;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ContabiliumValidatorException;
 use App\Http\Requests\ReceiptParameterRequest;
+use App\Http\Requests\ReceiptRequest;
 use App\Http\Resources\Collection\ReceiptCollection;
 use App\Http\Resources\ReceiptResource;
 use App\Http\Services\ReceiptService;
 use App\Providers\Addons\Facades\JWTAuth;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
@@ -44,12 +44,12 @@ class ReceiptController extends Controller
     /**
      * Stores a new receipt in the system.
      *
-     * @param Request $request The request object containing the receipt data.
+     * @param ReceiptRequest $request The request object containing the receipt data.
      * @return ReceiptResource The created receipt wrapped in a resource.
      * @throws ContabiliumException if an error occurs while creating the receipt.
      * @throws ContabiliumValidatorException
      */
-    public function store(Request $request)
+    public function store(ReceiptRequest $request)
     {
         try {
             $receipt = $this->receiptService->create(JWTAuth::id(), JWTAuth::country(), $request->all());
@@ -68,15 +68,15 @@ class ReceiptController extends Controller
     }
 
     /**
-     * Update a receipt by its ID.
+     * Updates an existing receipt in the system.
      *
-     * @param int $receiptId The ID of the receipt.
-     * @param Request $request
-     * @return ReceiptResource
-     * @throws ContabiliumException
-     * @throws ContabiliumValidatorException
+     * @param int $receiptId The ID of the receipt to update.
+     * @param ReceiptRequest $request The request object containing the updated receipt data.
+     * @return ReceiptResource The updated receipt wrapped in a resource.
+     * @throws ContabiliumException if an error occurs while updating the receipt.
+     * @throws ContabiliumValidatorException if the validation of the request fails.
      */
-    public function update(int $receiptId, Request $request)
+    public function update(int $receiptId, ReceiptRequest $request)
     {
         $data = $request->all();
         $data['user_modify'] = JWTAuth::user()->Email;

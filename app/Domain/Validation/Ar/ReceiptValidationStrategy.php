@@ -26,7 +26,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         return [
             'id' => [
                 'sometimes',
-                Rule::exists('Comprobantes', 'IDComprobante')->where('IDUsuario', $this->userId),
+                $data['id'] != 0 ? Rule::exists('Comprobantes', 'IDComprobante')->where('IDUsuario', $this->userId) : 'nullable',
                 //new CheckCollectionAmount($data['total']),
                 new SequentialValidation($this->userId, $data['mode'], $data['sales_point_id'], $data['type'], $data['number'], $data['fceMiPYME']),
             ],
@@ -38,7 +38,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'required',
                 Rule::in(['FCA', 'FCB', 'FCC', 'FCE', 'FCM', 'NCA', 'NCB', 'NCC', 'NCE', 'NCM', 'NCT', 'NDA', 'NDB', 'NDC', 'NDE', 'NDM', 'RCA', 'RCB', 'RCC', 'SIN', 'COT', 'PRE']),
                 new ExportInvoiceRule($data['vat_perception'], $data['perception_iibb'], $data['items'] ?? []),
-                new CreditNoteRule($data['id']),
+                new CreditNoteRule($data['id'] ?? null),
             ],
             'recipient_type' => 'required',
             'document_type' => ['required', Rule::in(['CUIT', 'DNI',])],
@@ -52,7 +52,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             ],
             'expiration_date' => ['required', 'date_format:d/m/Y', 'after:receipt_date'],
             'number' => ['required', 'string'],
-            'type_concept' => ['required', 'number'],
+            'type_concept' => ['required', 'numeric'],
             'sent' => ['required', 'boolean'],
             'amount_not_recorded' => ['required', 'decimal:2', 'min:0',],
             'vat_perception' => ['required', 'decimal:2', 'min:0',],
@@ -60,7 +60,6 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'currency_id' => ['required', 'numeric'],
             'exchange_rate' => ['required', 'decimal:2', 'min:0',],
             'apply_perception_rg5329' => ['required', 'boolean'],
-            'total' => ['required', 'decimal:2', 'min:0',],
             'person_id' => [
                 'sometimes',
                 Rule::exists('Personas', 'IDPersona')->where('IDUsuario', $this->userId),
@@ -85,13 +84,17 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'id.exists' => 'El ID informado es inexistente.',
             'type.required' => 'El tipo de comprobante es obligatorio.',
             'mode.required' => 'El modo es obligatorio.',
-            'total.required' => 'El monto es obligatorio.',
             'type_concept.required' => 'El tipo de concepto es obligatorio.',
-            'total.numeric' => 'El monto del comprobante debe ser un número.',
-            'total.min' => 'No es posible emitir comprobantes de venta con un monto igual o menor a 0.',
-            'exchange_rate.min' => 'Debe ingresar un tipo de cambio.',
             'person_id.exists' => 'El cliente/proveedor es inexistente',
             'expiration_date.after' => 'La fecha de vencimiento debe ser posterior a la fecha de emisión.',
+            'amount_not_recorded.min' => 'El monto no registrado debe ser mayor o igual a 0.',
+            'amount_not_recorded.decimal' => 'El monto no registrado debe ser un número decimal.',
+            'vat_perception.decimal' => 'La percepción de IVA debe ser un número decimal.',
+            'vat_perception.min' => 'La percepción de IVA debe ser mayor o igual a 0.',
+            'perception_iibb.decimal' => 'La percepción de IIBB debe ser un número decimal.',
+            'perception_iibb.min' => 'La percepción de IIBB debe ser mayor o igual a 0.',
+            'exchange_rate.decimal' => 'El tipo de cambio debe ser un número decimal.',
+            'exchange_rate.min' => 'Debe ingresar un tipo de cambio.',
         ];
     }
 
@@ -109,6 +112,21 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'person_id' => 'Persona',
             'jurisdiction_id' => 'Jurisdicción',
             'exchange_rate' => 'Tipo de cambio',
+            'vat_perception' => 'Percepción de IVA',
+            'perception_iibb' => 'Percepción de IIBB',
+            'amount_not_recorded' => 'Monto no registrado',
+            'expiration_date' => 'Fecha de vencimiento',
+            'number' => 'Número',
+            'recipient_type' => 'Tipo de receptor',
+            'document_type' => 'Tipo de documento',
+            'document_number' => 'Número de documento',
+            'currency_id' => 'Moneda',
+            'apply_perception_rg5329' => 'Aplicar percepción RG 5329',
+            'items' => 'Items',
+            'taxes' => 'Impuestos',
+            'sent' => 'Enviado',
+            'sales_point_id' => 'Punto de venta',
+            'id' => 'ID',
         ];
     }
 }

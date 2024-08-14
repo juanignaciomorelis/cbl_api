@@ -3,21 +3,21 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\Entry;
-use Carbon\Carbon;
+use App\Utilities\DateParser;
 
 class EntryRepository
 {
-    public static function validateAccountingClosure(int $userId, Carbon $date): bool
+    public static function validateAccountingClosure(int $userId, string $date): bool
     {
         $latestClosure = Entry::where('EsAsientoCierre', true)
             ->where('IDUsuario', $userId)
             ->orderBy('Fecha', 'desc')
             ->first();
 
-        if ($latestClosure) {
-            return $date->lessThanOrEqualTo($latestClosure->Fecha);
+        if (! empty($latestClosure)) {
+            return DateParser::parse($date)->lessThanOrEqualTo($latestClosure->Fecha);
         }
 
-        return false;
+        return true;
     }
 }
