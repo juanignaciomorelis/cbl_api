@@ -20,7 +20,8 @@ class BudgetService extends Service
     public function __construct(
             public BudgetRepository   $budgetRepository,
             public PersonaRepository  $personaRepository,
-            public CurrencyRepository $currencyRepository
+            public CurrencyRepository $currencyRepository,
+            public PreviewPDFService $pdfPreviewService
     )
     {
     }
@@ -70,6 +71,11 @@ class BudgetService extends Service
     public function excelExport(array $queryParams = []){
         $query = $this->budgetRepository->getBudgets($queryParams)->get();
         return Excel::download(new BudgetExport($query), 'budgets.xlsx', \Maatwebsite\Excel\Excel::XLSX);
+    }
+    
+    public function sendMail($payload){
+        $file = $this->$pdfPreviewService->preview($payload['budgetId'], $payload['entity']);
+        dd($file);
     }
 
     private function validate($budget){
