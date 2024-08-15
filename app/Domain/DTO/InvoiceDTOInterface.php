@@ -50,7 +50,7 @@ interface InvoiceDTOInterface
 
     public function setPerceptionIIBB(float $perceptionIIBB): void;
 
-    public function setSalesConditionId(?int $salesConditionID): void;
+    public function setSalesConditionId(?int $salesConditionId): void;
 
     public function setCurrencyId(int $currencyId): void;
 
