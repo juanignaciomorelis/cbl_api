@@ -10,6 +10,7 @@ use App\Http\Resources\Collection\ReceiptCollection;
 use App\Http\Resources\ReceiptResource;
 use App\Http\Services\ReceiptService;
 use App\Providers\Addons\Facades\JWTAuth;
+use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
@@ -61,7 +62,7 @@ class ReceiptController extends Controller
             ]);
             return new ReceiptResource($receipt);
         } catch (ValidationException $exception) {
-            throw new ContabiliumValidatorException($exception->validator->errors());
+            throw new ContabiliumValidatorException($exception->validator, $exception->errors(), Response::HTTP_UNPROCESSABLE_ENTITY);
         } catch (\Exception $e) {
             throw new ContabiliumException($e->getMessage());
         }
