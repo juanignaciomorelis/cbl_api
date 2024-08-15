@@ -50,6 +50,27 @@ class LimitationsMongoRepository {
 
     public function createUserLimitation(int $planId){
         throw_if(!$plan = $this->getPlanLimitation(100), new ContabiliumException('LIMITATION_PLAN_ERROR'));
+        
+        $limitations = [];
+        foreach ($plan->limitations as $key => $value) {
+            if (is_array($value)) {
+                $limitations[$key] = [
+                    'max' => $value['max'],
+                    "totals" => [
+                        $this->date => 0
+                    ]
+                ];
+            } else {
+                $limitations[$key] = $value;
+            }
+        }
+
+        return UserLimitations::create([
+            'userId' => $this->userId,
+            'limitations' => $limitations,
+        ]);
+
+        /* Es mejor un json o el foreach?
         return UserLimitations::create([
             'userId' => $this->userId,
             'limitations' => [
@@ -97,6 +118,7 @@ class LimitationsMongoRepository {
                 ],
             ]
         ]);
+        */
     }
 
     public function getPlanLimitation(int $planId) {
