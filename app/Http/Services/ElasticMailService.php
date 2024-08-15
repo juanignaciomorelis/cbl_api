@@ -1,13 +1,12 @@
 <?php
 
 namespace App\Http\Services;
-use Illuminate\Support\Facades\Http;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
 
 class ElasticMailService extends Service
 {
     private $url = 'https://api.elasticemail.com/v2/email/send'; //TODO: AGREGAR EN CFG
-    private $key = '24D4CA404F3CEBD7E776BBFD36862BCA7CF3F1F9E9DB7581D419645EFE57C36C08980BC73C866ED77071548CCE5FA1C9'; ////TODO: AGREGAR EN CFG
+    private $key = '24D4CA404F3CEBD7E776BBFD36862BCA7CF3F1F9E9DB7581D419645EFE57C36C08980BC73C866ED77071548CCE5FA1C9'; //TODO: AGREGAR EN CFG
 
     public function sendMail($headers, $file)
     {   
@@ -23,7 +22,7 @@ class ElasticMailService extends Service
 
             //Header del correo
             $post = [
-                'from' => 'maximiliano.villanueva@contabilium.com',
+                'from' => 'maximiliano.villanueva@contabilium.com', //TODO: Sacar del Header/Config de usuario o usar uno por defecto y agregar en CFG?
                 'fromName' => $headers['name'],
                 'apikey' => $this->key,
                 'subject' => $headers['subject'],
