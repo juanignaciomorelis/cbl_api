@@ -20,7 +20,7 @@ class ReceiptControllerTest extends TestCase
         JWTAuth::partialMock()->shouldReceive('check')->andReturn(true);
 
         JWTAuth::shouldReceive('user')
-            ->andReturn((object) ['id' => 2]);
+            ->andReturn((object)['id' => 2]);
 
         // Mock the Gate facade
         \Gate::shouldReceive('forUser')
@@ -75,5 +75,4 @@ class ReceiptControllerTest extends TestCase
 
         $response->assertCreated();
     }
-
 }

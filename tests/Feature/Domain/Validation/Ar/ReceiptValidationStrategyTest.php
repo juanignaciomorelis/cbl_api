@@ -28,7 +28,7 @@ class ReceiptValidationStrategyTest extends TestCase
         $data = $this->mockData();
         $rules = $this->receiptValidationStrategy->getRules($data);
         $this->assertIsArray($rules);
-        $validator =validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
         $this->assertTrue($validator->passes());
     }
 
