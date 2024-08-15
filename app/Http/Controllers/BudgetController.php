@@ -30,7 +30,8 @@ class BudgetController extends Controller
         return new BudgetResource($this->budgetService->getBudget($budget));
     }
 
-    public function destroy(BudgetParameterRequest $request, $budget){
+    public function destroy(BudgetParameterRequest $request, $budget)
+    {
         $entity = $this->budgetService->delete($budget);
         if (is_null($entity)) {
             return response()->json('', 204);
@@ -51,11 +52,13 @@ class BudgetController extends Controller
         return response()->json($response, 201);
     }
 
-    public function export(BudgetParameterRequest $request){
+    public function export(BudgetParameterRequest $request)
+    {
         return $this->budgetService->excelExport($request->all());
     }
     
-    public function mail(BudgetMailRequest $request){
+    public function mail(BudgetMailRequest $request)
+    {
         return $this->budgetService->sendMail($request->all());
     }
 }
