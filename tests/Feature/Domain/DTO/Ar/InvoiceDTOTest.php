@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Feature\Domain\DTO\Ar;
+namespace Domain\DTO\Ar;
 
 use App\Domain\DTO\Ar\InvoiceDTO;
 use Tests\TestCase;

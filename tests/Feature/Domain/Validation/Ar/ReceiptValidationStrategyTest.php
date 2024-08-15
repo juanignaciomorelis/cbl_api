@@ -1,6 +1,6 @@
 <?php
 
-namespace Tests\Domain\Validation\Ar;
+namespace Domain\Validation\Ar;
 
 use App\Domain\Validation\Ar\ReceiptValidationStrategy;
 use Illuminate\Validation\ValidationException;
