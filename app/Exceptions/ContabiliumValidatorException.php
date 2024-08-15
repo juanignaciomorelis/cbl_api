@@ -7,7 +7,7 @@ use Illuminate\Validation\ValidationException;
 
 class ContabiliumValidatorException extends Exception
 {
-    public function __construct(public Object $validation, public $errors = []){}
+    public function __construct(public Object $validation, public $errors = [], public $statusCode = 400){}
 
     protected function map($request){
         $module = $this->module($request);
@@ -32,7 +32,7 @@ class ContabiliumValidatorException extends Exception
     public function render($request){
 
         $this->map($request);
-        return response()->json($this->errors,400);
+        return response()->json($this->errors, $this->statusCode);
     }
 
     private function module($request){
