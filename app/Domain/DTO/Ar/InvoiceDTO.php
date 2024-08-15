@@ -455,7 +455,7 @@ class InvoiceDTO implements InvoiceDTOInterface
 
     public function getVAT(): float
     {
-        return collect($this->items)->where('iva', '>', 0)->sum(function($item) {
+        return collect($this->items)->where('iva', '>', 0)->sum(function ($item) {
             return $item->TotalConIva - $item->TotalSinIva;
         });
     }
@@ -482,7 +482,7 @@ class InvoiceDTO implements InvoiceDTOInterface
 
     public function getInternalTaxes()
     {
-        return ! empty($this->taxes) ? collect($this->taxes)->first()->Importe : 0;
+        return !empty($this->taxes) ? collect($this->taxes)->first()->Importe : 0;
     }
 
     public function getSubtotal(): float
