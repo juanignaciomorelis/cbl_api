@@ -607,7 +607,40 @@ class UserService
         //Mejorar el codigo de respuesta
         if (!$query = (new LimitationsMongoRepository($userId))->getLimitations())
             $query = (new LimitationsMongoRepository($userId))->createUserLimitation($planId);
-        
+
+        $limits = [];
+        foreach ($query->limitations as $key => $value) {
+            if (is_array($value)){
+                $limits[$key] = [
+                    'max' => $max = $value['max'],
+                    'count' => $used = $value['totals'][date('Y-m')],
+                    'avalible' => ($max - $used),
+                ];
+            } else {
+                $limits[$key] = $value;
+            }
+        }
+
+        $planLimitation = (new LimitationsMongoRepository($userId))->getPlanLimitation(100);
+        foreach ($planLimitation->limitations as $key => $value) {
+            if(!is_array($value)) $limits[$key] = $value;
+        }
+
+
+        if(isset($queryParams['limits'])){
+            $params = explode(',',$queryParams['limits']);
+            $filter = [];
+            foreach ($params as $param) {
+                if (isset($limits[$param])) {
+                    $filter[$param] = $limits[$param];
+                }
+            }
+            return $filter;
+        }
+
+        return $limits;
+
+        /* Deberia agregar todo un json, o esta bien con los 2 foreachs
         return [
             "invoice" => [
                 "max" => $max = $query->limitations['invoice']['max'],
@@ -673,6 +706,7 @@ class UserService
             "customEmails" => false,
             "dispatch" => false
         ];
+        */
     }
 
 
