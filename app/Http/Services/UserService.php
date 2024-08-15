@@ -603,9 +603,9 @@ class UserService
     }
 
 
-    public function getLimitations($queryParams = []){
+    public function getLimitations(int $userId, $queryParams = []){
         //Mejorar el codigo de respuesta
-        if (!$query = (new LimitationsMongoRepository)->getLimitations())
+        if (!$query = (new LimitationsMongoRepository($userId))->getLimitations())
             throw new ContabiliumException('ENTITY_NOT_FOUND');
 
         return [
@@ -673,5 +673,12 @@ class UserService
             "customEmails" => false,
             "dispatch" => false
         ];
+    }
+
+
+    public function addLimitationUsage(int $userId, $info){
+        //¿Que deberia responder el endpoint?
+        $count = (new LimitationsMongoRepository($userId))->addLimitationUsage($info['limitation'], ($info['usage'] ?? 1));
+        return "Added $count, ".$info['limitation'];
     }
 }
