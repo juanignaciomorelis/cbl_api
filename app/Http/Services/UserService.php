@@ -603,11 +603,11 @@ class UserService
     }
 
 
-    public function getLimitations(int $userId, $queryParams = []){
+    public function getLimitations(int $userId, int $planId, $queryParams = []){
         //Mejorar el codigo de respuesta
         if (!$query = (new LimitationsMongoRepository($userId))->getLimitations())
-            throw new ContabiliumException('ENTITY_NOT_FOUND');
-
+            $query = (new LimitationsMongoRepository($userId))->createUserLimitation($planId);
+        
         return [
             "invoice" => [
                 "max" => $max = $query->limitations['invoice']['max'],

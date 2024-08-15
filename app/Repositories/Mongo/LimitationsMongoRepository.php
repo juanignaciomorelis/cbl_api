@@ -19,7 +19,7 @@ class LimitationsMongoRepository {
     public function getLimitations() {
         //Harcodeo las pruebas
         //return UserLimitations::where('userId', $this->userId)->first();
-        return UserLimitations::where('userId', 807)->first();
+        return UserLimitations::where('userId', $this->userId)->first();
     }
 
 
@@ -45,5 +45,61 @@ class LimitationsMongoRepository {
 
         //¿Que deberia devolver?
         return $query->limitations[$limitation]['totals'][$this->date];
+    }
+
+
+    public function createUserLimitation(int $planId){
+        throw_if(!$plan = $this->getPlanLimitation(100), new ContabiliumException('LIMITATION_PLAN_ERROR'));
+        return UserLimitations::create([
+            'userId' => $this->userId,
+            'limitations' => [
+                "invoice" => [
+                    "max" => $plan->limitations['invoice']['max'],
+                    "totals" => [
+                        $this->date => 0
+                    ]
+                ],
+                "integrations" => [
+                    "max" =>  $plan->limitations['integrations']['max'],
+                    "totals" => [
+                        $this->date => 0
+                    ]
+                ],
+                "publications" => [
+                    "max" => $plan->limitations['publications']['max'],
+                    "totals" => [
+                        $this->date => 0
+                    ]
+                ],
+                "skus" => [
+                    "max" => $plan->limitations['skus']['max'],
+                    "totals" => [
+                        $this->date => 0
+                    ]
+                ],
+                "cuits" => [
+                    "max" => $plan->limitations['cuits']['max'],
+                    "totals" => [
+                        $this->date => 0
+                    ]
+                ],
+                "salesPoints" => [
+                    "max" => $plan->limitations['salesPoints']['max'],
+                    "totals" => [
+                        $this->date => 0
+                    ]
+                ],
+                "additionalUsers" => [
+                    "max" => $plan->limitations['additionalUsers']['max'],
+                    "totals" => [
+                        $this->date => 0
+                    ]
+                ],
+            ]
+        ]);
+    }
+
+    public function getPlanLimitation(int $planId) {
+        return PlanLimitations::where('planId', $planId)->first();
     }
 }
