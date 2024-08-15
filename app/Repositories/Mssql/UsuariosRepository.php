@@ -3,7 +3,7 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\Usuario;
-use Carbon\Carbon;
+use App\Utilities\DateParser;
 
 class UsuariosRepository
 {   
@@ -90,13 +90,10 @@ class UsuariosRepository
         if ($date) {
             $dateLimitLoad = Usuario::on($country)->where('IDUsuario', $userId)->value('FechaLimiteCarga');
             if ($dateLimitLoad) {
-                $date = Carbon::parse($date);
-                $dateLimitLoad = Carbon::parse($dateLimitLoad);
-
-                return $date->lt($dateLimitLoad);
+                return !DateParser::parse($date)->lt($dateLimitLoad);
             }
         }
 
-        return false;
+        return true;
     }
 }

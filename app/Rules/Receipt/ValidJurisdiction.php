@@ -11,7 +11,7 @@ class ValidJurisdiction implements Rule
      *
      * @return void
      */
-    public function __construct(private float $perceptionIIBB)
+    public function __construct(private ?float $perceptionIIBB)
     {
     }
 
@@ -24,7 +24,7 @@ class ValidJurisdiction implements Rule
      */
     public function passes($attribute, $value): bool
     {
-        return $value > 0 && $this->perceptionIIBB == 0;
+        return $value > 0 && $this->perceptionIIBB && $this->perceptionIIBB == 0;
     }
 
     /**
