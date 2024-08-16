@@ -614,18 +614,12 @@ class UserService
                 $limits[$key] = [
                     'max' => $max = $value['max'],
                     'count' => $used = $value['totals'][date('Y-m')],
-                    'avalible' => ($max - $used),
+                    'available' => ($max - $used),
                 ];
             } else {
                 $limits[$key] = $value;
             }
         }
-
-        $planLimitation = (new LimitationsMongoRepository($userId))->getPlanLimitation(100);
-        foreach ($planLimitation->limitations as $key => $value) {
-            if(!is_array($value)) $limits[$key] = $value;
-        }
-
 
         if(isset($queryParams['limits'])){
             $params = explode(',',$queryParams['limits']);
