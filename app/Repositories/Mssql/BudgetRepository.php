@@ -22,31 +22,37 @@ class BudgetRepository
             'saleCondition',
             'person'
         ]);
-        $query->where('Presupuestos.IDUsuario', JWTAuth::id());
-        if ($queryParams['status'] ?? null) {
-            $query->where('Presupuestos.Estado', $queryParams['status']);
-        }
-        if(!($queryParams['toDate'] ?? null)){
-            $queryParams['toDate'] = Carbon::now()->format('Y-m-d H:i:s');
-        }
-        if (($queryParams['fromDate'] ?? null) && ($queryParams['toDate'] ?? null)) {
-            $query->whereBetween('Presupuestos.FechaAlta', [$queryParams['fromDate'], $queryParams['toDate']]);
-        }
-        if ($queryParams['dateValidity'] ?? null) {
-            $query->where('Presupuestos.FechaValidez', $queryParams['dateValidity']);
-        }
-        if ($queryParams['userRegister'] ?? null) {
-            $query->where('Presupuestos.UsuarioAlta', $queryParams['userRegister']);
+        
+        if (isset($queryParams['type']) && $queryParams['type'] == 'detailed') {
+            $query->with([
+                'budgetDetails.concept',
+                'budgetDetails.currency.currencybase'
+            ]);
         }
 
+        $query->where('Presupuestos.IDUsuario', JWTAuth::id());
+
+        if ($queryParams['status'] ?? null) $query->where('Presupuestos.Estado', $queryParams['status']);
+
+        if ($queryParams['userRegister'] ?? null) $query->where('Presupuestos.UsuarioAlta', $queryParams['userRegister']);
+        
+        if ($queryParams['sellerId'] ?? null) $query->where('Presupuestos.IdVendedor', $queryParams['sellerId']);
+        
+        if(!($queryParams['toDate'] ?? null)) $queryParams['toDate'] = Carbon::now()->format('Y-m-d H:i:s');
+        
+        if (($queryParams['fromDate'] ?? null) && ($queryParams['toDate'] ?? null))
+            $query->whereBetween('Presupuestos.FechaAlta', [$queryParams['fromDate'], $queryParams['toDate']]);
+        
+        if ($queryParams['dateValidity'] ?? null) $query->whereDate('Presupuestos.FechaValidez', '<=', $queryParams['dateValidity']);
+        
         if (($queryParams['condition'] ?? null)) {
             $condition = str_replace('-', '', $queryParams['condition']);
             $query->where(fn($q) => $q->Where('Presupuestos.Numero', (integer)$condition)
                 ->orWhereHas('person', fn($q) => $q->where('RazonSocial', 'like', "%{$queryParams['condition']}%")
                     ->orWhere('NroDocumento', $condition)
                     ->orWhere('NombreFantansia', 'like', "%{$queryParams['condition']}%")));
-
         }
+
         $query->orderBy('Presupuestos.Numero', 'DESC');
         $query->configQuery($queryParams);
 

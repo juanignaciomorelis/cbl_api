@@ -12,6 +12,10 @@ return [
         "paginate" => ['boolean'],
         "limit" => ['integer'],
         "net" => ['boolean'],
+        "dateValidity" => ['date_format:d/m/Y'],
+        "userRegister" => ['email'],
+        "sellerId" => ['integer'],
+        "type" => ['in:detailed']
     ],
     "net" => [
         "Estado" => "Estado",
@@ -47,7 +51,7 @@ return [
         "IDPersona" => "personId",
         "Estado" => "status",
         "IDCondicionVenta" => "saleConditionId",
-        "IdVendedor" => "sellerId",
+        "IDVendedor" => "sellerId",
         "FechaAlta" => "createdAt",
         "FechaValidez" => "dateValidity",
         "Numero" => "number",

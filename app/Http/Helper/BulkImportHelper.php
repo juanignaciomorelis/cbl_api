@@ -4,9 +4,12 @@ namespace App\Http\Helper;
 class BulkImportHelper
 {
     public function booleanTraslate($value) : int {
-        if (is_bool($value)) return $value;
         $value = mb_strtoupper($value, 'UTF-8');
-        return $value == 'SI' ? 1 : 0;
+        return match ($value) {
+            'SI' => 1,
+            'NO' => 0,
+            default => (int)$value
+        };
     }
 
 
@@ -21,9 +24,11 @@ class BulkImportHelper
 
     
     public function sanatizeCurrency(string $currency) : string  {
-        if ( $currency === '$') $currency = 'ARS';
-        if ($currency === 'U$S') $currency = 'USD';
-        return $currency;
+        return match ($currency) {
+            '$' => 'ARS',
+            'U$S' => 'USD',
+            default => $currency
+            };
     }
 
     

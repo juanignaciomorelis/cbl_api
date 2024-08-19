@@ -562,13 +562,15 @@ class UserService
             $force = isset($params['force']) ? $params['force']:null;
 
             $columns = ['IDUsuarioAdicional AS idUserAdditional', 'Email AS email', 'Tipo as type', 'Activo as active'];
-
+            
+            $additionalUser = UsuariosAdicionales::select($columns)->where('IDUsuarioAdicional', $aditionalId)->first();
+            
             if($isAdditional && !$force) {
 
-                if($additionalUser->Tipo != 'C')
+                if($additionalUser->type != 'C')
                     $result = UsuariosAdicionales::select($columns)->where('IDUsuario', $userId)->get();
                 else
-                    $result = UsuariosAdicionales::select($columns)->where('IDUsuarioAdicional', $aditionalId)->first();
+                    $result = $additionalUser;
 
             } else {
                 $result = UsuariosAdicionales::select($columns)->where('IDUsuario', $userId)->get();
@@ -578,6 +580,20 @@ class UserService
         } catch (Exception $ex) {
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
+    }
+    
+    public function getObservations($country, $user){
+
+        $columns = [
+            'ObservacionesRemito AS dispatchNoteObservation',
+            'ObservacionesFc AS fcObservation',
+            'ObservacionesPresupuestos as budgetObservation',
+            'ObservacionesOrdenesPago as paymentOrderObservation'
+            ];
+        
+        return Usuario::on($country)->select($columns)
+                ->where('IDUsuario', $user)
+                ->first();
     }
 
     private function isFromLandingTelecom(Request $request)

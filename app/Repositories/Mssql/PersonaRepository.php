@@ -3,9 +3,12 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\Persona;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Model;
 
 class PersonaRepository
-{   
+{
     private $user_id;
     private $country;
 
@@ -15,29 +18,59 @@ class PersonaRepository
         $this->country = $country;
     }
 
-    public function create(array $persona) : Persona
+    /**
+     * Creates a new persona entry.
+     *
+     * @param array $persona The persona data to be created.
+     * @return Persona The query builder or model instance.
+     */
+    public function create(array $persona): Persona
     {
         return Persona::on($this->country)->create($persona);
     }
 
+    /**
+     * Retrieves a person by their CUIT.
+     *
+     * @param string $cuit The CUIT of the person to retrieve.
+     * @return Builder|Model The retrieved person or null if not found.
+     */
     public function getByCuit(string $cuit)
     {
         return Persona::on($this->country)->where('CUIT', $cuit)->first();
     }
-    
-    public function getProviders($queryParams){
+
+    /**
+     * Retrieves providers based on given query parameters.
+     *
+     * @param array $queryParams The query parameters to filter the providers.
+     * @return Builder The query builder instance.
+     */
+    public function getProviders(array $queryParams){
         $query = $this->getAll($queryParams);
         $query->provider();
         return $query;
     }
 
-    public function getClients($queryParams){
+    /**
+     * Get all clients based on the given query parameters.
+     *
+     * @param array $queryParams The query parameters.
+     * @return Builder The query builder instance.
+     */
+    public function getClients(array $queryParams){
         $query = $this->getAll($queryParams);
         $query->client();
         return $query;
     }
 
-    public function getAll($queryParams){
+    /**
+     * Get all personas based on the given query parameters.
+     *
+     * @param array $queryParams The query parameters.
+     * @return Builder The query builder instance.
+     */
+    public function getAll(array $queryParams){
         $query = Persona::user();
         $query->configQuery($queryParams);
         if($queryParams['id'] ?? null) $query->where('IDPersona', $queryParams['id']);
@@ -46,11 +79,23 @@ class PersonaRepository
         return $query;
     }
 
+    /**
+     * Get a persona by ID.
+     *
+     * @param int $id The ID of the persona.
+     * @return Model|int|null The persona model instance, or null if not found.
+     */
     public function getById($id){
         return Persona::user()->person($id);
     }
-    
-    public function getByCode($code) {
+
+    /**
+     * Get a persona by code.
+     *
+     * @param string $code The code of the persona.
+     * @return Model|Collection|null The persona model instance or null if not found.
+     */
+    public function getByCode(string $code) {
         return Persona::where('Codigo', $code)->first();
     }
 }
