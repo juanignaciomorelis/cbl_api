@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Exceptions\ContabiliumException;
-use App\Exceptions\ContabiliumValidatorException;
+use App\Exceptions\UnprocessableEntityException;
 use App\Http\Requests\ReceiptParameterRequest;
 use App\Http\Requests\ReceiptRequest;
 use App\Http\Resources\Collection\ReceiptCollection;
@@ -47,7 +47,7 @@ class ReceiptController extends Controller
      * @param ReceiptRequest $request The request object containing the receipt data.
      * @return ReceiptResource The created receipt wrapped in a resource.
      * @throws ContabiliumException if an error occurs while creating the receipt.
-     * @throws ContabiliumValidatorException
+     * @throws UnprocessableEntityException
      */
     public function store(ReceiptRequest $request)
     {
@@ -61,7 +61,7 @@ class ReceiptController extends Controller
             ]);
             return new ReceiptResource($receipt);
         } catch (ValidationException $exception) {
-            throw new ContabiliumValidatorException($exception->validator->errors());
+            throw new UnprocessableEntityException('Validation Error', $exception->errors());
         } catch (\Exception $e) {
             throw new ContabiliumException($e->getMessage());
         }
@@ -74,7 +74,7 @@ class ReceiptController extends Controller
      * @param ReceiptRequest $request The request object containing the updated receipt data.
      * @return ReceiptResource The updated receipt wrapped in a resource.
      * @throws ContabiliumException if an error occurs while updating the receipt.
-     * @throws ContabiliumValidatorException if the validation of the request fails.
+     * @throws UnprocessableEntityException
      */
     public function update(int $receiptId, ReceiptRequest $request)
     {
@@ -91,7 +91,7 @@ class ReceiptController extends Controller
             ]);
             return new ReceiptResource($receipt);
         } catch (ValidationException $exception) {
-            throw new ContabiliumValidatorException($exception->validator->errors());
+            throw new UnprocessableEntityException('Validation Error', $exception->errors());
         } catch (\Exception $e) {
             throw new ContabiliumException($e->getMessage());
         }

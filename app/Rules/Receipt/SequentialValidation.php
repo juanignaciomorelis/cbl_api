@@ -4,6 +4,7 @@ namespace App\Rules\Receipt;
 
 use App\Repositories\Mssql\ReceiptRepository;
 use Illuminate\Contracts\Validation\Rule;
+use Illuminate\Support\Arr;
 
 class SequentialValidation implements Rule
 {
@@ -14,11 +15,7 @@ class SequentialValidation implements Rule
      */
     public function __construct(
         private int $userId,
-        private string $mode,
-        private int $salesPointId,
-        private string $type,
-        private string $number,
-        private bool $fceMiPyme
+        private array $data
     )
     {
     }
@@ -29,17 +26,21 @@ class SequentialValidation implements Rule
      * @param string $attribute
      * @param mixed $value
      * @return bool
+     * @throws \Throwable
      */
     public function passes($attribute, $value): bool
     {
-        if ($value === 0 && $this->type !== 'COT' && $this->mode !== 'E') {
+        throw_if(! Arr::has($this->data, ['mode', 'sales_point_id', 'type', 'number', 'fceMiPYME']),
+            new \InvalidArgumentException('The data array must contain the keys: mode, sales_point_id, type, number, fceMiPYME'));
+
+        if ($value === 0 && $this->data['type'] !== 'COT' && $this->data['mode'] !== 'E') {
             return ReceiptRepository::validateSequential(
                 $value,
                 $this->userId,
-                $this->salesPointId,
-                $this->number,
-                $this->type,
-                $this->fceMiPyme
+                $this->data['sales_point_id'],
+                $this->data['number'],
+                $this->data['type'],
+                $this->data['fceMiPYME'],
             );
         }
 

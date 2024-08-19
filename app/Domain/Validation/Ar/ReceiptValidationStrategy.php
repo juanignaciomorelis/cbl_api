@@ -9,6 +9,7 @@ use App\Rules\Receipt\SequentialValidation;
 use App\Rules\Receipt\ValidClosedPeriod;
 use App\Rules\Receipt\ValidJurisdiction;
 use App\Rules\Receipt\ValidReceiptDate;
+use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 
 class ReceiptValidationStrategy implements ReceiptValidationInterface
@@ -26,9 +27,9 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         return [
             'id' => [
                 'sometimes',
-                $data['id'] != 0 ? Rule::exists('Comprobantes', 'IDComprobante')->where('IDUsuario', $this->userId) : 'nullable',
+                (isset($data['id']) && $data['id'] != 0) ? Rule::exists('Comprobantes', 'IDComprobante')->where('IDUsuario', $this->userId) : 'nullable',
                 //new CheckCollectionAmount($data['total']),
-                new SequentialValidation($this->userId, $data['mode'], $data['sales_point_id'], $data['type'], $data['number'], $data['fceMiPYME']),
+                new SequentialValidation($this->userId, Arr::only($data, ['mode', 'sales_point_id', 'type', 'number', 'fceMiPYME'])),
             ],
             'sales_point_id' => [
                 'required',
@@ -37,8 +38,8 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'type' => [
                 'required',
                 Rule::in(['FCA', 'FCB', 'FCC', 'FCE', 'FCM', 'NCA', 'NCB', 'NCC', 'NCE', 'NCM', 'NCT', 'NDA', 'NDB', 'NDC', 'NDE', 'NDM', 'RCA', 'RCB', 'RCC', 'SIN', 'COT', 'PRE']),
-                new ExportInvoiceRule($data['vat_perception'], $data['perception_iibb'], $data['items'] ?? []),
-                new CreditNoteRule($data['id'] ?? null),
+                new ExportInvoiceRule(Arr::only($data, ['vat_perception', 'perception_iibb', 'items'])),
+                new CreditNoteRule($data['id'] ?? 0),
             ],
             'recipient_type' => 'required',
             'document_type' => ['required', Rule::in(['CUIT', 'DNI',])],
@@ -48,7 +49,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'required',
                 'date_format:d/m/Y',
                 new ValidClosedPeriod($this->userId),
-                new ValidReceiptDate($this->userId, $this->country, $data['type'])
+                new ValidReceiptDate($this->userId, $this->country, Arr::get($data, 'type'))
             ],
             'expiration_date' => ['required', 'date_format:d/m/Y', 'after:receipt_date'],
             'number' => ['required', 'string'],
@@ -57,7 +58,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'amount_not_recorded' => ['required', 'decimal:2', 'min:0',],
             'vat_perception' => ['required', 'decimal:2', 'min:0',],
             'perception_iibb' => ['required', 'decimal:2', 'min:0',],
-            'currency_id' => ['required', 'numeric'],
+            'currency_id' => ['required', 'numeric', 'exists:Monedas,IDMoneda'],
             'exchange_rate' => ['required', 'decimal:2', 'min:0',],
             'apply_perception_rg5329' => ['required', 'boolean'],
             'person_id' => [
@@ -67,8 +68,8 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'jurisdiction_id' => [
                 'nullable',
                 'exists:Jurisdicciones,IDJurisdiccion',
-                Rule::requiredIf($data['perception_iibb'] > 0),
-                new ValidJurisdiction($data['perception_iibb']),
+                Rule::requiredIf(Arr::get($data, 'perception_iibb', 0) > 0),
+                new ValidJurisdiction(Arr::get($data, 'perception_iibb', 0)),
             ],
             //'items' => ['required', 'array'],
             //'taxes' => ['required', 'array'],
@@ -81,20 +82,51 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     public function getMessages(): array
     {
         return [
-            'id.exists' => 'El ID informado es inexistente.',
-            'type.required' => 'El tipo de comprobante es obligatorio.',
+            'id.exists' => 'El ID informado no existe.',
+            'sales_point_id.required' => 'El punto de venta es obligatorio.',
+            'sales_point_id.exists' => 'El punto de venta no es válido.',
+            'type.required' => 'Tenés que indicar el tipo de comprobante.',
+            'type.in' => 'El tipo de comprobante seleccionado no es válido.',
+            'recipient_type.required' => 'El tipo de receptor es obligatorio.',
+            'document_type.required' => 'Tenés que indicar el tipo de documento.',
+            'document_type.in' => 'El tipo de documento seleccionado no es válido.',
+            'document_number.required' => 'Tenés que ingresar el número de documento.',
+            'document_number.numeric' => 'El número de documento tiene que ser un valor numérico.',
+            'document_number.digits_between' => 'El número de documento tiene que tener entre 7 y 11 dígitos.',
             'mode.required' => 'El modo es obligatorio.',
-            'type_concept.required' => 'El tipo de concepto es obligatorio.',
-            'person_id.exists' => 'El cliente/proveedor es inexistente',
-            'expiration_date.after' => 'La fecha de vencimiento debe ser posterior a la fecha de emisión.',
-            'amount_not_recorded.min' => 'El monto no registrado debe ser mayor o igual a 0.',
-            'amount_not_recorded.decimal' => 'El monto no registrado debe ser un número decimal.',
-            'vat_perception.decimal' => 'La percepción de IVA debe ser un número decimal.',
-            'vat_perception.min' => 'La percepción de IVA debe ser mayor o igual a 0.',
-            'perception_iibb.decimal' => 'La percepción de IIBB debe ser un número decimal.',
-            'perception_iibb.min' => 'La percepción de IIBB debe ser mayor o igual a 0.',
-            'exchange_rate.decimal' => 'El tipo de cambio debe ser un número decimal.',
-            'exchange_rate.min' => 'Debe ingresar un tipo de cambio.',
+            'mode.in' => 'El modo seleccionado no es válido.',
+            'receipt_date.required' => 'Tenés que ingresar la fecha de emisión.',
+            'receipt_date.date_format' => 'La fecha de emisión tiene que estar en formato día/mes/año.',
+            'expiration_date.required' => 'Tenés que ingresar la fecha de vencimiento.',
+            'expiration_date.date_format' => 'La fecha de vencimiento tiene que estar en formato día/mes/año.',
+            'expiration_date.after' => 'La fecha de vencimiento tiene que ser posterior a la fecha de emisión.',
+            'number.required' => 'Tenés que ingresar el número.',
+            'number.string' => 'El número tiene que ser una cadena de texto.',
+            'type_concept.required' => 'Tenés que ingresar el tipo de concepto.',
+            'type_concept.numeric' => 'El tipo de concepto tiene que ser un valor numérico.',
+            'sent.required' => 'El campo "enviado" es obligatorio.',
+            'sent.boolean' => 'El campo "enviado" tiene que ser verdadero o falso.',
+            'amount_not_recorded.required' => 'Tenés que ingresar el monto no registrado.',
+            'amount_not_recorded.decimal' => 'El monto no registrado tiene que ser un valor decimal.',
+            'amount_not_recorded.min' => 'El monto no registrado tiene que ser mayor o igual a 0.',
+            'vat_perception.required' => 'Tenés que ingresar la percepción de IVA.',
+            'vat_perception.decimal' => 'La percepción de IVA tiene que ser un valor decimal.',
+            'vat_perception.min' => 'La percepción de IVA tiene que ser mayor o igual a 0.',
+            'perception_iibb.required' => 'Tenés que ingresar la percepción de IIBB.',
+            'perception_iibb.decimal' => 'La percepción de IIBB tiene que ser un valor decimal.',
+            'perception_iibb.min' => 'La percepción de IIBB tiene que ser mayor o igual a 0.',
+            'currency_id.required' => 'Tenés que indicar la moneda.',
+            'currency_id.numeric' => 'La moneda tiene que ser un valor numérico.',
+            'currency_id.exists' => 'La moneda seleccionada no es válida.',
+            'exchange_rate.required' => 'Tenés que ingresar el tipo de cambio.',
+            'exchange_rate.decimal' => 'El tipo de cambio tiene que ser un valor decimal.',
+            'exchange_rate.min' => 'Tenés que ingresar un tipo de cambio válido.',
+            'apply_perception_rg5329.required' => 'El campo "Aplicar percepción RG 5329" es obligatorio.',
+            'apply_perception_rg5329.boolean' => 'El campo "Aplicar percepción RG 5329" tiene que ser verdadero o falso.',
+            'person_id.exists' => 'La persona seleccionada no existe.',
+            'jurisdiction_id.required' => 'Tenés que indicar la jurisdicción cuando hay una percepción de IIBB.',
+            'jurisdiction_id.exists' => 'La jurisdicción seleccionada no existe.',
+            'jurisdiction_id.required_if' => 'Tenés que indicar la jurisdicción cuando hay una percepción de IIBB.',
         ];
     }
 

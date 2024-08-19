@@ -455,39 +455,19 @@ class InvoiceDTO implements InvoiceDTOInterface
 
     public function getVAT(): float
     {
-        return collect($this->items)->where('iva', '>', 0)->sum(function($item) {
+        return collect($this->items)->where('iva', '>', 0)->sum(function ($item) {
             return $item->TotalConIva - $item->TotalSinIva;
         });
     }
 
     public function getPerceptionIvaRG5329_15(): float
     {
-        $total = 0;
-
-        foreach ($this->items as $item) {
-            if ($item->AplicaPercepcionRG5329 && $item->Iva == 10.5) {
-                $total += ($item->Bonificacion > 0)
-                    ? ($item->PrecioUnitario * $item->Cantidad) - ($item->PrecioUnitario * $item->Cantidad * $item->Bonificacion / 100)
-                    : $item->PrecioUnitario * $item->Cantidad;
-            }
-        }
-
-        return $total * 1.5 / 100;
+        return $this->calculateIVA(10.5, 1.5);
     }
 
     public function getPerceptionIvaRG5329_3(): float
     {
-        $total = 0;
-
-        foreach ($this->items as $item) {
-            if ($item->AplicaPercepcionRG5329 && $item->Iva == 21) {
-                $total += ($item->Bonificacion > 0)
-                    ? ($item->PrecioUnitario * $item->Cantidad) - ($item->PrecioUnitario * $item->Cantidad * $item->Bonificacion / 100)
-                    : $item->PrecioUnitario * $item->Cantidad;
-            }
-        }
-
-        return $total * 3 / 100;
+        return $this->calculateIVA(21, 3);
     }
 
     public function getPerceptionIIBB(): float
@@ -502,7 +482,7 @@ class InvoiceDTO implements InvoiceDTOInterface
 
     public function getInternalTaxes()
     {
-        return ! empty($this->taxes) ? collect($this->taxes)->first()->Importe : 0;
+        return !empty($this->taxes) ? collect($this->taxes)->first()->Importe : 0;
     }
 
     public function getSubtotal(): float
@@ -518,5 +498,18 @@ class InvoiceDTO implements InvoiceDTOInterface
     public function getTotal(): float
     {
         return $this->getVAT() + $this->getSubTotal() + $this->amountNotRecorded + $this->getVATPerception() + $this->getPerceptionIIBB() + $this->getInternalTaxes();
+    }
+
+    private function calculateIVA(float $ivaType, float $percentage): float
+    {
+        $total = 0;
+        foreach ($this->items as $item) {
+            if ($item->AplicaPercepcionRG5329 && $item->Iva == $ivaType) {
+                $total += ($item->Bonificacion > 0)
+                    ? ($item->PrecioUnitario * $item->Cantidad) - ($item->PrecioUnitario * $item->Cantidad * $item->Bonificacion / 100)
+                    : $item->PrecioUnitario * $item->Cantidad;
+            }
+        }
+        return $total * $percentage / 100;
     }
 }
