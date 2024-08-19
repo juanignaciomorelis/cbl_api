@@ -24,7 +24,7 @@ class LimitationsMongoRepository {
 
 
     public function addLimitationUsage(string $limitation, int $usage = 1){
-        //¿Agregar logica de creacion?
+        //¿Agregar logica de creacion? Si.
         if(!$query = $this->getLimitations()) exit;
 
         $limitations = $query->limitations;
