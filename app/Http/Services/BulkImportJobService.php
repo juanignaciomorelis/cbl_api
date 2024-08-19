@@ -15,6 +15,7 @@ use App\Repositories\Mssql\SalesPlanRepository;
 use App\Repositories\Mssql\PersonaRepository;
 use App\Models\JobUserLog;
 use Illuminate\Support\Facades\Schema;
+use \App\Traits\CountConceptLog;
 
 class BulkImportJobService extends Service
 {
@@ -33,17 +34,21 @@ class BulkImportJobService extends Service
                                 public PersonaRepository $personaRepo){
     }
     
+    use CountConceptLog;
+    
     public function create($userId, $country, $email) {
         
         if(Schema::connection($country)->hasTable('temp_concept_table_' . $userId)) {
 
-            echo '['. date('Y-m-d H:i:s') .'] INICIO del proceso del job para el usuario: ' . $userId . ' pais: ' . $country . "\n";
+            $initialTime = date('Y-m-d H:i:s');
+            
+            echo '['. $initialTime .'] INICIO del proceso del job para el usuario: ' . $userId . ' pais: ' . $country . "\n"; //supervisor log
 
             //Conexion a Redis
             $redis = Redis::connection($country);
 
             //Lee la tabla temporal
-            $conceptsDB = DB::connection($country)->table('temp_concept_table_' . $userId)->get();
+            $conceptsDB = DB::connection($country)->table('temp_concept_table_' . $userId)->whereNull('Errores')->get();
 
             //Procesamiento del array (conceptos unicos o con variantes)
             $this->createConcepts($conceptsDB);
@@ -60,7 +65,12 @@ class BulkImportJobService extends Service
             //Final de la bandera en redis [country][userId]
             $redis->del('job_notify_' . $country . '_' . $userId);
             
-            echo '['. date('Y-m-d H:i:s') .'] FINAL del proceso del job para el usuario: ' . $userId . ' pais: ' . $country . "\n";
+            $finishTime = date('Y-m-d H:i:s');
+            
+            //Guarda log para el backoffice
+            $this->createMassiveProcessLog($userId, $country, $this->result, $initialTime, $finishTime);
+            
+            echo '['. $finishTime .'] FINAL del proceso del job para el usuario: ' . $userId . ' pais: ' . $country . "\n"; //supervisor log
 
         }
 
@@ -97,6 +107,7 @@ class BulkImportJobService extends Service
 
             $concept->Visible = true;
 
+            unset($concept->Errores);
             unset($concept->IDBulkImport);
             unset($concept->IDUsuario);
             unset($concept->CodigoVariante);
@@ -173,10 +184,10 @@ class BulkImportJobService extends Service
         
         if ($this->conceptsCreate) {
             foreach($this->conceptsCreate as $concept) {
-                if($concept->Tipo == 'P') 
-                    $this->result[] = $this->productService->store((array)$concept, false, true);
-                else 
-                    $this->result[] = $this->serviceConceptService->store((array)$concept, false, true);
+                if($concept->Tipo == 'P')
+                    $this->result[] = [(object)['sku' => $concept->Codigo] , $this->productService->store((array)$concept, false, true)];
+                else
+                    $this->result[] = [(object)['sku' => $concept->Codigo] , $this->serviceConceptService->store((array)$concept, false, true)];
             }
         }
         
@@ -186,12 +197,27 @@ class BulkImportJobService extends Service
                 unset($concept->id);
 
                 if($concept->Tipo == 'P')
-                    $this->result[] = $this->productService->update((array)$concept, $conceptId, false, true);
+                    $this->result[] = [(object)['sku' => $concept->Codigo] ,$this->productService->update((array)$concept, $conceptId, false, true)];
                 else
-                    $this->result[] = $this->serviceConceptService->update((array)$concept, $conceptId, false, true);
+                    $this->result[] = [(object)['sku' => $concept->Codigo] ,$this->serviceConceptService->update((array)$concept, $conceptId, false, true)];
             }
         }
+    }
+    
+    private function createMassiveProcessLog($userId, $country, $result, $initialTime, $finishTime){
         
+        $countLog = $this->countLog($result);
+            
+        $massiveProcess = [
+            'IDUsuario' => $userId,
+            'Proceso' => config('bulkimport.massiveProcess.name'),
+            'Inicio' => $initialTime,
+            'Fin' => $finishTime,
+            'Detalle' => 'Cant: '.$countLog['success'].'/'.$countLog['of']
+        ];
+          
+        DB::connection($country)->table(config('bulkimport.massiveProcess.table'))->insert($massiveProcess);
+
     }
     
 }

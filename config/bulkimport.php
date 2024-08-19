@@ -7,7 +7,7 @@ $concept = [
     'tipo' => 'Tipo',
     'moneda' => 'Moneda',
     'rubro' => 'Rubro',
-    'subrubro' => 'Subrubro',
+    'subrubro' => 'SubRubro',
     'descripción' => 'Descripcion',
     'proveedor origen' => 'CodigoProveedor',
     'cuentas compra' => 'PlanDeCuentaCompras',
@@ -28,14 +28,63 @@ return [
     'limit' => 5,
     'currency' => [
         'ar' => ['ARS', 'USD', '$', 'U$S'],
-        'cl' => ['ARS','USD', '$', 'U$S','UYU','CLP','EUR'],
-        'uy' => ['ARS','USD', '$', 'U$S','UYU']
+        'cl' => ['USD', 'U$S','CLP','EUR'],
+        'uy' => ['USD', 'U$S','UYU']
     ],
     'concept' => [
         'max' => 1000,
         'columns' => count($concept),
-        'map' => $concept
+        'map' => $concept,
+        'mapEng' => [
+            "IDUsuario" => "userId",
+            "Nombre" => "name",
+            "Codigo" => "code",
+            "Tipo" => "type",
+            "Descripcion" => "description",
+            "Estado" => "status",
+            "Moneda" => "currency",
+            "PrecioUnitario" => "unitPrice",
+            "Iva" => "iva",
+            "Observaciones" => "observations",
+            "CostoInterno" => "internalCost",
+            "StockMinimo" => "minStock",
+            "CodigoOEM" => "oemCode",
+            "Rentabilidad" => "profitability",
+            "CodigoBarras" => "Barcode",
+            "Rubro" => "heading",
+            "SubRubro" => "subHeading",
+            "PlanDeCuentaCompras" => "purchasePlan",
+            "PlanDeCuentaVentas" => "salePlan",
+            "PlanDeCuentaMercaderia" => "merchandisePlan",
+            "Foto" => "image",
+            "CodigoProveedor" => "providerCode",
+            "AplicaRG5329" => "RG5329",
+        ]
     ],
     'type' => ['P', 'PRODUCTO', 'S', 'SERVICIO'],
     'status' => ['A', 'ACTIVO', 'I', 'INACTIVO'],
+    'leng' => [
+        "Nombre" => 500,
+        "Codigo" => 50,
+        "Descripcion" => 500,
+        "PrecioUnitario" => 9,
+        "Observaciones" => 500,
+        "CostoInterno" => 9,
+        "StockMinimo" => 4,
+        "CodigoOEM" => 50,
+        "Rentabilidad" => 6,
+        "CodigoBarras" => 128,
+        "Rubro" => 128,
+        "SubRubro" => 128,
+        "PlanDeCuentaCompras" => 150,
+        "PlanDeCuentaVentas" => 150,
+        "PlanDeCuentaMercaderia" => 150,
+        "Foto" => 150,
+        "CodigoProveedor" => 150,
+    ],
+    'maxSize' => 1000000, // bytes
+    'massiveProcess' => [
+        'name' => 'ActualizarMasivamenteProductosYServicios',
+        'table' => 'LogProcesosMasivos'
+    ]
 ];
