@@ -3,7 +3,6 @@
 namespace App\Repositories\Mongo;
 
 use App\Exceptions\ContabiliumException;
-use App\Providers\Addons\Facades\JWTAuth;
 use App\Models\UserLimitations;
 use App\Models\PlanLimitations;
 
@@ -23,9 +22,8 @@ class LimitationsMongoRepository {
     }
 
 
-    public function addLimitationUsage(string $limitation, int $usage = 1){
-        //¿Agregar logica de creacion? Si.
-        if(!$query = $this->getLimitations()) exit;
+    public function addLimitationUsage(string $limitation, $planId, int $usage = 1){
+        if(!$query = $this->getLimitations()) $query = $this->createUserLimitation($planId);
 
         $limitations = $query->limitations;
 
@@ -69,59 +67,34 @@ class LimitationsMongoRepository {
             'userId' => $this->userId,
             'limitations' => $limitations,
         ]);
-
-        /* Es mejor un json o el foreach?
-        return UserLimitations::create([
-            'userId' => $this->userId,
-            'limitations' => [
-                "invoice" => [
-                    "max" => $plan->limitations['invoice']['max'],
-                    "totals" => [
-                        $this->date => 0
-                    ]
-                ],
-                "integrations" => [
-                    "max" =>  $plan->limitations['integrations']['max'],
-                    "totals" => [
-                        $this->date => 0
-                    ]
-                ],
-                "publications" => [
-                    "max" => $plan->limitations['publications']['max'],
-                    "totals" => [
-                        $this->date => 0
-                    ]
-                ],
-                "skus" => [
-                    "max" => $plan->limitations['skus']['max'],
-                    "totals" => [
-                        $this->date => 0
-                    ]
-                ],
-                "cuits" => [
-                    "max" => $plan->limitations['cuits']['max'],
-                    "totals" => [
-                        $this->date => 0
-                    ]
-                ],
-                "salesPoints" => [
-                    "max" => $plan->limitations['salesPoints']['max'],
-                    "totals" => [
-                        $this->date => 0
-                    ]
-                ],
-                "additionalUsers" => [
-                    "max" => $plan->limitations['additionalUsers']['max'],
-                    "totals" => [
-                        $this->date => 0
-                    ]
-                ],
-            ]
-        ]);
-        */
     }
 
     public function getPlanLimitation(int $planId) {
         return PlanLimitations::where('planId', $planId)->first();
+    }
+
+
+    public function getLimitationUsages($limitation){
+       if (!$q = UserLimitations::where([['userId', $this->userId], ['limitations', $limitation]])->first()){
+           throw new ContabiliumException("ENTITY_NOT_FOUND");
+       }
+
+        $max = $q?->limitations['max'] ?? 0;
+        $uses = $q?->limitations['totals'][$this->date] ?? 0;
+
+        return $max - $uses;
+    }
+
+    public function subtractLimitationUsage(string $limitation, int $planId, int $usage = 1) {
+        if(!$query = $this->getLimitations()) $query = $this->createUserLimitation($planId);
+        $limitations = $query->limitations;
+
+        if (isset($limitations[$limitation]['totals'][$this->date])) $limitations[$limitation]['totals'][$this->date] -= $usage;
+        throw_if(($limitations[$limitation]['totals'][$this->date] < 0), new ContabiliumException('MIN_LIMITATION'));
+
+        $query->limitations = $limitations;
+        $query->save();
+
+        return $query->limitations[$limitation]['totals'][$this->date];
     }
 }

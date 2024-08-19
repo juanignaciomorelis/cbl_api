@@ -143,6 +143,10 @@ class UserController extends Controller
     }
 
     public function addLimitationUsage(Request $request){
-        return (new UserService())->addLimitationUsage(JWTAuth::id(), $request->query());
+        return (new UserService())->addLimitationUsage(JWTAuth::id(), $request->query(), JWTAuth::accountPlan());
+    }
+
+    public function subtractLimitationUsage(Request $request){
+        return (new UserService())->subtractLimitationUsage(JWTAuth::id(), $request->query(), JWTAuth::accountPlan())
     }
 }

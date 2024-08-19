@@ -633,80 +633,17 @@ class UserService
         }
 
         return $limits;
-
-        /* Deberia agregar todo un json, o esta bien con los 2 foreachs
-        return [
-            "invoice" => [
-                "max" => $max = $query->limitations['invoice']['max'],
-                "count" => $used = $query->limitations['invoice']['totals'][date('Y-m')],
-                "available" => ($max - $used)
-            ],
-            "integrations" => [
-                "max" => 1,
-                "count" => 0,
-                "available" => 1
-            ],
-            "publications" => [
-                "max" => 10,
-                "count" => 0,
-                "available" => 10
-            ],
-            "skus" => [
-                "max" => 10,
-                "count" => 0,
-                "available" => 10
-            ],
-            "cuits" => [
-                "max" => 1,
-                "count" => 0,
-                "available" => 1
-            ],
-            "salesPoints" => [
-                "max" => 1,
-                "count" => 0,
-                "available" => 1
-            ],
-            "additionalUsers" => [
-                "max" => 0,
-                "count" => 0,
-                "available" => 0
-            ],
-            "additionalCUIT" => false,
-            "priceLists" => false,
-            "clients" => false,
-            "salesOrders" => false,
-            "collections" => false,
-            "budgets" => false,
-            "subscriptions" => false,
-            "remittances" => false,
-            "autoBilling" => false,
-            "biCurrency" => false,
-            "purchaseOrders" => false,
-            "vouchers" => false,
-            "suppliers" => false,
-            "payments" => false,
-            "entities" => false,
-            "boxes" => false,
-            "checks" => false,
-            "bankTransactions" => false,
-            "fundTransfers" => false,
-            "deposits" => false,
-            "stockModification" => false,
-            "depositsTransfers" => false,
-            "bulkImport" => false,
-            "bulkStockUpdate" => false,
-            "customPermissions" => false,
-            "productTags" => false,
-            "customEmails" => false,
-            "dispatch" => false
-        ];
-        */
     }
 
 
-    public function addLimitationUsage(int $userId, $info){
-        //¿Que deberia responder el endpoint? Vacio
-        $count = (new LimitationsMongoRepository($userId))->addLimitationUsage($info['limitation'], ($info['usage'] ?? 1));
-        return "Added $count, ".$info['limitation'];
+    public function addLimitationUsage(int $userId, $info, int $planId){
+        (new LimitationsMongoRepository($userId))->addLimitationUsage($info['limitation'], $planId, ($info['usage'] ?? 1));
+        return response(null, 200);
+    }
+    
+
+    public function subtractLimitationUsage(int $userId, $info, int $planId) {
+        (new LimitationsMongoRepository($userId))->subtractLimitationUsage($info['limitation'], $planId, ($info['usage'] ?? 1));
+        return response(null, 200);
     }
 }
