@@ -26,7 +26,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     {
         return [
             'id' => [
-                'sometimes',
+                'nullable',
                 (isset($data['id']) && $data['id'] != 0) ? Rule::exists('Comprobantes', 'IDComprobante')->where('IDUsuario', $this->userId) : 'nullable',
                 //new CheckCollectionAmount($data['total']),
                 new SequentialValidation($this->userId, Arr::only($data, ['mode', 'sales_point_id', 'type', 'number', 'fceMiPYME'])),
@@ -62,7 +62,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'exchange_rate' => ['required', 'decimal:2', 'min:0',],
             'apply_perception_rg5329' => ['required', 'boolean'],
             'person_id' => [
-                'sometimes',
+                'nullable',
                 Rule::exists('Personas', 'IDPersona')->where('IDUsuario', $this->userId),
             ],
             'jurisdiction_id' => [

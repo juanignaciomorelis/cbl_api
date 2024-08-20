@@ -4,7 +4,9 @@ namespace App\Http\Requests;
 
 use App\Domain\Validation\ReceiptValidationInterface;
 use App\Domain\Validation\ReceiptValidationStrategyFactory;
+use App\Exceptions\ValidationErrorProcessingException;
 use App\Providers\Addons\Facades\JWTAuth;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
 class ReceiptRequest extends FormRequest
@@ -57,5 +59,13 @@ class ReceiptRequest extends FormRequest
     public function attributes(): array
     {
         return $this->validationStrategy->getAttributes();
+    }
+
+    /**
+     * @throws ValidationErrorProcessingException
+     */
+    protected function failedValidation(Validator $validator)
+    {
+        throw new ValidationErrorProcessingException($validator);
     }
 }

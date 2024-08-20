@@ -43,7 +43,7 @@ class ReceiptService extends Service
      * @param string $country
      * @param array $receiptData
      * @return Receipt
-     * @throws \Exception
+     * @throws \Exception|\Throwable
      */
     public function create(int $userId, string $country, array $receiptData): \App\Models\Receipt
     {
@@ -78,14 +78,16 @@ class ReceiptService extends Service
      *
      * @param int $receiptId The ID of the receipt.
      * @param int $userId
+     * @param string $email
      * @param string $country
      * @param array $receiptData
      * @return Receipt The updated receipt.
-     * @throws \Exception
+     * @throws \Throwable
      */
-    public function update(int $receiptId, int $userId, string $country, array $receiptData): \App\Models\Receipt
+    public function update(int $receiptId, int $userId, string $email, string $country, array $receiptData): \App\Models\Receipt
     {
-
+        $receiptData['user_modify'] = $email;
+        $receiptData['modification_date'] = now();
         DB::beginTransaction();
         try {
             $payload = ReceiptStrategyFactory::create($userId, $country)->build(Arr::only($receiptData, $this->getFields()), $receiptId);

@@ -4,7 +4,6 @@ namespace App\Rules\Receipt;
 
 use App\Repositories\Mssql\ReceiptRepository;
 use Illuminate\Contracts\Validation\Rule;
-use Illuminate\Support\Arr;
 
 class SequentialValidation implements Rule
 {
@@ -30,8 +29,12 @@ class SequentialValidation implements Rule
      */
     public function passes($attribute, $value): bool
     {
-        throw_if(! Arr::has($this->data, ['mode', 'sales_point_id', 'type', 'number', 'fceMiPYME']),
-            new \InvalidArgumentException('The data array must contain the keys: mode, sales_point_id, type, number, fceMiPYME'));
+
+        foreach (['mode', 'sales_point_id', 'type', 'number', 'fceMiPYME'] as $key) {
+            if (!isset($this->data[$key])) {
+                return true;
+            }
+        }
 
         if ($value === 0 && $this->data['type'] !== 'COT' && $this->data['mode'] !== 'E') {
             return ReceiptRepository::validateSequential(
