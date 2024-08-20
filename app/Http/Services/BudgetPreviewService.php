@@ -49,7 +49,7 @@ class BudgetPreviewService {
 
     private function makeUserData($user) : array {
         return [
-            'businessName' => $user->RazonSocial ?? '',
+            'businessName' => $user?->RazonSocial ?? '',
             'addres' => $user->Domicilio ?? '',
             'province' => (Province::select('Nombre')->where('IDProvincia', $user->IDProvincia)->first())?->Nombre ?? '',
             'city' => (City::select('Nombre')->where('IDCiudad', $user->IDCiudad)->first())?->Nombre ?? '',

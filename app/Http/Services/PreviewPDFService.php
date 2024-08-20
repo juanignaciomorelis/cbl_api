@@ -71,6 +71,7 @@ class PreviewPDFService
             array_pop($budgets);
             
             if(!$budgets){
+                $this->personalizedPreview(1);
                 $html .= $budgetPreview->lastTable($this->tableHeight).'</tbody></table>';
                 $html .= $footer;
             } else {
@@ -126,8 +127,8 @@ class PreviewPDFService
         }
     }
 
-    private function personalizedPreview(){
-        $filePath = resource_path('pdfPreview/TemplateCBL.pdf');
+    private function personalizedPreview($last = 0){
+        $filePath = $last ? resource_path('pdfPreview/TemplateCBLFinal.pdf') : resource_path('pdfPreview/TemplateCBL.pdf');
         if (!file_exists($filePath)) {
             die("Archivo no encontrado: $filePath");
         }
