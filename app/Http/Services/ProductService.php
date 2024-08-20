@@ -16,6 +16,7 @@ use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\ProductRepository;
 use App\Providers\Addons\Facades\Transactions;
+use App\Repositories\Mongo\LimitationsMongoRepository;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\ConceptsStockRepository;
 use App\Repositories\Redis\OpnRedis;
@@ -41,6 +42,10 @@ class ProductService extends Service
     use ConceptTrait;
     
     public function store($payload, $isVariant = false, $isJob = false){
+        $limitation = new LimitationsMongoRepository(JWTAuth::id());
+        if (!$limitation->getLimitationUsages('skus'))
+            throw new ContabiliumException('NO_USES');
+        
 
         $stock = $payload['stock'] ?? [];
         unset($payload['stock']);
@@ -76,7 +81,7 @@ class ProductService extends Service
         
         $this->conceptService->sanitize($payload);
             
-        $concept = Transactions::createSql(new Concept, $payload);  
+        $concept = Transactions::createSql(new Concept, $payload);
             
         $this->conceptService->store($concept);
 
@@ -84,8 +89,8 @@ class ProductService extends Service
         if(count($stock) > 0)
             $this->conceptStock->createStockConcepts($concept, $stock);
 
+        if ($payload['Estado'] == 'A') $limitation->addLimitationUsage('skus', JWTAuth::accountPlan());
         return ["id" => $concept->IDConcepto];
-        
     }
 
     public function index($queryParams){
