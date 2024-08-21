@@ -2,6 +2,7 @@
 
 namespace App\Domain\DTO\Ar;
 
+use App\Domain\DTO\InvoiceDetailDTOInterface;
 use App\Domain\DTO\InvoiceDTOInterface;
 use App\Domain\DTO\Trait\DTOCommonMethodsTrait;
 use App\Models\Currency;
@@ -462,12 +463,12 @@ class InvoiceDTO implements InvoiceDTOInterface
 
     public function getPerceptionIvaRG5329_15(): float
     {
-        return $this->calculateIVA(10.5, 1.5);
+        return $this->calculateVatAmount(10.5, 1.5);
     }
 
     public function getPerceptionIvaRG5329_3(): float
     {
-        return $this->calculateIVA(21, 3);
+        return $this->calculateVatAmount(21, 3);
     }
 
     public function getPerceptionIIBB(): float
@@ -500,16 +501,56 @@ class InvoiceDTO implements InvoiceDTOInterface
         return $this->getVAT() + $this->getSubTotal() + $this->amountNotRecorded + $this->getVATPerception() + $this->getPerceptionIIBB() + $this->getInternalTaxes();
     }
 
-    private function calculateIVA(float $ivaType, float $percentage): float
+    public function getItems(): array
+    {
+        $items = [];
+
+        if (empty($this->items)) {
+            return $items;
+        }
+
+        foreach ($this->items as $item) {
+            $items[] = new InvoiceDetailDTO($item);
+        }
+        return $items;
+    }
+
+    /**
+     * Calculate vat amount based on the vat type and given percentage.
+     *
+     * @param float $vatType
+     * @param float $percentage The percentage
+     * @return float                   The total IVA
+     */
+    private function calculateVatAmount(float $vatType, float $percentage): float
     {
         $total = 0;
+        $items = $this->getItems();
+
+        if (empty($items)) {
+            return $total;
+        }
+
         foreach ($this->items as $item) {
-            if ($item->AplicaPercepcionRG5329 && $item->Iva == $ivaType) {
-                $total += ($item->Bonificacion > 0)
-                    ? ($item->PrecioUnitario * $item->Cantidad) - ($item->PrecioUnitario * $item->Cantidad * $item->Bonificacion / 100)
-                    : $item->PrecioUnitario * $item->Cantidad;
+
+            if ($item->getApplyPerceptionRG5329() && $item->getVat() == $vatType) {
+                $total += $this->calculateItemTotal($item);
             }
         }
         return $total * $percentage / 100;
+    }
+
+    /**
+     * Calculates the total for an individual $item.
+     * @param InvoiceDetailDTOInterface $item The item under consideration
+     * @return float                Total calculation for $item
+     */
+    protected function calculateItemTotal(InvoiceDetailDTOInterface $item): float
+    {
+        $itemTotal = $item->getUnitPrice() * $item->getQuantity();
+        if ($item->getDiscount() > 0) {
+            $itemTotal -= $itemTotal * ($item->getDiscount() / 100);
+        }
+        return $itemTotal;
     }
 }

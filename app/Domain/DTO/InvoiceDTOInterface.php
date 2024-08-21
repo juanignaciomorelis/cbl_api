@@ -143,4 +143,6 @@ interface InvoiceDTOInterface
     public function getPerceptionIIBB(): float;
 
     public function getVATPerception(): float;
+
+    public function getItems(): array;
 }

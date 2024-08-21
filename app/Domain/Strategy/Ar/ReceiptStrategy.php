@@ -79,6 +79,7 @@ class ReceiptStrategy implements ReceiptStrategyInterface
         $dto->setVATPerceptionRG53293($payload['vat_perception_rg53293'] ?? null);
         $dto->setVATPerceptionRG532915($payload['vat_perception_rg532915'] ?? null);
         $dto->setAfipObservations($payload['afip_observations'] ?? null);
+        $dto->setItems($payload['items'] ?? []);
 
         return $dto->getPayload();
     }

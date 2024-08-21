@@ -3,53 +3,49 @@
 namespace App\Exceptions;
 
 use Exception;
-use Illuminate\Http\JsonResponse;
+use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\Response;
-use Illuminate\Validation\ValidationException;
 
 class ValidationErrorProcessingException extends Exception
 {
-    public function __construct(public object $validation, string $message = 'Unprocessable Entity')
+    private array $errors = [];
+
+    public function __construct(public Validator $validation, string $message = 'Unprocessable Entity')
     {
         parent::__construct($message);
     }
 
-    /**
-     * Render the exception as an HTTP response.
-     *
-     * @param $request
-     * @return JsonResponse
-     */
     public function render($request): \Illuminate\Http\JsonResponse
     {
-        $this->map($request);
+        $this->mapErrorsFromValidation($request);
         return response()->json([
             'message' => $this->getMessage(),
             'errors' => $this->errors
         ], Response::HTTP_UNPROCESSABLE_ENTITY);
     }
 
-    protected function map($request): void
+    protected function mapErrorsFromValidation($request): void
     {
-        $module = $this->module($request);
-        $errors = (new ValidationException($this->validation))->errors();
-
+        $module = $this->getModuleFromRequestPath($request);
+        $errors = $this->validation->errors();
         foreach ($this->validation->failed() as $field => $rule) {
-            $listError = [];
-            $errorsItems = [];
-            $i = 0;
-            foreach ($rule as $keyRule => $valueRule) {
-
-                $errorsItems[] = array_merge($listError, [
-                    "code" => $module . "_" . config("validation.{$keyRule}") ?? $keyRule,
-                    "message" => $errors[$field][$i]]);
-                ++$i;
-            }
-            $this->errors[$field] = $errorsItems;
+            $this->processErrors($rule, $module, $errors, $field);
         }
     }
 
-    private function module($request): ?string
+    private function processErrors($rule, $module, $errors, $field): void
+    {
+        $errorItemsForField = [];
+        $errorIndex = 0;
+        foreach ($rule as $errorType => $errorRules) {
+            $errorCode = $module . "_" . config("validation.{$errorType}") ?? $errorType;
+            $errorItemsForField[] = ["code" => $errorCode, "message" => $errors[$field][$errorIndex]];
+            ++$errorIndex;
+        }
+        $this->errors[$field] = $errorItemsForField;
+    }
+
+    private function getModuleFromRequestPath($request): ?string
     {
         return match (true) {
             $request->is('api/receipt*') => 'RECEIPT',
