@@ -24,6 +24,7 @@ use App\Repositories\Mssql\ConceptsStockRepository;
 use App\Repositories\Mssql\PriceHistoricalRepository;
 use App\Repositories\Mssql\IntegrationPubConfigRepository;
 use App\Http\Services\CalculateService;
+use App\Repositories\Mongo\LimitationsMongoRepository;
 
 class ConceptService extends Service
 {
@@ -143,6 +144,12 @@ class ConceptService extends Service
             //REFACTOR (INJECTION NEEDED)
             
             (new OpnIntegration(MoveType::ACT->value))->queueIntegrationSimple($id, $payload["Tipo"] === "C" ? true : false);
+        }
+
+        if ($conceptDb->isDirty('Estado')) {
+            $limitations = new LimitationsMongoRepository(JWTAuth::id());
+            if ($payload['Estado'] == 'A') $limitations->addLimitationUsage('skus', JWTAuth::accountPlan());
+            if ($payload['Estado'] == 'I') $limitations->subtractLimitationUsage('skus', JWTAuth::accountPlan());
         }
     }
 

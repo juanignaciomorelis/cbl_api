@@ -9,3 +9,4 @@ Route::get('/users/observations', [UserController::class, 'showObservations'])->
 Route::get('/users/limitations', [UserController::class, 'showLimitations'])->middleware(['auth']);
 
 Route::post('/users/limitations/addUsage', [UserController::class, 'addLimitationUsage'])->middleware(['auth']);
+Route::post('/users/limitations/subUsage', [UserController::class, 'subtractLimitationUsage'])->middleware(['auth']);

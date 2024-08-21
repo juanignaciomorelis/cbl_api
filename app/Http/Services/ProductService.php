@@ -43,7 +43,7 @@ class ProductService extends Service
     
     public function store($payload, $isVariant = false, $isJob = false){
         $limitation = new LimitationsMongoRepository(JWTAuth::id());
-        if (!$limitation->getLimitationUsages('skus'))
+        if (!$limitation->getLimitationUsages('skus') && $payload['Estado'] == 'A')
             throw new ContabiliumException('NO_USES');
         
 
@@ -104,6 +104,9 @@ class ProductService extends Service
     }
 
     public function update($payload, $id, $isVariant = false, $isJob = false){
+        $limitation = new LimitationsMongoRepository(JWTAuth::id());
+        if (!$limitation->getLimitationUsages('skus') && $payload['Estado'] == 'A')
+            throw new ContabiliumException('NO_USES');
 
         unset($payload['stock']);
         if(!isset($payload['Tipo'])) $payload = [...$payload, ...["Tipo" => "P"]];
