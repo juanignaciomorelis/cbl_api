@@ -126,6 +126,12 @@ class ConceptService extends Service
 
         if($payload["Estado"] === "I" && $payload["Tipo"] != "C") $this->disableCombo($id);
 
+        if ($conceptDb->isDirty('Estado')) {
+            $limitations = new LimitationsMongoRepository(JWTAuth::id());
+            if ($payload['Estado'] == 'A') $limitations->addLimitationUsage('skus', JWTAuth::accountPlan());
+            if ($payload['Estado'] == 'I') $limitations->subtractLimitationUsage('skus', JWTAuth::accountPlan());
+        }
+
         $conceptDb->save();
         
         if ($updatePrice) {
@@ -144,12 +150,6 @@ class ConceptService extends Service
             //REFACTOR (INJECTION NEEDED)
             
             (new OpnIntegration(MoveType::ACT->value))->queueIntegrationSimple($id, $payload["Tipo"] === "C" ? true : false);
-        }
-
-        if ($conceptDb->isDirty('Estado')) {
-            $limitations = new LimitationsMongoRepository(JWTAuth::id());
-            if ($payload['Estado'] == 'A') $limitations->addLimitationUsage('skus', JWTAuth::accountPlan());
-            if ($payload['Estado'] == 'I') $limitations->subtractLimitationUsage('skus', JWTAuth::accountPlan());
         }
     }
 
