@@ -74,14 +74,13 @@ class LimitationsMongoRepository {
     }
 
 
-    public function getLimitationUsages($limitation){
-       if (!$q = UserLimitations::where([['userId', $this->userId], ['limitations', $limitation]])->first()){
+    public function getLimitationUsages(string $limitation){
+       if (!$q = UserLimitations::where('userId', $this->userId)->select('limitations.'.$limitation)->first()){
            throw new ContabiliumException("ENTITY_NOT_FOUND");
        }
 
-        $max = $q?->limitations['max'] ?? 0;
-        $uses = $q?->limitations['totals'][$this->date] ?? 0;
-
+        $max = $q?->limitations[$limitation]['max'] ?? 0;
+        $uses = $q?->limitations[$limitation]['totals'][$this->date] ?? 0;
         return $max - $uses;
     }
 
