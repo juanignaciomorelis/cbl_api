@@ -53,18 +53,8 @@ class DashboardService {
                 return response(null, 403);
             }
         }
-
-        if ($is_additional) 
-        {
-            $user_id  = UsuariosAdicionales::on($db_country)
-                            ->select('IDUsuario')
-                            ->where('IDUsuarioAdicional', $user_id)
-                            ->first()->IDUsuario;
-
-            $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
-        } else {
-            $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
-        }
+        
+        $moneda = $this->getCurrency($is_additional, $user_id, $db_country);
 
         $compras_repository = new ComprasRepository($user_id, $db_country);
         $results = $compras_repository->getPendingBillsBuilder();
@@ -104,18 +94,8 @@ class DashboardService {
             }
         }
 
-        if ($is_additional) 
-        {
-            $user_id  = UsuariosAdicionales::on($db_country)
-                            ->select('IDUsuario')
-                            ->where('IDUsuarioAdicional', $user_id)
-                            ->first()->IDUsuario;
-
-            $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
-        } else {
-            $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
-        }
-
+        $moneda = $this->getCurrency($is_additional, $user_id, $db_country);
+        
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
@@ -171,7 +151,7 @@ class DashboardService {
             }
         }
 
-        $cajas_repository = new CajasRepository($user, $db_country);
+        $cajas_repository = new CajasRepository($user_id, $db_country);
         $results = $cajas_repository->getActiveSavingBanks();
         $savingBanks = array();
 
@@ -185,7 +165,7 @@ class DashboardService {
             $data->ID = $savingBank->IDCaja;
             $data->Nombre = $savingBank->Nombre;
             $data->Currency = $savingBank->moneda->monedabase->CodigoMoneda;
-            $data->Total = $this->getTotalFromSavingBank($user, $savingBank->IDCaja, $savingBank->moneda->IDMoneda, $db_country);
+            $data->Total = $this->getTotalFromSavingBank($user_id, $savingBank->IDCaja, $savingBank->moneda->IDMoneda, $db_country);
             array_push($savingBanks, $data);
         }
 
@@ -363,17 +343,7 @@ class DashboardService {
             }
         }
 
-        if ($is_additional) 
-        {
-            $user_id  = UsuariosAdicionales::on($db_country)
-                            ->select('IDUsuario')
-                            ->where('IDUsuarioAdicional', $user_id)
-                            ->first()->IDUsuario;
-
-            $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
-        } else {
-            $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
-        }
+        $moneda = $this->getCurrency($is_additional, $user_id, $db_country);
 
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
@@ -422,17 +392,7 @@ class DashboardService {
             }
         }
 
-        if ($is_additional) 
-        {
-            $user_id  = UsuariosAdicionales::on($db_country)
-                            ->select('IDUsuario')
-                            ->where('IDUsuarioAdicional', $user_id)
-                            ->first()->IDUsuario;
-
-            $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
-        } else {
-            $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
-        }
+        $moneda = $this->getCurrency($is_additional, $user_id, $db_country);
 
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
@@ -476,19 +436,8 @@ class DashboardService {
             }
         }
 
-        if ($is_additional) 
-        {
-            $user_id  = UsuariosAdicionales::on($db_country)
-                            ->select('IDUsuario')
-                            ->where('IDUsuarioAdicional', $user_id)
-                            ->first()->IDUsuario;
-
-            $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
-
-        } else {
-            $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
-        }
-
+        $moneda = $this->getCurrency($is_additional, $user_id, $db_country);
+        
         $IDMoneda = $moneda->IDMoneda;
 
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
@@ -612,4 +561,19 @@ class DashboardService {
         return CajaView::on($db_country)->where('IDUsuario', $user_id)->where('IDCajas', $id_saving_bank)->get();
     }
 
+    private function getCurrency($is_additional, $user_id, $db_country)
+    {
+        if ($is_additional) {
+            $user_id  = UsuariosAdicionales::on($db_country)
+                ->select('IDUsuario')
+                ->where('IDUsuarioAdicional', $user_id)
+                ->first()->IDUsuario;
+            
+            $currency = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
+        } else {
+            $currency = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
+        }
+
+        return $currency;
+    }
 }
