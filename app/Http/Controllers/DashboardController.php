@@ -35,7 +35,7 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
+        $userId = $this->getUser($jwt_decode);
 
         $pendingPayment = $dashboard_service->getPendingPayment(
             $userId,
@@ -137,7 +137,7 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
+        $userId = $this->getUser($jwt_decode);
 
         $comparativeSales = $dashboard_service->ComparativeSales(
                     $userId,
@@ -160,7 +160,7 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
+        $userId = $this->getUser($jwt_decode);
 
         $salesVsBuys = $dashboard_service->salesVsBuys(
                     $userId,
