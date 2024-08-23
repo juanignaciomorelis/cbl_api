@@ -226,8 +226,8 @@ class PreviewPersonalizedService {
             <table cellpadding="3" class="itemsTable itemsTableBody">
                 <thead class="itemsTableHead">
                     <tr class="itemsTableRow">
+                        <th width="70" color="white" align="center" class="itemsTableHeader"></th>
                         <th width="60" color="white" align="center" class="itemsTableHeader"></th>
-                        <th width="80" color="white" align="center" class="itemsTableHeader"></th>
                         <th width="188" color="white" align="center" class="itemsTableHeader"></th>
                         <th width="94" color="white" align="center" class="itemsTableHeader"></th>
                         <th width="40" color="white" align="center" class="itemsTableHeader"></th>
@@ -237,8 +237,8 @@ class PreviewPersonalizedService {
                 </thead>
             <tbody height="650" class="itemsTableBody">
                  <tr class="noSpacing itemsTableRow" margin="0" height="10">
+                    <td width="70" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="80" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="188" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="94" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
@@ -258,8 +258,8 @@ class PreviewPersonalizedService {
             
             $html .= '
                 <tr height="'.$item['itemHeight'].'" valign="middle"  class="itemsTableRow">
-                    <td height="'.$item['itemHeight'].'" width="60" valign="middle" align="center" class="itemsTableData">'.$item['quantity'].'</td>
-                    <td width="80" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$code.'</td>
+                    <td height="'.$item['itemHeight'].'" width="70" valign="middle" align="center" class="itemsTableData">'.$item['quantity'].'</td>
+                    <td width="60" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$code.'</td>
                     <td width="188" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$item['description'].'</td>
                     <td width="94" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$unitPrice.'</td>
                     <td width="40" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$item['iva'].' % </td>
@@ -267,8 +267,8 @@ class PreviewPersonalizedService {
                     <td width="65" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData last">'.$total.'</td>
                 </tr>
                 <tr class="noSpacing itemsTableRow" margin="0" height="10">
+                    <td width="70" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="80" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="188" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="94" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>

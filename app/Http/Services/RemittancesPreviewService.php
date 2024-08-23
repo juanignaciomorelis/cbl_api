@@ -191,16 +191,16 @@ class RemittancesPreviewService extends Service {
         $html = '
             <table class="headerTable">
                 <tr class="noSpacing" margin="0" padding="0" height="5">
-                    <td width="258" height="5" class="noSpacing"></td>
-                    <td valign="middle" height="5" width="52" align="center" class="codeCell noSpacing"></td>
-                    <td width="258" height="5" align="right" class="noSpacing"></td>
+                    <td width="257" height="5" class="noSpacing"></td>
+                    <td valign="middle" height="5" width="55" align="center" class="codeCell noSpacing"></td>
+                    <td width="257" height="5" align="right" class="noSpacing"></td>
                 </tr>
                 <tr height="20" class="headerTableRow">
-                    <td rowspan="3" width="258" height="45" class="headerTableData">
+                    <td rowspan="3" width="257" height="45" class="headerTableData">
                         <img style="max-height: 45px" src="'.$logo.'" alt="logo de Contabilum" width="180">
                     </td>
-                    <td valign="middle" height="35" width="52" rowspan="3" align="center" class="codeCell"><p style="font-size: 18px; line-height: 1">X <span style="font-size: 9px; line-height: 1"> Cod. P</span> </p></td>
-                    <td width="258" align="right" class="headerTableData"><p class="budgetTitle">'.$budgetName.'</p></td>
+                    <td valign="middle" height="35" width="55" rowspan="3" align="center" class="codeCell"><p style="font-size: 18px; line-height: 1">R <br><span style="font-size: 9px; line-height: 1"> Cod. 91</span> </p></td>
+                    <td width="257" align="right" class="headerTableData"><p class="budgetTitle">'.$budgetName.'</p></td>
                 </tr>
                 <tr class="headerTableRow">
                     <td align="right" class="headerTableData"><p class="smallFont">Original</p></td>
@@ -215,11 +215,11 @@ class RemittancesPreviewService extends Service {
                  <td align="right" class="headerTableData"><p class="budgetNumber">Nº: '.$header['budget']['Nº'].'</p></td>
                 </tr>
                 <tr class="headerTableRow">
-                    <td class="headerTableData"><p>'.$header['user']['businessName'].'</p></td>
-                    <td align="right" class="headerTableData"><p class="budgetNumber">Fecha:'.$header['budget']['dischargeDate'].'</p></td>
+
+                    <td colspan="2" align="right" class="headerTableData"><p class="budgetNumber">Fecha:'.$header['budget']['dischargeDate'].'</p></td>
                 </tr>
                 <tr class="headerTableRow">
-                    <td class="headerTableData"><p>'.$header['user']['addres'].'</p></td>
+                    <td class="headerTableData"><p>'.$header['user']['businessName'].' <br>'.$header['user']['addres'].'</p> </td>
                     <td align="right" class="headerTableData"><p>Validez: '.$header['budget']['validityDate'].'</p></td>
                 </tr>
                 <tr class="headerTableRow">
@@ -251,21 +251,19 @@ class RemittancesPreviewService extends Service {
                         <td class="infoTableData" colspan="2"><p>Razón social '.$header['person']['businessName'].'</p></td>
                 </tr>
                 <tr class="infoTableRow">
-                        <td class="infoTableData" colspan="2"><p>Domicilio '.$header['person']['addres'].'  Tel '.$header['person']['phone'].'</p></td>
+                    <td class="infoTableData" colspan="2"><p>Domicilio '.$header['person']['addres'].'  Tel '.$header['person']['phone'].'</p></td>
                 </tr>
-                    <tr class="infoTableRow">
-                        <td class="infoTableData"><p>Ubicación '.$header['person']['province'].' '.$header['person']['city'].'</p></td>
-                        <td class="infoTableData"><p>'.$header['person']['documentType'].' : '.$header['person']['documentNº'].'</p></td>
-                    </tr>
-                    <tr  class="infoTableRow">
-                        <td class="infoTableData">
-                            <p>Condición de venta '.$header['person']['salesCondition'].'</p>
-                        </td>
-                        <td class="infoTableData"><p>Condición de IVA: '.$header['person']['ivaCondition'].'</p></td>
-                    </tr>
-                    <tr class="noSpacing" margin="0" height="5">
-                        <td class="noSpacing" margin="0" height="5" colspan="2"></td>
-                    </tr>
+                <tr class="infoTableRow">
+                    <td class="infoTableData"><p>Ubicación '.$header['person']['province'].' '.$header['person']['city'].'</p></td>
+                    <td class="infoTableData"><p>'.$header['person']['documentType'].' : '.$header['person']['documentNº'].'</p></td>
+                </tr>
+                <tr  class="infoTableRow">
+                    <td class="infoTableData"><p>Condición de venta '.$header['person']['salesCondition'].'</p></td>
+                    <td class="infoTableData"><p>Condición de IVA: '.$header['person']['ivaCondition'].'</p></td>
+                </tr>
+                <tr class="noSpacing" margin="0" height="5">
+                    <td class="noSpacing" margin="0" height="5" colspan="2"></td>
+                </tr>
             </table>';
         
         return preg_replace("/[\r\n|\n|\r]+/", '', $html);
@@ -302,23 +300,15 @@ class RemittancesPreviewService extends Service {
                 <thead class="itemsTableHead">
                     <tr class="itemsTableRow">
                         <th width="60" color="white" align="center" class="itemsTableHeader">Cantidad</th>
-                        <th width="80" color="white" align="center" class="itemsTableHeader">Código</th>
-                        <th width="185" color="white" align="center" class="itemsTableHeader">Descripción</th>
-                        <th width="84" color="white" align="center" class="itemsTableHeader">Precio unitario</th>
-                        <th width="40" color="white" align="center" class="itemsTableHeader">IVA</th>
-                        <th width="40" color="white" align="center" class="itemsTableHeader">Bonif.</th>
-                        <th width="80" color="white" align="center" class="itemsTableHeader">Importe</th>
+                        <th width="110" color="white" align="center" class="itemsTableHeader">Código</th>
+                        <th width="398" color="white" align="center" class="itemsTableHeader">Descripción</th>
                     </tr>
                 </thead>
             <tbody height="650" class="itemsTableBody">
                  <tr class="noSpacing itemsTableRow" margin="0" height="10">
                     <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="80" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="185" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="84" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="80" class="noSpacing itemsTableData last" margin="0" height="10"></td>
+                    <td width="110" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="398" class="noSpacing itemsTableData last" margin="0" height="10"></td>
                 </tr>';
         
         $noTable = isset($items['noTable']) ? $items['noTable'] : 0;
@@ -329,13 +319,13 @@ class RemittancesPreviewService extends Service {
             $html .= '
                 <tr height="'.$item['itemHeight'].'" valign="middle"  class="itemsTableRow">
                     <td height="'.$item['itemHeight'].'" width="60" valign="middle" align="center" class="itemsTableData">'.$item['quantity'].'</td>
-                    <td width="80" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$code.'</td>
-                    <td width="185" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$item['description'].'</td>
+                    <td width="110" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$code.'</td>
+                    <td width="398" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData last">'.$item['description'].'</td>
                 </tr>
                 <tr class="noSpacing itemsTableRow" margin="0" height="10">
                     <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="80" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="185" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="110" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="398" class="noSpacing itemsTableData last" margin="0" height="10"></td>
                 </tr>
                 ';
             
