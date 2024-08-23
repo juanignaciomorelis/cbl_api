@@ -5,6 +5,7 @@ namespace App\Repositories\Mssql;
 use App\Models\Receipt;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Traits\DocumentNumberTrait;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class ReceiptRepository
@@ -111,14 +112,17 @@ class ReceiptRepository
     }
 
     /**
-     * Create a new receipt
+     * Create or update a receipt
      *
      * @param array $payload
+     * @param int|null $receiptId
      * @return Receipt
      */
-    public function save(array $payload): Receipt
+    public function saveOrUpdate(array $payload, ?int $receiptId = null): Receipt
     {
-        $receipt = new Receipt();
+        $receipt = $receiptId
+            ? Receipt::findOrFail($receiptId)
+            : new Receipt();
         $receipt->fill($payload);
         $receipt->save();
 
@@ -126,24 +130,8 @@ class ReceiptRepository
             'user',
             'currency.currencybase',
             'person',
-            'salePoint'
+            'salePoint',
         ]);
-
-        return $receipt;
-    }
-
-    /**
-     * Update a receipt
-     *
-     * @param int $id
-     * @param array $payload
-     * @return Receipt
-     */
-    public function update(int $id, array $payload): Receipt
-    {
-        $receipt = Receipt::findOrFail($id);
-        $receipt->fill($payload);
-        $receipt->save();
 
         return $receipt;
     }
@@ -155,17 +143,16 @@ class ReceiptRepository
             ->where('IDPuntoVenta', $salePointId)
             ->where('IDUsuario', $userId)
             ->where('Modo', '!=', 'E')
-            ->where('IDComprobante', '!=', $receiptId);
-
-        if ($fceMiPyme) {
-            $existingInvoice->whereNotNull('Atributos')
-                ->where('Atributos', '!=', '');
-        } else {
-            $existingInvoice->where(function ($query) {
-                $query->whereNull('Atributos')
-                    ->orWhere('Atributos', '');
+            ->where('IDComprobante', '!=', $receiptId)
+            ->when($fceMiPyme, function (Builder $query) {
+                return $query->whereNotNull('Atributos')
+                    ->where('Atributos', '!=', '');
+            }, function ($query) {
+                return $query->where(function (Builder $query) {
+                    $query->whereNull('Atributos')
+                        ->orWhere('Atributos', '');
+                });
             });
-        }
 
         return $existingInvoice->exists();
     }
@@ -175,7 +162,7 @@ class ReceiptRepository
         int    $salePointId,
         string $number,
         string $type,
-        int   $personId,
+        int    $personId,
         ?int   $receiptId = null
     ): bool
     {
@@ -186,5 +173,16 @@ class ReceiptRepository
             ->where('IDUsuario', $userId)
             ->when($receiptId, fn($q) => $q->where('IDComprobante', '!=', $receiptId))
             ->exists();
+    }
+
+    public static function findReceiptByTypes(int $userId, int $personId, int $point, int $numeric, array $types): ?Receipt
+    {
+
+        return Receipt::where('IDUsuario', $userId)
+            ->where('IDPersona', $personId)
+            ->whereHas('salePoint', fn(Builder $query) => $query->where('Punto', $point))
+            ->where('Numero', $numeric)
+            ->when(!empty($types), fn(Builder $query) => $query->whereIn('Tipo', $types))
+            ->first();
     }
 }

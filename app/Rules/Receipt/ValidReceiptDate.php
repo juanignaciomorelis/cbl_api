@@ -43,6 +43,6 @@ class ValidReceiptDate implements Rule
      */
     public function message(): string
     {
-        return "No puede agregar ni modificar un comprobante con fecha anterior a la fecha límite de carga. Revisa tu configuración desde Mi cuenta > Datos de mi empresa > Datos impositivos.";
+        return '';
     }
 }

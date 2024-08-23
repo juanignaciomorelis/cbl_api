@@ -7,6 +7,8 @@ use App\Repositories\Mssql\ConceptsRepository;
 
 class InvoiceDetailDTO implements InvoiceDetailDTOInterface
 {
+
+    private ?int $id;
     private ?int $receiptId;
     private ?float $quantity;
     private ?string $concept;
@@ -23,6 +25,7 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
 
     public function __construct(array $item)
     {
+        $this->id = $item['id'] ?? null;
         $this->receiptId = $item['receipt_id'] ?? null;
         $this->quantity = $item['quantity'] ?? null;
         $this->concept = $item['concept'] ?? null;
@@ -36,7 +39,13 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         $this->categoryId = $item['category_id'] ?? null;
         $this->inventoryId = $item['inventory_id'] ?? null;
 
+        $this->cachedConcept = null;
         $this->cachedConcept = $this->getConcept();
+    }
+
+    public function getId(): ?int
+    {
+        return $this->id;
     }
 
     public function getUnitPrice(): float
@@ -54,7 +63,7 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         return $this->vat;
     }
 
-    public function getDiscount(): float
+    public function getDiscount(): ?float
     {
         return $this->discount;
     }
@@ -88,17 +97,17 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
 
     public function getUnitPriceWithoutVat(): float
     {
-        return $this->calculateSubTotal(false);
+        return $this->applyDiscount($this->unitPrice);
     }
 
     public function getUnitPriceWithVat(): float
     {
-        return $this->calculateSubTotal();
+        return $this->applyVat($this->getUnitPriceWithoutVat());
     }
 
     public function getUnitPriceWithVatWithoutDiscount(): float
     {
-        return $this->calculateSubTotal(true, false);
+        return $this->applyDiscount($this->getUnitPriceWithVat());
     }
 
     public function getTotalWithoutVat(): float
@@ -121,32 +130,35 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         return $this->cachedConcept ? $this->cachedConcept->Codigo : '';
     }
 
-    private function calculateSubTotal(bool $includeVat = true, bool $includeDiscount = true): float
-    {
-        $subTotal = $this->unitPrice;
-
-        if ($includeDiscount && $this->discount > 0) {
-            $subTotal -= ($subTotal * $this->discount) / 100;
-        }
-
-        if ($includeVat && $this->vat > 0) {
-            $subTotal += ($subTotal * $this->vat) / 100;
-        }
-
-        return $subTotal;
-    }
-
     private function getConcept(): ?\App\Models\Concept
     {
-        if (is_a($this->cachedConcept, \App\Models\Concept::class)) {
-            return $this->cachedConcept;
-        }
-
         if (!$this->conceptId) {
             return null;
         }
 
-        $concept = new ConceptsRepository();
-        return $concept->getConceptById($this->conceptId);
+        if ($this->cachedConcept instanceof \App\Models\Concept) {
+            return $this->cachedConcept;
+        }
+
+        $conceptRepository = new ConceptsRepository();
+        $this->cachedConcept = $conceptRepository->getConceptById($this->conceptId);
+
+        return $this->cachedConcept;
+    }
+
+    private function applyDiscount($amount): float
+    {
+        if ($this->discount > 0) {
+            $amount = $amount - ($amount * $this->discount / 100);
+        }
+        return $amount;
+    }
+
+    private function applyVat($amount): float
+    {
+        if ($this->vat > 0) {
+            $amount = $amount + ($amount * $this->vat / 100);
+        }
+        return $amount;
     }
 }

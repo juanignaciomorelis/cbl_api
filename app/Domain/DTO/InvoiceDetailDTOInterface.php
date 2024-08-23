@@ -8,9 +8,9 @@ interface InvoiceDetailDTOInterface
 
     public function getUnitPrice(): float;
 
-    public function getVat(): float;
+    public function getVat(): ?float;
 
-    public function getDiscount(): float;
+    public function getDiscount(): ?float;
 
     public function getCurrencyId(): int;
 

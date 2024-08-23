@@ -4,8 +4,13 @@ namespace App\Domain\Validation\Ar;
 
 use App\Domain\Validation\ReceiptValidationInterface;
 use App\Rules\Receipt\CreditNoteRule;
-use App\Rules\Receipt\ExportInvoiceRule;
+use App\Rules\Receipt\ExportInvoicePerceptionRule;
+use App\Rules\Receipt\ExportInvoiceVatRule;
 use App\Rules\Receipt\SequentialValidation;
+use App\Rules\Receipt\ValidateAssociatedReceiptFormat;
+use App\Rules\Receipt\ValidateAssociatedReceiptIssued;
+use App\Rules\Receipt\ValidateAssociatedReceiptIssuedE;
+use App\Rules\Receipt\ValidateAssociatedReceiptType;
 use App\Rules\Receipt\ValidClosedPeriod;
 use App\Rules\Receipt\ValidJurisdiction;
 use App\Rules\Receipt\ValidReceiptDate;
@@ -38,7 +43,8 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'type' => [
                 'required',
                 Rule::in(['FCA', 'FCB', 'FCC', 'FCE', 'FCM', 'NCA', 'NCB', 'NCC', 'NCE', 'NCM', 'NCT', 'NDA', 'NDB', 'NDC', 'NDE', 'NDM', 'RCA', 'RCB', 'RCC', 'SIN', 'COT', 'PRE']),
-                new ExportInvoiceRule(Arr::only($data, ['vat_perception', 'perception_iibb', 'items'])),
+                new ExportInvoiceVatRule(Arr::only($data, ['items',])),
+                new ExportInvoicePerceptionRule(Arr::only($data, ['vat_perception', 'perception_iibb',])),
                 new CreditNoteRule($data['id'] ?? 0),
             ],
             'recipient_type' => 'required',
@@ -71,6 +77,15 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 Rule::requiredIf(Arr::get($data, 'perception_iibb', 0) > 0),
                 new ValidJurisdiction(Arr::get($data, 'perception_iibb', 0)),
             ],
+            'associated_receipt' => [
+                'nullable',
+                'string',
+                'bail',
+                new ValidateAssociatedReceiptFormat,
+                new ValidateAssociatedReceiptType($this->userId, $data),
+                new ValidateAssociatedReceiptIssued($this->userId, $data),
+                new ValidateAssociatedReceiptIssuedE($this->userId, $data),
+            ],
             //'items' => ['required', 'array'],
             //'taxes' => ['required', 'array'],
         ];
@@ -83,10 +98,15 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     {
         return [
             'id.exists' => 'El ID informado no existe.',
+            'id.App\\Rules\\Receipt\\SequentialValidation' => 'El comprobante no respeta la secuencia de comprobantes.',
+            //'id.App\\Rules\\Receipt\\CheckCollectionAmount' => 'El monto total de los items no coincide con el monto total del comprobante.',
             'sales_point_id.required' => 'El punto de venta es obligatorio.',
             'sales_point_id.exists' => 'El punto de venta no es válido.',
             'type.required' => 'Tenés que indicar el tipo de comprobante.',
             'type.in' => 'El tipo de comprobante seleccionado no es válido.',
+            'type.App\\Rules\\Receipt\\ExportInvoiceVatRule' => 'Los comprobantes de exportación estan exentos de IVA, por favor modifique el IVA de los productos.',
+            'type.App\\Rules\\Receipt\\ExportInvoicePerceptionRule' => 'Los comprobantes de exportación estan exentos de percepciones, por favor modifique las percepciones de IVA e IIBB.',
+            'type.App\\Rules\\Receipt\\CreditNoteRule' => 'No se puede guardar como nota de crédito porque tiene una cobranza asociada.',
             'recipient_type.required' => 'El tipo de receptor es obligatorio.',
             'document_type.required' => 'Tenés que indicar el tipo de documento.',
             'document_type.in' => 'El tipo de documento seleccionado no es válido.',
@@ -97,6 +117,8 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'mode.in' => 'El modo seleccionado no es válido.',
             'receipt_date.required' => 'Tenés que ingresar la fecha de emisión.',
             'receipt_date.date_format' => 'La fecha de emisión tiene que estar en formato día/mes/año.',
+            'receipt_date.App\\Rules\\Receipt\\ValidClosedPeriod' => 'No puede agregar ni modificar un comprobante que se encuentre en un periodo cerrado.',
+            'receipt_date.App\\Rules\\Receipt\\ValidReceiptDate' => 'No puede agregar ni modificar un comprobante con fecha anterior a la fecha límite de carga. Revisa tu configuración desde Mi cuenta > Datos de mi empresa > Datos impositivos.',
             'expiration_date.required' => 'Tenés que ingresar la fecha de vencimiento.',
             'expiration_date.date_format' => 'La fecha de vencimiento tiene que estar en formato día/mes/año.',
             'expiration_date.after' => 'La fecha de vencimiento tiene que ser posterior a la fecha de emisión.',
@@ -127,6 +149,12 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'jurisdiction_id.required' => 'Tenés que indicar la jurisdicción cuando hay una percepción de IIBB.',
             'jurisdiction_id.exists' => 'La jurisdicción seleccionada no existe.',
             'jurisdiction_id.required_if' => 'Tenés que indicar la jurisdicción cuando hay una percepción de IIBB.',
+            'jurisdiction_id.App\\Rules\\Receipt\\ValidJurisdiction' => 'Si informa la jurisdicción debe informar el IIBB.',
+            'associated_receipt.string' => 'El comprobante asociado tiene que ser una cadena de texto.',
+            'associated_receipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptFormat' => 'El formato del comprobante asociado es incorrecto, debe ingresarlo de la siguiente manera: FCA 0001-00000001 o 0001-00000001.',
+            'associated_receipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptType' => 'El tipo del comprobante asociado es incorrecto.',
+            'associated_receipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptIssued' => 'El comprobante asociado :input NO se encuentra en el sistema.',
+            'associated_receipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptIssuedE' => 'El comprobante asociado :input NO se encuentra emitido electrónicamente.',
         ];
     }
 
@@ -159,6 +187,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'sent' => 'Enviado',
             'sales_point_id' => 'Punto de venta',
             'id' => 'ID',
+            'associated_receipt' => 'Comprobante asociado',
         ];
     }
 }

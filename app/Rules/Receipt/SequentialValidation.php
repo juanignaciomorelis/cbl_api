@@ -57,6 +57,6 @@ class SequentialValidation implements Rule
      */
     public function message(): string
     {
-        return 'Ya existe un comprobante con el mismo numero cargado.';
+        return '';
     }
 }

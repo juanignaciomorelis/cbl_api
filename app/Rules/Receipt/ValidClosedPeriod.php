@@ -35,6 +35,6 @@ class ValidClosedPeriod implements Rule
      */
     public function message(): string
     {
-        return 'No puede agregar ni modificar un comprobante que se encuentre en un periodo cerrado.';
+        return '';
     }
 }

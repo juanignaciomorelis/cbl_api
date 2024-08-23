@@ -34,6 +34,6 @@ class ValidJurisdiction implements Rule
      */
     public function message(): string
     {
-        return 'Si informa la jurisdicción debe informar el IIBB.';
+        return '';
     }
 }

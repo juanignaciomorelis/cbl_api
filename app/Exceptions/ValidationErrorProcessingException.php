@@ -3,6 +3,7 @@
 namespace App\Exceptions;
 
 use Exception;
+use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Http\Response;
 
@@ -27,7 +28,7 @@ class ValidationErrorProcessingException extends Exception
     protected function mapErrorsFromValidation($request): void
     {
         $module = $this->getModuleFromRequestPath($request);
-        $errors = $this->validation->errors();
+        $errors = $this->validation->errors()->toArray();
         foreach ($this->validation->failed() as $field => $rule) {
             $this->processErrors($rule, $module, $errors, $field);
         }
@@ -38,7 +39,8 @@ class ValidationErrorProcessingException extends Exception
         $errorItemsForField = [];
         $errorIndex = 0;
         foreach ($rule as $errorType => $errorRules) {
-            $errorCode = $module . "_" . config("validation.{$errorType}") ?? $errorType;
+            $ruleType = $this->isCustomRuleClass($errorType) ? class_basename($errorType) : $errorType;
+            $errorCode = $module . "_" . config("validation.{$ruleType}") ?? $ruleType;
             $errorItemsForField[] = ["code" => $errorCode, "message" => $errors[$field][$errorIndex]];
             ++$errorIndex;
         }
@@ -51,5 +53,15 @@ class ValidationErrorProcessingException extends Exception
             $request->is('api/receipt*') => 'RECEIPT',
             default => null,
         };
+    }
+
+    private function isCustomRuleClass($rule): bool
+    {
+        if (class_exists($rule)) {
+            $reflection = new \ReflectionClass($rule);
+            return $reflection->implementsInterface(Rule::class);
+        }
+
+        return false;
     }
 }
