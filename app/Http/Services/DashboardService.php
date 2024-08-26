@@ -121,7 +121,7 @@ class DashboardService {
 
     }
 
-    public function getSavingBanks(int $user_id, string $user_type, bool $is_additional, string $plan_name, string $db_country)
+    public function getSavingBanks(int $user_id, string $user_type, bool $is_additional, int $additional_id, string $plan_name, $is_parent, string $db_country)
     {
         
         if ($plan_name == "Lite") {
@@ -144,18 +144,25 @@ class DashboardService {
 
         $user = $user_id;
         $keyBank = [];
-        if ($is_additional) 
-        {
-            $user  = UsuariosAdicionales::on($db_country)
-                            ->select('IDUsuario')
-                            ->where('IDUsuarioAdicional', $user_id)
-                            ->first()->IDUsuario;
 
+        if ($is_additional) 
+        {   
+            if ($is_additional && $is_parent) {
+                $user = $user_id;
+                $user_id = $additional_id;
+            } else {
+                $user = UsuariosAdicionales::on($db_country)
+                        ->select('IDUsuario')
+                        ->where('IDUsuarioAdicional', $user_id)
+                        ->first()->IDUsuario;
+            }
+            
             $bankAdditionalUser = new CajasUsuariosAdicionalesRepository($user_id, $db_country);
             $banksList = $bankAdditionalUser->getSavingBanks();
-            
+
             foreach ($banksList as $bank) {
                 $keyBank[] = $bank->IDCaja;
+                
             }
         }
 
@@ -164,7 +171,7 @@ class DashboardService {
         $savingBanks = array();
 
         foreach ($results as $savingBank) {
-            
+
             if ($is_additional && !in_array($savingBank->IDCaja, $keyBank)) {
                 continue;
             }
@@ -586,8 +593,7 @@ class DashboardService {
         if($is_additional) {
 
             if ($is_additional && $is_parent) {
-                $user_id_padre  = Usuario::on($db_country)->where('IDUsuario', $user_id)->first()->IDUsuarioPadre;
-                $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id_padre)->where('PorDefecto', 1)->first();
+                $moneda = Monedas::on($db_country)->where('IDUsuario', $is_parent)->where('PorDefecto', 1)->first();
             } else {
                 $user_id = UsuariosAdicionales::on($db_country)
                         ->select('IDUsuario')
