@@ -67,7 +67,7 @@ class DashboardController extends Controller
             $jwt_decode->additional_id,
             $jwt_decode->plan_name,
             $jwt_decode->parent_id,
-            $jwt_decode->country,)
+            $jwt_decode->country)
         ];
 
         if (in_array("Error", $savingBanks['savingBanks'])) {

@@ -121,7 +121,7 @@ class DashboardService {
 
     }
 
-    public function getSavingBanks(int $user_id, string $user_type, bool $is_additional, int $additional_id, string $plan_name, $is_parent, string $db_country)
+    public function getSavingBanks(int $user_id, string $user_type, bool $is_additional, $additional_id, string $plan_name, $is_parent, string $db_country)
     {
         
         if ($plan_name == "Lite") {
