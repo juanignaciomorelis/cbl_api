@@ -42,7 +42,7 @@ class BudgetRequest extends FormRequest
             'items.*.unitPrice' => ['required', 'numeric'],
             'items.*.iva' => ['required', 'numeric', 'min:0'],
             'items.*.bonus' => ['required', 'numeric', 'min:0'],
-            'items.*.conceptId' => ['required', 'integer', 'min:1'],
+            'items.*.conceptId' => ['nullable', 'integer', 'min:1'],
         ];
     }
 
@@ -68,7 +68,7 @@ class BudgetRequest extends FormRequest
                             "PrecioUnitario" => $item['unitPrice'],
                             "Iva" => $item['iva'],
                             "Bonificacion" => $item['bonus'],
-                            "IDConcepto" => $item['conceptId']
+                            "IDConcepto" => ($item['conceptId'] ?? null)
                         ];
                 }
                 $newMap[$value] = $newItems;

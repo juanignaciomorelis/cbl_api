@@ -109,7 +109,10 @@ class BudgetService extends Service
 
      private function validateItem($items){
         foreach ($items as $item){
-            $concept = Concept::where(['IDConcepto' => $item['IDConcepto'], 'IDUsuario' => JWTAuth::id()])->first();
+            if (is_null($item['IDConcepto'])) {
+                continue;
+            }
+            $concept = Concept::where(['IDConcepto' => $item['IDConcepto'], 'IDUsuario' => JWTAuth::id()])->first();     
             if (!$concept) {
                 throw new ContabiliumException('CONCEPT_SELECTED_NOT_FOUND');
             }elseif ($concept['Estado'] != 'A') {
