@@ -57,10 +57,12 @@ class PreviewPDFService
         unset($budgets[1]);
         $budgets = $budgets[0];
         
+        $last = 0;
         foreach ($budgets as $budget){
+            if(!$budgets) $last = 1;
             $this->pdf->AddPage('P', 'A4');
-            if($data['personalized']) $this->personalizedPreview();
-            $this->personalizedPreview();
+            if($data['personalized']) $this->personalizedPreview($last);
+            $this->personalizedPreview($last);
             
             $html = $budgetPreview->htmlTitle();
 
@@ -71,7 +73,6 @@ class PreviewPDFService
             array_pop($budgets);
             
             if(!$budgets){
-                $this->personalizedPreview(1);
                 $html .= $budgetPreview->lastTable($this->tableHeight).'</tbody></table>';
                 $html .= $footer;
             } else {
