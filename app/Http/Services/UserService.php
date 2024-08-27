@@ -611,11 +611,15 @@ class UserService
         $limits = [];
         foreach ($query->limitations as $key => $value) {
             if (is_array($value)){
-                $limits[$key] = [
-                    'max' => $max = $value['max'],
-                    'count' => $used = $value['totals'][date('Y-m')],
-                    'available' => ($max - $used),
-                ];
+                if (isset($value['max'])) {
+                    $limits[$key] = [
+                        'max' => $max = $value['max'],
+                        'count' => $used = $value['totals'][date('Y-m')],
+                        'available' => ($max - $used),
+                    ];
+                } else {
+                    $limits[$key] = $value;
+                }
             } else {
                 $limits[$key] = $value;
             }

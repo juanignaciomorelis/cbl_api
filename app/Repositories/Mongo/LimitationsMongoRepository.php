@@ -52,12 +52,16 @@ class LimitationsMongoRepository {
         $limitations = [];
         foreach ($plan->limitations as $key => $value) {
             if (is_array($value)) {
-                $limitations[$key] = [
-                    'max' => $value['max'],
-                    "totals" => [
-                        $this->date => 0
-                    ]
-                ];
+                if (isset($value['max'])){
+                    $limitations[$key] = [
+                        'max' => $value['max'],
+                        "totals" => [
+                            $this->date => 0
+                        ]
+                    ];
+                } else {
+                    $limitations[$key] = $value;
+                }
             } else {
                 $limitations[$key] = $value;
             }
