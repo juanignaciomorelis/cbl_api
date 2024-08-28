@@ -34,7 +34,7 @@ class PreviewPersonalizedService {
                 body { font-family: Arial, sans-serif; margin: 0px }
                 .header { padding: 0px , margin: 0px}
                 .content { margin: 0px; }
-                table { width: "100%"; border-collapse: collapse; margin: 0px; padding: 0xp 6px 0xp 18px }
+                table { width: "100%"; border-collapse: collapse; margin: 0px; padding: 0xp 2px 0xp 10px }
                 th, td { padding: 0px; margin: 0px; text-align: left; }
                 tr { padding: 0px; margin: 0px;}
                 h1 { margin: 0px; }
@@ -81,20 +81,20 @@ class PreviewPersonalizedService {
 
         $html = '
             <table class="headerTable">
-                <tr class="noSpacing" margin="0" padding="0" height="20">
-                    <td colspan="3" height="20" class="noSpacing"></td>
+                <tr class="noSpacing" margin="0" padding="0" height="8">
+                    <td colspan="3" height="8" class="noSpacing"></td>
                 </tr>
                 <tr class="noSpacing" margin="0" padding="0" height="5">
-                    <td width="258" height="5" class="noSpacing"></td>
+                    <td width="248" height="5" class="noSpacing"></td>
                     <td valign="middle" height="5" width="52" align="center" class="codeCell noSpacing"></td>
-                    <td width="258" height="5" align="right" class="noSpacing"></td>
+                    <td width="248" height="5" align="right" class="noSpacing"></td>
                 </tr>
                 <tr height="20" class="headerTableRow">
-                    <td rowspan="3" width="258" height="45" class="headerTableData">
+                    <td rowspan="3" width="248" height="45" class="headerTableData">
                         <img style="max-height: 45px" src="'.$logo.'" alt="logo de Contabilum" width="180">
                     </td>
                     <td valign="middle" height="35" width="52" rowspan="3" align="center" class="codeCell"><p style="font-size: 18px; line-height: 1">X <span style="font-size: 9px; line-height: 1"> Cod. P</span> </p></td>
-                    <td width="258" align="right" class="headerTableData"><p class="budgetTitle">'.$budgetName.'</p></td>
+                    <td width="248" align="right" class="headerTableData"><p class="budgetTitle">'.$budgetName.'</p></td>
                 </tr>
                 <tr class="headerTableRow">
                     <td align="right" class="headerTableData"><p class="smallFont">Original</p></td>

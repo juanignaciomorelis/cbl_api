@@ -8,7 +8,7 @@ return [
         'NA' => 'IVA No Alcanzado',
     ],
     'budget' => [
-        'itemsHeight' => 400,
+        'itemsHeight' => 550,
         //Colores Exadecimales para el style html
         'template' => [
             'default' => '#EBF2F9',

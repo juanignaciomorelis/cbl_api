@@ -185,7 +185,7 @@ class BudgetPreviewService {
         return '
             <style>
                 * { box-sizing: border-box; }
-                body { font-family: Arial, sans-serif; margin: 0px }
+                body { font-family: Arial, sans-serif; margin: 0px, padding: 0px }
                 .header { background-color: '.config('previewpdf.budget.template.'.$this->theme).'; padding: 0px , margin: 0px}
                 .content { margin: 0px; background-color: #fff; }
                 table { width: "100%"; border-collapse: collapse; margin: 0px; padding: 0xp 5px 0xp 10px }
@@ -235,17 +235,20 @@ class BudgetPreviewService {
 
         $html = '
             <table class="headerTable">
+                <tr bgcolor="#fff" class="noSpacing" margin="0" padding="0" height="5">
+                    <td colspan="3" height="5" class="noSpacing"></td>
+                </tr>
                 <tr class="noSpacing" margin="0" padding="0" height="5">
-                    <td width="258" height="5" class="noSpacing"></td>
+                    <td width="248" height="5" class="noSpacing"></td>
                     <td valign="middle" height="5" width="52" align="center" class="codeCell noSpacing"></td>
-                    <td width="258" height="5" align="right" class="noSpacing"></td>
+                    <td width="248" height="5" align="right" class="noSpacing"></td>
                 </tr>
                 <tr height="20" class="headerTableRow">
-                    <td rowspan="3" width="258" height="45" class="headerTableData">
+                    <td rowspan="3" width="248" height="45" class="headerTableData">
                         <img style="max-height: 45px" src="'.$logo.'" alt="logo de Contabilum" width="180">
                     </td>
                     <td valign="middle" height="35" width="52" rowspan="3" align="center" class="codeCell"><p style="font-size: 18px; line-height: 1">X <span style="font-size: 9px; line-height: 1"> Cod. P</span> </p></td>
-                    <td width="258" align="right" class="headerTableData"><p class="budgetTitle">'.$budgetName.'</p></td>
+                    <td width="248" align="right" class="headerTableData"><p class="budgetTitle">'.$budgetName.'</p></td>
                 </tr>
                 <tr class="headerTableRow">
                     <td align="right" class="headerTableData"><p class="smallFont">Original</p></td>
@@ -303,9 +306,7 @@ class BudgetPreviewService {
                         <td class="infoTableData"><p>'.$header['person']['documentType'].' : '.$header['person']['documentNº'].'</p></td>
                     </tr>
                     <tr  class="infoTableRow">
-                        <td class="infoTableData">
-                            <p>Condición de venta '.$header['person']['salesCondition'].'</p>
-                        </td>
+                        <td class="infoTableData"><p>Condición de venta '.$header['person']['salesCondition'].'</p></td>
                         <td class="infoTableData"><p>Condición de IVA: '.$header['person']['ivaCondition'].'</p></td>
                     </tr>
                     <tr class="noSpacing" margin="0" height="5">
@@ -379,24 +380,24 @@ class BudgetPreviewService {
             <table cellpadding="3" class="itemsTable itemsTableBody">
                 <thead class="itemsTableHead">
                     <tr class="itemsTableRow">
-                        <th width="60" color="white" align="center" class="itemsTableHeader">Cantidad</th>
-                        <th width="80" color="white" align="center" class="itemsTableHeader">Código</th>
-                        <th width="185" color="white" align="center" class="itemsTableHeader">Descripción</th>
-                        <th width="84" color="white" align="center" class="itemsTableHeader">Precio unitario</th>
+                        <th width="70" color="white" align="center" class="itemsTableHeader">Cantidad</th>
+                        <th width="60" color="white" align="center" class="itemsTableHeader">Código</th>
+                        <th width="188" color="white" align="center" class="itemsTableHeader">Descripción</th>
+                        <th width="94" color="white" align="center" class="itemsTableHeader">Precio unitario</th>
                         <th width="40" color="white" align="center" class="itemsTableHeader">IVA</th>
-                        <th width="40" color="white" align="center" class="itemsTableHeader">Bonif.</th>
-                        <th width="80" color="white" align="center" class="itemsTableHeader">Importe</th>
+                        <th width="35" color="white" align="center" class="itemsTableHeader">Bonif.</th>
+                        <th width="65" color="white" align="center" class="itemsTableHeader">Importe</th>
                     </tr>
                 </thead>
             <tbody height="650" class="itemsTableBody">
                  <tr class="noSpacing itemsTableRow" margin="0" height="10">
+                    <td width="70" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="80" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="185" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="84" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="188" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="94" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="80" class="noSpacing itemsTableData last" margin="0" height="10"></td>
+                    <td width="35" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="65" class="noSpacing itemsTableData last" margin="0" height="10"></td>
                 </tr>';
         
         $noTable = isset($items['noTable']) ? $items['noTable'] : 0;
@@ -411,29 +412,28 @@ class BudgetPreviewService {
             
             $html .= '
                 <tr height="'.$item['itemHeight'].'" valign="middle"  class="itemsTableRow">
-                    <td height="'.$item['itemHeight'].'" width="60" valign="middle" align="center" class="itemsTableData">'.$item['quantity'].'</td>
-                    <td width="80" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$code.'</td>
-                    <td width="185" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$item['description'].'</td>
-                    <td width="84" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$unitPrice.'</td>
+                    <td height="'.$item['itemHeight'].'" width="70" valign="middle" align="center" class="itemsTableData">'.$item['quantity'].'</td>
+                    <td width="60" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$code.'</td>
+                    <td width="188" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$item['description'].'</td>
+                    <td width="94" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$unitPrice.'</td>
                     <td width="40" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$item['iva'].' % </td>
-                    <td width="40" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$item['bonus'].' %</td>
-                    <td width="80" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData last">'.$total.'</td>
+                    <td width="35" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$item['bonus'].' %</td>
+                    <td width="65" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData last">'.$total.'</td>
                 </tr>
                 <tr class="noSpacing itemsTableRow" margin="0" height="10">
+                    <td width="70" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="80" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="185" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="84" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="188" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="94" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="80" class="noSpacing itemsTableData last" margin="0" height="10"></td>
+                    <td width="35" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="65" class="noSpacing itemsTableData last" margin="0" height="10"></td>
                 </tr>
                 ';
             
             if (!$noTable && $item == end($items)){
-                $total = (570 - $item['tableHeight']);
+                $total = (600 - $item['tableHeight']);
                 $total = 0;
-
                 $html .='
                     <tr height="'.$total.'" class="itemsTableRow">
                         <td height="'.$total.'" class="itemsTableData"></td>

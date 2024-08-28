@@ -25,7 +25,7 @@ class PreviewPDFService
         $this->pdf->SetTitle('Presupuesto');
         $this->pdf->setPrintHeader(false);
         $this->pdf->setPrintFooter(false);
-        $this->pdf->SetMargins(2, 5, 5);
+        $this->pdf->SetMargins(5, 8, 8);
         $this->pdf->SetHeaderMargin(0);
         $this->pdf->SetFooterMargin(0);
     }
