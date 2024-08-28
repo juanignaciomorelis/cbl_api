@@ -169,6 +169,12 @@ class PreviewPersonalizedService {
         $total = number_format(round($footer['total'], $this->decimals), $this->decimals, ',', '.');
         $symbol = $footer['currencySymbol'];
 
+        
+        $grossIncome = '';
+        if (!empty($footer['grossIncome'])) {
+            $grossIncome = '<td align="right" class="footerTableData"><p>Ingresos Brutos: '.$symbol.' '.$footer['grossIncome']. '</p></td>';
+        }
+
         return '
             <table class="footerTable">
                 <tr class="noSpacing" margin="0" height="5">
@@ -188,8 +194,9 @@ class PreviewPersonalizedService {
                     <td class="noSpacing" margin="0" height="65" colspan="2"></td>
                 </tr>
                  <tr>
-                    <td class="footerTableData"></td>
-                    <td align="right" class="footerTableData"><p  class="budgetNumber">Importe Total: '.$symbol.' '.$total. '</p></td>
+                    <td class="footerTableData"></td>'
+                    .$grossIncome.
+                    '<td align="right" class="footerTableData"><p  class="budgetNumber">Importe Total: '.$symbol.' '.$total. '</p></td>
                 </tr>
             </table>';
     }

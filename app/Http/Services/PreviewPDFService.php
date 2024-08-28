@@ -44,11 +44,12 @@ class PreviewPDFService
         $budgetPreview = new BudgetPreviewService;
         
         $data   = $id ? $budgetPreview->makeBudget($id) : $budgetPreview->makeBudgetBody($body);
+
+        $personalized = isset($data['personalized']);
         
         // Valida si es personalizado
-        //if ($data['personalized']) $budgetPreview = new PreviewPersonalizedService;
+        if ($personalized) $budgetPreview = new PreviewPersonalizedService;
         
-        $budgetPreview = new PreviewPersonalizedService;
         $header = $budgetPreview->htmlHeader($data['header']);
         $footer = $budgetPreview->htmlFooter($data['footer']);
 
@@ -59,20 +60,19 @@ class PreviewPDFService
         
         $last = 0;
         foreach ($budgets as $budget){
-            if(!$budgets) $last = 1;
             $this->pdf->AddPage('P', 'A4');
-            if($data['personalized']) $this->personalizedPreview($last);
-            $this->personalizedPreview($last);
             
             $html = $budgetPreview->htmlTitle();
-
             $html .= $header;
-
+            
             if ($budget == end($budgets))$budget['noTable'] = 1;
             $html .= $budgetPreview->htmlItems($budget);
             array_pop($budgets);
             
-            if(!$budgets){
+            if(!$budgets) $last = 1;
+            if($personalized) $this->personalizedPreview($last);
+            
+            if($last){
                 $html .= $budgetPreview->lastTable($this->tableHeight).'</tbody></table>';
                 $html .= $footer;
             } else {

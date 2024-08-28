@@ -127,10 +127,10 @@ class BudgetPreviewService {
             $observations = $repository->ImporteTotalNeto * $repository->TipoDeCambio;
         }
 
-
         return [
             'currencySymbol' => $repository->currency->currencyBase->CodigoMoneda,
             'netAmount' => number_format($netAmount, $this->decimals, ',', '.'),
+            'grossIncome' => $repository->user->IIBB ?? '',
             'nonTaxed' => $nonTaxed,
             'iva' => ($repository->budgetDetails->first())->Iva,
             'ivaAmount' => number_format($iva, $this->decimals, ',', '.'),
