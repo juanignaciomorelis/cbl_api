@@ -20,6 +20,7 @@ use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Redis\OpnRedis;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Exceptions\ContabiliumException;
+use App\Repositories\Mongo\LimitationsMongoRepository;
 use Illuminate\Support\Facades\Log;
 
 class VariantService extends Service
@@ -347,7 +348,8 @@ class VariantService extends Service
     }
     
     public function conceptsValidations($payload, $id = false){
-        
+        $limitations = (new LimitationsMongoRepository(JWTAuth::id()))->getLimitationUsages('skus');
+
         if($id){ //Update
 
             if(!$this->conceptRepository->getConceptWithRelations($id)) $this->errors = [...$this->errors, 'ENTITY_NOT_FOUND'];
@@ -369,9 +371,17 @@ class VariantService extends Service
 
             $skus[] = $payload['Codigo'];
         
+            $limitPayload = [];
             if ($payload['Variante']) {
                 foreach($payload['Variante'] as $variante){
-                    $skus[] = $variante['Codigo'];
+                    if($variante['Estado'] ==  'A' && $limitations) $limitations -= 1;
+
+                    if($limitations || $variante['Estado'] == 'I'){
+                        $skus[] = $variante['Codigo'];
+                        $limitPayload[] = $variante;
+                    }else {
+                        unset($variante);
+                    }
                 }
             }
 
