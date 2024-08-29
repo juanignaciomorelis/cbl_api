@@ -73,7 +73,7 @@ class UsuariosAdicionales extends Model
 
     public function budgets()
     {
-        return $this->hasMany(Budget::class, 'IdVendedor', 'IDUsuarioAdicional');
+        return $this->hasMany(Budget::class, 'IDVendedor', 'IDUsuarioAdicional');
     }
 
     public function salePointAdditionalUser()

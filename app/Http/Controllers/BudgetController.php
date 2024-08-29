@@ -53,4 +53,8 @@ class BudgetController extends Controller
     public function export(BudgetParameterRequest $request){
         return $this->budgetService->excelExport($request->all());
     }
+    
+    public function lastNumber(){
+        return response()->json($this->budgetService->lastNumber(), 200);
+    }
 }

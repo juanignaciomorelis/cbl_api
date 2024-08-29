@@ -11,14 +11,16 @@ use Maatwebsite\Excel\Concerns\ShouldAutoSize;
 use Maatwebsite\Excel\Concerns\WithEvents;
 use Maatwebsite\Excel\Events\AfterSheet;
 use Carbon\Carbon;
+use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
+
 
 class BudgetDetailedExport implements FromCollection, WithHeadings, WithEvents, WithStyles, ShouldAutoSize
 {
     protected $data;
 
-    public function __construct($data)
+    public function __construct($data, $userDecimals)
     {
-        $this->data = $this->makeRows($data);
+        $this->data = $this->makeRows($data, $userDecimals);
     }
 
     public function collection()
@@ -39,18 +41,18 @@ class BudgetDetailedExport implements FromCollection, WithHeadings, WithEvents, 
             "Observaciones",
             "Moneda",
             "Total",
-            "Usuario Alta",
-            "Usuario Modifica",
-            "Vendedor",
             "codigo",
             "producto",
             "cantidad",
-            "PrecioUnitario",
+            "Precio Unitario",
             "bonificacion",
-            "iva"
+            "iva",
+            "Usuario Alta",
+            "Usuario Modifica",
+            "Vendedor"
         ];
     }
-    
+
     public function registerEvents(): array
     {
         return [
@@ -79,11 +81,12 @@ class BudgetDetailedExport implements FromCollection, WithHeadings, WithEvents, 
             ],
         ];
     }
-    
-     private function makeRows($query)
+
+  
+    private function makeRows($query, $userDecimals)
     {
         $rows = [];
-        
+
         foreach($query as $budget){
 
             foreach($budget->budgetDetails as $item){
@@ -97,15 +100,15 @@ class BudgetDetailedExport implements FromCollection, WithHeadings, WithEvents, 
                 $budgetItem['observaciones'] =  $budget->Observaciones;
                 $budgetItem['moneda'] =  $budget->currency->currencybase->CodigoMoneda;
                 $budgetItem['total'] =  $budget->ImporteTotalNeto;
-                $budgetItem['alta'] =  $budget->UsuarioAlta;
-                $budgetItem['modifica'] =  $budget->UsuarioModifica;
-                $budgetItem['vendedor'] =  $budget->seller->Email ?? null;
                 $budgetItem['codigo'] = $item->concept->Codigo ?? null;
                 $budgetItem['producto'] = $item->Concepto;
                 $budgetItem['cantidad'] = $item->Cantidad;
-                $budgetItem['PrecioUnitario'] = $item->PrecioUnitario;
+                $budgetItem['PrecioUnitario'] = round($item->PrecioUnitario, $userDecimals);
                 $budgetItem['bonificacion'] = $item->Bonificacion;
                 $budgetItem['iva'] = $item->Iva;
+                $budgetItem['alta'] =  $budget->UsuarioAlta;
+                $budgetItem['modifica'] =  $budget->UsuarioModifica;
+                $budgetItem['vendedor'] =  $budget->seller->Email ?? null;
                 
                 $rows[] = $budgetItem;
             }

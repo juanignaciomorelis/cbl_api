@@ -32,7 +32,7 @@ class ContabiliumValidatorException extends Exception
     public function render($request){
 
         $this->map($request);
-        return response()->json($this->errors,400);
+        return response()->json($this->errors, 400);
     }
 
     private function module($request){
