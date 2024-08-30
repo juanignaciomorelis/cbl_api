@@ -27,6 +27,7 @@ class VariantService extends Service
 {
     public $errors;
     private $attributesSave;
+    private int $limitationUsages
     
     public function __construct(
             public ProductService $productService,
@@ -40,6 +41,7 @@ class VariantService extends Service
             ){
         $this->errors = [];
         $this->attributesSave = [];
+        $this->limitationUsages = 0;
     }
     
     public function store($payload, $isJob = null){
@@ -118,6 +120,11 @@ class VariantService extends Service
             $totalTime = $readPayload + $conceptsValidation + $attributesValidation + $childconceptsValidation +
                          $checkErrorsValidation + $conceptStore + $childconceptsStore;
             
+            
+            //Agrega usos en caso de ser exitoso.
+            if ($this->limitationUsages)
+                (new LimitationsMongoRepository(JWTAuth::id()))->addLimitationUsage('skus', JWTAuth::accountPlan(), $this->limitationUsages);
+
             return [
                 'parentConcept' => $parentConcept,
                 'childConcepts' => $childConcepts,
@@ -589,10 +596,11 @@ class VariantService extends Service
 
     private function freeValidation(&$payload){
         if ($payload['Estado'] == 'A') {
-            $limitation = new LimitationsMongoRepository(JWTAuth::id());
-            $available = $limitation->getLimitationUsages('skus');
+            $available = (new LimitationsMongoRepository(JWTAuth::id()))->getLimitationUsages('skus');
             $available -= 1; //El Concepto Padre Descuenta usos
 
+            throw_if(!$available, new ContabiliumException('NO_USAGES'));
+            
             $usages = 0;
             foreach ($payload['Variante'] as $key => $variant) {
                 if ($variant['Estado'] == 'A' && $available){
@@ -603,9 +611,9 @@ class VariantService extends Service
                 if (!$available && $variant['Estado'] == 'A') unset($payload['Variante'][$key]);
             }
             
-            throw_if(!$payload['Variante'], new ContabiliumException('ENTITI_NOT_FOUND'));
+            throw_if(!$payload['Variante'], new ContabiliumException('ENTITY_NOT_FOUND'));
 
-            $limitation->addLimitationUsage('skus', JWTAuth::accountPlan(), $usages);
+            $this->limitationUsages = $usages;
         }
     }
     
