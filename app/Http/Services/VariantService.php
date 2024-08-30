@@ -611,6 +611,7 @@ class VariantService extends Service
                 if (!$available && $variant['Estado'] == 'A') unset($payload['Variante'][$key]);
             }
             
+            //Mejorar el codigo de error;
             throw_if(!$payload['Variante'], new ContabiliumException('ENTITY_NOT_FOUND'));
 
             $this->limitationUsages = $usages;
