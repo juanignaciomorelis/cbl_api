@@ -44,7 +44,6 @@ class VariantService extends Service
     
     public function store($payload, $isJob = null){
         try{
-
             //Payload
             $time_start = microtime(true);
             $attributes = $payload['Atributo'];
@@ -65,6 +64,10 @@ class VariantService extends Service
             $readPayload = $time_end - $time_start;
 
             //Validation
+            
+            //Se agrega logica de Freemium
+            $this->freeValidation($payload);
+            if(JWTAuth::accountPlan() == 'Freemium') $this->freeValidation($payload);
             $time_start = microtime(true);
             $this->conceptsValidations($payload);
             $time_end = microtime(true);
@@ -348,8 +351,6 @@ class VariantService extends Service
     }
     
     public function conceptsValidations($payload, $id = false){
-        $limitations = (new LimitationsMongoRepository(JWTAuth::id()))->getLimitationUsages('skus');
-
         if($id){ //Update
 
             if(!$this->conceptRepository->getConceptWithRelations($id)) $this->errors = [...$this->errors, 'ENTITY_NOT_FOUND'];
@@ -371,17 +372,9 @@ class VariantService extends Service
 
             $skus[] = $payload['Codigo'];
         
-            $limitPayload = [];
             if ($payload['Variante']) {
                 foreach($payload['Variante'] as $variante){
-                    if($variante['Estado'] ==  'A' && $limitations) $limitations -= 1;
-
-                    if($limitations || $variante['Estado'] == 'I'){
-                        $skus[] = $variante['Codigo'];
-                        $limitPayload[] = $variante;
-                    }else {
-                        unset($variante);
-                    }
+                    $skus[] = $variante['Codigo'];
                 }
             }
 
@@ -591,6 +584,23 @@ class VariantService extends Service
                $concept->deliveryNoteDetail->toArray() ??
                $concept->purchaseOrdersDetail->toArray() ??
                [];
+    }
+
+
+    private function freeValidation(&$payload){
+        if ($payload['Estado'] == 'A') {
+            $limitations = (new LimitationsMongoRepository(JWTAuth::id()))->getLimitationUsages('skus');
+            $limitations -= 1; //El Concepto Padre Descuenta usos
+
+            $limitations = 0;
+            foreach ($payload['Variante'] as $key => $variant) {
+                if ($variant['Estado'] == 'A' && $limitations) $limitations -= 1;
+
+                if (!$limitations && $variant['Estado'] == 'A') unset($payload['Variante'][$key]);
+            }
+
+            throw_if(!$payload['Variante'], new ContabiliumException('ENTITI_NOT_FOUND'));
+        }
     }
     
 }
