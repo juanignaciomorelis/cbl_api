@@ -589,17 +589,23 @@ class VariantService extends Service
 
     private function freeValidation(&$payload){
         if ($payload['Estado'] == 'A') {
-            $limitations = (new LimitationsMongoRepository(JWTAuth::id()))->getLimitationUsages('skus');
-            $limitations -= 1; //El Concepto Padre Descuenta usos
+            $limitation = new LimitationsMongoRepository(JWTAuth::id());
+            $available = $limitation->getLimitationUsages('skus');
+            $available -= 1; //El Concepto Padre Descuenta usos
 
-            $limitations = 0;
+            $usages = 0;
             foreach ($payload['Variante'] as $key => $variant) {
-                if ($variant['Estado'] == 'A' && $limitations) $limitations -= 1;
+                if ($variant['Estado'] == 'A' && $available){
+                    $available -= 1;
+                    $usages += 1;
+                }
 
-                if (!$limitations && $variant['Estado'] == 'A') unset($payload['Variante'][$key]);
+                if (!$available && $variant['Estado'] == 'A') unset($payload['Variante'][$key]);
             }
-
+            
             throw_if(!$payload['Variante'], new ContabiliumException('ENTITI_NOT_FOUND'));
+
+            $limitation->addLimitationUsage('skus', JWTAuth::accountPlan(), $usages);
         }
     }
     
