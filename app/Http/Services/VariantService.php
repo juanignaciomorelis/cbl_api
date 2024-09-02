@@ -269,12 +269,6 @@ class VariantService extends Service
         }
 
         if ($save) {
-            //Se agrega la logica de Freemium
-            if (JWTAuth::accountPlan() == 'Freemium' && $payload['Estado'] == 'A' || true) {
-                $limitation = new LimitationsMongoRepository(JWTAuth::id());
-                $this->freeValidation($childConcepts, isset($childConceptsEdit));
-            }
-
             //Edicion de conceptos hijos
             if ($childConceptsEdit) { //Edicion de conceptos hijos
                 foreach ($childConceptsEdit as $id => $concept) {
@@ -289,6 +283,14 @@ class VariantService extends Service
                     }
                 }
             }
+
+
+            //Se agrega la logica de Freemium
+            if (JWTAuth::accountPlan() == 'Freemium' && $payload['Estado'] == 'A' || true) {
+                $limitation = new LimitationsMongoRepository(JWTAuth::id());
+                $this->freeValidation($childConcepts, isset($childConceptsEdit));
+            }
+            
 
             //Guardado de conceptos hijos
             collect($childConcepts)->chunk(50)->each(function ($concepts) {
