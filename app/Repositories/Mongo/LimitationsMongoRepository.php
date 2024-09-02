@@ -16,9 +16,10 @@ class LimitationsMongoRepository {
     }
 
     public function getLimitations() {
-        //Harcodeo las pruebas
-        //return UserLimitations::where('userId', $this->userId)->first();
-        return UserLimitations::where('userId', $this->userId)->first();
+        $q = UserLimitations::where('userId', $this->userId)->first();
+        
+        if ($q) $this->updateTotalsMounth($q);
+        return $q;
     }
 
 
@@ -99,5 +100,17 @@ class LimitationsMongoRepository {
         $query->save();
 
         return $query->limitations[$limitation]['totals'][$this->date];
+    }
+
+    private function updateTotalsMounth($q){
+        if (!isset($q->limitations['skus']['totals'][$this->date])){
+            $limitations = $q->limitations;
+            foreach ($limitations as $key => $limitation) {
+                if (isset($limitation['totals'])) $limitations[$key]['totals'][$this->date] = 0;
+            }
+
+            $q->limitations = $limitations;
+            $q->save();
+        }
     }
 }
