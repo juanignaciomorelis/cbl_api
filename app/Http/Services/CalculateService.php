@@ -31,10 +31,6 @@ class CalculateService extends Service
         //TODO: Falta implementar la parte de combos
 
     }
-        
-    private function calculatePercent($number, $iva = false){
-        return $iva ? $number / 100 + 1 : $number / 100; # IVA / Rentabilidad
-    }
     
     public function roundWithMultiple($price) {
         
@@ -46,5 +42,13 @@ class CalculateService extends Service
         
         return ($multiple > 0) ? round($price / $multiple) * $multiple : $price;
 
+    }
+    
+    public static function calculateIva($precioUnitario, $iva){
+        return $precioUnitario * (1 + $iva/100);
+    }
+    
+    private function calculatePercent($number, $iva = false){
+        return $iva ? $number / 100 + 1 : $number / 100; # IVA / Rentabilidad
     }
 }

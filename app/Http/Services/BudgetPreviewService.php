@@ -10,12 +10,18 @@ use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\BudgetRepository;
 use Carbon\Carbon;
 use Luecano\NumeroALetras\NumeroALetras;
+use App\Http\Services\CalculateService;
 
 
 
 class BudgetPreviewService {
     private int $decimals;
     private string $theme;
+    private $logoFooter = '';
+    
+    public function __construct(){
+        $this->logoFooter = public_path('images/footer-logo.png');
+    }
 
     public function makeBudget($id){
         $repository = (new BudgetRepository)->getBudget($id);
@@ -329,7 +335,7 @@ class BudgetPreviewService {
         $toText = (new NumeroALetras)->toMoney($footer['total'], $this->decimals);
         $total = number_format(round($footer['total'], $this->decimals), $this->decimals, ',', '.');
         $symbol = $footer['currencySymbol'];
-        $footerLogo = resource_path('pdfPreview/footer-logo.png');
+
         return '
             <table class="footerTable">
                 <tr class="noSpacing" margin="0" height="5">
@@ -356,7 +362,7 @@ class BudgetPreviewService {
             <table height="12">
                 <tr bgcolor="#F2F2F2" height="12" class="noSpacing">
                     <td colspan="7"  height="12" class="noSpacing">
-                        <img width="45" height="12" style="max-height: 12" src="'.$footerLogo.'" alt="logo de Contabilum">
+                        <img width="45" height="12" style="max-height: 12" src="'.$this->logoFooter.'" alt="logo de Contabilum">
                     </td>
                 </tr>
             </table>
@@ -391,6 +397,7 @@ class BudgetPreviewService {
 
 
     public function htmlItems($items){
+        
         $html = '
             <table cellpadding="3" class="itemsTable itemsTableBody">
                 <thead class="itemsTableHead">
@@ -418,7 +425,7 @@ class BudgetPreviewService {
         $noTable = isset($items['noTable']) ? $items['noTable'] : 0;
         unset($items['noTable']);
         foreach ($items as $item) {
-            if (is_numeric($item['unitPrice']) && is_numeric($item['quantity'])) $total = $item['unitPrice'] * $item['quantity'];
+            if (is_numeric($item['unitPrice']) && is_numeric($item['quantity'])) $total = CalculateService::calculateIva($item['unitPrice'], $item['iva']) * $item['quantity'];
                 else $total = '';
             
             if (is_numeric($total)) $total = number_format(round($total,$this->decimals),$this->decimals, ',', '.');
@@ -460,12 +467,11 @@ class BudgetPreviewService {
                     </tr>';
             }
             if ($item == end($items) && !isset($item['isUltimo'])){
-                $footerLogo = resource_path('footer-logo.png');
 
                 $html .='
                      <tr height="12" class="noSpacing">
                         <td colspan="7" height="12" class="noSpacing">
-                            <img bgcolor="#F2F2F2" width="45" height="12" style="max-height: 12" src="'.$footerLogo.'" alt="logo de Contabilum">
+                            <img bgcolor="#F2F2F2" width="45" height="12" style="max-height: 12" src="'.$this->logoFooter.'" alt="logo de Contabilum">
                         </td>
                     </tr>';
             }
