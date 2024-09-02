@@ -162,7 +162,6 @@ class RemittancesPreviewService extends Service {
                 .footer { background-color: #D9D9D9; padding: 10px; text-align: center; }
                 .total { font-size: 9px; text-align: right; }
                 .footerTable { background-color: #F2F2F2 }
-                .footerTableData { height: 20px }
                 .budgetTitle { font-size: 12px }
                 .budgetNumber { font-size: 13px !important }
                 .smallFont { font-size: 8px }
@@ -173,6 +172,8 @@ class RemittancesPreviewService extends Service {
                     line-height: 0;
                 }
                 .itemText { padding-top: 10px }
+                .footerNumber { font-size: 10px, line-height: 10px, margin:0; padding: 0; }
+                .footerSignature { font-size: 11px, line-height: 10px, fontWeight: 600, margin:0; padding: 0; }
             </style>';
     }
 
@@ -186,21 +187,21 @@ class RemittancesPreviewService extends Service {
         }
 
         $documentType = (JWTAuth::country() == 'cl') ? 'RUT' : 'CUIT';
-        $budgetName = (JWTAuth::country() == 'cl') ? 'Cotizaciones' : 'Presupuesto';
+        $budgetName = (JWTAuth::country() == 'cl') ? 'Remito' : 'Remito';
 
         $html = '
             <table class="headerTable">
                 <tr class="noSpacing" margin="0" padding="0" height="5">
-                    <td width="257" height="5" class="noSpacing"></td>
+                    <td width="248" height="5" class="noSpacing"></td>
                     <td valign="middle" height="5" width="55" align="center" class="codeCell noSpacing"></td>
-                    <td width="257" height="5" align="right" class="noSpacing"></td>
+                    <td width="248" height="5" align="right" class="noSpacing"></td>
                 </tr>
                 <tr height="20" class="headerTableRow">
-                    <td rowspan="3" width="257" height="45" class="headerTableData">
+                    <td rowspan="3" width="248" height="45" class="headerTableData">
                         <img style="max-height: 45px" src="'.$logo.'" alt="logo de Contabilum" width="180">
                     </td>
                     <td valign="middle" height="35" width="55" rowspan="3" align="center" class="codeCell"><p style="font-size: 18px; line-height: 1">R <br><span style="font-size: 9px; line-height: 1"> Cod. 91</span> </p></td>
-                    <td width="257" align="right" class="headerTableData"><p class="budgetTitle">'.$budgetName.'</p></td>
+                    <td width="248" align="right" class="headerTableData"><p class="budgetTitle">'.$budgetName.'</p></td>
                 </tr>
                 <tr class="headerTableRow">
                     <td align="right" class="headerTableData"><p class="smallFont">Original</p></td>
@@ -277,18 +278,19 @@ class RemittancesPreviewService extends Service {
         return '
             <table class="footerTable">
                 <tr class="noSpacing" margin="0" height="5">
-                    <td class="noSpacing" margin="0" height="5" colspan="2"></td>
+                    <td class="noSpacing" margin="0" height="5"></td>
                 </tr>
                 <tr>
-                    <td colspan="2" class="footerTableData"><p style="font-size: 8px">'.nl2br($footer['observations']).'</p></td>
+                    <td height="10" align="left" class="footerTableData"><p class="footerNumber">Cantidad total: '.$footer['quantity'].'</p></td>
                 </tr>
-                <tr class="noSpacing" margin="0" height="65">
-                    <td class="noSpacing" margin="0" height="65" colspan="2"></td>
+                <tr>
+                    <td height="10" align="left" class="footerTableData"><p class="footerNumber">VPS: '.$symbol.' '.$total. '</p></td>
                 </tr>
-                 <tr>
-                    <td class="footerTableData"></td>
-                    <td align="right" class="footerTableData"><p  class="budgetNumber">VPS: '.$symbol.' '.$total. '</p></td>
-                    <td align="right" class="footerTableData"><p  class="budgetNumber">Cantidad: '.$footer['quantity'].'</p></td>
+                <tr>
+                    <td height="80" class="footerTableData"><p style="font-size: 8px">'.nl2br($footer['observations']).'</p></td>
+                </tr>
+                <tr>
+                    <td height="30" align="right" class="footerTableData"><b class="footerSignature">Recibí conforme_________________________</b></td>
                 </tr>
             </table>';
     }
@@ -301,14 +303,14 @@ class RemittancesPreviewService extends Service {
                     <tr class="itemsTableRow">
                         <th width="60" color="white" align="center" class="itemsTableHeader">Cantidad</th>
                         <th width="110" color="white" align="center" class="itemsTableHeader">Código</th>
-                        <th width="398" color="white" align="center" class="itemsTableHeader">Descripción</th>
+                        <th width="382" color="white" align="center" class="itemsTableHeader">Descripción</th>
                     </tr>
                 </thead>
             <tbody height="650" class="itemsTableBody">
                  <tr class="noSpacing itemsTableRow" margin="0" height="10">
                     <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="110" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="398" class="noSpacing itemsTableData last" margin="0" height="10"></td>
+                    <td width="382" class="noSpacing itemsTableData last" margin="0" height="10"></td>
                 </tr>';
         
         $noTable = isset($items['noTable']) ? $items['noTable'] : 0;
@@ -320,23 +322,38 @@ class RemittancesPreviewService extends Service {
                 <tr height="'.$item['itemHeight'].'" valign="middle"  class="itemsTableRow">
                     <td height="'.$item['itemHeight'].'" width="60" valign="middle" align="center" class="itemsTableData">'.$item['quantity'].'</td>
                     <td width="110" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$code.'</td>
-                    <td width="398" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData last">'.$item['description'].'</td>
-                </tr>
-                <tr class="noSpacing itemsTableRow" margin="0" height="10">
-                    <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="110" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="398" class="noSpacing itemsTableData last" margin="0" height="10"></td>
-                </tr>
-                ';
+                    <td width="382" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData last">'.$item['description'].'</td>
+                </tr>';
             
-            if (!$noTable && $item == end($items)){
-                $total = (570 - $item['tableHeight']);
-
+            if ($item == end($items)){
+                $isPenultimo = isset($item['isPenultimo']) && $item['isPenultimo'] == true;
+                $isUltimo = isset($item['isUltimo']) && $item['isUltimo'] == true;
+            
+                $footerItemHeight = ($isPenultimo || $isUltimo) ? 155 : 0;
+                $total = (525 - ($item['tableHeight'] + $footerItemHeight));
+                //if($isUltimo) dd($total, $item['tableHeight'], $footerItemHeight);
                 $html .='
                     <tr height="'.$total.'" class="itemsTableRow">
-                        <td height="'.$total.'" class="itemsTableData"></td>
-                        <td height="'.$total.'" class="itemsTableData"></td>
-                        <td height="'.$total.'" class="itemsTableData"></td>
+                        <td height="'.$total.'" class="noSpacing itemsTableData lastItemBorder"></td>
+                        <td height="'.$total.'" class="noSpacing itemsTableData lastItemBorder"></td>
+                        <td height="'.$total.'" class="noSpacing itemsTableData last lastItemBorder"></td>
+                    </tr>';
+            }
+            if ($item == end($items) && !isset($item['isUltimo'])){
+                $footerLogo = resource_path('pdfPreview/footer-logo.png');
+
+                $html .='
+                     <tr height="12" class="noSpacing">
+                        <td colspan="7" height="12" class="noSpacing">
+                            <img bgcolor="#F2F2F2" width="45" height="12" style="max-height: 12" src="'.$footerLogo.'" alt="logo de Contabilum">
+                        </td>
+                    </tr>';
+            }
+            if (isset($item['isPenultimo']) && $item['isPenultimo'] == true){
+                $total = 155;
+                $html .='
+                    <tr bgcolor="#F2F2F2" height="'.$total.'" class="noSpacing">
+                        <td colspan="7" height="'.$total.'"></td>
                     </tr>';
             }
         }
@@ -346,11 +363,6 @@ class RemittancesPreviewService extends Service {
 
     public function lastTable($tableHeight){
         $total = (350 - $tableHeight);
-        return '
-            <tr height="'.$total.'" class="itemsTableRow">
-                <td height="'.$total.'" class="itemsTableData"></td>
-                <td height="'.$total.'" class="itemsTableData"></td>
-                <td height="'.$total.'" class="itemsTableData last"></td>
-            </tr>';
+        return '';
     }
 }

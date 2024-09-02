@@ -11,6 +11,8 @@ use App\Repositories\Mssql\BudgetRepository;
 use Carbon\Carbon;
 use Luecano\NumeroALetras\NumeroALetras;
 
+
+
 class BudgetPreviewService {
     private int $decimals;
     private string $theme;
@@ -203,7 +205,7 @@ class BudgetPreviewService {
                 .headerTableData { padding: 2px 5px; font-size: 9px; }
                 .itemsTableData { font-size: 8px; border-left: 1px solid #D9D9D9; }
                 .last { border-right: 1px solid #D9D9D9; }
-                .itemsTableBody { border-bottom: 1px solid #D9D9D9; }
+                .lastItemBorder { border-bottom: 1px solid #D9D9D9; }
                 .footer { background-color: #D9D9D9; padding: 10px; text-align: center; }
                 .total { font-size: 9px; text-align: right; }
                 .footerTable { background-color: #F2F2F2 }
@@ -216,6 +218,11 @@ class BudgetPreviewService {
                     margin:0;
                     padding: 0;
                     line-height: 0;
+                }
+                .noSpacingItem {
+                    margin:0;
+                    padding: 0;
+                    line-height: 8px;
                 }
                 .itemText { padding-top: 10px }
             </style>';
@@ -322,7 +329,7 @@ class BudgetPreviewService {
         $toText = (new NumeroALetras)->toMoney($footer['total'], $this->decimals);
         $total = number_format(round($footer['total'], $this->decimals), $this->decimals, ',', '.');
         $symbol = $footer['currencySymbol'];
-
+        $footerLogo = resource_path('pdfPreview/footer-logo.png');
         return '
             <table class="footerTable">
                 <tr class="noSpacing" margin="0" height="5">
@@ -345,7 +352,15 @@ class BudgetPreviewService {
                     <td class="footerTableData"></td>
                     <td align="right" class="footerTableData"><p  class="budgetNumber">Importe Total: '.$symbol.' '.$total. '</p></td>
                 </tr>
-            </table>';
+            </table>
+            <table height="12">
+                <tr bgcolor="#F2F2F2" height="12" class="noSpacing">
+                    <td colspan="7"  height="12" class="noSpacing">
+                        <img width="45" height="12" style="max-height: 12" src="'.$footerLogo.'" alt="logo de Contabilum">
+                    </td>
+                </tr>
+            </table>
+            ';
     }
 
 
@@ -412,37 +427,53 @@ class BudgetPreviewService {
             
             $html .= '
                 <tr height="'.$item['itemHeight'].'" valign="middle"  class="itemsTableRow">
-                    <td height="'.$item['itemHeight'].'" width="70" valign="middle" align="center" class="itemsTableData">'.$item['quantity'].'</td>
-                    <td width="60" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$code.'</td>
-                    <td width="188" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$item['description'].'</td>
-                    <td width="94" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$unitPrice.'</td>
-                    <td width="40" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$item['iva'].' % </td>
-                    <td width="35" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$item['bonus'].' %</td>
-                    <td width="65" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData last">'.$total.'</td>
-                </tr>
-                <tr class="noSpacing itemsTableRow" margin="0" height="10">
-                    <td width="70" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="188" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="94" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="35" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="65" class="noSpacing itemsTableData last" margin="0" height="10"></td>
+                    <td height="'.$item['itemHeight'].'" width="70" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$item['quantity'].'</td>
+                    <td width="60" height="'.$item['itemHeight'].'" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$code.'</td>
+                    <td width="188" height="'.$item['itemHeight'].'" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$item['description'].'</td>
+                    <td width="94" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$unitPrice.'</td>
+                    <td width="40" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$item['iva'].' % </td>
+                    <td width="35" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$item['bonus'].' %</td>
+                    <td width="65" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData last">'.$total.'</td>
                 </tr>
                 ';
             
-            if (!$noTable && $item == end($items)){
-                $total = (600 - $item['tableHeight']);
-                $total = 0;
+               
+
+            if ($item == end($items)){
+                $isPenultimo = isset($item['isPenultimo']) && $item['isPenultimo'] == true;
+                $isUltimo = isset($item['isUltimo']) && $item['isUltimo'] == true;
+            
+                $footerItemHeight = ($isPenultimo || $isUltimo) ? 155 : 0;
+                $total = (525 - ($item['tableHeight'] + $footerItemHeight));
+                //if($isUltimo) dd($total, $item['tableHeight'], $footerItemHeight);
+
+        
                 $html .='
                     <tr height="'.$total.'" class="itemsTableRow">
-                        <td height="'.$total.'" class="itemsTableData"></td>
-                        <td height="'.$total.'" class="itemsTableData"></td>
-                        <td height="'.$total.'" class="itemsTableData"></td>
-                        <td height="'.$total.'" class="itemsTableData"></td>
-                        <td height="'.$total.'" class="itemsTableData"></td>
-                        <td height="'.$total.'" class="itemsTableData"></td>
-                        <td height="'.$total.'" class="itemsTableData last"></td>
+                        <td height="'.$total.'" class="noSpacing itemsTableData lastItemBorder"></td>
+                        <td height="'.$total.'" class="noSpacing itemsTableData lastItemBorder"></td>
+                        <td height="'.$total.'" class="noSpacing itemsTableData lastItemBorder"></td>
+                        <td height="'.$total.'" class="noSpacing itemsTableData lastItemBorder"></td>
+                        <td height="'.$total.'" class="noSpacing itemsTableData lastItemBorder"></td>
+                        <td height="'.$total.'" class="noSpacing itemsTableData lastItemBorder"></td>
+                        <td height="'.$total.'" class="noSpacing itemsTableData last lastItemBorder"></td>
+                    </tr>';
+            }
+            if ($item == end($items) && !isset($item['isUltimo'])){
+                $footerLogo = resource_path('footer-logo.png');
+
+                $html .='
+                     <tr height="12" class="noSpacing">
+                        <td colspan="7" height="12" class="noSpacing">
+                            <img bgcolor="#F2F2F2" width="45" height="12" style="max-height: 12" src="'.$footerLogo.'" alt="logo de Contabilum">
+                        </td>
+                    </tr>';
+            }
+            if (isset($item['isPenultimo']) && $item['isPenultimo'] == true){
+                $total = 155;
+                $html .='
+                    <tr bgcolor="#F2F2F2" height="'.$total.'" class="noSpacing">
+                        <td colspan="7" height="'.$total.'"></td>
                     </tr>';
             }
         }
@@ -452,16 +483,7 @@ class BudgetPreviewService {
 
     public function lastTable($tableHeight){
         $total = (350 - $tableHeight);
-        return '
-            <tr height="'.$total.'" class="itemsTableRow">
-                <td height="'.$total.'" class="itemsTableData"></td>
-                <td height="'.$total.'" class="itemsTableData"></td>
-                <td height="'.$total.'" class="itemsTableData"></td>
-                <td height="'.$total.'" class="itemsTableData"></td>
-                <td height="'.$total.'" class="itemsTableData"></td>
-                <td height="'.$total.'" class="itemsTableData"></td>
-                <td height="'.$total.'" class="itemsTableData last"></td>
-            </tr>';
+        return '';
     }
 
 

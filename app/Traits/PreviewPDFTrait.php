@@ -13,26 +13,26 @@ trait PreviewPDFTrait{
     private function arrayChunky($budgets, $itemHeight) : array {
         $newBudget=[];
         $budgetHeight = 0;
-        $tableHeight = 0;
+        $tableHeight = 10;
         $count = count($budgets);
         $b = 0;
 
         for ($i=0; $i < $count; $i++){
-            if (isset($budgets[$i]['code'])) $budgetCode = $this->calculateTextHeight($budgets[$i]['code'],80,8);
+            if (isset($budgets[$i]['code'])) $budgetCode = $this->calculateTextHeight($budgets[$i]['code'],60,8);
             else $budgetCode = 0;
 
-            $budgetDescription = $this->calculateTextHeight($budgets[$i]['description'],185,8);
+            $budgetDescription = $this->calculateTextHeight($budgets[$i]['description'],188,8);
             
             $budgetHeight = ($budgetCode > $budgetDescription) ? $budgetCode : $budgetDescription;
             
             $tableHeight += ($budgetHeight + 20);
             
             if($tableHeight > $itemHeight){
-                if(($count-1) != $i) $tableHeight = $budgetHeight + 20;
-                $newBudget[$b + 1][] = [...$budgets[$i], 'tableHeight' => $tableHeight, 'itemHeight' => $budgetHeight];
+                if(($count-1) != $i) $tableHeight = $budgetHeight + 10;
+                $newBudget[$b + 1][] = [...$budgets[$i], 'tableHeight' => $tableHeight, 'itemHeight' => ($budgetHeight + 20)];
                 $b++;
             } else {
-                $newBudget[$b][] = [...$budgets[$i], 'tableHeight' => $tableHeight, 'itemHeight' => $budgetHeight];
+                $newBudget[$b][] = [...$budgets[$i], 'tableHeight' => $tableHeight, 'itemHeight' => ($budgetHeight + 20)];
             }
         }
 
@@ -55,15 +55,12 @@ trait PreviewPDFTrait{
             //Refactorizar array
             //dd($penultimaPaginaRefact);
             
-            $penultimaPagina = $newBudget[($countNewBudget - 1) -1];
             $ultimaPagina = $newBudget[$countNewBudget -1];
-            unset($newBudget[($countNewBudget - 1) -1]);
             unset($newBudget[$countNewBudget -1]);
             
             //dd($penultimaPaginaRefact, $ultimaPagina);
             
             //$budgetPageMerge = array_merge($penultimaPaginaRefact, $ultimaPagina);
-            $budgetPageMerge = array_merge($penultimaPagina, $ultimaPagina);
             
             /*
              * Sumamos el itemHeight de todos los elementos de BudgetPageMerge + 20 = 
@@ -72,11 +69,11 @@ trait PreviewPDFTrait{
             
             $sumaItemHeight = 0;
             
-            foreach($budgetPageMerge as $item) {
+            foreach($ultimaPagina as $item) {
                 $sumaItemHeight = ($sumaItemHeight + $item['itemHeight']) + 20;
             }
             
-            $totalPaginasMergeadas = (int)round($sumaItemHeight / 250);
+            $totalPaginasMergeadas = (int)round($sumaItemHeight / 345);
             
             //dd($totalPaginasMergeadas);
             //dd($budgetPageMerge);
@@ -97,16 +94,16 @@ trait PreviewPDFTrait{
             //$ultimaPaginaRefact = [];
             
             $newBudget2 = [];
-            $count2 = count($budgetPageMerge);
-            $tableHeight2 = 0;
-            $itemHeight2 = 550;
+            $count2 = count($ultimaPagina);
+            $tableHeight2 = 10;
+            $itemHeight2 = 345;  
             $b2 = 0;
 
             for ($i2=0; $i2 < $count2; $i2++){
                 
-                $budgetHeight = $budgetPageMerge[$i2]['itemHeight'];
+                $budgetHeight = $ultimaPagina[$i2]['itemHeight'];
 
-                $tableHeight2 += ($budgetHeight + 20);
+                $tableHeight2 += $budgetHeight;
 
                 /*if ($b2 == ($totalPaginasMergeadas - 2) || $b2 == ($totalPaginasMergeadas - 1)) {
                     $itemHeight2 = 250;
@@ -116,23 +113,43 @@ trait PreviewPDFTrait{
                     $itemHeight2 = 250;
                 }*/
                 
-                if($totalPaginasMergeadas >= 2 && $b2 == ($totalPaginasMergeadas - 1)) {
-                    $itemHeight2 = 250;
-                }
+                // if($b2 >= 1) {
+                //     $itemHeight2 = 250;
+                // }
 
                 if($tableHeight2 > $itemHeight2){
-                    if(($count2 - 1) != $i2) $tableHeight2 = ($budgetHeight + 20); //Reinicio de pagina
-                    $newBudget2[$b2 + 1][] = [...$budgetPageMerge[$i2], 'tableHeight' => $tableHeight2, 'itemHeight' => $budgetHeight];
+                    if(($count2 - 1) != $i2) $tableHeight2 = $budgetHeight + 10; //Reinicio de pagina
+                    $newBudget2[$b2 + 1][] = [...$ultimaPagina[$i2], 'tableHeight' => $tableHeight2, 'itemHeight' => $budgetHeight, 'esPenultima' => true];
                     $b2++;
                 } else {
-                    $newBudget2[$b2][] = [...$budgetPageMerge[$i2], 'tableHeight' => $tableHeight2, 'itemHeight' => $budgetHeight];
+                    $newBudget2[$b2][] = [...$ultimaPagina[$i2], 'tableHeight' => $tableHeight2, 'itemHeight' => $budgetHeight];
                 }
             }
-            dd($totalPaginasMergeadas, $b2 + 1);
-            //dd($newBudget2);
+
+            $cantidadPaginasFinales = count($newBudget2);
+
+            if($cantidadPaginasFinales >= 2) {
+                $cantidadItemsArr1 = count($newBudget2[0]);
+                $cantidadItemsArr2 = count($newBudget2[1]);
+            
+                // Inserta 'isPenultimo' en el último item del primer array
+                if ($cantidadItemsArr1 > 0) {
+                    $newBudget2[0][$cantidadItemsArr1 - 1]['isPenultimo'] = true;
+                }
+            
+                // Inserta 'isUltimo' en el último item del segundo array
+                if ($cantidadItemsArr2 > 0) {
+                    $newBudget2[1][$cantidadItemsArr2 - 1]['isUltimo'] = true;
+                }
+            } else {
+                $newBudget2[0][$count2 - 1]['isUltimo'] = true;
+            }
+
             
             $budgetMege = array_merge($newBudget, $newBudget2);
-            
+
+     
+
             //dd($budgetMege);
             
             /*foreach($budgetPageMerge as $key => $item) {
@@ -150,7 +167,13 @@ trait PreviewPDFTrait{
             $newBudget[$countNewBudget] = $penultimaPaginaRefact2; //Agrego penultima pagina refactorizada
             $newBudget[$countNewBudget + 1] = $ultimaPaginaRefact; //Agrego ultima pagina*/
             
+        } else {
+            $cantidadItemsArr1 = count($newBudget[0]);
+            $newBudget[0][$cantidadItemsArr1 - 1]['isUltimo'] = true;
+            $budgetMege = $newBudget;
         }
+
+        //dd($budgetMege);
         
         return [$budgetMege, $tableHeight];
     }
