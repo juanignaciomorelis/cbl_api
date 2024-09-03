@@ -258,8 +258,8 @@ class BudgetPreviewService {
                     <td width="248" height="5" align="right" class="noSpacing"></td>
                 </tr>
                 <tr height="20" class="headerTableRow">
-                    <td rowspan="3" width="248" height="45" class="headerTableData" style="overflow:hidden;height:45">
-                        <img height="85" style="max-height: 45px" src="'.$logo.'" alt="logo de Contabilum">
+                    <td rowspan="2" width="248" height="35" class="noSpacing">
+                        <img width="180" height="35" src="'.$logo.'" alt="logo"  />
                     </td>
                     <td valign="middle" height="35" width="52" rowspan="3" align="center" class="codeCell"><p style="font-size: 18px; line-height: 1">X <span style="font-size: 9px; line-height: 1"> Cod. P</span> </p></td>
                     <td width="248" align="right" class="headerTableData"><p class="budgetTitle">'.$budgetName.'</p></td>
@@ -307,25 +307,25 @@ class BudgetPreviewService {
                     <td align="right" class="infoTableData noSpacing" height="5" colspan="2"></td>
                 </tr>
                  <tr class="infoTableRow">
-                        <td align="right" class="infoTableData" colspan="2"><p>'.$header['person']['seller'].'</p></td>
+                    <td align="right" class="infoTableData" colspan="2"><p>'.$header['person']['seller'].'</p></td>
                 </tr>
                 <tr class="infoTableRow">
-                        <td class="infoTableData" colspan="2"><p>Razón social '.$header['person']['businessName'].'</p></td>
+                    <td class="infoTableData" colspan="2"><p>Razón social '.$header['person']['businessName'].'</p></td>
                 </tr>
                 <tr class="infoTableRow">
-                        <td class="infoTableData" colspan="2"><p>Domicilio '.$header['person']['addres'].'  Tel '.$header['person']['phone'].'</p></td>
+                    <td class="infoTableData" colspan="2"><p>Domicilio '.$header['person']['addres'].'  Tel '.$header['person']['phone'].'</p></td>
                 </tr>
-                    <tr class="infoTableRow">
-                        <td class="infoTableData"><p>Ubicación '.$header['person']['province'].' '.$header['person']['city'].'</p></td>
-                        <td class="infoTableData"><p>'.$header['person']['documentType'].' : '.$header['person']['documentNº'].'</p></td>
-                    </tr>
-                    <tr  class="infoTableRow">
-                        <td class="infoTableData"><p>Condición de venta '.$header['person']['salesCondition'].'</p></td>
-                        <td class="infoTableData"><p>Condición de IVA: '.$header['person']['ivaCondition'].'</p></td>
-                    </tr>
-                    <tr class="noSpacing" margin="0" height="5">
-                        <td class="noSpacing" margin="0" height="5" colspan="2"></td>
-                    </tr>
+                <tr class="infoTableRow">
+                    <td class="infoTableData"><p>Ubicación '.$header['person']['province'].' '.$header['person']['city'].'</p></td>
+                     <td class="infoTableData"><p>'.$header['person']['documentType'].' : '.$header['person']['documentNº'].'</p></td>
+                </tr>
+                <tr class="infoTableRow">
+                    <td class="infoTableData"><p>Condición de venta '.$header['person']['salesCondition'].'</p></td>
+                    <td class="infoTableData"><p>Condición de IVA: '.$header['person']['ivaCondition'].'</p></td>
+                </tr>
+                <tr class="noSpacing" margin="0" height="5">
+                    <td class="noSpacing" margin="0" height="5" colspan="2"></td>
+                </tr>
             </table>';
         
         return preg_replace("/[\r\n|\n|\r]+/", '', $html);
@@ -361,9 +361,9 @@ class BudgetPreviewService {
                 </tr>
             </table>
             <table height="12">
-                <tr bgcolor="#F2F2F2" height="12" class="noSpacing">
+                <tr height="12" class="noSpacing">
                     <td colspan="7"  height="12" class="noSpacing">
-                        <img width="45" height="12" style="max-height: 12" src="'.$this->logoFooter.'" alt="logo de Contabilum">
+                        <img width="45" height="12" style="max-height: 12" src="'.$this->logoFooter.'" alt="footer 1" />
                     </td>
                 </tr>
             </table>
@@ -448,12 +448,12 @@ class BudgetPreviewService {
                
 
             if ($item == end($items)){
-                $isPenultimo = isset($item['isPenultimo']) && $item['isPenultimo'] == true;
-                $isUltimo = isset($item['isUltimo']) && $item['isUltimo'] == true;
+                $isBeforeLast = isset($item['isBeforeLast']) && $item['isBeforeLast'] == true;
+                $isLast = isset($item['isLast']) && $item['isLast'] == true;
             
-                $footerItemHeight = ($isPenultimo || $isUltimo) ? 155 : 0;
+                $footerItemHeight = ($isBeforeLast || $isLast) ? 155 : 0;
                 $total = (525 - ($item['tableHeight'] + $footerItemHeight));
-        
+
                 $html .='
                     <tr height="'.$total.'" class="itemsTableRow">
                         <td height="'.$total.'" class="noSpacing itemsTableData lastItemBorder"></td>
@@ -465,16 +465,18 @@ class BudgetPreviewService {
                         <td height="'.$total.'" class="noSpacing itemsTableData last lastItemBorder"></td>
                     </tr>';
             }
-            if ($item == end($items) && !isset($item['isUltimo'])){
+            if ($item == end($items) && !isset($item['isLast'])){
 
                 $html .='
                      <tr height="12" class="noSpacing">
-                        <td colspan="7" height="12" class="noSpacing">
-                            <img bgcolor="#F2F2F2" width="45" height="12" style="max-height: 12" src="'.$this->logoFooter.'" alt="logo de Contabilum">
+                        <td align="center" colspan="7" height="12" class="noSpacing">
+                            <img bgcolor="#F2F2F2" width="45" height="12" style="max-height: 12" src="'.$this->logoFooter.'" alt="footer 2" />
                         </td>
                     </tr>';
             }
-            if (isset($item['isPenultimo']) && $item['isPenultimo'] == true){
+        
+
+            if (isset($item['isBeforeLast']) && $item['isBeforeLast'] == true){
                 $total = 155;
                 $html .='
                     <tr bgcolor="#F2F2F2" height="'.$total.'" class="noSpacing">
