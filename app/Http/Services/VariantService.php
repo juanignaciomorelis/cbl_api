@@ -119,7 +119,7 @@ class VariantService extends Service
             
             //Agrega usos en caso de ser exitoso.
             if ($this->limitationUsages)
-                (new LimitationsMongoRepository(JWTAuth::id()))->addLimitationUsage('skus', JWTAuth::accountPlan(), $this->limitationUsages);
+                (new LimitationsMongoRepository(JWTAuth::id()))->addLimitationUsage('skus', JWTAuth::plan(), $this->limitationUsages);
 
             return [
                 'parentConcept' => $parentConcept,
@@ -197,8 +197,7 @@ class VariantService extends Service
     }
 
     public function childconcepts($concepts, $conceptId, $payload, $save = false){
-        $freemium = 0;
-        if ($freemium || true){
+        if ($freemium = JWTAuth::hasPlan('Freemium') || true){
             $limitation = new LimitationsMongoRepository(JWTAuth::id());
             $freemium = 1;
         }
@@ -308,7 +307,7 @@ class VariantService extends Service
                 //Guardado de conceptos hijos
                 collect($childConcepts)->chunk(50)->each(function ($concepts) {
                     //Logica de guardado de limitaciones
-                    if (isset($limitation)) $limitation->addLimitationUsage('skus', JWTAuth::accountPlan());
+                    if (isset($limitation)) $limitation->addLimitationUsage('skus', JWTAuth::plan());
 
                     Concept::insert($concepts->toArray()); //SQLServer limita BULK INSERT a 2100 parametros
                 });
