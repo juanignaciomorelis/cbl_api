@@ -11,6 +11,7 @@ use App\Repositories\Mssql\BudgetRepository;
 use Carbon\Carbon;
 use Luecano\NumeroALetras\NumeroALetras;
 use App\Http\Services\CalculateService;
+use Illuminate\Support\Facades\Request;
 
 class BudgetPreviewService {
     private int $decimals;
@@ -237,7 +238,9 @@ class BudgetPreviewService {
         //Hay 3 tipos de datos [user], [person], [budget]
         $logo = '';
         if (!empty($header['user']['logo'])){
-            $logo = config('images.budget.user_logo') . $header['user']['logo'];
+            //$logo = config('images.budget.user_logo') . $header['user']['logo'];
+            $logoUrl = Request::root() . '/files/usuarios/' . $header['user']['logo'];
+            $logo = file_exists($logoUrl) ? $logoUrl : $logo;
         }
 
         $documentType = (JWTAuth::country() == 'cl') ? 'RUT' : 'CUIT';
@@ -254,8 +257,8 @@ class BudgetPreviewService {
                     <td width="248" height="5" align="right" class="noSpacing"></td>
                 </tr>
                 <tr height="20" class="headerTableRow">
-                    <td rowspan="3" width="248" height="45" class="headerTableData">
-                        <img style="max-height: 45px" src="'.$logo.'" alt="logo de Contabilum" width="180">
+                    <td rowspan="3" width="248" height="45" class="headerTableData" style="overflow:hidden;height:45">
+                        <img height="85" style="max-height: 45px" src="'.$logo.'" alt="logo de Contabilum">
                     </td>
                     <td valign="middle" height="35" width="52" rowspan="3" align="center" class="codeCell"><p style="font-size: 18px; line-height: 1">X <span style="font-size: 9px; line-height: 1"> Cod. P</span> </p></td>
                     <td width="248" align="right" class="headerTableData"><p class="budgetTitle">'.$budgetName.'</p></td>
