@@ -11,8 +11,7 @@ use App\Repositories\Mssql\BudgetRepository;
 use Carbon\Carbon;
 use Luecano\NumeroALetras\NumeroALetras;
 use App\Http\Services\CalculateService;
-
-
+use Illuminate\Support\Facades\Storage;
 
 class BudgetPreviewService {
     private int $decimals;
@@ -239,8 +238,7 @@ class BudgetPreviewService {
         //Hay 3 tipos de datos [user], [person], [budget]
         $logo = '';
         if (!empty($header['user']['logo'])){
-            $domain = env(strtoupper(JWTAuth::country()).'_DOMAIN');
-            $logo = 'https://'.$domain.'/static/images/'.$header['user']['logo'];
+            $logo = config('images.budget.user_logo') . $header['user']['logo'];
         }
 
         $documentType = (JWTAuth::country() == 'cl') ? 'RUT' : 'CUIT';
