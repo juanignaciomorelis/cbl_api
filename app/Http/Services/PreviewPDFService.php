@@ -136,10 +136,6 @@ class PreviewPDFService
 
         $filePath = str_replace("-api", "", $urlPath);
 
-        if (!file_exists($filePath)) {
-            die("Archivo no encontrado: $filePath");
-        }
-
         $this->pdf->setSourceFile($filePath);
         $tplId = $this->pdf->importPage(1);
 
