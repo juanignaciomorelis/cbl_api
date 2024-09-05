@@ -106,7 +106,7 @@ class LimitationsMongoRepository {
         if (!isset($q->limitations['skus']['totals'][$this->date])){
             $limitations = $q->limitations;
             foreach ($limitations as $key => $limitation) {
-                if (isset($limitation['totals'])) $limitations[$key]['totals'][$this->date] = 0;
+                if (isset($limitation['totals']) && is_array($limitation['totals'])) $limitations[$key]['totals'][$this->date] = 0;
             }
 
             $q->limitations = $limitations;
