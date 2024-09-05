@@ -4,9 +4,12 @@ namespace App\Http\Services;
 
 use App\Providers\Addons\Facades\JWTAuth;
 use Luecano\NumeroALetras\NumeroALetras;
+use App\Traits\fileManagementTrait;
 
 class PreviewPersonalizedService {
     private int $decimals;
+    
+    use fileManagementTrait;
 
     public function __construct() {
         $this->decimals = JWTAuth::user()->CantidadDecimales;
@@ -72,8 +75,7 @@ class PreviewPersonalizedService {
         //Hay 3 tipos de datos [user], [person], [budget]
         $logo = '';
         if (!empty($header['user']['logo'])){
-            $domain = env(strtoupper(JWTAuth::country()).'_DOMAIN');
-            $logo = 'https://'.$domain.'/static/images/'.$header['user']['logo'];
+            $logo = $this->getUserLogo($header['user']['logo']);
         }
 
         $documentType = (JWTAuth::country() == 'cl') ? 'RUT' : 'CUIT';

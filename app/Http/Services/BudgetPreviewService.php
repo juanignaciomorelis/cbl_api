@@ -11,12 +11,14 @@ use App\Repositories\Mssql\BudgetRepository;
 use Carbon\Carbon;
 use Luecano\NumeroALetras\NumeroALetras;
 use App\Http\Services\CalculateService;
-use Illuminate\Support\Facades\Request;
+use App\Traits\fileManagementTrait;
 
 class BudgetPreviewService {
     private int $decimals;
     private string $theme;
     private $logoFooter = '';
+    
+    use fileManagementTrait;
     
     public function __construct(){
         $this->logoFooter = public_path('images/footer-logo.png');
@@ -239,9 +241,7 @@ class BudgetPreviewService {
         //Hay 3 tipos de datos [user], [person], [budget]
         $logo = '';
         if (!empty($header['user']['logo'])){
-            //En un entorno local si no existe una instancia de .net con los files levantados no funciona
-            $logoUrl = Request::root() . '/files/usuarios/' . $header['user']['logo'];
-            $logo = str_replace("-api", "", $logoUrl);
+            $logo = $this->getUserLogo($header['user']['logo']);
         }
 
         $documentType = (JWTAuth::country() == 'cl') ? 'RUT' : 'CUIT';

@@ -4,14 +4,14 @@ namespace App\Http\Services;
 
 use App\Exceptions\ContabiliumException;
 use App\Traits\PreviewPDFTrait;
+use App\Traits\fileManagementTrait;
 use setasign\Fpdi\Tcpdf\Fpdi;
 use TCPDF;
-use Illuminate\Support\Facades\Request;
-use Illuminate\Support\Facades\Http;
 
 class PreviewPDFService
 {
     use PreviewPDFTrait;
+    use fileManagementTrait;
 
     protected $pdf;
     protected int $budgetHeight;
@@ -132,20 +132,7 @@ class PreviewPDFService
 
     private function personalizedPreview($last = 0, $templateNombre){
 
-        $fileUrl = $last ? Request::root() . '/fe/Template' . $templateNombre . 'Final.pdf'
-                         : Request::root() . '/fe/Template' . $templateNombre . '.pdf';
-
-        $fileUrl = str_replace("-api", "", $fileUrl);
-        
-        //Crea un archivo temporal para almacenar el PDF ////
-        $response = Http::get($fileUrl);
-        
-        $pdfContent = $response->body();
-
-        $tempFile = tempnam(sys_get_temp_dir(), 'pdf_');
-        
-        file_put_contents($tempFile, $pdfContent);
-        /////////////////////////////////////////////////////
+        $tempFile = $this->getFileBudgetTemplatePersonalized($last, $templateNombre);
 
         $this->pdf->setSourceFile($tempFile);
         $tplId = $this->pdf->importPage(1);
