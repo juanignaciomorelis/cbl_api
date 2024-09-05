@@ -6,6 +6,7 @@ use App\Exceptions\ContabiliumException;
 use App\Traits\PreviewPDFTrait;
 use setasign\Fpdi\Tcpdf\Fpdi;
 use TCPDF;
+use Illuminate\Support\Facades\Request;
 
 class PreviewPDFService
 {
@@ -70,7 +71,7 @@ class PreviewPDFService
             array_pop($budgets);
             
             if(!$budgets) $last = 1;
-            if($personalized) $this->personalizedPreview($last);
+            if($personalized) $this->personalizedPreview($last, $data['template']);
             
             if($last){
                 $html .= $budgetPreview->lastTable($this->tableHeight).'</tbody></table>';
@@ -128,11 +129,17 @@ class PreviewPDFService
         }
     }
 
-    private function personalizedPreview($last = 0){
-        $filePath = $last ? resource_path('pdfPreview/TemplateCBLFinal.pdf') : resource_path('pdfPreview/TemplateCBL.pdf');
+    private function personalizedPreview($last = 0, $templateNombre){
+
+        $urlPath = $last ? Request::root() . '/fe/Template' . $templateNombre . 'Final.pdf'
+                         : Request::root() . '/fe/Template' . $templateNombre . '.pdf';
+
+        $filePath = str_replace("-api", "", $urlPath);
+
         if (!file_exists($filePath)) {
             die("Archivo no encontrado: $filePath");
         }
+
         $this->pdf->setSourceFile($filePath);
         $tplId = $this->pdf->importPage(1);
 

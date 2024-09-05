@@ -32,6 +32,7 @@ class BudgetPreviewService {
         $budgetDetails = $this->makeBudgetDetails($repository->budgetDetails);
         return [
             'personalized' => !in_array($this->theme, array_keys(config('previewpdf.budget.template'))),
+            'template' => $this->theme,
             'header' => [
                  'user' => $this->makeUserData($repository->user),
                  'person' => [
