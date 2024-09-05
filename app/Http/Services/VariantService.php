@@ -141,7 +141,7 @@ class VariantService extends Service
             
             //Agrega usos en caso de ser exitoso.
             if ($this->limitationUsages)
-                (new LimitationsMongoRepository(JWTAuth::id()))->addLimitationUsage('skus', JWTAuth::plan(), $this->limitationUsages);
+                $this->limitation->addLimitationUsage('skus', JWTAuth::plan(), $this->limitationUsages);
 
             return [
                 'parentConcept' => $parentConcept,
@@ -634,12 +634,12 @@ class VariantService extends Service
         if ($this->isStore) $this->available -= 1;
         $usages = 0;
         foreach ($payload as $key => $variant) {
+            if (!$this->available && $variant['Estado'] == 'A') unset($payload[$key]);
+            
             if ($variant['Estado'] == 'A' && $this->available){
                 $this->available -= 1;
                 $usages += 1;
             }
-
-            if (!$this->available && $variant['Estado'] == 'A') unset($payload[$key]);
         }
 
         $this->limitationUsages = $usages;
