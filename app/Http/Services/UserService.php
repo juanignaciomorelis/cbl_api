@@ -614,7 +614,7 @@ class UserService
                 if (isset($value['max'])) {
                     $limits[$key] = [
                         'max' => $max = $value['max'],
-                        'count' => $used = $value['totals'][date('Y-m')],
+                        'count' => $used = is_array($value['totals']) ? $value['totals'][date('Y-m')] : $value['totals'],
                         'available' => ($max - $used),
                     ];
                 } else {
