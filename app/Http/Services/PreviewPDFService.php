@@ -45,8 +45,8 @@ class PreviewPDFService
         
         $data   = $id ? $budgetPreview->makeBudget($id) : $budgetPreview->makeBudgetBody($body);
 
-        $personalized = isset($data['personalized']);
-        
+        $personalized = !$body ? $data['personalized'] : false;
+
         // Valida si es personalizado
         if ($personalized) $budgetPreview = new PreviewPersonalizedService;
         

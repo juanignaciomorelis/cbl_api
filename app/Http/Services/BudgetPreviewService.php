@@ -155,7 +155,7 @@ class BudgetPreviewService {
             if(isset($budgetDetails->Bonificacion)) $bonus = number_format($budgetDetails->Bonificacion,2, ',', '');
 
             $iva = 0;
-            if(isset($budgetDetails->Iva))$iva = number_format($budgetDetails->Iva,2, ',', '');
+            if(isset($budgetDetails->Iva))$iva = $budgetDetails->Iva;
 
             if(isset($ivas[$iva])) $ivas[$iva] += $amount ;
                 else $ivas[$iva] = $amount;
@@ -238,9 +238,9 @@ class BudgetPreviewService {
         //Hay 3 tipos de datos [user], [person], [budget]
         $logo = '';
         if (!empty($header['user']['logo'])){
-            //$logo = config('images.budget.user_logo') . $header['user']['logo'];
+            //En un entorno local si no existe una instancia de .net con los files levantados no funciona
             $logoUrl = Request::root() . '/files/usuarios/' . $header['user']['logo'];
-            $logo = file_exists($logoUrl) ? $logoUrl : $logo;
+            $logo = str_replace("-api", "", $logoUrl);
         }
 
         $documentType = (JWTAuth::country() == 'cl') ? 'RUT' : 'CUIT';
@@ -424,7 +424,7 @@ class BudgetPreviewService {
         
         $noTable = isset($items['noTable']) ? $items['noTable'] : 0;
         unset($items['noTable']);
-        foreach ($items as $item) {
+        foreach ($items as $item) {            
             if (is_numeric($item['unitPrice']) && is_numeric($item['quantity'])) $total = CalculateService::calculateIva($item['unitPrice'], $item['iva']) * $item['quantity'];
                 else $total = '';
             
@@ -452,8 +452,6 @@ class BudgetPreviewService {
             
                 $footerItemHeight = ($isPenultimo || $isUltimo) ? 155 : 0;
                 $total = (525 - ($item['tableHeight'] + $footerItemHeight));
-                //if($isUltimo) dd($total, $item['tableHeight'], $footerItemHeight);
-
         
                 $html .='
                     <tr height="'.$total.'" class="itemsTableRow">
@@ -505,23 +503,6 @@ class BudgetPreviewService {
 
         if ($observations == '<montopresupuesto>')
             $observations = $body['footer']['total'];
-
-        /* Revisar
-        if ($observations == '<montofc_sec>') {
-            $default = JWTAuth::user()->currencies->where('PorDefecto', 1)->first();
-            $currency = $body['footer']['currency'];
-
-            if ($currency != $default && $currency == 1)
-                $observations = ($body['footer']['total'] * $body['footer']['changeType']);
-
-            if ($currency != $default && $currency == 2)
-                $observations = ($body['footer']['total'] / $body['footer']['changeType']);
-        }
-
-        if ($observations == '<tipodecambio>') {
-            $observations = $body['footer']['observations'] * $body['footer']['changeType'];
-        }
-        */
         
         unset($body['footer']['observations']);
         
@@ -556,7 +537,8 @@ class BudgetPreviewService {
     private function makeIvas($budgets){
         $ivas = [];
         foreach ($budgets as $budget) {
-            $amount = ($budget['unitPrice'] * ($budget['iva'] / 100));
+            $amount = CalculateService::calculateIva($budget['unitPrice'], $budget['iva']);
+            
             if(isset($budget['iva']))$iva = number_format($budget['iva'],2, ',', '');
 
             if(isset($ivas[$iva])) $ivas[$iva] += $amount;
