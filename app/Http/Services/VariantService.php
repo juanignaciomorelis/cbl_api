@@ -631,6 +631,7 @@ class VariantService extends Service
 
 
     private function freeValidation(&$payload){
+        if ($this->isStore) $this->available += 1;
         $usages = 0;
         foreach ($payload as $key => $variant) {
             if ($variant['Estado'] == 'A' && $this->available){
