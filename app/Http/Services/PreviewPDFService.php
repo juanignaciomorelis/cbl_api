@@ -7,6 +7,7 @@ use App\Traits\PreviewPDFTrait;
 use setasign\Fpdi\Tcpdf\Fpdi;
 use TCPDF;
 use Illuminate\Support\Facades\Request;
+use Illuminate\Support\Facades\Http;
 
 class PreviewPDFService
 {
@@ -131,12 +132,22 @@ class PreviewPDFService
 
     private function personalizedPreview($last = 0, $templateNombre){
 
-        $urlPath = $last ? Request::root() . '/fe/Template' . $templateNombre . 'Final.pdf'
+        $fileUrl = $last ? Request::root() . '/fe/Template' . $templateNombre . 'Final.pdf'
                          : Request::root() . '/fe/Template' . $templateNombre . '.pdf';
 
-        $filePath = str_replace("-api", "", $urlPath);
+        $fileUrl = str_replace("-api", "", $fileUrl);
+        
+        //Crea un archivo temporal para almacenar el PDF ////
+        $response = Http::get($fileUrl);
+        
+        $pdfContent = $response->body();
 
-        $this->pdf->setSourceFile($filePath);
+        $tempFile = tempnam(sys_get_temp_dir(), 'pdf_');
+        
+        file_put_contents($tempFile, $pdfContent);
+        /////////////////////////////////////////////////////
+
+        $this->pdf->setSourceFile($tempFile);
         $tplId = $this->pdf->importPage(1);
 
         $widthA4 = 210;
@@ -144,6 +155,8 @@ class PreviewPDFService
 
         // Usar la plantilla con tamaño A4
         $this->pdf->useTemplate($tplId, 0, 0, $widthA4, $heightA4);
+        
+        unlink($tempFile); //Elimina el archivo temporal
     }
 
 }
