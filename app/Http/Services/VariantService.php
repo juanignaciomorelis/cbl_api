@@ -27,7 +27,12 @@ class VariantService extends Service
 {
     public $errors;
     private $attributesSave;
+
+    //Logica para freemium
+    private bool $freemium;
+    private $limitation;
     private int $limitationUsages;
+    private int $available;
     
     public function __construct(
             public ProductService $productService,
@@ -41,10 +46,22 @@ class VariantService extends Service
             ){
         $this->errors = [];
         $this->attributesSave = [];
+
+        //freemium
+        $this->limitation = null;
+        $this->freemium = false;
+        $this->available = 0;
+        if (JWTAuth::hasPlan('Freemium')){
+            $this->limitation = new LimitationsMongoRepository(JWTAuth::id());
+            $this->available = $this->limitation->getLimitationUsages('skus');
+            $this->freemium = true;
+        }
+
         $this->limitationUsages = 0;
     }
     
     public function store($payload, $isJob = null){
+        throw_if($this->freemium && $this->available > 2, new ContabiliumException('NO_USAGES'));
         try{
             //Payload
             $time_start = microtime(true);
@@ -197,11 +214,6 @@ class VariantService extends Service
     }
 
     public function childconcepts($concepts, $conceptId, $payload, $save = false){
-        if ($freemium = JWTAuth::hasPlan('Freemium') || true){
-            $limitation = new LimitationsMongoRepository(JWTAuth::id());
-            $freemium = 1;
-        }
-
         $childConcepts = [];
         $childConceptsEdit = [];
         $childrenAttributes = [];
@@ -264,7 +276,8 @@ class VariantService extends Service
                     unset($concept['Edit']);
                     $childConcepts[$id] = $concept;
                 } else {
-                    if ($freemium && $concept['Estado'] == 'A' && $maxLimitations > $limitation->getSpecificLimitation('skus')['max'])
+                    //Evita actualizar mas de los permitidos
+                    if ($this->freemium && $concept['Estado'] == 'A' && $maxLimitations > $this->limitation->getSpecificLimitation('skus')['max'])
                         continue;
 
                     $childConceptsEdit[$id] = $concept;
@@ -299,8 +312,8 @@ class VariantService extends Service
 
 
             //Se agrega la logica de Freemium
-            if ($freemium && $payload['Estado'] == 'A') {
-                $this->freeValidation($childConcepts, isset($childConceptsEdit));
+            if ($this->freemium && $payload['Estado'] == 'A') {
+                $this->freeValidation($childConcepts);
             }
 
 
@@ -308,7 +321,7 @@ class VariantService extends Service
                 //Guardado de conceptos hijos
                 collect($childConcepts)->chunk(50)->each(function ($concepts) {
                     //Logica de guardado de limitaciones
-                    if (isset($limitation)) $limitation->addLimitationUsage('skus', JWTAuth::plan());
+                    if ($this->freemium)$this->limitation->addLimitationUsage('skus', JWTAuth::plan());
                     Concept::insert($concepts->toArray()); //SQLServer limita BULK INSERT a 2100 parametros
                 });
 
@@ -612,24 +625,16 @@ class VariantService extends Service
     }
 
 
-    private function freeValidation(&$payload, $edit){
-        $available = (new LimitationsMongoRepository(JWTAuth::id()))->getLimitationUsages('skus');
-        $available -= 1; //El Concepto Padre Descuenta usos
-
-        throw_if(!$available, new ContabiliumException('NO_USAGES'));
-        
+    private function freeValidation(&$payload){
         $usages = 0;
         foreach ($payload as $key => $variant) {
-            if ($variant['Estado'] == 'A' && $available){
-                $available -= 1;
+            if ($variant['Estado'] == 'A' && $this->available){
+                $this->available -= 1;
                 $usages += 1;
             }
 
-            if (!$available && $variant['Estado'] == 'A') unset($payload[$key]);
+            if (!$this->available && $variant['Estado'] == 'A') unset($payload[$key]);
         }
-        
-        //Mejorar el codigo de error;
-        throw_if(!$payload && !$edit, new ContabiliumException('ENTITY_NOT_FOUND'));
 
         $this->limitationUsages = $usages;
     }
