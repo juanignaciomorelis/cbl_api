@@ -226,4 +226,11 @@ class JWTAuth
 
         return $response;
     }
+
+
+    public function plan(){
+        if($this->decode)
+            return $this->decode->plan_id;
+        return null;
+    }
 }

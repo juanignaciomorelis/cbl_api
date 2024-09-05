@@ -119,7 +119,7 @@ class VariantService extends Service
             
             //Agrega usos en caso de ser exitoso.
             if ($this->limitationUsages)
-                (new LimitationsMongoRepository(JWTAuth::id()))->addLimitationUsage('skus', JWTAuth::accountPlan(), $this->limitationUsages);
+                (new LimitationsMongoRepository(JWTAuth::id()))->addLimitationUsage('skus', JWTAuth::plan(), $this->limitationUsages);
 
             return [
                 'parentConcept' => $parentConcept,
@@ -197,8 +197,7 @@ class VariantService extends Service
     }
 
     public function childconcepts($concepts, $conceptId, $payload, $save = false){
-        $freemium = 0;
-        if ($freemium || true){
+        if ($freemium = JWTAuth::hasPlan('Freemium') || true){
             $limitation = new LimitationsMongoRepository(JWTAuth::id());
             $freemium = 1;
         }
@@ -219,13 +218,12 @@ class VariantService extends Service
             if ($payload['Tipo'] == 'G') $payload['Tipo'] = 'S';
 
             if ($save) {
-
                 $new = isset($concept['Edit']) ? false : true; //Es una variante nueva
 
                 if ($payload['Estado'] == 'I') $concept['Edit'] = true; //Concepto padre desactiva las variantes
 
                 if (isset($concept['Edit']) && !$concept['Edit'])
-                continue; //La variantte no se edita ni se guarda
+                    continue; //La variantte no se edita ni se guarda
 
                 $id = $concept['Id'];
                 unset($concept['Id']);
@@ -263,10 +261,12 @@ class VariantService extends Service
                 $concept['PrecioFinal'] = (float)$concept['PrecioFinal'];
 
                 if ($new) {
+                    unset($concept['Edit']);
                     $childConcepts[$id] = $concept;
                 } else {
                     if ($freemium && $concept['Estado'] == 'A' && $maxLimitations > $limitation->getSpecificLimitation('skus')['max'])
                         continue;
+
                     $childConceptsEdit[$id] = $concept;
                     //Se agregan usos a las limitaciones
                     if ($concept['Estado'] == 'A') $maxLimitations += 1;
@@ -308,8 +308,7 @@ class VariantService extends Service
                 //Guardado de conceptos hijos
                 collect($childConcepts)->chunk(50)->each(function ($concepts) {
                     //Logica de guardado de limitaciones
-                    if (isset($limitation)) $limitation->addLimitationUsage('skus', JWTAuth::accountPlan());
-
+                    if (isset($limitation)) $limitation->addLimitationUsage('skus', JWTAuth::plan());
                     Concept::insert($concepts->toArray()); //SQLServer limita BULK INSERT a 2100 parametros
                 });
 
@@ -483,7 +482,7 @@ class VariantService extends Service
         if($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
             return $query->paginate($this->limit);
 
-        return $query->limit($this->limit)->get();   
+        return $query->limit($this->limit)->get();
     }
 
     public function show($id){

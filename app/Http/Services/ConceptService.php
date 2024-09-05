@@ -128,8 +128,8 @@ class ConceptService extends Service
 
         if ($conceptDb->isDirty('Estado')) {
             $limitations = new LimitationsMongoRepository(JWTAuth::id());
-            if ($payload['Estado'] == 'A') $limitations->addLimitationUsage('skus', JWTAuth::accountPlan());
-            if ($payload['Estado'] == 'I') $limitations->subtractLimitationUsage('skus', JWTAuth::accountPlan());
+            if ($payload['Estado'] == 'A') $limitations->addLimitationUsage('skus', JWTAuth::plan());
+            if ($payload['Estado'] == 'I') $limitations->subtractLimitationUsage('skus', JWTAuth::plan());
         }
 
         $conceptDb->save();

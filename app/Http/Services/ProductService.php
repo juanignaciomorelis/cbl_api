@@ -89,7 +89,7 @@ class ProductService extends Service
         if(count($stock) > 0)
             $this->conceptStock->createStockConcepts($concept, $stock);
 
-        if ($payload['Estado'] == 'A') $limitation->addLimitationUsage('skus', JWTAuth::accountPlan());
+        if ($payload['Estado'] == 'A') $limitation->addLimitationUsage('skus', JWTAuth::plan());
         return ["id" => $concept->IDConcepto];
     }
 
