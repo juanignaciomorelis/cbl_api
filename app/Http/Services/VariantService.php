@@ -29,6 +29,7 @@ class VariantService extends Service
     private $attributesSave;
 
     //Logica para freemium
+    private bool $isStore;
     private bool $freemium;
     private $limitation;
     private int $limitationUsages;
@@ -48,6 +49,7 @@ class VariantService extends Service
         $this->attributesSave = [];
 
         //freemium
+        $this->isStore = false;
         $this->limitation = null;
         $this->freemium = false;
         $this->available = 0;
@@ -61,7 +63,10 @@ class VariantService extends Service
     }
     
     public function store($payload, $isJob = null){
+        //Valida que tenga usos y avisa que es una creacion
         throw_if($this->freemium && $this->available < 2, new ContabiliumException('NO_USAGES'));
+        $this->isStore = true;
+
         try{
             //Payload
             $time_start = microtime(true);
@@ -321,7 +326,7 @@ class VariantService extends Service
                 //Guardado de conceptos hijos
                 collect($childConcepts)->chunk(50)->each(function ($concepts) {
                     //Logica de guardado de limitaciones
-                    if ($this->freemium)$this->limitation->addLimitationUsage('skus', JWTAuth::plan());
+                    if ($this->freemium && !$this->isStore)$this->limitation->addLimitationUsage('skus', JWTAuth::plan());
                     Concept::insert($concepts->toArray()); //SQLServer limita BULK INSERT a 2100 parametros
                 });
 
