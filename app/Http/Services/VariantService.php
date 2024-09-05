@@ -61,7 +61,7 @@ class VariantService extends Service
     }
     
     public function store($payload, $isJob = null){
-        throw_if($this->freemium && $this->available > 2, new ContabiliumException('NO_USAGES'));
+        throw_if($this->freemium && $this->available < 2, new ContabiliumException('NO_USAGES'));
         try{
             //Payload
             $time_start = microtime(true);
