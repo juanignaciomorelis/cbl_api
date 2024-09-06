@@ -73,20 +73,20 @@ class BudgetPreviewService {
     
     private function makePersonData($person) : array {
         //En base a .NET Revisar
-        if(($type = $person->TipoDocumento) == 'CUIT' && ($document = $person->NroDocumento) != '')
+        $type = $person->TipoDocumento;
+        if(($type) == 'CUIT' && ($person->NroDocumento) != '')
             $document = str_replace('-', '', $document);
+        else
+            $document = $person->NroDocumento;
         
         return [
             'businessName' => $person->RazonSocial ?? '',
             'province' => $person->province?->Nombre ?? '',
             'addres' => $person->Domicilio ?? '',
-            'city' => $person->city?->Nombre ?? '',
+            'floor' => $person->PisoDepto ?? '',
+            'city' => $person->city->Nombre == 'SIN IDENTIFICAR' ? '' : $person->city?->Nombre ?? '',
             'phone' => $person->Telefono ?? '',
-            'ivaCondition' =>
-                // En base a .NET Revisar
-                isset($person->CondicionIva)
-                    ? config('previewpdf.ivaCondition.'.$person->CondicionIva)
-                    : 'Consumidor Final',
+            'ivaCondition' => config('previewpdf.ivaCondition.'.$person->CondicionIva) ?? 'Consumidor Final',
             'documentType' => $type ?? '',
             'documentNº' => $document ?? '',
         ];
@@ -246,7 +246,8 @@ class BudgetPreviewService {
 
         $documentType = (JWTAuth::country() == 'cl') ? 'RUT' : 'CUIT';
         $budgetName = (JWTAuth::country() == 'cl') ? 'Cotizaciones' : 'Presupuesto';
-
+        //dd('<td class="infoTableData" colspan="2"><p>Domicilio '.$header['person']['addres'].'  Tel '.$header['person']['phone'].'</p></td>');
+        //dd($header['person']);
         $html = '
             <table class="headerTable">
                 <tr bgcolor="#fff" class="noSpacing" margin="0" padding="0" height="5">
@@ -285,7 +286,7 @@ class BudgetPreviewService {
                     <td align="right" class="headerTableData"><p>Validez: '.$header['budget']['validityDate'].'</p></td>
                 </tr>
                 <tr class="headerTableRow">
-                    <td class="headerTableData"><p>'.$header['user']['province'].' '.$header['user']['city'].'</p></td>
+                    <td class="headerTableData"><p>'.$header['user']['city'].' '.$header['user']['province'].'</p></td>
                     <td align="right" class="headerTableData"><p>'.$documentType.': '.$header['user']['cuit'].'</p></td>
                 </tr>
                 <tr class="headerTableRow">
@@ -313,7 +314,7 @@ class BudgetPreviewService {
                     <td class="infoTableData" colspan="2"><p>Razón social '.$header['person']['businessName'].'</p></td>
                 </tr>
                 <tr class="infoTableRow">
-                    <td class="infoTableData" colspan="2"><p>Domicilio '.$header['person']['addres'].'  Tel '.$header['person']['phone'].'</p></td>
+                    <td class="infoTableData" colspan="2"><p>Domicilio '.$header['person']['addres'].' '.$header['person']['floor'].' Tel '.$header['person']['phone'].'</p></td>
                 </tr>
                 <tr class="infoTableRow">
                     <td class="infoTableData"><p>Ubicación '.$header['person']['province'].' '.$header['person']['city'].'</p></td>
@@ -336,6 +337,7 @@ class BudgetPreviewService {
         $toText = (new NumeroALetras)->toMoney($footer['total'], $this->decimals);
         $total = number_format(round($footer['total'], $this->decimals), $this->decimals, ',', '.');
         $symbol = $footer['currencySymbol'];
+        $symbolDescription = config('currency.'.$symbol);
 
         return '
             <table class="footerTable">
@@ -347,8 +349,8 @@ class BudgetPreviewService {
                     <td align="right" class="footerTableData"><p>Importe Neto Gravado: '.$symbol.$footer['netAmount'].'</p></td>
                 </tr>
                 <tr>
-                    <td class="footerTableData"><p>'.'Son Pesos '.$toText.'</p></td>'.
-                    $this->ivasFooter($footer['ivas']).'
+                    <td class="footerTableData"><p>Son ' . $symbolDescription .' ' . $toText . '</p></td>'.
+                    $this->ivasFooter($footer).'
                 <tr>
                     <td colspan="2" class="footerTableData"><p style="font-size: 8px">'.nl2br($footer['observations']).'</p></td>
                 </tr>
@@ -371,17 +373,22 @@ class BudgetPreviewService {
     }
 
 
-    private function ivasFooter($ivas = null) : string {
-        if(!$ivas)
+    private function ivasFooter($values = null) : string {
+
+        if(!$values['ivas'])
             return '<td align="right" class="footerTableData"><p></p></td>';
         
         $html = '';
         $first = true;
-        foreach ($ivas as $key => $value) {
-            $value = number_format(round($value,$this->decimals),$this->decimals, ',', '.');
-            
+        
+        $netAmount = CalculateService::StrToNumConverter($values['netAmount']);        
+        
+        foreach ($values['ivas'] as $iva => $value) {
+            $totalIva = CalculateService::calculateIva($netAmount, $iva);
+            $total = number_format(round($totalIva, $this->decimals), $this->decimals, ',', '.');
+
             if ($first){
-                $html .= '<td align="right" class="footerTableData"><p>IVA '.$key.'%: '.$value.'</p></td></tr>';
+                $html .= '<td align="right" class="footerTableData"><p>IVA '.$iva.'%: '.$values['currencySymbol'] . ''. $total.'</p></td></tr>';
                 $first = false;
                 continue;
             }
@@ -389,7 +396,7 @@ class BudgetPreviewService {
             $html .='
             <tr>
                 <td class="footerTableData"><p></p></td>
-                <td align="right" class="footerTableData"><p>IVA '.$key.'%: '.$value.'</p></td>
+                <td align="right" class="footerTableData"><p>IVA '.$iva.'%: '.$values['currencySymbol'] . ''. $total.'</p></td>
             </tr>';
         }
         
@@ -426,7 +433,7 @@ class BudgetPreviewService {
         $noTable = isset($items['noTable']) ? $items['noTable'] : 0;
         unset($items['noTable']);
         foreach ($items as $item) {            
-            if (is_numeric($item['unitPrice']) && is_numeric($item['quantity'])) $total = CalculateService::calculateIva($item['unitPrice'], $item['iva']) * $item['quantity'];
+            if (is_numeric($item['unitPrice']) && is_numeric($item['quantity'])) $total = CalculateService::calculatePriceWithIva($item['unitPrice'], $item['iva']) * $item['quantity'];
                 else $total = '';
             
             if (is_numeric($total)) $total = number_format(round($total,$this->decimals),$this->decimals, ',', '.');
@@ -540,7 +547,7 @@ class BudgetPreviewService {
     private function makeIvas($budgets){
         $ivas = [];
         foreach ($budgets as $budget) {
-            $amount = CalculateService::calculateIva($budget['unitPrice'], $budget['iva']);
+            $amount = CalculateService::calculatePriceWithIva($budget['unitPrice'], $budget['iva']);
             
             if(isset($budget['iva']))$iva = number_format($budget['iva'],2, ',', '');
 

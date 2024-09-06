@@ -6,6 +6,7 @@ return [
         'MO' => 'Monotributo',
         'EX' => 'Exento',
         'NA' => 'IVA No Alcanzado',
+        'CF' => 'Consumidor Final'
     ],
     'budget' => [
         'itemsHeight' => 525,
