@@ -45,11 +45,11 @@ class PreviewPDFService
     private function budgetHtml($id = null, $body = []){
         $budgetPreview = new BudgetPreviewService;
         
-        $data   = $id ? $budgetPreview->makeBudget($id) : $budgetPreview->makeBudgetBody($body);
+        $data = $id ? $budgetPreview->makeBudget($id) : $budgetPreview->makeBudgetBody($body);
 
         $personalized = !$body ? $data['personalized'] : false;
 
-        // Valida si es personalizado
+        //Valida si es personalizado
         if ($personalized) $budgetPreview = new PreviewPersonalizedService;
         
         $header = $budgetPreview->htmlHeader($data['header']);

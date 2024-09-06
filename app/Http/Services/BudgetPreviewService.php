@@ -78,7 +78,7 @@ class BudgetPreviewService {
             $document = str_replace('-', '', $document);
         else
             $document = $person->NroDocumento;
-        
+
         return [
             'businessName' => $person->RazonSocial ?? '',
             'province' => $person->province?->Nombre ?? '',
@@ -238,6 +238,7 @@ class BudgetPreviewService {
 
 
     public function htmlHeader($header){
+
         //Hay 3 tipos de datos [user], [person], [budget]
         $logo = '';
         if (!empty($header['user']['logo'])){
@@ -246,8 +247,10 @@ class BudgetPreviewService {
 
         $documentType = (JWTAuth::country() == 'cl') ? 'RUT' : 'CUIT';
         $budgetName = (JWTAuth::country() == 'cl') ? 'Cotizaciones' : 'Presupuesto';
-        //dd('<td class="infoTableData" colspan="2"><p>Domicilio '.$header['person']['addres'].'  Tel '.$header['person']['phone'].'</p></td>');
-        //dd($header['person']);
+        
+        $city = $header['person']['city'] != 'SIN IDENTIFICAR' ? $header['person']['city'] : '';
+        $floor = isset($header['person']['floor']) ? $header['person']['floor'] : '';
+        
         $html = '
             <table class="headerTable">
                 <tr bgcolor="#fff" class="noSpacing" margin="0" padding="0" height="5">
@@ -314,10 +317,10 @@ class BudgetPreviewService {
                     <td class="infoTableData" colspan="2"><p>Razón social '.$header['person']['businessName'].'</p></td>
                 </tr>
                 <tr class="infoTableRow">
-                    <td class="infoTableData" colspan="2"><p>Domicilio '.$header['person']['addres'].' '.$header['person']['floor'].' Tel '.$header['person']['phone'].'</p></td>
+                    <td class="infoTableData" colspan="2"><p>Domicilio '.$header['person']['addres'].' '.$floor.' Tel '.$header['person']['phone'].'</p></td>
                 </tr>
                 <tr class="infoTableRow">
-                    <td class="infoTableData"><p>Ubicación '.$header['person']['province'].' '.$header['person']['city'].'</p></td>
+                    <td class="infoTableData"><p>Ubicación '.$header['person']['province'].' '.$city.'</p></td>
                      <td class="infoTableData"><p>'.$header['person']['documentType'].' : '.$header['person']['documentNº'].'</p></td>
                 </tr>
                 <tr class="infoTableRow">
@@ -383,7 +386,9 @@ class BudgetPreviewService {
         
         $netAmount = CalculateService::StrToNumConverter($values['netAmount']);        
         
-        foreach ($values['ivas'] as $iva => $value) {
+        foreach ($values['ivas'] as $key => $value) {
+
+            $iva = is_string($key) ? CalculateService::StrToNumConverter($key) : $key;
             $totalIva = CalculateService::calculateIva($netAmount, $iva);
             $total = number_format(round($totalIva, $this->decimals), $this->decimals, ',', '.');
 
@@ -398,6 +403,7 @@ class BudgetPreviewService {
                 <td class="footerTableData"><p></p></td>
                 <td align="right" class="footerTableData"><p>IVA '.$iva.'%: '.$values['currencySymbol'] . ''. $total.'</p></td>
             </tr>';
+
         }
         
         return $html;
