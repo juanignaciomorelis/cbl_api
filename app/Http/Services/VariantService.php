@@ -204,6 +204,8 @@ class VariantService extends Service
              //Update
             $parentConcept = $payload['Tipo'] == config('concepts.variant.step.productType') ? $this->productService->update($payload, $id, true)['id']:$this->ServiceConceptService->update($payload, $id, true)['id']; #Concepto Padre
 
+            //Se quita un uso por la actualizacion del padre;
+            if ($this->freemium && $payload['Estado'] == 'A') $this->available -= 1;
             $childConcepts = $this->childconcepts($variants, $id, $payload, true); #Conceptos Hijos/Variantes
             
             return [
@@ -285,10 +287,13 @@ class VariantService extends Service
                     if ($this->freemium && $concept['Estado'] == 'A' && $maxLimitations > $this->limitation->getSpecificLimitation('skus')['max'])
                         continue;
 
-                    $childConceptsEdit[$id] = $concept;
-                    
+                    if (!$this->freemium || $this->available > 0) $childConceptsEdit[$id] = $concept;
+
                     //Se agregan usos a las limitaciones
-                    if ($concept['Estado'] == 'A') $maxLimitations += 1;
+                    if ($concept['Estado'] == 'A'){
+                        $maxLimitations += 1;
+                        $this->available -= 1;
+                    }
                 }
             } else {
                 if ($payload['Tipo'] == 'P') {

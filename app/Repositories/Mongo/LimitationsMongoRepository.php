@@ -137,6 +137,7 @@ class LimitationsMongoRepository {
     }
 
     public function getSpecificLimitation(string $limitation){
-        return UserLimitations::where('userId', $this->userId)->select('limitations.'.$limitation)->first();
+        $q = UserLimitations::where('userId', $this->userId)->select('limitations.'.$limitation)->first();
+        return $q->limitations[$limitation];
     }
 }
