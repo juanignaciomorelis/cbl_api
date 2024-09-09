@@ -94,8 +94,10 @@ class LimitationsMongoRepository {
            throw new ContabiliumException("ENTITY_NOT_FOUND");
        }
 
-        $max = $q?->limitations[$limitation]['max'] ?? 0;
-        $uses = is_array($totals = $q?->limitations[$limitation]['totals']) ? $totals[$this->date] : $totals;
+       $isMonthly = is_array($q->limitations[$limitation]['totals']);
+
+        $max = $q->limitations[$limitation]['max'] ?? 0;
+        $uses = $isMonthly ? $q->limitations[$limitation]['totals'][$this->date] : $q->limitations[$limitation]['totals'];
         return $max - $uses;
     }
 
