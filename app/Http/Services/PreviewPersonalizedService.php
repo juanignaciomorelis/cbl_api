@@ -4,6 +4,7 @@ namespace App\Http\Services;
 
 use App\Providers\Addons\Facades\JWTAuth;
 use Luecano\NumeroALetras\NumeroALetras;
+use App\Http\Services\CalculateService;
 use App\Traits\fileManagementTrait;
 
 class PreviewPersonalizedService {
@@ -92,8 +93,8 @@ class PreviewPersonalizedService {
                     <td width="248" height="5" align="right" class="noSpacing"></td>
                 </tr>
                 <tr height="20" class="headerTableRow">
-                    <td rowspan="3" width="248" height="45" class="headerTableData">
-                        <img style="max-height: 45px" src="'.$logo.'" alt="logo de Contabilum" width="180">
+                    <td rowspan="2" width="248" height="35" class="noSpacing">
+                        <img width="180" height="35" src="'.$logo.'" alt="logo"  />
                     </td>
                     <td valign="middle" height="35" width="52" rowspan="3" align="center" class="codeCell"><p style="font-size: 18px; line-height: 1">X <span style="font-size: 9px; line-height: 1"> Cod. P</span> </p></td>
                     <td width="248" align="right" class="headerTableData"><p class="budgetTitle">'.$budgetName.'</p></td>
@@ -119,7 +120,7 @@ class PreviewPersonalizedService {
                     <td align="right" class="headerTableData"><p>Validez: '.$header['budget']['validityDate'].'</p></td>
                 </tr>
                 <tr class="headerTableRow">
-                    <td class="headerTableData"><p>'.$header['user']['province'].' '.$header['user']['city'].'</p></td>
+                    <td class="headerTableData"><p>'.$header['user']['city'].' '.$header['user']['province'].'</p></td>
                     <td align="right" class="headerTableData"><p>'.$documentType.': '.$header['user']['cuit'].'</p></td>
                 </tr>
                 <tr class="headerTableRow">
@@ -188,7 +189,7 @@ class PreviewPersonalizedService {
                 </tr>
                 <tr>
                     <td class="footerTableData"><p>'.'Son Pesos '.$toText.'</p></td>'.
-                    $this->ivasFooter($footer['ivas']).'
+                    $this->ivasFooter($footer).'
                 <tr>
                     <td colspan="2" class="footerTableData"><p style="font-size: 8px">'.nl2br($footer['observations']).'</p></td>
                 </tr>
@@ -204,17 +205,23 @@ class PreviewPersonalizedService {
     }
 
 
-    private function ivasFooter($ivas = null) : string {
-        if(!$ivas)
+    private function ivasFooter($values = null) : string {
+        if(!$values['ivas'])
             return '<td align="right" class="footerTableData"><p></p></td>';
         
         $html = '';
         $first = true;
-        foreach ($ivas as $key => $value) {
-            $value = number_format(round($value,$this->decimals),$this->decimals, ',', '.');
-            
+        
+        $netAmount = CalculateService::StrToNumConverter($values['netAmount']);        
+        
+        foreach ($values['ivas'] as $key => $value) {
+
+            $iva = is_string($key) ? CalculateService::StrToNumConverter($key) : $key;
+            $totalIva = CalculateService::calculateIva($netAmount, $iva);
+            $total = number_format(round($totalIva, $this->decimals), $this->decimals, ',', '.');
+
             if ($first){
-                $html .= '<td align="right" class="footerTableData"><p>IVA '.$key.'%: '.$value.'</p></td></tr>';
+                $html .= '<td align="right" class="footerTableData"><p>IVA '.$iva.'%: '.$values['currencySymbol'] . ''. $total.'</p></td></tr>';
                 $first = false;
                 continue;
             }
@@ -222,13 +229,13 @@ class PreviewPersonalizedService {
             $html .='
             <tr>
                 <td class="footerTableData"><p></p></td>
-                <td align="right" class="footerTableData"><p>IVA '.$key.'%: '.$value.'</p></td>
+                <td align="right" class="footerTableData"><p>IVA '.$iva.'%: '.$values['currencySymbol'] . ''. $total.'</p></td>
             </tr>';
+
         }
-        
+
         return $html;
     }
-
 
     public function htmlItems($items){
         $html = '

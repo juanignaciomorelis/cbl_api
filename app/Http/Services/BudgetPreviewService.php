@@ -73,9 +73,8 @@ class BudgetPreviewService {
     
     private function makePersonData($person) : array {
         //En base a .NET Revisar
-        $type = $person->TipoDocumento;
-        if(($type) == 'CUIT' && ($person->NroDocumento) != '')
-            $document = str_replace('-', '', $document);
+        if(($person->TipoDocumento) == 'CUIT' && ($person->NroDocumento) != '')
+            $document = str_replace('-', '', $person->NroDocumento);
         else
             $document = $person->NroDocumento;
 
@@ -87,7 +86,7 @@ class BudgetPreviewService {
             'city' => $person->city->Nombre == 'SIN IDENTIFICAR' ? '' : $person->city?->Nombre ?? '',
             'phone' => $person->Telefono ?? '',
             'ivaCondition' => config('previewpdf.ivaCondition.'.$person->CondicionIva) ?? 'Consumidor Final',
-            'documentType' => $type ?? '',
+            'documentType' => $person->TipoDocumento ?? '',
             'documentNº' => $document ?? '',
         ];
     }
@@ -176,14 +175,14 @@ class BudgetPreviewService {
     }
 
 
-    public function htmlTitle(){
+    public function htmlTitle($personalized){
         $html = '
             <!DOCTYPE html>
             <html lang="es">
             <head>
                 <meta charset="UTF-8">
                 <title>Presupuesto</title>
-                '.$this->htmlStyle().'
+                '.$this->htmlStyle($personalized).'
             </head>
             <body>';
 
@@ -191,8 +190,48 @@ class BudgetPreviewService {
     }
 
     
-    private function htmlStyle(){
-        return '
+    private function htmlStyle($personalized){
+        
+        if ($personalized) {
+            $html = '
+            <style>
+                * { box-sizing: border-box; }
+                body { font-family: Arial, sans-serif; margin: 0px }
+                .header { padding: 0px , margin: 0px}
+                .content { margin: 0px; }
+                table { width: "100%"; border-collapse: collapse; margin: 0px; padding: 0xp 2px 0xp 10px }
+                th, td { padding: 0px; margin: 0px; text-align: left; }
+                tr { padding: 0px; margin: 0px;}
+                h1 { margin: 0px; }
+                p { margin: 0px;  font-size: 9px; line-height: 1.4 }
+                .headerTable { background-color:  }
+                .infoTable {}
+                .infoTableData { padding: 5px 10px }
+                .headerTableRow { margin: 10px }
+                .itemsTable {}
+                .itemsTableHeader { color: white, text-align: center; padding: 5px 5px; font-size: 9px; }
+                .itemsTableHeader { font-weight: 400; padding: 5px 5px; font-size: 9px; }
+                .headerTableData { padding: 2px 5px; font-size: 9px; }
+                .itemsTableData { font-size: 8px; }
+                .last {  }
+                .itemsTableBody {  }
+                .footer { padding: 10px; text-align: center; }
+                .total { font-size: 9px; text-align: right; }
+                .footerTable {  }
+                .footerTableData { height: 20px }
+                .budgetTitle { font-size: 12px }
+                .budgetNumber { font-size: 13px !important }
+                .smallFont { font-size: 8px }
+                .codeCell { color: #fff }
+                .noSpacing {
+                    margin:0;
+                    padding: 0;
+                    line-height: 0;
+                }
+                .itemText { padding-top: 10px }
+            </style>';
+        } else {
+            $html = '
             <style>
                 * { box-sizing: border-box; }
                 body { font-family: Arial, sans-serif; margin: 0px, padding: 0px }
@@ -234,6 +273,10 @@ class BudgetPreviewService {
                 }
                 .itemText { padding-top: 10px }
             </style>';
+        }
+        
+        
+        return $html;
     }
 
 
@@ -336,11 +379,20 @@ class BudgetPreviewService {
     }
 
 
-    public function htmlFooter($footer){
+    public function htmlFooter($footer, $personalized){
         $toText = (new NumeroALetras)->toMoney($footer['total'], $this->decimals);
         $total = number_format(round($footer['total'], $this->decimals), $this->decimals, ',', '.');
         $symbol = $footer['currencySymbol'];
         $symbolDescription = config('currency.'.$symbol);
+        
+        $logoFooter = $personalized ? '' 
+                : '<table height="12">
+                    <tr height="12" class="noSpacing">
+                    <td colspan="7" align="center" height="12" class="noSpacing">
+                    <img width="45" height="12" style="max-height: 12" src="'.$this->logoFooter.'" alt="footer 1" />
+                        </td>
+                        </tr>
+                  </table>';
 
         return '
             <table class="footerTable">
@@ -364,20 +416,10 @@ class BudgetPreviewService {
                     <td class="footerTableData"></td>
                     <td align="right" class="footerTableData"><p  class="budgetNumber">Importe Total: '.$symbol.' '.$total. '</p></td>
                 </tr>
-            </table>
-            <table height="12">
-                <tr height="12" class="noSpacing">
-                    <td colspan="7"  height="12" class="noSpacing">
-                        <img width="45" height="12" style="max-height: 12" src="'.$this->logoFooter.'" alt="footer 1" />
-                    </td>
-                </tr>
-            </table>
-            ';
+            </table>' . $logoFooter;
     }
 
-
     private function ivasFooter($values = null) : string {
-
         if(!$values['ivas'])
             return '<td align="right" class="footerTableData"><p></p></td>';
         
@@ -410,7 +452,7 @@ class BudgetPreviewService {
     }
 
 
-    public function htmlItems($items){
+    public function htmlItems($items, $personalized){
         
         $html = '
             <table cellpadding="3" class="itemsTable itemsTableBody">
@@ -478,14 +520,16 @@ class BudgetPreviewService {
                         <td height="'.$total.'" class="noSpacing itemsTableData last lastItemBorder"></td>
                     </tr>';
             }
-            if ($item == end($items) && !isset($item['isLast'])){
-
-                $html .='
-                     <tr height="12" class="noSpacing">
-                        <td align="center" colspan="7" height="12" class="noSpacing">
-                            <img bgcolor="#F2F2F2" width="45" height="12" style="max-height: 12" src="'.$this->logoFooter.'" alt="footer 2" />
-                        </td>
-                    </tr>';
+            
+            if (!$personalized) {
+                if ($item == end($items) && !isset($item['isLast'])){
+                    $html .='
+                         <tr height="12" class="noSpacing">
+                            <td align="center" colspan="7" height="12" class="noSpacing">
+                                <img bgcolor="#F2F2F2" width="45" height="12" style="max-height: 12" src="'.$this->logoFooter.'" alt="footer 2" />
+                            </td>
+                        </tr>';
+                }
             }
         
 
