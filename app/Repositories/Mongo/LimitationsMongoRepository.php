@@ -95,7 +95,7 @@ class LimitationsMongoRepository {
        }
 
         $max = $q?->limitations[$limitation]['max'] ?? 0;
-        $uses = $q?->limitations[$limitation]['totals'][$this->date] ?? 0;
+        $uses = is_array($totals = $q?->limitations[$limitation]['totals']) ? $totals[$this->date] : $totals;
         return $max - $uses;
     }
 
