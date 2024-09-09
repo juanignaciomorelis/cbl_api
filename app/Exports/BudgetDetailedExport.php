@@ -99,7 +99,7 @@ class BudgetDetailedExport implements FromCollection, WithHeadings, WithEvents, 
                 $budgetItem['pago'] =  $budget->saleCondition->Nombre;
                 $budgetItem['observaciones'] =  $budget->Observaciones;
                 $budgetItem['moneda'] =  $budget->currency->currencybase->CodigoMoneda;
-                $budgetItem['total'] =  $budget->ImporteTotalNeto;
+                $budgetItem['total'] =  round($budget->ImporteTotalNeto, 2);
                 $budgetItem['codigo'] = $item->concept->Codigo ?? null;
                 $budgetItem['producto'] = $item->Concepto;
                 $budgetItem['cantidad'] = $item->Cantidad;
