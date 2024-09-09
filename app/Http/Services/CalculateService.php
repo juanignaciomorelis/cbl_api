@@ -47,7 +47,24 @@ class CalculateService extends Service
     public function getUserDecimals(){
         return $this->decimals;
     }
+    
+    public static function calculateIva($price, $iva){
+        return ($price * $iva) / 100;
+    }
+    
+    public static function calculatePriceWithIva($price, $iva){
+        return $price * (1 + $iva/100);
+    }
+    
+    public static function StrToNumConverter($str){
+        
+        $strWithoutDots = str_replace('.', '', $str);
 
+        $finalString = str_replace(',', '.', $strWithoutDots);
+
+        return floatval($finalString);
+    }
+    
     private function calculatePercent($number, $iva = false){
         return $iva ? $number / 100 + 1 : $number / 100; # IVA / Rentabilidad
     }

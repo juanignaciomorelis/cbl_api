@@ -106,21 +106,22 @@ class BudgetService extends Service
 
         return true;
     }
-
-     private function validateItem($items){
-        foreach ($items as $item){
+     
+    private function validateItem($items) {
+        foreach ($items as $item) {
             if (is_null($item['IDConcepto'])) {
                 continue;
             }
-            $concept = Concept::where(['IDConcepto' => $item['IDConcepto'], 'IDUsuario' => JWTAuth::id()])->first();     
+            $concept = Concept::where(['IDConcepto' => $item['IDConcepto'], 'IDUsuario' => JWTAuth::id()])->first();
+
             if (!$concept) {
                 throw new ContabiliumException('CONCEPT_SELECTED_NOT_FOUND');
-            }elseif ($concept['Estado'] != 'A') {
-                throw new ContabiliumException(['CONCEPT_SELECTED_IS_INACTIVE']);
+            } elseif ($concept['Estado'] != 'A') {
+                throw new ContabiliumException('CONCEPT_SELECTED_IS_INACTIVE');
             }
         }
         return true;
-     }
+    }
 
     private function getNextNumber($cast = false)
     {

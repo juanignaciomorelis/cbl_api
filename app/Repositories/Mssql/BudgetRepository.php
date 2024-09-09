@@ -183,6 +183,7 @@ class BudgetRepository
             $netoGravado = $item['Cantidad'] * ($item['PrecioUnitario'] - ($item['PrecioUnitario'] * $item['Bonificacion'] / 100));
             $totalNetAmount += $netoGravado + ($netoGravado * $item['Iva'] / 100);
             $grossTotalAmount += $netoGravado;
+            
             BudgetDetail::create([
                 "IDPresupuesto" => $budget->IDPresupuesto,
                 "Cantidad" => $item['Cantidad'],
