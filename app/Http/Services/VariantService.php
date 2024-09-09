@@ -281,11 +281,11 @@ class VariantService extends Service
                     unset($concept['Edit']);
                     $childConcepts[$id] = $concept;
                 } else {
+                    $childConceptsEdit[$id] = $concept;
+                    
                     //Evita actualizar mas de los permitidos
                     if ($this->freemium && $concept['Estado'] == 'A' && $maxLimitations > $this->limitation->getSpecificLimitation('skus')['max'])
                         continue;
-
-                    $childConceptsEdit[$id] = $concept;
                     //Se agregan usos a las limitaciones
                     if ($concept['Estado'] == 'A') $maxLimitations += 1;
                 }
