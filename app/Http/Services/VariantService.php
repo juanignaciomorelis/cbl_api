@@ -64,7 +64,7 @@ class VariantService extends Service
     
     public function store($payload, $isJob = null){
         //Valida que tenga usos y avisa que es una creacion
-        throw_if($this->freemium && $this->available < 2, new ContabiliumException('NO_USAGES'));
+        throw_if($this->freemium && $this->available < 2 && $payload['Estado'] == 'A', new ContabiliumException('NO_USAGES'));
         $this->isStore = true;
 
         try{
