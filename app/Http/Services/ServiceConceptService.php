@@ -33,6 +33,8 @@ Class ServiceConceptService extends Service{
     
     public function store($payload, $isVariant = false, $isJob = false){
         $limitation = new LimitationsMongoRepository(JWTAuth::id());
+        if (!$limitation->getLimitationUsages('skus') && $payload['Estado'] == 'A')
+            throw new ContabiliumException('NO_USES');
 
         $errors = [];
         if(!isset($payload['Tipo'])) $payload = [...$payload, ...["Tipo" => "S"]];
