@@ -112,6 +112,10 @@ class BudgetPreviewService {
             return $bd->Cantidad * $subtotal;
         });
 
+        $bonus = $repository->budgetDetails->where('Bonificacion','>', 0)->sum(function ($bd){
+            return $bd->Cantidad * (($bd->PrecioUnitario * $bd->Bonificacion) / 100);
+        });
+
         //Revisar
         $observations =
             $repository->Observaciones
@@ -143,6 +147,7 @@ class BudgetPreviewService {
             'nonTaxed' => $nonTaxed,
             'iva' => ($repository->budgetDetails->first())->Iva,
             'ivaAmount' => number_format($iva, $this->decimals, ',', '.'),
+            'bonus' => $bonus,
             'total' => $repository->ImporteTotalNeto,
             'observations' => $observations,
         ];
@@ -393,16 +398,22 @@ class BudgetPreviewService {
                         </td>
                         </tr>
                   </table>';
+        
+        $bonus = $this->totalHTMLMake($total = number_format(round($footer['bonus'], $this->decimals), $this->decimals, ',', '.'), $symbol, 'Bonificación');
+        
+        $netAmount = $this->totalHTMLMake($footer['netAmount'], $symbol, 'Importe Neto Gravado');
+        
+        $ivaAmount = $this->totalHTMLMake($footer['ivaAmount'], $symbol, 'IVA');
+        
+        $nonTaxed = $this->totalHTMLMake($footer['nonTaxed'], $symbol, 'No Gravado/Exento');
+        
 
         return '
             <table class="footerTable">
                 <tr class="noSpacing" margin="0" height="5">
                     <td class="noSpacing" margin="0" height="5" colspan="2"></td>
                 </tr>
-                <tr class="footerTableRow">
-                    <td class="footerTableData"></td>
-                    <td align="right" class="footerTableData"><p>Importe Neto Gravado: '.$symbol.$footer['netAmount'].'</p></td>
-                </tr>
+                ' . $bonus . $netAmount . $ivaAmount . $nonTaxed . '
                 <tr>
                     <td class="footerTableData"><p>Son ' . $symbolDescription .' ' . $toText . '</p></td>'.
                     $this->ivasFooter($footer).'
@@ -417,6 +428,14 @@ class BudgetPreviewService {
                     <td align="right" class="footerTableData"><p  class="budgetNumber">Importe Total: '.$symbol.' '.$total. '</p></td>
                 </tr>
             </table>' . $logoFooter;
+    }
+    
+    private function totalHTMLMake($footer, $symbol, $title){
+        return !(int)$footer ? '' 
+                             : '<tr class="footerTableRow">
+                                 <td class="footerTableData"></td>
+                                 <td align="right" class="footerTableData"><p>'. $title .': '. $symbol . $footer .'</p></td>
+                                </tr>';
     }
 
     private function ivasFooter($values = null) : string {
