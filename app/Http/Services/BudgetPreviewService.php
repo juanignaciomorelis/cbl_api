@@ -399,7 +399,7 @@ class BudgetPreviewService {
                         </tr>
                   </table>';
         
-        $bonus = $this->totalHTMLMake($total = number_format(round($footer['bonus'], $this->decimals), $this->decimals, ',', '.'), $symbol, 'Bonificación');
+        $bonus = $this->totalHTMLMake(number_format(round($footer['bonus'], $this->decimals), $this->decimals, ',', '.'), $symbol, 'Bonificación');
         
         $netAmount = $this->totalHTMLMake($footer['netAmount'], $symbol, 'Importe Neto Gravado');
         
