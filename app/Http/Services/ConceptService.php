@@ -99,6 +99,17 @@ class ConceptService extends Service
             if ($conceptDb->{$key} != $value) $conceptDb->{$key} = $value;
         }
 
+        //Logica Freemium
+        if (JWTAuth::hasPlan('Freemium') && $conceptDb->isDirty('Estado')) {
+            throw_if(
+                //Evita actualizar si el sku es = a 0
+                !($limitations = new LimitationsMongoRepository(JWTAuth::id()))->getLimitationUsages('skus')
+                && $payload['Estado'] == 'A',
+                new ContabiliumException('NO_USES')
+            );
+        }
+
+
         if ($updatePrice = $conceptDb->isDirty('CostoInterno', 'PrecioUnitario', 'Rentabilidad', 'PrecioFinal')) {
             $conceptDb->FechaModificacionPrecio = $this->parseTimestamp(date('Y-m-d H:i:s'));
             Transactions::createSql(new PriceHistorical(), PriceHistoricalService::setPriceHistorical($conceptDb));
@@ -126,14 +137,13 @@ class ConceptService extends Service
 
         if($payload["Estado"] === "I" && $payload["Tipo"] != "C") $this->disableCombo($id);
 
-        if ($conceptDb->isDirty('Estado')) {
-            $limitations = new LimitationsMongoRepository(JWTAuth::id());
+        if ($conceptDb->isDirty('Estado') && JWTAuth::hasPlan('Freemium')) {
             if ($payload['Estado'] == 'A') $limitations->addLimitationUsage('skus', JWTAuth::plan());
             if ($payload['Estado'] == 'I') $limitations->subtractLimitationUsage('skus', JWTAuth::plan());
         }
 
         $conceptDb->save();
-        
+
         if ($updatePrice) {
             $this->conceptPrice->updateConcept($conceptDb->IDConcepto);
             if ($conceptDb->Tipo != "C") {
