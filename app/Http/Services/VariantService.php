@@ -304,11 +304,7 @@ class VariantService extends Service
             //Edicion de conceptos hijos
             if ($childConceptsEdit) { //Edicion de conceptos hijos
                 foreach ($childConceptsEdit as $id => $concept) {
-                    if ($concept['Edit']) {
-                        //Limitaciones
-                        if ($this->freemium && !$this->limitation->getLimitationUsages('skus') && $concept['Estado'] == 'A')
-                            continue;// Evitamos actualizar cuando sea 0;
-                        
+                    if ($concept['Edit']) {                        
                         
                         if (isset($concept['stock'])) unset($concept['stock']);
                         unset($concept['Edit']);

@@ -92,7 +92,7 @@ class ConceptService extends Service
         if ($concept->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($concept->IDConcepto);
     }
 
-    public function update($conceptDb, $payload, $id)
+    public function update($conceptDb, $payload, $id, $variantChild  = false)
     {
 
         foreach ($payload as $key => $value) {
@@ -101,9 +101,15 @@ class ConceptService extends Service
 
         //Logica Freemium
         if (JWTAuth::hasPlan('Freemium') && $conceptDb->isDirty('Estado')) {
+            $limitations = new LimitationsMongoRepository(JWTAuth::id());
+
+            //Logica para evitar que corte la ejecución en variantes
+            if ($variantChild && !$limitations->getLimitationUsages('skus') && $payload['Estado'] == 'A')
+                return null;
+
             throw_if(
                 //Evita actualizar si el sku es = a 0
-                !($limitations = new LimitationsMongoRepository(JWTAuth::id()))->getLimitationUsages('skus')
+                !$limitations->getLimitationUsages('skus')
                 && $payload['Estado'] == 'A',
                 new ContabiliumException('NO_USES')
             );
