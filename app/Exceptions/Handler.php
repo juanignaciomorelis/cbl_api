@@ -2,18 +2,21 @@
 
 namespace App\Exceptions;
 
-use Throwable;
-use Illuminate\Http\Response;
-use Illuminate\Support\Facades\DB;
 use App\Models\ErrorLog;
-use Illuminate\Support\Str;
-use Illuminate\Support\Facades\App;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Providers\Addons\Facades\Transactions;
 use Illuminate\Foundation\Exceptions\Handler as ExceptionHandler;
+use Illuminate\Support\Facades\App;
+use Illuminate\Support\Str;
+use Throwable;
 
 class Handler extends ExceptionHandler
 {
+
+    const HTTP_METHOD_NOT_ALLOWED = 405;
+
+    const HTTP_BAD_REQUEST = 400;
+
     /**
      * A list of exception types with their corresponding custom log levels.
      *
@@ -60,32 +63,58 @@ class Handler extends ExceptionHandler
     public function register()
     {
         $this->reportable(function (Throwable $e) {
-            if((class_basename($e) !== "ContabiliumValidatorException"))
-                ErrorLog::create([
-                    "type" => class_basename($e),
-                    "message" => $e->getMessage(),
-                    "uri" => request()->route()?->uri,
-                    "method" => request()->route()?->method,
-                    "code_error" => $e->code_error ?? $e->getCode(), 
-                    "line" => $e->getLine(),
-                    "file" => $e->getFile(),
-                    "context" => $this->context(),
-                ]);
+            if (
+                class_basename($e) !== "ContabiliumValidatorException" ||
+                class_basename($e) !== "ValidationErrorProcessingException"
+            ) {
+                $this->createErrorLog($e);
+            }
         });
     
     }
 
 
-    public function render($request, Throwable $e){
+    public function render($request, Throwable $e)
+    {
         Transactions::kill();
+        $exceptionClassBaseName = class_basename($e);
 
-        if ($e instanceof \Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException)
-            return response(null, 405);
-            
-        if((class_basename($e) !== "ContabiliumException") && (class_basename($e) !== "ContabiliumValidatorException")) 
-            return response(["code" => Str::upper( Str::of(class_basename($e))->snake()),"message" => App::environment() == "local" ? $e->getMessage() : null], 400);
-        
-       return parent::render($request, $e);
+        if ($e instanceof \Symfony\Component\HttpKernel\Exception\MethodNotAllowedHttpException) {
+            return response(null, self::HTTP_METHOD_NOT_ALLOWED);
+        }
+
+        if (!$this->isDefinedException($exceptionClassBaseName)) {
+            $message = App::environment() == "local" ? $e->getMessage() : null;
+            return response([
+                "code" => Str::upper(Str::of($exceptionClassBaseName)->snake()),
+                "message" => $message
+            ], self::HTTP_BAD_REQUEST);
+        }
+
+        return parent::render($request, $e);
+    }
+
+    private function createErrorLog(Throwable $e)
+    {
+        ErrorLog::create([
+            "type" => class_basename($e),
+            "message" => $e->getMessage(),
+            "uri" => request()->route()?->uri,
+            "method" => request()->route()?->method,
+            "code_error" => $e->code_error ?? $e->getCode(),
+            "line" => $e->getLine(),
+            "file" => $e->getFile(),
+            "context" => $this->context(),
+        ]);
+    }
+
+    private function isDefinedException($exceptionBaseName)
+    {
+        return in_array($exceptionBaseName, [
+            "ContabiliumException",
+            "ContabiliumValidatorException",
+            "ValidationErrorProcessingException"
+        ]);
     }
 }
 

@@ -98,5 +98,17 @@
     "Regex" : "REGEX_ERROR",
     "MaxDecimals" : "MAX_DECIMALS",
     "WithoutSpaces" : "WITHOUT_SPACES",
-    "ImageUrlError" : "IMAGE_URL_ERROR"
+    "ImageUrlError" : "IMAGE_URL_ERROR",
+    "ValidateAssociatedReceipt" : "VALIDATE_ASSOCIATED_RECEIPT",
+    "CheckCollectionAmount" : "CHECK_COLLECTION_AMOUNT",
+    "CreditNoteRule" : "CREDIT_NOTE_RULE",
+    "ExportInvoiceRule" : "EXPORT_INVOICE_RULE",
+    "SequentialValidation" : "SEQUENTIAL_VALIDATION",
+    "ValidClosedPeriod" : "VALID_CLOSED_PERIOD",
+    "ValidJurisdiction" : "VALID_JURISDICTION",
+    "ValidReceiptDate" : "VALID_RECEIPT_DATE",
+    "ValidateAssociatedReceiptType" : "VALIDATE_ASSOCIATED_RECEIPT_TYPE",
+    "ValidateAssociatedReceiptFormat" : "VALIDATE_ASSOCIATED_RECEIPT_FORMAT",
+    "ValidateAssociatedReceiptIssued" : "VALIDATE_ASSOCIATED_RECEIPT_ISSUED",
+    "ValidateAssociatedReceiptIssuedE" : "VALIDATE_ASSOCIATED_RECEIPT_ISSUED_E"
 }

@@ -8,6 +8,8 @@ use App\Repositories\Mssql\CurrencyRepository;
 use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\ReceiptRepository;
 use App\Repositories\Mssql\UsuarioAdicionalRepository;
+use App\Utilities\DateParser;
+use Carbon\Carbon;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Validator;
@@ -15,18 +17,21 @@ use Validator;
 trait DTOCommonMethodsTrait
 {
     /**
+     * @param int|null $salesConditionId
+     * @param string|null $salesConditionName
      * @return CondicionesVenta|null
      * @throws \Throwable
      */
-    private function getSalesCondition(): ?CondicionesVenta
+    private function getSalesCondition(int $salesConditionId = null, string $salesConditionName = null): ?CondicionesVenta
     {
-        $salesConditionID = $this->salesConditionId ?? null;
-        $salesCondition = $this->salesCondition ?? null;
+        if ($salesConditionId === null && $salesConditionName === null) {
+            return null;
+        }
 
         $salesConditionRepository = new CondicionesVentaRepository($this->userId, $this->country);
         $salesConditionModel = $salesConditionRepository->getCondition(
-            $salesConditionID,
-            $salesCondition ? Str::ucfirst($salesCondition) : null
+            $salesConditionId,
+            $salesConditionName ? Str::ucfirst($salesConditionName) : null
         );
         $validator = Validator::make(
             ['sales_condition' => $salesConditionModel],
@@ -39,15 +44,17 @@ trait DTOCommonMethodsTrait
     }
 
     /**
+     * @param int|null $sellerId
+     * @param int|null $additionalUserId
      * @return float|null
      */
-    private function getCommission(): ?float
+    private function getCommission(?int $sellerId, ?int $additionalUserId): ?float
     {
-        if (!isset($this->sellerId) && !isset($this->additionalUserId)) {
+        if ($sellerId === null && $additionalUserId === null) {
             return null;
         }
 
-        $userId = $this->sellerId ?? $this->additionalUserId;
+        $userId = $sellerId ?? $additionalUserId;
         return (new UsuarioAdicionalRepository($userId, $this->country))->getCommission();
     }
 
@@ -59,7 +66,7 @@ trait DTOCommonMethodsTrait
     private function getUpdatedReceiptNumber(): string
     {
         if (empty($this->id) && ($this->type === 'COT' || $this->type === 'NCT')) {
-            return ReceiptRepository::getNextReceiptNumber($this->type, $this->userId, $this->salesPointID);
+            return ReceiptRepository::getNextReceiptNumber($this->type, $this->userId, $this->salesPointId);
         }
 
         return $this->number ?? '0';
@@ -68,11 +75,13 @@ trait DTOCommonMethodsTrait
     /**
      * Retrieves the updated commission for the user
      *
+     * @param string|null $type
+     * @param string|null $mode
      * @return string|null
      */
-    private function getUpdatedMode(): ?string
+    private function getUpdatedMode(?string $type, ?string $mode): ?string
     {
-        return ($this->type === 'COT' || $this->type === 'NCT') ? 'O' : ($this->mode ?? null);
+        return ($type === 'COT' || $type === 'NCT') ? 'O' : ($mode ?? null);
     }
 
     /**
@@ -84,6 +93,10 @@ trait DTOCommonMethodsTrait
     {
         if (! empty($this->exchangeRate)) {
             return $this->exchangeRate;
+        }
+
+        if (empty($this->currencyId)) {
+            return 1;
         }
 
         if (CurrencyRepository::isActiveCurrency($this->userId, $this->currencyId) || !empty($this->id)) {
@@ -116,14 +129,17 @@ trait DTOCommonMethodsTrait
     /**
      * Retrieves the updated process date based on the mode and type
      *
-     * @return string|null The updated process date or null if not applicable
+     * @param string|null $mode
+     * @param string|null $type
+     * @param string|null $processDate
+     * @return Carbon|null The updated process date or null if not applicable
      */
-    private function getUpdatedProcessDate(): ?string
+    private function getUpdatedProcessDate(?string $mode, ?string $type, ?string $processDate): ?Carbon
     {
-        if ($this->mode !== 'E' && ($this->type === 'COT' || $this->type === 'NCT')) {
+        if ($mode !== 'E' && ($type === 'COT' || $type === 'NCT')) {
             return now();
         }
 
-        return $this->processDate ?? null;
+        return $processDate ? DateParser::parse($processDate) : null;
     }
 }

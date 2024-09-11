@@ -3,15 +3,17 @@
 namespace App\Http\Services;
 
 use App\Domain\Strategy\ReceiptStrategyFactory;
-use App\Models\Receipt;
+use App\Repositories\Mssql\ReceiptDetailRepository;
 use App\Repositories\Mssql\ReceiptRepository;
-use Arr;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Collection;
 
 class ReceiptService extends Service
 {
 
-    public function __construct(public ReceiptRepository $receiptRepository)
+    public function __construct(
+        private ReceiptRepository $receiptRepository,
+        private ReceiptDetailRepository $receiptDetailRepository
+    )
     {
         parent::__construct();
     }
@@ -39,142 +41,50 @@ class ReceiptService extends Service
      }
 
     /**
-     * @param int $userId
-     * @param string $country
-     * @param array $receiptData
-     * @return Receipt
+     * Create or update a receipt.
+     *
+     * @param int $userId The user ID.
+     * @param string $email The email.
+     * @param string $country The country.
+     * @param array $receiptData The receipt data.
+     * @param int|null $receiptId The receipt ID (optional).
+     * @return \App\Models\Receipt The created or updated receipt.
      * @throws \Exception
      */
-    public function create(int $userId, string $country, array $receiptData): \App\Models\Receipt
+    public function createOrUpdateReceipt(
+        int $userId,
+        string $email,
+        string $country,
+        array $receiptData,
+        ?int $receiptId = null
+    ): \App\Models\Receipt
     {
-        DB::beginTransaction();
-        try {
-            $payload = ReceiptStrategyFactory::create($userId, $country)->build(Arr::only($receiptData, $this->getFields()));
-            $receipt = $this->receiptRepository->save($payload);
-            /*$receiptId = $receipt->id;
+        return $this->handleReceiptTransaction(function() use ($receiptId, $userId, $email, $country, $receiptData) {
+            $factory = ReceiptStrategyFactory::create($userId, $email, $country, $receiptId, $receiptData);
+            return $this->receiptRepository->saveOrUpdate($factory->toArray(), $receiptId);
 
-            if (!empty($detailsData)) {
-                foreach ($detailsData as $detail) {
-                    //$this->receiptDetailRepository->save($receiptId, $detail);
-                }
-            }
+            //$this->processItems(collect($factory->getItems()), $receipt);
 
-            if (!empty($taxesData)) {
-                foreach ($taxesData as &$tax) {
-                    //$this->taxRepository->save($receiptId, $tax);
-                }
-            }*/
+            /*collect($factory->getTaxes())->each(function($item) use ($receipt) {
+                $item->setReceiptId($receipt->id);
+                $this->receiptDetailRepository->saveOrUpdate($item->toArray());
+            });*/
 
-            DB::commit();
-            return $receipt;
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+        });
     }
 
     /**
-     * Update the receipt by the given ID.
+     * Handle the receipt transaction.
      *
-     * @param int $receiptId The ID of the receipt.
-     * @param int $userId
-     * @param string $country
-     * @param array $receiptData
-     * @return Receipt The updated receipt.
-     * @throws \Exception
+     * @param Collection $items
+     * @param $receipt
+     * @return void The created or updated receipt.
      */
-    public function update(int $receiptId, int $userId, string $country, array $receiptData): \App\Models\Receipt
+    private function processItems(Collection $items, $receipt): void
     {
-
-        DB::beginTransaction();
-        try {
-            $payload = ReceiptStrategyFactory::create($userId, $country)->build(Arr::only($receiptData, $this->getFields()), $receiptId);
-            $receipt = $this->receiptRepository->update($receiptId, $payload);
-
-            /*if (!empty($detailsData)) {
-                foreach ($detailsData as &$detail) {
-                    //$this->receiptDetailRepository->save($receiptId, $detail);
-                }
-            }
-
-            if (!empty($taxesData)) {
-                foreach ($taxesData as &$tax) {
-                    //$this->taxRepository->save($receiptId, $tax);
-                }
-            }*/
-
-            DB::commit();
-            return $receipt;
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
-    }
-
-    /**
-     * Obtener los campos requeridos para construir el payload.
-     *
-     * @return array
-     */
-    private function getFields(): array
-    {
-        return [
-            'user_id',
-            'sales_point_id',
-            'person_id',
-            'recipient_type',
-            'document_type',
-            'document_number',
-            'mode',
-            'type',
-            'receipt_date',
-            'expiration_date',
-            'total_net_amount',
-            'total_gross_amount',
-            'number',
-            'type_concept',
-            'sent',
-            'balance',
-            'amount_not_recorded',
-            'vat_perception',
-            'perception_iibb',
-            'currency_id',
-            'exchange_rate',
-            'apply_perception_rg5329',
-            'high_date',
-            'process_date',
-            'sales_condition_id',
-            'sales_condition',
-            'attributes',
-            'cae',
-            'cae_date',
-            'error',
-            'send_date',
-            'shipping_error',
-            'received_date',
-            'observations',
-            'jurisdiction_id',
-            'user_high',
-            'user_modify',
-            'sale_integration_id',
-            'integration_id',
-            'inventory_id',
-            'remittance_number',
-            'purchase_order_number',
-            'additional_user_id',
-            'commission',
-            'sales_order_id',
-            'associated_receipt_id',
-            'date_service_since',
-            'date_service_to',
-            'external_ref',
-            'pos_origin_id',
-            'modification_date',
-            'seller_id',
-            'vat_perception_rg53293',
-            'vat_perception_rg532915',
-            'afip_observations',
-            'fceMiPYME',
-        ];
+        $items->isNotEmpty() && $items->each(function($item) use ($receipt) {
+            $item->setReceiptId($receipt->id);
+            $this->receiptDetailRepository->saveOrUpdate($item->toArray());
+        });
     }
 }

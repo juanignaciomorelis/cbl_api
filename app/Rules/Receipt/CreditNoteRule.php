@@ -39,6 +39,6 @@ class CreditNoteRule implements Rule
      */
     public function message(): string
     {
-        return 'No se puede guardar como nota de crédito porque tiene una cobranza asociada.';
+        return '';
     }
 }
