@@ -113,7 +113,10 @@ class BudgetPreviewService {
         });
 
         $bonus = $repository->budgetDetails->where('Bonificacion','>', 0)->sum(function ($bd){
-            return $bd->Cantidad * (($bd->PrecioUnitario * $bd->Bonificacion) / 100);
+            $unitPrice = $bd->Iva > 0 ? CalculateService::calculatePriceWithIva($bd->PrecioUnitario, $bd->Iva)
+                                      : $bd->PrecioUnitario;
+
+            return $bd->Cantidad * (($unitPrice * $bd->Bonificacion) / 100);
         });
 
         //Revisar
@@ -171,9 +174,9 @@ class BudgetPreviewService {
                 'description' => $budgetDetails->Concepto,
                 'unitPrice' => $budgetDetails->PrecioUnitario,
                 'quantity' => $budgetDetails->Cantidad,
-                'bonus' => $bonus,
+                'bonus' => (float)$bonus,
                 'code' => $budgetDetails->concept->Codigo ?? '',
-                'iva' => $iva,
+                'iva' => (float)$iva,
             ];
         }
         return [ 'details'=> $details, 'ivas'=> $ivas ];
@@ -472,7 +475,7 @@ class BudgetPreviewService {
 
 
     public function htmlItems($items, $personalized){
-        
+
         $html = '
             <table cellpadding="3" class="itemsTable itemsTableBody">
                 <thead class="itemsTableHead">
@@ -499,27 +502,40 @@ class BudgetPreviewService {
         
         $noTable = isset($items['noTable']) ? $items['noTable'] : 0;
         unset($items['noTable']);
-        foreach ($items as $item) {            
-            if (is_numeric($item['unitPrice']) && is_numeric($item['quantity'])) $total = CalculateService::calculatePriceWithIva($item['unitPrice'], $item['iva']) * $item['quantity'];
-                else $total = '';
+        foreach ($items as $item) {
+            //if (is_numeric($item['unitPrice']) && is_numeric($item['quantity'])) $total = CalculateService::calculatePriceWithIva($item['unitPrice'], $item['iva']) * $item['quantity'];
             
-            if (is_numeric($total)) $total = number_format(round($total,$this->decimals),$this->decimals, ',', '.');
-            $unitPrice = number_format(round($item['unitPrice'],$this->decimals),$this->decimals, ',', '.');
+            if(isset($item['iva']) && $item['iva'] > 0) {
+                $unitPrice =  CalculateService::calculatePriceWithIva($item['unitPrice'], $item['iva']) * $item['quantity'];
+            }else {
+                $unitPrice = $item['unitPrice'];
+            }
+
+            //$unitPrice = number_format(round($item['unitPrice'],$this->decimals),$this->decimals, ',', '.');
             $code = $item['code'] ?? '';
+
+            $bonus = CalculateService::calculateBonus($unitPrice, $item['bonus']);
+            
+            if($item['bonus'] > 0) {
+                $total = ($unitPrice * $item['quantity']) - $bonus;
+            } else {
+                $total = (is_numeric($item['unitPrice']) && is_numeric($item['quantity'])) ? $item['unitPrice'] * $item['quantity'] : '';
+            }
+            
+            $unitPriceNumber = number_format(round($unitPrice, $this->decimals), $this->decimals, ',', '.');
+            if (is_numeric($total)) $totalNumber = number_format(round($total, $this->decimals),$this->decimals, ',', '.');
             
             $html .= '
                 <tr height="'.$item['itemHeight'].'" valign="middle"  class="itemsTableRow">
                     <td height="'.$item['itemHeight'].'" width="70" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$item['quantity'].'</td>
                     <td width="60" height="'.$item['itemHeight'].'" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$code.'</td>
                     <td width="188" height="'.$item['itemHeight'].'" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$item['description'].'</td>
-                    <td width="94" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$unitPrice.'</td>
+                    <td width="94" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$unitPriceNumber.'</td>
                     <td width="40" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$item['iva'].' % </td>
                     <td width="35" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$item['bonus'].' %</td>
-                    <td width="65" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData last">'.$total.'</td>
+                    <td width="65" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData last">'.$totalNumber.'</td>
                 </tr>
                 ';
-            
-               
 
             if ($item == end($items)){
                 $isBeforeLast = isset($item['isBeforeLast']) && $item['isBeforeLast'] == true;
