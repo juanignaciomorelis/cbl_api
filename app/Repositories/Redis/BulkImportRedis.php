@@ -19,8 +19,19 @@ class BulkImportRedis
         $this->redis  =   Redis::connection(JWTAuth::country());
     }
 
-    public function BulkImportRunning() : bool {
+    public function bulkImportRunning() : bool {
         return $this->redis->exists('job_notify_'. JWTAuth::country() . '_'.JWTAuth::id());
     }
 
+    public function setError() : void {
+        $this->redis->hset('job_table_error_'.JWTAuth::country() . '_'.JWTAuth::id(), 'status', 1);
+    }
+
+    public function getError() : bool {
+        return $this->redis->exists('job_table_error_'.JWTAuth::country() . '_'.JWTAuth::id());
+    }
+
+    public function del($redisKey) : void {
+        $this->redis->del($redisKey);
+    }
 }

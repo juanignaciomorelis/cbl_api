@@ -13,7 +13,7 @@ class MakeRepositoryCommand extends Command
      *
      * @var string
      */
-    protected $signature = 'make:repository {name}';
+    protected $signature = 'make:repository {name} {--model=}';
 
     /**
      * The console command description.
@@ -60,6 +60,9 @@ class MakeRepositoryCommand extends Command
      */
     public function getStubPath()
     {
+        if ($this->option('model')) {
+            return __DIR__ . '/../../../stubs/repository.model.stub';
+        }
         return __DIR__ . '/../../../stubs/repository.stub';
     }
 

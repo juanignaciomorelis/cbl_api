@@ -35,6 +35,7 @@ class AuthResource extends JsonResource
             'amountRounding' => $this->config()->where("Nombre", "CantidadDecimalesImporte")->first()?->Valor ?? 2,
             'stockRounding' => $this->config()->where("Nombre", "CantidadDecimalesStock")->first()?->Valor ?? 2,
             'useFinalPriceWithIva' => $this->UsaPrecioFinalConIVA,
+            'withBudgetIva' => $this->config()->where("Nombre", "IVAPresup")->first() ?->Valor ?? false
 
         ];
     

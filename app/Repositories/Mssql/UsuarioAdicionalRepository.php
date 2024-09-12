@@ -20,4 +20,15 @@ class UsuarioAdicionalRepository
         return UsuariosAdicionales::on($this->country)->select('IDUsuario')->where('IDUsuarioAdicional', $this->user_id)->first();
     }
 
+    /**
+     * Get the commission percentage for the user.
+     *
+     * @return float The commission percentage as a float value.
+     */
+    public function getCommission(): float
+    {
+        return UsuariosAdicionales::on($this->country)->select('PorcentajeComision')
+            ->where('IDUsuarioAdicional', $this->user_id)
+            ->value('PorcentajeComision');
+    }
 }

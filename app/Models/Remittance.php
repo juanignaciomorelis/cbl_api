@@ -26,7 +26,6 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property float $TipoDeCambio
  * @property Usuario $usuario
  * @property Persona $persona
- *
  */
 class Remittance extends MasterModel
 {

@@ -581,6 +581,20 @@ class UserService
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
+    
+    public function getObservations($country, $user){
+
+        $columns = [
+            'ObservacionesRemito AS dispatchNoteObservation',
+            'ObservacionesFc AS fcObservation',
+            'ObservacionesPresupuestos as budgetObservation',
+            'ObservacionesOrdenesPago as paymentOrderObservation'
+            ];
+        
+        return Usuario::on($country)->select($columns)
+                ->where('IDUsuario', $user)
+                ->first();
+    }
 
     private function isFromLandingTelecom(Request $request)
     {

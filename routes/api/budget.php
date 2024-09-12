@@ -10,3 +10,8 @@ Route::apiResource('budgets', BudgetController::class)->middleware(['auth'])->on
     'store',
     'update'
 ]);
+
+Route::controller(BudgetController::class)->middleware(['auth'])->prefix('budgets')->group(function(){
+    Route::post('/export','export');
+    Route::post('/lastNumber','lastNumber');
+});

@@ -132,4 +132,9 @@ class UserController extends Controller
         $userService = new UserService();
         return $userService->getAdditionalUsers(JWTAuth::id(), JWTAuth::isAditional(), JWTAuth::aditionalId(), JWTAuth::country(),$request->Query());
     }
+    
+    public function showObservations() {
+        $userService = new UserService();
+        return $userService->getObservations(JWTAuth::country(), JWTAuth::id());
+    }
 }

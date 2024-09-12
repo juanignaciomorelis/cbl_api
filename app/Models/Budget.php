@@ -60,7 +60,7 @@ class Budget extends MasterModel
     }
 
     public function seller(){
-        return $this->belongsTo(UsuariosAdicionales::class, 'IdVendedor', 'IDUsuarioAdicional');
+        return $this->belongsTo(UsuariosAdicionales::class, 'IDVendedor', 'IDUsuarioAdicional');
     }
 
     public function saleCondition(){

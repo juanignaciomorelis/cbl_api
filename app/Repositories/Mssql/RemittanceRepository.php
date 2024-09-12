@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class RemittanceRepository
 {
-    public function __construct(private readonly Remittance $remittance)
+    public function __construct(private Remittance $remittance)
     {
     }
 
@@ -20,9 +20,12 @@ class RemittanceRepository
      */
     public function getAll(array $filters = [])
     {
-        return $this->remittance->when(! empty($filters['search']), function (Builder $query) use ($filters) {
+        return $this->remittance->with(['person'])
+            ->when(! empty($filters['search']), function (Builder $query) use ($filters) {
                 $query->whereHas('person', function (Builder $query) use ($filters) {
-                    $query->where('RazonSocial', 'like', "%{$filters['search']}%");
+                    $query->where('RazonSocial', 'like', "%{$filters['search']}%")
+                        ->orWhere('NombreFantansia', 'like', "%{$filters['search']}%")
+                        ->orWhere('NroDocumento', $filters['search']);
                 })->orWhere('Numero', $filters['search']);
             })->when(!empty($filters['period']) && $filters['period'] != '-1', function (Builder $query) use ($filters) {
                 $query->where('FechaAlta', '>=', now()->subDays($filters['period']));
