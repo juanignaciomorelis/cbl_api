@@ -64,7 +64,7 @@ class VariantService extends Service
     
     public function store($payload, $isJob = null){
         //Valida que tenga usos y avisa que es una creacion
-        throw_if($this->freemium && $this->available < 2, new ContabiliumException('NO_USAGES'));
+        throw_if($this->freemium && $this->available < 2 && $payload['Estado'] == 'A', new ContabiliumException('NO_USAGES'));
         $this->isStore = true;
 
         try{
@@ -137,11 +137,6 @@ class VariantService extends Service
             //$attributesStore = $time_end - $time_start;
             $totalTime = $readPayload + $conceptsValidation + $attributesValidation + $childconceptsValidation +
                          $checkErrorsValidation + $conceptStore + $childconceptsStore;
-            
-            
-            //Agrega usos en caso de ser exitoso.
-            if ($this->limitationUsages)
-                $this->limitation->addLimitationUsage('skus', JWTAuth::plan(), $this->limitationUsages);
 
             return [
                 'parentConcept' => $parentConcept,
@@ -204,6 +199,8 @@ class VariantService extends Service
              //Update
             $parentConcept = $payload['Tipo'] == config('concepts.variant.step.productType') ? $this->productService->update($payload, $id, true)['id']:$this->ServiceConceptService->update($payload, $id, true)['id']; #Concepto Padre
 
+            //Se quita un uso por la actualizacion del padre;
+            if ($this->freemium && $payload['Estado'] == 'A') $this->available -= 1;
             $childConcepts = $this->childconcepts($variants, $id, $payload, true); #Conceptos Hijos/Variantes
             
             return [
@@ -242,9 +239,12 @@ class VariantService extends Service
                 if (isset($concept['Edit']) && !$concept['Edit'])
                     continue; //La variantte no se edita ni se guarda
 
+                
                 $id = $concept['Id'];
                 unset($concept['Id']);
 
+                
+                //¿Esto esta funcionado asi?
                 //Atributos solamente se guardan cuando son variantes nuevas
                 if ($new) $childrenAttributes[$concept['Codigo']] = $concept['ChildrenAttributes'];
                 unset($concept['ChildrenAttributes']);
@@ -286,6 +286,7 @@ class VariantService extends Service
                         continue;
 
                     $childConceptsEdit[$id] = $concept;
+
                     //Se agregan usos a las limitaciones
                     if ($concept['Estado'] == 'A') $maxLimitations += 1;
                 }
@@ -304,12 +305,16 @@ class VariantService extends Service
             if ($childConceptsEdit) { //Edicion de conceptos hijos
                 foreach ($childConceptsEdit as $id => $concept) {
                     if ($concept['Edit']) {
+                        
                         if (isset($concept['stock'])) unset($concept['stock']);
                         unset($concept['Edit']);
+
                         $result[] = $id;
+
                         ComboConcept::where("IDConceptoCombo", $id)->delete();
+
                         $conceptDb = $this->conceptRepository->getConceptWithRelations($id);
-                        $this->conceptService->update($conceptDb, $concept, $id);
+                        $this->conceptService->update($conceptDb, $concept, $id, true);
                         $this->opnRedis->notifyChange($conceptDb->IDConcepto);
                     }
                 }
@@ -325,10 +330,11 @@ class VariantService extends Service
             if ($childConcepts) {
                 //Guardado de conceptos hijos
                 collect($childConcepts)->chunk(50)->each(function ($concepts) {
-                    //Logica de guardado de limitaciones
-                    if ($this->freemium && !$this->isStore)$this->limitation->addLimitationUsage('skus', JWTAuth::plan());
                     Concept::insert($concepts->toArray()); //SQLServer limita BULK INSERT a 2100 parametros
                 });
+
+                //Guardamos los usos
+                if ($this->freemium) $this->limitation->addLimitationUsage('skus', JWTAuth::plan(), $this->limitationUsages);
 
                 //Trae los conceptos guardados
                 $concepts_get = Concept::whereIn('Codigo', collect($childConcepts)->pluck('Codigo')->toArray())->get();
@@ -631,13 +637,13 @@ class VariantService extends Service
 
 
     private function freeValidation(&$payload){
-        if ($this->isStore) $this->available -= 1;
+        $available = $this->limitation->getLimitationUsages('skus');
         $usages = 0;
         foreach ($payload as $key => $variant) {
-            if (!$this->available && $variant['Estado'] == 'A') unset($payload[$key]);
+            if (!$available && $variant['Estado'] == 'A') unset($payload[$key]);
             
-            if ($variant['Estado'] == 'A' && $this->available){
-                $this->available -= 1;
+            if ($variant['Estado'] == 'A' && $available){
+                $available -= 1;
                 $usages += 1;
             }
         }
