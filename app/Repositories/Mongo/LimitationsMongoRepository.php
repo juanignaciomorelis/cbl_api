@@ -123,12 +123,19 @@ class LimitationsMongoRepository {
     }
 
     private function updateTotalsMounth($q){
-        if (!isset($q->limitations['skus']['totals'][$this->date])){
-            $limitations = $q->limitations;
-            foreach ($limitations as $key => $limitation) {
-                if (isset($limitation['totals']) && is_array($limitation['totals'])) $limitations[$key]['totals'][$this->date] = 0;
+        $limitations = $q->limitations;
+        $update = false;
+        
+        foreach ($limitations as $key => $limitation) {
+            if (!isset($limitation['totals']) || !is_array($limitation['totals'])) continue;
+            
+            if (empty($limitations[$key]['totals'][$this->date])) {
+                $limitations[$key]['totals'][$this->date] = 0;
+                $update = true;
             }
+        }
 
+        if ($update){
             $q->limitations = $limitations;
             $q->save();
         }
