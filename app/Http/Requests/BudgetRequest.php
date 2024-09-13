@@ -37,7 +37,7 @@ class BudgetRequest extends FormRequest
             "type" => 'required|integer|min:1|max:3',
             "exchangeRate" => 'required|numeric|min:0',
             'items' => ['required', 'array', 'max:50'],
-            'items.*.total' => ['required', 'integer','min:1'],
+            'items.*.total' => ['required', 'numeric','min:1'],
             'items.*.concept' => ['required', 'max:250'],
             'items.*.unitPrice' => ['required', 'numeric'],
             'items.*.iva' => ['required', 'numeric', 'min:0'],
