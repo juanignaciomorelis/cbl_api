@@ -40,10 +40,10 @@ class LimitationsMongoRepository {
         }
 
         //¿Acá no deberia agregar una logica para evitar que el usuario se pase de su maximo?
-        // throw_if(
-        //     ($limitations[$limitation]['totals'][$this->date] > $limitations[$limitation]['max']),
-        //     new ContabiliumException('MAX_LIMITATION')
-        // );
+        throw_if(
+             ($limitations[$limitation]['totals'][$this->date] > $limitations[$limitation]['max']),
+             new ContabiliumException('MAX_LIMITATION')
+        );
         // O ¿Si un usuario se pasa del maximo deberia quedar registro?
 
         $query->limitations = $limitations;
@@ -116,7 +116,7 @@ class LimitationsMongoRepository {
         }
         
         //Revisar este throw
-        //throw_if(($limitations[$limitation]['totals'][$this->date] < 0), new ContabiliumException('MIN_LIMITATION'));
+        throw_if(($limitations[$limitation]['totals'][$this->date] < 0), new ContabiliumException('MIN_LIMITATION'));
 
         $query->limitations = $limitations;
         $query->save();
