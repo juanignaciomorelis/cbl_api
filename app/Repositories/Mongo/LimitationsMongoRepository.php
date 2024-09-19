@@ -147,4 +147,27 @@ class LimitationsMongoRepository {
         $q = UserLimitations::where('userId', $this->userId)->select('limitations.'.$limitation)->first();
         return $q->limitations[$limitation];
     }
+    
+    public function addTotalLimitations($planId, $count, $service) {
+
+        $getLimitations = $this->getLimitations();
+        
+        $query = $getLimitations ? $getLimitations : $this->createUserLimitation($planId);
+        
+        $limitations = $query->limitations;
+        
+        $isMonthly = is_array($limitations[$service]['totals']);
+
+        if ($isMonthly){
+            !isset($limitations[$service]['totals'][$this->date]) ? $limitations[$service]['totals'][$this->date] = $count 
+                                                                  : $limitations[$service]['totals'][$this->date] += $count;
+        } else {
+            $limitations[$service]['totals'] += $count;
+        }
+        
+        $query->limitations = $limitations;
+        
+        $query->save();
+
+    }
 }
