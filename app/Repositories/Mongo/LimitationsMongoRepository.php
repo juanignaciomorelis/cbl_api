@@ -21,9 +21,9 @@ class LimitationsMongoRepository {
         if ($q) $this->updateTotalsMounth($q);
         return $q;
     }
-
-
-    public function addLimitationUsage(string $limitation, $planId, int $usage = 1){
+    
+    public function addLimitationUsage(string $limitation, $planId, int $usage = 1, $changeTotal = false){
+        
         //Se agrega una validación para evitar que actualice si no es freemium
         if ($planId != 100) return 200;
 
@@ -33,15 +33,15 @@ class LimitationsMongoRepository {
 
         $isMonthly = is_array($limitations[$limitation]['totals']);
         if ($isMonthly){
-            if (!isset($limitations[$limitation]['totals'][$this->date])) $limitations[$limitation]['totals'][$this->date] = $usage;
-            else $limitations[$limitation]['totals'][$this->date] += $usage;
+            !isset($limitations[$limitation]['totals'][$this->date]) ? $limitations[$limitation]['totals'][$this->date] = $usage 
+                                                                     : $limitations[$limitation]['totals'][$this->date]+= $usage;
         } else {
             $limitations[$limitation]['totals'] += $usage;
         }
 
         //¿Acá no deberia agregar una logica para evitar que el usuario se pase de su maximo?
         throw_if(
-             ($limitations[$limitation]['totals'][$this->date] > $limitations[$limitation]['max']),
+             ($limitations[$limitation]['totals'][$this->date] > $limitations[$limitation]['max']) && !$changeTotal,
              new ContabiliumException('MAX_LIMITATION')
         );
         // O ¿Si un usuario se pasa del maximo deberia quedar registro?
@@ -51,9 +51,10 @@ class LimitationsMongoRepository {
         $query->save();
 
         //¿Que deberia devolver?
-        return $isMonthly ? $query->limitations[$limitation]['totals'][$this->date] : $query->limitations[$limitation]['totals'];
+        if (!$changeTotal) {
+            return $isMonthly ? $query->limitations[$limitation]['totals'][$this->date] : $query->limitations[$limitation]['totals'];
+        }
     }
-
 
     public function createUserLimitation(int $planId){
         //Quito el throw temporalmente para validaciones.
@@ -146,28 +147,5 @@ class LimitationsMongoRepository {
     public function getSpecificLimitation(string $limitation){
         $q = UserLimitations::where('userId', $this->userId)->select('limitations.'.$limitation)->first();
         return $q->limitations[$limitation];
-    }
-    
-    public function addTotalLimitations($planId, $count, $service) {
-
-        $getLimitations = $this->getLimitations();
-        
-        $query = $getLimitations ? $getLimitations : $this->createUserLimitation($planId);
-        
-        $limitations = $query->limitations;
-        
-        $isMonthly = is_array($limitations[$service]['totals']);
-
-        if ($isMonthly){
-            !isset($limitations[$service]['totals'][$this->date]) ? $limitations[$service]['totals'][$this->date] = $count 
-                                                                  : $limitations[$service]['totals'][$this->date] += $count;
-        } else {
-            $limitations[$service]['totals'] += $count;
-        }
-        
-        $query->limitations = $limitations;
-        
-        $query->save();
-
     }
 }
