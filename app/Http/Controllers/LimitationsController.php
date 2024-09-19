@@ -8,9 +8,13 @@ use Illuminate\Http\Request;
 
 class LimitationsController extends Controller
 {
-    public function __construct(public LimitationService $conceptService){
-        
+    public $limitationService;
+    
+    public function __construct(){
+        $this->limitationService = new LimitationService(JWTAuth::id(), JWTAuth::country());
     }
     
-    //
+    public function deleteIntegrations() {
+        return $this->limitationService->deleteIntegrationsWhitPublications();
+    }
 }

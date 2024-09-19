@@ -2,21 +2,23 @@
 
 namespace App\Http\Services;
 
+use App\Exceptions\ContabiliumException;
+use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mongo\LimitationsMongoRepository;
 use App\Repositories\Mssql\IntegrationPubConfigRepository;
 use App\Repositories\Mssql\IntegrationRepository;
 
+use function PHPUnit\Framework\returnSelf;
+
 class LimitationService
 {
-    private int $planId;
     private int $userId;
     private string $country;
 
     private $limitationsMongo;
 
-    public function __construct($userId,$planId, $country) {
+    public function __construct($userId, $country) {
         $this->userId = $userId;
-        $this->planId = $planId;
         $this->country = $country;
 
         $this->limitationsMongo = new LimitationsMongoRepository($userId);
@@ -31,25 +33,26 @@ class LimitationService
 
     private function deleteIntegrations() {
         $integrations = new IntegrationRepository($this->userId, $this->country);
+        throw_if(!$ids = $integrations->getIntegrations()->pluck('IDIntegracion')->toArray(), new ContabiliumException('ENTITY_NOT_FOUND'));
 
-        $ids = $integrations->getIntegrations()->get();
-
-        if ($ids[1]) {
+        $id = $ids[0];
+        if (isset($ids[1])) {
             unset($ids[0]);
             $integrations->deleteIntegration($ids);
         }
 
-        return $ids[0];
+        return $id;
     }
 
     private function deletePublications($integration) {
         $publications = new IntegrationPubConfigRepository;
-
-        $ids = $publications->getPubByIntegration($integration)->get();
+        if (!$ids = $publications->getPubByIntegration($integration)->pluck('IDConfiguracionPublicacionIntegracion')->toArray())
+            return 200;
 
         $i = 0;
         foreach ($ids as $publication) {
-            if ($i > 9) $publications->deletePubByIntegration($publication['IDConfiguracionPublicacionIntegracion']);
+            if ($i > 9) $publications->deletePubByIntegration($publication);
+            $i++;
         }
     }
 

@@ -10,6 +10,8 @@ class Integration extends Model
 {
     use HasFactory;
 
+    public $timestamps = false;
+
     protected $table = 'Integraciones';
 
     protected $primaryKey = 'IDIntegracion';

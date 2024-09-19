@@ -60,7 +60,7 @@ class IntegrationRepository
             ->where('IDusuario', $this->userId)
             ->whereIn('IDIntegracion', $ids);
 
-        $query->update(['FechaEliminacion' => Carbon::now()]);
+        return $query->update(['FechaEliminacion' => Carbon::now()]);
     }
 
 }
