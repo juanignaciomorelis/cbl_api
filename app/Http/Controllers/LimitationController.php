@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Http\Services\LimitationService;
+use Illuminate\Http\Request;
 
 class LimitationController extends Controller
 {
@@ -23,5 +24,17 @@ class LimitationController extends Controller
         
     public function deleteIntegrations() {
         return $this->limitationService->deleteIntegrationsWhitPublications();
+    }
+
+    public function showLimitations(Request $request) {
+        return $this->limitationService->showLimitations(JWTAuth::plan(), $request->query());
+    }
+
+    public function addLimitationUsage(Request $request){
+        return $this->limitationService->addLimitationUsage($request->query(), JWTAuth::plan());
+    }
+
+    public function subtractLimitationUsage(Request $request){
+        return $this->limitationService->subtractLimitationUsage($request->query(), JWTAuth::plan());
     }
 }
