@@ -23,7 +23,7 @@ class LimitationsMongoRepository {
     }
 
 
-    public function addLimitationUsage(string $limitation, $planId, int $usage = 1){
+    public function addLimitationUsage(string $limitation, $planId, int $usage = 1, $masiveDelete = false){
         //Se agrega una validación para evitar que actualice si no es freemium
         if ($planId != 100) return 200;
 

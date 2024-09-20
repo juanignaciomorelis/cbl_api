@@ -612,10 +612,14 @@ class UserService
         foreach ($query->limitations as $key => $value) {
             if (is_array($value)){
                 if (isset($value['max'])) {
+                    $max = $value['max'];
+                    $used = is_array($value['totals']) ? $value['totals'][date('Y-m')] : $value['totals'];
+                    $available = ($max - $used);
+                    if ($available < 0) $available = 0;
                     $limits[$key] = [
-                        'max' => $max = $value['max'],
-                        'count' => $used = is_array($value['totals']) ? $value['totals'][date('Y-m')] : $value['totals'],
-                        'available' => ($max - $used),
+                        'max' => $max,
+                        'count' => $used,
+                        'available' => $available,
                     ];
                 } else {
                     $limits[$key] = $value;
