@@ -6,5 +6,5 @@ use Illuminate\Support\Facades\Route;
 
 Route::controller(LimitationController::class)->middleware(['auth'])->prefix('limitations')->group(function () {
     Route::post('/masiveDelete', 'deleteIntegrations');
-    //Route::put('/activate/{attribute}', 'activateAttribute');
+    Route::post('/addTotalLimitations', 'addTotalLimitations');
 });

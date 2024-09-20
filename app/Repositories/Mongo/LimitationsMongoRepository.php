@@ -7,6 +7,7 @@ use App\Models\UserLimitations;
 use App\Models\PlanLimitations;
 
 class LimitationsMongoRepository {
+
     private int $userId;
     private string $date;
     
@@ -21,11 +22,11 @@ class LimitationsMongoRepository {
         if ($q) $this->updateTotalsMounth($q);
         return $q;
     }
+    
+    public function addLimitationUsage(string $limitation, $planId, int $usage = 1, $changeTotal = false){
 
-
-    public function addLimitationUsage(string $limitation, $planId, int $usage = 1, $masiveDelete = false){
         //Se agrega una validación para evitar que actualice si no es freemium
-        if ($planId != 100) return 200;
+        if (!$changeTotal && $planId != 100) return 200;
 
         if(!$query = $this->getLimitations()) $query = $this->createUserLimitation($planId);
 
@@ -33,15 +34,15 @@ class LimitationsMongoRepository {
 
         $isMonthly = is_array($limitations[$limitation]['totals']);
         if ($isMonthly){
-            if (!isset($limitations[$limitation]['totals'][$this->date])) $limitations[$limitation]['totals'][$this->date] = $usage;
-            else $limitations[$limitation]['totals'][$this->date] += $usage;
+            !isset($limitations[$limitation]['totals'][$this->date]) ? $limitations[$limitation]['totals'][$this->date] = $usage 
+                                                                     : $limitations[$limitation]['totals'][$this->date]+= $usage;
         } else {
             $limitations[$limitation]['totals'] += $usage;
         }
 
         //¿Acá no deberia agregar una logica para evitar que el usuario se pase de su maximo?
         throw_if(
-             ($limitations[$limitation]['totals'][$this->date] > $limitations[$limitation]['max']),
+             ($limitations[$limitation]['totals'][$this->date] > $limitations[$limitation]['max']) && !$changeTotal,
              new ContabiliumException('MAX_LIMITATION')
         );
         // O ¿Si un usuario se pasa del maximo deberia quedar registro?
@@ -51,9 +52,10 @@ class LimitationsMongoRepository {
         $query->save();
 
         //¿Que deberia devolver?
-        return $isMonthly ? $query->limitations[$limitation]['totals'][$this->date] : $query->limitations[$limitation]['totals'];
+        if (!$changeTotal) {
+            return $isMonthly ? $query->limitations[$limitation]['totals'][$this->date] : $query->limitations[$limitation]['totals'];
+        }
     }
-
 
     public function createUserLimitation(int $planId){
         //Quito el throw temporalmente para validaciones.

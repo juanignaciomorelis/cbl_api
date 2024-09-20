@@ -2,18 +2,25 @@
 
 namespace App\Http\Controllers;
 
-use App\Http\Services\LimitationService;
+use App\Http\Controllers\Controller;
+use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
-use Illuminate\Http\Request;
+use App\Http\Services\LimitationService;
 
 class LimitationController extends Controller
 {
-    public $limitationService;
+    private $limitationService;
     
     public function __construct(){
         $this->limitationService = new LimitationService(JWTAuth::id(), JWTAuth::country());
     }
     
+    public function addTotalLimitations(){
+        if(JWTAuth::plan() != 6) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
+        $response = $this->limitationService->addTotalLimitationsCount(JWTAuth::plan());
+        return $response;
+    }
+        
     public function deleteIntegrations() {
         return $this->limitationService->deleteIntegrationsWhitPublications();
     }
