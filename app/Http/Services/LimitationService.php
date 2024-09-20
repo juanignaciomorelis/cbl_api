@@ -15,11 +15,11 @@ class LimitationService extends Service
     }
     
     public function addTotalLimitationsCount($planId){
-        
+
         //Comprobantes
         $receiptsCount = Receipt::count();
         $this->limitationRepository->addLimitationUsage('invoice', $planId, $receiptsCount, true);
-        
+
         //TODO: Se pueden agregar mas servicios para sacar el total
 
         return ['count' => [
