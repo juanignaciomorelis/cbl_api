@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Http\Services\LimitationService;
+use App\Http\Requests\PlanLimitAccessRequest;
 
 class LimitationController extends Controller
 {
@@ -23,5 +24,9 @@ class LimitationController extends Controller
         
     public function deleteIntegrations() {
         return $this->limitationService->deleteIntegrationsWhitPublications();
+    }
+    
+    public function planLimitAccess(PlanLimitAccessRequest $request) {
+        
     }
 }

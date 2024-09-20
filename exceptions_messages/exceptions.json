@@ -121,5 +121,6 @@
     "BULK_IMPORT_INVALID_FILE": "The file is not a valid CSV file",
     "BULK_IMPORT_TOO_LARGE": "The file size exceeds the maximum limit",
     "BULK_IMPORT_TABLE_NO_EXIST" : "The table does not exist",
-    "LIMITATIONS_UNAUTHORIZED_PLAN" : "The user must be 'PRUEBA' to run this endpoint."
+    "LIMITATIONS_UNAUTHORIZED_PLAN" : "The user must be 'PRUEBA' to run this endpoint.",
+    "LIMITATIONS_UNAUTHORIZED_PLANCCESS" : "The plans entered are incorrect to generate the access limit."
 }
