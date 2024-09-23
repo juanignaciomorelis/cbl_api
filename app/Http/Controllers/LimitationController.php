@@ -37,4 +37,8 @@ class LimitationController extends Controller
     public function subtractLimitationUsage(Request $request){
         return $this->limitationService->subtractLimitationUsage($request->query(), JWTAuth::plan());
     }
+
+    public function masiveInactivateConcept(){
+        return $this->limitationService->masiveInactivateConcept();
+    }
 }
