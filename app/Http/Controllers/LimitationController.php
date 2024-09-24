@@ -42,4 +42,9 @@ class LimitationController extends Controller
     public function subtractLimitationUsage(Request $request){
         return $this->limitationService->subtractLimitationUsage($request->query(), JWTAuth::plan());
     }
+    
+    public function inactivateSalesPoint(){
+        if(JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
+        return $this->limitationService->inactivateSalesPoint();
+    }
 }

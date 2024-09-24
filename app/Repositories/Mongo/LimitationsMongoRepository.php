@@ -181,4 +181,12 @@ class LimitationsMongoRepository {
             'limitations' => $mongoUserLimitation->limitations,
         ];
     }
+    
+    public function inactivateSalesPoint($total){
+        $mongoUserLimitation = UserLimitations::where('userId', $this->userId)->first();
+        $userLimitations = $mongoUserLimitation->limitations;
+        $userLimitations['salesPoints']['totals'] = $total;
+        $mongoUserLimitation->limitations = $userLimitations;
+        $mongoUserLimitation->save();
+    }
 }

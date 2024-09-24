@@ -7,6 +7,8 @@ use App\Repositories\Mongo\LimitationsMongoRepository;
 use App\Repositories\Mssql\IntegrationPubConfigRepository;
 use App\Repositories\Mssql\IntegrationRepository;
 use App\Models\Receipt;
+use App\Models\SalePoint;
+use Carbon\Carbon;
 
 class LimitationService
 {
@@ -150,6 +152,32 @@ class LimitationService
 
     public function subtractLimitationUsage($info, int $planId) {
         $this->limitationRepository->subtractLimitationUsage($info['limitation'], $planId, ($info['usage'] ?? 1));
+        return response(null, 200);
+    }
+    
+    public function inactivateSalesPoint(){
+        //Un usuario Freemium sólo permite tener activo un punto de venta
+
+        $limitationTotal = $this->limitationRepository->getLimitations()->limitations['salesPoints']['max'];
+        $salesPoint = SalePoint::all()->sortBy('IDPuntoVenta');
+        
+        //Inactivar / borrado logico
+        if (count($salesPoint) > $limitationTotal) {
+            //Inactiva todos los puntos de venta menos el primero
+           $firstPoint = $salesPoint->first();
+           $firstPoint->FechaBaja = null;
+           $firstPoint->save();
+           
+           foreach($salesPoint as $point){
+               if($point->IDPuntoVenta != $firstPoint->IDPuntoVenta){
+                   $point->FechaBaja = (string)Carbon::now()->format('Y-m-d H:i:s');
+                   $point->save();
+               }
+           }
+        }
+
+        $this->limitationRepository->inactivateSalesPoint($limitationTotal);
+        
         return response(null, 200);
     }
 }
