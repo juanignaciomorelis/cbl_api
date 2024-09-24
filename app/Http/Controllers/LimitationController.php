@@ -46,4 +46,8 @@ class LimitationController extends Controller
     public function masiveInactivateConcept(){
         return $this->limitationService->masiveInactivateConcept();
     }
+
+    public function deleteAdditionalUsers() {
+        return $this->limitationService->deleteAdditionalUsers();
+    }
 }

@@ -8,6 +8,7 @@ use App\Repositories\Mssql\IntegrationPubConfigRepository;
 use App\Repositories\Mssql\IntegrationRepository;
 use App\Models\Receipt;
 use App\Repositories\Mssql\ConceptsRepository;
+use App\Repositories\Mssql\UsuariosAdicionalesRepository;
 
 class LimitationService
 {
@@ -223,6 +224,41 @@ class LimitationService
         //Revisar el update de UpdateService
         foreach ($conceptsIds as $ids) {
             $conceptRepository->inactivateConceptById($ids);
+        }
+    }
+
+    public function deleteAdditionalUsers(){
+        $ids = $this->getAdditionalUser();
+        $this->inactivateAdditionalUser($ids);
+
+        return response(null, 200);
+    }
+
+    private function getAdditionalUser(){
+        $deleteIds = [];
+        $additionalUser = new UsuariosAdicionalesRepository($this->userId, $this->country);
+        
+        throw_if(!$additionalId = $additionalUser->getAdditionalUser()->pluck('IDUsuarioAdicional')->toArray(),
+             new ContabiliumException('ENTITY_NOT_FOUD'));
+        
+        $max = $this->limitationRepository->getSpecificLimitation('additionalUsers')['max'];
+
+        $i = 1;
+        foreach ($additionalId as $id) {
+            if ($i > $max){
+                $deleteIds[] = $id;
+            }
+        }
+
+        return $deleteIds;
+    }
+
+    private function inactivateAdditionalUser($ids){
+        $additionalRepository = new UsuariosAdicionalesRepository($this->userId, $this->country);
+        $chunkIds = array_chunk($ids, 50);
+        
+        foreach ($chunkIds as $additionalId) {
+            $additionalRepository->inactivateUser($additionalId);
         }
     }
 }
