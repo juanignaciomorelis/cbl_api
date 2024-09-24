@@ -168,9 +168,8 @@ class LimitationsMongoRepository {
         
         $limitations = $mongoUserLimitation->limitations;
         
-        foreach ($plan->limitations as $key => $value) {      
-            if(!is_array($value)) $limitations[$key] = $value;
-            if($key == 'reports') $limitations[$key] = $value;
+        foreach ($plan->limitations as $key => $value) {
+            $limitations[$key] = $value;
         }
 
         $mongoUserLimitation->limitations = $limitations;
@@ -181,6 +180,5 @@ class LimitationsMongoRepository {
             'userId' => $this->userId,
             'limitations' => $mongoUserLimitation->limitations,
         ];
-
     }
 }

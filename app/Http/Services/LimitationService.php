@@ -71,7 +71,7 @@ class LimitationService
         return ['count' => ['receipt' => $receiptsCount]];
     }
     
-    public function changePlanLimitations($planId, $data){
+    public function changePlanLimitations($planId){
         return $this->limitationRepository->changePlanAccessLimitation($planId);
     }
 
