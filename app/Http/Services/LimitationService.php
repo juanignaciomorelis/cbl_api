@@ -71,7 +71,7 @@ class LimitationService
         return ['count' => ['receipt' => $receiptsCount]];
     }
     
-    public function changePlanPruebaToFreemium($planId, $data){
+    public function changePlanLimitations($planId, $data){
         return $this->limitationRepository->changePlanAccessLimitation($planId);
     }
 
