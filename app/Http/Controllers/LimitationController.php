@@ -26,7 +26,7 @@ class LimitationController extends Controller
         return $this->limitationService->deleteIntegrationsWhitPublications();
     }
     
-    public function planLimitAccess(PlanLimitAccessRequest $request) {
-        
+    public function changePlanLimitAccess(PlanLimitAccessRequest $request) {
+        return $this->limitationService->changePlanPruebaToFreemium(JWTAuth::plan(), $request->all());
     }
 }

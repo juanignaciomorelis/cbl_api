@@ -149,4 +149,38 @@ class LimitationsMongoRepository {
         $q = UserLimitations::where('userId', $this->userId)->select('limitations.'.$limitation)->first();
         return $q->limitations[$limitation];
     }
+    
+    public function changePlanAccessLimitation($planId){
+        
+        $mongoUserLimitation = UserLimitations::where('userId', $this->userId)->first();
+        
+        if ($mongoUserLimitation) {
+            $action = $this->UpdateUserLimitation($planId, $mongoUserLimitation);
+        } else {
+            $action = $this->createUserLimitation($planId);
+        }
+
+        return $action;
+    }
+    
+    private function UpdateUserLimitation($planId, $mongoUserLimitation){
+        if (!$plan = $this->getPlanLimitation($planId)) $plan = $this->getPlanLimitation(0);
+        
+        $limitations = $mongoUserLimitation->limitations;
+        
+        foreach ($plan->limitations as $key => $value) {      
+            if(!is_array($value)) $limitations[$key] = $value;
+            if($key == 'reports') $limitations[$key] = $value;
+        }
+
+        $mongoUserLimitation->limitations = $limitations;
+        
+        $mongoUserLimitation->save();
+
+        return [
+            'userId' => $this->userId,
+            'limitations' => $mongoUserLimitation->limitations,
+        ];
+
+    }
 }

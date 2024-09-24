@@ -75,4 +75,8 @@ class LimitationService
                            ]
                ];
     }
+    
+    public function changePlanPruebaToFreemium($planId, $data){
+        return $this->limitationRepository->changePlanAccessLimitation($planId);
+    }
 }

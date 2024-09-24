@@ -26,13 +26,13 @@ class PlanLimitAccessRequest extends FormRequest
     public function rules()
     {
         return [
-            'actualPlan' => 'required|integer',
-            'nextPlan' => 'required|integer',
+            'nextPlan' => 'required|integer'
         ];
     }
     
     public function passedValidation()
     {
-        throw_if(($this->actualPlan != 6 || $this->nextPlan != 100), new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLANCCESS'));
+        //TODO: A futuro se van a poder hacer cambios a diferentes planes
+        throw_if((JWTAuth::plan() != 6 || $this->nextPlan != 100), new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLANCCESS'));
     }
 }
