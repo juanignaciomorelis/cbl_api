@@ -68,15 +68,88 @@ class LimitationService
         $receiptsCount = Receipt::count();
         $this->limitationRepository->addLimitationUsage('invoice', $planId, $receiptsCount, true);
 
-        //TODO: Se pueden agregar mas servicios para sacar el total
-
-        return ['count' => [
-                            'receipt' => $receiptsCount
-                           ]
-               ];
+        return ['count' => ['receipt' => $receiptsCount]];
     }
     
     public function changePlanPruebaToFreemium($planId, $data){
         return $this->limitationRepository->changePlanAccessLimitation($planId);
+    }
+
+    public function showLimitations(int $planId, $queryParams = []){
+        $query = $this->getLimitation($planId);
+        $limits = $this->mapResult($query);
+
+        return isset($queryParams['limits'])
+        ? $this->filterResult($limits, $queryParams['limits'])
+        : $limits;
+    }
+
+    private function getLimitation($planId){
+        return $this->limitationRepository->getLimitations()
+            ?: $this->limitationRepository->createUserLimitation($planId);
+    }
+
+    /**
+     * Maps and processes usage, maximum, and available values from limitations.
+     * @param object $query The plan's limitations result.
+     * @return array Processed limitations.
+     */
+    private function mapResult($query){
+        $limits = [];
+        $currentMonth = date('Y-m');
+    
+        foreach ($query->limitations as $key => $value) {
+            $limits[$key] = $this->processLimit($value, $currentMonth);
+        }
+    
+        return $limits;
+    }
+
+    /**
+     * Processes an individual limitation to calculate maximum, used, and available values.
+     * @param mixed $value The limitation value (array or simple value).
+     * @param string $currentMonth The current month for usage calculation.
+     * @return array|mixed Processed limitation values or original value if no processing is needed.
+     */
+    private function processLimit($value, $currentMonth){
+        if (!is_array($value)) return $value;
+        if (!isset($value['max'])) return $value;
+    
+        $max = $value['max'];
+        $used = is_array($value['totals']) ? ($value['totals'][$currentMonth] ?? 0) : $value['totals'];
+        $available = max(0, $max - $used);
+    
+        return [
+            'max' => $max,
+            'count' => $used,
+            'available' => $available,
+        ];
+    }
+
+    /**
+     * Filters limitations based on provided parameters.
+     * @param array $limits The limitations array to filter.
+     * @param string $params Comma-separated filter parameters.
+     * @return array Filtered limitations matching the parameters.
+     */
+    private function filterResult($limits, $params) {
+        $params = explode(',',$params);
+        $filter = [];
+        foreach ($params as $param) {
+            if (isset($limits[$param])) {
+                $filter[$param] = $limits[$param];
+            }
+        }
+        return $filter;
+    }
+
+    public function addLimitationUsage($info, int $planId){
+        $this->limitationRepository->addLimitationUsage($info['limitation'], $planId, ($info['usage'] ?? 1));
+        return response(null, 200);
+    }
+
+    public function subtractLimitationUsage($info, int $planId) {
+        $this->limitationRepository->subtractLimitationUsage($info['limitation'], $planId, ($info['usage'] ?? 1));
+        return response(null, 200);
     }
 }

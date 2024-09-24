@@ -9,3 +9,7 @@ Route::controller(LimitationController::class)->middleware(['auth'])->prefix('li
     Route::post('/addTotalLimitations', 'addTotalLimitations');
     Route::post('/changePlanLimitAccess', 'changePlanLimitAccess');
 });
+
+Route::get('/users/limitations', [LimitationController::class, 'showLimitations'])->middleware(['auth']);
+Route::post('/users/limitations/addUsage', [LimitationController::class, 'addLimitationUsage'])->middleware(['auth']);
+Route::post('/users/limitations/subUsage', [LimitationController::class, 'subtractLimitationUsage'])->middleware(['auth']);
