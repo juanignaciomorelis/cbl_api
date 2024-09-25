@@ -10,7 +10,7 @@ trait PreviewPDFTrait{
     * @param int $itemHeight Maximum allowed height for each chunk.
     * @return array Array with the new budgets divided into chunks and the table height.
     */
-    private function arrayChunky($budgets, $itemHeight) : array {
+    private function arrayChunky($budgets, $itemHeight, $conceptWidth, $descriptionWidth) : array {
         $newBudget=[];
         $budgetHeight = 0;
         $tableHeight = 10;
@@ -18,10 +18,10 @@ trait PreviewPDFTrait{
         $b = 0;
 
         for ($i=0; $i < $count; $i++){
-            if (isset($budgets[$i]['code'])) $budgetCode = $this->calculateTextHeight($budgets[$i]['code'],60,8);
+            if (isset($budgets[$i]['code'])) $budgetCode = $this->calculateTextHeight($budgets[$i]['code'],$conceptWidth,8);
             else $budgetCode = 0;
 
-            $budgetDescription = $this->calculateTextHeight($budgets[$i]['description'],188,8);
+            $budgetDescription = $this->calculateTextHeight($budgets[$i]['description'],$descriptionWidth,8);
             
             $budgetHeight = ($budgetCode > $budgetDescription) ? $budgetCode : $budgetDescription;
             
