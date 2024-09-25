@@ -47,7 +47,7 @@ class PreviewPDFService
         
         $data = $id ? $budgetPreview->makeBudget($id) : $budgetPreview->makeBudgetBody($body);
 
-        $personalized = !$body ? $data['personalized'] : false;
+        $personalized = isset($data['personalized']) ? $data['personalized'] : false;
 
         $header = $budgetPreview->htmlHeader($data['header']);
         $footer = $budgetPreview->htmlFooter($data['footer'], $personalized);

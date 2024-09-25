@@ -723,6 +723,8 @@ class BudgetPreviewService {
         unset($body['footer']['observations']);
         
         return [
+            'personalized' => !in_array($this->theme, array_keys(config('previewpdf.budget.template'))),
+            'template' => $this->theme,
             'header' => [
                 'user' => $this->makeUserData($user),
                 'person' => [
