@@ -484,6 +484,7 @@ class BudgetPreviewService {
                     <td padding="0" margin="0" style="padding: 0 !important">
                         <table padding="0" margin="0" style="padding: 0">
                             ' . $bonus . $netAmount . $ivaAmount . $nonTaxed . '
+                            ' . $this->ivasFooter($footer) . '
                         </table>
                     </td>
                 </tr>
