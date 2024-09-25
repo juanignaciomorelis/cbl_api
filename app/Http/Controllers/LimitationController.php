@@ -14,7 +14,7 @@ class LimitationController extends Controller
     private $limitationService;
     
     public function __construct(){
-        $this->limitationService = new LimitationService(JWTAuth::id(), JWTAuth::country());
+        $this->limitationService = new LimitationService(JWTAuth::id(), JWTAuth::country(), JWTAuth::plan());
     }
     
     public function addTotalLimitations(){

@@ -16,11 +16,13 @@ class LimitationService
 {
     private int $userId;
     private string $country;
+    private int $planId;
     private $limitationRepository;
 
-    public function __construct($userId, $country) {
+    public function __construct($userId, $country, $planId) {
         $this->userId = $userId;
         $this->country = $country;
+        $this->planId = $planId;
         $this->limitationRepository = new LimitationsMongoRepository($userId);
     }
 
@@ -43,6 +45,8 @@ class LimitationService
             if ($i > $max){
                 unset($integrationIds[($i-1)]);
                 $deleteIds[] = $integration;
+            } else {
+                $this->limitationRepository->addLimitationUsage('integrations', $this->planId);
             }
                 
             $i++;
@@ -63,6 +67,7 @@ class LimitationService
         $i = 1;
         foreach ($ids as $publication) {
             if ($i > $max) $publications->deletePubByIntegration($publication);
+            else $this->limitationRepository->addLimitationUsage('publications', $this->planId);
             $i++;
         }
     }
@@ -215,6 +220,7 @@ class LimitationService
 
         foreach ($conceptId as $id) {
             if ($i >= $max) $deleteIds[] = $id;
+            else $this->limitationRepository->addLimitationUsage('skus', $this->planId);
             $i++;
         }
 
@@ -227,11 +233,14 @@ class LimitationService
             if ($i >= $max) {
                 $deleteIds[] = $parent;
                 $deleteIds = array_merge($deleteIds, $child);
+            } else{
+                $this->limitationRepository->addLimitationUsage('skus', $this->planId);
             }
             
             if ($i < $max){
                 foreach ($child as $ids) {
                     if ($i > $max) $deleteIds[] = $ids;
+                    else $this->limitationRepository->addLimitationUsage('skus', $this->planId);
                     $i++;
                 }
             }
@@ -275,6 +284,8 @@ class LimitationService
         foreach ($additionalId as $id) {
             if ($i > $max){
                 $deleteIds[] = $id;
+            } else {
+                $this->limitationRepository->addLimitationUsage('additionalUsers', $this->planId);
             }
         }
 
