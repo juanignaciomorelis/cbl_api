@@ -9,7 +9,7 @@ return [
         'CF' => 'Consumidor Final'
     ],
     'budget' => [
-        'itemsHeight' => 525,
+        'itemsHeight' => 515,
         //Colores Exadecimales para el style html
         'template' => [
             'default' => '#EBF2F9',

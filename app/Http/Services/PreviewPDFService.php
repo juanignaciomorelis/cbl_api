@@ -52,7 +52,7 @@ class PreviewPDFService
         $header = $budgetPreview->htmlHeader($data['header']);
         $footer = $budgetPreview->htmlFooter($data['footer'], $personalized);
 
-        $budgets = $this->arrayChunky($data['budgets'], $this->budgetHeight);
+        $budgets = $this->arrayChunky($data['budgets'], $this->budgetHeight, 188, 60);
         $this->tableHeight = $budgets[1];
         unset($budgets[1]);
         $budgets = $budgets[0];
@@ -100,7 +100,7 @@ class PreviewPDFService
         $header = $remittancePreview->htmlHeader($data['header']);
         $footer = $remittancePreview->htmlFooter($data['footer']);
 
-        $budgets = $this->arrayChunky($data['budgets'], $this->budgetHeight);
+        $budgets = $this->arrayChunky($data['budgets'], $this->budgetHeight, 382, 110);
         $this->tableHeight = $budgets[1];
         unset($budgets[1]);
         $budgets = $budgets[0];

@@ -56,6 +56,10 @@ class CalculateService extends Service
         return $price * (1 + $iva/100);
     }
     
+    public static function calculateBonus($price, $bonus){
+        return ($price * $bonus) / 100;
+    }
+    
     public static function StrToNumConverter($str){
         
         $strWithoutDots = str_replace('.', '', $str);

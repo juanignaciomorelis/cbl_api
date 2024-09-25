@@ -9,10 +9,20 @@ use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\BudgetRepository;
 use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use Carbon\Carbon;
+use App\Traits\fileManagementTrait;
+
+
 
 class RemittancesPreviewService extends Service {
     private int $decimals;
     private string $theme;
+    private $logoFooter = '';
+    
+    use fileManagementTrait;
+    
+    public function __construct(){
+        $this->logoFooter = public_path('images/footer-logo.png');
+    }
 
 
     public function makeRemittance($id){
@@ -60,6 +70,11 @@ class RemittancesPreviewService extends Service {
         //En base a .NET Revisar
         if(($type = $person->TipoDocumento) == 'CUIT' && ($document = $person->NroDocumento) != '')
             $document = str_replace('-', '', $document);
+
+        if(($person->TipoDocumento) == 'CUIT' && ($person->NroDocumento) != '')
+            $document = str_replace('-', '', $person->NroDocumento);
+        else
+            $document = $person->NroDocumento;
         
         return [
             'businessName' => $person->RazonSocial ?? '',
@@ -141,16 +156,17 @@ class RemittancesPreviewService extends Service {
             <style>
                 * { box-sizing: border-box; }
                 body { font-family: Arial, sans-serif; margin: 0px }
-                .header { background-color: '.config('previewpdf.budget.template.'.$this->theme).'; padding: 0px , margin: 0px}
+                .header { background-color: #EBF2F9; padding: 0px , margin: 0px}
                 .content { margin: 0px; background-color: #fff; }
-                table { width: "100%"; border-collapse: collapse; margin: 0px; padding: 0xp 5px 0xp 10px }
+                .table { width: "100%"; border-collapse: collapse; margin: 0px; padding: 0xp 5px 0xp 10px }
+                table { border-collapse: collapse; margin: 0px; }
                 th, td { padding: 0px; margin: 0px; text-align: left; }
                 tr { padding: 0px; margin: 0px;}
                 h1 { margin: 0px; }
                 p { margin: 0px;  font-size: 9px; line-height: 1.4 }
-                .headerTable { background-color: '.config('previewpdf.budget.template.'.$this->theme).' }
-                .infoTable { background-color: #D9D9D9; }
-                .infoTableData { padding: 5px 10px }
+                .headerTable { background-color: #EBF2F9 }
+                .infoTable { padding: 0xp 5px 0xp 10px; background-color: #D9D9D9; }
+                .infoTableData { padding: 5px 10px; height: 15px }
                 .headerTableRow { margin: 10px }
                 .itemsTable {}
                 .itemsTableHeader { background-color: #828282; color: white, text-align: center; padding: 5px 5px; font-size: 9px; }
@@ -158,10 +174,12 @@ class RemittancesPreviewService extends Service {
                 .headerTableData { padding: 2px 5px; font-size: 9px; }
                 .itemsTableData { font-size: 8px; border-left: 1px solid #D9D9D9; }
                 .last { border-right: 1px solid #D9D9D9; }
-                .itemsTableBody { border-bottom: 1px solid #D9D9D9; }
+                .itemsTableBody {}
+                .logoTopBorder { border-top: 1px solid #D9D9D9; }
                 .footer { background-color: #D9D9D9; padding: 10px; text-align: center; }
                 .total { font-size: 9px; text-align: right; }
-                .footerTable { background-color: #F2F2F2 }
+                .footerTable { padding: 0xp 5px 0xp 10px; background-color: #F2F2F2 }
+                .lastItemBorder { border-bottom: 1px solid #D9D9D9; }
                 .budgetTitle { font-size: 12px }
                 .budgetNumber { font-size: 13px !important }
                 .smallFont { font-size: 8px }
@@ -189,76 +207,128 @@ class RemittancesPreviewService extends Service {
         $documentType = (JWTAuth::country() == 'cl') ? 'RUT' : 'CUIT';
         $budgetName = (JWTAuth::country() == 'cl') ? 'Remito' : 'Remito';
 
-        $html = '
-            <table class="headerTable">
-                <tr class="noSpacing" margin="0" padding="0" height="5">
-                    <td width="248" height="5" class="noSpacing"></td>
-                    <td valign="middle" height="5" width="55" align="center" class="codeCell noSpacing"></td>
-                    <td width="248" height="5" align="right" class="noSpacing"></td>
-                </tr>
-                <tr height="20" class="headerTableRow">
-                    <td rowspan="3" width="248" height="45" class="headerTableData">
-                        <img style="max-height: 45px" src="'.$logo.'" alt="logo de Contabilum" width="180">
-                    </td>
-                    <td valign="middle" height="35" width="55" rowspan="3" align="center" class="codeCell"><p style="font-size: 18px; line-height: 1">R <br><span style="font-size: 9px; line-height: 1"> Cod. 91</span> </p></td>
-                    <td width="248" align="right" class="headerTableData"><p class="budgetTitle">'.$budgetName.'</p></td>
-                </tr>
-                <tr class="headerTableRow">
-                    <td align="right" class="headerTableData"><p class="smallFont">Original</p></td>
-                </tr>
-                <tr class="noSpacing" margin="0" height="10">
-                    <td class="noSpacing" margin="0" height="10" colspan="2"></td>
-                </tr>
-            </table>
-            <table class="headerTable">
-                <tr class="headerTableRow">
-                 <td class="headerTableData"></td>
-                 <td align="right" class="headerTableData"><p class="budgetNumber">Nº: '.$header['budget']['Nº'].'</p></td>
-                </tr>
-                <tr class="headerTableRow">
+        $city = $header['person']['city'] != 'SIN IDENTIFICAR' ? $header['person']['city'] : '';
+        $floor = isset($header['person']['floor']) ? $header['person']['floor'] : '';
 
-                    <td colspan="2" align="right" class="headerTableData"><p class="budgetNumber">Fecha:'.$header['budget']['dischargeDate'].'</p></td>
-                </tr>
-                <tr class="headerTableRow">
-                    <td class="headerTableData"><p>'.$header['user']['businessName'].' <br>'.$header['user']['addres'].'</p> </td>
-                    <td align="right" class="headerTableData"><p>Validez: '.$header['budget']['validityDate'].'</p></td>
-                </tr>
-                <tr class="headerTableRow">
-                    <td class="headerTableData"><p>'.$header['user']['province'].' '.$header['user']['city'].'</p></td>
-                    <td align="right" class="headerTableData"><p>'.$documentType.': '.$header['user']['cuit'].'</p></td>
-                </tr>
-                <tr class="headerTableRow">
-                    <td class="headerTableData"><p>Tel.: '.$header['user']['phone'].'</p></td>
-                    <td align="right" class="headerTableData"></td>
-                </tr>
-                <tr class="headerTableRow">
-                    <td class="headerTableData"><p>'.$header['user']['ivaCondition'].'</p></td>
-                    <td align="right" class="headerTableData"><p>Inicio de actividades: '.$header['user']['startActivities'].'</p></td>
-                </tr>
-                <tr class="noSpacing" margin="0" height="5">
-                    <td class="noSpacing" margin="0" height="5" colspan="2"></td>
+        $html = '
+            <table height="5" cellspacing="0" cellpadding="0">
+                <tr height="5" class="noSpacing"><td height="5" class="noSpacing"></td></tr>
+            </table>
+            <table cellspacing="0" cellpadding="0" class="headerTable border">
+                <tr class="noSpacing">
+                    <td class="noSpacing">
+                        <table class="headerTable">
+                            <tr height="20" class="headerTableRow topHeaderTable">
+                                <td rowspan="2" width="242" height="35" class="noSpacing">
+                                    <table><tr><td height="10" class="noSpacing"></td></tr></table>
+                                    <img width="180" height="35" src="'.$logo.'" alt="logo"  />
+                                </td>
+                                <td valign="middle" height="35" width="52" align="center" rowspan="3" class="codeCell" style="padding: 0; margin: 0;">
+                                    <table align="center" width="52" cellspacing="0" cellpadding="0" padding="0" margin="0">
+                                        <tr height="10" align="center">
+                                            <td width="1" align="center" height="10" class="noSpacing"></td>
+                                            <td valign="middle" width="35" height="10" align="center" class="noSpacing"></td>
+                                            <td width="5" align="center" height="10" class="noSpacing"></td>
+                                        </tr>
+                                        <tr align="center">
+                                            <td width="1" align="center" class="noSpacing"></td>
+                                            <td align="center" width="35"><p style="font-size: 18px; line-height: 1">R</p></td>
+                                            <td width="5" align="center" class="noSpacing"></td>
+                                        </tr>
+                                        <tr height="5" align="center">
+                                            <td width="1" align="center" height="5" class="noSpacing"></td>
+                                            <td valign="middle" width="35" height="5" align="center" class="noSpacing"></td>
+                                            <td width="5" align="center" height="5" class="noSpacing"></td>
+                                        </tr>
+                                        <tr align="center">
+                                            <td width="1" align="center" class="noSpacing"></td>
+                                            <td align="center" width="35"><p style="font-size: 18px; line-height: 1"><span style="font-size: 9px; line-height: 1"> Cod. 91</span></p></td>
+                                            <td width="5" align="center" class="noSpacing"></td>
+                                        </tr>
+                                    </table>
+                                </td>
+                                <td width="242" align="right" class="headerTableData">
+                                    <table>
+                                        <tr><td height="10" class="noSpacing"></td></tr>
+                                        <tr><td align="right"><p class="budgetTitle">'.$budgetName.'</p></td></tr>
+                                    </table>
+                                </td>
+                                <td width="8" class="noSpacing"></td>
+                            </tr>
+                            <tr class="headerTableRow">
+                                <td align="right" class="headerTableData"><p class="smallFont">Original</p></td>
+                                <td width="8" class="noSpacing"></td>
+                            </tr>
+                            <tr class="noSpacing" margin="0" height="10">
+                                <td colspan="3" class="noSpacing" margin="0" height="10" colspan="2"></td>
+                            </tr>
+                        </table>
+                        <table cellspacing="0" cellpadding="0" class="headerTable">
+                            <tr class="headerTableRow">
+                                <td class="noSpacing" width="4"></td>
+                                <td width="266" class="headerTableData"></td>
+                                <td width="266" align="right" class="headerTableData"><p class="budgetNumber">Nº: '.$header['budget']['Nº'].'</p></td>
+                                <td class="noSpacing" width="5"></td>
+                            </tr>
+                            <tr class="headerTableRow separator">
+                                <td class="noSpacing" width="4"></td>
+                                <td class="headerTableData"><p>'.$header['user']['businessName'].'</p></td>
+                                <td align="right" class="headerTableData"><p class="budgetDate">Fecha:'.$header['budget']['dischargeDate'].'</p></td>
+                                <td class="noSpacing" width="5"></td>
+                            </tr>
+                            <tr class="headerTableRow">
+                                <td class="noSpacing" width="4"></td>
+                                <td class="headerTableData"><p>'.$header['user']['addres'].'</p></td>
+                                <td align="right" class="headerTableData"><p>Validez: '.$header['budget']['validityDate'].'</p></td>
+                                <td class="noSpacing" width="5"></td>
+                            </tr>
+                            <tr class="headerTableRow">
+                                <td class="noSpacing" width="4"></td>
+                                <td class="headerTableData"><p>'.$header['user']['city'].' '.$header['user']['province'].'</p></td>
+                                <td align="right" class="headerTableData"><p>'.$documentType.': '.$header['user']['cuit'].'</p></td>
+                                <td class="noSpacing" width="5"></td>
+                            </tr>
+                            <tr class="headerTableRow">
+                                <td class="noSpacing" width="4"></td>
+                                <td class="headerTableData"><p>Tel.: '.$header['user']['phone'].'</p></td>
+                                <td align="right" class="headerTableData"></td>
+                                <td class="noSpacing" width="4"></td>
+                            </tr>
+                            <tr class="headerTableRow">
+                                <td class="noSpacing" width="4"></td>
+                                <td class="headerTableData"><p>'.$header['user']['ivaCondition'].'</p></td>
+                                <td align="right" class="headerTableData"><p>Inicio de actividades: '.$header['user']['startActivities'].'</p></td>
+                                <td class="noSpacing" width="5"></td>
+                            </tr>
+                            <tr class="noSpacing" margin="0" height="5">
+                                <td class="noSpacing" width="4"></td>
+                                <td class="noSpacing" margin="0" height="5" colspan="2"></td>
+                                <td class="noSpacing" width="5"></td>
+                            </tr>
+                        </table>
+                    </td>
                 </tr>
             </table>
             
             <!-- Person -->
-            <table class="infoTable">
+            <table class="infoTable middleBorder">
                 <tr height="5"  class="infoTableRow noSpacing">
                     <td align="right" class="infoTableData noSpacing" height="5" colspan="2"></td>
                 </tr>
                  <tr class="infoTableRow">
-                        <td align="right" class="infoTableData" colspan="2"><p>'.$header['person']['seller'].'</p></td>
+                    <td align="right" class="infoTableData" colspan="2"><p>'.$header['person']['seller'].'</p></td>
                 </tr>
                 <tr class="infoTableRow">
-                        <td class="infoTableData" colspan="2"><p>Razón social '.$header['person']['businessName'].'</p></td>
+                    <td class="infoTableData" colspan="2"><p>Razón social '.$header['person']['businessName'].'</p></td>
                 </tr>
                 <tr class="infoTableRow">
-                    <td class="infoTableData" colspan="2"><p>Domicilio '.$header['person']['addres'].'  Tel '.$header['person']['phone'].'</p></td>
+                    <td class="infoTableData" colspan="2"><p>Domicilio '.$header['person']['addres'].' '.$floor.' Tel '.$header['person']['phone'].'</p></td>
                 </tr>
                 <tr class="infoTableRow">
-                    <td class="infoTableData"><p>Ubicación '.$header['person']['province'].' '.$header['person']['city'].'</p></td>
-                    <td class="infoTableData"><p>'.$header['person']['documentType'].' : '.$header['person']['documentNº'].'</p></td>
+                    <td class="infoTableData"><p>Ubicación '.$header['person']['province'].' '.$city.'</p></td>
+                     <td class="infoTableData"><p>'.$header['person']['documentType'].' : '.$header['person']['documentNº'].'</p></td>
                 </tr>
-                <tr  class="infoTableRow">
+                <tr class="infoTableRow">
                     <td class="infoTableData"><p>Condición de venta '.$header['person']['salesCondition'].'</p></td>
                     <td class="infoTableData"><p>Condición de IVA: '.$header['person']['ivaCondition'].'</p></td>
                 </tr>
@@ -287,10 +357,17 @@ class RemittancesPreviewService extends Service {
                     <td height="10" align="left" class="footerTableData"><p class="footerNumber">VPS: '.$symbol.' '.$total. '</p></td>
                 </tr>
                 <tr>
-                    <td height="80" class="footerTableData"><p style="font-size: 8px">'.nl2br($footer['observations']).'</p></td>
+                    <td height="90" class="footerTableData"><p style="font-size: 8px">'.nl2br($footer['observations']).'</p></td>
                 </tr>
                 <tr>
                     <td height="30" align="right" class="footerTableData"><b class="footerSignature">Recibí conforme_________________________</b></td>
+                </tr>
+            </table>
+            <table height="15">
+                <tr height="15" class="noSpacing">
+                    <td colspan="7" align="center" height="15" class="noSpacing">
+                        <img width="65" height="15" style="max-height: 15" src="'.$this->logoFooter.'" alt="footer 1" />
+                    </td>
                 </tr>
             </table>';
     }
@@ -306,7 +383,7 @@ class RemittancesPreviewService extends Service {
                         <th width="382" color="white" align="center" class="itemsTableHeader">Descripción</th>
                     </tr>
                 </thead>
-            <tbody height="650" class="itemsTableBody">
+            <tbody height="650">
                  <tr class="noSpacing itemsTableRow" margin="0" height="10">
                     <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="110" class="noSpacing itemsTableData" margin="0" height="10"></td>
@@ -326,11 +403,11 @@ class RemittancesPreviewService extends Service {
                 </tr>';
             
             if ($item == end($items)){
-                $isPenultimo = isset($item['isPenultimo']) && $item['isPenultimo'] == true;
-                $isUltimo = isset($item['isUltimo']) && $item['isUltimo'] == true;
+                $isBeforeLast = isset($item['isBeforeLast']) && $item['isBeforeLast'] == true;
+                $isLast = isset($item['isLast']) && $item['isLast'] == true;
             
-                $footerItemHeight = ($isPenultimo || $isUltimo) ? 155 : 0;
-                $total = (525 - ($item['tableHeight'] + $footerItemHeight));
+                $footerItemHeight = ($isBeforeLast || $isLast) ? 155 : 0;
+                $total = (515 - ($item['tableHeight'] + $footerItemHeight));
                 //if($isUltimo) dd($total, $item['tableHeight'], $footerItemHeight);
                 $html .='
                     <tr height="'.$total.'" class="itemsTableRow">
@@ -339,17 +416,16 @@ class RemittancesPreviewService extends Service {
                         <td height="'.$total.'" class="noSpacing itemsTableData last lastItemBorder"></td>
                     </tr>';
             }
-            if ($item == end($items) && !isset($item['isUltimo'])){
-                $footerLogo = resource_path('pdfPreview/footer-logo.png');
+            if ($item == end($items) && !isset($item['isLast'])){
 
                 $html .='
-                     <tr height="12" class="noSpacing">
-                        <td colspan="7" height="12" class="noSpacing">
-                            <img bgcolor="#F2F2F2" width="45" height="12" style="max-height: 12" src="'.$footerLogo.'" alt="logo de Contabilum">
+                     <tr height="15" class="noSpacing logoTopBorder">
+                        <td align="center" colspan="7" height="15" class="noSpacing logoTopBorder">
+                            <img bgcolor="#F2F2F2" width="65" height="15" style="max-height: 12" src="'.$this->logoFooter.'" alt="logo de Contabilum">
                         </td>
                     </tr>';
             }
-            if (isset($item['isPenultimo']) && $item['isPenultimo'] == true){
+            if (isset($item['isBeforeLast']) && $item['isBeforeLast'] == true){
                 $total = 155;
                 $html .='
                     <tr bgcolor="#F2F2F2" height="'.$total.'" class="noSpacing">
