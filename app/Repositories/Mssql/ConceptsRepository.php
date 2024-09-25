@@ -27,7 +27,7 @@ class ConceptsRepository {
             if ($queryParams['variants'])$query->WhereNotNull('IDConceptoPadre')->orderBy('IDConceptoPadre','desc');
 
             if (!$queryParams['variants'])$query->WhereNull('IDConceptoPadre');
-        }  
+        }
 
         if($queryParams['status'] ?? null) $query->where('Estado', $queryParams['status']);
         
@@ -154,5 +154,12 @@ class ConceptsRepository {
     
     public function getConceptBySku(string $code) {
         return Concept::where('Codigo', $code)->first();
+    }
+
+    public function inactivateConceptById($ids){
+        if(!is_array($ids)) $ids = [$ids];
+        $q = Concept::whereIn('IDConcepto', $ids)->where('Estado', 'A');
+
+        $q->update(['Estado' => 'I']);
     }
 }

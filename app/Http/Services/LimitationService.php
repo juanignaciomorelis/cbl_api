@@ -9,6 +9,8 @@ use App\Repositories\Mssql\IntegrationRepository;
 use App\Models\Receipt;
 use App\Models\SalePoint;
 use Carbon\Carbon;
+use App\Repositories\Mssql\ConceptsRepository;
+use App\Repositories\Mssql\UsuariosAdicionalesRepository;
 
 class LimitationService
 {
@@ -179,5 +181,112 @@ class LimitationService
         $this->limitationRepository->inactivateSalesPoint($limitationTotal);
         
         return response(null, 200);
+    }
+
+
+    public function masiveInactivateConcept() {
+        $conceptsIds = $this->getConcepts();
+        $this->InactivateConcept($conceptsIds);
+        return response(null, 200);
+    }
+
+    private function getConcepts() {
+        $deleteIds = [];
+        $concept = (new ConceptsRepository)->getConcepts(['status' => 'A', 'type' => 'P,S', 'select' => 0])
+            ->orderBy('IDConcepto', 'DESC')
+            ->select('IDConcepto','IDConceptoPadre')
+            ->get()
+            ->toArray();
+
+        throw_if(!$concept, new ContabiliumException('ENTITY_NOT_FOUND'));
+
+        $max = $this->limitationRepository->getSpecificLimitation('skus')['max'];
+        
+        $variantId = [];
+        $conceptId = [];
+        foreach ($concept as $ids) {
+            if ($ids['IDConceptoPadre']) $variantId[$ids['IDConceptoPadre']][] = $ids['IDConcepto'];
+            else $conceptId[] = $ids['IDConcepto'];
+        }
+        
+        $i = 1;
+        if ($variantId) $deleteIds = $this->deleteIdVariants($i,$variantId,$max);
+           
+
+        foreach ($conceptId as $id) {
+            if ($i >= $max) $deleteIds[] = $id;
+            $i++;
+        }
+
+        return $deleteIds;
+    }
+
+    private function deleteIdVariants(&$i, $variants, $max){
+        $deleteIds = [];
+        foreach ($variants as $parent => $child) {
+            if ($i >= $max) {
+                $deleteIds[] = $parent;
+                $deleteIds = array_merge($deleteIds, $child);
+            }
+            
+            if ($i < $max){
+                foreach ($child as $ids) {
+                    if ($i > $max) $deleteIds[] = $ids;
+                    $i++;
+                }
+            }
+
+            $i++;
+        }
+
+        return $deleteIds;
+    }
+
+
+    private function inactivateConcept($ids){
+        $conceptRepository = new ConceptsRepository();
+        $conceptsIds = array_chunk($ids, 50);
+
+        //Esto es una actualizacion de los conceptos sin tener en cuenta nada
+        //¿Que es lo que pasaria con los combos, las variantes, los precios historicos, kardex,etc?
+        //Revisar el update de UpdateService
+        foreach ($conceptsIds as $ids) {
+            $conceptRepository->inactivateConceptById($ids);
+        }
+    }
+
+    public function deleteAdditionalUsers(){
+        $ids = $this->getAdditionalUser();
+        $this->inactivateAdditionalUser($ids);
+
+        return response(null, 200);
+    }
+
+    private function getAdditionalUser(){
+        $deleteIds = [];
+        $additionalUser = new UsuariosAdicionalesRepository($this->userId, $this->country);
+        
+        throw_if(!$additionalId = $additionalUser->getAdditionalUser()->pluck('IDUsuarioAdicional')->toArray(),
+             new ContabiliumException('ENTITY_NOT_FOUD'));
+        
+        $max = $this->limitationRepository->getSpecificLimitation('additionalUsers')['max'];
+
+        $i = 1;
+        foreach ($additionalId as $id) {
+            if ($i > $max){
+                $deleteIds[] = $id;
+            }
+        }
+
+        return $deleteIds;
+    }
+
+    private function inactivateAdditionalUser($ids){
+        $additionalRepository = new UsuariosAdicionalesRepository($this->userId, $this->country);
+        $chunkIds = array_chunk($ids, 50);
+        
+        foreach ($chunkIds as $additionalId) {
+            $additionalRepository->inactivateUser($additionalId);
+        }
     }
 }
