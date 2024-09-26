@@ -47,4 +47,9 @@ class LimitationController extends Controller
         if(JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
         return $this->limitationService->inactivateSalesPoint();
     }
+    
+    public function inactivateCuits(){
+        if(JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
+        return $this->limitationService->inactivateCuits();
+    }
 }

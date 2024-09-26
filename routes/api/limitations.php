@@ -9,6 +9,7 @@ Route::controller(LimitationController::class)->middleware(['auth'])->prefix('li
     Route::post('/addTotalLimitations', 'addTotalLimitations');
     Route::post('/changePlanLimitAccess', 'changePlanLimitAccess');
     Route::post('/inactivateSalesPoint', 'inactivateSalesPoint');
+    Route::post('/inactivateCuits', 'inactivateCuits');
 });
 
 Route::get('/users/limitations', [LimitationController::class, 'showLimitations'])->middleware(['auth']);
