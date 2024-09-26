@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
+use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
+use App\Http\Services\LimitationService;
+use App\Http\Requests\PlanLimitAccessRequest;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
-use App\Http\Services\LimitationService;
-use Illuminate\Http\Request;
-use App\Http\Requests\PlanLimitAccessRequest;
 
 class LimitationController extends Controller
 {
@@ -16,31 +16,30 @@ class LimitationController extends Controller
     public function __construct(){
         $this->limitationService = new LimitationService(JWTAuth::id(), JWTAuth::country(), JWTAuth::plan());
     }
-    
-    public function addTotalLimitations(){
-        if(JWTAuth::plan() != 6) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
-        $response = $this->limitationService->addTotalLimitationsCount(JWTAuth::plan());
-        return $response;
-    }
-        
-    public function deleteIntegrations() {
-        return $this->limitationService->deleteIntegrationsWhitPublications();
-    }
-    
-    public function changePlanLimitAccess(PlanLimitAccessRequest $request) {
-        return $this->limitationService->changePlanLimitations($request->nextPlan);
-    }
 
     public function showLimitations(Request $request) {
         return $this->limitationService->showLimitations(JWTAuth::plan(), $request->query());
     }
 
-    public function addLimitationUsage(Request $request){
-        return $this->limitationService->addLimitationUsage($request->query(), JWTAuth::plan());
+    public function changePlanLimitAccess(PlanLimitAccessRequest $request) {
+        return $this->limitationService->changePlanLimitations($request->nextPlan);
     }
 
     public function subtractLimitationUsage(Request $request){
         return $this->limitationService->subtractLimitationUsage($request->query(), JWTAuth::plan());
+    }
+
+    public function addLimitationUsage(Request $request){
+        return $this->limitationService->addLimitationUsage($request->query(), JWTAuth::plan());
+    }
+    
+    public function addTotalLimitations(){
+        if(JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
+        return $this->limitationService->addTotalLimitationsCount(JWTAuth::plan());
+    }
+        
+    public function inactivateIntegrations() {
+        return $this->limitationService->inactivateIntegrationsWithPublications();
     }
     
     public function inactivateSalesPoint(){
@@ -48,12 +47,12 @@ class LimitationController extends Controller
         return $this->limitationService->inactivateSalesPoint();
     }
 
-    public function masiveInactivateConcept(){
+    public function inactivateConcept(){
         return $this->limitationService->masiveInactivateConcept();
     }
 
-    public function deleteAdditionalUsers() {
-        return $this->limitationService->deleteAdditionalUsers();
+    public function inactivateAdditionalUsers() {
+        return $this->limitationService->inactivateAdditionalUsers();
     }
 
     public function inactivateCuits(){

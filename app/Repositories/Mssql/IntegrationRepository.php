@@ -53,7 +53,7 @@ class IntegrationRepository
         return $query;
     }
 
-    public function deleteIntegration($ids){
+    public function inactivateIntegration($ids){
         if (!is_array($ids)) $ids = [$ids];
 
         $query = Integration::on($this->dbCountry)

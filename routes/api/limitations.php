@@ -5,13 +5,13 @@ use Illuminate\Support\Facades\Route;
 
 
 Route::controller(LimitationController::class)->middleware(['auth'])->prefix('limitations')->group(function () {
-    Route::post('/masiveDelete', 'deleteIntegrations');
     Route::post('/addTotalLimitations', 'addTotalLimitations');
     Route::post('/changePlanLimitAccess', 'changePlanLimitAccess');
-    Route::post('/inactivateSalesPoint', 'inactivateSalesPoint');
-    Route::post('/deleteConcept', 'masiveInactivateConcept');
-    Route::post('/deleteAdditionalUsers', 'deleteAdditionalUsers');
-    Route::post('/inactivateCuits', 'inactivateCuits');
+    Route::post('inactivate/integrations', 'inactivateIntegrations');
+    Route::post('inactivate/salesPoint', 'inactivateSalesPoint');
+    Route::post('inactivate/concept', 'inactivateConcept');
+    Route::post('inactivate/additionalUsers', 'inactivateAdditionalUsers');
+    Route::post('inactivate/cuits', 'inactivateCuits');
 });
 
 Route::controller(LimitationController::class)->middleware(['auth'])->prefix('users')->group(function () {

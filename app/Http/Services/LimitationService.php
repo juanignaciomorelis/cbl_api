@@ -27,14 +27,100 @@ class LimitationService
         $this->limitationRepository = new LimitationsMongoRepository($userId);
     }
 
-    public function deleteIntegrationsWhitPublications(){
-        $id = $this->deleteIntegrations();
-        if($id) $this->deletePublications($id);
+    public function showLimitations(int $planId, $queryParams = []){
+        $query = $this->getLimitation($planId);
+        $limits = $this->mapResult($query);
+
+        return isset($queryParams['limits'])
+        ? $this->filterResult($limits, $queryParams['limits'])
+        : $limits;
+    }
+
+    public function addTotalLimitationsCount($planId){
+        //Comprobantes
+        $receiptsCount = Receipt::count();
+        $this->limitationRepository->addLimitationUsage('invoice', $planId, $receiptsCount, true);
+
+        return ['count' => ['receipt' => $receiptsCount]];
+    }
+
+    public function addLimitationUsage($info, int $planId){
+        $this->limitationRepository->addLimitationUsage($info['limitation'], $planId, ($info['usage'] ?? 1));
+        return response(null, 200);
+    }
+
+    public function subtractLimitationUsage($info, int $planId) {
+        $this->limitationRepository->subtractLimitationUsage($info['limitation'], $planId, ($info['usage'] ?? 1));
+        return response(null, 200);
+    }
+    
+    public function changePlanLimitations($planId){
+        return $this->limitationRepository->changePlanAccessLimitation($planId);
+    }
+
+    public function inactivateIntegrationsWithPublications(){
+        $ids = $this->getIntegrations();
+        if($ids) $this->deletePublications($ids);
 
         return response(null, 200);
     }
 
-    private function deleteIntegrations() {
+    public function inactivateAdditionalUsers(){
+        $ids = $this->getAdditionalUser();
+        $this->inactivateAdditionalUser($ids);
+
+        return response(null, 200);
+    }
+    
+    public function inactivateSalesPoint(){
+        //Un usuario Freemium sólo permite tener activo un punto de venta
+
+        $limitationTotal = $this->limitationRepository->getLimitations()->limitations['salesPoints']['max'];
+        $salesPoint = SalePoint::all()->sortBy('IDPuntoVenta');
+        
+        //Inactivar / borrado logico
+        if (count($salesPoint) > $limitationTotal) {
+            //Inactiva todos los puntos de venta menos el primero
+           $firstPoint = $salesPoint->first();
+           $firstPoint->FechaBaja = null;
+           $firstPoint->save();
+           
+           foreach($salesPoint as $point){
+               if($point->IDPuntoVenta != $firstPoint->IDPuntoVenta){
+                   $point->FechaBaja = (string)Carbon::now()->format('Y-m-d H:i:s');
+                   $point->save();
+               }
+           }
+        }
+
+        $this->limitationRepository->inactivateSalesPoint($limitationTotal);
+        
+        return response(null, 200);
+    }
+
+    public function masiveInactivateConcept() {
+        $conceptsIds = $this->getConcepts();
+        $this->InactivateConcept($conceptsIds);
+        return response(null, 200);
+    }
+    
+    public function inactivateCuits(){
+        //Un usuario Freemium sólo permite tener activo un CUIT
+
+        $limitationTotal = $this->limitationRepository->getLimitations()->limitations['cuits']['max'];
+        $cuits = Usuario::where('IDUsuarioPadre', $this->userId)->get();
+        
+        foreach($cuits as $cuit){
+            $cuit->Activo = 0;
+            $cuit->save();
+        }
+        
+        $this->limitationRepository->inactivateCuits($limitationTotal);
+        
+        return response(null, 200);
+    }
+
+    private function getIntegrations() {
         $integrations = new IntegrationRepository($this->userId, $this->country);
         throw_if(!$integrationIds = $integrations->getIntegrations()->pluck('IDIntegracion')->toArray(), new ContabiliumException('ENTITY_NOT_FOUND'));
 
@@ -53,7 +139,7 @@ class LimitationService
             $i++;
         }
 
-        $integrations->deleteIntegration($deleteIds);
+        $integrations->inactivateIntegration($deleteIds);
 
         return $integrationIds ?? 0;
     }
@@ -71,27 +157,6 @@ class LimitationService
             else $this->limitationRepository->addLimitationUsage('publications', $this->planId);
             $i++;
         }
-    }
-
-    public function addTotalLimitationsCount($planId){
-        //Comprobantes
-        $receiptsCount = Receipt::count();
-        $this->limitationRepository->addLimitationUsage('invoice', $planId, $receiptsCount, true);
-
-        return ['count' => ['receipt' => $receiptsCount]];
-    }
-    
-    public function changePlanLimitations($planId){
-        return $this->limitationRepository->changePlanAccessLimitation($planId);
-    }
-
-    public function showLimitations(int $planId, $queryParams = []){
-        $query = $this->getLimitation($planId);
-        $limits = $this->mapResult($query);
-
-        return isset($queryParams['limits'])
-        ? $this->filterResult($limits, $queryParams['limits'])
-        : $limits;
     }
 
     private function getLimitation($planId){
@@ -151,48 +216,6 @@ class LimitationService
             }
         }
         return $filter;
-    }
-
-    public function addLimitationUsage($info, int $planId){
-        $this->limitationRepository->addLimitationUsage($info['limitation'], $planId, ($info['usage'] ?? 1));
-        return response(null, 200);
-    }
-
-    public function subtractLimitationUsage($info, int $planId) {
-        $this->limitationRepository->subtractLimitationUsage($info['limitation'], $planId, ($info['usage'] ?? 1));
-        return response(null, 200);
-    }
-    
-    public function inactivateSalesPoint(){
-        //Un usuario Freemium sólo permite tener activo un punto de venta
-
-        $limitationTotal = $this->limitationRepository->getLimitations()->limitations['salesPoints']['max'];
-        $salesPoint = SalePoint::all()->sortBy('IDPuntoVenta');
-        
-        //Inactivar / borrado logico
-        if (count($salesPoint) > $limitationTotal) {
-            //Inactiva todos los puntos de venta menos el primero
-           $firstPoint = $salesPoint->first();
-           $firstPoint->FechaBaja = null;
-           $firstPoint->save();
-           
-           foreach($salesPoint as $point){
-               if($point->IDPuntoVenta != $firstPoint->IDPuntoVenta){
-                   $point->FechaBaja = (string)Carbon::now()->format('Y-m-d H:i:s');
-                   $point->save();
-               }
-           }
-        }
-
-        $this->limitationRepository->inactivateSalesPoint($limitationTotal);
-        
-        return response(null, 200);
-    }
-
-    public function masiveInactivateConcept() {
-        $conceptsIds = $this->getConcepts();
-        $this->InactivateConcept($conceptsIds);
-        return response(null, 200);
     }
 
     private function getConcepts() {
@@ -263,13 +286,6 @@ class LimitationService
         }
     }
 
-    public function deleteAdditionalUsers(){
-        $ids = $this->getAdditionalUser();
-        $this->inactivateAdditionalUser($ids);
-
-        return response(null, 200);
-    }
-
     private function getAdditionalUser(){
         $deleteIds = [];
         $additionalUser = new UsuariosAdicionalesRepository($this->userId, $this->country);
@@ -298,21 +314,5 @@ class LimitationService
         foreach ($chunkIds as $additionalId) {
             $additionalRepository->inactivateUser($additionalId);
         }
-    }
-
-    public function inactivateCuits(){
-        //Un usuario Freemium sólo permite tener activo un CUIT
-
-        $limitationTotal = $this->limitationRepository->getLimitations()->limitations['cuits']['max'];
-        $cuits = Usuario::where('IDUsuarioPadre', $this->userId)->get();
-        
-        foreach($cuits as $cuit){
-            $cuit->Activo = 0;
-            $cuit->save();
-        }
-        
-        $this->limitationRepository->inactivateCuits($limitationTotal);
-        
-        return response(null, 200);
     }
 }
