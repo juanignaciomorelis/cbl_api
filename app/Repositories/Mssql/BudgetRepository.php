@@ -166,7 +166,7 @@ class BudgetRepository
             $concept = Concept::find($item['IDConcepto']);
             
             //Cambio de divisas si no hay cambios en el precio
-            if (!is_null($item['IDConcepto']) && $item['PrecioUnitario'] == $concept->PrecioUnitario) {
+            if (!is_null($item['IDConcepto'])) {
                 //Moneda dif entre presupuesto e item se realiza la modif
                 if ($budget->IDMoneda != $concept->IDMoneda) {
                     $currencyConcept = Currency::with('currencybase')->find($concept->IDMoneda);
