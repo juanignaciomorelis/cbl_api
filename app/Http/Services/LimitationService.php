@@ -8,6 +8,7 @@ use App\Repositories\Mssql\IntegrationPubConfigRepository;
 use App\Repositories\Mssql\IntegrationRepository;
 use App\Models\Receipt;
 use App\Models\SalePoint;
+use App\Models\Usuario;
 use Carbon\Carbon;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\UsuariosAdicionalesRepository;
@@ -183,7 +184,6 @@ class LimitationService
         return response(null, 200);
     }
 
-
     public function masiveInactivateConcept() {
         $conceptsIds = $this->getConcepts();
         $this->InactivateConcept($conceptsIds);
@@ -288,5 +288,21 @@ class LimitationService
         foreach ($chunkIds as $additionalId) {
             $additionalRepository->inactivateUser($additionalId);
         }
+    }
+
+    public function inactivateCuits(){
+        //Un usuario Freemium sólo permite tener activo un CUIT
+
+        $limitationTotal = $this->limitationRepository->getLimitations()->limitations['cuits']['max'];
+        $cuits = Usuario::where('IDUsuarioPadre', $this->userId)->get();
+        
+        foreach($cuits as $cuit){
+            $cuit->Activo = 0;
+            $cuit->save();
+        }
+        
+        $this->limitationRepository->inactivateCuits($limitationTotal);
+        
+        return response(null, 200);
     }
 }

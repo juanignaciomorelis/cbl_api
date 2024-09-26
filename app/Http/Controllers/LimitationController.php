@@ -55,4 +55,9 @@ class LimitationController extends Controller
     public function deleteAdditionalUsers() {
         return $this->limitationService->deleteAdditionalUsers();
     }
+
+    public function inactivateCuits(){
+        if(JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
+        return $this->limitationService->inactivateCuits();
+    }
 }

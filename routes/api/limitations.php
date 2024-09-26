@@ -11,8 +11,11 @@ Route::controller(LimitationController::class)->middleware(['auth'])->prefix('li
     Route::post('/inactivateSalesPoint', 'inactivateSalesPoint');
     Route::post('/deleteConcept', 'masiveInactivateConcept');
     Route::post('/deleteAdditionalUsers', 'deleteAdditionalUsers');
+    Route::post('/inactivateCuits', 'inactivateCuits');
 });
 
-Route::get('/users/limitations', [LimitationController::class, 'showLimitations'])->middleware(['auth']);
-Route::post('/users/limitations/addUsage', [LimitationController::class, 'addLimitationUsage'])->middleware(['auth']);
-Route::post('/users/limitations/subUsage', [LimitationController::class, 'subtractLimitationUsage'])->middleware(['auth']);
+Route::controller(LimitationController::class)->middleware(['auth'])->prefix('users')->group(function () {
+    Route::get('/limitations', 'showLimitations');
+    Route::post('/limitations/addUsage', 'addLimitationUsage');
+    Route::post('/limitations/subUsage', 'subtractLimitationUsage');
+});

@@ -189,4 +189,12 @@ class LimitationsMongoRepository {
         $mongoUserLimitation->limitations = $userLimitations;
         $mongoUserLimitation->save();
     }
+    
+    public function inactivateCuits($total){
+        $mongoUserLimitation = UserLimitations::where('userId', $this->userId)->first();
+        $userLimitations = $mongoUserLimitation->limitations;
+        $userLimitations['cuits']['totals'] = $total;
+        $mongoUserLimitation->limitations = $userLimitations;
+        $mongoUserLimitation->save();
+    }
 }
