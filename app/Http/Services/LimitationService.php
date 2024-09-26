@@ -6,12 +6,12 @@ use App\Exceptions\ContabiliumException;
 use App\Repositories\Mongo\LimitationsMongoRepository;
 use App\Repositories\Mssql\IntegrationPubConfigRepository;
 use App\Repositories\Mssql\IntegrationRepository;
+use App\Repositories\Mssql\ConceptsRepository;
+use App\Repositories\Mssql\UsuariosAdicionalesRepository;
 use App\Models\Receipt;
 use App\Models\SalePoint;
 use App\Models\Usuario;
 use Carbon\Carbon;
-use App\Repositories\Mssql\ConceptsRepository;
-use App\Repositories\Mssql\UsuariosAdicionalesRepository;
 
 class LimitationService
 {
@@ -241,7 +241,6 @@ class LimitationService
 
         return $deleteIds;
     }
-
 
     private function inactivateConcept($ids){
         $conceptRepository = new ConceptsRepository();
