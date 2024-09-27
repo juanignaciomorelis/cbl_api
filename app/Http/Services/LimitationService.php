@@ -154,7 +154,7 @@ class LimitationService
         $i = 1;
         foreach ($ids as $publication) {
             if ($i > $max) $publications->deletePubByIntegration($publication);
-            else $this->limitationRepository->addLimitationUsage('publications', $this->planId, true);
+            else $this->limitationRepository->addLimitationUsage('publications', $this->planId, 1, true);
             $i++;
         }
     }
@@ -257,13 +257,13 @@ class LimitationService
                 $deleteIds[] = $parent;
                 $deleteIds = array_merge($deleteIds, $child);
             } else{
-                $this->limitationRepository->addLimitationUsage('skus', $this->planId, true);
+                $this->limitationRepository->addLimitationUsage('skus', $this->planId, 1, true);
             }
             
             if ($i < $max){
                 foreach ($child as $ids) {
                     if ($i > $max) $deleteIds[] = $ids;
-                    else $this->limitationRepository->addLimitationUsage('skus', $this->planId, true);
+                    else $this->limitationRepository->addLimitationUsage('skus', $this->planId, 1, true);
                     $i++;
                 }
             }
@@ -300,7 +300,7 @@ class LimitationService
             if ($i > $max){
                 $deleteIds[] = $id;
             } else {
-                $this->limitationRepository->addLimitationUsage('additionalUsers', $this->planId, true);
+                $this->limitationRepository->addLimitationUsage('additionalUsers', $this->planId, 1, true);
             }
         }
 
