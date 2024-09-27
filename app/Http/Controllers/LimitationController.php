@@ -14,6 +14,7 @@ class LimitationController extends Controller
     private $limitationService;
     
     public function __construct(){
+        if(JWTAuth::plan() != 6 && JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
         $this->limitationService = new LimitationService(JWTAuth::id(), JWTAuth::country(), JWTAuth::plan());
     }
 
@@ -34,7 +35,6 @@ class LimitationController extends Controller
     }
     
     public function addTotalLimitations(){
-        if(JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
         return $this->limitationService->addTotalLimitationsCount(JWTAuth::plan());
     }
         
@@ -43,7 +43,6 @@ class LimitationController extends Controller
     }
     
     public function inactivateSalesPoint(){
-        if(JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
         return $this->limitationService->inactivateSalesPoint();
     }
 
@@ -56,7 +55,6 @@ class LimitationController extends Controller
     }
 
     public function inactivateCuits(){
-        if(JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
         return $this->limitationService->inactivateCuits();
     }
 }

@@ -29,10 +29,4 @@ class PlanLimitAccessRequest extends FormRequest
             'nextPlan' => 'required|integer'
         ];
     }
-    
-    public function passedValidation()
-    {
-        //TODO: A futuro se van a poder hacer cambios a diferentes planes
-        throw_if((JWTAuth::plan() != 6 || $this->nextPlan != 100), new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLANCCESS'));
-    }
 }
