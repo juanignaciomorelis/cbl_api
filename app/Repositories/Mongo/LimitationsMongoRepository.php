@@ -101,7 +101,7 @@ class LimitationsMongoRepository {
 
         $max = $q->limitations[$limitation]['max'] ?? 0;
         $uses = $isMonthly ? $q->limitations[$limitation]['totals'][$this->date] : $q->limitations[$limitation]['totals'];
-        return $max - $uses;
+        return max(0,$max - $uses);
     }
 
     public function subtractLimitationUsage(string $limitation, int $planId, int $usage = 1) {
@@ -119,7 +119,7 @@ class LimitationsMongoRepository {
         }
         
         //Revisar este throw
-        throw_if(($limitations[$limitation]['totals'][$this->date] < 0), new ContabiliumException('MIN_LIMITATION'));
+        //throw_if(($limitations[$limitation]['totals'][$this->date] < 0), new ContabiliumException('MIN_LIMITATION'));
 
         $query->limitations = $limitations;
         $query->save();
