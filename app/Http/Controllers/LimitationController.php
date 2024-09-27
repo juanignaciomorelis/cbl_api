@@ -36,26 +36,32 @@ class LimitationController extends Controller
     }
     
     public function addTotalLimitations(){
+        if(JWTAuth::plan() != 6 && JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
         return $this->limitationService->addTotalLimitationsCount(JWTAuth::plan());
     }
         
     public function inactivateIntegrations() {
+        if(JWTAuth::plan() != 6 && JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
         return $this->limitationService->inactivateIntegrationsWithPublications();
     }
     
     public function inactivateSalesPoint(){
+        if(JWTAuth::plan() != 6 && JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
         return $this->limitationService->inactivateSalesPoint();
     }
 
     public function inactivateConcept(){
+        if(JWTAuth::plan() != 6 && JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
         return $this->limitationService->masiveInactivateConcept();
     }
 
     public function inactivateAdditionalUsers() {
+        if(JWTAuth::plan() != 6 && JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
         return $this->limitationService->inactivateAdditionalUsers();
     }
 
     public function inactivateCuits(){
+        if(JWTAuth::plan() != 6 && JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
         return $this->limitationService->inactivateCuits();
     }
 }
