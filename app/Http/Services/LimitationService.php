@@ -133,7 +133,7 @@ class LimitationService
                 unset($integrationIds[($i-1)]);
                 $deleteIds[] = $integration;
             } else {
-                $this->limitationRepository->addLimitationUsage('integrations', $this->planId,true);
+                $this->limitationRepository->addLimitationUsage('integrations', $this->planId, 1,true);
             }
                 
             $i++;
