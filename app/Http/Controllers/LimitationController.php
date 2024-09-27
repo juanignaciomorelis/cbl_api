@@ -14,7 +14,8 @@ class LimitationController extends Controller
     private $limitationService;
     
     public function __construct(){
-        if(JWTAuth::plan() != 6 && JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
+        //Revisar ¿Que pasa con el resto de los planes?
+        //if(JWTAuth::plan() != 6 && JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
         $this->limitationService = new LimitationService(JWTAuth::id(), JWTAuth::country(), JWTAuth::plan());
     }
 
