@@ -242,7 +242,7 @@ class LimitationService
            
 
         foreach ($conceptId as $id) {
-            if ($i >= $max) $deleteIds[] = $id;
+            if ($i > $max) $deleteIds[] = $id;
             else $this->limitationRepository->addLimitationUsage('skus', $this->planId);
             $i++;
         }
@@ -253,7 +253,7 @@ class LimitationService
     private function deleteIdVariants(&$i, $variants, $max){
         $deleteIds = [];
         foreach ($variants as $parent => $child) {
-            if ($i >= $max) {
+            if ($i > $max) {
                 $deleteIds[] = $parent;
                 $deleteIds = array_merge($deleteIds, $child);
             } else{

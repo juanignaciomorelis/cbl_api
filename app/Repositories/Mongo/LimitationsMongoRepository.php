@@ -34,17 +34,18 @@ class LimitationsMongoRepository {
 
         $isMonthly = is_array($limitations[$limitation]['totals']);
         if ($isMonthly){
-            !isset($limitations[$limitation]['totals'][$this->date]) ? $limitations[$limitation]['totals'][$this->date] = $usage 
+            !isset($limitations[$limitation]['totals'][$this->date]) ? $limitations[$limitation]['totals'][$this->date] = $usage
                                                                      : $limitations[$limitation]['totals'][$this->date]+= $usage;
         } else {
             $limitations[$limitation]['totals'] += $usage;
         }
 
         //¿Acá no deberia agregar una logica para evitar que el usuario se pase de su maximo?
-        throw_if(
-             ($limitations[$limitation]['totals'][$this->date] > $limitations[$limitation]['max']) && !$changeTotal,
-             new ContabiliumException('MAX_LIMITATION')
-        );
+        $count = $isMonthly ? $limitations[$limitation]['totals'][$this->date] : $limitations[$limitation]['totals'];
+        //throw_if(
+        //    ($count > $limitations[$limitation]['max']) && !$changeTotal,
+        //    new ContabiliumException('MAX_LIMITATION')
+        //);
         // O ¿Si un usuario se pasa del maximo deberia quedar registro?
 
         $query->limitations = $limitations;
