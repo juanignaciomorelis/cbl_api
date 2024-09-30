@@ -129,7 +129,7 @@ class LimitationService
         $i = 1;
         $deleteIds = [];
         foreach ($integrationIds as $integration) {
-            if ($i > $max){
+            if ($i >= $max){
                 unset($integrationIds[($i-1)]);
                 $deleteIds[] = $integration;
             } else {
@@ -153,7 +153,7 @@ class LimitationService
 
         $i = 1;
         foreach ($ids as $publication) {
-            if ($i > $max) $publications->deletePubByIntegration($publication);
+            if ($i >= $max) $publications->deletePubByIntegration($publication);
             else $this->limitationRepository->addLimitationUsage('publications', $this->planId, 1, true);
             $i++;
         }
@@ -242,7 +242,7 @@ class LimitationService
            
 
         foreach ($conceptId as $id) {
-            if ($i > $max) $deleteIds[] = $id;
+            if ($i >= $max) $deleteIds[] = $id;
             else $this->limitationRepository->addLimitationUsage('skus', $this->planId,true);
             $i++;
         }
@@ -253,7 +253,7 @@ class LimitationService
     private function deleteIdVariants(&$i, $variants, $max){
         $deleteIds = [];
         foreach ($variants as $parent => $child) {
-            if ($i > $max) {
+            if ($i >= $max) {
                 $deleteIds[] = $parent;
                 $deleteIds = array_merge($deleteIds, $child);
             } else{
@@ -262,7 +262,7 @@ class LimitationService
             
             if ($i < $max){
                 foreach ($child as $ids) {
-                    if ($i > $max) $deleteIds[] = $ids;
+                    if ($i >= $max) $deleteIds[] = $ids;
                     else $this->limitationRepository->addLimitationUsage('skus', $this->planId, 1, true);
                     $i++;
                 }
@@ -297,7 +297,7 @@ class LimitationService
 
         $i = 1;
         foreach ($additionalId as $id) {
-            if ($i > $max){
+            if ($i >= $max){
                 $deleteIds[] = $id;
             } else {
                 $this->limitationRepository->addLimitationUsage('additionalUsers', $this->planId, 1, true);
