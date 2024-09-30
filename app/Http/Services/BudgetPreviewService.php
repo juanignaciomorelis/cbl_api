@@ -7,6 +7,8 @@ use App\Models\City;
 use App\Models\Province;
 use App\Models\Usuario;
 use App\Models\Persona;
+use App\Models\Concept;
+use App\Models\Currency;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\BudgetRepository;
 use Carbon\Carbon;
@@ -451,7 +453,7 @@ class BudgetPreviewService {
         $symbol = $footer['currencySymbol'];
         $symbolDescription = config('currency.'.$symbol);
         
-        $logoFooter = $personalized ? '' 
+        $logoFooter = $personalized ? ''
                 : '<table height="15">
                     <tr height="15" class="noSpacing">
                         <td colspan="7" align="center" height="15" class="noSpacing">
@@ -483,7 +485,7 @@ class BudgetPreviewService {
                     </td>
                     <td padding="0" margin="0" style="padding: 0 !important">
                         <table padding="0" margin="0" style="padding: 0">
-                            ' . $bonus . $netAmount . $ivaAmount . $nonTaxed . '
+                            ' . $bonus . $netAmount . $nonTaxed . $ivaAmount .'
                             ' . $this->ivasFooter($footer) . '
                         </table>
                     </td>
@@ -707,6 +709,27 @@ class BudgetPreviewService {
         ];
     }
 
+    private function calculateBodyItemsExchangePrice($items, $currencyId, $exchangeRate) {
+        foreach ($items as &$item) {
+            $concept = Concept::find($item['conceptId']);
+            //Cambio de divisas si tiene conceptId
+            if (!is_null($item['conceptId'])) {
+                //Moneda dif entre presupuesto e item se realiza la modif
+                if ($currencyId != $concept->IDMoneda) {
+                    $currencyConcept = Currency::with('currencybase')->find($concept->IDMoneda);
+        
+                    //Conversion a tipo de cambio
+                    if ($currencyConcept->currencybase->CodigoMoneda == 'U$S') { //De Dolar a Peso
+                        $item['unitPrice'] = $item['unitPrice'] * $exchangeRate;
+                    } else { //De Peso a Dolar
+                        $item['unitPrice'] = $item['unitPrice'] / $exchangeRate;
+                    }
+                }
+            }
+        }
+        return $items;
+    }
+
     public function makeBudgetBody($body) {
         $user = (Usuario::on(JWTAuth::country())->where('IDUsuario', JWTAuth::id()))->first();
         $this->decimals = $user->CantidadDecimales ?? 2;
@@ -722,7 +745,9 @@ class BudgetPreviewService {
             $observations = $body['footer']['total'];
         
         unset($body['footer']['observations']);
-        
+
+
+        $reCalculatedItems = $this->calculateBodyItemsExchangePrice($body['budgets'], $body['footer']['currencyId'], $body['footer']['exchangeRate']);
         return [
             'personalized' => !in_array($this->theme, array_keys(config('previewpdf.budget.template'))),
             'template' => $this->theme,
@@ -748,12 +773,12 @@ class BudgetPreviewService {
                  ],
                 'budget' => $body['header']['budget'],
              ],
-             'budgets' => $body['budgets'],
+             'budgets' => $reCalculatedItems,
              'footer' => [
                 ...$body['footer'],
-                ...$this->makeFooterBody($body['budgets']),
+                ...$this->makeFooterBody($reCalculatedItems),
                 'observations' => $observations ?? '',
-                'ivas'=> $this->makeIvas($body['budgets'])
+                'ivas'=> $this->makeIvas($reCalculatedItems)
              ],
          ];
     }
