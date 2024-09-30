@@ -310,7 +310,7 @@ class LimitationService
     private function inactivateAdditionalUser($ids){
         $additionalRepository = new UsuariosAdicionalesRepository($this->userId, $this->country);
         $chunkIds = array_chunk($ids, 50);
-        
+
         foreach ($chunkIds as $additionalId) {
             $additionalRepository->inactivateUser($additionalId);
         }
