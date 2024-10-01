@@ -74,23 +74,39 @@ class LimitationService
     
     public function inactivateSalesPoint(){
         //Un usuario Freemium sólo permite tener activo un punto de venta
-
-        $limitationTotal = $this->limitationRepository->getLimitations()->limitations['salesPoints']['max'];
+        $salesPointActive = SalePoint::where('porDefecto', true)->get();
         $salesPoint = SalePoint::all()->sortBy('IDPuntoVenta');
-        
-        //Inactivar / borrado logico
-        if (count($salesPoint) > $limitationTotal) {
-            //Inactiva todos los puntos de venta menos el primero
-           $firstPoint = $salesPoint->first();
-           $firstPoint->FechaBaja = null;
-           $firstPoint->save();
-           
-           foreach($salesPoint as $point){
-               if($point->IDPuntoVenta != $firstPoint->IDPuntoVenta){
-                   $point->FechaBaja = (string)Carbon::now()->format('Y-m-d H:i:s');
-                   $point->save();
+
+        if ($salesPointActive->isNotEmpty()) {
+            //Inactiva todos los puntos de venta menos el que tiene por defecto
+            foreach($salesPoint as $point){
+                if($point->IDPuntoVenta == $salesPointActive[0]->IDPuntoVenta){
+                    $point->FechaBaja = null;
+                    $point->save();
+                } else {
+                    $point->FechaBaja = (string)Carbon::now()->format('Y-m-d H:i:s');
+                    $point->save();
+                }
+            }
+
+            $limitationTotal = count($salesPointActive);
+        } else {
+            //Inactivar / borrado logico
+            $limitationTotal = $this->limitationRepository->getLimitations()->limitations['salesPoints']['max'];
+
+            if (count($salesPoint) > $limitationTotal) {
+                //Inactiva todos los puntos de venta menos el primero
+               $firstPoint = $salesPoint->first();
+               $firstPoint->FechaBaja = null;
+               $firstPoint->save();
+
+               foreach($salesPoint as $point){
+                   if($point->IDPuntoVenta != $firstPoint->IDPuntoVenta){
+                       $point->FechaBaja = (string)Carbon::now()->format('Y-m-d H:i:s');
+                       $point->save();
+                   }
                }
-           }
+            }
         }
 
         $this->limitationRepository->inactivateSalesPoint($limitationTotal);
