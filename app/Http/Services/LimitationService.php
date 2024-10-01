@@ -153,7 +153,7 @@ class LimitationService
 
         $i = 1;
         foreach ($ids as $publication) {
-            if ($i >= $max) $publications->deletePubByIntegration($publication);
+            if ($i > $max) $publications->deletePubByIntegration($publication);
             else $this->limitationRepository->addLimitationUsage('publications', $this->planId, 1, true);
             $i++;
         }
