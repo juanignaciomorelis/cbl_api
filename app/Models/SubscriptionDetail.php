@@ -15,7 +15,7 @@ class SubscriptionDetail extends Model
     protected $table = 'AbonosDetalle';
     protected $guarded = [];
     protected $primaryKey = 'IDDetalle';
-    public $timestamps = false; 
+    public $timestamps = false;
     
     public static function booted(): void{
         static::addGlobalScope(new CountryScope);
