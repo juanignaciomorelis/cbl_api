@@ -30,13 +30,6 @@ class CondicionesVentaRepository
                 'Activa' => 1,
                 'FormaDePago' => 'Efectivo'
             ],
-            'Cheque' => [
-                'CobranzaAutomatica' => false,
-                'PorDefecto' => 0,
-                'IDCaja' => null,
-                'Activa' => 1,
-                'FormaDePago' => null
-            ],
             $currentAccountName => [
                 'CobranzaAutomatica' => false,
                 'PorDefecto' => 0,
@@ -51,40 +44,12 @@ class CondicionesVentaRepository
                 'Activa' => 1,
                 'FormaDePago' => 'Transferencia'
             ],
-            'Tarjeta de debito' => [
-                'CobranzaAutomatica' => false,
-                'PorDefecto' => 0,
-                'IDCaja' => null,
-                'Activa' => 1, 
-                'FormaDePago' => null
-            ],
             'Tarjeta de credito' => [
                 'CobranzaAutomatica' => false,
                 'PorDefecto' => 0,
                 'IDCaja' => null,
                 'Activa' => 1, 
                 'FormaDePago' => null
-            ],
-            'Ticket' => [
-                'CobranzaAutomatica' => false,
-                'PorDefecto' => 0,
-                'IDCaja' => null,
-                'Activa' => 1, 
-                'FormaDePago' => null
-            ],
-            'PayU' => [
-                'CobranzaAutomatica' => false,
-                'PorDefecto' => 0,
-                'IDCaja' => null,
-                'Activa' => 1, 
-                'FormaDePago' => null
-            ],
-            'PagoNube' => [
-                'CobranzaAutomatica' => false,
-                'PorDefecto' => 0,
-                'IDCaja' => null,
-                'Activa' => 1, 
-                'FormaDePago' => 'Transferencia'
             ]
         ];
 
