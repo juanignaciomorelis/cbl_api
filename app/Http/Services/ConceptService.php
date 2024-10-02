@@ -103,7 +103,6 @@ class ConceptService extends Service
         if ($updatePrice = $conceptDb->isDirty('CostoInterno', 'PrecioUnitario', 'Rentabilidad', 'PrecioFinal')) {
             $conceptDb->FechaModificacionPrecio = $this->parseTimestamp(date('Y-m-d H:i:s'));
             Transactions::createSql(new PriceHistorical(), PriceHistoricalService::setPriceHistorical($conceptDb));
-            $this->updateSubscriptionsDetails($conceptDb);
         }
 
         if ($conceptDb->isDirty('StockMinimo') && $payload['Tipo'] != 'S') {
@@ -226,7 +225,7 @@ class ConceptService extends Service
 
 
     public function getProductsIdsByCurrency(int $currencyId): \Illuminate\Database\Eloquent\Collection
-    {   
+    {
         return $this->repository->getProductsIdsByCurrency($currencyId);
     }
 
@@ -236,35 +235,6 @@ class ConceptService extends Service
         if ($combos) {
            return Concept::whereIn('IDConcepto', $combos)->update(['Estado' => 'I']);
         }
-    }
-
-    //Solucion temporal en lo que se revisa la duplicidad de codigo y se crea un repository
-    private function updateSubscriptionsDetails($conceptDb) {
-        $subscriptionWithDetails = Subscription::with('detailsSubscriptions')
-            ->whereHas('detailsSubscriptions', 
-                function ($q) use ($conceptDb) { $q->where('IDConcepto', $conceptDb->IDConcepto);}
-            )
-            ->get();
-
-        //Logica basada en .net
-        if ($subscriptionWithDetails->count() > 0) {
-            foreach ($subscriptionWithDetails as $subscription) {
-                $total = 0;
-                foreach ($subscription->detailsSubscriptions as $detail) {
-                    
-                    if ($detail->IDConcepto == $conceptDb->IDConcepto) {
-                        $detail->PrecioUnitario = $conceptDb->PrecioUnitario;
-                        $detail->save(); 
-                    }
-
-                    // Recalcula el total basado en el precio actualizado y bonificación
-                    $total += ($detail->PrecioUnitario - (($detail->PrecioUnitario * $detail->Bonificacion) / 100)) * $detail->Cantidad;
-                }
-
-                $subscription->PrecioUnitario = $total;
-                $subscription->save(); 
-            }
-        };
     }
 }
 
