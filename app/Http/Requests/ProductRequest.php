@@ -59,7 +59,7 @@ class ProductRequest extends FormRequest
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
             'image' => 'nullable|url|max:150',
             //¿Que debería pasar si no es Arg?
-            'providerCode' => Rule::when((JWTAuth::country() != 'ar') ,'required|string|max:50', 'nullable|string|max:50'),
+            'providerCode' => 'nullable|string|max:50',
         ];
     }
     
@@ -88,7 +88,7 @@ class ProductRequest extends FormRequest
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
             'image' => 'nullable|url|max:150',
             //¿Que debería pasar si no es Arg?
-            'providerCode' => Rule::when((JWTAuth::country() != 'ar') ,'required|string|max:50', 'nullable|string|max:50'),
+            'providerCode' => 'nullable|string|max:50',
         ];
     }
  

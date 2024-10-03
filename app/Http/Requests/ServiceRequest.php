@@ -55,7 +55,9 @@ class ServiceRequest extends FormRequest
             'merchandisePlanId' => 'nullable|integer',
             'visible' => 'required|boolean',
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
-            'variant.*.image' => 'nullable|url|max:150',
+            'image' => 'nullable|url|max:150',
+            //¿Que debería pasar si no es Arg?
+            'providerCode' => 'nullable|string|max:50',
         ];
     }
     
@@ -84,6 +86,8 @@ class ServiceRequest extends FormRequest
             'visible' => 'required|boolean',
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
             'image' => 'nullable|url|max:150',
+            //¿Que debería pasar si no es Arg?
+            'providerCode' => 'nullable|string|max:50',
         ];
     }
 
