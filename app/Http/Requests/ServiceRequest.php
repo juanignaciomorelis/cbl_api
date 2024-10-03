@@ -140,6 +140,7 @@ class ServiceRequest extends FormRequest
             "withDispatched" => "ConDespacho",
             "RG5329" => "AplicaRG5329",
             "image" => "Foto",
+            'providerCode' => 'CodigoProveedor'
         ];
     }
 
