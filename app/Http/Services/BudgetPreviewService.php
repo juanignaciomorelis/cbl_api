@@ -485,7 +485,7 @@ class BudgetPreviewService {
                     </td>
                     <td padding="0" margin="0" style="padding: 0 !important">
                         <table padding="0" margin="0" style="padding: 0">
-                            ' . $bonus . $netAmount . $nonTaxed . $ivaAmount .'
+                            ' . $bonus . $netAmount . $nonTaxed . '
                             ' . $this->ivasFooter($footer) . '
                         </table>
                     </td>
@@ -503,34 +503,29 @@ class BudgetPreviewService {
     }
 
     private function ivasFooter($values = null) : string {
-        if(!$values['ivas'])
+        // Verifica si no hay valores de IVA
+        if (!$values['ivas']) {
             return '<td align="right" class="footerTableData"><p></p></td>';
-        
+        }
         $html = '';
-        $first = true;
-        
-        $netAmount = CalculateService::StrToNumConverter($values['netAmount']);        
+        $netAmount = CalculateService::StrToNumConverter($values['netAmount']);
         
         foreach ($values['ivas'] as $key => $value) {
-
             $iva = is_string($key) ? CalculateService::StrToNumConverter($key) : $key;
+
+            
             $totalIva = CalculateService::calculateIva($netAmount, $iva);
             $total = number_format(round($totalIva, $this->decimals), $this->decimals, ',', '.');
-
-            if ($first){
-                $html .= '<tr><td align="right" class="footerTableData"><p>IVA '.$iva.'%: '.$values['currencySymbol'] . ''. $total.'</p></td></tr>';
-                $first = false;
-                continue;
+            if ($iva == 0) {
+                continue; // Omitir este caso
             }
-            
-            $html .='
+            // Generar la fila de IVA
+            $html .= '
             <tr>
-                <td class="footerTableData"><p></p></td>
-                <td align="right" class="footerTableData"><p>IVA '.$iva.'%: '.$values['currencySymbol'] . ''. $total.'</p></td>
+                <td height="12" align="right" class="footerTableData"><p>IVA '.$iva.'%: '.$values['currencySymbol'].''.$total.'</p></td>
             </tr>';
-
         }
-        
+    
         return $html;
     }
 
@@ -783,15 +778,25 @@ class BudgetPreviewService {
          ];
     }
 
-    private function makeIvas($budgets){
+
+    private function makeIvas($budgets) {
         $ivas = [];
         foreach ($budgets as $budget) {
-            $amount = CalculateService::calculatePriceWithIva($budget['unitPrice'], $budget['iva']);
-            
-            if(isset($budget['iva']))$iva = number_format($budget['iva'],2, ',', '');
-
-            if(isset($ivas[$iva])) $ivas[$iva] += $amount;
-            else $ivas[$iva] = $amount;
+            // Asegúrate de que la clave 'iva' está definida y no sea null
+            if (isset($budget['iva'])) {
+                // Calcula el precio total con IVA
+                $amount = CalculateService::calculatePriceWithIva($budget['unitPrice'], $budget['iva']);
+                
+                // Formatea el IVA
+                $iva = number_format($budget['iva'], 2, ',', '');
+    
+                // Suma el monto al IVA correspondiente
+                if (isset($ivas[$iva])) {
+                    $ivas[$iva] += $amount;
+                } else {
+                    $ivas[$iva] = $amount;
+                }
+            }
         }
         
         return $ivas;
