@@ -138,7 +138,7 @@ class ReceiptRepository
             'person',
             'salePoint',
             'receiptDetails',
-            //'receiptTaxes',
+            'receiptTaxes',
         ]);
 
         return $receipt;

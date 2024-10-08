@@ -2,8 +2,6 @@
 
 namespace App\Enums;
 
-use App\Domain\DTO\Ar\EnumValuesTrait;
-
 enum ReceiptTypeEnum: string
 {
     use EnumValuesTrait;
