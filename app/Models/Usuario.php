@@ -2,18 +2,8 @@
 
 namespace App\Models;
 
-use App\Models\Caja;
-use App\Models\Heading;
-use App\Models\Monedas;
-use App\Models\Rounding;
-use App\Models\PlanesPagos;
-use App\Models\PuntosDeVenta;
-use App\Models\CondicionesVenta;
-use App\Models\UsuariosAdicionales;
-use App\Models\ConfiguracionUsuario;
-use App\Models\UsuariosConfirmacion;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 
 
 class Usuario extends Model
@@ -173,5 +163,15 @@ class Usuario extends Model
     public function priceList()
     {
         return $this->hasMany(PriceList::class, 'IDUsuario', 'IDUsuario');
+    }
+
+    private function allowSaleWithoutStock()
+    {
+        return $this->VenderSinStock;
+    }
+
+    public function isCorporatePlan()
+    {
+        return $this->UsaPlanCorporativo;
     }
 }
