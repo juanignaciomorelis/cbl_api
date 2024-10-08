@@ -80,8 +80,8 @@ class BulkImportService extends Service
                 $countConceptStatus = $this->countLog($document['log']);
                 $document['countImports'] = ['success' => $countConceptStatus['success'], 'error' => $countConceptStatus['error'], 'of' => $countConceptStatus['of']];
                 $document['status'] = ($countConceptStatus['success'] == 0) ? 'error':'complete';
-                $document['updated_at'] = Carbon::createFromFormat('Y-m-d\TH:i:s.uP', $document['updated_at'])->format('d-m-Y H:i:s');
-                $document['created_at'] = Carbon::createFromFormat('Y-m-d\TH:i:s.uP', $document['created_at'])->format('d-m-Y H:i:s');
+                $document['updated_at'] = Carbon::parse($document['updated_at'])->setTimezone('America/Buenos_Aires')->format('d-m-Y H:i:s');
+                $document['created_at'] = Carbon::parse($document['created_at'])->setTimezone('America/Buenos_Aires')->format('d-m-Y H:i:s');
                 
                 $documents[$key] = $document;
             }
