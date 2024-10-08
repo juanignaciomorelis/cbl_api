@@ -11,7 +11,7 @@ class ValidJurisdiction implements Rule
      *
      * @return void
      */
-    public function __construct(private ?float $perceptionIIBB)
+    public function __construct(private readonly ?float $perceptionIIBB)
     {
     }
 

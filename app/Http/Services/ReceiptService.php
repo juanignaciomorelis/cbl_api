@@ -6,6 +6,8 @@ use App\Domain\DTO\Ar\InvoiceTaxesDTO;
 use App\Domain\DTO\InvoiceDTOInterface;
 use App\Enums\AddinsEnum;
 use App\Enums\StockMovementTypeEnum;
+use App\Events\InvoiceCreatedEvent;
+use App\Events\InvoiceCreatingEvent;
 use App\Models\ConfiguracionUsuario;
 use App\Models\Receipt;
 use App\Models\ReceiptDetail;
@@ -29,16 +31,17 @@ class ReceiptService extends Service
         parent::__construct();
     }
 
-     public function getReceipts(array $queryParams = []){
-         $this->defaultLimit($queryParams['limit'] ?? null);
+    public function getReceipts(array $queryParams = [])
+    {
+        $this->defaultLimit($queryParams['limit'] ?? null);
 
-         $query = $this->receiptRepository->getReceipts($queryParams);
-         if ($queryParams['paginate'] ?? null){
-             return $query->paginate($this->limit);
-         }
+        $query = $this->receiptRepository->getReceipts($queryParams);
+        if ($queryParams['paginate'] ?? null) {
+            return $query->paginate($this->limit);
+        }
 
-         return $query->limit($this->limit)->get();
-     }
+        return $query->limit((int)$this->limit)->get();
+    }
 
     /**
      * Get the receipts by the given ID.
@@ -86,12 +89,12 @@ class ReceiptService extends Service
                     $payload['IDPuntoVenta'],
                 );
 
-            /*event(new InvoiceCreatingEvent(
+            event(new InvoiceCreatingEvent(
                 userId: $user->IDUsuario,
                 receipt: $receipt,
                 afterSalesOrderId: $payload['IDPuntoVenta'] ?? null,
                 budgetId: $budgetId,
-            ));*/
+            ));
 
             $conceptChange = $factory->hasSaleOrderOrItemsChanged($receipt);
             $shouldReprocessToReceiptDate = !empty($receipt) && $payload['FechaComprobante']->gt($receipt->FechaComprobante);
@@ -104,7 +107,7 @@ class ReceiptService extends Service
             $this->processItems(collect($factory->getItems()), $receipt, $planEndDate, $user, $reprocessDatePPP, $conceptChange);
             $this->processTaxes(collect($factory->getTaxes()), $receipt, $factory->getSubtotal(), $isNew);
 
-            //event(new InvoiceCreatedEvent($receipt, $user->IDUsuario));
+            event(new InvoiceCreatedEvent($receipt, $user->IDUsuario));
 
             return $receipt->refresh();
         });

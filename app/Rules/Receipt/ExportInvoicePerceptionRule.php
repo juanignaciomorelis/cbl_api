@@ -12,7 +12,7 @@ class ExportInvoicePerceptionRule implements Rule
      *
      * @return void
      */
-    public function __construct(private array $data)
+    public function __construct(private readonly array $data)
     {
     }
 

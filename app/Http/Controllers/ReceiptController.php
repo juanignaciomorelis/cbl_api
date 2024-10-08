@@ -6,11 +6,11 @@ use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ValidationErrorProcessingException;
 use App\Http\Requests\ReceiptParameterRequest;
+use App\Http\Requests\ReceiptRequest;
 use App\Http\Resources\Collection\ReceiptCollection;
 use App\Http\Resources\NewReceiptResource;
 use App\Http\Services\ReceiptService;
 use App\Providers\Addons\Facades\JWTAuth;
-use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
@@ -53,11 +53,12 @@ class ReceiptController extends Controller
     /**
      * Stores a new receipt in the system.
      *
+     * @param ReceiptRequest $request The request object containing the receipt data.
      * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\Routing\ResponseFactory|\Illuminate\Http\Response The created receipt wrapped in a resource.
      * @throws ContabiliumException if an error occurs while creating the receipt.
      * @throws ValidationErrorProcessingException|\Throwable
      */
-    public function store(Request $request)
+    public function store(ReceiptRequest $request)
     {
         $user = JWTAuth::user();
         $email = JWTAuth::emailJwt();
@@ -83,11 +84,12 @@ class ReceiptController extends Controller
      * Updates an existing receipt in the system.
      *
      * @param int $receiptId The ID of the receipt to update.
+     * @param ReceiptRequest $request The request object containing the updated receipt data.
      * @return NewReceiptResource The updated receipt wrapped in a resource.
      * @throws ContabiliumException if an error occurs while updating the receipt.
      * @throws ValidationErrorProcessingException|\Throwable
      */
-    public function update(int $receiptId, Request $request)
+    public function update(int $receiptId, ReceiptRequest $request)
     {
         $user = JWTAuth::user();
         $email = JWTAuth::emailJwt();
