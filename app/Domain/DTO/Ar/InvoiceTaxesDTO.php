@@ -18,7 +18,7 @@ class InvoiceTaxesDTO implements InvoiceTaxesDTOInterface
     {
         $this->id = $payload['id'] ?? null;
         $this->iva = isset($payload['vat']) && $payload['vat'] > 0 ? $payload['vat'] : null;
-        $this->taxBase = $payload['tax_base'] ?? null;
+        $this->taxBase = floatval($payload['tax_base']) ?? null;
         $this->amount = $payload['amount'] ?? null;
         $this->description = $this->iva ? "Impuestos Internos" : $payload['description'] ?? null;
         $this->type = $this->iva ? 4 : $payload['type'] ?? null;

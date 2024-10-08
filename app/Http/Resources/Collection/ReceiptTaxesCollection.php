@@ -21,7 +21,7 @@ class ReceiptTaxesCollection extends ResourceCollection
         foreach ($this->collection as $item) {
             $data[] = array_filter([
                 'id' => $item->IDTributo,
-                'description' => $item->Concepto,
+                'description' => $item->Descripcion,
                 'amount' => number_format($item->Importe, self::ROUND_NUMBER, '.', ''),
                 'iva' => number_format($item->Iva, self::ROUND_NUMBER, '.', ''),
                 'type' => $item->Tipo,
