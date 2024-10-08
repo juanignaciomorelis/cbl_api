@@ -4,12 +4,13 @@ namespace App\Domain\DTO\Ar;
 
 use App\Domain\DTO\InvoiceDetailDTOInterface;
 use App\Repositories\Mssql\ConceptsRepository;
+use Carbon\Carbon;
 
 class InvoiceDetailDTO implements InvoiceDetailDTOInterface
 {
+    private const ROUND_NUMBER = 2;
 
     private ?int $id;
-    private ?int $receiptId;
     private ?float $quantity;
     private ?string $concept;
     private ?float $unitPrice;
@@ -22,22 +23,23 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
     private ?int $categoryId;
     private ?int $inventoryId;
     private ?\App\Models\Concept $cachedConcept;
+    private ?Carbon $planEndDate;
 
-    public function __construct(array $item)
+    public function __construct(array $item, Carbon $planEndDate = null)
     {
+        $this->planEndDate = $planEndDate;
         $this->id = $item['id'] ?? null;
-        $this->receiptId = $item['receipt_id'] ?? null;
         $this->quantity = $item['quantity'] ?? null;
         $this->concept = $item['concept'] ?? null;
         $this->unitPrice = $item['unit_price'] ?? null;
         $this->vat = $item['vat'] ?? null;
-        $this->discount = $item['discount'] ?? null;
-        $this->conceptId = $item['concept_id'] ?? null;
-        $this->subscriptionId = $item['subscription_id'] ?? null;
-        $this->accountPlanId = $item['account_plan_id'] ?? null;
-        $this->currencyId = $item['currency_id'] ?? null;
-        $this->categoryId = $item['category_id'] ?? null;
-        $this->inventoryId = $item['inventory_id'] ?? null;
+        $this->discount = $item['discount'] ?? 0;
+        $this->conceptId = !empty($item['concept_id']) ? (int)$item['concept_id'] : null;
+        $this->subscriptionId = !empty($item['subscription_id']) ? (int)$item['subscription_id'] : null;
+        $this->accountPlanId = !empty($item['account_plan_id']) ? (int)$item['account_plan_id'] : null;
+        $this->currencyId = !empty($item['currency_id']) ? (int)$item['currency_id'] : null;
+        $this->categoryId = !empty($item['category_id']) ? (int)$item['category_id'] : null;
+        $this->inventoryId = !empty($item['inventory_id']) ? (int)$item['inventory_id'] : null;
 
         $this->cachedConcept = null;
         $this->cachedConcept = $this->getConcept();
@@ -53,12 +55,12 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         return $this->unitPrice;
     }
 
-    public function getQuantity(): float
+    public function getQuantity(): ?float
     {
         return $this->quantity;
     }
 
-    public function getVat(): float
+    public function getVat(): ?float
     {
         return $this->vat;
     }
@@ -73,15 +75,24 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         return $this->currencyId;
     }
 
+    public function getInventoryId(): ?int
+    {
+        return $this->inventoryId;
+    }
+
+    public function getConceptId(): ?int
+    {
+        return $this->conceptId;
+    }
+
     public function toArray(): array
     {
         $payload = [
-            'IDComprobante' => $this->receiptId,
             'Cantidad' => $this->quantity,
             'Concepto' => $this->concept,
-            'PrecioUnitario' => $this->unitPrice,
-            'Iva' => $this->vat,
-            'Bonificacion' => $this->discount,
+            'PrecioUnitario' => number_format($this->unitPrice, self::ROUND_NUMBER, '.', ''),
+            'Iva' => number_format($this->vat, self::ROUND_NUMBER, '.', ''),
+            'Bonificacion' => number_format($this->discount, self::ROUND_NUMBER, '.', ''),
             'IDConcepto' => $this->conceptId,
             'IDAbono' => $this->subscriptionId,
             'IDPlanDeCuenta' => $this->accountPlanId,
@@ -151,7 +162,7 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         if ($this->discount > 0) {
             $amount = $amount - ($amount * $this->discount / 100);
         }
-        return $amount;
+        return $amount ?? 0;
     }
 
     private function applyVat($amount): float
@@ -159,6 +170,6 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         if ($this->vat > 0) {
             $amount = $amount + ($amount * $this->vat / 100);
         }
-        return $amount;
+        return $amount ?? 0;
     }
 }

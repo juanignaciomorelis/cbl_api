@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Scopes\CountryScope;
-use App\Models\Scopes\UserScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -21,7 +20,6 @@ class ReceiptDetail extends MasterModel
     public static function booted(): void
     {
         static::addGlobalScope(new CountryScope);
-        static::addGlobalScope(new UserScope);
     }
 
     protected $casts = [

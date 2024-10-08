@@ -34,13 +34,16 @@ class Receipt extends MasterModel
         "IDPuntoVenta" => "integer",
         "Numero" => ReceiptNumber::class,
         "FechaComprobante" => "datetime",
+        "FechaVencimiento" => "datetime",
         "Tipo" => "string",
         "Modo" => "string",
         "ImporteTotalNeto" => "float",
         "ImporteTotalBruto" => "float",
         "FechaCAE" => "datetime",
-        "FechaAlta" => "datetime"
+        "FechaAlta" => "datetime",
+        "FechaModificacion" => "datetime",
     ];
+
     public function user(): BelongsTo
     {
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
@@ -61,9 +64,54 @@ class Receipt extends MasterModel
         return $this->belongsTo(SalePoint::class, 'IDPuntoVenta', 'IDPuntoVenta');
     }
 
-    public function receiptDetail(): HasMany
+    public function additionalUser(): BelongsTo
+    {
+        return $this->belongsTo(Usuario::class, 'IDUsuarioAdicional', 'IDUsuario');
+    }
+
+    public function saleOrder(): BelongsTo
+    {
+        return $this->belongsTo(SaleOrder::class, 'IDOrdenVenta', 'IDOrdenVenta');
+    }
+
+    public function saleCondition(): BelongsTo
+    {
+        return $this->belongsTo(SaleCondition::class, 'IDCondicionVenta', 'IDCondicionVenta');
+    }
+
+    public function inventory(): BelongsTo
+    {
+        return $this->belongsTo(Inventario::class, 'IDInventario', 'IDInventario');
+    }
+
+    public function seller(): BelongsTo
+    {
+        return $this->belongsTo(Usuario::class, 'IDVendedor', 'IDUsuario');
+    }
+
+    public function receiptDetails(): HasMany
     {
         return $this->hasMany(ReceiptDetail::class, 'IDComprobante', 'IDComprobante');
+    }
+
+    /*public function receiptTaxes(): HasMany
+    {
+        return $this->hasMany(ReceiptTax::class, 'IDComprobante', 'IDComprobante');
+    }*/
+
+    public function integration(): BelongsTo
+    {
+        return $this->belongsTo(Integration::class, 'IDIntegracion', 'IDIntegracion');
+    }
+
+    public function associatedReceipt(): BelongsTo
+    {
+        return $this->belongsTo(Comprobantes::class, 'IDComprobanteAsociado', 'IDComprobante');
+    }
+
+    public function receiptDetailPurchaseImportDetail(): HasMany
+    {
+        return $this->hasMany(ReceiptDetailPurchaseImportDetail::class, 'IDComprobante', 'IDComprobante');
     }
 }
 
