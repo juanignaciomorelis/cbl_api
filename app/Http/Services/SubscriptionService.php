@@ -7,39 +7,26 @@ use App\Models\SubscriptionDetail;
 
 class SubscriptionService extends Service
 {
-    public function __construct(public Subscription $subscription) {}
+    public function __construct(public Subscription $subscription, public SubscriptionDetail $subscriptionDetail) {}
 
     public function recalculateSubscription($conceptId, $unitPrice){
         $subscriptions = $this->getSubscriptionsByConcept($conceptId);
         
         if ($subscriptions->isNotEmpty()) {
-            $subscriptionIds = [];
-            $subscriptionDetailsUpdates = [];
 
-            $subscriptions->each(function ($item) use ($unitPrice, &$subscriptionIds, &$subscriptionDetailsUpdates) {
+            $subscriptions->each(function ($item) use ($unitPrice) {
                 $total = 0;
     
                 if ($item->detailsSubscriptions) {
-                    $item->detailsSubscriptions->each(function ($detail) use ($unitPrice, &$total, &$subscriptionDetailsUpdates) {
-                        $newPrice = ($unitPrice - (($unitPrice * $detail->Bonificacion) / 100)) * $detail->Cantidad;
+                    $item->detailsSubscriptions->each(function ($detail) use ($unitPrice, &$total) {
+                        $this->updateSubscriptionDetails($detail->IDDetalle, $unitPrice);
     
-                        $subscriptionDetailsUpdates[] = [
-                            'IDDetalle' => $detail->IDDetalle,
-                            'PrecioUnitario' => $newPrice
-                        ];
-    
-                        $total += $newPrice;
+                        $total += ($unitPrice - (($unitPrice * $detail->Bonificacion) / 100)) * $detail->Cantidad;
                     });
                 }
     
-                $subscriptionIds[] = [
-                    'IDAbono' => $item->IDAbono,
-                    'PrecioUnitario' => $total
-                ];
+                $this->updateSubscriptions($item->IDAbono, $total);
             });
-            
-            if ($subscriptionDetailsUpdates) $this->updateSubscriptionDetails($subscriptionDetailsUpdates);
-            if ($subscriptionIds) $this->updateSubscriptions($subscriptionIds);
         }
     }
 
@@ -52,19 +39,13 @@ class SubscriptionService extends Service
     }
 
 
-    private function updateSubscriptionDetails($subscriptionsDetails){
-        foreach ($subscriptionsDetails as $subscriptionDetail) {
-            SubscriptionDetail::where('IDDetalle', $subscriptionDetail['IDDetalle'])
-                ->update(['PrecioUnitario' => $subscriptionDetail['PrecioUnitario']]);
-        }
+    private function updateSubscriptionDetails($detailsId, $unitPrice){
+        $this->subscriptionDetail->where('IDDetalle', $detailsId)->update(['PrecioUnitario' => $unitPrice]);
     }
 
 
-    private function updateSubscriptions($subscriptions){
-        foreach ($subscriptions as $subscription) {
-            Subscription::where('IDAbono', $subscription['IDAbono'])
-                ->update(['PrecioUnitario' => $subscription['PrecioUnitario']]);
-        }
+    private function updateSubscriptions($subscriptionId, $unitPrice){
+        $this->subscription->where('IDAbono', $subscriptionId)->update(['PrecioUnitario' => $unitPrice]);
     }
 
 }
