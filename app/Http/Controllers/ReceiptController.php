@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Services\Stock\SaleStockServiceFactory;
+use App\Domain\Services\Stock\StockServiceFactory;
 use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ValidationErrorProcessingException;
