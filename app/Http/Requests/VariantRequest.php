@@ -14,8 +14,8 @@ class VariantRequest extends FormRequest
 {
     public function authorize()
     {
-        if(!(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39])) || JWTAuth::hasPlan("Basic")) 
-            throw new ContabiliumException('UNAUTHORIZED'); 
+        if(!(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39])) || JWTAuth::hasPlan("Basic"))
+            throw new ContabiliumException('UNAUTHORIZED');
 
         return true;
     }
@@ -82,7 +82,9 @@ class VariantRequest extends FormRequest
             'salePlanId' => 'nullable|integer',
             'merchandisePlanId' => 'nullable|integer',
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
-            'observations' => 'nullable|string'
+            'observations' => 'nullable|string',
+            //¿Que debería pasar si no es Arg?
+            'providerCode' => 'nullable|string|max:50',
         ];
     }
 
@@ -129,7 +131,9 @@ class VariantRequest extends FormRequest
             'salePlanId' => 'nullable|integer',
             'merchandisePlanId' => 'nullable|integer',
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
-            'observations' => 'nullable|string'
+            'observations' => 'nullable|string',
+            //¿Que debería pasar si no es Arg?
+            'providerCode' => 'nullable|string|max:50',
         ];
     }
 
@@ -159,7 +163,7 @@ class VariantRequest extends FormRequest
         foreach($newMap['Variante'] as $key => $value){
             foreach($value as $keyVariante => $valueVariante){
                 $newMap['Variante'][$key][$this->map()[$keyVariante]] = $valueVariante;
-                if($keyVariante != 'stock') unset($newMap['Variante'][$key][$keyVariante]);                
+                if($keyVariante != 'stock') unset($newMap['Variante'][$key][$keyVariante]);
             }
         }
         
