@@ -4,6 +4,7 @@ namespace App\Http\Resources;
 
 use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Http\Resources\Collection\ReceiptDetailCollection;
+use App\Http\Resources\Collection\ReceiptTaxesCollection;
 use App\Models\Usuario;
 use Carbon\Carbon;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -96,7 +97,7 @@ class NewReceiptResource extends JsonResource
             'total_taxes' => number_format($factory->getTotalTaxes(), self::ROUND_PRECISION, '.', ''),
             'total' => number_format($factory->getTotal(), self::ROUND_PRECISION, '.', ''),
             'items' => new ReceiptDetailCollection($this->receiptDetails),
-            //'taxes' => new ReceiptTaxesCollection($this->receiptTaxes),
+            'taxes' => new ReceiptTaxesCollection($this->receiptTaxes),
             'created_by' => $this->UsuarioAlta,
             'created_at' => $this->FechaAlta->format('d/m/Y H:i:s'),
             'updated_at' => $this->transformUpdatedAt(),

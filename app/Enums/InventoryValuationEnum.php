@@ -2,8 +2,6 @@
 
 namespace App\Enums;
 
-use App\Domain\DTO\Ar\EnumValuesTrait;
-
 enum InventoryValuationEnum: int
 {
     use EnumValuesTrait;

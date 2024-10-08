@@ -94,10 +94,10 @@ class Receipt extends MasterModel
         return $this->hasMany(ReceiptDetail::class, 'IDComprobante', 'IDComprobante');
     }
 
-    /*public function receiptTaxes(): HasMany
+    public function receiptTaxes(): HasMany
     {
         return $this->hasMany(ReceiptTax::class, 'IDComprobante', 'IDComprobante');
-    }*/
+    }
 
     public function integration(): BelongsTo
     {

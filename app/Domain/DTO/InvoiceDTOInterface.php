@@ -38,7 +38,7 @@ interface InvoiceDTOInterface
 
     public function hasSaleOrderChanged(): bool;
 
-    public function hasSaleOrderOrItemsChanged(Receipt $receipt): bool;
+    public function hasSaleOrderOrItemsChanged(?Receipt $receipt): bool;
 
     public function hasReceiptOrItemsChanged(Receipt $receipt): bool;
 }

@@ -2,6 +2,7 @@
 
 namespace App\Http\Services;
 
+use App\Domain\DTO\Ar\InvoiceTaxesDTO;
 use App\Domain\DTO\InvoiceDTOInterface;
 use App\Enums\AddinsEnum;
 use App\Enums\StockMovementTypeEnum;
@@ -101,7 +102,7 @@ class ReceiptService extends Service
             $receipt = $this->receiptRepository->saveOrUpdate($payload, $receipt);
 
             $this->processItems(collect($factory->getItems()), $receipt, $planEndDate, $user, $reprocessDatePPP, $conceptChange);
-            //$this->processTaxes(collect($factory->getTaxes()), $receipt, $factory->getSubtotal(), $isNew);
+            $this->processTaxes(collect($factory->getTaxes()), $receipt, $factory->getSubtotal(), $isNew);
 
             //event(new InvoiceCreatedEvent($receipt, $user->IDUsuario));
 
@@ -177,7 +178,7 @@ class ReceiptService extends Service
      * @return void
      * @throws \Exception
      */
-    /*private function processTaxes(Collection $taxes, Receipt $receipt, ?float $subtotal, bool $isNew): void
+    private function processTaxes(Collection $taxes, Receipt $receipt, ?float $subtotal, bool $isNew): void
     {
         if (!$isNew) {
             $receipt->receiptTaxes()->delete();
@@ -189,7 +190,7 @@ class ReceiptService extends Service
                 ? $taxModel->where('IDTributo', $tax->getId())->update($tax->toArray())
                 : $taxModel->create($tax->toArray());
         });
-    }*/
+    }
 
     /**
      * @throws \Throwable

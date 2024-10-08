@@ -110,5 +110,6 @@
     "ValidateAssociatedReceiptType" : "VALIDATE_ASSOCIATED_RECEIPT_TYPE",
     "ValidateAssociatedReceiptFormat" : "VALIDATE_ASSOCIATED_RECEIPT_FORMAT",
     "ValidateAssociatedReceiptIssued" : "VALIDATE_ASSOCIATED_RECEIPT_ISSUED",
-    "ValidateAssociatedReceiptIssuedE" : "VALIDATE_ASSOCIATED_RECEIPT_ISSUED_E"
+    "ValidateAssociatedReceiptIssuedE" : "VALIDATE_ASSOCIATED_RECEIPT_ISSUED_E",
+    "ValidateCorrelative" : "VALIDATE_CORRELATIVE"
 }

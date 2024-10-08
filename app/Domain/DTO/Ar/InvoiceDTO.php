@@ -4,6 +4,7 @@ namespace App\Domain\DTO\Ar;
 
 use App\Domain\DTO\InvoiceDetailDTOInterface;
 use App\Domain\DTO\InvoiceDTOInterface;
+use App\Domain\DTO\InvoiceTaxesDTOInterface;
 use App\Domain\DTO\ReceiptHandler;
 use App\Domain\DTO\VATCalculator;
 use App\Models\Receipt;
@@ -277,9 +278,9 @@ class InvoiceDTO implements InvoiceDTOInterface
     {
         $firstTax = collect($this->getTaxes())->first();
 
-        /*if ($firstTax instanceof InvoiceTaxesDTOInterface) {
+        if ($firstTax instanceof InvoiceTaxesDTOInterface) {
             return $firstTax->getAmount();
-        }*/
+        }
 
         return 0;
     }
@@ -346,8 +347,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         }
 
         foreach ($this->taxes as $tax) {
-            //$taxes[] = new InvoiceTaxesDTO($tax);
-            $taxes[] = $tax;
+            $taxes[] = new InvoiceTaxesDTO($tax);
         }
         return $taxes;
     }
@@ -357,7 +357,6 @@ class InvoiceDTO implements InvoiceDTOInterface
         if (empty($receipt)) {
             return false;
         }
-
         $receiptConcepts = $receipt->saleOrder?->saleOrderDetails?->pluck('Cantidad', 'IDConcepto');
         $dataConcepts = collect($this->items)->pluck('quantity', 'concept_id');
 
