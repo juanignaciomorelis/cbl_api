@@ -8,6 +8,7 @@ use App\Enums\AddinsEnum;
 use App\Enums\StockMovementTypeEnum;
 use App\Events\InvoiceCreatedEvent;
 use App\Events\InvoiceCreatingEvent;
+use App\Models\Concept;
 use App\Models\ConfiguracionUsuario;
 use App\Models\Receipt;
 use App\Models\ReceiptDetail;
@@ -162,7 +163,7 @@ class ReceiptService extends Service
                 $this->processCorporatePlan(
                     $user,
                     $receipt,
-                    $item->getConceptId(),
+                    $receiptDetail->concept,
                     $item->getQuantity(),
                     $reprocessDatePPP,
                     $quantityDecimals
@@ -212,20 +213,19 @@ class ReceiptService extends Service
         }
     }
 
-    private function processCorporatePlan(Usuario $user, Receipt $receipt, ?int $conceptId, ?float $quantity, Carbon $reprocessDatePPP, int $quantityDecimals): void
+    private function processCorporatePlan(Usuario $user, Receipt $receipt, ?Concept $concept, ?float $quantity, Carbon $reprocessDatePPP, int $quantityDecimals): void
     {
         if ($user->isCorporatePlan()) {
             $kardexRepository = resolve(KardexRepository::class);
-            $kardexRepository->save(
+            $kardexRepository->saveKardex(
                 $user->IDUsuario,
-                $conceptId,
-                $quantity,
-                $receipt->IDComprobante,
                 StockMovementTypeEnum::Compra,
-                $quantityDecimals
+                $concept,
+                $quantity,
+                $receipt->IDComprobante
             );
 
-            $kardexRepository->reprocessPPP($conceptId, $reprocessDatePPP->toDateString());
+            $kardexRepository->reprocessPPP($concept?->IDConcepto, $reprocessDatePPP->toDateString());
         }
     }
 }
