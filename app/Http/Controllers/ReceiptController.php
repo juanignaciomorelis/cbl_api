@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Services\Stock\SaleStockServiceFactory;
+use App\Domain\Services\Stock\StockServiceFactory;
 use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ValidationErrorProcessingException;
@@ -74,6 +76,13 @@ class ReceiptController extends Controller
                 $planEndDate,
                 $request->input('budget_id'),
             );
+            StockServiceFactory::handle(SaleStockServiceFactory::class)
+                ->createStockModifier()
+                ->modify(
+                    user: $user,
+                    model: $receipt,
+                    description: 'Venta stock',
+                );
             return response(new NewReceiptResource($receipt, $user, $email, $country, $planEndDate), Response::HTTP_CREATED);
         } catch (\Exception $e) {
             throw new ContabiliumException($e->getMessage());
@@ -106,6 +115,30 @@ class ReceiptController extends Controller
                 $request->input('budget_id'),
                 $receiptId,
             );
+            $conceptChange = $factory->hasReceiptOrItemsChanged($receipt);
+            $salesOrderChange = $factory->hasSaleOrderOrItemsChanged($receipt);
+            StockServiceFactory::handle(SaleStockServiceFactory::class)
+                ->createStockModifier()
+                ->modify(
+                    user: $user,
+                    model: $receipt,
+                    description: 'Anulación venta stock',
+                    conceptChange: $conceptChange,
+                    salesOrderChange: $salesOrderChange,
+                    isAddition: false,
+                    isNew: false,
+                );
+
+            StockServiceFactory::handle(SaleStockServiceFactory::class)
+                ->createStockModifier()
+                ->modify(
+                    user: $user,
+                    model: $receipt,
+                    description: 'Modificacion venta stock',
+                    conceptChange: $conceptChange,
+                    salesOrderChange: $salesOrderChange,
+                    isNew: false,
+                );
             return new NewReceiptResource($receipt, $user, $email, $country, $planEndDate);
         } catch (\Exception $e) {
             throw new ContabiliumException($e->getMessage());
