@@ -106,7 +106,7 @@ class ReceiptService extends Service
 
             //event(new InvoiceCreatedEvent($receipt, $user->IDUsuario));
 
-            return $receipt;
+            return $receipt->refresh();
         });
     }
 
