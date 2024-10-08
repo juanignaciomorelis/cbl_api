@@ -34,7 +34,7 @@ class PurchaseImportDetailRepository
         if (in_array($userConfig->Valor, [InventoryValuationEnum::FIFO->value, InventoryValuationEnum::PPP->value])) {
             $query->orderBy('FechaDespacho');
         }
-        if ($userConfig->Valor === InventoryValuationEnum::LIFO->value ) {
+        if (InventoryValuationEnum::LIFO->equals($userConfig->Valor)) {
             $query->orderBy('FechaDespacho', 'DESC');
         }
     }

@@ -2,6 +2,7 @@
 
 namespace App\Rules\Receipt;
 
+use App\Enums\ReceiptTypeEnum;
 use App\Models\Receipt;
 use App\Repositories\Mssql\ReceiptRepository;
 use Illuminate\Contracts\Validation\Rule;
@@ -22,7 +23,7 @@ abstract class ValidateAssociatedReceipt implements Rule
      *
      * @return string
      */
-    public function message()
+    public function message(): string
     {
         return '';
     }
@@ -59,7 +60,7 @@ abstract class ValidateAssociatedReceipt implements Rule
             $point = $this->getAssociatedReceiptHyphen($this->getAssociatedReceiptSpace($value)[1])[0];
         }
 
-        $this->receipt = ReceiptRepository::findReceiptByTypes(
+        $this->receipt = resolve(ReceiptRepository::class)->findReceiptByTypes(
             $this->userId,
             $this->data['person_id'],
             intval($point),
@@ -72,18 +73,6 @@ abstract class ValidateAssociatedReceipt implements Rule
 
     protected function getReceiptType(string $type): array
     {
-        return match ($type) {
-            "NCA" => ["FCA", "NDA"],
-            "NCB" => ["FCB", "NDB"],
-            "NCC" => ["FCC", "NDC"],
-            "NCE" => ["FCE", "NDE"],
-            "NCM" => ["FCM", "NDM"],
-            "NDA" => ["FCA", "NCA"],
-            "NDB" => ["FCB", "NCB"],
-            "NDC" => ["FCC", "NCC"],
-            "NDE" => ["FCE", "NCE"],
-            "NDM" => ["FCM", "NCM"],
-            default => ["", ""],
-        };
+        return ReceiptTypeEnum::getRelatedReceiptTypes($type);
     }
 }

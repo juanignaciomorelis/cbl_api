@@ -1,0 +1,69 @@
+<?php
+
+namespace App\Domain\Validation\Ar;
+
+use App\Domain\Validation\ReceiptValidationInterface;
+
+class ReceiptTaxesValidationStrategy implements ReceiptValidationInterface
+{
+
+    public function getRules(array $data = []): array
+    {
+        return [
+            "taxes" => [
+                "required",
+                "array",
+            ],
+            "taxes.*.receipt_id" => [
+                "nullable",
+                "integer",
+            ],
+            "taxes.*.vat" => [
+                "required",
+                "numeric",
+            ],
+            "taxes.*.tax_base" => [
+                "nullable",
+                "numeric",
+            ],
+            "taxes.*.description" => [
+                "nullable",
+                "string",
+            ],
+            "taxes.*.amount" => [
+                "nullable",
+                "numeric",
+            ],
+            "taxes.*.type" => [
+                "nullable",
+                "integer",
+            ],
+        ];
+    }
+
+    public function getMessages(): array
+    {
+        return [
+            'taxes.*.receipt_id.integer' => 'El :attribute debe ser un número entero',
+            'taxes.*.vat.required' => 'El :attribute es requerido',
+            'taxes.*.iva.numeric' => 'El :attribute debe ser un número',
+            'taxes.*.tax_base.numeric' => 'La :attribute debe ser un número',
+            'taxes.*.description.string' => 'La :attribute debe ser un texto',
+            'taxes.*.amount.numeric' => 'El :attribute debe ser un número',
+            'taxes.*.type.integer' => 'El :attribute debe ser un número entero',
+        ];
+    }
+
+    public function getAttributes(): array
+    {
+        return [
+            'taxes' => 'impuestos',
+            'taxes.*.receipt_id' => 'ID Comprobante',
+            'taxes.*.vat' => 'IVA',
+            'taxes.*.tax_base' => 'base Imponible',
+            'taxes.*.description' => 'descripción',
+            'taxes.*.amount' => 'importe',
+            'taxes.*.type' => 'tipo',
+        ];
+    }
+}

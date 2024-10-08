@@ -44,12 +44,41 @@ class CurrencyRepository extends Currency{
      * @param int $currencyId The ID of the currency.
      * @return bool Returns true if the currency is active, false otherwise.
      */
-    public static function isActiveCurrency(int $userId, int $currencyId): bool
+    public function isActiveCurrency(int $userId, int $currencyId): bool
     {
         $currency = Currency::where('IDUsuario', $userId)
             ->where('IDMoneda', $currencyId)
             ->firstOrFail();
 
         return $currency->Activa === 'true';
+    }
+
+    /**
+     * Checks the last exchange rate for a user and currency and creates a new record if necessary.
+     *
+     * @param int $userId The ID of the user.
+     * @param int $currencyId The ID of the currency.
+     * @param float $exchangeRate The exchange rate to check.
+     * @return float
+     */
+    public function updateLastExchangeRateIfDifferent(int $userId, int $currencyId, float $exchangeRate): float
+    {
+        $lastExchangeRate = $this->lastChangeType($currencyId);
+
+        if ($this->shouldUpdateExchangeRate($lastExchangeRate, $exchangeRate)) {
+            UserChangeTypes::create([
+                'IDUsuario' => $userId,
+                'IDMoneda' => $currencyId,
+                'Valor' => $exchangeRate,
+                'Fecha' => now(),
+            ]);
+        }
+
+        return $exchangeRate;
+    }
+
+    private function shouldUpdateExchangeRate(?float $lastExchangeRate, float $newExchangeRate): bool
+    {
+        return !$lastExchangeRate || $lastExchangeRate != $newExchangeRate;
     }
 }
