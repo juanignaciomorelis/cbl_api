@@ -59,7 +59,7 @@ class CondicionesVentaRepository
 
         foreach($banks as $bank){
             $baseBank = $bank->baseBank->toArray();
-            $baseBanks[$baseBank['Nombre']] = array_merge(['IDBanco' => $bank['IDBanco']], $baseBank);
+            $baseBanks[$baseBank['Nombre']] = ['IDBanco' => $bank['IDBanco']];
         }
 
         foreach($condiciones as $condicion => $parametros) {
@@ -79,6 +79,7 @@ class CondicionesVentaRepository
                 'FormaDePago' => $parametros['FormaDePago'],
                 'IDBanco' => $idBank
             ]);
+
         }
     }
 
