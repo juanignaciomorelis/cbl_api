@@ -14,7 +14,6 @@ class ReceiptRequest extends FormRequest
 
     private ReceiptValidationInterface $validationStrategy;
 
-
     public function __construct(array $query = [], array $request = [], array $attributes = [], array $cookies = [], array $files = [], array $server = [], $content = null)
     {
         parent::__construct($query, $request, $attributes, $cookies, $files, $server, $content);
@@ -69,5 +68,4 @@ class ReceiptRequest extends FormRequest
     {
         throw new ValidationErrorProcessingException($validator);
     }
-
 }
