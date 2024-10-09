@@ -5,7 +5,12 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-
+/**
+ * Class Usuario
+ * @package App\Models
+ *
+ * @property int $IDUsuario
+ */
 class Usuario extends Model
 {
     use HasFactory;

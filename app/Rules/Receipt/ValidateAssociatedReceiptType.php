@@ -13,6 +13,10 @@ class ValidateAssociatedReceiptType extends ValidateAssociatedReceipt
      */
     public function passes($attribute, $value): bool
     {
+        if ($this->data['type'] === null) {
+            return true;
+        }
+
         $associatedReceiptSpace = $this->getAssociatedReceiptSpace($value);
         $manualType = '';
 

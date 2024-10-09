@@ -6,8 +6,6 @@ use App\Models\Receipt;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Traits\DocumentNumberTrait;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 class ReceiptRepository
@@ -77,9 +75,9 @@ class ReceiptRepository
      * Get a receipt by its ID
      *
      * @param int|null $id The ID of the receipt
-     * @return Model|Collection|Builder|array|null The receipt model or collection, or null if not found
+     * @return Receipt|null The receipt
      */
-    public function getReceiptsById(?int $id): \Illuminate\Database\Eloquent\Model|\Illuminate\Database\Eloquent\Collection|\Illuminate\Database\Eloquent\Builder|array|null
+    public function getReceiptsById(?int $id): ?Receipt
     {
         if (is_null($id)) {
             return null;

@@ -2,6 +2,7 @@
 
 namespace App\Events;
 
+use App\Domain\DTO\InvoiceDTOInterface;
 use App\Models\Receipt;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Foundation\Events\Dispatchable;
@@ -18,6 +19,7 @@ class InvoiceCreatingEvent
      */
     public function __construct(
         public int   $userId,
+        public InvoiceDTOInterface $invoiceDTO,
         public ?Receipt $receipt = null,
         public ?int $afterSalesOrderId = null,
         public ?int $budgetId = null,
