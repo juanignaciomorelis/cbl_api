@@ -14,8 +14,14 @@ abstract class ValidateAssociatedReceipt implements Rule
 
     private ?Receipt $receipt = null;
 
-    public function __construct(protected ?int $userId = null, protected ?array $data = [])
+    /**
+     * @var array<string, mixed>
+     */
+    protected array $data;
+
+    public function __construct(protected ?int $userId = null, ?array $data = [])
     {
+        $this->data = $data;
     }
 
     /**
@@ -28,27 +34,47 @@ abstract class ValidateAssociatedReceipt implements Rule
         return '';
     }
 
-    protected function getAssociatedReceiptSpace($value): array
+    /**
+     * @param string $value
+     * @return array<int, string>
+     */
+    protected function getAssociatedReceiptSpace(string $value): array
     {
         return explode(self::SPACE_SYMBOL, $value);
     }
 
-    protected function getAssociatedReceiptHyphen($value): array
+    /**
+     * @param string $value
+     * @return array<int, string>
+     */
+    protected function getAssociatedReceiptHyphen(string $value): array
     {
         return explode(self::HYPHEN_SYMBOL, $value);
     }
 
-    protected function validateAssociatedReceiptSpace($value): bool
+    /**
+     * @param array<int, string> $value
+     * @return bool
+     */
+    protected function validateAssociatedReceiptSpace(array $value): bool
     {
         return count($value) !== 2;
     }
 
-    protected function validateAssociatedReceiptHyphen($value): bool
+    /**
+     * @param array<int, string> $value
+     * @return bool
+     */
+    protected function validateAssociatedReceiptHyphen(array $value): bool
     {
         return count($value) !== 2;
     }
 
-    protected function findReceiptByTypes($value): ?Receipt
+    /**
+     * @param string $value
+     * @return ?Receipt
+     */
+    protected function findReceiptByTypes(string $value): ?Receipt
     {
         if (is_a($this->receipt, Receipt::class)) {
             return $this->receipt;
@@ -71,6 +97,10 @@ abstract class ValidateAssociatedReceipt implements Rule
         return $this->receipt;
     }
 
+    /**
+     * @param string $type
+     * @return array<int, string>
+     */
     protected function getReceiptType(string $type): array
     {
         return ReceiptTypeEnum::getRelatedReceiptTypes($type);

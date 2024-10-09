@@ -4,6 +4,7 @@ namespace App\Rules\Receipt;
 
 use App\Enums\ChannelEnum;
 use App\Enums\ReceiptTypeEnum;
+use App\Models\Concept;
 use App\Models\Usuario;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\ReceiptDetailRepository;
@@ -14,9 +15,19 @@ use Illuminate\Support\Collection;
 
 class ValidInventory implements Rule
 {
+    /**
+     * @var Collection<int, array<string, mixed>>
+     */
     private Collection $items;
     private string $message = '';
 
+    /**
+     * @param Usuario|null $user
+     * @param int|null $receiptId
+     * @param array<int, array<string, mixed>>|null $items
+     * @param string|null $channel
+     * @param string|null $type
+     */
     public function __construct(
         private readonly ?Usuario $user = null,
         private readonly ?int $receiptId = null,
@@ -47,6 +58,10 @@ class ValidInventory implements Rule
         return $this->message;
     }
 
+    /**
+     * @param array<int, array<string, mixed>>|null $items
+     * @return Collection<int, array<string, mixed>>
+     */
     private function groupItems(?array $items): Collection
     {
         return collect($items)->filter(fn($item) => isset($item['concept_id']) && isset($item['concept_type']) && $item['concept_type'] != 'S')
@@ -58,7 +73,11 @@ class ValidInventory implements Rule
             ]);
     }
 
-    private function getProdWithoutStock($inventoryId): array
+    /**
+     * @param int $inventoryId
+     * @return array<int, string>
+     */
+    private function getProdWithoutStock(int $inventoryId): array
     {
         $prodWithoutStock = [];
 
@@ -73,7 +92,13 @@ class ValidInventory implements Rule
         return array_filter($prodWithoutStock);
     }
 
-    private function validateConceptStock($inventoryId, $concept, $quantity): array
+    /**
+     * @param int $inventoryId
+     * @param Concept $concept
+     * @param float $quantity
+     * @return array<int, string>
+     */
+    private function validateConceptStock(int $inventoryId, Concept $concept, float $quantity): array
     {
         $prodWithoutStock = [];
 
@@ -99,20 +124,38 @@ class ValidInventory implements Rule
         return array_filter($prodWithoutStock);
     }
 
-    private function validateStock($inventoryId, $conceptId, $itemQuantity, $itemConcept): ?string
+    /**
+     * @param int $inventoryId
+     * @param int $conceptId
+     * @param float $itemQuantity
+     * @param string $itemConcept
+     * @return string|null
+     */
+    private function validateStock(int $inventoryId, int $conceptId, float $itemQuantity, string $itemConcept): ?string
     {
         $stock = $this->calculateAvailableStock($inventoryId, $conceptId);
         $adjustedStock = $this->adjustStockForPreviousReceipt($stock, $inventoryId, $conceptId);
         return $this->isStockInsufficient($adjustedStock, $itemQuantity) ? $itemConcept : null;
     }
 
-    private function calculateAvailableStock($inventoryId, $conceptId): float
+    /**
+     * @param int $inventoryId
+     * @param int $conceptId
+     * @return float
+     */
+    private function calculateAvailableStock(int $inventoryId, int $conceptId): float
     {
         $item = resolve(StockConceptRepository::class)->getStock($inventoryId, $conceptId);
         return $item ? $item->Stock - $item->Reserva : 0;
     }
 
-    private function adjustStockForPreviousReceipt(float $stock, $inventoryId, $conceptId): float
+    /**
+     * @param float $stock
+     * @param int $inventoryId
+     * @param int $conceptId
+     * @return float
+     */
+    private function adjustStockForPreviousReceipt(float $stock, int $inventoryId, int $conceptId): float
     {
         if (!$this->receiptId) {
             return $stock;
@@ -123,11 +166,19 @@ class ValidInventory implements Rule
         return $inventoryId === $prevInventory ? $stock + $prevQuantity : $stock;
     }
 
-    private function isStockInsufficient(float $stock, int $itemQuantity): bool
+    /**
+     * @param float $stock
+     * @param float $itemQuantity
+     * @return bool
+     */
+    private function isStockInsufficient(float $stock, float $itemQuantity): bool
     {
         return $stock < $itemQuantity;
     }
 
+    /**
+     * @return bool
+     */
     private function isPassingCase(): bool
     {
         return $this->hasValidChannel()
@@ -136,21 +187,34 @@ class ValidInventory implements Rule
             || $this->canSellWithoutStock();
     }
 
+    /**
+     * @return bool
+     */
     private function hasValidChannel(): bool
     {
         return empty($this->channel) || in_array(strtolower($this->channel), ChannelEnum::values());
     }
 
+    /**
+     * @return bool
+     */
     private function hasValidItems(): bool
     {
         return $this->items->isEmpty() || $this->items->filter(fn($item) => isset($item['concept_id']))->isEmpty();
     }
 
+    /**
+     * @return bool
+     */
     private function canSellWithoutStock(): bool
     {
         return !empty($this->user) && $this->user->VenderSinStock;
     }
 
+    /**
+     * @param array<int, string> $prodWithoutStock
+     * @return string
+     */
     private function generateStockErrorMessage(array $prodWithoutStock): string
     {
         if (count($prodWithoutStock) === 1) {

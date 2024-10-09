@@ -9,6 +9,27 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
+/**
+ * Class Receipt
+ * @package App\Models
+ *
+ * @property int $IDComprobante
+ * @property int $IDPresupuesto
+ * @property int $IDUsuario
+ * @property int $IDPersona
+ * @property int $IDMoneda
+ * @property int $IDPuntoVenta
+ * @property ReceiptNumber $Numero
+ * @property \DateTime $FechaComprobante
+ * @property \DateTime $FechaVencimiento
+ * @property string $Tipo
+ * @property string $Modo
+ * @property float $ImporteTotalNeto
+ * @property float $ImporteTotalBruto
+ * @property \DateTime $FechaCAE
+ * @property \DateTime $FechaAlta
+ * @property \DateTime $FechaModificacion
+ */
 class Receipt extends MasterModel
 {
     use HasFactory;

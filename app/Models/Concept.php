@@ -2,16 +2,23 @@
 namespace App\Models;
 
 use App\Http\Helper\DataBaseHelper;
-use Carbon\Carbon;
-use App\Models\MasterModel;
-use App\Models\ComboConcept;
-use App\Models\ConceptsAttributes;
-use App\Models\ConceptStock;
-use App\Models\Scopes\UserScope;
 use App\Models\Scopes\CountryScope;
-use Illuminate\Support\Facades\Config;
+use App\Models\Scopes\UserScope;
+use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Facades\Config;
 
+/**
+ * App\Models\Concept
+ *
+ * @property int $IDConcepto
+ * @property int $IDConceptoPadre
+ * @property string $Codigo
+ * @property string $Nombre
+ * @property string $Descripcion
+ * @property float $Cantidad
+ * @property string $Tipo
+ */
 class Concept extends MasterModel
 {
     use HasFactory;

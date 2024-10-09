@@ -2,7 +2,7 @@
 
 namespace App\Rules\Receipt;
 
-use Arr;
+use Illuminate\Support\Arr;
 
 class ValidateAssociatedReceiptIssued extends ValidateAssociatedReceipt
 {
@@ -10,7 +10,8 @@ class ValidateAssociatedReceiptIssued extends ValidateAssociatedReceipt
     /**
      * Create a new rule instance.
      *
-     * @return void
+     * @param int $userId
+     * @param array<string, mixed> $data
      */
     public function __construct(int $userId, array $data)
     {
@@ -26,9 +27,9 @@ class ValidateAssociatedReceiptIssued extends ValidateAssociatedReceipt
      */
     public function passes($attribute, $value): bool
     {
-        if (!Arr::has($this->data, ['person_id'])
-            && $this->validateAssociatedReceiptSpace($value)
-            && $this->validateAssociatedReceiptHyphen($value)) {
+        if (!Arr::has($this->data, 'person_id') &&
+            $this->validateAssociatedReceiptSpace($value) &&
+            $this->validateAssociatedReceiptHyphen($value)) {
             return true;
         }
 

@@ -2,7 +2,7 @@
 
 namespace App\Rules\Receipt;
 
-use Arr;
+use Illuminate\Support\Arr;
 
 class ValidateAssociatedReceiptIssuedE extends ValidateAssociatedReceipt
 {
@@ -26,9 +26,9 @@ class ValidateAssociatedReceiptIssuedE extends ValidateAssociatedReceipt
      */
     public function passes($attribute, $value): bool
     {
-        if (!Arr::has($this->data, ['person_id'])
-            && $this->validateAssociatedReceiptSpace($value)
-            && $this->validateAssociatedReceiptHyphen($value)) {
+        if (!Arr::has($this->data, 'person_id') &&
+            $this->validateAssociatedReceiptSpace($value) &&
+            $this->validateAssociatedReceiptHyphen($value)) {
             return true;
         }
 
@@ -37,7 +37,8 @@ class ValidateAssociatedReceiptIssuedE extends ValidateAssociatedReceipt
         if (empty($invoice)) {
             return true;
         }
-        if ($invoice->Modo === 'E' && !$invoice->FechaCAE) {
+
+        if ($invoice->Modo === 'E' && empty($invoice->FechaCAE)) {
             return false;
         }
 

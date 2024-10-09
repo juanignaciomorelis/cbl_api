@@ -30,6 +30,12 @@ class ValidateAssociatedReceiptFormat extends ValidateAssociatedReceipt
         return false;
     }
 
+    /**
+     * Check if the associated receipt has the correct format.
+     *
+     * @param array<int, mixed> $associatedReceipt
+     * @return bool
+     */
     private function checkFormat(array $associatedReceipt): bool
     {
         return is_numeric($associatedReceipt[0]) && is_numeric($associatedReceipt[1]);
