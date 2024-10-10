@@ -213,7 +213,7 @@ class DashboardService {
             $currentChangeType = $confUserRepository->getChangeType();
 
             //La unica tabla que acepta un string, es ConfiguracionUsuario
-            $changeTypeString = number_format($changeTypeValue, 3, ',', '.');
+            $changeTypeString = number_format($changeTypeValue, 3, ',', '');
             if(is_null($currentChangeType)) {
                 //si no existe lo creo
                 $confUserRepository->createChangeType($changeTypeString);
