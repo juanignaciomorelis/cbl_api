@@ -11,6 +11,7 @@ use App\Repositories\Mssql\UsuariosAdicionalesRepository;
 use App\Models\Receipt;
 use App\Models\SalePoint;
 use App\Models\Usuario;
+use App\Models\Inventario;
 use Carbon\Carbon;
 
 class LimitationService
@@ -132,6 +133,29 @@ class LimitationService
         }
         
         $this->limitationRepository->inactivateCuits($limitationTotal);
+        
+        return response(null, 200);
+    }
+    
+    public function inactivateInventory(){
+        
+        $inventoryTotal = Inventario::on($this->country)->where('IDUsuario', $this->userId)->orderBy('FechaAlta', 'ASC')->get();
+        
+        if (count($inventoryTotal) > 1) {
+            //Inactiva todos los puntos de venta menos el primero
+            $firstInventory = $inventoryTotal->first();
+            $firstInventory->Activo = 1;
+            $firstInventory->PorDefectoReservas = 1;
+            $firstInventory->save();
+            
+            foreach($inventoryTotal as $inventory){
+                if($inventory->IDInventario != $firstInventory->IDInventario){
+                    $inventory->Activo = 0;
+                    $inventory->PorDefectoReservas = 0;
+                    $inventory->save();
+                }
+            }
+        }
         
         return response(null, 200);
     }

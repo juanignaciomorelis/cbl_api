@@ -12,6 +12,7 @@ Route::controller(LimitationController::class)->middleware(['auth'])->prefix('li
     Route::post('inactivate/concept', 'inactivateConcept');
     Route::post('inactivate/additionalUsers', 'inactivateAdditionalUsers');
     Route::post('inactivate/cuits', 'inactivateCuits');
+    Route::post('inactivate/inventory', 'inactivateInventory');
 });
 
 Route::controller(LimitationController::class)->middleware(['auth'])->prefix('users')->group(function () {
