@@ -81,6 +81,9 @@ class LimitationsMongoRepository {
             }
         }
 
+        $limitations['cuits']['totals'] = 1;
+        $limitations['salesPoints']['totals'] = 1;
+
         return UserLimitations::create([
             'userId' => $this->userId,
             'limitations' => $limitations,
