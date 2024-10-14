@@ -172,22 +172,10 @@ class LimitationService
         $integrations = new IntegrationRepository($this->userId, $this->country);
         throw_if(!$integrationIds = $integrations->getIntegrations()->pluck('IDIntegracion')->toArray(), new ContabiliumException('ENTITY_NOT_FOUND'));
 
-        $max = $this->limitationRepository->getSpecificLimitation('integrations')['max'];
-
-        $i = 1;
-        $deleteIds = [];
-        foreach ($integrationIds as $integration) {
-            if ($i > $max){
-                unset($integrationIds[($i-1)]);
-                $deleteIds[] = $integration;
-            } else {
-                $this->limitationRepository->addLimitationUsage('integrations', $this->planId, 1,true);
-            }
-                
-            $i++;
+        $toInactivate = array_chunk($integrationIds, 50);
+        foreach ($toInactivate as $inactivate) {
+            $integrations->inactivateIntegration($inactivate);
         }
-
-        $integrations->inactivateIntegration($deleteIds);
 
         return $integrationIds ?? 0;
     }
@@ -197,13 +185,8 @@ class LimitationService
         if (!$ids = $publications->getPubByIntegration($integration)->pluck('IDConfiguracionPublicacionIntegracion')->toArray())
             return 200;
 
-        $max = $this->limitationRepository->getSpecificLimitation('publications')['max'];
-
-        $i = 1;
-        foreach ($ids as $publication) {
-            if ($i > $max) $publications->deletePubByIntegration($publication);
-            else $this->limitationRepository->addLimitationUsage('publications', $this->planId, 1, true);
-            $i++;
+        foreach ($ids as $id) {
+            $publications->deletePubByIntegration($id);
         }
     }
 
