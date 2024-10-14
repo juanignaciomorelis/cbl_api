@@ -17,4 +17,8 @@ class ConceptsStockRepository{
         return ["stock" => $stock, "reservoir" => $reservoir];
     }
 
+    public function updateAllStocksByConcepts(array $ids) {
+        return ConceptStock::whereIn('IDConcepto', $ids)
+                           ->update(['Stock' => 0, 'StockMinimo' => null, 'Reservado' => 0]);
+    }
 }

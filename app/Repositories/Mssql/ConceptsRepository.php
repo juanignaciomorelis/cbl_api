@@ -160,6 +160,6 @@ class ConceptsRepository {
         if(!is_array($ids)) $ids = [$ids];
         $q = Concept::whereIn('IDConcepto', $ids)->where('Estado', 'A');
 
-        $q->update(['Estado' => 'I']);
+        $q->update(['Estado' => 'I', 'Stock' => 0, 'StockMinimo' => null]);
     }
 }

@@ -12,6 +12,7 @@ use App\Models\Receipt;
 use App\Models\SalePoint;
 use App\Models\Usuario;
 use App\Models\Inventario;
+use App\Repositories\Mssql\ConceptsStockRepository;
 use Carbon\Carbon;
 
 class LimitationService
@@ -324,6 +325,7 @@ class LimitationService
 
     private function inactivateConcept($ids){
         $conceptRepository = new ConceptsRepository();
+        $stockRepository = new ConceptsStockRepository();
         $conceptsIds = array_chunk($ids, 50);
 
         //Esto es una actualizacion de los conceptos sin tener en cuenta nada
@@ -331,6 +333,7 @@ class LimitationService
         //Revisar el update de UpdateService
         foreach ($conceptsIds as $ids) {
             $conceptRepository->inactivateConceptById($ids);
+            $stockRepository->updateAllStocksByConcepts($ids);
         }
     }
 
