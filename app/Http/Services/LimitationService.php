@@ -83,9 +83,13 @@ class LimitationService
             foreach($salesPoint as $point){
                 if($point->IDPuntoVenta == $salesPointActive[0]->IDPuntoVenta){
                     $point->FechaBaja = null;
+                    $point->PorDefecto = true;
+                    $point->PorDefectoIntegraciones = true;
                     $point->save();
                 } else {
                     $point->FechaBaja = (string)Carbon::now()->format('Y-m-d H:i:s');
+                    $point->PorDefecto = false;
+                    $point->PorDefectoIntegraciones = false;
                     $point->save();
                 }
             }
@@ -99,11 +103,15 @@ class LimitationService
                 //Inactiva todos los puntos de venta menos el primero
                $firstPoint = $salesPoint->first();
                $firstPoint->FechaBaja = null;
+               $firstPoint->PorDefecto = true;
+               $firstPoint->PorDefectoIntegraciones = true;
                $firstPoint->save();
 
                foreach($salesPoint as $point){
                    if($point->IDPuntoVenta != $firstPoint->IDPuntoVenta){
                        $point->FechaBaja = (string)Carbon::now()->format('Y-m-d H:i:s');
+                       $point->PorDefecto = false;
+                       $point->PorDefectoIntegraciones = false;
                        $point->save();
                    }
                }
