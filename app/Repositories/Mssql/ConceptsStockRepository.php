@@ -19,6 +19,6 @@ class ConceptsStockRepository{
 
     public function updateAllStocksByConcepts(array $ids) {
         return ConceptStock::whereIn('IDConcepto', $ids)
-                           ->update(['Stock' => 0, 'StockMinimo' => null, 'Reservado' => 0]);
+                           ->update(['Stock' => 0, 'StockMinimo' => null, 'Reserva' => 0]);
     }
 }
