@@ -21,10 +21,12 @@ class ReceiptTaxesValidationStrategy implements ReceiptValidationInterface
             "taxes.*.vat" => [
                 "required",
                 "numeric",
+                "decimal:2",
             ],
             "taxes.*.tax_base" => [
                 "nullable",
                 "numeric",
+                "decimal:2",
             ],
             "taxes.*.description" => [
                 "nullable",
@@ -33,6 +35,7 @@ class ReceiptTaxesValidationStrategy implements ReceiptValidationInterface
             "taxes.*.amount" => [
                 "nullable",
                 "numeric",
+                "decimal:2",
             ],
             "taxes.*.type" => [
                 "nullable",

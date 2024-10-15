@@ -28,6 +28,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             "items.*.quantity" => [
                 "required",
                 "numeric",
+                'decimal:2',
             ],
             "items.*.concept" => [
                 "nullable",
@@ -36,14 +37,17 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             "items.*.unit_price" => [
                 "required",
                 "numeric",
+                "decimal:2",
             ],
             "items.*.vat" => [
                 "required",
                 "numeric",
+                "decimal:2",
             ],
             "items.*.discount" => [
                 "nullable",
                 "numeric",
+                "decimal:2",
             ],
             "items.*.concept_id" => [
                 "nullable",

@@ -40,7 +40,7 @@ class ValidateCorrelative implements Rule
             $this->payload['id'],
             $this->payload['type'],
             $this->payload['sales_point_id'],
-            $value,
+            (string) $value,
             $this->payload['fceMiPYME']
         );
     }

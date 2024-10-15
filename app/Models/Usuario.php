@@ -179,4 +179,9 @@ class Usuario extends Model
     {
         return $this->UsaPlanCorporativo;
     }
+
+    public function isContabiliumUser(): bool
+    {
+        return str_contains($this->Email, '@contabilium.com');
+    }
 }

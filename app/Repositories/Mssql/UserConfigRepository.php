@@ -22,6 +22,6 @@ class UserConfigRepository
     public function getQuantityDecimals(): int
     {
         $value = ConfiguracionUsuario::where('Nombre', 'CantidadDecimalesImporte')->value('Valor');
-        return $value ? $value->Valor : 2;
+        return $value ?: 2;
     }
 }
