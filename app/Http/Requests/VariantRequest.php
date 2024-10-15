@@ -77,6 +77,7 @@ class VariantRequest extends FormRequest
             'variant.*.childrenAttributes.*.id' => 'required|integer',
             'variant.*.childrenAttributes.*.item' =>'required|integer',
             'variant.*.image' => 'nullable|url:https',
+            'variant.*.providerCode' => 'nullable|string|max:50',
             'personId' => 'nullable|integer',
             'purchasePlanId' => 'nullable|integer',
             'salePlanId' => 'nullable|integer',
@@ -84,7 +85,7 @@ class VariantRequest extends FormRequest
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
             'observations' => 'nullable|string',
             //¿Que debería pasar si no es Arg?
-            'providerCode' => 'nullable|string|max:50',
+            'providerCode' => 'nullable|string|max:50'
         ];
     }
 
@@ -126,6 +127,7 @@ class VariantRequest extends FormRequest
             'variant.*.childrenAttributes.*.item' =>'required|integer',
             'variant.*.edit' => 'nullable|boolean',
             'variant.*.image' => 'nullable|url:https|max:150',
+            'variant.*.providerCode' => 'nullable|string|max:50',
             'personId' => 'nullable|integer',
             'purchasePlanId' => 'nullable|integer',
             'salePlanId' => 'nullable|integer',
@@ -133,7 +135,7 @@ class VariantRequest extends FormRequest
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
             'observations' => 'nullable|string',
             //¿Que debería pasar si no es Arg?
-            'providerCode' => 'nullable|string|max:50',
+            'providerCode' => 'nullable|string|max:50'
         ];
     }
 
