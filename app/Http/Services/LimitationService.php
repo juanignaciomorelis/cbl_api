@@ -274,7 +274,7 @@ class LimitationService
            
 
         foreach ($conceptId as $id) {
-            if ($i > $max) $deleteIds[] = $id;
+            if ($i >= $max) $deleteIds[] = $id;
             else $this->limitationRepository->addLimitationUsage('skus', $this->planId,true);
             $i++;
         }
@@ -285,7 +285,7 @@ class LimitationService
     private function deleteIdVariants(&$i, $variants, $max){
         $deleteIds = [];
         foreach ($variants as $parent => $child) {
-            if ($i > $max) {
+            if ($i >= $max) {
                 $deleteIds[] = $parent;
                 $deleteIds = array_merge($deleteIds, $child);
             } else{
@@ -294,7 +294,7 @@ class LimitationService
             
             if ($i < $max){
                 foreach ($child as $ids) {
-                    if ($i > $max) $deleteIds[] = $ids;
+                    if ($i >= $max) $deleteIds[] = $ids;
                     else $this->limitationRepository->addLimitationUsage('skus', $this->planId, 1, true);
                     $i++;
                 }
@@ -331,7 +331,7 @@ class LimitationService
 
         $i = 1;
         foreach ($additionalId as $id) {
-            if ($i > $max){
+            if ($i >= $max){
                 $deleteIds[] = $id;
             } else {
                 $this->limitationRepository->addLimitationUsage('additionalUsers', $this->planId, 1, true);
@@ -344,7 +344,7 @@ class LimitationService
     private function inactivateAdditionalUser($ids){
         $additionalRepository = new UsuariosAdicionalesRepository($this->userId, $this->country);
         $chunkIds = array_chunk($ids, 50);
-        
+
         foreach ($chunkIds as $additionalId) {
             $additionalRepository->inactivateUser($additionalId);
         }

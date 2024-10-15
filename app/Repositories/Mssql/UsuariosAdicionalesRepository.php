@@ -29,7 +29,10 @@ class UsuariosAdicionalesRepository
             ->whereNull('FechaBaja')
             ->whereIn('IDUsuarioAdicional', $ids);
         
-        return $q->update(['FechaBaja' => date('Y-m-d H:i:s')]);
+        return $q->update([
+            'Activo' => 0,
+            'FechaBaja' => date('Y-m-d H:i:s'),
+        ]);
     }
 
 }
