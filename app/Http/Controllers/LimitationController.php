@@ -69,4 +69,9 @@ class LimitationController extends Controller
         if(JWTAuth::plan() != 6 && JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
         return $this->limitationService->inactivateInventory();
     }
+    
+    public function defaultSalesCondition(){
+        if(JWTAuth::plan() != 6 && JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
+        return $this->limitationService->defaultSalesCondition();
+    }
 }

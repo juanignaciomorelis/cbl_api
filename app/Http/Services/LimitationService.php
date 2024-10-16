@@ -8,11 +8,12 @@ use App\Repositories\Mssql\IntegrationPubConfigRepository;
 use App\Repositories\Mssql\IntegrationRepository;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\UsuariosAdicionalesRepository;
+use App\Repositories\Mssql\ConceptsStockRepository;
 use App\Models\Receipt;
 use App\Models\SalePoint;
 use App\Models\Usuario;
 use App\Models\Inventario;
-use App\Repositories\Mssql\ConceptsStockRepository;
+use App\Models\SaleCondition;
 use Carbon\Carbon;
 
 class LimitationService
@@ -164,6 +165,21 @@ class LimitationService
                     $inventory->save();
                 }
             }
+        }
+        
+        return response(null, 200);
+    }
+    
+    public function defaultSalesCondition(){
+        $salesCondition = SaleCondition::all();
+        
+        foreach($salesCondition as $sale){
+            if ($sale->Nombre == 'Cuenta corriente') {
+                $sale->PorDefecto = true;
+            }else {
+                $sale->PorDefecto = false;
+            }
+            $sale->save();
         }
         
         return response(null, 200);
