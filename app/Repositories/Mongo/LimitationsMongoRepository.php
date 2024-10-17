@@ -26,7 +26,7 @@ class LimitationsMongoRepository {
     public function addLimitationUsage(string $limitation, $planId, int $usage = 1, $changeTotal = false){
 
         //Se agrega una validación para evitar que actualice si no es freemium
-        if (!$changeTotal && $planId != 100) return 200;
+        if (!$changeTotal && !isset(config('limitations.plans')[$planId])) return 200;
 
         if(!$query = $this->getLimitations()) $query = $this->createUserLimitation($planId);
 
@@ -109,7 +109,7 @@ class LimitationsMongoRepository {
 
     public function subtractLimitationUsage(string $limitation, int $planId, int $usage = 1) {
         //Se agrega una validación para evitar que actualice si no es freemium
-        if ($planId != 100) return 200;
+        if (!isset(config('limitations.plans')[$planId])) return 200;
 
         if(!$query = $this->getLimitations()) $query = $this->createUserLimitation($planId);
         $limitations = $query->limitations;
