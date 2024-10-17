@@ -53,7 +53,7 @@ class VariantService extends Service
         $this->limitation = null;
         $this->freemium = false;
         $this->available = 0;
-        if (JWTAuth::hasPlan('Freemium')){
+        if (JWTAuth::hasLimitations()){
             $this->limitation = new LimitationsMongoRepository(JWTAuth::id());
             $this->available = $this->limitation->getLimitationUsages('skus');
             $this->freemium = true;

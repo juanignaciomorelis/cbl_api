@@ -24,6 +24,7 @@ class LimitationController extends Controller
     }
 
     public function changePlanLimitAccess(PlanLimitAccessRequest $request) {
+        dd(JWTAuth::hasLimitations());
         return $this->limitationService->changePlanLimitations($request->nextPlan, $request->restartTotals ?: false);
     }
 

@@ -100,7 +100,7 @@ class ConceptService extends Service
         }
 
         //Logica Freemium
-        if (JWTAuth::hasPlan('Freemium') && $conceptDb->isDirty('Estado')) {
+        if (JWTAuth::hasLimitations() && $conceptDb->isDirty('Estado')) {
             $limitations = new LimitationsMongoRepository(JWTAuth::id());
 
             //Logica para evitar que corte la ejecución en variantes
@@ -143,7 +143,7 @@ class ConceptService extends Service
 
         if($payload["Estado"] === "I" && $payload["Tipo"] != "C") $this->disableCombo($id);
 
-        if ($conceptDb->isDirty('Estado') && JWTAuth::hasPlan('Freemium')) {
+        if ($conceptDb->isDirty('Estado') && JWTAuth::hasLimitations()) {
             if ($payload['Estado'] == 'A') $limitations->addLimitationUsage('skus', JWTAuth::plan());
             if ($payload['Estado'] == 'I') $limitations->subtractLimitationUsage('skus', JWTAuth::plan());
         }
