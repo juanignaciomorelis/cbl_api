@@ -27,7 +27,8 @@ class PlanLimitAccessRequest extends FormRequest
     public function rules()
     {
         return [
-            'nextPlan' => 'required|integer'
+            'nextPlan' => 'required|integer',
+            'restartTotals' => 'nullable|bool'
         ];
     }
 }

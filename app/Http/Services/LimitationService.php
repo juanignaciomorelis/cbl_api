@@ -57,8 +57,8 @@ class LimitationService
         return response(null, 200);
     }
     
-    public function changePlanLimitations($planId){
-        return $this->limitationRepository->changePlanAccessLimitation($planId);
+    public function changePlanLimitations($planId, $restartTotals = false){
+        return $this->limitationRepository->changePlanAccessLimitation($planId, $restartTotals);
     }
 
     public function inactivateIntegrationsWithPublications(){

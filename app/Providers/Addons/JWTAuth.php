@@ -233,4 +233,9 @@ class JWTAuth
             return $this->decode->plan_id;
         return null;
     }
+
+
+    public function hasLimitations() : bool {
+        return isset(config('limitations.plans')[$this->decode->plan_id]);
+    }
 }
