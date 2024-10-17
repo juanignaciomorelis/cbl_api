@@ -154,12 +154,12 @@ class LimitationsMongoRepository {
         return $q->limitations[$limitation];
     }
     
-    public function changePlanAccessLimitation($planId){
+    public function changePlanAccessLimitation($planId, $restartTotals){
         
         $mongoUserLimitation = UserLimitations::where('userId', $this->userId)->first();
         
         if ($mongoUserLimitation) {
-            $action = $this->UpdateUserLimitation($planId, $mongoUserLimitation);
+            $action = $this->UpdateUserLimitation($planId, $mongoUserLimitation, $restartTotals);
         } else {
             $action = $this->createUserLimitation($planId);
         }
@@ -167,14 +167,18 @@ class LimitationsMongoRepository {
         return $action;
     }
     
-    private function UpdateUserLimitation($planId, $mongoUserLimitation){
+    private function UpdateUserLimitation($planId, $mongoUserLimitation, $restartTotals = false){
         if (!$plan = $this->getPlanLimitation($planId)) $plan = $this->getPlanLimitation(0);
-        //dd($plan);
-        $limitations = $mongoUserLimitation->limitations;
         
+        $limitations = $mongoUserLimitation->limitations;
+
         foreach ($plan->limitations as $key => $value) {
             $limitations[$key] = $value;
-            if(is_array($limitations[$key]) && isset($value['isMonthly'])) $limitations[$key]['totals'] = $value['isMonthly'] ? [$this->date => 0] : 0;
+            if(is_array($limitations[$key]) && isset($value['isMonthly'])){
+                $limitations[$key]['totals'] = !$restartTotals
+                    ? $mongoUserLimitation->limitations[$key]['totals']
+                    : ($value['isMonthly'] ? [$this->date => 0] : 0);
+            }
         }
         
         $mongoUserLimitation->limitations = $limitations;

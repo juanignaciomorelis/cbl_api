@@ -24,7 +24,7 @@ class LimitationController extends Controller
     }
 
     public function changePlanLimitAccess(PlanLimitAccessRequest $request) {
-        return $this->limitationService->changePlanLimitations($request->nextPlan);
+        return $this->limitationService->changePlanLimitations($request->nextPlan, $request->restartTotals ?: false);
     }
 
     public function subtractLimitationUsage(Request $request){
