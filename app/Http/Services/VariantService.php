@@ -218,7 +218,7 @@ class VariantService extends Service
                     //Atributos solamente se guardan cuando son variantes nuevas
                     if($new) $childrenAttributes[$concept['Codigo']] = $concept['ChildrenAttributes'];
                     unset($concept['ChildrenAttributes']);
-                    //dd($concept);
+
                     $concept['Tipo'] = $payload['Tipo'];
                     $concept['Descripcion'] = isset($concept['Descripcion']) ? $concept['Descripcion'] : null;
                     $concept['IDMoneda'] = $payload['IDMoneda'];
