@@ -100,26 +100,24 @@ class LimitationService
         } else {
             //Inactivar / borrado logico
             $limitationTotal = $this->limitationRepository->getLimitations()->limitations['salesPoints']['max'];
+            
+            //Inactiva todos los puntos de venta menos el primero
+            $firstPoint = $salesPoint->first();
+            $firstPoint->FechaBaja = null;
+            $firstPoint->PorDefecto = true;
+            $firstPoint->PorDefectoIntegraciones = true;
+            $firstPoint->save();
 
-            if (count($salesPoint) > $limitationTotal) {
-                //Inactiva todos los puntos de venta menos el primero
-               $firstPoint = $salesPoint->first();
-               $firstPoint->FechaBaja = null;
-               $firstPoint->PorDefecto = true;
-               $firstPoint->PorDefectoIntegraciones = true;
-               $firstPoint->save();
-
-               foreach($salesPoint as $point){
-                   if($point->IDPuntoVenta != $firstPoint->IDPuntoVenta){
-                       $point->FechaBaja = (string)Carbon::now()->format('Y-m-d H:i:s');
-                       $point->PorDefecto = false;
-                       $point->PorDefectoIntegraciones = false;
-                       $point->save();
-                   }
-               }
+            foreach($salesPoint as $point){
+                if($point->IDPuntoVenta != $firstPoint->IDPuntoVenta){
+                    $point->FechaBaja = (string)Carbon::now()->format('Y-m-d H:i:s');
+                    $point->PorDefecto = false;
+                    $point->PorDefectoIntegraciones = false;
+                    $point->save();
+                }
             }
         }
-
+        //TODO: Segun la logica indica que se puede tener una limitacion de +1 SalesPoint pero no hay DOC Funcional de eso de momento
         $this->limitationRepository->inactivateSalesPoint($limitationTotal);
         
         return response(null, 200);
