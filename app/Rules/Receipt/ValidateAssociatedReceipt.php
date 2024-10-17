@@ -19,7 +19,7 @@ abstract class ValidateAssociatedReceipt implements Rule
      */
     protected array $data;
 
-    public function __construct(protected ?int $userId = null, ?array $data = [])
+    public function __construct(?array $data = [])
     {
         $this->data = $data;
     }
@@ -53,44 +53,29 @@ abstract class ValidateAssociatedReceipt implements Rule
     }
 
     /**
-     * @param array<int, string> $value
-     * @return bool
-     */
-    protected function validateAssociatedReceiptSpace(array $value): bool
-    {
-        return count($value) !== 2;
-    }
-
-    /**
-     * @param array<int, string> $value
-     * @return bool
-     */
-    protected function validateAssociatedReceiptHyphen(array $value): bool
-    {
-        return count($value) !== 2;
-    }
-
-    /**
      * @param string $value
+     * @return bool
+     */
+    protected function validateAssociatedReceiptSpace(string $value): bool
+    {
+        return count($this->getAssociatedReceiptSpace($value)) === 2;
+    }
+
+    /**
+     * @param string $point
+     * @param string $number
      * @return ?Receipt
      */
-    protected function findReceiptByTypes(string $value): ?Receipt
+    protected function findReceiptByTypes(string $point, string $number): ?Receipt
     {
         if (is_a($this->receipt, Receipt::class)) {
             return $this->receipt;
         }
 
-        $point = $this->getAssociatedReceiptHyphen($value)[0];
-
-        if (! $this->validateAssociatedReceiptSpace($this->getAssociatedReceiptSpace($value))) {
-            $point = $this->getAssociatedReceiptHyphen($this->getAssociatedReceiptSpace($value)[1])[0];
-        }
-
         $this->receipt = resolve(ReceiptRepository::class)->findReceiptByTypes(
-            $this->userId,
             $this->data['person_id'],
             intval($point),
-            intval($this->getAssociatedReceiptHyphen($value)[1]),
+            intval($number),
             $this->getReceiptType($this->data['type'])
         );
 
@@ -104,5 +89,39 @@ abstract class ValidateAssociatedReceipt implements Rule
     protected function getReceiptType(string $type): array
     {
         return ReceiptTypeEnum::getRelatedReceiptTypes($type);
+    }
+
+    protected function isSingleSpaceAndDoubleHyphen(array $receiptSpaces, array $receiptHyphens): bool
+    {
+        return count($receiptSpaces) === 1 && count($receiptHyphens) === 2 && $this->areAllElementsNumeric($receiptHyphens);
+    }
+
+    protected function isDoubleSpaceAndDoubleHyphen(array $receiptSpaces, array $receiptHyphens): bool
+    {
+        return count($receiptSpaces) === 2 && count($receiptHyphens) === 2 && $this->areAllElementsNumeric($receiptHyphens);
+    }
+
+    protected function areAllElementsNumeric(array $elements): bool
+    {
+        foreach ($elements as $element) {
+            if (!is_numeric($element)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    protected function extractPointAndNumber(array $spaces, array $hyphens): array
+    {
+
+        if ($this->isSingleSpaceAndDoubleHyphen($spaces, $hyphens)) {
+            return [$hyphens[0], $hyphens[1]];
+        }
+        $spacesAux = $this->getAssociatedReceiptHyphen($spaces[1]);
+        if ($this->isDoubleSpaceAndDoubleHyphen($spaces, $spacesAux)) {
+            return [$spacesAux[0], $spacesAux[1]];
+        }
+
+        return [0, 0];
     }
 }

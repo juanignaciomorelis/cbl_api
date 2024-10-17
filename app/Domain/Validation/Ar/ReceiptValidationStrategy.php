@@ -67,7 +67,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'nullable',
                 $this->getIdRule($data),
                 new CheckCollectionAmount($factory->getTotal()),
-                new SequentialValidation($this->user->IDUsuario, Arr::only($data, ['mode', 'sales_point_id', 'type', 'number', 'fceMiPYME'])),
+                new SequentialValidation(Arr::only($data, ['mode', 'sales_point_id', 'type', 'number', 'fceMiPYME'])),
             ],
             'sales_point_id' => $this->getSalesPointIdRule(),
             'sales_condition' => $this->getSalesConditionRule(),
@@ -81,11 +81,11 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'expiration_date' => ['required', 'date_format:d/m/Y', 'after:receipt_date'],
             'number' => $this->getNumberRule($data),
             'type_concept' => ['required', 'numeric'],
-            'amount_not_recorded' => ['required', 'numeric', 'decimal:2', 'min:0'],
-            'vat_perception' => ['required', 'numeric', 'decimal:2', 'min:0'],
-            'perception_iibb' => ['required', 'numeric', 'decimal:2', 'min:0'],
+            'amount_not_recorded' => ['required', 'decimal:0,2', 'min:0'],
+            'vat_perception' => ['required', 'decimal:0,2', 'min:0'],
+            'perception_iibb' => ['required', 'decimal:0,2', 'min:0'],
             'currency_id' => ['required', 'numeric', 'exists:Monedas,IDMoneda'],
-            'exchange_rate' => ['required', 'numeric', 'decimal:2', 'min:0'],
+            'exchange_rate' => ['required', 'decimal:0,2', 'min:0'],
             'person_id' => $this->getPersonIdRule($data['id'] ?? null, $factory->getTotal(), $data['type'] ?? null),
             'jurisdiction_id' => $this->getJurisdictionIdRule($data),
             'associated_receipt_id' => 'nullable',
@@ -180,9 +180,9 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'jurisdiction_id.App\\Rules\\Receipt\\ValidJurisdiction' => 'Si informa la :attribute debe informar el IIBB.',
             'associated_receipt.string' => 'El :attribute tiene que ser una cadena de texto.',
             'associated_receipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptFormat' => 'El formato del :attribute es incorrecto, debe ingresarlo de la siguiente manera: FCA 0001-00000001 o 0001-00000001.',
-            'associated_receipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptType' => 'El tipo del :attribute es incorrecto.',
-            'associated_receipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptIssued' => 'El :attribute :input NO se encuentra en el sistema.',
-            'associated_receipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptIssuedE' => 'El :attribute :input NO se encuentra emitido electrónicamente.',
+            'associated_receipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptType' => 'El tipo de :attribute es incorrecto.',
+            'associated_receipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptIssued' => 'El :attribute :input no se encuentra en el sistema.',
+            'associated_receipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptIssuedE' => 'El :attribute :input no se encuentra emitido electrónicamente.',
             'inventory_id.exists' => 'El :attribute proporcionado no es válido.',
             'inventory_id.required' => 'Por favor, configure su :attribute principal',
             'sales_order_id.exists' => 'No existe una :attribute relacionada a la orden :input.',
@@ -247,7 +247,12 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         return $attributes;
     }
 
-    public function createExistsRule(string $table, string $column, array $conditions = [])
+    public function validateUserReceiptType(ReceiptTypeEnum $type): bool
+    {
+        return $this->user->canAccessReceiptType($type);
+    }
+
+    private function createExistsRule(string $table, string $column, array $conditions = []): \Illuminate\Validation\Rules\Exists
     {
         $rule = Rule::exists($table, $column);
 
@@ -314,8 +319,8 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         return [
             'required',
             'date_format:d/m/Y',
-            new ValidClosedPeriod($this->user->IDUsuario),
-            new ValidReceiptDate($this->user->IDUsuario, $this->country, Arr::get($data, 'type')),
+            new ValidClosedPeriod,
+            new ValidReceiptDate(Arr::get($data, 'type')),
         ];
     }
 
@@ -335,7 +340,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         return [
             'nullable',
             $this->createExistsRule('Personas', 'IDPersona')->where('IDUsuario', $this->user->IDUsuario),
-            new DiscoveredLimitRule($this->user->IDUsuario, $this->country, $receiptId, $total, $type),
+            new DiscoveredLimitRule($receiptId, $total, $type),
         ];
     }
 
@@ -356,9 +361,9 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'string',
             'bail',
             new ValidateAssociatedReceiptFormat,
-            new ValidateAssociatedReceiptType($this->user->IDUsuario, $data),
-            new ValidateAssociatedReceiptIssued($this->user->IDUsuario, $data),
-            new ValidateAssociatedReceiptIssuedE($this->user->IDUsuario, $data),
+            new ValidateAssociatedReceiptType($data),
+            new ValidateAssociatedReceiptIssued($data),
+            new ValidateAssociatedReceiptIssuedE($data),
         ];
     }
 

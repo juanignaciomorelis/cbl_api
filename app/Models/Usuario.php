@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ReceiptTypeEnum;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
@@ -178,6 +179,21 @@ class Usuario extends Model
     public function isCorporatePlan()
     {
         return $this->UsaPlanCorporativo;
+    }
+
+    public function canAccessReceiptType(ReceiptTypeEnum $receiptType): bool
+    {
+        return in_array($receiptType, $this->getAllowedReceiptTypes());
+    }
+
+    public function getAllowedReceiptTypes(): array
+    {
+        return match (strtoupper($this->CondicionIva)) {
+            'RI' => [ReceiptTypeEnum::FCB, ReceiptTypeEnum::NDB, ReceiptTypeEnum::NCB, ReceiptTypeEnum::COT, ReceiptTypeEnum::NCT],
+            'EX', 'MO' => [ReceiptTypeEnum::FCC, ReceiptTypeEnum::NDC, ReceiptTypeEnum::NCC, ReceiptTypeEnum::COT, ReceiptTypeEnum::NCT],
+            'NI' => [ReceiptTypeEnum::COT, ReceiptTypeEnum::NCT],
+            default => [],
+        };
     }
 
     public function isContabiliumUser(): bool

@@ -131,6 +131,11 @@ class KardexRepository{
         }
     }
 
+    public function deleteKardexReg(int $receiptId): void
+    {
+       Kardex::with('concept')->where('IDComprobante', $receiptId)->delete();
+    }
+
     private function getTotalStock(int $conceptId)
     {
         return resolve(ConceptsStockRepository::class)->getTotalStock($conceptId)['stock'];

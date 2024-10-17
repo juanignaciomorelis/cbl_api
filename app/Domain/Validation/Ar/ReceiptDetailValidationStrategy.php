@@ -3,6 +3,7 @@
 namespace App\Domain\Validation\Ar;
 
 use App\Domain\Validation\ReceiptValidationInterface;
+use App\Enums\ReceiptTypeEnum;
 use Illuminate\Validation\Rule;
 
 class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
@@ -28,7 +29,6 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             "items.*.quantity" => [
                 "required",
                 "numeric",
-                'decimal:2',
             ],
             "items.*.concept" => [
                 "nullable",
@@ -36,18 +36,15 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             ],
             "items.*.unit_price" => [
                 "required",
-                "numeric",
-                "decimal:2",
+                'decimal:0,2',
             ],
             "items.*.vat" => [
                 "required",
-                "numeric",
-                "decimal:2",
+                'decimal:0,2',
             ],
             "items.*.discount" => [
                 "nullable",
-                "numeric",
-                "decimal:2",
+                'decimal:0,2',
             ],
             "items.*.concept_id" => [
                 "nullable",
@@ -132,5 +129,10 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             'items.*.category_id' => 'ID de la categoría',
             'items.*.inventory_id' => 'ID del inventario',
         ];
+    }
+
+    public function validateUserReceiptType(ReceiptTypeEnum $type): bool
+    {
+        return true;
     }
 }

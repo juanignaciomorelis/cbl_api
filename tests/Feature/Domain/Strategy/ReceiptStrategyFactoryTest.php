@@ -4,21 +4,80 @@ namespace Domain\Strategy;
 
 use App\Domain\DTO\Ar\InvoiceDTO;
 use App\Domain\DTO\InvoiceDTOInterface;
+use App\Domain\DTO\ReceiptHandler;
+use App\Domain\DTO\VATCalculator;
 use App\Domain\Strategy\ReceiptStrategyFactory;
+use App\Models\CondicionesVenta;
+use App\Models\Usuario;
+use App\Repositories\Mssql\CondicionesVentaRepository;
+use App\Repositories\Mssql\CurrencyRepository;
+use App\Repositories\Mssql\InventariosRepository;
+use App\Repositories\Mssql\PersonaRepository;
+use App\Repositories\Mssql\ReceiptRepository;
+use App\Repositories\Mssql\UsuarioAdicionalRepository;
 use Tests\TestCase;
 
 class ReceiptStrategyFactoryTest extends TestCase
 {
     public function testCreateReturnsCorrectStrategyInstance()
     {
-        $userId = 56724;
+        $currencyRepository = $this->mock(CurrencyRepository::class);
+        $receiptRepository = $this->mock(ReceiptRepository::class);
+        $salesConditionRepository = $this->mock(CondicionesVentaRepository::class);
+        $additionalUserRepository = $this->mock(UsuarioAdicionalRepository::class);
+        $personRepository = $this->mock(PersonaRepository::class);
+        $inventoryRepository = $this->mock(InventariosRepository::class);
+        $receiptHandler = \Mockery::mock(ReceiptHandler::class, [
+            'userId' => 1,
+            'country' => 'ar',
+            'receiptRepository' => $receiptRepository,
+            'currencyRepository' => $currencyRepository,
+            'usuarioAdicionalRepository' => $additionalUserRepository,
+            'condicionesVentaRepository' => $salesConditionRepository,
+            'inventariosRepository' => $inventoryRepository,
+            'personaRepository' => $personRepository,
+        ]);
+        $this->mock(VATCalculator::class);
+        $user = new Usuario(['IDUsuario' => 1]);
+        $salesPointId = 1;
+        $currencyId = 1;
         $country = 'ar';
         $email = 'test@example.com';
+        $payload = $this->mockPayload(
+            salesPointId: $salesPointId,
+            salesConditionId: $salesPointId,
+            currencyId: $currencyId,
+            inventoryId: null,
+            additionalUserId: null,
+            commission: null,
+        );
 
-        $strategy = ReceiptStrategyFactory::create($userId, $email, $country, null, $this->mockPayload(
-            salesConditionId: 383043,
-            currencyId: 53571,
-        ));
+        $salesConditionRepository->shouldReceive('getCondition')
+            ->with(1)
+            ->once()
+            ->andReturn(new CondicionesVenta(['IDCondicionVenta' => 1]));
+
+        $personRepository->shouldReceive('getAdditionalUserId')
+            ->with(456)
+            ->once()
+            ->andReturn(1);
+
+        $currencyRepository->shouldReceive('isActiveCurrency')
+            ->with(1, 1)
+            ->once()
+            ->andReturnTrue();
+
+        $inventoryRepository->shouldReceive('getInventoryByUserAndDefault')
+            ->with(1)
+            ->once()
+            ->andReturn(1);
+
+        $additionalUserRepository->shouldReceive('getCommission')
+            ->with(1)
+            ->once()
+            ->andReturn(2.0);
+
+        $strategy = ReceiptStrategyFactory::create($user, $email, $country, now(), $payload);
 
         $this->assertInstanceOf(InvoiceDTOInterface::class, $strategy);
         $this->assertInstanceOf(InvoiceDTO::class, $strategy);
@@ -26,13 +85,13 @@ class ReceiptStrategyFactoryTest extends TestCase
 
     public function testCreateThrowsExceptionForInvalidCountry()
     {
-        $userId = 1;
+        $user = new Usuario(['IDUsuario' => 1]);
         $country = 'invalidCountry';$email = 'test@example.com';
 
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage("Receipt strategy for country '{$country}' not found.");
 
-        ReceiptStrategyFactory::create($userId, $email, $country, null, []);
+        ReceiptStrategyFactory::create($user, $email, $country, now());
     }
 
     public function mockPayload(
@@ -60,7 +119,7 @@ class ReceiptStrategyFactoryTest extends TestCase
         $salesConditionId = 1,
         $currencyId = 2,
         $exchangeRate = 365.25,
-        $attributes = 'value2',
+        $attributes = ['value2'],
         $applyPerceptionRG5329 = false,
         $cae = "12345678901234",
         $CAEDate = "25/08/2024",

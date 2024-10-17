@@ -15,8 +15,6 @@ class DiscoveredLimitRule implements Rule
      * @return void
      */
     public function __construct(
-        private readonly int     $userId,
-        private readonly string  $country,
         private readonly ?int     $receiptId,
         private readonly ?float  $total,
         private readonly ?string $type
@@ -41,7 +39,7 @@ class DiscoveredLimitRule implements Rule
             return true;
         }
 
-        $salesCondition = resolve(CondicionesVentaRepository::class, ['user_id' => $this->userId, 'country' => $this->country])
+        $salesCondition = resolve(CondicionesVentaRepository::class)
             ->getCondition($value);
 
         if (is_null($salesCondition) || $salesCondition->CobranzaAutomatica && !empty($this->type) && str_starts_with($this->type, 'NC')) {
@@ -50,7 +48,7 @@ class DiscoveredLimitRule implements Rule
 
         $person = resolve(PersonaRepository::class)->getById($value);
         $balance = resolve(ReceiptRepository::class)
-            ->calculateOutstandingReceiptBalance($this->receiptId, $this->userId, $value);
+            ->calculateOutstandingReceiptBalance($this->receiptId, $value);
 
         return $balance + $this->total <= $person->LimiteDescubierto;
     }

@@ -23,6 +23,7 @@ class InvoiceCreatingEvent
         public ?Receipt $receipt = null,
         public ?int $afterSalesOrderId = null,
         public ?int $budgetId = null,
+        public bool $isNew = true
     )
     {
     }

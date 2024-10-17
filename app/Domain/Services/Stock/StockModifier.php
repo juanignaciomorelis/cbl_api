@@ -5,6 +5,9 @@ namespace App\Domain\Services\Stock;
 use App\Domain\Services\Stock\Contracts\StockModifierInterface;
 use App\Domain\Services\Stock\Contracts\StockServiceFactoryInterface;
 use App\Enums\AffectedTypeEnum;
+use App\Models\Compras;
+use App\Models\MasterModel;
+use App\Models\Receipt;
 use App\Providers\Addons\Facades\Transactions;
 
 abstract class StockModifier implements StockModifierInterface
@@ -15,14 +18,14 @@ abstract class StockModifier implements StockModifierInterface
     {
     }
 
-    protected function generatePayloadConcept($model, $receiptDetail, $concept, $operator): array
+    protected function generatePayloadConcept(int $inventoryId, $detail, $concept, $operator): array
     {
         if ($concept->Tipo == 'P') {
             return [
-                'origin_inventory_id' => $model->IDInventario,
+                'origin_inventory_id' => $inventoryId,
                 'destination_inventory_id' => null,
-                'concept_id' => $receiptDetail->IDConcepto,
-                'quantity' => $receiptDetail->Cantidad,
+                'concept_id' => is_array($detail) ? $detail['IDConcepto'] : $detail->IDConcepto,
+                'quantity' => is_array($detail) ? $detail['Cantidad'] : $detail->Cantidad,
                 'name' => $concept->Nombre,
                 'code' => $concept->Codigo,
                 'affected_stock_type' => AffectedTypeEnum::STOCK,
@@ -34,7 +37,7 @@ abstract class StockModifier implements StockModifierInterface
         return [];
     }
 
-    protected function generatePayloadCombos($model, $receiptDetail, $concept, $operator): array
+    protected function generatePayloadCombos(int $inventoryId, $receiptDetail, $concept, $operator): array
     {
         $payloadCombos = [];
 
@@ -42,10 +45,10 @@ abstract class StockModifier implements StockModifierInterface
             foreach ($concept->combo as $comboConcept) {
                 if ($comboConcept->concept->Tipo == 'P') {
                     $payloadCombos[] = [
-                        'origin_inventory_id' => $model->IDInventario,
+                        'origin_inventory_id' => $inventoryId,
                         'destination_inventory_id' => null,
                         'concept_id' => $comboConcept->concept->IDConcepto,
-                        'quantity' => $receiptDetail->Cantidad * $comboConcept->Cantidad,
+                        'quantity' => (is_array($receiptDetail) ? $receiptDetail['Cantidad'] : $receiptDetail->Cantidad) * $comboConcept->Cantidad,
                         'name' => $comboConcept->concept->Nombre,
                         'code' => $comboConcept->concept->Codigo,
                         'affected_stock_type' => AffectedTypeEnum::STOCK,
@@ -69,8 +72,7 @@ abstract class StockModifier implements StockModifierInterface
         string $email,
         array $concept,
         bool $conceptChange,
-        ?int $receiptId = null,
-        ?int $purchaseId = null,
+        MasterModel $model,
         bool $isNew = true,
         bool $salesOrderChange = false,
         bool $isInventoryDestination = false
@@ -90,8 +92,8 @@ abstract class StockModifier implements StockModifierInterface
                 $affectedStockType,
                 $userId,
                 $movementType,
-                $receiptId,
-                $purchaseId,
+                is_a($model, Receipt::class) ? $model->IDComprobante : null,
+                is_a($model, Compras::class) ? $model->IDCompra : null,
                 $this->getDescription($configuredConcept, $description),
                 $email
             ];

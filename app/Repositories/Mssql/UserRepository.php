@@ -8,17 +8,13 @@ use App\Utilities\DateParser;
 class UserRepository
 {
     /**
-     * @param int $userId
-     * @param string $country
      * @param string|null $date
      * @return bool
      */
-    public function validateLoadLimitDate(int $userId, string $country, ?string $date): bool
+    public function validateLoadLimitDate(?string $date): bool
     {
         if ($date) {
-            $dateLimitLoad = Usuario::on($country)
-                ->where('IDUsuario', $userId)
-                ->value('FechaLimiteCarga');
+            $dateLimitLoad = Usuario::value('FechaLimiteCarga');
             if ($dateLimitLoad) {
                 return !DateParser::parse($date)->lt($dateLimitLoad);
             }

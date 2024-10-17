@@ -4,7 +4,6 @@ namespace App\Rules\Receipt;
 
 class ValidateAssociatedReceiptFormat extends ValidateAssociatedReceipt
 {
-    private const EXPECTED_SYMBOLS_COUNT = 2;
 
     /**
      * Determine if the validation rule passes.
@@ -15,29 +14,24 @@ class ValidateAssociatedReceiptFormat extends ValidateAssociatedReceipt
      */
     public function passes($attribute, $value): bool
     {
-        $associatedReceiptSpace = $this->getAssociatedReceiptSpace($value);
-        $associatedReceiptHyphen = $this->getAssociatedReceiptHyphen($value);
-
-        if (count($associatedReceiptSpace) === self::EXPECTED_SYMBOLS_COUNT) {
-            $receiptNumber = $associatedReceiptSpace[1];
-            $associatedReceiptHyphen = $this->getAssociatedReceiptHyphen($receiptNumber);
+        if (empty($this->data)) {
+            return true;
         }
 
-        if (count($associatedReceiptHyphen) === self::EXPECTED_SYMBOLS_COUNT) {
-            return $this->checkFormat($associatedReceiptHyphen);
-        }
+        $receiptSpaces = $this->getAssociatedReceiptSpace($value);
+        $receiptHyphenForValue = $this->getAssociatedReceiptHyphen($value);
 
-        return false;
+        return $this->checkReceiptSpacesAndHyphens($receiptSpaces, $receiptHyphenForValue);
     }
 
-    /**
-     * Check if the associated receipt has the correct format.
-     *
-     * @param array<int, mixed> $associatedReceipt
-     * @return bool
-     */
-    private function checkFormat(array $associatedReceipt): bool
+    private function checkReceiptSpacesAndHyphens(array $spaces, array $hyphens): bool
     {
-        return is_numeric($associatedReceipt[0]) && is_numeric($associatedReceipt[1]);
+        return $this->isSingleSpaceAndDoubleHyphen($spaces, $hyphens) ||
+            $this->isDoubleSpaceAndDoubleHyphen($spaces, $this->getHyphensFromSecondSpace($spaces));
+    }
+
+    private function getHyphensFromSecondSpace(array $spaces): array
+    {
+        return isset($spaces[1]) ? $this->getAssociatedReceiptHyphen($spaces[1]) : [];
     }
 }

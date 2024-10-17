@@ -13,7 +13,7 @@ class ValidReceiptDate implements Rule
      *
      * @return void
      */
-    public function __construct(private readonly int $userId, private readonly string $country, private readonly ?string $receiptType)
+    public function __construct(private readonly ?string $receiptType)
     {
     }
 
@@ -28,7 +28,7 @@ class ValidReceiptDate implements Rule
     {
         return !is_null($this->receiptType) &&
             (ReceiptTypeEnum::isCotOrNct($this->receiptType) ||
-                resolve(UserRepository::class)->validateLoadLimitDate($this->userId, $this->country, $value));
+                resolve(UserRepository::class)->validateLoadLimitDate($value));
     }
 
     /**

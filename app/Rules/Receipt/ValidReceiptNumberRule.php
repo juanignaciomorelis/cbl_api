@@ -29,7 +29,7 @@ class ValidReceiptNumberRule implements Rule
             return true;
         }
 
-        return $this->mode !== 'E' || ReceiptTypeEnum::isCotOrNct($this->type);
+        return $this->mode === 'E' || !ReceiptTypeEnum::isCotOrNct($this->type);
     }
 
     /**

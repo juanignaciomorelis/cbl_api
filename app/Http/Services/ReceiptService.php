@@ -82,6 +82,7 @@ class ReceiptService extends Service
     {
         return $this->handleReceiptTransaction(function () use ($factory, $user, $email, $country, $planEndDate, $budgetId, $receiptId) {
             $payload = $factory->toArray();
+            $isNew = empty($receiptId);
             $receipt = $receiptId
                 ? $this->receiptRepository->getReceiptsById($receiptId)
                 : $this->receiptRepository->findExistingInvoice(
@@ -97,6 +98,7 @@ class ReceiptService extends Service
                 receipt: $receipt,
                 afterSalesOrderId: $payload['IDPuntoVenta'] ?? null,
                 budgetId: $budgetId,
+                isNew: $isNew
             ));
 
             $shouldReprocessToReceiptDate = !empty($receipt) && $payload['FechaComprobante']->gt($receipt->FechaComprobante);
@@ -137,7 +139,7 @@ class ReceiptService extends Service
         $hasCustomsAddin = (new UsuarioAddinRepository(0, ''))
             ->hasAddin($user, AddinsEnum::CustomsImport, $planEndDate);
         $userConfig = $this->userConfigRepository->getInventoryValuation();
-        $quantityDecimals = $this->userConfigRepository->getQuantityDecimals();
+        //$quantityDecimals = $this->userConfigRepository->getQuantityDecimals();
 
         if ($items->isNotEmpty()) {
             foreach ($items as $item) {
@@ -161,8 +163,7 @@ class ReceiptService extends Service
                         $receipt,
                         $receiptDetail->concept,
                         $item->getQuantity(),
-                        $reprocessDatePPP,
-                        $quantityDecimals
+                        $reprocessDatePPP
                     );
                 }
             }
@@ -206,7 +207,7 @@ class ReceiptService extends Service
         }
     }
 
-    private function processCorporatePlan(Usuario $user, Receipt $receipt, ?Concept $concept, ?float $quantity, Carbon $reprocessDatePPP, int $quantityDecimals): void
+    private function processCorporatePlan(Usuario $user, Receipt $receipt, ?Concept $concept, ?float $quantity, Carbon $reprocessDatePPP): void
     {
         if ($user->isCorporatePlan()) {
             $kardexRepository = resolve(KardexRepository::class);

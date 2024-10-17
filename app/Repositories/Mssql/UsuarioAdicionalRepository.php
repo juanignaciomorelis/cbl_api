@@ -9,7 +9,7 @@ class UsuarioAdicionalRepository
     private  $user_id;
     private  $country;
 
-    public function __construct($user_id, $country)
+    public function __construct($user_id = null, $country = null)
     {
         $this->user_id = $user_id;
         $this->country = $country;
@@ -27,15 +27,17 @@ class UsuarioAdicionalRepository
      */
     public function getCommission(int $additionalUser): ?float
     {
-        return UsuariosAdicionales::on($this->country)
-            ->where('IDUsuarioAdicional', $additionalUser)
+        return UsuariosAdicionales::where('IDUsuarioAdicional', $additionalUser)
             ->value('PorcentajeComision');
     }
 
+    /**
+     * Get the additional user ID.
+     *
+     * @return int|null The additional user ID.
+     */
     public function getAdditionalUserId(): ?int
     {
-        return UsuariosAdicionales::on($this->country)
-            ->where('IDUsuario', $this->user_id)
-            ->value('IDUsuarioAdicional');
+        return UsuariosAdicionales::value('IDUsuarioAdicional');
     }
 }

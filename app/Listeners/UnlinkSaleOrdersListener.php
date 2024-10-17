@@ -24,7 +24,7 @@ class UnlinkSaleOrdersListener
      */
     public function handle(InvoiceCreatingEvent $event): void
     {
-        if ($event->receipt) {
+        if (!$event->isNew) {
             $this->saleOrderRepository->unlinkOrders(
                 $event->receipt->IDOrdenVenta ?? null,
                 $event->afterSalesOrderId,

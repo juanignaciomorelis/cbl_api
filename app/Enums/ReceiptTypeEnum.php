@@ -45,7 +45,16 @@ enum ReceiptTypeEnum: string
 
     public static function isCotOrNct(?string $type): bool
     {
-        return $type && in_array(self::from(strtoupper($type)), [self::COT, self::NCT], true);
+        if (!$type) {
+            return false;
+        }
+        try {
+            $enumType = self::from(strtoupper($type));
+        } catch (\ValueError $e) {
+            return false;
+        }
+
+        return in_array($enumType, [self::COT, self::NCT], true);
     }
 
     public static function getRelatedReceiptTypes(string $type): array

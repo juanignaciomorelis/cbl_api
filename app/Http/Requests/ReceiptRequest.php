@@ -30,8 +30,15 @@ class ReceiptRequest extends FormRequest
      *
      * @return bool
      */
-    public function authorize()
+    public function authorize(): bool
     {
+        /*if (app()->environment('testing')) {
+            return true;
+        }
+
+        if ($this->filled('type')) {
+            return $this->validationStrategy->validateUserReceiptType(ReceiptTypeEnum::from($this->input('type')));
+        }*/
         return true;
     }
 

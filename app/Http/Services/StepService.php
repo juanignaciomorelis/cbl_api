@@ -1,16 +1,14 @@
 <?php
 
 namespace App\Http\Services;
-use App\Http\Services\VariantService;
-use App\Repositories\Mssql\AttributesRepository;
-use App\Repositories\Mssql\ItemsAttributesRepository;
-use App\Repositories\Mssql\ConceptsRepository;
-use App\Http\Services\InventaryService;
-use App\Providers\Addons\Facades\JWTAuth;
-use Illuminate\Support\Facades\Redis;
 use App\Models\Concept;
-use App\Models\ConceptStock;
 use App\Models\ConceptsAttributes;
+use App\Models\ConceptStock;
+use App\Providers\Addons\Facades\JWTAuth;
+use App\Repositories\Mssql\AttributesRepository;
+use App\Repositories\Mssql\ConceptsRepository;
+use App\Repositories\Mssql\ItemsAttributesRepository;
+use Illuminate\Support\Facades\Redis;
 
 class StepService extends Service
 {
@@ -22,7 +20,7 @@ class StepService extends Service
             public AttributesRepository $attributesRepository,
             public ItemsAttributesRepository $itemsRepository,
             public ConceptsRepository $conceptsRepository,
-            public InventaryService $inventaryService
+            public InventoryService $inventaryService
             ){
         $this->redis = Redis::connection(JWTAuth::country());
         $this->result = [];

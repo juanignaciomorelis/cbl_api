@@ -13,33 +13,23 @@ class ValidateAssociatedReceiptType extends ValidateAssociatedReceipt
      */
     public function passes($attribute, $value): bool
     {
-        if ($this->data['type'] === null) {
+        if (empty($this->data)) {
             return true;
         }
 
-        $associatedReceiptSpace = $this->getAssociatedReceiptSpace($value);
-        $manualType = '';
-
-        if (count($associatedReceiptSpace) === 2) {
-            $manualType = $associatedReceiptSpace[0];
+        if ($this->validateAssociatedReceiptSpace($value)) {
+            $receiptSpace = $this->getAssociatedReceiptSpace($value);
+            $allowedReceiptTypes = $this->getReceiptType($this->data['type']);
+            return $this->isReceiptTypeDisallowed($receiptSpace, $allowedReceiptTypes);
         }
-
-        [$typeA, $typeB] = $this->getReceiptType($this->data['type']);
-
-        if ($manualType !== '' && $typeA !== $manualType && $typeB !== $manualType) {
-            return false;
-        }
-
         return true;
     }
 
-    /**
-     * Get the validation error message.
-     *
-     * @return string
-     */
-    public function message(): string
+    private function isReceiptTypeDisallowed(array $receiptSpace, array $allowedReceiptTypes): bool
     {
-        return '';
+        foreach ($receiptSpace as $type) {
+            return in_array($type, $allowedReceiptTypes);
+        }
+        return false;
     }
 }

@@ -142,12 +142,11 @@ class ReceiptRepository
         return $receipt;
     }
 
-    public function validateSequential(int $receiptId, int $userId, int $salePointId, string $number, string $type, bool $fceMiPyme): bool
+    public function validateSequential(int $receiptId, int $salePointId, string $number, string $type, bool $fceMiPyme): bool
     {
         $existingInvoice = Receipt::where('Tipo', $type)
             ->where('Numero', intval($number))
             ->where('IDPuntoVenta', $salePointId)
-            ->where('IDUsuario', $userId)
             ->where('Modo', '!=', 'E')
             ->where('IDComprobante', '!=', $receiptId)
             ->when($fceMiPyme, function (Builder $query) {
@@ -177,20 +176,18 @@ class ReceiptRepository
             ->first();
     }
 
-    public function findReceiptByTypes(int $userId, int $personId, int $point, int $numeric, array $types): ?Receipt
+    public function findReceiptByTypes(int $personId, int $point, int $numeric, array $types): ?Receipt
     {
-        return Receipt::where('IDUsuario', $userId)
-            ->where('IDPersona', $personId)
+        return Receipt::where('IDPersona', $personId)
             ->whereHas('salePoint', fn(Builder $query) => $query->where('Punto', $point))
             ->where('Numero', $numeric)
             ->when(!empty($types), fn(Builder $query) => $query->whereIn('Tipo', $types))
             ->first();
     }
 
-    public function calculateOutstandingReceiptBalance(int $receiptId, int $userId, int $personId): float
+    public function calculateOutstandingReceiptBalance(int $receiptId, int $personId): float
     {
-        return Receipt::where('IDUsuario', $userId)
-            ->where('IDPersona', $personId)
+        return Receipt::where('IDPersona', $personId)
             ->where('Saldo', '>', 0)
             ->where('IDComprobante', '!=', $receiptId)
             ->sum('Saldo');

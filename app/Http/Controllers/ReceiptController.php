@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Services\Stock\Contracts\StockServiceFactoryInterface;
 use App\Domain\Services\Stock\SaleStockServiceFactory;
 use App\Domain\Services\Stock\StockServiceFactory;
 use App\Domain\Strategy\ReceiptStrategyFactory;
+use App\Enums\StockMovementTypeEnum;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ValidationErrorProcessingException;
 use App\Http\Requests\ReceiptParameterRequest;
@@ -12,7 +14,10 @@ use App\Http\Requests\ReceiptRequest;
 use App\Http\Resources\Collection\ReceiptCollection;
 use App\Http\Resources\NewReceiptResource;
 use App\Http\Services\ReceiptService;
+use App\Http\Services\SaleOrderService;
+use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Repositories\Mssql\KardexRepository;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
 
@@ -22,7 +27,7 @@ class ReceiptController extends Controller
     /**
      * @throws \Throwable
      */
-    public function __construct(private readonly ReceiptService $receiptService)
+    public function __construct(private readonly ReceiptService $receiptService, private readonly SaleOrderService $saleOrderService)
     {
         if (JWTAuth::check()) {
             throw_unless(Gate::forUser(JWTAuth::user())
@@ -56,7 +61,6 @@ class ReceiptController extends Controller
      * Stores a new receipt in the system.
      *
      * @param ReceiptRequest $request The request object containing the receipt data.
-     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\Routing\ResponseFactory|\Illuminate\Http\Response The created receipt wrapped in a resource.
      * @throws ContabiliumException if an error occurs while creating the receipt.
      * @throws ValidationErrorProcessingException|\Throwable
      */
@@ -67,22 +71,22 @@ class ReceiptController extends Controller
         $country = JWTAuth::country();
         $planEndDate = JWTAuth::planEndDate();
         try {
-            $factory = ReceiptStrategyFactory::create($user, $email, $country, $planEndDate, $request->only($this->getFields()));
+            $factory = $this->createReceiptFactory($request, $user, $email, $country, $planEndDate);
+            $service = StockServiceFactory::handle(SaleStockServiceFactory::class);
+
+            $this->updateSalesOrderReservations($service, $user, $request->input('sales_order_id'), 'Guardar. EsNuevo:S');
+
             $receipt = $this->receiptService->createOrUpdateReceipt(
                 $factory,
                 $user,
                 $email,
                 $country,
                 $planEndDate,
-                $request->input('budget_id'),
+                $request->input('budget_id')
             );
-            StockServiceFactory::handle(SaleStockServiceFactory::class)
-                ->createStockModifier()
-                ->modify(
-                    user: $user,
-                    model: $receipt,
-                    description: 'Venta stock',
-                );
+
+            $this->createStockModifier($service, $user, $receipt, 'Venta stock');
+
             return response(new NewReceiptResource($receipt, $user, $email, $country, $planEndDate), Response::HTTP_CREATED);
         } catch (\Exception $e) {
             throw new ContabiliumException($e->getMessage());
@@ -104,8 +108,16 @@ class ReceiptController extends Controller
         $email = JWTAuth::emailJwt();
         $country = JWTAuth::country();
         $planEndDate = JWTAuth::planEndDate();
+
         try {
-            $factory = ReceiptStrategyFactory::create($user, $email, $country, $planEndDate, $request->only($this->getFields()), $receiptId);
+            if ($user->isCorporatePlan()) {
+                resolve(KardexRepository::class)->deleteKardexReg($receiptId);
+            }
+
+            $factory = $this->createReceiptFactory($request, $user, $email, $country, $planEndDate, $receiptId);
+            $service = StockServiceFactory::handle(SaleStockServiceFactory::class);
+            $this->updateSalesOrderReservations($service, $user, $request->input('sales_order_id'), 'Guardar. EsNuevo:N');
+
             $receipt = $this->receiptService->createOrUpdateReceipt(
                 $factory,
                 $user,
@@ -113,36 +125,60 @@ class ReceiptController extends Controller
                 $country,
                 $planEndDate,
                 $request->input('budget_id'),
-                $receiptId,
+                $receiptId
             );
+
             $conceptChange = $factory->hasReceiptOrItemsChanged($receipt);
             $salesOrderChange = $factory->hasSaleOrderOrItemsChanged($receipt);
-            StockServiceFactory::handle(SaleStockServiceFactory::class)
-                ->createStockModifier()
-                ->modify(
-                    user: $user,
-                    model: $receipt,
-                    description: 'Anulación venta stock',
-                    conceptChange: $conceptChange,
-                    salesOrderChange: $salesOrderChange,
-                    isAddition: false,
-                    isNew: false,
-                );
 
-            StockServiceFactory::handle(SaleStockServiceFactory::class)
-                ->createStockModifier()
-                ->modify(
-                    user: $user,
-                    model: $receipt,
-                    description: 'Modificacion venta stock',
-                    conceptChange: $conceptChange,
-                    salesOrderChange: $salesOrderChange,
-                    isNew: false,
-                );
+            $this->createStockModifier($service, $user, $receipt, 'Anulación venta stock', $conceptChange, $salesOrderChange, false, false);
+            $this->createStockModifier($service, $user, $receipt, 'Modificacion venta stock', $conceptChange, $salesOrderChange, false);
+
             return new NewReceiptResource($receipt, $user, $email, $country, $planEndDate);
         } catch (\Exception $e) {
             throw new ContabiliumException($e->getMessage());
         }
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    private function updateSalesOrderReservations($service, $user, $salesOrderId, $description)
+    {
+        if (!empty($salesOrderId)) {
+            $this->saleOrderService->updateReservations($service, $user, $salesOrderId, $description, false);
+        }
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    private function createReceiptFactory($request, $user, $email, $country, $planEndDate, $receiptId = null)
+    {
+        return ReceiptStrategyFactory::create($user, $email, $country, $planEndDate, $request->only($this->getFields()), $receiptId);
+    }
+
+    private function createStockModifier(
+        StockServiceFactoryInterface $service,
+        Usuario                      $user,
+                                     $model,
+        string                       $description,
+        bool                         $conceptChange = true,
+        bool                         $salesOrderChange = false,
+        bool                         $isAddition = true,
+        bool                         $isNew = true
+    ): void
+    {
+        $service->createStockModifier()->modify(
+            user: $user,
+            model: $model,
+            description: $description,
+            movementType: StockMovementTypeEnum::Comprobante,
+            conceptChange: $conceptChange,
+            salesOrderChange: $salesOrderChange,
+            isAddition: $isAddition,
+            isNew: $isNew
+        );
     }
 
     /**

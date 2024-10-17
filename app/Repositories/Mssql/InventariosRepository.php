@@ -42,6 +42,17 @@ class InventariosRepository
             ->value('IDInventario');
     }
 
+    public function getInventoryByUser(int $userId, bool $active = false): Inventario
+    {
+        $query = Inventario::where('IDUsuario', $userId);
+
+        if ($active) {
+            $query->active();
+        }
+
+        return $query->first();
+    }
+
     public function getInventoryById(int $inventoryId): ?Inventario
     {
         return Inventario::find($inventoryId);

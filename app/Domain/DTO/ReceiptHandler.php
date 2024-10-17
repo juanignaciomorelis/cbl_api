@@ -73,7 +73,6 @@ class ReceiptHandler
         $associatedReceiptHyphen = explode(self::HYPHEN_SYMBOL, $associatedReceipt);
 
         $receipt = $this->receiptRepository->findReceiptByTypes(
-            $this->userId,
             $personId,
             $this->getPoint($associatedReceipt),
             intval($associatedReceiptHyphen[1]),

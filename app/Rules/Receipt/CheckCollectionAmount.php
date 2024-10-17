@@ -26,10 +26,12 @@ class CheckCollectionAmount implements Rule
      * @param  mixed  $value
      * @return bool
      */
-    public function passes($attribute, $value): bool
+    public function passes($attribute, mixed $value): bool
     {
-        $this->totalCharged = resolve(CollectionDetailRepository::class)->getTotalCollected($value);
-        return !($this->validateValue($value) && $this->validateAmountCharged($this->totalCharged));
+        $collectionRepo = resolve(CollectionDetailRepository::class);
+        $this->totalCharged = $collectionRepo->getTotalCollected($value);
+
+        return !$this->validateValue($value) || !$this->validateAmountCharged($this->totalCharged);
     }
 
     /**
@@ -49,6 +51,6 @@ class CheckCollectionAmount implements Rule
 
     private function validateAmountCharged($totalCharged): bool
     {
-        return round($this->total, 2) >= round($totalCharged, 2);
+        return round($this->total, 2) < round($totalCharged, 2);
     }
 }

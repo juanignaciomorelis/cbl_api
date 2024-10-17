@@ -2,22 +2,8 @@
 
 namespace App\Rules\Receipt;
 
-use Illuminate\Support\Arr;
-
 class ValidateAssociatedReceiptIssued extends ValidateAssociatedReceipt
 {
-
-    /**
-     * Create a new rule instance.
-     *
-     * @param int $userId
-     * @param array<string, mixed> $data
-     */
-    public function __construct(int $userId, array $data)
-    {
-        parent::__construct($userId, $data);
-    }
-
     /**
      * Determine if the validation rule passes.
      *
@@ -27,18 +13,14 @@ class ValidateAssociatedReceiptIssued extends ValidateAssociatedReceipt
      */
     public function passes($attribute, $value): bool
     {
-        if (!Arr::has($this->data, 'person_id') &&
-            $this->validateAssociatedReceiptSpace($value) &&
-            $this->validateAssociatedReceiptHyphen($value)) {
+        if (empty($this->data)) {
             return true;
         }
 
-        $invoice = $this->findReceiptByTypes($value);
+        $spaces = $this->getAssociatedReceiptSpace($value);
+        $hyphens = $this->getAssociatedReceiptHyphen($value);
+        list($point, $number) = $this->extractPointAndNumber($spaces, $hyphens);
 
-        if (empty($invoice)) {
-            return false;
-        }
-
-        return true;
+        return !empty($this->findReceiptByTypes($point, $number));
     }
 }

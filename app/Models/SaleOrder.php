@@ -6,6 +6,7 @@ use App\Models\Scopes\CountryScope;
 use App\Models\Scopes\UserScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
  * @property int $IDOrdenVenta
@@ -160,5 +161,10 @@ class SaleOrder extends MasterModel
     public function receipt(): BelongsTo
     {
         return $this->belongsTo(Receipt::class, 'IDComprobante', 'IDComprobante');
+    }
+
+    public function saleOrderDetail(): HasMany
+    {
+        return $this->hasMany(SaleOrderDetail::class, 'IDOrdenVenta', 'IDOrdenVenta');
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Domain\Validation\Ar;
 
 use App\Domain\Validation\ReceiptValidationInterface;
+use App\Enums\ReceiptTypeEnum;
 
 class ReceiptTaxesValidationStrategy implements ReceiptValidationInterface
 {
@@ -20,13 +21,11 @@ class ReceiptTaxesValidationStrategy implements ReceiptValidationInterface
             ],
             "taxes.*.vat" => [
                 "required",
-                "numeric",
-                "decimal:2",
+                'decimal:0,2',
             ],
             "taxes.*.tax_base" => [
                 "nullable",
-                "numeric",
-                "decimal:2",
+                'decimal:0,2',
             ],
             "taxes.*.description" => [
                 "nullable",
@@ -34,8 +33,7 @@ class ReceiptTaxesValidationStrategy implements ReceiptValidationInterface
             ],
             "taxes.*.amount" => [
                 "nullable",
-                "numeric",
-                "decimal:2",
+                'decimal:0,2',
             ],
             "taxes.*.type" => [
                 "nullable",
@@ -49,7 +47,7 @@ class ReceiptTaxesValidationStrategy implements ReceiptValidationInterface
         return [
             'taxes.*.receipt_id.integer' => 'El :attribute debe ser un número entero',
             'taxes.*.vat.required' => 'El :attribute es requerido',
-            'taxes.*.iva.numeric' => 'El :attribute debe ser un número',
+            'taxes.*.vat.numeric' => 'El :attribute debe ser un número',
             'taxes.*.tax_base.numeric' => 'La :attribute debe ser un número',
             'taxes.*.description.string' => 'La :attribute debe ser un texto',
             'taxes.*.amount.numeric' => 'El :attribute debe ser un número',
@@ -68,5 +66,10 @@ class ReceiptTaxesValidationStrategy implements ReceiptValidationInterface
             'taxes.*.amount' => 'importe',
             'taxes.*.type' => 'tipo',
         ];
+    }
+
+    public function validateUserReceiptType(ReceiptTypeEnum $type): bool
+    {
+        return true;
     }
 }

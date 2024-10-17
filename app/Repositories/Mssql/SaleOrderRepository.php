@@ -46,7 +46,7 @@ class SaleOrderRepository
 
     public function getById($id)
     {
-        return SaleOrder::with(['buyerPerson', 'receipt', 'inventory', 'integration',])->findOrFail($id);
+        return SaleOrder::with(['buyerPerson', 'receipt', 'inventory', 'integration', 'saleOrderDetail'])->findOrFail($id);
     }
 
     public function create($data)

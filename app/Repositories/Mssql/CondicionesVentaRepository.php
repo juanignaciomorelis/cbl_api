@@ -9,10 +9,10 @@ use Illuminate\Support\Str;
 
 class CondicionesVentaRepository
 {   
-    private int $user_id;
-    private string $country;
+    private ?int $user_id;
+    private ?string $country;
 
-    public function __construct(int $user_id, $country)
+    public function __construct(?int $user_id = null, $country = null)
     {
         $this->user_id = $user_id;
         $this->country = $country;
@@ -112,9 +112,7 @@ class CondicionesVentaRepository
      */
     public function getCondition(int|string $condition): ?CondicionesVenta
     {
-        return CondicionesVenta::on($this->country)
-            ->where('IDUsuario', $this->user_id)
-            ->when(is_int($condition), function(Builder $query) use ($condition) {
+        return CondicionesVenta::when(is_int($condition), function(Builder $query) use ($condition) {
                 $query->where('IDCondicionVenta', $condition);
             })
             ->when(is_string($condition), function(Builder $query) use ($condition) {
