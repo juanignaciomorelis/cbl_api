@@ -13,7 +13,7 @@ use App\Traits\fileManagementTrait;
 
 
 
-class RemittancesPreviewService extends Service {
+class RemittancesPdfService extends Service {
     private int $decimals;
     private string $theme;
     private $logoFooter = '';

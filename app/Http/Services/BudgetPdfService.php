@@ -16,7 +16,7 @@ use Luecano\NumeroALetras\NumeroALetras;
 use App\Http\Services\CalculateService;
 use App\Traits\fileManagementTrait;
 
-class BudgetPreviewService {
+class BudgetPdfService {
     private int $decimals;
     private string $theme;
     private $logoFooter = '';

@@ -10,15 +10,14 @@ use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Contracts\Validation\Validator;
 use App\Exceptions\ContabiliumValidatorException;
 
-class BudgetPreviewRequest extends FormRequest
+class BudgetPdfRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
      *
      * @return bool
      */
-    public function authorize()
-    {
+    public function authorize(){
         if(JWTAuth::hasRole(2) || JWTAuth::hasPermission([54,55])) return true;
         else throw new ContabiliumException('UNAUTHORIZED');
     }
@@ -33,6 +32,8 @@ class BudgetPreviewRequest extends FormRequest
      * @return array<string, mixed>
      */
     public function rules() {
+        if(isset($this->id)) return [];
+        
         return [
             // Validaciones para el header
             'header' => 'required|array',

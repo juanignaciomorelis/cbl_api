@@ -2,13 +2,11 @@
 
 namespace App\Http\Services;
 
-use App\Exceptions\ContabiliumException;
 use App\Traits\PreviewPDFTrait;
 use App\Traits\fileManagementTrait;
 use setasign\Fpdi\Tcpdf\Fpdi;
-use TCPDF;
 
-class PreviewPDFService
+class ExportPdfService
 {
     use PreviewPDFTrait;
     use fileManagementTrait;
@@ -17,8 +15,7 @@ class PreviewPDFService
     protected int $budgetHeight;
     protected int $tableHeight;
 
-    public function __construct()
-    {
+    public function __construct(){
         $this->budgetHeight = config('previewpdf.budget.itemsHeight');
         $this->pdf  = new Fpdi();
 
@@ -43,7 +40,7 @@ class PreviewPDFService
     }
 
     private function budgetHtml($id = null, $body = []){
-        $budgetPreview = new BudgetPreviewService;
+        $budgetPreview = new BudgetPdfService;
         
         $data = $id ? $budgetPreview->makeBudget($id) : $budgetPreview->makeBudgetBody($body);
 
@@ -94,7 +91,7 @@ class PreviewPDFService
 
 
     public function remittancesHtml($id) {
-        $remittancePreview = new RemittancesPreviewService;
+        $remittancePreview = new RemittancesPdfService;
         $data = $remittancePreview->makeRemittance($id);
         
         $header = $remittancePreview->htmlHeader($data['header']);
