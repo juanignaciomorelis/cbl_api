@@ -83,11 +83,12 @@ class BudgetService extends Service
     {
         //TODO: Validar que exista el BUDGETID para el USUARIO
 
-        $file = $this->pdfPreviewService->preview($payload['budgetId'], $payload['entity']);
-
-        $upload = json_decode($this->elasticMailService->sendMail($payload, $file));
+        $payload['filetype'] = 'application/pdf';
+        $payload['file'] = $this->pdfPreviewService->preview($payload['id'], $payload['entity']);
         
-        return ['send' => $upload->success, 'message' => $upload->data];
+        $upload = json_decode($this->elasticMailService->sendMail($payload));
+        
+        return ['send' => $upload->success, 'message' => $upload];
     }
 
     private function validate($budget)

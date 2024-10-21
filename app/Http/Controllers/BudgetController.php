@@ -4,8 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\BudgetParameterRequest;
 use App\Http\Requests\BudgetRequest;
-use App\Http\Requests\BudgetMailRequest;
 use App\Http\Resources\BudgetResource;
+use App\Http\Requests\ElasticMailRequest;
 use App\Http\Resources\Collection\BudgetCollection;
 use App\Http\Services\BudgetService;
 use App\Exceptions\ContabiliumException;
@@ -57,7 +57,7 @@ class BudgetController extends Controller
         return $this->budgetService->excelExport($request->all());
     }
     
-    public function mail(BudgetMailRequest $request)
+    public function sendMail(ElasticMailRequest $request)
     {
         return $this->budgetService->sendMail($request->all());
     }

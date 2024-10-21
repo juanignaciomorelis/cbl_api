@@ -2,60 +2,97 @@
 
 namespace App\Http\Services;
 use Symfony\Component\HttpFoundation\File\UploadedFile;
+use Carbon\Carbon;
 
 class ElasticMailService extends Service
 {
-    private $url = 'https://api.elasticemail.com/v2/email/send'; //TODO: AGREGAR EN CFG
-    private $key = '24D4CA404F3CEBD7E776BBFD36862BCA7CF3F1F9E9DB7581D419645EFE57C36C08980BC73C866ED77071548CCE5FA1C9'; //TODO: AGREGAR EN CFG
-
-    public function sendMail($headers, $file)
-    {   
+    public function sendMail($headers)
+    {
         try {
-            //Instancia de UploadedFile con el binario del PDF
-            $attachment = new UploadedFile(
-                'php://memory',
-                'archivo.pdf', //Nombre del archivo
-                'application/pdf', //Tipo MIME del archivo
-                strlen($file), //Tamano del archivo
-                true //Mover el archivo temporalmente
-            );
+            //Subir archivo
+            if (isset($headers['file'])) {
+                $uploadFile = json_decode(
+                        $this->uploadFile($headers['entity'], 
+                        $headers['id'], 
+                        $headers['filetype'] ?? $headers['file']->getClientMimeType(), 
+                        $headers['file'])
+                        );
+            
+                if ($uploadFile->success) {
+                    $fileID = $uploadFile->data->fileid;
+                } else {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'No se pudo adjuntar el presupuesto, favor de volver a intentar.',
+                        ], 400);
+                }
+            }
 
             //Header del correo
             $post = [
-                'from' => 'maximiliano.villanueva@contabilium.com', //TODO: Sacar del Header/Config de usuario o usar uno por defecto y agregar en CFG?
+                'from' => config('elasticmail.from'),
                 'fromName' => $headers['name'],
-                'apikey' => $this->key,
+                'apikey' => config('elasticmail.key'),
                 'subject' => $headers['subject'],
                 'to' => $headers['to'],
                 //'bodyHtml' => '<h1>TITULO DE LA PRUEBA</h1><p>' . $headers['message'] . '</p>',
                 'bodyText' => $headers['message'],
-                'isTransactional' => false,
-                'attachment' => $attachment //Usar la instancia de UploadedFile
+                'isTransactional' => true,
+                'attachments' => isset($headers['file']) ? $fileID : ''
             ];
 
-            //Inicializar cURL
-            $ch = curl_init();
-
-            // Configurar las opciones de cURL
-            curl_setopt_array($ch, array(
-                CURLOPT_URL => $this->url, // Asegúrate de que esta sea la URL correcta
-                CURLOPT_POST => true,
-                CURLOPT_POSTFIELDS => $post,
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_HEADER => false,
-                CURLOPT_SSL_VERIFYPEER => false
-            ));
-
-            //Ejecutar la solicitud y obtener la respuesta
-            $result = curl_exec($ch);
-
-            //Cerrar la sesión de cURL
-            curl_close($ch);
-
-            return $result; //Resultado
+            return $this->execCurl(config('elasticmail.endpoint.sendMail'), $post);
 
         } catch (Exception $ex) {
             echo $ex->getMessage();
         }
+    }
+    
+    public function listFiles(){
+        //Header del correo
+        $post = [
+            'from' => config('elasticmail.from'),
+            'apikey' => config('elasticmail.key')
+        ];
+        
+        return $this->execCurl(config('elasticmail.endpoint.listFile'), $post);
+    }
+    
+    private function uploadFile($entity, $id, $type, $file){
+
+        $fileName = $entity . '_' . $id . '_' . Carbon::now()->format('Y-m-d_H-i-s');
+
+        //Header del correo
+        $post = [
+            'from' => config('elasticmail.from'),
+            'apikey' => config('elasticmail.key'),
+            'expiresAfterDays' => config('elasticmail.expiresAfterDays'), //Disponibilidad en dias del archivo en la nube
+            'file' => is_file($file) ? new \CURLFile($file, $type, $fileName) : new \CURLStringFile($file, $fileName, $type)
+        ];
+        
+        return $this->execCurl(config('elasticmail.endpoint.uploadFile'), $post);
+    }
+    
+    private function execCurl($endpoint, $post){
+        //Inicializar cURL
+        $ch = curl_init();
+
+        // Configurar las opciones de cURL
+        curl_setopt_array($ch, array(
+            CURLOPT_URL => config('elasticmail.url') . $endpoint,
+            CURLOPT_POST => true,
+            CURLOPT_POSTFIELDS => $post,
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_HEADER => false,
+            CURLOPT_SSL_VERIFYPEER => false
+        ));
+
+        //Ejecutar la solicitud y obtener la respuesta
+        $result = curl_exec($ch);
+
+        //Cerrar la sesion de cURL
+        curl_close($ch);
+
+        return $result; //Resultado
     }
 }

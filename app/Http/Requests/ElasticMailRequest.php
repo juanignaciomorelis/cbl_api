@@ -9,16 +9,16 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
 use App\Exceptions\ContabiliumValidatorException;
 
-class BudgetMailRequest extends FormRequest
+class ElasticMailRequest extends FormRequest
 {
     public function authorize()
     {
-        if(JWTAuth::hasRole(2) || JWTAuth::hasPermission([54,55])) return true;
-        else throw new ContabiliumException('UNAUTHORIZED');
+        //if(JWTAuth::hasRole(2) || JWTAuth::hasPermission([54,55])) return true;
+        //else throw new ContabiliumException('UNAUTHORIZED');
+        return true;
     }
 
     public function prepareForValidation(){
-        if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
     }
 
     public function rules(): array
@@ -28,8 +28,9 @@ class BudgetMailRequest extends FormRequest
             'to' => 'required|string|email|max:255',
             'subject' => 'required|string|max:255',
             'message' => 'required|string|max:500',
-            'budgetId' => 'required|integer',
+            'id' => 'required|integer',
             'entity' => 'required|in:budget',
+            'file' => 'nullable|file|mimes:jpg,png,pdf,txt,csv,xlsx'
         ];
     }
 
