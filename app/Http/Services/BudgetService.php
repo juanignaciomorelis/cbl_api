@@ -82,7 +82,12 @@ class BudgetService extends Service
     public function sendMail($payload)
     {
         //TODO: Validar que exista el BUDGETID para el USUARIO
-
+        if(!isset($payload['id']) || !$payload['id']) throw new ContabiliumException('BUDGET_ID_REQUIRED_ERROR');
+        
+        $budget = $this->budgetRepository->getBudget($payload['id']);
+        
+        if(!$budget) throw new ContabiliumException('BUDGET_NOT_FOUND');
+        
         $payload['filetype'] = 'application/pdf';
         $payload['file'] = $this->pdfPreviewService->preview($payload['id'], $payload['entity']);
         

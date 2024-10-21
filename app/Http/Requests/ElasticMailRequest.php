@@ -28,8 +28,8 @@ class ElasticMailRequest extends FormRequest
             'to' => 'required|string|email|max:255',
             'subject' => 'required|string|max:255',
             'message' => 'required|string|max:500',
-            'id' => 'required|integer',
             'entity' => 'required|in:budget',
+            'id' => 'nullable|integer',
             'file' => 'nullable|file|mimes:jpg,png,pdf,txt,csv,xlsx'
         ];
     }

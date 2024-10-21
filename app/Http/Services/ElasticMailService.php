@@ -13,7 +13,7 @@ class ElasticMailService extends Service
             if (isset($headers['file'])) {
                 $uploadFile = json_decode(
                         $this->uploadFile($headers['entity'], 
-                        $headers['id'], 
+                        $headers['id'] ?? rand(1, 100), 
                         $headers['filetype'] ?? $headers['file']->getClientMimeType(), 
                         $headers['file'])
                         );

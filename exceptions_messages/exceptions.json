@@ -104,6 +104,7 @@
     "BUDGET_IN_ERROR": "The field doesn't have an accepted value",
     "BUDGET_STRING_ERROR": "The field must be a string",
     "BUDGET_NUMERIC_ERROR": "The field must be numeric",
+    "BUDGET_ID_REQUIRED_ERROR": "The budget id is required",
     "BARCODE_FORMAT_NOT_FOUND": "This barcode format not exist",
     "LABEL_NO_DATA": "This label has no data",
     "LABEL_IN_ERROR": "The field doesn't have an accepted value",
