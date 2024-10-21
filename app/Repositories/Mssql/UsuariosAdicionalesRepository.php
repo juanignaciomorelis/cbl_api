@@ -17,9 +17,7 @@ class UsuariosAdicionalesRepository
     }
 
     public function getAdditionalUser(){
-        return UsuariosAdicionales::on($this->country)
-            ->where('IDUsuario', $this->user_id)
-            ->whereNull('FechaBaja');
+        return UsuariosAdicionales::on($this->country)->where([['IDUsuario', $this->user_id], ['Activo',1]]);
     }
 
     public function inactivateUser($ids){
