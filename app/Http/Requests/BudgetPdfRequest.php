@@ -10,15 +10,14 @@ use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Contracts\Validation\Validator;
 use App\Exceptions\ContabiliumValidatorException;
 
-class BudgetPreviewRequest extends FormRequest
+class BudgetPdfRequest extends FormRequest
 {
     /**
      * Determine if the user is authorized to make this request.
      *
      * @return bool
      */
-    public function authorize()
-    {
+    public function authorize(){
         if(JWTAuth::hasRole(2) || JWTAuth::hasPermission([54,55])) return true;
         else throw new ContabiliumException('UNAUTHORIZED');
     }
@@ -33,6 +32,8 @@ class BudgetPreviewRequest extends FormRequest
      * @return array<string, mixed>
      */
     public function rules() {
+        if(isset($this->id)) return [];
+        
         return [
             // Validaciones para el header
             'header' => 'required|array',
@@ -58,12 +59,12 @@ class BudgetPreviewRequest extends FormRequest
 
             // Validaciones para los budgets
             'budgets' => 'required|array',
-            'budgets.*.quantity' => 'required|integer|min:1',
+            'budgets.*.quantity' => 'required|numeric|min:1|decimal:0,4',
             'budgets.*.description' => 'required|string|max:500',
-            'budgets.*.unitPrice' => 'required|numeric|min:0|decimal:0,3',
+            'budgets.*.unitPrice' => 'required|numeric|decimal:0,3',
             'budgets.*.code' => 'nullable|string|max:50',
             'budgets.*.bonus' => 'nullable|numeric|min:0',
-            'budgets.*.iva' => ['required','integer','min:0',Rule::in(config('iva.'.JWTAuth::country())),],
+            'budgets.*.iva' => ['required','numeric','min:0',Rule::in(config('iva.'.JWTAuth::country())),],
 
             // Validaciones para el footer
             'footer' => 'required|array',
@@ -73,6 +74,8 @@ class BudgetPreviewRequest extends FormRequest
             'footer.ivaAmount' => 'required|numeric|min:0|decimal:0,3',
             'footer.total' => 'required|numeric|min:0|decimal:0,3',
             'footer.observations' => 'nullable|string|max:500',
+            'footer.exchangeRate' => 'nullable|numeric|decimal:0,3',
+            'footer.currencyId' => 'nullable|integer',
         ];
     }
 

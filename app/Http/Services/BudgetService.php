@@ -12,33 +12,36 @@ use App\Exceptions\ContabiliumException;
 use App\Repositories\Mssql\CurrencyRepository;
 use App\Repositories\Mssql\PersonaRepository;
 use App\Exports\BudgetExport;
+use App\Exports\BudgetDetailedExport;
 use Maatwebsite\Excel\Facades\Excel;
 use App\Http\Services\ElasticMailService;
+use App\Http\Services\CalculateService;
+use App\Http\Services\ExportPdfService;
 
 class BudgetService extends Service
 {
-
     public function __construct(
             public BudgetRepository   $budgetRepository,
             public PersonaRepository  $personaRepository,
             public CurrencyRepository $currencyRepository,
-            public PreviewPDFService $pdfPreviewService,
-            public ElasticMailService $elasticMailService
-    )
+            public ElasticMailService $elasticMailService,
+            public CalculateService $calculateService,
+            public ExportPdfService $exportPdfService
+            )
     {
     }
 
-     public function getBudgets(array $queryParams = [])
-     {
-         $this->defaultLimit($queryParams['limit'] ?? null);
+    public function getBudgets(array $queryParams = [])
+    {
+        $this->defaultLimit($queryParams['limit'] ?? null);
 
-         $query = $this->budgetRepository->getBudgets($queryParams);
-         if ($queryParams['paginate'] ?? null){
-             return $query->paginate($this->limit);
-         }
+        $query = $this->budgetRepository->getBudgets($queryParams);
+        if ($queryParams['paginate'] ?? null){
+            return $query->paginate($this->limit);
+        }
 
-         return $query->limit($this->limit)->get();
-     }
+        return $query->limit($this->limit)->get();
+    }
 
     public function getBudget($id)
     {
@@ -72,13 +75,17 @@ class BudgetService extends Service
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
-    
+
     public function excelExport(array $queryParams = [])
     {
         $query = $this->budgetRepository->getBudgets($queryParams)->get();
+
+        if(isset($queryParams['type']) && $queryParams['type'] == 'detailed')
+            return Excel::download(new BudgetDetailedExport($query, $this->calculateService->getUserDecimals()), 'budgetsDetailed.xlsx', \Maatwebsite\Excel\Excel::XLSX);
+
         return Excel::download(new BudgetExport($query), 'budgets.xlsx', \Maatwebsite\Excel\Excel::XLSX);
     }
-    
+
     public function sendMail($payload)
     {
         //TODO: Validar que exista el BUDGETID para el USUARIO
@@ -90,11 +97,15 @@ class BudgetService extends Service
         
         $payload['iduser'] = JWTAuth::id();
         $payload['filetype'] = 'application/pdf';
-        $payload['file'] = $this->pdfPreviewService->preview($payload['id'], $payload['entity']);
+        $payload['file'] = $this->exportPdfService->preview($payload['id'], $payload['entity']);
         
         $upload = json_decode($this->elasticMailService->sendMail($payload));
         
         return ['send' => $upload->success, 'message' => $upload];
+    }
+
+    public function lastNumber(){
+        return ['number' => $this->getNextNumber(true)];
     }
 
     private function validate($budget)
@@ -122,7 +133,6 @@ class BudgetService extends Service
         return true;
     }
 
-     
     private function validateItem($items)
     {
         foreach ($items as $item) {
@@ -130,6 +140,7 @@ class BudgetService extends Service
                 continue;
             }
             $concept = Concept::where(['IDConcepto' => $item['IDConcepto'], 'IDUsuario' => JWTAuth::id()])->first();
+
             if (!$concept) {
                 throw new ContabiliumException('CONCEPT_SELECTED_NOT_FOUND');
             } elseif ($concept['Estado'] != 'A') {
@@ -139,10 +150,16 @@ class BudgetService extends Service
         return true;
     }
 
-    private function getNextNumber()
+    private function getNextNumber($cast = false)
     {
-        $lastBudget = Budget::where(['IDUsuario' => JWTAuth::id()])
-            ->orderBy('Numero', 'desc')->limit(1)->first();
-        return $lastBudget ? $lastBudget->Numero + 1 : 1;
+        $lastBudget = Budget::where(['IDUsuario' => JWTAuth::id()])->orderBy('Numero', 'desc')->limit(1)->first();
+        
+        $nextNumber = $lastBudget ? $lastBudget->Numero + 1 : 1;
+        
+        if($cast) {
+            return str_pad($nextNumber, 8, '0', STR_PAD_LEFT);
+        }
+        
+        return $nextNumber;
     }
 }

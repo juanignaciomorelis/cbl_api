@@ -4,9 +4,13 @@ namespace App\Http\Services;
 
 use App\Providers\Addons\Facades\JWTAuth;
 use Luecano\NumeroALetras\NumeroALetras;
+use App\Http\Services\CalculateService;
+use App\Traits\fileManagementTrait;
 
 class PreviewPersonalizedService {
     private int $decimals;
+    
+    use fileManagementTrait;
 
     public function __construct() {
         $this->decimals = JWTAuth::user()->CantidadDecimales;
@@ -34,7 +38,7 @@ class PreviewPersonalizedService {
                 body { font-family: Arial, sans-serif; margin: 0px }
                 .header { padding: 0px , margin: 0px}
                 .content { margin: 0px; }
-                table { width: "100%"; border-collapse: collapse; margin: 0px; padding: 0xp 6px 0xp 18px }
+                table { width: "100%"; border-collapse: collapse; margin: 0px; padding: 0xp 2px 0xp 10px }
                 th, td { padding: 0px; margin: 0px; text-align: left; }
                 tr { padding: 0px; margin: 0px;}
                 h1 { margin: 0px; }
@@ -72,8 +76,7 @@ class PreviewPersonalizedService {
         //Hay 3 tipos de datos [user], [person], [budget]
         $logo = '';
         if (!empty($header['user']['logo'])){
-            $domain = env(strtoupper(JWTAuth::country()).'_DOMAIN');
-            $logo = 'https://'.$domain.'/static/images/'.$header['user']['logo'];
+            $logo = $this->getUserLogo($header['user']['logo']);
         }
 
         $documentType = (JWTAuth::country() == 'cl') ? 'RUT' : 'CUIT';
@@ -81,20 +84,20 @@ class PreviewPersonalizedService {
 
         $html = '
             <table class="headerTable">
-                <tr class="noSpacing" margin="0" padding="0" height="20">
-                    <td colspan="3" height="20" class="noSpacing"></td>
+                <tr class="noSpacing" margin="0" padding="0" height="8">
+                    <td colspan="3" height="8" class="noSpacing"></td>
                 </tr>
                 <tr class="noSpacing" margin="0" padding="0" height="5">
-                    <td width="258" height="5" class="noSpacing"></td>
+                    <td width="248" height="5" class="noSpacing"></td>
                     <td valign="middle" height="5" width="52" align="center" class="codeCell noSpacing"></td>
-                    <td width="258" height="5" align="right" class="noSpacing"></td>
+                    <td width="248" height="5" align="right" class="noSpacing"></td>
                 </tr>
                 <tr height="20" class="headerTableRow">
-                    <td rowspan="3" width="258" height="45" class="headerTableData">
-                        <img style="max-height: 45px" src="'.$logo.'" alt="logo de Contabilum" width="180">
+                    <td rowspan="2" width="248" height="35" class="noSpacing">
+                        <img width="180" height="35" src="'.$logo.'" alt="logo"  />
                     </td>
                     <td valign="middle" height="35" width="52" rowspan="3" align="center" class="codeCell"><p style="font-size: 18px; line-height: 1">X <span style="font-size: 9px; line-height: 1"> Cod. P</span> </p></td>
-                    <td width="258" align="right" class="headerTableData"><p class="budgetTitle">'.$budgetName.'</p></td>
+                    <td width="248" align="right" class="headerTableData"><p class="budgetTitle">'.$budgetName.'</p></td>
                 </tr>
                 <tr class="headerTableRow">
                     <td align="right" class="headerTableData"><p class="smallFont">Original</p></td>
@@ -117,7 +120,7 @@ class PreviewPersonalizedService {
                     <td align="right" class="headerTableData"><p>Validez: '.$header['budget']['validityDate'].'</p></td>
                 </tr>
                 <tr class="headerTableRow">
-                    <td class="headerTableData"><p>'.$header['user']['province'].' '.$header['user']['city'].'</p></td>
+                    <td class="headerTableData"><p>'.$header['user']['city'].' '.$header['user']['province'].'</p></td>
                     <td align="right" class="headerTableData"><p>'.$documentType.': '.$header['user']['cuit'].'</p></td>
                 </tr>
                 <tr class="headerTableRow">
@@ -169,6 +172,12 @@ class PreviewPersonalizedService {
         $total = number_format(round($footer['total'], $this->decimals), $this->decimals, ',', '.');
         $symbol = $footer['currencySymbol'];
 
+        
+        $grossIncome = '';
+        if (!empty($footer['grossIncome'])) {
+            $grossIncome = '<td align="right" class="footerTableData"><p>Ingresos Brutos: '.$symbol.' '.$footer['grossIncome']. '</p></td>';
+        }
+
         return '
             <table class="footerTable">
                 <tr class="noSpacing" margin="0" height="5">
@@ -180,7 +189,7 @@ class PreviewPersonalizedService {
                 </tr>
                 <tr>
                     <td class="footerTableData"><p>'.'Son Pesos '.$toText.'</p></td>'.
-                    $this->ivasFooter($footer['ivas']).'
+                    $this->ivasFooter($footer).'
                 <tr>
                     <td colspan="2" class="footerTableData"><p style="font-size: 8px">'.nl2br($footer['observations']).'</p></td>
                 </tr>
@@ -188,24 +197,31 @@ class PreviewPersonalizedService {
                     <td class="noSpacing" margin="0" height="65" colspan="2"></td>
                 </tr>
                  <tr>
-                    <td class="footerTableData"></td>
-                    <td align="right" class="footerTableData"><p  class="budgetNumber">Importe Total: '.$symbol.' '.$total. '</p></td>
+                    <td class="footerTableData"></td>'
+                    .$grossIncome.
+                    '<td align="right" class="footerTableData"><p  class="budgetNumber">Importe Total: '.$symbol.' '.$total. '</p></td>
                 </tr>
             </table>';
     }
 
 
-    private function ivasFooter($ivas = null) : string {
-        if(!$ivas)
+    private function ivasFooter($values = null) : string {
+        if(!$values['ivas'])
             return '<td align="right" class="footerTableData"><p></p></td>';
         
         $html = '';
         $first = true;
-        foreach ($ivas as $key => $value) {
-            $value = number_format(round($value,$this->decimals),$this->decimals, ',', '.');
-            
+        
+        $netAmount = CalculateService::StrToNumConverter($values['netAmount']);        
+        
+        foreach ($values['ivas'] as $key => $value) {
+
+            $iva = is_string($key) ? CalculateService::StrToNumConverter($key) : $key;
+            $totalIva = CalculateService::calculateIva($netAmount, $iva);
+            $total = number_format(round($totalIva, $this->decimals), $this->decimals, ',', '.');
+
             if ($first){
-                $html .= '<td align="right" class="footerTableData"><p>IVA '.$key.'%: '.$value.'</p></td></tr>';
+                $html .= '<td align="right" class="footerTableData"><p>IVA '.$iva.'%: '.$values['currencySymbol'] . ''. $total.'</p></td></tr>';
                 $first = false;
                 continue;
             }
@@ -213,21 +229,21 @@ class PreviewPersonalizedService {
             $html .='
             <tr>
                 <td class="footerTableData"><p></p></td>
-                <td align="right" class="footerTableData"><p>IVA '.$key.'%: '.$value.'</p></td>
+                <td align="right" class="footerTableData"><p>IVA '.$iva.'%: '.$values['currencySymbol'] . ''. $total.'</p></td>
             </tr>';
+
         }
-        
+
         return $html;
     }
-
 
     public function htmlItems($items){
         $html = '
             <table cellpadding="3" class="itemsTable itemsTableBody">
                 <thead class="itemsTableHead">
                     <tr class="itemsTableRow">
+                        <th width="70" color="white" align="center" class="itemsTableHeader"></th>
                         <th width="60" color="white" align="center" class="itemsTableHeader"></th>
-                        <th width="80" color="white" align="center" class="itemsTableHeader"></th>
                         <th width="188" color="white" align="center" class="itemsTableHeader"></th>
                         <th width="94" color="white" align="center" class="itemsTableHeader"></th>
                         <th width="40" color="white" align="center" class="itemsTableHeader"></th>
@@ -237,8 +253,8 @@ class PreviewPersonalizedService {
                 </thead>
             <tbody height="650" class="itemsTableBody">
                  <tr class="noSpacing itemsTableRow" margin="0" height="10">
+                    <td width="70" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="80" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="188" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="94" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
@@ -258,8 +274,8 @@ class PreviewPersonalizedService {
             
             $html .= '
                 <tr height="'.$item['itemHeight'].'" valign="middle"  class="itemsTableRow">
-                    <td height="'.$item['itemHeight'].'" width="60" valign="middle" align="center" class="itemsTableData">'.$item['quantity'].'</td>
-                    <td width="80" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$code.'</td>
+                    <td height="'.$item['itemHeight'].'" width="70" valign="middle" align="center" class="itemsTableData">'.$item['quantity'].'</td>
+                    <td width="60" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$code.'</td>
                     <td width="188" height="'.$item['itemHeight'].'" valign="middle" align="center" class="itemsTableData">'.$item['description'].'</td>
                     <td width="94" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$unitPrice.'</td>
                     <td width="40" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData">'.$item['iva'].' % </td>
@@ -267,8 +283,8 @@ class PreviewPersonalizedService {
                     <td width="65" height="'.$item['itemHeight'].'" valign="middle" align="right" class="itemsTableData last">'.$total.'</td>
                 </tr>
                 <tr class="noSpacing itemsTableRow" margin="0" height="10">
+                    <td width="70" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="80" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="188" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="94" class="noSpacing itemsTableData" margin="0" height="10"></td>
                     <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>

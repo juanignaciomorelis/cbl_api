@@ -5,13 +5,15 @@ namespace App\Repositories\Mssql;
 use App\Models\Receipt;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Traits\DocumentNumberTrait;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 class ReceiptRepository
 {
     use DocumentNumberTrait;
 
-    CONST INT_MAX = 2147483647;
+    const INT_MAX = 2147483647;
+
     public function getReceipts($queryParams)
     {
         $query = Receipt::with([
@@ -32,7 +34,7 @@ class ReceiptRepository
             $condition = str_replace('-', '', $queryParams['condition']);
             if ($this->validateDocumentNumber($queryParams['condition'], JWTAuth::country())) {
                 $query->where('NroDocumento', 'like', "%{$condition}%");
-            } elseif (!preg_match('/[^0-9]/', $queryParams['condition']) && (int)$queryParams['condition'] <= self::INT_MAX)  {
+            } elseif (!preg_match('/[^0-9]/', $queryParams['condition']) && (int)$queryParams['condition'] <= self::INT_MAX) {
                 $query->where('Numero', (int)$condition);
             } elseif (str_contains($queryParams['condition'], "-")) {
                 list($salePoint, $number) = explode("-", $queryParams['condition']);
@@ -110,65 +112,77 @@ class ReceiptRepository
     }
 
     /**
-     * Create a new receipt
+     * Create or update a receipt
      *
      * @param array $payload
+     * @param int|null $receiptId
      * @return Receipt
-     * @throws \Exception
      */
-    public function create(array $payload): Receipt
+    public function saveOrUpdate(array $payload, ?int $receiptId = null): Receipt
     {
-        DB::beginTransaction();
+        $receipt = $receiptId
+            ? Receipt::findOrFail($receiptId)
+            : new Receipt();
+        $receipt->fill($payload);
+        $receipt->save();
 
-        try {
-            $receipt = new Receipt();
-            $receipt->fill($payload);
-            $receipt->save();
+        $receipt->load([
+            'user',
+            'currency.currencybase',
+            'person',
+            'salePoint',
+        ]);
 
-            $receipt->load([
-                'user',
-                'currency.currencybase',
-                'person',
-                'salePoint'
-            ]);
-
-            DB::commit();
-            return $receipt;
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+        return $receipt;
     }
 
-    /**
-     * Update a receipt
-     *
-     * @param int $id
-     * @param array $payload
-     * @return Receipt
-     * @throws \Exception
-     */
-    public function update(int $id, array $payload): Receipt
+    public static function validateSequential(int $receiptId, int $userId, int $salePointId, string $number, string $type, bool $fceMiPyme): bool
     {
-        DB::beginTransaction();
+        $existingInvoice = Receipt::where('Tipo', $type)
+            ->where('Numero', intval($number))
+            ->where('IDPuntoVenta', $salePointId)
+            ->where('IDUsuario', $userId)
+            ->where('Modo', '!=', 'E')
+            ->where('IDComprobante', '!=', $receiptId)
+            ->when($fceMiPyme, function (Builder $query) {
+                return $query->whereNotNull('Atributos')
+                    ->where('Atributos', '!=', '');
+            }, function ($query) {
+                return $query->where(function (Builder $query) {
+                    $query->whereNull('Atributos')
+                        ->orWhere('Atributos', '');
+                });
+            });
 
-        try {
-            $receipt = Receipt::findOrFail($id);
-            $receipt->fill($payload);
-            $receipt->save();
+        return $existingInvoice->exists();
+    }
 
-            $receipt->load([
-                'user',
-                'currency.currencybase',
-                'person',
-                'salePoint'
-            ]);
+    public static function findExistingInvoice(
+        int    $userId,
+        int    $salePointId,
+        string $number,
+        string $type,
+        int    $personId,
+        ?int   $receiptId = null
+    ): bool
+    {
+        return Receipt::where('Tipo', $type)
+            ->where('Numero', intval($number))
+            ->where('IDPersona', $personId)
+            ->where('IDPuntoVenta', $salePointId)
+            ->where('IDUsuario', $userId)
+            ->when($receiptId, fn($q) => $q->where('IDComprobante', '!=', $receiptId))
+            ->exists();
+    }
 
-            DB::commit();
-            return $receipt;
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+    public static function findReceiptByTypes(int $userId, int $personId, int $point, int $numeric, array $types): ?Receipt
+    {
+
+        return Receipt::where('IDUsuario', $userId)
+            ->where('IDPersona', $personId)
+            ->whereHas('salePoint', fn(Builder $query) => $query->where('Punto', $point))
+            ->where('Numero', $numeric)
+            ->when(!empty($types), fn(Builder $query) => $query->whereIn('Tipo', $types))
+            ->first();
     }
 }

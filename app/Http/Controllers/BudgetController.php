@@ -61,4 +61,9 @@ class BudgetController extends Controller
     {
         return $this->budgetService->sendMail($request->all());
     }
+
+    public function lastNumber()
+    {
+        return response()->json($this->budgetService->lastNumber(), 200);
+    }
 }

@@ -2,13 +2,18 @@
 
 namespace App\Http\Services;
 
+use App\Domain\Strategy\ReceiptStrategyFactory;
+use App\Repositories\Mssql\ReceiptDetailRepository;
 use App\Repositories\Mssql\ReceiptRepository;
-use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 
 class ReceiptService extends Service
 {
 
-    public function __construct(public ReceiptRepository $receiptRepository)
+    public function __construct(
+        private ReceiptRepository $receiptRepository,
+        private ReceiptDetailRepository $receiptDetailRepository
+    )
     {
         parent::__construct();
     }
@@ -36,25 +41,50 @@ class ReceiptService extends Service
      }
 
     /**
-     * @param array $payload
-     * @return \App\Models\Receipt
+     * Create or update a receipt.
+     *
+     * @param int $userId The user ID.
+     * @param string $email The email.
+     * @param string $country The country.
+     * @param array $receiptData The receipt data.
+     * @param int|null $receiptId The receipt ID (optional).
+     * @return \App\Models\Receipt The created or updated receipt.
      * @throws \Exception
      */
-    public function create(array $payload): \App\Models\Receipt
+    public function createOrUpdateReceipt(
+        int $userId,
+        string $email,
+        string $country,
+        array $receiptData,
+        ?int $receiptId = null
+    ): \App\Models\Receipt
     {
-        return $this->receiptRepository->create(Arr::except($payload, ['items']));
+        return $this->handleReceiptTransaction(function() use ($receiptId, $userId, $email, $country, $receiptData) {
+            $factory = ReceiptStrategyFactory::create($userId, $email, $country, $receiptId, $receiptData);
+            return $this->receiptRepository->saveOrUpdate($factory->toArray(), $receiptId);
+
+            //$this->processItems(collect($factory->getItems()), $receipt);
+
+            /*collect($factory->getTaxes())->each(function($item) use ($receipt) {
+                $item->setReceiptId($receipt->id);
+                $this->receiptDetailRepository->saveOrUpdate($item->toArray());
+            });*/
+
+        });
     }
 
     /**
-     * Update the receipt by the given ID.
+     * Handle the receipt transaction.
      *
-     * @param int $id The ID of the receipt.
-     * @param array $payload The data to update the receipt.
-     * @return \App\Models\Receipt The updated receipt.
-     * @throws \Exception
+     * @param Collection $items
+     * @param $receipt
+     * @return void The created or updated receipt.
      */
-    public function update(int $id, array $payload): \App\Models\Receipt
+    private function processItems(Collection $items, $receipt): void
     {
-        return $this->receiptRepository->update($id, Arr::except($payload, ['items']));
+        $items->isNotEmpty() && $items->each(function($item) use ($receipt) {
+            $item->setReceiptId($receipt->id);
+            $this->receiptDetailRepository->saveOrUpdate($item->toArray());
+        });
     }
 }

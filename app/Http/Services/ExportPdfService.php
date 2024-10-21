@@ -2,21 +2,20 @@
 
 namespace App\Http\Services;
 
-use App\Exceptions\ContabiliumException;
 use App\Traits\PreviewPDFTrait;
+use App\Traits\fileManagementTrait;
 use setasign\Fpdi\Tcpdf\Fpdi;
-use TCPDF;
 
-class PreviewPDFService
+class ExportPdfService
 {
     use PreviewPDFTrait;
+    use fileManagementTrait;
 
     protected $pdf;
     protected int $budgetHeight;
     protected int $tableHeight;
 
-    public function __construct()
-    {
+    public function __construct(){
         $this->budgetHeight = config('previewpdf.budget.itemsHeight');
         $this->pdf  = new Fpdi();
 
@@ -25,7 +24,7 @@ class PreviewPDFService
         $this->pdf->SetTitle('Presupuesto');
         $this->pdf->setPrintHeader(false);
         $this->pdf->setPrintFooter(false);
-        $this->pdf->SetMargins(2, 5, 5);
+        $this->pdf->SetMargins(5, 8, 8);
         $this->pdf->SetHeaderMargin(0);
         $this->pdf->SetFooterMargin(0);
     }
@@ -41,36 +40,35 @@ class PreviewPDFService
     }
 
     private function budgetHtml($id = null, $body = []){
-        $budgetPreview = new BudgetPreviewService;
+        $budgetPreview = new BudgetPdfService;
         
-        $data   = $id ? $budgetPreview->makeBudget($id) : $budgetPreview->makeBudgetBody($body);
-        
-        // Valida si es personalizado
-        //if ($data['personalized']) $budgetPreview = new PreviewPersonalizedService;
-        
-        $budgetPreview = new PreviewPersonalizedService;
-        $header = $budgetPreview->htmlHeader($data['header']);
-        $footer = $budgetPreview->htmlFooter($data['footer']);
+        $data = $id ? $budgetPreview->makeBudget($id) : $budgetPreview->makeBudgetBody($body);
 
-        $budgets = $this->arrayChunky($data['budgets'], $this->budgetHeight);
+        $personalized = isset($data['personalized']) ? $data['personalized'] : false;
+
+        $header = $budgetPreview->htmlHeader($data['header']);
+        $footer = $budgetPreview->htmlFooter($data['footer'], $personalized);
+
+        $budgets = $this->arrayChunky($data['budgets'], $this->budgetHeight, 188, 60);
         $this->tableHeight = $budgets[1];
         unset($budgets[1]);
         $budgets = $budgets[0];
         
+        $last = 0;
         foreach ($budgets as $budget){
             $this->pdf->AddPage('P', 'A4');
-            if($data['personalized']) $this->personalizedPreview();
-            $this->personalizedPreview();
             
-            $html = $budgetPreview->htmlTitle();
-
+            $html = $budgetPreview->htmlTitle($personalized);
             $html .= $header;
-
+            
             if ($budget == end($budgets))$budget['noTable'] = 1;
-            $html .= $budgetPreview->htmlItems($budget);
+            $html .= $budgetPreview->htmlItems($budget, $personalized);
             array_pop($budgets);
             
-            if(!$budgets){
+            if(!$budgets) $last = 1;
+            if($personalized) $this->personalizedPreview($last, $data['template']);
+            
+            if($last){
                 $html .= $budgetPreview->lastTable($this->tableHeight).'</tbody></table>';
                 $html .= $footer;
             } else {
@@ -93,13 +91,13 @@ class PreviewPDFService
 
 
     public function remittancesHtml($id) {
-        $remittancePreview = new RemittancesPreviewService;
+        $remittancePreview = new RemittancesPdfService;
         $data = $remittancePreview->makeRemittance($id);
         
         $header = $remittancePreview->htmlHeader($data['header']);
         $footer = $remittancePreview->htmlFooter($data['footer']);
 
-        $budgets = $this->arrayChunky($data['budgets'], $this->budgetHeight);
+        $budgets = $this->arrayChunky($data['budgets'], $this->budgetHeight, 382, 110);
         $this->tableHeight = $budgets[1];
         unset($budgets[1]);
         $budgets = $budgets[0];
@@ -126,12 +124,11 @@ class PreviewPDFService
         }
     }
 
-    private function personalizedPreview(){
-        $filePath = resource_path('pdfPreview/TemplateCBL.pdf');
-        if (!file_exists($filePath)) {
-            die("Archivo no encontrado: $filePath");
-        }
-        $this->pdf->setSourceFile($filePath);
+    private function personalizedPreview($last = 0, $templateNombre){
+
+        $tempFile = $this->getFileBudgetTemplatePersonalized($last, $templateNombre);
+
+        $this->pdf->setSourceFile($tempFile);
         $tplId = $this->pdf->importPage(1);
 
         $widthA4 = 210;
@@ -139,6 +136,8 @@ class PreviewPDFService
 
         // Usar la plantilla con tamaño A4
         $this->pdf->useTemplate($tplId, 0, 0, $widthA4, $heightA4);
+        
+        unlink($tempFile); //Elimina el archivo temporal
     }
 
 }

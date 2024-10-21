@@ -2,14 +2,14 @@
 
 namespace App\Http\Controllers;
 
-use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Exceptions\ContabiliumException;
+use App\Exceptions\ValidationErrorProcessingException;
 use App\Http\Requests\ReceiptParameterRequest;
+use App\Http\Requests\ReceiptRequest;
 use App\Http\Resources\Collection\ReceiptCollection;
 use App\Http\Resources\ReceiptResource;
 use App\Http\Services\ReceiptService;
 use App\Providers\Addons\Facades\JWTAuth;
-use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 class ReceiptController extends Controller
@@ -43,17 +43,20 @@ class ReceiptController extends Controller
     /**
      * Stores a new receipt in the system.
      *
-     * @param Request $request The request object containing the receipt data.
+     * @param ReceiptRequest $request The request object containing the receipt data.
      * @return ReceiptResource The created receipt wrapped in a resource.
      * @throws ContabiliumException if an error occurs while creating the receipt.
+     * @throws ValidationErrorProcessingException
      */
-    public function store(Request $request)
+    public function store(ReceiptRequest $request)
     {
-        $userId = JWTAuth::id();
-        $country = JWTAuth::country();
         try {
-            $payload = ReceiptStrategyFactory::create($userId, $country)->build($request->only($this->getFields()));
-            $receipt = $this->receiptService->create($payload);
+            $receipt = $this->receiptService->createOrUpdateReceipt(
+                JWTAuth::id(),
+                JWTAuth::emailJwt(),
+                JWTAuth::country(),
+                $request->only($this->getFields())
+            );
             return new ReceiptResource($receipt);
         } catch (\Exception $e) {
             throw new ContabiliumException($e->getMessage());
@@ -61,20 +64,24 @@ class ReceiptController extends Controller
     }
 
     /**
-     * Update a receipt by its ID.
+     * Updates an existing receipt in the system.
      *
-     * @param int $id
-     * @param Request $request
-     * @return ReceiptResource
-     * @throws ContabiliumException
+     * @param int $receiptId The ID of the receipt to update.
+     * @param ReceiptRequest $request The request object containing the updated receipt data.
+     * @return ReceiptResource The updated receipt wrapped in a resource.
+     * @throws ContabiliumException if an error occurs while updating the receipt.
+     * @throws ValidationErrorProcessingException
      */
-    public function update(int $id, Request $request)
+    public function update(int $receiptId, ReceiptRequest $request)
     {
-        $userId = JWTAuth::id();
-        $country = JWTAuth::country();
         try {
-            $payload = ReceiptStrategyFactory::create($userId, $country)->build($request->only($this->getFields()));
-            $receipt = $this->receiptService->update($id, $payload);
+            $receipt = $this->receiptService->createOrUpdateReceipt(
+                JWTAuth::id(),
+                JWTAuth::emailJwt(),
+                JWTAuth::country(),
+                $request->only($this->getFields()),
+                $receiptId
+            );
             return new ReceiptResource($receipt);
         } catch (\Exception $e) {
             throw new ContabiliumException($e->getMessage());
@@ -123,10 +130,10 @@ class ReceiptController extends Controller
             'shipping_error',
             'received_date',
             'observations',
-            'id_jurisdiction',
+            'jurisdiction_id',
             'user_high',
             'user_modify',
-            'id_sale_integration',
+            'sale_integration_id',
             'integration_id',
             'inventory_id',
             'remittance_number',
@@ -134,7 +141,7 @@ class ReceiptController extends Controller
             'additional_user_id',
             'commission',
             'sales_order_id',
-            'associated_receipt_id',
+            'associated_receipt',
             'date_service_since',
             'date_service_to',
             'external_ref',
@@ -144,7 +151,9 @@ class ReceiptController extends Controller
             'vat_perception_rg53293',
             'vat_perception_rg532915',
             'afip_observations',
+            'fceMiPYME',
             'items',
+            'taxes',
         ];
     }
 }
