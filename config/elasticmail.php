@@ -9,5 +9,6 @@
          'uploadFile' => 'file/upload',
          'listFile' => 'file/listall'
          ],
-     'expiresAfterDays' => 1     
+     'expiresAfterDays' => 1,
+     'view' => 'elasticMail.email_template'
     ];

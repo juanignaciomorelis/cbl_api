@@ -16,7 +16,10 @@ class ElasticMailController extends Controller
 
     public function sendMail(ElasticMailRequest $request)
     {
-        return $this->elasticMailService->sendMail($request->all());
+        $headers = $request->all();
+        $headers['iduser'] = JWTAuth::id();
+
+        return $this->elasticMailService->sendMail($headers);
     }
     
     public function listFilesMail()

@@ -35,8 +35,13 @@ class ElasticMailService extends Service
                 'apikey' => config('elasticmail.key'),
                 'subject' => $headers['subject'],
                 'to' => $headers['to'],
-                //'bodyHtml' => '<h1>TITULO DE LA PRUEBA</h1><p>' . $headers['message'] . '</p>',
-                'bodyText' => $headers['message'],
+                //'bodyText' => $headers['message'],
+                'bodyHtml' => view(config('elasticmail.view'),
+                        [
+                            'userId' => $headers['iduser'],
+                            'name' => $headers['name'],
+                            'message' => $headers['message']
+                        ])->render(),
                 'isTransactional' => true,
                 'attachments' => isset($headers['file']) ? $fileID : ''
             ];

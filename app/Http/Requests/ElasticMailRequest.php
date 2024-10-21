@@ -25,8 +25,8 @@ class ElasticMailRequest extends FormRequest
     {
         return [
             'name' => 'required|string',
-            'to' => 'required|string|email|max:255',
-            'subject' => 'required|string|max:255',
+            'to' => 'required|string|email',
+            'subject' => 'required|string|max:150',
             'message' => 'required|string|max:500',
             'entity' => 'required|in:budget',
             'id' => 'nullable|integer',
