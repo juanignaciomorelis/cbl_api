@@ -266,37 +266,39 @@ class LimitationService
 
     private function getConcepts() {
         $deleteIds = [];
-        $concept = (new ConceptsRepository)->getConcepts(['status' => 'A', 'type' => 'P,S', 'select' => 0])
-            ->orderBy('IDConcepto', 'DESC')
+        $concept = (new ConceptsRepository)->getConcepts(['status' => 'A', 'select' => 0])
+            ->orderBy('IDConcepto', 'ASC')
             ->select('IDConcepto','IDConceptoPadre')
             ->get()
             ->toArray();
 
         throw_if(!$concept, new ContabiliumException('ENTITY_NOT_FOUND'));
 
+        $stockRepository = new ConceptsStockRepository();
         $max = $this->limitationRepository->getSpecificLimitation('skus')['max'];
         
         $variantId = [];
         $conceptId = [];
         foreach ($concept as $ids) {
+            $stockRepository->updateAllStocksByConcepts([$ids['IDConcepto']]);
+
             if ($ids['IDConceptoPadre']) $variantId[$ids['IDConceptoPadre']][] = $ids['IDConcepto'];
             else $conceptId[] = $ids['IDConcepto'];
         }
         
         $i = 1;
-        if ($variantId) $deleteIds = $this->deleteIdVariants($i,$variantId,$max);
-           
-
         foreach ($conceptId as $id) {
             if ($i >= $max) $deleteIds[] = $id;
             else $this->limitationRepository->addLimitationUsage('skus', $this->planId,true);
             $i++;
         }
+        
+        if ($variantId) $deleteIds = array_merge($deleteIds, $this->deleteIdVariants($i,$variantId,$max));
 
         return $deleteIds;
     }
 
-    private function deleteIdVariants(&$i, $variants, $max){
+    private function deleteIdVariants($i, $variants, $max){
         $deleteIds = [];
         foreach ($variants as $parent => $child) {
             if ($i >= $max) {
@@ -322,7 +324,6 @@ class LimitationService
 
     private function inactivateConcept($ids){
         $conceptRepository = new ConceptsRepository();
-        $stockRepository = new ConceptsStockRepository();
         $conceptsIds = array_chunk($ids, 50);
 
         //Esto es una actualizacion de los conceptos sin tener en cuenta nada
@@ -330,7 +331,6 @@ class LimitationService
         //Revisar el update de UpdateService
         foreach ($conceptsIds as $ids) {
             $conceptRepository->inactivateConceptById($ids);
-            $stockRepository->updateAllStocksByConcepts($ids);
         }
     }
 
