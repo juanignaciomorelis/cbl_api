@@ -95,6 +95,7 @@ class BudgetService extends Service
         
         if(!$budget) throw new ContabiliumException('BUDGET_NOT_FOUND');
         
+        $payload['entity'] = 'budget';
         $payload['iduser'] = JWTAuth::id();
         $payload['filetype'] = 'application/pdf';
         $payload['file'] = $this->exportPdfService->preview($payload['id'], $payload['entity']);

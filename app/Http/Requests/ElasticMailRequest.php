@@ -11,6 +11,8 @@ use App\Exceptions\ContabiliumValidatorException;
 
 class ElasticMailRequest extends FormRequest
 {
+    private $entity;
+
     public function authorize()
     {
         //if(JWTAuth::hasRole(2) || JWTAuth::hasPermission([54,55])) return true;
@@ -19,6 +21,7 @@ class ElasticMailRequest extends FormRequest
     }
 
     public function prepareForValidation(){
+        $this->entity = str_contains($this->path(), 'elasticmail') ? 'required' : 'nullable';
     }
 
     public function rules(): array
@@ -28,7 +31,7 @@ class ElasticMailRequest extends FormRequest
             'to' => 'required|string|email',
             'subject' => 'required|string|max:150',
             'message' => 'required|string|max:500',
-            'entity' => 'required|in:budget',
+            'entity' => $this->entity . '|in:budget',
             'id' => 'nullable|integer',
             'file' => 'nullable|file|mimes:jpg,png,pdf,txt,csv,xlsx'
         ];

@@ -18,7 +18,7 @@ class ElasticMailController extends Controller
     {
         $headers = $request->all();
         $headers['iduser'] = JWTAuth::id();
-
+        //TODO: con el parametro entity e id se podria generar un presupuesto, comprobante, etc llamando al servicio especifico
         return $this->elasticMailService->sendMail($headers);
     }
     
