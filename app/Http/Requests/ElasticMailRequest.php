@@ -12,6 +12,7 @@ use App\Exceptions\ContabiliumValidatorException;
 class ElasticMailRequest extends FormRequest
 {
     private $entity;
+    private $id;
 
     public function authorize()
     {
@@ -22,6 +23,7 @@ class ElasticMailRequest extends FormRequest
 
     public function prepareForValidation(){
         $this->entity = str_contains($this->path(), 'elasticmail') ? 'required' : 'nullable';
+        $this->id = $this->entity = str_contains($this->path(), 'elasticmail') ? 'nullable' : 'required';
     }
 
     public function rules(): array
@@ -32,7 +34,7 @@ class ElasticMailRequest extends FormRequest
             'subject' => 'required|string|max:150',
             'message' => 'required|string|max:500',
             'entity' => $this->entity . '|in:budget',
-            'id' => 'nullable|integer',
+            'id' => $this->id . '|integer',
             'file' => 'nullable|file|mimes:jpg,png,pdf,txt,csv,xlsx'
         ];
     }
