@@ -288,7 +288,7 @@ class LimitationService
         
         $i = 1;
         foreach ($conceptId as $id) {
-            if ($i >= $max) $deleteIds[] = $id;
+            if ($i > $max) $deleteIds[] = $id;
             else $this->limitationRepository->addLimitationUsage('skus', $this->planId,true);
             $i++;
         }
@@ -310,7 +310,7 @@ class LimitationService
             
             if ($i < $max){
                 foreach ($child as $ids) {
-                    if ($i >= $max) $deleteIds[] = $ids;
+                    if ($i > $max) $deleteIds[] = $ids;
                     else $this->limitationRepository->addLimitationUsage('skus', $this->planId, 1, true);
                     $i++;
                 }
