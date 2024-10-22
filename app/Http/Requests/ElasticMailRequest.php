@@ -23,7 +23,7 @@ class ElasticMailRequest extends FormRequest
 
     public function prepareForValidation(){
         $this->entity = str_contains($this->path(), 'elasticmail') ? 'required' : 'nullable';
-        $this->id = $this->entity = str_contains($this->path(), 'elasticmail') ? 'nullable' : 'required';
+        $this->id = str_contains($this->path(), 'elasticmail') ? 'nullable' : 'required';
     }
 
     public function rules(): array
