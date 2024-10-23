@@ -23,7 +23,7 @@ class BudgetPdfRequest extends FormRequest
     }
 
     public function prepareForValidation(){
-        if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
+        //if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
     }
 
     /**
