@@ -236,7 +236,7 @@ class VariantService extends Service
                     $concept['fechaAlta'] = $this->parseTimestamp(date("Y-m-d H:i:s"));
                     $concept['Iva'] = (float)$concept['Iva'];
                     $concept['Estado'] = $payload['Estado'] == 'I' ? $payload['Estado']:$concept['Estado'];
-                    $concept['CodigoProveedor'] = $payload['CodigoProveedor'];
+                    $concept['CodigoProveedor'] = $concept['CodigoProveedor'] ?? null;
 
                     if($new && $payload['Tipo'] == 'P') $stocks[strtoupper($concept['Codigo'])] = $concept['stock'];
                     if(isset($concept['stock'])) unset($concept['stock']);
