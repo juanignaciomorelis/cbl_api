@@ -7,6 +7,8 @@ use App\Domain\DTO\InvoiceDTOInterface;
 use App\Domain\DTO\InvoiceTaxesDTOInterface;
 use App\Domain\DTO\ReceiptHandler;
 use App\Domain\DTO\VATCalculator;
+use App\Enums\ChannelEnum;
+use App\Models\CondicionesVenta;
 use App\Models\Receipt;
 use App\Models\Usuario;
 use App\Utilities\DateParser;
@@ -26,7 +28,7 @@ class InvoiceDTO implements InvoiceDTOInterface
 
     private ?int $id;
     private Usuario $user;
-    private Carbon $planEndDate;
+    private ?Carbon $planEndDate;
     private ?int $salesPointId;
     private ?int $personId;
     private ?string $type;
@@ -36,7 +38,6 @@ class InvoiceDTO implements InvoiceDTOInterface
     private ?string $mode;
     private ?Carbon $receiptDate;
     private ?Carbon $expirationDate;
-    private ?string $salesCondition;
     private ?string $number;
     private ?int $typeConcept;
     private ?Carbon $highDate;
@@ -45,6 +46,7 @@ class InvoiceDTO implements InvoiceDTOInterface
     private ?float $VATPerception;
     private ?float $perceptionIIBB;
     private ?int $salesConditionId;
+    private ?string $salesCondition;
     private ?int $currencyId;
     private ?float $exchangeRate;
     private ?array $attributes;
@@ -78,12 +80,15 @@ class InvoiceDTO implements InvoiceDTOInterface
     private ?float $VATPerceptionRG53293;
     private ?float $VATPerceptionRG532915;
     private ?string $afipObservations;
+    private ?ChannelEnum $channelEnum;
     private array $items;
     private array $taxes;
 
     private VATCalculator $vatCalculator;
 
     private ReceiptHandler $receiptHandler;
+
+    private ?CondicionesVenta $salesConditionModel;
 
     /**
      * @throws \Throwable
@@ -103,9 +108,8 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->vatCalculator = $vatCalculator;
         $this->receiptHandler = $receiptHandler;
 
-        $salesCondition = $this->receiptHandler->getSalesCondition($payload['sales_condition_id'] ?? $payload['sales_condition'] ?? null);
+        $this->salesConditionModel = $this->receiptHandler->getSalesCondition($payload['sales_condition_id'] ?? $payload['sales_condition'] ?? null);
         $additionalUserId = $payload['additional_user_id'] ?? $this->receiptHandler->getAdditionalUserId($payload['person_id'] ?? null);
-
         $this->id = $receiptId;
         $this->salesPointId = $payload['sales_point_id'] ?? null;
         $this->salesOrderId = $payload['sales_order_id'] ?? null;
@@ -117,7 +121,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->mode = $this->receiptHandler->getUpdatedMode($payload['type'] ?? null, $payload['mode'] ?? null);
         $this->receiptDate = isset($payload['receipt_date']) ? DateParser::parse($payload['receipt_date']) : now();
         $this->expirationDate = isset($payload['expiration_date']) ? DateParser::parse($payload['expiration_date']) : now();
-        $this->salesCondition = $salesCondition?->Nombre ?? '';
+        $this->salesCondition = $this->salesConditionModel?->Nombre ?? '';
         $this->number = $this->receiptHandler->getUpdatedReceiptNumber($this->user->IDUsuario, $this->id, Arr::only($payload, ['number', 'sales_point_id', 'type',]));
         $this->typeConcept = $payload['type_concept'] ?? null;
         $this->highDate = !$receiptId ? now() : null;
@@ -125,7 +129,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->amountNotRecorded = $payload['amount_not_recorded'] ?? null;
         $this->VATPerception = $payload['vat_perception'] ?? null;
         $this->perceptionIIBB = $payload['perception_iibb'] ?? null;
-        $this->salesConditionId = $salesCondition?->IDCondicionVenta ?? self::DEFAULT_SALES_CONDITION_ID;
+        $this->salesConditionId = $this->salesConditionModel?->IDCondicionVenta ?? self::DEFAULT_SALES_CONDITION_ID;
         $this->currencyId = $payload['currency_id'] ?? self::DEFAULT_CURRENCY_ID;
         $this->exchangeRate = $this->receiptHandler->getUpdatedExchangeRate($this->id, $this->user->IDUsuario, $payload['exchange_rate'] ?? null, $payload['currency_id'] ?? null);
         $this->attributes = $payload['attributes'] ?? null;
@@ -158,6 +162,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->VATPerceptionRG53293 = $payload['vat_perception_rg53293'] ?? null;
         $this->VATPerceptionRG532915 = $payload['vat_perception_rg532915'] ?? null;
         $this->afipObservations = $payload['afip_observations'] ?? null;
+        $this->channelEnum = !empty($payload) ? ChannelEnum::tryFrom($payload['channel'] ?? null) : null;
 
         $this->items = $payload['items'] ?? [];
         $this->taxes = $payload['taxes'] ?? [];
@@ -322,6 +327,16 @@ class InvoiceDTO implements InvoiceDTOInterface
         }
 
         return $this->receiptHandler->hasSaleOrderChanged($this->salesOrderId, collect($this->getItems()));
+    }
+
+    public function getSalesCondition(): ?CondicionesVenta
+    {
+        return $this->salesConditionModel;
+    }
+
+    public function getChannelEnum(): ChannelEnum
+    {
+        return $this->channelEnum;
     }
 
     public function getItems(): array

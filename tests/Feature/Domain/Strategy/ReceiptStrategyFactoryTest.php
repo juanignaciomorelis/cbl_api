@@ -27,7 +27,7 @@ class ReceiptStrategyFactoryTest extends TestCase
         $additionalUserRepository = $this->mock(UsuarioAdicionalRepository::class);
         $personRepository = $this->mock(PersonaRepository::class);
         $inventoryRepository = $this->mock(InventariosRepository::class);
-        $receiptHandler = \Mockery::mock(ReceiptHandler::class, [
+        \Mockery::mock(ReceiptHandler::class, [
             'userId' => 1,
             'country' => 'ar',
             'receiptRepository' => $receiptRepository,
@@ -150,6 +150,7 @@ class ReceiptStrategyFactoryTest extends TestCase
         $VATPerceptionRG53293 = 0.0,
         $VATPerceptionRG532915 = 0.0,
         $afipObservations = "Sin observaciones",
+        $channel = "posoffline",
         $items = [],
         $taxes = [],
     ) {
@@ -209,6 +210,7 @@ class ReceiptStrategyFactoryTest extends TestCase
             "vat_perception_rg53293" => $VATPerceptionRG53293,
             "vat_perception_rg532915" => $VATPerceptionRG532915,
             "afip_observations" => $afipObservations,
+            "channel" => $channel,
             "items" => $items,
             "taxes" => $taxes,
         ];

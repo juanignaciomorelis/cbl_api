@@ -3,6 +3,9 @@
 namespace Domain\DTO\Ar;
 
 use App\Domain\DTO\Ar\InvoiceDetailDTO;
+use App\Models\Concept;
+use App\Repositories\Mssql\ConceptsRepository;
+use Mockery\MockInterface;
 use Tests\TestCase;
 
 class InvoiceDetailDTOTest extends TestCase
@@ -133,4 +136,31 @@ class InvoiceDetailDTOTest extends TestCase
         $this->assertFalse($invoiceDetailDTO->getApplyPerceptionRG5329());
     }
 
+    public function testGetApplyPerceptionRG5329WithVat()
+    {
+        $this->testData['concept_id'] = 1;
+        $concept = new Concept;
+        $concept->AplicaRG5329 = true;
+        $this->mock(ConceptsRepository::class, function (MockInterface $mock) use ($concept) {
+            $mock->shouldReceive('getConceptById')
+                ->with($this->testData['concept_id'])
+                ->andReturn($concept);
+        });
+
+        $invoiceDetailDTO = new InvoiceDetailDTO($this->testData);
+        $this->assertTrue($invoiceDetailDTO->getApplyPerceptionRG5329());
+    }
+    public function testToArrayFilterNullValues()
+    {
+        $this->item['discount'] = null;
+        $this->invoiceDetailDTO = new InvoiceDetailDTO($this->item);
+
+        $expectedArray = [
+            'PrecioUnitario' => '0.00',
+            'Iva' => '0.00',
+            'Bonificacion' => '0.00',
+        ];
+
+        $this->assertEquals($expectedArray, $this->invoiceDetailDTO->toArray());
+    }
 }

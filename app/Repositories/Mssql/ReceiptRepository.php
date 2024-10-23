@@ -230,4 +230,25 @@ class ReceiptRepository
             })
             ->exists();
     }
+
+    public function hasNonSingleCollection(int $userId, int $invoiceId): bool
+    {
+        return !empty($this->executeSqlQuery('TieneCobranzasNoUnicas', [$userId, $invoiceId]));
+    }
+
+    public function hasUniqueCollectionAssociated(int $userId, int $invoiceId): bool
+    {
+        return !empty($this->executeSqlQuery('TieneCobranzasUnicas', [$userId, $invoiceId]));
+    }
+
+    public function getUniqueCollectionsAssociated(int $userId, int $invoiceId): array
+    {
+        return $this->executeSqlQuery('ObtenerCobranzasUnicasAsociadas', [$userId, $invoiceId]);
+    }
+
+    private function executeSqlQuery(string $procedure, array $params): array
+    {
+        $sql = "exec $procedure ?, ?";
+        return DB::select($sql, $params);
+    }
 }

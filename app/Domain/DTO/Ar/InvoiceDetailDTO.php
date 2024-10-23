@@ -23,11 +23,11 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
     private ?int $categoryId;
     private ?int $inventoryId;
     private ?\App\Models\Concept $cachedConcept;
-    private ?Carbon $planEndDate;
+    //private ?Carbon $planEndDate;
 
     public function __construct(array $item, Carbon $planEndDate = null)
     {
-        $this->planEndDate = $planEndDate;
+        //$this->planEndDate = $planEndDate;
         $this->id = $item['id'] ?? null;
         $this->quantity = $item['quantity'] ?? null;
         $this->concept = $item['concept'] ?? null;
@@ -41,7 +41,6 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         $this->categoryId = !empty($item['category_id']) ? (int)$item['category_id'] : null;
         $this->inventoryId = !empty($item['inventory_id']) ? (int)$item['inventory_id'] : null;
 
-        $this->cachedConcept = null;
         $this->cachedConcept = $this->getConcept();
     }
 
@@ -147,11 +146,11 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
             return null;
         }
 
-        if ($this->cachedConcept instanceof \App\Models\Concept) {
+        if (!empty($this->cachedConcept) && $this->cachedConcept instanceof \App\Models\Concept) {
             return $this->cachedConcept;
         }
 
-        $conceptRepository = new ConceptsRepository();
+        $conceptRepository = resolve(ConceptsRepository::class);
         $this->cachedConcept = $conceptRepository->getConceptById($this->conceptId);
 
         return $this->cachedConcept;

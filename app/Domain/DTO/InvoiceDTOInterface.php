@@ -2,6 +2,8 @@
 
 namespace App\Domain\DTO;
 
+use App\Enums\ChannelEnum;
+use App\Models\CondicionesVenta;
 use App\Models\Receipt;
 
 interface InvoiceDTOInterface
@@ -37,6 +39,10 @@ interface InvoiceDTOInterface
     public function getTaxes(): array;
 
     public function hasSaleOrderChanged(): bool;
+
+    public function getSalesCondition(): ?CondicionesVenta;
+
+    public function getChannelEnum(): ChannelEnum;
 
     public function hasSaleOrderOrItemsChanged(?Receipt $receipt): bool;
 

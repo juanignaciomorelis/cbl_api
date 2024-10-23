@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Events\InvoiceCreatedEvent;
 use App\Events\InvoiceCreatingEvent;
+use App\Listeners\CreateAutomaticCollection;
 use App\Listeners\DeleteReceiptDetailsListener;
 use App\Listeners\UnlinkSaleOrdersListener;
 use App\Listeners\UpdateStatusBudgetListener;
@@ -30,6 +31,7 @@ class EventServiceProvider extends ServiceProvider
         ],
         InvoiceCreatedEvent::class => [
             UpdateStatusSalesOrderListener::class,
+            CreateAutomaticCollection::class,
         ],
     ];
 

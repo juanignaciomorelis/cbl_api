@@ -111,7 +111,7 @@ class ReceiptService extends Service
             $this->processItems(collect($factory->getItems()), $receipt, $planEndDate, $user, $reprocessDatePPP);
             $this->processTaxes(collect($factory->getTaxes()), $receipt, $factory->getSubtotal());
 
-            event(new InvoiceCreatedEvent($receipt, $user->IDUsuario));
+            event(new InvoiceCreatedEvent($receipt, $user->IDUsuario, $factory->getSalesCondition(), $factory->getChannelEnum()));
 
             return $receipt->refresh();
         });

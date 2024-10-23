@@ -28,7 +28,7 @@ class ValidateCorrelative implements Rule
      */
     public function passes($attribute, $value)
     {
-        if (!Arr::has($this->payload, ['mode', 'sales_point_id',  'type', 'fceMiPYME'])) {
+        if (!Arr::has($this->payload, ['id', 'mode', 'sales_point_id',  'type', 'fceMiPYME'])) {
             return true;
         }
 
