@@ -85,7 +85,7 @@ class ReceiptController extends Controller
                 $request->input('budget_id')
             );
 
-            $this->createStockModifier($service, $user, $receipt, 'Venta stock');
+            //$this->createStockModifier($service, $user, $receipt, 'Venta stock');
 
             return response(new NewReceiptResource($receipt, $user, $email, $country, $planEndDate), Response::HTTP_CREATED);
         } catch (\Exception $e) {
@@ -128,11 +128,11 @@ class ReceiptController extends Controller
                 $receiptId
             );
 
-            $conceptChange = $factory->hasReceiptOrItemsChanged($receipt);
-            $salesOrderChange = $factory->hasSaleOrderOrItemsChanged($receipt);
+            //$conceptChange = $factory->hasReceiptOrItemsChanged($receipt);
+            //$salesOrderChange = $factory->hasSaleOrderOrItemsChanged($receipt);
 
-            $this->createStockModifier($service, $user, $receipt, 'Anulación venta stock', $conceptChange, $salesOrderChange, false, false);
-            $this->createStockModifier($service, $user, $receipt, 'Modificacion venta stock', $conceptChange, $salesOrderChange, false);
+            //$this->createStockModifier($service, $user, $receipt, 'Anulación venta stock', $conceptChange, $salesOrderChange, false, false);
+            //$this->createStockModifier($service, $user, $receipt, 'Modificacion venta stock', $conceptChange, $salesOrderChange, false);
 
             return new NewReceiptResource($receipt, $user, $email, $country, $planEndDate);
         } catch (\Exception $e) {

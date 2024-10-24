@@ -27,7 +27,7 @@ class CreateAutomaticCollection
 
     public function handle(InvoiceCreatedEvent $event): void
     {
-        if (!$this->shouldProcessEvent($event)) {
+        if ($this->shouldProcessEvent($event)) {
             return;
         }
 
@@ -96,7 +96,7 @@ class CreateAutomaticCollection
 
     private function shouldProcessEvent(InvoiceCreatedEvent $event): bool
     {
-        return $event->channel->notEquals('posoffline') && !ReceiptTypeEnum::isCreditNote($event->receipt->Tipo);
+        return $event->channel->notEquals('posoffline') && ReceiptTypeEnum::isCreditNote($event->receipt->Tipo);
     }
 
     private function checkCollections(InvoiceCreatedEvent $event): array

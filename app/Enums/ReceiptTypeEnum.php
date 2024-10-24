@@ -78,4 +78,9 @@ enum ReceiptTypeEnum: string
     {
         return $type && str_starts_with(strtoupper($type), 'NC');
     }
+
+    public static function isDebitNote(?string $type): bool
+    {
+        return $type && str_starts_with(strtoupper($type), 'ND');
+    }
 }
