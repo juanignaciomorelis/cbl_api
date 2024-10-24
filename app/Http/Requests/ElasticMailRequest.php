@@ -30,7 +30,7 @@ class ElasticMailRequest extends FormRequest
     {
         return [
             'name' => 'required|string',
-            'to' => 'required|string|email',
+            'to' => 'required|string',
             'subject' => 'required|string|max:150',
             'message' => 'required|string|max:500',
             'entity' => $this->entity . '|in:budget',
@@ -42,5 +42,14 @@ class ElasticMailRequest extends FormRequest
     public function failedValidation(Validator $validator){
         throw new ContabiliumValidatorException($validator);
     }
-
+    
+    public function passedValidation(){
+        $emails = explode(',', $this->to);
+        
+        foreach($emails as $email){
+            $mail = trim($email);
+            if (!filter_var($mail, FILTER_VALIDATE_EMAIL))
+                throw new ContabiliumException('MAIL_INVALID');
+        }
+    }
 }
