@@ -23,7 +23,7 @@ class BudgetPdfRequest extends FormRequest
     }
 
     public function prepareForValidation(){
-        if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
+        //if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
     }
 
     /**
@@ -41,13 +41,6 @@ class BudgetPdfRequest extends FormRequest
             //Persona
             'header.person' => 'required|array',
             'header.person.businessName' => 'required|string|max:200',
-            'header.person.provinceId' => 'required|integer',
-            'header.person.address' => 'nullable|string|max:100',
-            'header.person.cityId' => 'required|integer',
-            'header.person.phone' => 'nullable|string|max:50',
-            'header.person.ivaCondition' => 'required|string|max:50',
-            'header.person.documentType' => 'required|string|max:15',
-            'header.person.documentNº' => 'required|string|max:20',
             'heade.person.seller' => 'nullable|string|email|max:128',
             'header.person.salesCondition' => 'required|string|max:500',
 
