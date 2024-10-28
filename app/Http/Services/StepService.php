@@ -406,6 +406,7 @@ class StepService extends Service
                 'description' => $item->Descripcion,
                 'observations' => $item->Observaciones,
                 'edit' => false,
+                'providerCode' => $item->CodigoProveedor,
                 //'stock' => $stock,
                 'childrenAttributes' => $childerAttributes->toArray()
             ];
