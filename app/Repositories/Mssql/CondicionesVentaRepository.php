@@ -50,7 +50,7 @@ class CondicionesVentaRepository
                 'PorDefecto' => 0,
                 'IDCaja' => null,
                 'Activa' => 1, 
-                'FormaDePago' => 'débito'
+                'FormaDePago' => 'Débito'
             ]
         ];
 
