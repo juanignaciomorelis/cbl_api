@@ -23,7 +23,7 @@ class LimitationService
     private int $planId;
     private $limitationRepository;
 
-    public function __construct($userId, $country, $planId) {
+    public function __construct(int $userId, string $country, int $planId) {
         $this->userId = $userId;
         $this->country = $country;
         $this->planId = $planId;

@@ -111,7 +111,7 @@ class ConceptService extends Service
                 //Evita actualizar si el sku es = a 0
                 !$limitations->getLimitationUsages('skus')
                 && $payload['Estado'] == 'A',
-                new ContabiliumException('NO_USES')
+                new ContabiliumException('LIMITATIONS_MAX_USAGE')
             );
         }
 
