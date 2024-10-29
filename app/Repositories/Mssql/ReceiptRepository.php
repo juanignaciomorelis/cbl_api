@@ -74,16 +74,21 @@ class ReceiptRepository
     /**
      * Get a receipt by its ID
      *
-     * @param int $id The ID of the receipt
-     * @return \Illuminate\Database\Eloquent\Model|\Illuminate\Database\Eloquent\Collection|\Illuminate\Database\Eloquent\Builder|array|null The receipt model or collection, or null if not found
+     * @param int|null $id The ID of the receipt
+     * @return Receipt|null The receipt
      */
-    public function getReceiptsById($id): \Illuminate\Database\Eloquent\Model|\Illuminate\Database\Eloquent\Collection|\Illuminate\Database\Eloquent\Builder|array|null
+    public function getReceiptsById(?int $id): ?Receipt
     {
+        if (is_null($id)) {
+            return null;
+        }
+
         return Receipt::with([
             'user',
             'currency.currencybase',
             'person',
-            'salePoint'
+            'salePoint',
+            'receiptDetails',
         ])->find($id);
     }
 
@@ -95,7 +100,7 @@ class ReceiptRepository
      * @param int $salePointId The ID of the sale point
      * @return string The next receipt number
      */
-    public static function getNextReceiptNumber(string $type, int $userId, int $salePointId): string
+    public function getNextReceiptNumber(string $type, int $userId, int $salePointId): string
     {
         $number = "00000001";
 
@@ -115,33 +120,33 @@ class ReceiptRepository
      * Create or update a receipt
      *
      * @param array $payload
-     * @param int|null $receiptId
-     * @return Receipt
+     * @param Receipt|null $receipt
+     * @return Receipt|null
+     * @throws \Throwable
      */
-    public function saveOrUpdate(array $payload, ?int $receiptId = null): Receipt
+    public function saveOrUpdate(array $payload, ?Receipt $receipt): ?Receipt
     {
-        $receipt = $receiptId
-            ? Receipt::findOrFail($receiptId)
-            : new Receipt();
+        $receipt = is_a($receipt, Receipt::class) ? $receipt : new Receipt();
         $receipt->fill($payload);
-        $receipt->save();
+        $receipt->saveOrFail();
 
         $receipt->load([
             'user',
             'currency.currencybase',
             'person',
             'salePoint',
+            'receiptDetails',
+            'receiptTaxes',
         ]);
 
         return $receipt;
     }
 
-    public static function validateSequential(int $receiptId, int $userId, int $salePointId, string $number, string $type, bool $fceMiPyme): bool
+    public function validateSequential(int $receiptId, int $salePointId, string $number, string $type, bool $fceMiPyme): bool
     {
         $existingInvoice = Receipt::where('Tipo', $type)
             ->where('Numero', intval($number))
             ->where('IDPuntoVenta', $salePointId)
-            ->where('IDUsuario', $userId)
             ->where('Modo', '!=', 'E')
             ->where('IDComprobante', '!=', $receiptId)
             ->when($fceMiPyme, function (Builder $query) {
@@ -157,32 +162,93 @@ class ReceiptRepository
         return $existingInvoice->exists();
     }
 
-    public static function findExistingInvoice(
-        int    $userId,
-        int    $salePointId,
-        string $number,
+    public function findExistingInvoice(
         string $type,
-        int    $personId,
-        ?int   $receiptId = null
-    ): bool
+        int $number,
+        int $personId,
+        int $salePointId,
+    ): ?Receipt
     {
         return Receipt::where('Tipo', $type)
-            ->where('Numero', intval($number))
+            ->where('Numero', $number)
             ->where('IDPersona', $personId)
             ->where('IDPuntoVenta', $salePointId)
-            ->where('IDUsuario', $userId)
-            ->when($receiptId, fn($q) => $q->where('IDComprobante', '!=', $receiptId))
-            ->exists();
+            ->first();
     }
 
-    public static function findReceiptByTypes(int $userId, int $personId, int $point, int $numeric, array $types): ?Receipt
+    public function findReceiptByTypes(int $personId, int $point, int $numeric, array $types): ?Receipt
     {
-
-        return Receipt::where('IDUsuario', $userId)
-            ->where('IDPersona', $personId)
+        return Receipt::where('IDPersona', $personId)
             ->whereHas('salePoint', fn(Builder $query) => $query->where('Punto', $point))
             ->where('Numero', $numeric)
             ->when(!empty($types), fn(Builder $query) => $query->whereIn('Tipo', $types))
             ->first();
+    }
+
+    public function calculateOutstandingReceiptBalance(int $receiptId, int $personId): float
+    {
+        return Receipt::where('IDPersona', $personId)
+            ->where('Saldo', '>', 0)
+            ->where('IDComprobante', '!=', $receiptId)
+            ->sum('Saldo');
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    public function linkReceiptDetailPurchasesImportDetail(?Receipt $receipt, $receiptDetail, $userConfig, int $inventoryId): array
+    {
+        $receipt->receiptDetailPurchaseImportDetail()->delete();
+        $purchasesImportDetail = resolve(PurchaseImportDetailRepository::class)
+            ->getPurchasesImportDetailByInventoryValuation($userConfig, $receiptDetail['concept_id'], $inventoryId);
+
+        return resolve(ReceiptDetailPurchaseImportDetailRepository::class)
+            ->calculateDispatchesToUse($receiptDetail, $inventoryId, $purchasesImportDetail);
+    }
+
+    public function checkReceiptExistence(
+        ?int $id,
+        string $receiptType,
+        int $pointOfSaleId,
+        int $receiptNumber,
+        bool $isFceMiPYME
+    ): bool
+    {
+        return Receipt::where('Tipo', $receiptType)
+            ->where('IDPuntoVenta', $pointOfSaleId)
+            ->where('Numero', $receiptNumber)
+            ->where('Modo', '!=', 'E')
+            ->when(!is_null($id), fn(Builder $query) => $query->where('IDComprobante', '!=', $id))
+            ->when($isFceMiPYME, function (Builder $query) {
+                return $query->whereNotNull('Atributos')
+                    ->where('Atributos', '!=', '');
+            }, function (Builder $query) {
+                return $query->where(function (Builder $query) {
+                    $query->whereNull('Atributos')
+                        ->orWhere('Atributos', '');
+                });
+            })
+            ->exists();
+    }
+
+    public function hasNonSingleCollection(int $userId, int $invoiceId): bool
+    {
+        return !empty($this->executeSqlQuery('TieneCobranzasNoUnicas', [$userId, $invoiceId]));
+    }
+
+    public function hasUniqueCollectionAssociated(int $userId, int $invoiceId): bool
+    {
+        return !empty($this->executeSqlQuery('TieneCobranzasUnicas', [$userId, $invoiceId]));
+    }
+
+    public function getUniqueCollectionsAssociated(int $userId, int $invoiceId): array
+    {
+        return $this->executeSqlQuery('ObtenerCobranzasUnicasAsociadas', [$userId, $invoiceId]);
+    }
+
+    private function executeSqlQuery(string $procedure, array $params): array
+    {
+        $sql = "exec $procedure ?, ?";
+        return DB::select($sql, $params);
     }
 }

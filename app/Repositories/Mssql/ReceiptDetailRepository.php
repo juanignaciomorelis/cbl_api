@@ -21,4 +21,12 @@ class ReceiptDetailRepository
             $payload
         );
     }
+
+    public function getPreviousQuantity(int $conceptId, int $receiptId): int
+    {
+        return ReceiptDetail::query()
+            ->where('IDConcepto', $conceptId)
+            ->where('IDComprobante', $receiptId)
+            ->value('Cantidad');
+    }
 }

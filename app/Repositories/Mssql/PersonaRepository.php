@@ -98,4 +98,15 @@ class PersonaRepository
     public function getByCode(string $code) {
         return Persona::where('Codigo', $code)->first();
     }
+
+    /**
+     * Retrieves the ID of the additional user based on the given person ID.
+     *
+     * @param int $personId The ID of the person.
+     * @return int|null The ID of the additional user, or null if not found.
+     */
+    public function getAdditionalUserId(int $personId): ?int
+    {
+        return Persona::user()->where('IDPersona', $personId)->value('IDUsuarioAdicional');
+    }
 }

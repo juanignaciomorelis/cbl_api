@@ -2,6 +2,7 @@
 
 namespace App\Rules\Receipt;
 
+use App\Enums\ReceiptTypeEnum;
 use App\Models\Receipt;
 use App\Repositories\Mssql\ReceiptRepository;
 use Illuminate\Contracts\Validation\Rule;
@@ -13,8 +14,14 @@ abstract class ValidateAssociatedReceipt implements Rule
 
     private ?Receipt $receipt = null;
 
-    public function __construct(protected ?int $userId = null, protected ?array $data = [])
+    /**
+     * @var array<string, mixed>
+     */
+    protected array $data;
+
+    public function __construct(?array $data = [])
     {
+        $this->data = $data;
     }
 
     /**
@@ -22,68 +29,99 @@ abstract class ValidateAssociatedReceipt implements Rule
      *
      * @return string
      */
-    public function message()
+    public function message(): string
     {
         return '';
     }
 
-    protected function getAssociatedReceiptSpace($value): array
+    /**
+     * @param string $value
+     * @return array<int, string>
+     */
+    protected function getAssociatedReceiptSpace(string $value): array
     {
         return explode(self::SPACE_SYMBOL, $value);
     }
 
-    protected function getAssociatedReceiptHyphen($value): array
+    /**
+     * @param string $value
+     * @return array<int, string>
+     */
+    protected function getAssociatedReceiptHyphen(string $value): array
     {
         return explode(self::HYPHEN_SYMBOL, $value);
     }
 
-    protected function validateAssociatedReceiptSpace($value): bool
+    /**
+     * @param string $value
+     * @return bool
+     */
+    protected function validateAssociatedReceiptSpace(string $value): bool
     {
-        return count($value) !== 2;
+        return count($this->getAssociatedReceiptSpace($value)) === 2;
     }
 
-    protected function validateAssociatedReceiptHyphen($value): bool
-    {
-        return count($value) !== 2;
-    }
-
-    protected function findReceiptByTypes($value): ?Receipt
+    /**
+     * @param string $point
+     * @param string $number
+     * @return ?Receipt
+     */
+    protected function findReceiptByTypes(string $point, string $number): ?Receipt
     {
         if (is_a($this->receipt, Receipt::class)) {
             return $this->receipt;
         }
 
-        $point = $this->getAssociatedReceiptHyphen($value)[0];
-
-        if (! $this->validateAssociatedReceiptSpace($this->getAssociatedReceiptSpace($value))) {
-            $point = $this->getAssociatedReceiptHyphen($this->getAssociatedReceiptSpace($value)[1])[0];
-        }
-
-        $this->receipt = ReceiptRepository::findReceiptByTypes(
-            $this->userId,
+        $this->receipt = resolve(ReceiptRepository::class)->findReceiptByTypes(
             $this->data['person_id'],
             intval($point),
-            intval($this->getAssociatedReceiptHyphen($value)[1]),
+            intval($number),
             $this->getReceiptType($this->data['type'])
         );
 
         return $this->receipt;
     }
 
+    /**
+     * @param string $type
+     * @return array<int, string>
+     */
     protected function getReceiptType(string $type): array
     {
-        return match ($type) {
-            "NCA" => ["FCA", "NDA"],
-            "NCB" => ["FCB", "NDB"],
-            "NCC" => ["FCC", "NDC"],
-            "NCE" => ["FCE", "NDE"],
-            "NCM" => ["FCM", "NDM"],
-            "NDA" => ["FCA", "NCA"],
-            "NDB" => ["FCB", "NCB"],
-            "NDC" => ["FCC", "NCC"],
-            "NDE" => ["FCE", "NCE"],
-            "NDM" => ["FCM", "NCM"],
-            default => ["", ""],
-        };
+        return ReceiptTypeEnum::getRelatedReceiptTypes($type);
+    }
+
+    protected function isSingleSpaceAndDoubleHyphen(array $receiptSpaces, array $receiptHyphens): bool
+    {
+        return count($receiptSpaces) === 1 && count($receiptHyphens) === 2 && $this->areAllElementsNumeric($receiptHyphens);
+    }
+
+    protected function isDoubleSpaceAndDoubleHyphen(array $receiptSpaces, array $receiptHyphens): bool
+    {
+        return count($receiptSpaces) === 2 && count($receiptHyphens) === 2 && $this->areAllElementsNumeric($receiptHyphens);
+    }
+
+    protected function areAllElementsNumeric(array $elements): bool
+    {
+        foreach ($elements as $element) {
+            if (!is_numeric($element)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    protected function extractPointAndNumber(array $spaces, array $hyphens): array
+    {
+
+        if ($this->isSingleSpaceAndDoubleHyphen($spaces, $hyphens)) {
+            return [$hyphens[0], $hyphens[1]];
+        }
+        $spacesAux = $this->getAssociatedReceiptHyphen($spaces[1]);
+        if ($this->isDoubleSpaceAndDoubleHyphen($spaces, $spacesAux)) {
+            return [$spacesAux[0], $spacesAux[1]];
+        }
+
+        return [0, 0];
     }
 }

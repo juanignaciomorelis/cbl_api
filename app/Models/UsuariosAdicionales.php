@@ -2,10 +2,8 @@
 
 namespace App\Models;
 
-use App\Models\CustomRoles;
-use Illuminate\Database\Eloquent\Model;
-use App\Models\RolesUsuariosAdicionales;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 
 class UsuariosAdicionales extends Model
 {
