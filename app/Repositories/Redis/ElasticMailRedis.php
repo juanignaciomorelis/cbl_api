@@ -20,14 +20,6 @@ class ElasticMailRedis
         $this->redis = Redis::connection('ttl');
     }
 
-    /*
-     *  // Establecer la clave 'mi_clave' con el valor 'mi_valor'
-        Redis::set('mi_clave', 'mi_valor');
-
-        // Asignar un TTL de 24 horas (86400 segundos)
-        Redis::expire('mi_clave', 86400);
-    */
-
     public function create($value){
         return $this->redis->setex($this->key, config('elasticmail.ttl.expire'), $value);
     }

@@ -14,6 +14,6 @@
      'ttl' => [
          'keyName' => 'ELASTICMAIL_TTL_',
          'expire' => 86400, //Tiempo en segundos (24hs)
-         'totalMail' => 3
+         'totalMail' => 100
      ]
     ];
