@@ -9,6 +9,11 @@
          'uploadFile' => 'file/upload',
          'listFile' => 'file/listall'
          ],
-     'expiresAfterDays' => 1,
-     'view' => 'elasticMail.email_template'
+     'expiresAfterDays' => 1, //Tiempo en Dias
+     'view' => 'elasticMail.email_template',
+     'ttl' => [
+         'keyName' => 'ELASTICMAIL_TTL_',
+         'expire' => 86400, //Tiempo en segundos (24hs)
+         'totalMail' => 3
+     ]
     ];

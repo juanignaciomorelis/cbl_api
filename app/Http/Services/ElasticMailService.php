@@ -1,14 +1,25 @@
 <?php
 
 namespace App\Http\Services;
-use Symfony\Component\HttpFoundation\File\UploadedFile;
+
 use Carbon\Carbon;
+use App\Repositories\Redis\ElasticMailRedis;
+use Illuminate\Support\Facades\Log;
 
 class ElasticMailService extends Service
 {
-    public function sendMail($headers)
+    private $emails;
+    private $to;
+
+    public function sendMail($headers, $userId, $country)
     {
         try {
+            //Validar TTL
+            $this->emails = $headers['to'];
+            $ttl = $this->excecTTL($headers['countmails'], $userId, $country);
+
+            if (!$ttl) return response()->json(['send' => true], 200);
+
             //Subir archivo
             if (isset($headers['file'])) {
                 $uploadFile = json_decode(
@@ -21,10 +32,7 @@ class ElasticMailService extends Service
                 if ($uploadFile->success) {
                     $fileID = $uploadFile->data->fileid;
                 } else {
-                    return response()->json([
-                        'success' => false,
-                        'message' => 'No se pudo adjuntar el presupuesto, favor de volver a intentar.',
-                        ], 400);
+                    return response()->json(['send' => false, 'message' => 'Error uploading the file. Please try again.'], 400);
                 }
             }
 
@@ -34,11 +42,11 @@ class ElasticMailService extends Service
                 'fromName' => $headers['name'],
                 'apikey' => config('elasticmail.key'),
                 'subject' => $headers['subject'],
-                'to' => $headers['to'],
+                'to' => implode(", ", $this->to), //$headers['to'],
                 //'bodyText' => $headers['message'],
                 'bodyHtml' => view(config('elasticmail.view'),
                         [
-                            'userId' => $headers['iduser'],
+                            'userId' => $userId,
                             'name' => $headers['name'],
                             'message' => $headers['message']
                         ])->render(),
@@ -46,7 +54,9 @@ class ElasticMailService extends Service
                 'attachments' => isset($headers['file']) ? $fileID : ''
             ];
 
-            return $this->execCurl(config('elasticmail.endpoint.sendMail'), $post);
+            $execute = json_decode($this->execCurl(config('elasticmail.endpoint.sendMail'), $post));
+
+            return response()->json(['send' => $execute->success, 'message' => $execute->data], 200);
 
         } catch (Exception $ex) {
             echo $ex->getMessage();
@@ -59,12 +69,53 @@ class ElasticMailService extends Service
             'from' => config('elasticmail.from'),
             'apikey' => config('elasticmail.key')
         ];
-        
+
         return $this->execCurl(config('elasticmail.endpoint.listFile'), $post);
     }
     
-    private function uploadFile($entity, $id, $type, $file){
+    private function excecTTL($count, $userId, $country)
+    {
+        $redis = new ElasticMailRedis($userId, $country);
+        $ttlExist = $redis->exist();
 
+        $result = true;
+        
+        if ($ttlExist) {
+            $ttlGet = $redis->get();
+            $total = $ttlGet >= $count ? $ttlGet - $count : 0;
+            $redis->set($total);
+            if($ttlGet > 0) $this->createMailsTo($ttlGet); //Si sobran algunos usos de correo, los utiliza a todos.
+            $result = $ttlGet > 0 ? true : false; //Si sobra alguno envia correo
+        } else {
+            $total = config('elasticmail.ttl.totalMail');
+            $redis->create($total - $count);
+            $this->createMailsTo($total);
+            $result = true;
+        }
+        
+        if (!$result)
+            Log::info('El usuario ' . $userId . ' del pais ' . $country . ' tiene varios intentos de envio de correo, le queda un total de ' . $count . '.');
+
+        return $result;
+    }
+    
+    private function createMailsTo($countTotalMail)
+    {
+        $mails = explode(", ", $this->emails);
+
+        $total = $countTotalMail - 1;
+        
+        for ($i = 0; $i <= $total; $i++) {
+            if (isset($mails[$i])) {
+                $this->to[] = $mails[$i];
+            } else {
+                break;
+            }
+        }
+    }
+    
+    private function uploadFile($entity, $id, $type, $file)
+    {
         $fileName = $entity . '_' . $id . '_' . Carbon::now()->format('Y-m-d_H-i-s');
 
         //Header del correo
@@ -78,7 +129,8 @@ class ElasticMailService extends Service
         return $this->execCurl(config('elasticmail.endpoint.uploadFile'), $post);
     }
     
-    private function execCurl($endpoint, $post){
+    private function execCurl($endpoint, $post)
+    {
         //Inicializar cURL
         $ch = curl_init();
 

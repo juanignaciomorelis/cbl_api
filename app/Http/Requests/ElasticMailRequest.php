@@ -51,5 +51,7 @@ class ElasticMailRequest extends FormRequest
             if (!filter_var($mail, FILTER_VALIDATE_EMAIL))
                 throw new ContabiliumException('MAIL_INVALID');
         }
+        
+        $this->merge(['countmails' => count($emails)]);
     }
 }
