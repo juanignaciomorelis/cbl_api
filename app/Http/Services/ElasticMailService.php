@@ -54,6 +54,7 @@ class ElasticMailService extends Service
                 'attachments' => isset($headers['file']) ? $fileID : ''
             ];
 
+            //Envia correo
             $execute = json_decode($this->execCurl(config('elasticmail.endpoint.sendMail'), $post));
 
             return response()->json(['send' => $execute->success, 'message' => $execute->data], 200);
@@ -94,7 +95,7 @@ class ElasticMailService extends Service
         }
         
         if (!$result)
-            Log::info('El usuario ' . $userId . ' del pais ' . $country . ' tiene varios intentos de envio de correo, le queda un total de ' . $count . '.');
+            Log::info('ELASTICMAIL - El usuario ' . $userId . ' del pais ' . $country . ' tiene varios intentos de envio de correo, le queda un total de ' . $count . '.');
 
         return $result;
     }
