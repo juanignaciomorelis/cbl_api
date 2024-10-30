@@ -23,7 +23,19 @@ class BudgetPdfRequest extends FormRequest
     }
 
     public function prepareForValidation(){
-        //if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
+        if(isset($this->id)) return;
+
+        $fields = ['netAmount', 'nonTaxed', 'ivaAmount'];
+    
+        $footer = $this->input('footer');
+    
+        foreach ($fields as $field) {
+            if (empty($footer[$field]) || !is_numeric($footer[$field])) continue;
+    
+            $footer[$field] = number_format($footer[$field], 3, '.', '');
+        }
+    
+        $this->merge(['footer' => $footer]);
     }
 
     /**
