@@ -12,9 +12,11 @@ class IntegrationPubConfigRepository{
     public function updateIntegrationByConcept($conceptId){
 
         $integration = $this->getIntegration($conceptId)->first();
+
         if($integration){
             $integration->UsaPrecioContabilium = 0;
             $integration->ActualizaStock = 0;
+
             $integration->save();
         }
 
