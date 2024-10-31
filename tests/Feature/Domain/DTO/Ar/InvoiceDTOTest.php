@@ -999,8 +999,6 @@ class InvoiceDTOTest extends TestCase
             "sales_point_id" => $salesPointId,
             "person_id" => $personId,
             "recipient_type" => $recipientType,
-            "document_type" => $documentType,
-            "document_number" => $documentNumber,
             "mode" => $mode,
             "type" => $type,
             "receipt_date" => $receiptDate,
@@ -1053,6 +1051,10 @@ class InvoiceDTOTest extends TestCase
             "channel" => $channel,
             "items" => $items,
             "taxes" => $taxes,
+            "person" => [
+                "document_type" => $documentType,
+                "document_number" => $documentNumber,
+            ],
         ];
     }
 

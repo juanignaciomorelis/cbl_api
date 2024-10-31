@@ -84,15 +84,18 @@ class ReceiptRequest extends FormRequest
         throw new ValidationErrorProcessingException($validator);
     }
 
-    private function getFields(): array
+    /**
+     * Obtener los campos requeridos para construir el payload.
+     *
+     * @return array
+     */
+    public function getFields(): array
     {
         return [
             'user_id',
             'sales_point_id',
             'person_id',
             'recipient_type',
-            'document_type',
-            'document_number',
             'mode',
             'channel',
             'type',
@@ -144,9 +147,9 @@ class ReceiptRequest extends FormRequest
             'vat_perception_rg532915',
             'afip_observations',
             'fceMiPYME',
-            'budget_id',
             'items',
             'taxes',
+            'person',
         ];
     }
 }

@@ -3,8 +3,11 @@
 namespace App\Http\Services;
 
 use App\Contracts\Person;
-use Illuminate\Http\Request;
+use App\Enums\DocumentTypeEnum;
+use App\Models\City;
 use App\Repositories\Mssql\PersonaRepository;
+use App\Repositories\Mssql\TagPersonRepository;
+use App\Repositories\Mssql\UserRepository;
 
 class PersonaService implements Person
 {
@@ -22,10 +25,60 @@ class PersonaService implements Person
         $this->persona_repository = new PersonaRepository($country_db, $user_id);
     }
 
-    public function create(Request $request)
+    public function updateOrCreate(int $userId, string $email, array $data, ?int $personId = null)
     {
-    }
+        $cityId = $data['city_id'] ?? null;
+        if (empty($cityId)) {
+            $cityId = City::where('IDProvincia', $data['province_id'])
+                ->where("Nombre", "sin identificar")
+                ->value('IDCiudad');
+        }
+        $isRetentionAgent = resolve(UserRepository::class)->isRetentionAgent($userId);
+        $personData = [
+            "FechaAlta" => now(),
+            "IDUsuario" => $userId,
+            "IDUsuarioAdicional" => $data['additional_user_id'] ?? null,
+            "Tipo" => strtoupper($data['type']),
+            "RazonSocial" => !empty($data['social_reason']) ? strtoupper($data['social_reason']) : "",
+            "NombreFantansia" => !empty($data['fantasy_name']) ? strtoupper($data['fantasy_name']) : "",
+            "CondicionIva" => $data['vat_condition'],
+            "TipoDocumento" => $this->getDocumentType($data['vat_condition'], $data['document_type']),
+            "NroDocumento" => preg_replace('/[^0-9]/', '', $data['document_number']),
+            "Personeria" => $data['personality'] ?? '',
+            "Email" => strtolower($email),
+            "Telefono" => $this->trimPhone($data['phone']),
+            "Observaciones" => $data['observations'],
+            "EmailsEnvioFc" => strtolower($email),
+            "TipoComprobanteDefecto" => "",
+            "AlicuotaIvaDefecto" => "",
+            "Codigo" => $data['code'] ?? null,
+            "IDPais" => $data['country_id'] ?? 10,
+            "IDProvincia" => $data['province_id'] ?? 2,
+            "IDCiudad" => $cityId,
+            "Domicilio" => $this->trimAndUppercaseAddress($data['address'] ?? null),
+            "PisoDepto" => $this->trimFloor($data['floor'] ?? null),
+            "CodigoPostal" => $this->trimPostalCode($data['postal_code'] ?? null),
+            "IDListaPrecio" => $data['price_list_id'] && $data['type'] === "C" ? $data['price_list_id'] : null,
+            "ExentoRetIIBB" => $data['exempt_ret_iibb'],
+            "ExentoPerIIBB" => $data['exempt_per_iibb'],
+            "ExentoRetIIBBArba" => $data['exempt_ret_iibb_arba'],
+            "ExentoPerIIBBArba" => $data['exempt_per_iibb_arba'],
+            "LimiteDescubierto" => $this->setOverdraftLimit($data['discovered_limit']),
+        ];
 
+        if ($isRetentionAgent) {
+            $personData['SituacionGanancias'] = $data['earnings_situation'] ?? null;
+            $personData['RegimenGananciasDef'] = $data['def_earnings_regime'] ?? null;
+        }
+
+        $person = !empty($personId)
+            ? $this->persona_repository->update($personId, $personData)
+            : $this->persona_repository->create($personData);
+
+        resolve(TagPersonRepository::class)->updatePersonTags($person?->IDPersona, $data['tags'] ?? []);
+
+        return $person;
+    }
 
     public function createBilytTreggo()
     {
@@ -84,5 +137,56 @@ class PersonaService implements Person
      */
     public function show($id){
         return $this->personRepo->getById($id)->first();
+    }
+
+    private function getVatCondition(?string $vatCondition, ?string $documentType): string
+    {
+        if (empty($documentType)) {
+            return 'CF';
+        }
+
+        return $vatCondition ?? DocumentTypeEnum::CUIT->equals($documentType) ? 'RI' : 'CF';
+    }
+
+    private function getDocumentType(string $vatCondition, string $documentType): string
+    {
+        return in_array(strtoupper($vatCondition), ["RI", "EX", "MO", "NA"]) ? 'CUIT' : $documentType;
+    }
+
+    private function trimData(?string $value, int $maxLength): string
+    {
+        if ($value) {
+            return strlen($value) > $maxLength ? substr($value, 0, $maxLength) : $value;
+        }
+        return '';
+    }
+
+    private function trimAndUppercaseAddress(?string $address): string
+    {
+        if ($address) {
+            $data = $this->trimData($address, 100);
+            return strtoupper($data);
+        }
+        return '';
+    }
+
+    private function trimFloor(?string $floor): string
+    {
+        return $this->trimData($floor, 10);
+    }
+
+    private function trimPostalCode(?string $postalCode): string
+    {
+        return $this->trimData($postalCode, 10);
+    }
+
+    private function trimPhone(?string $phone): string
+    {
+        return $this->trimData($phone, 50);
+    }
+
+    private function setOverdraftLimit(?string $discoveredLimit): ?float
+    {
+        return $discoveredLimit ? (float) str_replace(".", ",", $discoveredLimit) : null;
     }
 }

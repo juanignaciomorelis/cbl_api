@@ -3,8 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Services\Stock\Contracts\StockServiceFactoryInterface;
-use App\Domain\Services\Stock\SaleStockServiceFactory;
-use App\Domain\Services\Stock\StockServiceFactory;
 use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Enums\StockMovementTypeEnum;
 use App\Exceptions\ContabiliumException;
@@ -13,8 +11,8 @@ use App\Http\Requests\ReceiptParameterRequest;
 use App\Http\Requests\ReceiptRequest;
 use App\Http\Resources\Collection\ReceiptCollection;
 use App\Http\Resources\NewReceiptResource;
+use App\Http\Services\PersonaService;
 use App\Http\Services\ReceiptService;
-use App\Http\Services\SaleOrderService;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\KardexRepository;
@@ -27,7 +25,10 @@ class ReceiptController extends Controller
     /**
      * @throws \Throwable
      */
-    public function __construct(private readonly ReceiptService $receiptService, private readonly SaleOrderService $saleOrderService)
+    public function __construct(
+        private readonly ReceiptService $receiptService
+        //private readonly SaleOrderService $saleOrderService,
+    )
     {
         if (JWTAuth::check()) {
             throw_unless(Gate::forUser(JWTAuth::user())
@@ -72,9 +73,19 @@ class ReceiptController extends Controller
         $planEndDate = JWTAuth::planEndDate();
         try {
             $factory = $this->createReceiptFactory($request, $user, $email, $country, $planEndDate);
-            $service = StockServiceFactory::handle(SaleStockServiceFactory::class);
 
-            $this->updateSalesOrderReservations($service, $user, $request->input('sales_order_id'), 'Guardar. EsNuevo:S');
+            if (!$request->filled('person_id')) {
+                $person = resolve(PersonaService::class)->updateOrCreate(
+                    userId: $user->IDUsuario,
+                    email: $email,
+                    data: $request->input('person')
+                );
+                $factory->setPersonId($person->IDPersona);
+            }
+
+            //$service = StockServiceFactory::handle(SaleStockServiceFactory::class);
+
+            //$this->updateSalesOrderReservations($service, $user, $request->input('sales_order_id'), 'Guardar. EsNuevo:S');
 
             $receipt = $this->receiptService->createOrUpdateReceipt(
                 $factory,
@@ -115,8 +126,17 @@ class ReceiptController extends Controller
             }
 
             $factory = $this->createReceiptFactory($request, $user, $email, $country, $planEndDate, $receiptId);
-            $service = StockServiceFactory::handle(SaleStockServiceFactory::class);
-            $this->updateSalesOrderReservations($service, $user, $request->input('sales_order_id'), 'Guardar. EsNuevo:N');
+
+            if (!$request->filled('person_id')) {
+                $person = resolve(PersonaService::class)->updateOrCreate(
+                    userId: $user->IDUsuario,
+                    email: $email,
+                    data: $request->input('person')
+                );
+                $factory->setPersonId($person->IDPersona);
+            }
+            //$service = StockServiceFactory::handle(SaleStockServiceFactory::class);
+            //$this->updateSalesOrderReservations($service, $user, $request->input('sales_order_id'), 'Guardar. EsNuevo:N');
 
             $receipt = $this->receiptService->createOrUpdateReceipt(
                 $factory,
@@ -143,19 +163,19 @@ class ReceiptController extends Controller
     /**
      * @throws \Throwable
      */
-    private function updateSalesOrderReservations($service, $user, $salesOrderId, $description)
+    /*private function updateSalesOrderReservations($service, $user, $salesOrderId, $description)
     {
         if (!empty($salesOrderId)) {
             $this->saleOrderService->updateReservations($service, $user, $salesOrderId, $description, false);
         }
-    }
+    }*/
 
     /**
      * @throws \Throwable
      */
     private function createReceiptFactory($request, $user, $email, $country, $planEndDate, $receiptId = null)
     {
-        return ReceiptStrategyFactory::create($user, $email, $country, $planEndDate, $request->only($this->getFields()), $receiptId);
+        return ReceiptStrategyFactory::create($user, $email, $country, $planEndDate, $request->only($request->getFields()), $receiptId);
     }
 
     private function createStockModifier(
@@ -179,75 +199,5 @@ class ReceiptController extends Controller
             isAddition: $isAddition,
             isNew: $isNew
         );
-    }
-
-    /**
-     * Obtener los campos requeridos para construir el payload.
-     *
-     * @return array
-     */
-    private function getFields(): array
-    {
-        return [
-            'user_id',
-            'sales_point_id',
-            'person_id',
-            'recipient_type',
-            'document_type',
-            'document_number',
-            'mode',
-            'channel',
-            'type',
-            'receipt_date',
-            'expiration_date',
-            'total_net_amount',
-            'total_gross_amount',
-            'number',
-            'type_concept',
-            'sent',
-            'balance',
-            'amount_not_recorded',
-            'vat_perception',
-            'perception_iibb',
-            'currency_id',
-            'exchange_rate',
-            'apply_perception_rg5329',
-            'high_date',
-            'process_date',
-            'sales_condition_id',
-            'sales_condition',
-            'attributes',
-            'cae',
-            'cae_date',
-            'error',
-            'send_date',
-            'shipping_error',
-            'received_date',
-            'observations',
-            'jurisdiction_id',
-            'user_high',
-            'user_modify',
-            'sale_integration_id',
-            'integration_id',
-            'inventory_id',
-            'remittance_number',
-            'purchase_order_number',
-            'additional_user_id',
-            'commission',
-            'sales_order_id',
-            'associated_receipt',
-            'date_service_since',
-            'date_service_to',
-            'external_ref',
-            'pos_origin_id',
-            'modification_date',
-            'seller_id',
-            'vat_perception_rg53293',
-            'vat_perception_rg532915',
-            'afip_observations',
-            'fceMiPYME',
-            'items',
-            'taxes',
-        ];
     }
 }

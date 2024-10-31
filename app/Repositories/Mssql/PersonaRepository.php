@@ -95,8 +95,13 @@ class PersonaRepository
      * @param string $code The code of the persona.
      * @return Model|Collection|null The persona model instance or null if not found.
      */
-    public function getByCode(string $code) {
-        return Persona::where('Codigo', $code)->first();
+    public function getByCode(string $code, ?string $type = null): Model|Collection|null
+    {
+        return Persona::where('Codigo', $code)
+            ->when($type, function ($query, $type) {
+                return $query->where('Tipo', $type);
+            })
+            ->first();
     }
 
     /**
@@ -108,5 +113,42 @@ class PersonaRepository
     public function getAdditionalUserId(int $personId): ?int
     {
         return Persona::user()->where('IDPersona', $personId)->value('IDUsuarioAdicional');
+    }
+
+    /**
+     * Updates a person by their ID.
+     *
+     * @param int $id The ID of the person to update.
+     * @param array $data The data to update.
+     * @return Model|int|null The updated person if found, null otherwise.
+     */
+    public function update(int $id, array $data): Model|int|null
+    {
+        $person = $this->getById($id);
+        if (!$person) {
+            return null;
+        }
+        $person->update($data);
+
+        return $person;
+    }
+
+    /**
+     * Finds a Persona by their document number, with an optional VAT condition check.
+     *
+     * @param string $documentNumber The document number of the person.
+     * @param bool $checkVatCondition Whether to check the VAT condition.
+     * @return Persona|null The Persona object if found, or null if not.
+     */
+    public function findPersonaByDocument(string $documentNumber, bool $checkVatCondition = false): ?Persona
+    {
+        $query = Persona::where('NroDocumento', $documentNumber)
+            ->where('NroDocumento', '!=', '');
+
+        if ($checkVatCondition) {
+            $query->where('CondicionIva', 'CF');
+        }
+
+        return $query->first();
     }
 }

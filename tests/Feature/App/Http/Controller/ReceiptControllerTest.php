@@ -149,8 +149,6 @@ class ReceiptControllerTest extends TestCase
             'sales_point_id' => 1,
             'type' => 'FCA',
             'recipient_type' => 1,
-            'document_type' => 'CUIT',
-            'document_number' => '20370430374',
             'sales_condition' => 'Efectivo',
             'mode' => 'T',
             'receipt_date' => '01/01/2022',
@@ -187,7 +185,11 @@ class ReceiptControllerTest extends TestCase
                     'amount' => 123,
                     'type' => 1
                 ]
-            ]
+            ],
+            'person' => [
+                'document_type' => 'CUIT',
+                'document_number' => '20370430374',
+            ],
         ]);
 
         $response->assertCreated();

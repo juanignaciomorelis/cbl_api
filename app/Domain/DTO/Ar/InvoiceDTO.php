@@ -107,7 +107,6 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->planEndDate = $planEndDate;
         $this->vatCalculator = $vatCalculator;
         $this->receiptHandler = $receiptHandler;
-
         $this->salesConditionModel = $this->receiptHandler->getSalesCondition($payload['sales_condition_id'] ?? $payload['sales_condition'] ?? null);
         $additionalUserId = $payload['additional_user_id'] ?? $this->receiptHandler->getAdditionalUserId($payload['person_id'] ?? null);
         $this->id = $receiptId;
@@ -116,8 +115,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->personId = $payload['person_id'] ?? null;
         $this->type = $payload['type'] ?? null;
         $this->recipientType = isset($payload['recipient_type']) ? Str::upper($payload['recipient_type']) : null;
-        $this->documentType = $payload['document_type'] ?? null;
-        $this->documentNumber = $payload['document_number'] ?? null;
+        $this->initializeDocumentDetails($payload);
         $this->mode = $this->receiptHandler->getUpdatedMode($payload['type'] ?? null, $payload['mode'] ?? null);
         $this->receiptDate = isset($payload['receipt_date']) ? DateParser::parse($payload['receipt_date']) : now();
         $this->expirationDate = isset($payload['expiration_date']) ? DateParser::parse($payload['expiration_date']) : now();
@@ -180,6 +178,11 @@ class InvoiceDTO implements InvoiceDTOInterface
     public function setTaxes(array $taxes): void
     {
         $this->taxes = $taxes;
+    }
+
+    public function setPersonId(int $personId): void
+    {
+        $this->personId = $personId;
     }
 
     public function toArray(): array
@@ -389,5 +392,12 @@ class InvoiceDTO implements InvoiceDTOInterface
     private function doConceptsMatch($receiptValue, $dataValue, $receiptConcepts, $dataConcepts): bool
     {
         return $receiptValue === $dataValue && !empty($receiptConcepts) && $receiptConcepts->diffAssoc($dataConcepts)->isEmpty();
+    }
+
+    private function initializeDocumentDetails(array $payload): void
+    {
+        $person = $payload['person'] ?? [];
+        $this->documentType = $person['document_type'] ?? null;
+        $this->documentNumber = $person['document_number'] ?? null;
     }
 }
