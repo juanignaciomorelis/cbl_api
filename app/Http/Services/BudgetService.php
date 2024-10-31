@@ -14,30 +14,34 @@ use App\Repositories\Mssql\PersonaRepository;
 use App\Exports\BudgetExport;
 use App\Exports\BudgetDetailedExport;
 use Maatwebsite\Excel\Facades\Excel;
+use App\Http\Services\ElasticMailService;
 use App\Http\Services\CalculateService;
+use App\Http\Services\ExportPdfService;
 
 class BudgetService extends Service
 {
-
     public function __construct(
             public BudgetRepository   $budgetRepository,
             public PersonaRepository  $personaRepository,
             public CurrencyRepository $currencyRepository,
-            public CalculateService $calculateService
-    )
+            public ElasticMailService $elasticMailService,
+            public CalculateService $calculateService,
+            public ExportPdfService $exportPdfService
+            )
     {
     }
 
-     public function getBudgets(array $queryParams = []){
-         $this->defaultLimit($queryParams['limit'] ?? null);
+    public function getBudgets(array $queryParams = [])
+    {
+        $this->defaultLimit($queryParams['limit'] ?? null);
 
-         $query = $this->budgetRepository->getBudgets($queryParams);
-         if ($queryParams['paginate'] ?? null){
-             return $query->paginate($this->limit);
-         }
+        $query = $this->budgetRepository->getBudgets($queryParams);
+        if ($queryParams['paginate'] ?? null){
+            return $query->paginate($this->limit);
+        }
 
-         return $query->limit($this->limit)->get();
-     }
+        return $query->limit($this->limit)->get();
+    }
 
     public function getBudget($id)
     {
@@ -53,24 +57,27 @@ class BudgetService extends Service
         return $this->budgetRepository->delete($id);
     }
 
-    public function store(array $payload = []){
-        if($this->validate($payload) && $this->validateItem($payload['items'])){
+    public function store(array $payload = [])
+    {
+        if($this->validate($payload) && $this->validateItem($payload['items'])) {
             $payload['Numero'] = $this->getNextNumber();
             return $this->budgetRepository->store($payload);
-        }else{
+        }else {
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
      }
 
-    public function update(array $payload = [] , $id){
-        if($this->validate($payload) && $this->validateItem($payload['items'])){
+    public function update(array $payload = [] , $id)
+    {
+        if($this->validate($payload) && $this->validateItem($payload['items'])) {
             return $this->budgetRepository->update($payload, $id);
-        }else{
+        }else {
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
-    
-    public function excelExport(array $queryParams = []){
+
+    public function excelExport(array $queryParams = [])
+    {
         $query = $this->budgetRepository->getBudgets($queryParams)->get();
 
         if(isset($queryParams['type']) && $queryParams['type'] == 'detailed')
@@ -78,12 +85,29 @@ class BudgetService extends Service
 
         return Excel::download(new BudgetExport($query), 'budgets.xlsx', \Maatwebsite\Excel\Excel::XLSX);
     }
-    
+
+    public function sendMail($payload)
+    {
+        //TODO: Validar que exista el BUDGETID para el USUARIO
+        if(!isset($payload['id']) || !$payload['id']) throw new ContabiliumException('BUDGET_ID_REQUIRED_ERROR');
+        
+        $budget = $this->budgetRepository->getBudget($payload['id']);
+        
+        if(!$budget) throw new ContabiliumException('BUDGET_NOT_FOUND');
+        
+        $payload['entity'] = 'budget';
+        $payload['filetype'] = 'application/pdf';
+        $payload['file'] = $this->exportPdfService->preview($payload['id'], $payload['entity']);
+        
+        return $this->elasticMailService->sendMail($payload, JWTAuth::id(), JWTAuth::country());
+    }
+
     public function lastNumber(){
         return ['number' => $this->getNextNumber(true)];
     }
 
-    private function validate($budget){
+    private function validate($budget)
+    {
         //Valida si existe el cliente seleccionado
         if (!$this->personaRepository->getById($budget['IDPersona'])->first()) {
             throw new ContabiliumException('CUSTOMER_SELECTED_NOT_FOUND');
@@ -106,8 +130,9 @@ class BudgetService extends Service
 
         return true;
     }
-     
-    private function validateItem($items) {
+
+    private function validateItem($items)
+    {
         foreach ($items as $item) {
             if (is_null($item['IDConcepto'])) {
                 continue;
@@ -135,5 +160,4 @@ class BudgetService extends Service
         
         return $nextNumber;
     }
-
 }
