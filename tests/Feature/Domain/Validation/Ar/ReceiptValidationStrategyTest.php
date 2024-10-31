@@ -73,7 +73,7 @@ class ReceiptValidationStrategyTest extends TestCase
         $this->assertArrayHasKey('id', $result);
         $this->assertArrayHasKey('sales_point_id', $result);
         $this->assertArrayHasKey('type', $result);
-        $this->assertArrayHasKey('document_number', $result);
+        $this->assertArrayHasKey('person.document_number', $result);
         $this->assertArrayHasKey('receipt_date', $result);
         $this->assertArrayHasKey('expiration_date', $result);
         $this->assertArrayHasKey('type_concept', $result);
@@ -88,8 +88,8 @@ class ReceiptValidationStrategyTest extends TestCase
         $this->assertEquals('required', $result['sales_point_id'][0]);
         $this->assertEquals('required', $result['type'][0]);
         $this->assertEquals('required', $result['recipient_type']);
-        $this->assertEquals('required', $result['document_type'][0]);
-        $this->assertEquals('required_with:document_type', $result['document_number'][0]);
+        $this->assertEquals('required', $result['person.document_type'][0]);
+        $this->assertEquals('required_with:person.document_type', $result['person.document_number'][0]);
     }
 
     public function testGetRulesInvalidData()
@@ -132,8 +132,8 @@ class ReceiptValidationStrategyTest extends TestCase
 
         $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
         $errors = $validator->errors()->toArray();
-        $this->assertArrayHasKey('document_number', $errors);
-        $this->assertEquals('El número de documento no es válido.', $errors['document_number'][0]);
+        $this->assertArrayHasKey('person.document_number', $errors);
+        $this->assertEquals('El número de documento no es válido.', $errors['person.document_number'][0]);
     }
 
     public function testDocumentNumberWithDNI()
@@ -148,8 +148,8 @@ class ReceiptValidationStrategyTest extends TestCase
 
         $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
         $errors = $validator->errors()->toArray();
-        $this->assertArrayHasKey('document_number', $errors);
-        $this->assertEquals('El número de documento no es válido.', $errors['document_number'][0]);
+        $this->assertArrayHasKey('person.document_number', $errors);
+        $this->assertEquals('El número de documento no es válido.', $errors['person.document_number'][0]);
     }
 
     public function testValidatesTypeField()
@@ -638,8 +638,6 @@ class ReceiptValidationStrategyTest extends TestCase
             "sales_point_id" => $salesPointId,
             "person_id" => $personId,
             "recipient_type" => $recipientType,
-            "document_type" => $documentType,
-            "document_number" => $documentNumber,
             "mode" => $mode,
             "type" => $type,
             "receipt_date" => $receiptDate,
@@ -692,6 +690,10 @@ class ReceiptValidationStrategyTest extends TestCase
             "fceMiPyME" => $fceMiPyME,
             "items" => $items,
             "taxes" => $taxes,
+            "person" => [
+                "document_type" => $documentType,
+                "document_number" => $documentNumber,
+            ],
         ];
     }
 

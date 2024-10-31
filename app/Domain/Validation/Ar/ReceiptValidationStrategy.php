@@ -8,6 +8,7 @@ use App\Enums\DocumentTypeEnum;
 use App\Enums\ModeTypeEnum;
 use App\Enums\ReceiptTypeEnum;
 use App\Models\Usuario;
+use App\Repositories\Mssql\UserRepository;
 use App\Rules\Receipt\CheckCollectionAmount;
 use App\Rules\Receipt\CheckReceiptAttributesRule;
 use App\Rules\Receipt\CreditNoteRule;
@@ -19,8 +20,11 @@ use App\Rules\Receipt\ValidateAssociatedReceiptFormat;
 use App\Rules\Receipt\ValidateAssociatedReceiptIssued;
 use App\Rules\Receipt\ValidateAssociatedReceiptIssuedE;
 use App\Rules\Receipt\ValidateAssociatedReceiptType;
+use App\Rules\Receipt\ValidateCode;
 use App\Rules\Receipt\ValidateCorrelative;
+use App\Rules\Receipt\ValidateDocument;
 use App\Rules\Receipt\ValidClosedPeriod;
+use App\Rules\Receipt\ValidCUITRule;
 use App\Rules\Receipt\ValidDocumentNumber;
 use App\Rules\Receipt\ValidInventory;
 use App\Rules\Receipt\ValidJurisdiction;
@@ -74,8 +78,8 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'sales_condition_id' => $this->getSalesConditionIdRule(),
             'type' => $this->getTypeRule($data),
             'recipient_type' => 'required',
-            'document_type' => ['required', Rule::in(DocumentTypeEnum::values())],
-            'document_number' => $this->getDocumentNumberRule($data),
+            'person.document_type' => ['required', Rule::in(DocumentTypeEnum::values())],
+            'person.document_number' => $this->getDocumentNumberRule($data),
             'mode' => ['required', Rule::in(ModeTypeEnum::values())],
             'receipt_date' => $this->getReceiptDateRule($data),
             'expiration_date' => ['required', 'date_format:d/m/Y', 'after:receipt_date'],
@@ -102,6 +106,10 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 Rule::exists('Presupuestos', 'IDPresupuesto'),
             ],
         ];
+
+        if (empty($data['person_id'])) {
+            $rules = array_merge($rules, $this->getPersonRule($this->user->IDUsuario, $data['person'] ?? []));
+        }
 
         if (!empty($data['items'])) {
             $rules = array_merge($rules, $this->receiptDetailValidation->getRules($data['items']));
@@ -136,11 +144,13 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'type.App\\Rules\\Receipt\\ExportInvoicePerceptionRule' => 'Los comprobantes de exportación estan exentos de percepciones, por favor modifique las percepciones de IVA e IIBB.',
             'type.App\\Rules\\Receipt\\CreditNoteRule' => 'No se puede guardar como nota de crédito porque tiene una cobranza asociada.',
             'recipient_type.required' => 'El :attribute es obligatorio.',
-            'document_type.required' => 'Tenés que indicar el :attribute.',
-            'document_type.in' => 'El :attribute seleccionado no es válido.',
+            'person.document_type.required' => 'Tenés que indicar el :attribute.',
+            'person.document_type.in' => 'El :attribute seleccionado no es válido.',
             'document_number.required_with' => 'Tenés que :attribute de documento.',
             'document_number.numeric' => 'El :attribute tiene que ser un valor numérico.',
-            'document_number.App\\Rules\\Receipt\\ValidDocumentNumber' => 'El :attribute no es válido.',
+            'person.document_number.App\\Rules\\Receipt\\ValidDocumentNumber' => 'El :attribute no es válido.',
+            'person.document_number.App\\Rules\\Receipt\\ValidCUITRule' => 'El CUIT ingresado ya se encuentra registrado.',
+            'person.document_number.App\\Rules\\Receipt\\ValidateDocument' => 'El cliente ya se encuentra registrado.',
             'mode.required' => 'El :attribute es obligatorio.',
             'mode.in' => 'El :attribute seleccionado no es válido.',
             'receipt_date.required' => 'Tenés que ingresar la :attribute.',
@@ -187,6 +197,32 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'inventory_id.required' => 'Por favor, configure su :attribute principal',
             'sales_order_id.exists' => 'No existe una :attribute relacionada a la orden :input.',
             'budget_id.exists' => 'El :attribute seleccionado no existe.',
+            'person.type.required' => 'Tenés que indicar el tipo de :attribute.',
+            'person.type.string' => 'El tipo de :attribute tiene que ser una cadena de texto.',
+            'person.type.in' => 'El tipo de :attribute seleccionado no es válido.',
+            'person.social_reason.string' => 'La :attribute tiene que ser una cadena de texto.',
+            'person.fantasy_name.string' => 'El :attribute tiene que ser una cadena de texto.',
+            'person.vat_condition.required' => 'Tenés que indicar la :attribute.',
+            'person.vat_condition.string' => 'La :attribute tiene que ser una cadena de texto.',
+            'person.personality.string' => 'La :attribute tiene que ser una cadena de texto.',
+            'person.phone.string' => 'El :attribute tiene que ser una cadena de texto.',
+            'person.phone.max' => 'El :attribute no puede superar los 50 caracteres.',
+            'person.observations.string' => 'Las :attribute tienen que ser una cadena de texto.',
+            'person.code.string' => 'El :attribute tiene que ser una cadena de texto.',
+            'person.country_id.numeric' => 'El :attribute tiene que ser un valor numérico.',
+            'person.province_id.numeric' => 'El :attribute tiene que ser un valor numérico.',
+            'person.city_id.numeric' => 'El :attribute tiene que ser un valor numérico.',
+            'person.address.string' => 'El :attribute tiene que ser una cadena de texto.',
+            'person.floor.string' => 'El :attribute tiene que ser una cadena de texto.',
+            'person.postal_code.string' => 'El :attribute tiene que ser una cadena de texto.',
+            'person.price_list_id.numeric' => 'La :attribute tiene que ser un valor numérico.',
+            'person.exempt_ret_iibb.boolean' => 'El :attribute tiene que ser un valor booleano.',
+            'person.exempt_per_iibb.boolean' => 'El :attribute tiene que ser un valor booleano.',
+            'person.exempt_ret_iibb_arba.boolean' => 'El :attribute tiene que ser un valor booleano.',
+            'person.exempt_per_iibb_arba.boolean' => 'El :attribute tiene que ser un valor booleano.',
+            'person.discovered_limit.decimal' => 'El :attribute tiene que ser un valor decimal.',
+            'person.earnings_situation.string' => 'La :attribute tiene que ser una cadena de texto.',
+            'person.def_earnings_regime.string' => 'El :attribute tiene que ser una cadena de texto.',
         ];
 
         if (!empty($this->data['items'])) {
@@ -220,8 +256,8 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'expiration_date' => 'fecha de vencimiento',
             'number' => 'número de comprobante',
             'recipient_type' => 'tipo de receptor',
-            'document_type' => 'tipo de documento',
-            'document_number' => 'número de documento',
+            'person.document_type' => 'tipo de documento',
+            'person.document_number' => 'número de documento',
             'currency_id' => 'moneda',
             'items' => 'items',
             'taxes' => 'impuestos',
@@ -234,6 +270,29 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'sales_condition' => 'condición de venta',
             'sales_order_id' => 'orden de venta',
             'budget_id' => 'presupuesto',
+            'person.additional_user_id' => 'usuario adicional',
+            'person.type' => 'tipo de persona',
+            'person.social_reason' => 'razón social',
+            'person.fantasy_name' => 'nombre de fantasía',
+            'person.vat_condition' => 'condición de IVA',
+            'person.personality' => 'personería',
+            'person.phone' => 'teléfono',
+            'person.observations' => 'observaciones',
+            'person.code' => 'código',
+            'person.country_id' => 'país',
+            'person.province_id' => 'provincia',
+            'person.city_id' => 'ciudad',
+            'person.address' => 'domicilio',
+            'person.floor' => 'piso/depto',
+            'person.postal_code' => 'código postal',
+            'person.price_list_id' => 'lista de precios',
+            'person.exempt_ret_iibb' => 'exento retención IIBB',
+            'person.exempt_per_iibb' => 'exento percepción IIBB',
+            'person.exempt_ret_iibb_arba' => 'exento retención IIBB ARBA',
+            'person.exempt_per_iibb_arba' => 'exento percepción IIBB ARBA',
+            'person.discovered_limit' => 'límite descubierto',
+            'person.earnings_situation' => 'situación ganancias',
+            'person.def_earnings_regime' => 'régimen ganancias',
         ];
 
         if (!empty($this->data['items'])) {
@@ -308,9 +367,11 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     private function getDocumentNumberRule(array $data): array
     {
         return [
-            'required_with:document_type',
+            'required_with:person.document_type',
             'numeric',
-            new ValidDocumentNumber($this->country, Arr::get($data, 'document_type')),
+            new ValidDocumentNumber($this->country, Arr::get($data, 'person.document_type')),
+            new ValidCUITRule($data['person_id'] ?? null, Arr::get($data, 'person.document_type')),
+            new ValidateDocument($data['person_id'] ?? null, Arr::get($data, 'person.document_type'), Arr::get($data, 'person.vat_condition')),
         ];
     }
 
@@ -373,6 +434,42 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'required',
             $this->createExistsRule('Inventarios', 'IDInventario')->where('IDUsuario', $this->user->IDUsuario),
             new ValidInventory($this->user, $this->data['id'] ?? null, $this->data['items'] ?? [], $this->data['channel'] ?? null, $this->data['type'] ?? null),
+        ];
+    }
+
+    private function getPersonRule(int $userId, array $data): array
+    {
+        $isRetentionAgent = resolve(UserRepository::class)->isRetentionAgent($userId);
+        return  [
+            'person.additional_user_id' => 'nullable|integer',
+            'person.type' => 'required|string|in:C,P,O',
+            'person.social_reason' => 'nullable|string',
+            'person.fantasy_name' => 'nullable|string',
+            'person.vat_condition' => 'required|string',
+            'person.personality' => 'nullable|string',
+            'person.phone' => 'nullable|string|max:50',
+            'person.observations' => 'nullable|string',
+            'person.code' => [
+                'nullable',
+                'string',
+                new ValidateCode($userId, Arr::get($data, 'type')),
+            ],
+            'person.country_id' => 'nullable|integer',
+            'person.province_id' => 'nullable|integer',
+            'person.city_id' => 'nullable|integer',
+            'person.address' => 'nullable|string|max:100',
+            'person.floor' => 'nullable|string|max:10',
+            'person.postal_code' => 'nullable|string|max:10',
+            'person.price_list_id' => 'nullable|integer',
+            'person.exempt_ret_iibb' => 'nullable|boolean',
+            'person.exempt_per_iibb' => 'nullable|boolean',
+            'person.exempt_ret_iibb_arba' => 'nullable|boolean',
+            'person.exempt_per_iibb_arba' => 'nullable|boolean',
+            'person.discovered_limit' => 'nullable|numeric',
+
+            // Additional conditional rules
+            'person.earnings_situation' => $isRetentionAgent ? 'nullable|string' : '',
+            'person.def_earnings_regime' => $isRetentionAgent ? 'nullable|string' : '',
         ];
     }
 }

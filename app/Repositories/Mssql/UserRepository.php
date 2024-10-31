@@ -22,4 +22,13 @@ class UserRepository
 
         return true;
     }
+
+    /**
+     * @param int $userId
+     * @return bool
+     */
+    public function isRetentionAgent(int $userId): bool
+    {
+        return (bool)Usuario::find($userId)?->EsAgenteRetencion;
+    }
 }

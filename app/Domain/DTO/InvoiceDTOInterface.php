@@ -12,6 +12,8 @@ interface InvoiceDTOInterface
 
     public function setTaxes(array $taxes): void;
 
+    public function setPersonId(int $personId): void;
+
     public function toArray(): array;
 
     public function getVAT(): float;
