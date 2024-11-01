@@ -176,6 +176,7 @@ class LimitationService
                 $sale->PorDefecto = true;
             }else {
                 $sale->PorDefecto = false;
+                $sale->Activa = false;
             }
             $sale->save();
         }
