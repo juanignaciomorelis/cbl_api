@@ -51,7 +51,7 @@ class BulkImportJobService extends Service
             $conceptsDB = DB::connection($country)->table('temp_concept_table_' . $userId)->whereNull('Errores')->get();
 
             //Procesamiento del array (conceptos unicos o con variantes)
-            $this->createConcepts($conceptsDB);
+            $this->createConcepts($conceptsDB, $country);
 
             //Ejecucion de los metodos de guardado/edicion
             $this->processConcepts();
@@ -76,7 +76,7 @@ class BulkImportJobService extends Service
 
     }
     
-    private function createConcepts($conceptsDB) {
+    private function createConcepts($conceptsDB, $country) {
 
         foreach($conceptsDB as $concept) {
             $conceptId = $this->conceptRepo->getConceptBySku($concept->Codigo) ?? null;
@@ -100,7 +100,7 @@ class BulkImportJobService extends Service
             else
                 $concept->IDPlanDeCuentaMercaderia = null;
 
-            if ($concept->CodigoProveedor)
+            if ($concept->CodigoProveedor && $country == 'AR')
                 $concept->IDPersona = $this->personaRepo->getByCode($concept->CodigoProveedor)->IDPersona ?? null;
             else
                 $concept->IDPersona = null;
@@ -118,7 +118,7 @@ class BulkImportJobService extends Service
             unset($concept->PlanDeCuentaVentas);
             unset($concept->PlanDeCuentaCompras);
             unset($concept->PlanDeCuentaMercaderia);
-            unset($concept->CodigoProveedor);
+            if($country == 'AR') unset($concept->CodigoProveedor);
             unset($concept->Atributo1);
             unset($concept->ItemAtributo1);
             unset($concept->Atributo2);
