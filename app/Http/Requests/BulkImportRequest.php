@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ContabiliumValidatorException;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Repositories\Mongo\LimitationsMongoRepository;
 use App\Traits\BulkImportTrait;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
@@ -28,6 +29,11 @@ class BulkImportRequest extends FormRequest
     }
 
     public function prepareForValidation(){
+        //Limitaciones
+        $limitations = (new LimitationsMongoRepository(JWTAuth::id()))->getSpecificLimitation('bulkImport2');
+        if (!$limitations['products'] || !$limitations['services']) throw new ContabiliumException('UNAUTHORIZED');
+        unset($limitations);
+
         if (!$this->file) throw new ContabiliumException('BULK_IMPORT_CSV_NOT_EXIST');
         //Se verifica que el archivo pasado sea un texto csv o un texto plano.
         if (!in_array(mime_content_type($this->file->getRealPath()),['text/csv','text/plain'])) throw new ContabiliumException('BULK_IMPORT_INVALID_FILE');

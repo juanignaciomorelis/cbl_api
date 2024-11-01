@@ -12,7 +12,7 @@ use App\Exceptions\ContabiliumException;
 class BulkImportController extends Controller
 {
     public function __construct(public BulkImportService $bulkImportService){
-        throw_if(JWTAuth::hasPlan(['Prueba', 'Freemium']), new ContabiliumException('UNAUTHORIZED'));
+        throw_if(JWTAuth::hasPlan(['Freemium']), new ContabiliumException('UNAUTHORIZED'));
     }
     
     public function store(BulkImportRequest $request){
