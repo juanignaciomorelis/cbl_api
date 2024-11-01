@@ -3,6 +3,7 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\CondicionesVenta;
+use App\Models\Bank;
 use Illuminate\Database\Eloquent\Builder;
 
 
@@ -30,13 +31,6 @@ class CondicionesVentaRepository
                 'Activa' => 1,
                 'FormaDePago' => 'Efectivo'
             ],
-            'Cheque' => [
-                'CobranzaAutomatica' => false,
-                'PorDefecto' => 0,
-                'IDCaja' => null,
-                'Activa' => 1,
-                'FormaDePago' => null
-            ],
             $currentAccountName => [
                 'CobranzaAutomatica' => false,
                 'PorDefecto' => 0,
@@ -45,50 +39,35 @@ class CondicionesVentaRepository
                 'FormaDePago' => null
             ],
             'MercadoPago' => [
-                'CobranzaAutomatica' => false,
+                'CobranzaAutomatica' => true,
                 'PorDefecto' => 0,
                 'IDCaja' => null,
                 'Activa' => 1,
                 'FormaDePago' => 'Transferencia'
             ],
-            'Tarjeta de debito' => [
-                'CobranzaAutomatica' => false,
-                'PorDefecto' => 0,
-                'IDCaja' => null,
-                'Activa' => 1, 
-                'FormaDePago' => null
-            ],
             'Tarjeta de credito' => [
-                'CobranzaAutomatica' => false,
+                'CobranzaAutomatica' => true,
                 'PorDefecto' => 0,
                 'IDCaja' => null,
                 'Activa' => 1, 
-                'FormaDePago' => null
-            ],
-            'Ticket' => [
-                'CobranzaAutomatica' => false,
-                'PorDefecto' => 0,
-                'IDCaja' => null,
-                'Activa' => 1, 
-                'FormaDePago' => null
-            ],
-            'PayU' => [
-                'CobranzaAutomatica' => false,
-                'PorDefecto' => 0,
-                'IDCaja' => null,
-                'Activa' => 1, 
-                'FormaDePago' => null
-            ],
-            'PagoNube' => [
-                'CobranzaAutomatica' => false,
-                'PorDefecto' => 0,
-                'IDCaja' => null,
-                'Activa' => 1, 
-                'FormaDePago' => 'Transferencia'
+                'FormaDePago' => 'Débito'
             ]
         ];
 
+        $banks = Bank::on($this->country)->where('IDUsuario', $this->user_id)->get();
+        $baseBanks = [];
+
+        foreach($banks as $bank){
+            $baseBank = $bank->baseBank->toArray();
+            $baseBanks[$baseBank['Nombre']] = ['IDBanco' => $bank['IDBanco']];
+        }
+
         foreach($condiciones as $condicion => $parametros) {
+            
+            $idBank = null;
+            if ($condicion == 'Tarjeta de credito') $idBank = $baseBanks['Default']['IDBanco'];
+            if ($condicion == 'MercadoPago') $idBank = $baseBanks['MercadoPago']['IDBanco'];
+            
             CondicionesVenta::on($this->country)->create([
                 'IDUsuario'     => $this->user_id,
                 'Activa'        => $parametros['Activa'],
@@ -97,8 +76,10 @@ class CondicionesVentaRepository
                 'CobranzaAutomatica' => $parametros['CobranzaAutomatica'],
                 'IDCaja' => $parametros['IDCaja'],
                 'PorDefecto' => $parametros['PorDefecto'],
-                'FormaDePago' => $parametros['FormaDePago']
+                'FormaDePago' => $parametros['FormaDePago'],
+                'IDBanco' => $idBank
             ]);
+
         }
     }
 
