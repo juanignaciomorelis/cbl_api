@@ -124,7 +124,7 @@ class NewReceiptResource extends JsonResource
             return '';
         }
 
-        $appliedIds = $this->collectAppliedIds();
+        $appliedIds = $this->collectApplied();
 
         if ($appliedIds !== '') {
             $appliedIds = ltrim($appliedIds, ', ');
@@ -133,9 +133,9 @@ class NewReceiptResource extends JsonResource
         return $appliedIds;
     }
 
-    private function collectAppliedIds(): string
+    private function collectApplied(): string
     {
-        $appliedIds = '';
+        $appliedIn = '';
         $repositories = [
             resolve(CollectionDetailRepository::class),
             resolve(CollectionPaymentMethodRepository::class)
@@ -146,13 +146,13 @@ class NewReceiptResource extends JsonResource
 
             foreach ($items as $item) {
                 $rc = $this->buildRcString($item);
-                if (!str_contains($appliedIds, $rc)) {
-                    $appliedIds .= ", " . $rc;
+                if (!str_contains($appliedIn, $rc)) {
+                    $appliedIn .= ", " . $rc;
                 }
             }
         }
 
-        return $appliedIds;
+        return $appliedIn;
     }
 
     private function buildRcString($item): string
