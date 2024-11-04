@@ -57,7 +57,7 @@ class NewReceiptResource extends JsonResource
                 'document_number' => $this->NroDocumento,
                 'phone' => $this->person->Telefono,
                 'address' => $this->person->Domicilio,
-                'vat_condition' => $this->person->CondicionIVA,
+                'vat_condition' => $this->person->CondicionIva,
             ],
             'sale_point' => [
                 'point' => $this->salePoint->Punto,
@@ -98,6 +98,7 @@ class NewReceiptResource extends JsonResource
                     'name' => strtoupper($this->inventory->Nombre),
                 ];
             }),
+            'cae_date' => $this->FechaCAE?->format('d/m/Y'),
             'sub_total' => number_format($factory->getSubTotal(), self::ROUND_PRECISION, '.', ''),
             'sub_total_with_vat' => number_format($factory->getSubTotalWithVAT(), self::ROUND_PRECISION, '.', ''),
             'vat' => number_format($factory->getVat(), self::ROUND_PRECISION, '.', ''),
