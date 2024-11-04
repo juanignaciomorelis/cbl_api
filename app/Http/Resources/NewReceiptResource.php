@@ -113,7 +113,7 @@ class NewReceiptResource extends JsonResource
             'created_by' => $this->UsuarioAlta,
             'created_at' => $this->FechaAlta->format('d/m/Y H:i:s'),
             'updated_by' => $this->UsuarioModifica,
-            'updated_at' => $this->FechaModificacion->format('d/m/Y H:i:s'),
+            'updated_at' => $this->FechaModificacion?->format('d/m/Y H:i:s'),
         ];
     }
 
