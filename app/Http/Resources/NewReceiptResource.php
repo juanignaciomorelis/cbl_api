@@ -57,6 +57,7 @@ class NewReceiptResource extends JsonResource
                 'document_number' => $this->NroDocumento,
                 'phone' => $this->person->Telefono,
                 'address' => $this->person->Domicilio,
+                'vat_condition' => $this->person->CondicionIVA,
             ],
             'sale_point' => [
                 'point' => $this->salePoint->Punto,
