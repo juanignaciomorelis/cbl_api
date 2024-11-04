@@ -1,7 +1,5 @@
 <?php
 
-use Illuminate\Validation\Rule;
-
 return [
     "params" =>[
         'condition' => ['string','max:255'],
@@ -33,7 +31,8 @@ return [
             "RazonSocial" => "socialReason",
             "NroDocumento" => "identificacionNumber",
             "TipoDocumento" => "identificacionType",
-            "Telefono" => "phone"
+            "Telefono" => "phone",
+            "CondicionIVA" => "vatCondition",
         ],
         "salePoint" => [
             "Punto" => "point"
