@@ -3,6 +3,7 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\CollectionDetail;
+use Illuminate\Database\Eloquent\Builder;
 
 class CollectionDetailRepository
 {
@@ -30,5 +31,15 @@ class CollectionDetailRepository
     public function hasAssociatedCharges(int $invoiceId): bool
     {
         return CollectionDetail::where('IDComprobante', $invoiceId)->exists();
+    }
+
+    public function getAll(int $invoiceId, int $userId): \Illuminate\Database\Eloquent\Collection|array
+    {
+        return CollectionDetail::with(['collection.salesPoint'])
+        ->where('IDComprobante', $invoiceId)
+            ->whereHas('collection', function (Builder $query) use ($userId) {
+                $query->where('IDUsuario', $userId);
+            })
+            ->get();
     }
 }

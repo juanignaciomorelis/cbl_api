@@ -2,10 +2,9 @@
 
 namespace App\Models;
 
-use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
-use App\Models\MasterModel;
 use App\Models\Scopes\CountryScope;
+use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class CollectionPaymentMethod extends MasterModel
 {
@@ -32,4 +31,9 @@ class CollectionPaymentMethod extends MasterModel
         "IDComprobanteAsociado" => "integer",
         "IDPagoACuenta" => "integer"
     ];
+
+    public function collection(): BelongsTo
+    {
+        return $this->belongsTo(CollectionModel::class, 'IDCobranza', 'IDCobranza');
+    }
 }
