@@ -117,7 +117,6 @@ class NewReceiptResource extends JsonResource
         ];
     }
 
-
     private function getAppliedIn(): string
     {
         if ($this->Saldo == $this->ImporteTotalNeto) {
