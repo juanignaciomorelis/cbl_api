@@ -33,8 +33,12 @@ Class ServiceConceptService extends Service{
     
     public function store($payload, $isVariant = false, $isJob = false){
         $limitation = new LimitationsMongoRepository(JWTAuth::id());
-        if (!$limitation->getLimitationUsages('skus') && $payload['Estado'] == 'A')
-            throw new ContabiliumException('LIMITATIONS_MAX_USAGE');
+        if (!$limitation->getLimitationUsages('skus') && $payload['Estado'] == 'A') {
+            $exeption = new ContabiliumException('LIMITATIONS_MAX_USAGE');
+            
+            if ($isJob) return  $exeption;
+            else throw $exeption;
+        }
 
         $errors = [];
         if(!isset($payload['Tipo'])) $payload = [...$payload, ...["Tipo" => "S"]];
@@ -117,13 +121,22 @@ Class ServiceConceptService extends Service{
             }
         } else {
             $conceptDb = $this->repository->getConceptWithRelations($id);
-        }        
+        }
         
         //Condicional que aplica para importacion masiva
         if($isJob && !empty($errors))
             return $this->checkErrors($errors, $isJob);
         else
             $this->checkErrors($errors);
+
+        //Logica Freemium
+        $limitations = new LimitationsMongoRepository(JWTAuth::id());
+        if (JWTAuth::hasLimitations() && $conceptDb->isDirty('Estado') && !$limitations->getLimitationUsages('skus') && $payload['Estado'] == 'A') {
+            $exeption = new ContabiliumException('LIMITATIONS_MAX_USAGE');
+        
+            if ($isJob) return  $exeption;
+            else throw $exeption;
+        }
         
         $this->conceptService->sanitize($payload);
 

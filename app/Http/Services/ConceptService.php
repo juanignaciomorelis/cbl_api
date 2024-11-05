@@ -94,25 +94,14 @@ class ConceptService extends Service
 
     public function update($conceptDb, $payload, $id, $variantChild  = false)
     {
+        $limitations = new LimitationsMongoRepository(JWTAuth::id());
+
+        //Logica para evitar que corte la ejecución en variantes
+        if ($variantChild && !$limitations->getLimitationUsages('skus') && $payload['Estado'] == 'A')
+            return null;
 
         foreach ($payload as $key => $value) {
             if ($conceptDb->{$key} != $value) $conceptDb->{$key} = $value;
-        }
-
-        //Logica Freemium
-        if (JWTAuth::hasLimitations() && $conceptDb->isDirty('Estado')) {
-            $limitations = new LimitationsMongoRepository(JWTAuth::id());
-
-            //Logica para evitar que corte la ejecución en variantes
-            if ($variantChild && !$limitations->getLimitationUsages('skus') && $payload['Estado'] == 'A')
-                return null;
-
-            throw_if(
-                //Evita actualizar si el sku es = a 0
-                !$limitations->getLimitationUsages('skus')
-                && $payload['Estado'] == 'A',
-                new ContabiliumException('LIMITATIONS_MAX_USAGE')
-            );
         }
 
 
