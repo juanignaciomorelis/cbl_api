@@ -236,6 +236,7 @@ class VariantService extends Service
                     $concept['fechaAlta'] = $this->parseTimestamp(date("Y-m-d H:i:s"));
                     $concept['Iva'] = (float)$concept['Iva'];
                     $concept['Estado'] = $payload['Estado'] == 'I' ? $payload['Estado']:$concept['Estado'];
+                    $concept['CodigoProveedor'] = $concept['CodigoProveedor'] ?? null;
 
                     if($new && $payload['Tipo'] == 'P') $stocks[strtoupper($concept['Codigo'])] = $concept['stock'];
                     if(isset($concept['stock'])) unset($concept['stock']);
@@ -297,7 +298,7 @@ class VariantService extends Service
 
                 if ($concept['Estado'] != "A"){
                     $integrationPubConfig = new IntegrationPubConfigRepository();
-                    $integrationPubConfig->updateIntegrationByConcept($concept->IDConcepto);                    
+                    $integrationPubConfig->updateIntegrationByConcept($concept->IDConcepto);
                 }
 
                 //Guardado de Stock
@@ -333,7 +334,7 @@ class VariantService extends Service
                     'IDConcepto' => $concept,
                     'FechaCreado' => $this->parseTimestamp(date("Y-m-d H:i:s")),
                     'IDConceptoHijo' => $childrenId
-                ];       
+                ];
             }
         }
 
@@ -454,7 +455,7 @@ class VariantService extends Service
         if($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
             return $query->paginate($this->limit);
 
-        return $query->limit($this->limit)->get();   
+        return $query->limit($this->limit)->get();
     }
 
     public function show($id){
