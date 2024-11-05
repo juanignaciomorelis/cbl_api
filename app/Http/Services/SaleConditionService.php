@@ -19,6 +19,7 @@ class SaleConditionService extends Service
                      . 'Nombre as name,'
                      . 'PorDefecto as [default]')
                      ->where('IDUsuario', $idUsuario);
+
              if($active) $salesCondition = $salesCondition->where('Activa', $active);
 
              return $salesCondition->get();
