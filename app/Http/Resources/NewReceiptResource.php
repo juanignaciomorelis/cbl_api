@@ -40,38 +40,38 @@ class NewReceiptResource extends JsonResource
         $factory->setTaxes($request->input('taxes', []));
 
         return [
-            'id' => $this->IDComprobante,
-            'user_id' => $this->IDUsuario,
+            'receiptId' => $this->IDComprobante,
+            'userId' => $this->IDUsuario,
             'type' => $this->Tipo,
             'number' => $this->Numero,
-            'recipient_type' => $this->TipoDestinatario,
-            'receipt_date' => $this->FechaComprobante->format('d/m/Y'),
-            'expiration_date' => $this->FechaVencimiento->format('d/m/Y'),
+            'recipientType' => $this->TipoDestinatario,
+            'receiptDate' => $this->FechaComprobante->format('d/m/Y'),
+            'expirationDate' => $this->FechaVencimiento->format('d/m/Y'),
             'mode' => $this->Modo,
-            'total_net_amount' => number_format($this->ImporteTotalNeto, self::ROUND_PRECISION, '.', ''),
-            'total_gross_amount' => number_format($this->ImporteTotalBruto, self::ROUND_PRECISION, '.', ''),
+            'totalNetAmount' => number_format($this->ImporteTotalNeto, self::ROUND_PRECISION, '.', ''),
+            'totalGrossAmount' => number_format($this->ImporteTotalBruto, self::ROUND_PRECISION, '.', ''),
             'person' => [
-                'fantasy_name' => $this->person->NombreFantasia,
-                'social_reason' => $this->person->RazonSocial,
-                'document_type' => $this->TipoDocumento,
-                'document_number' => $this->NroDocumento,
+                'fantasyName' => $this->person->NombreFantasia,
+                'socialReason' => $this->person->RazonSocial,
+                'documentType' => $this->TipoDocumento,
+                'documentNumber' => $this->NroDocumento,
                 'phone' => $this->person->Telefono,
                 'address' => $this->person->Domicilio,
-                'vat_condition' => $this->person->CondicionIva,
+                'vatCondition' => $this->person->CondicionIva,
             ],
-            'sale_point' => [
+            'salePoint' => [
                 'point' => $this->salePoint->Punto,
             ],
             'currency' => [
                 'symbol' => $this->currency->currencybase->CodigoMoneda,
                 'description' => $this->currency->currencybase->Descripcion,
             ],
-            'sale_condition' => [
-                'payment_method' => $this->saleCondition->FormaDePago,
-                'automatic_collection' => $this->saleCondition->CobranzaAutomatica,
+            'saleCondition' => [
+                'paymentMethod' => $this->saleCondition->FormaDePago,
+                'automaticCollection' => $this->saleCondition->CobranzaAutomatica,
                 'default' => $this->saleCondition->PorDefecto,
             ],
-            'associated_receipt_id' => $this->IDComprobanteAsociado,
+            'associatedReceiptId' => $this->IDComprobanteAsociado,
             'seller' => $this->whenLoaded('seller', function () {
                 return [
                     'id' => $this->IDVendedor,
@@ -79,13 +79,13 @@ class NewReceiptResource extends JsonResource
                     'email' => $this->seller->Email,
                 ];
             }),
-            'sale_order' => $this->whenLoaded('saleOrder', function () {
+            'saleOrder' => $this->whenLoaded('saleOrder', function () {
                 return [
                     'id' => $this->IDOrdenVenta,
                     'number' => $this->saleOrder->Numero,
                 ];
             }),
-            'additional_user' => $this->whenLoaded('additionalUser', function () {
+            'additionalUser' => $this->whenLoaded('additionalUser', function () {
                 return [
                     'id' => $this->IDUsuarioAdicional,
                     'name' => $this->additionalUser->RazonSocial,
@@ -98,24 +98,24 @@ class NewReceiptResource extends JsonResource
                     'name' => strtoupper($this->inventory->Nombre),
                 ];
             }),
-            'cae_date' => $this->FechaCAE?->format('d/m/Y'),
-            'sub_total' => number_format($factory->getSubTotal(), self::ROUND_PRECISION, '.', ''),
-            'sub_total_with_vat' => number_format($factory->getSubTotalWithVAT(), self::ROUND_PRECISION, '.', ''),
+            'caeDate' => $this->FechaCAE?->format('d/m/Y'),
+            'subTotal' => number_format($factory->getSubTotal(), self::ROUND_PRECISION, '.', ''),
+            'subTotalWithVat' => number_format($factory->getSubTotalWithVAT(), self::ROUND_PRECISION, '.', ''),
             'vat' => number_format($factory->getVat(), self::ROUND_PRECISION, '.', ''),
             'perceptionIIBB' => number_format($factory->getPerceptionIIBB(), self::ROUND_PRECISION, '.', ''),
             'perceptionVAT' => number_format($factory->getVATPerception(), self::ROUND_PRECISION, '.', ''),
-            'perception_iva_RG5329_15' => number_format($factory->getPerceptionIvaRG5329_15(), self::ROUND_PRECISION, '.', ''),
-            'perception_iva_RG5329_3' => number_format($factory->getPerceptionIvaRG5329_3(), self::ROUND_PRECISION, '.', ''),
-            'total_taxes' => number_format($factory->getTotalTaxes(), self::ROUND_PRECISION, '.', ''),
+            'perceptionIvaRG5329_15' => number_format($factory->getPerceptionIvaRG5329_15(), self::ROUND_PRECISION, '.', ''),
+            'perceptionIvaRG5329_3' => number_format($factory->getPerceptionIvaRG5329_3(), self::ROUND_PRECISION, '.', ''),
+            'totalTaxes' => number_format($factory->getTotalTaxes(), self::ROUND_PRECISION, '.', ''),
             'total' => number_format($factory->getTotal(), self::ROUND_PRECISION, '.', ''),
             'balance' => number_format($this->Saldo, self::ROUND_PRECISION, '.', ''),
             'items' => new ReceiptDetailCollection($this->receiptDetails),
             'taxes' => new ReceiptTaxesCollection($this->receiptTaxes),
-            'applied_in' => $this->getAppliedIn(),
-            'created_by' => $this->UsuarioAlta,
-            'created_at' => $this->FechaAlta->format('d/m/Y H:i:s'),
-            'updated_by' => $this->UsuarioModifica,
-            'updated_at' => $this->FechaModificacion?->format('d/m/Y H:i:s'),
+            'appliedIn' => $this->getAppliedIn(),
+            'createdBy' => $this->UsuarioAlta,
+            'createdAt' => $this->FechaAlta->format('d/m/Y H:i:s'),
+            'updatedBy' => $this->UsuarioModifica,
+            'updatedAt' => $this->FechaModificacion?->format('d/m/Y H:i:s'),
         ];
     }
 
