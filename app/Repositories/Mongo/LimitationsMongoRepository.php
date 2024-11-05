@@ -40,13 +40,8 @@ class LimitationsMongoRepository {
             $limitations[$limitation]['totals'] += $usage;
         }
 
-        //¿Acá no deberia agregar una logica para evitar que el usuario se pase de su maximo?
         $count = $isMonthly ? $limitations[$limitation]['totals'][$this->date] : $limitations[$limitation]['totals'];
-        //throw_if(
-        //    ($count > $limitations[$limitation]['max']) && !$changeTotal,
-        //    new ContabiliumException('MAX_LIMITATION')
-        //);
-        // O ¿Si un usuario se pasa del maximo deberia quedar registro?
+        throw_if(($count > $limitations[$limitation]['max']) && !$changeTotal,new ContabiliumException("LIMITATIONS_MAX_USAGE"));
 
         $query->limitations = $limitations;
 
@@ -59,9 +54,6 @@ class LimitationsMongoRepository {
     }
 
     public function createUserLimitation(int $planId){
-        //Quito el throw temporalmente para validaciones.
-        //throw_if(!$plan = $this->getPlanLimitation(100), new ContabiliumException('LIMITATION_PLAN_ERROR'));
-
         //Si no existe el plan crea uno default
         if (!$plan = $this->getPlanLimitation($planId)) $plan = $this->getPlanLimitation(0);
         
@@ -107,6 +99,7 @@ class LimitationsMongoRepository {
         return max(0,$max - $uses);
     }
 
+
     public function subtractLimitationUsage(string $limitation, int $planId, int $usage = 1) {
         //Se agrega una validación para evitar que actualice si no es freemium
         if (!isset(config('limitations.plans')[$planId])) return 200;
@@ -116,13 +109,15 @@ class LimitationsMongoRepository {
 
         $isMonthly = is_array($limitations[$limitation]['totals']);
         if ($isMonthly){
-            if (isset($limitations[$limitation]['totals'][$this->date])) $limitations[$limitation]['totals'][$this->date] -= $usage;
+            $count = isset($limitations[$limitation]['totals'][$this->date]) 
+                        ? isset($limitations[$limitation]['totals'][$this->date]) 
+                        : 0;
+
+            if ($count > 0) $limitations[$limitation]['totals'][$this->date] -= $usage;
+
         } else {
             if ($limitations[$limitation]['totals'] > 0) $limitations[$limitation]['totals'] -= $usage;
         }
-        
-        //Revisar este throw
-        //throw_if(($limitations[$limitation]['totals'][$this->date] < 0), new ContabiliumException('MIN_LIMITATION'));
 
         $query->limitations = $limitations;
         $query->save();
