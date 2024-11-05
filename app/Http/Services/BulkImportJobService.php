@@ -100,7 +100,7 @@ class BulkImportJobService extends Service
             else
                 $concept->IDPlanDeCuentaMercaderia = null;
 
-            if ($concept->CodigoProveedor && $country == 'AR')
+            if ($concept->CodigoProveedor && $country == 'ar')
                 $concept->IDPersona = $this->personaRepo->getByCode($concept->CodigoProveedor)->IDPersona ?? null;
             else
                 $concept->IDPersona = null;
@@ -118,7 +118,7 @@ class BulkImportJobService extends Service
             unset($concept->PlanDeCuentaVentas);
             unset($concept->PlanDeCuentaCompras);
             unset($concept->PlanDeCuentaMercaderia);
-            if($country == 'AR') unset($concept->CodigoProveedor);
+            if($country == 'ar') unset($concept->CodigoProveedor);
             unset($concept->Atributo1);
             unset($concept->ItemAtributo1);
             unset($concept->Atributo2);
