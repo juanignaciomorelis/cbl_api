@@ -5,6 +5,7 @@ namespace App\Http\Resources;
 use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Http\Resources\Collection\ReceiptDetailCollection;
 use App\Http\Resources\Collection\ReceiptTaxesCollection;
+use App\Models\Scopes\UserScope;
 use App\Models\Usuario;
 use App\Repositories\Mssql\CollectionDetailRepository;
 use App\Repositories\Mssql\CollectionPaymentMethodRepository;
@@ -36,6 +37,8 @@ class NewReceiptResource extends JsonResource
 
         $factory->setItems($request->input('items', []));
         $factory->setTaxes($request->input('taxes', []));
+
+        $seller = $this->seller()?->withoutGlobalScope(UserScope::class)->first();
 
         return [
             'receiptId' => $this->IDComprobante,
@@ -90,8 +93,8 @@ class NewReceiptResource extends JsonResource
             'associatedReceiptId' => $this->IDComprobanteAsociado,
             'seller' => [
                 'sellerId' => $this->IDVendedor,
-                'name' => $this->seller?->RazonSocial,
-                'email' => $this->seller?->Email,
+                'name' => $seller?->RazonSocial,
+                'email' => $seller?->Email,
             ],
             'salesOrder' => [
                 'id' => $this->IDOrdenVenta,

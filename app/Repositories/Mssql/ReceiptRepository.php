@@ -86,9 +86,17 @@ class ReceiptRepository
         return Receipt::with([
             'user',
             'currency.currencybase',
-            'person',
+            'person.country',
+            'person.province',
+            'person.city',
             'salePoint',
             'receiptDetails',
+            'receiptTaxes',
+            'seller',
+            'saleCondition',
+            'saleOrder',
+            'additionalUser',
+            'inventory',
         ])->find($id);
     }
 
@@ -133,12 +141,18 @@ class ReceiptRepository
         $receipt->load([
             'user',
             'currency.currencybase',
-            'person',
+            'person.country',
+            'person.province',
+            'person.city',
             'salePoint',
             'receiptDetails',
             'receiptTaxes',
+            'seller',
+            'saleCondition',
+            'saleOrder',
+            'additionalUser',
+            'inventory',
         ]);
-
         return $receipt;
     }
 
