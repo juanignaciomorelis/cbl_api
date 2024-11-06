@@ -161,6 +161,17 @@ class ReceiptController extends Controller
     }
 
     /**
+     * Export receipts based on parameters received from the request.
+     *
+     * @param ReceiptParameterRequest $request The incoming request containing receipt parameters.
+     * @return mixed The result of the receipt export, typically an Excel file.
+     */
+    public function export(ReceiptParameterRequest $request)
+    {
+        return $this->receiptService->excelExport($request->query());
+    }
+
+    /**
      * @throws \Throwable
      */
     /*private function updateSalesOrderReservations($service, $user, $salesOrderId, $description)
