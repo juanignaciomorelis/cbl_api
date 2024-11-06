@@ -44,13 +44,10 @@ class ProductService extends Service
     public function store($payload, $isVariant = false, $isJob = false){
         $limitation = new LimitationsMongoRepository(JWTAuth::id());
         if (!$limitation->getLimitationUsages('skus') && $payload['Estado'] == 'A') {
-            $exeption = new ContabiliumException('LIMITATIONS_MAX_USAGE');
-            
-            if ($isJob) return  $exeption;
-            else throw $exeption;
+            if ($isJob) return  new ContabiliumException(['LIMITATIONS_MAX_USAGE']);
+            else throw new ContabiliumException('LIMITATIONS_MAX_USAGE');
         }
             
-
         $stock = $payload['stock'] ?? [];
         unset($payload['stock']);
         if(!isset($payload['Tipo'])) $payload = [...$payload, ...["Tipo" => "P"]];
@@ -151,10 +148,8 @@ class ProductService extends Service
         //Logica Freemium
         $limitations = new LimitationsMongoRepository(JWTAuth::id());
         if (JWTAuth::hasLimitations() && $conceptDb->isDirty('Estado') && !$limitations->getLimitationUsages('skus') && $payload['Estado'] == 'A') {
-            $exeption = new ContabiliumException('LIMITATIONS_MAX_USAGE');
-
-            if ($isJob) return  $exeption;
-            else throw $exeption;
+            if ($isJob) return  new ContabiliumException(['LIMITATIONS_MAX_USAGE']);
+            else throw new ContabiliumException('LIMITATIONS_MAX_USAGE');
         }
 
         $this->conceptService->sanitize($payload);
