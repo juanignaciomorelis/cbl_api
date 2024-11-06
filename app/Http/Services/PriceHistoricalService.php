@@ -13,7 +13,7 @@ class PriceHistoricalService extends Service{
             "CostoInterno" => $payload->CostoInterno,
             "PrecioUnitario" => $payload->PrecioFinal,
             "Rentabilidad" => $payload->Rentabilidad,
-            "UsuarioAlta" => JWTAuth::user()->Email,
+            "UsuarioAlta" => JWTAuth::emailJwt()
         ];
     }
 
