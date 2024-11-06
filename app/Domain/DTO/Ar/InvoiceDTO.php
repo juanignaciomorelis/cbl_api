@@ -339,7 +339,7 @@ class InvoiceDTO implements InvoiceDTOInterface
 
     public function getChannelEnum(): ChannelEnum
     {
-        return $this->channelEnum;
+        return $this->channelEnum ?? ChannelEnum::POS_WEB;
     }
 
     public function getItems(): array

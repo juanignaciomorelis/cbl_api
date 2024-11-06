@@ -22,8 +22,8 @@ class ReceiptTaxesCollection extends ResourceCollection
             $data[] = [
                 'receiptTaxesId' => $item->IDTributo,
                 'description' => $item->Descripcion,
-                'amount' => number_format($item->Importe, self::ROUND_NUMBER, '.', ''),
-                'iva' => number_format($item->Iva, self::ROUND_NUMBER, '.', ''),
+                'amount' => $item->Importe,
+                'iva' => $item->Iva,
                 'type' => $item->Tipo,
             ];
         }
