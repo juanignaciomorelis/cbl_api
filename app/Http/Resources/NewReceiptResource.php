@@ -8,13 +8,12 @@ use App\Http\Resources\Collection\ReceiptTaxesCollection;
 use App\Models\Usuario;
 use App\Repositories\Mssql\CollectionDetailRepository;
 use App\Repositories\Mssql\CollectionPaymentMethodRepository;
+use App\Repositories\Mssql\UserConfigRepository;
 use Carbon\Carbon;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class NewReceiptResource extends JsonResource
 {
-
-    private const ROUND_PRECISION = 2;
 
     public function __construct(
         $resource,
@@ -36,6 +35,9 @@ class NewReceiptResource extends JsonResource
             $this->planEndDate,
         );
 
+        $userConfig = resolve(UserConfigRepository::class);
+        $roundPrecision = $userConfig->getQuantityDecimals();
+
         $factory->setItems($request->input('items', []));
         $factory->setTaxes($request->input('taxes', []));
 
@@ -48,10 +50,10 @@ class NewReceiptResource extends JsonResource
             'receiptDate' => $this->FechaComprobante,
             'expirationDate' => $this->FechaVencimiento,
             'mode' => $this->Modo,
-            'totalNetAmount' => number_format($this->ImporteTotalNeto, self::ROUND_PRECISION, '.', ''),
-            'totalGrossAmount' => number_format($this->ImporteTotalBruto, self::ROUND_PRECISION, '.', ''),
+            'totalNetAmount' => number_format($this->ImporteTotalNeto, $roundPrecision, '.', ''),
+            'totalGrossAmount' => number_format($this->ImporteTotalBruto, $roundPrecision, '.', ''),
             'person' => [
-                'fantasyName' => $this->person->NombreFantasia,
+                'fantasyName' => $this->person->NombreFantasia ?? '',
                 'socialReason' => $this->person->RazonSocial,
                 'documentType' => $this->TipoDocumento,
                 'documentNumber' => $this->NroDocumento,
@@ -62,15 +64,15 @@ class NewReceiptResource extends JsonResource
                 'emailsEnvioFc' => $this->person->EmailsEnvioFc,
                 'country' => [
                     'name' => $this->person->country->Nombre,
-                    'countryId' => $this->person->country->IDPais,
+                    'countryId' => (int)$this->person->IDPais,
                 ],
                 'state' => [
-                    'name' => $this->person->province?->Nombre,
-                    'stateId' => $this->person->IDProvincia,
+                    'name' => $this->person->province->Nombre,
+                    'stateId' => (int)$this->person->IDProvincia,
                 ],
                 'city' => [
-                    'name' => $this->person->city?->Nombre,
-                    'cityId' => $this->person->IDCiudad,
+                    'name' => $this->person->city->Nombre,
+                    'cityId' => (int)$this->person->IDCiudad,
                 ],
             ],
             'salePoint' => [
@@ -95,9 +97,9 @@ class NewReceiptResource extends JsonResource
                 'name' => $this->seller?->RazonSocial,
                 'email' => $this->seller?->Email,
             ],
-            'saleOrder' => [
+            'salesOrder' => [
                 'id' => $this->IDOrdenVenta,
-                'number' => $this->saleOrder?->Numero,
+                'number' => $this->saleOrder?->NroOrden,
             ],
             'additionalUser' => [
                 'additionalUserId' => $this->IDUsuarioAdicional,
@@ -109,24 +111,23 @@ class NewReceiptResource extends JsonResource
                 'name' => $this->inventory ? strtoupper($this->inventory->Nombre) : null,
             ],
             'exchangeRate' => $this->TipoDeCambio,
-            'caeDate' => $this->FechaCAE?->format('d/m/Y'),
-            'subTotal' => number_format($factory->getSubTotal(), self::ROUND_PRECISION, '.', ''),
-            'subTotalWithVat' => number_format($factory->getSubTotalWithVAT(), self::ROUND_PRECISION, '.', ''),
-            'vat' => number_format($factory->getVat(), self::ROUND_PRECISION, '.', ''),
-            'perceptionIIBB' => number_format($factory->getPerceptionIIBB(), self::ROUND_PRECISION, '.', ''),
-            'perceptionVAT' => number_format($factory->getVATPerception(), self::ROUND_PRECISION, '.', ''),
-            'perceptionIvaRG5329_15' => number_format($factory->getPerceptionIvaRG5329_15(), self::ROUND_PRECISION, '.', ''),
-            'perceptionIvaRG5329_3' => number_format($factory->getPerceptionIvaRG5329_3(), self::ROUND_PRECISION, '.', ''),
-            'totalTaxes' => number_format($factory->getTotalTaxes(), self::ROUND_PRECISION, '.', ''),
-            'total' => number_format($factory->getTotal(), self::ROUND_PRECISION, '.', ''),
-            'balance' => number_format($this->Saldo, self::ROUND_PRECISION, '.', ''),
+            'caeDate' => $this->FechaCAE,
+            'subTotal' => number_format($factory->getSubTotal(), $roundPrecision, '.', ''),
+            'subTotalWithVat' => number_format($factory->getSubTotalWithVAT(), $roundPrecision, '.', ''),
+            'vat' => number_format($factory->getVat(), $roundPrecision, '.', ''),
+            'perceptionIIBB' => number_format($factory->getPerceptionIIBB(), $roundPrecision, '.', ''),
+            'perceptionVAT' => number_format($factory->getVATPerception(), $roundPrecision, '.', ''),
+            'perceptionIvaRG5329_15' => number_format($factory->getPerceptionIvaRG5329_15(), $roundPrecision, '.', ''),
+            'perceptionIvaRG5329_3' => number_format($factory->getPerceptionIvaRG5329_3(), $roundPrecision, '.', ''),
+            'totalTaxes' => number_format($factory->getTotalTaxes(), $roundPrecision, '.', ''),
+            'total' => number_format($factory->getTotal(), $roundPrecision, '.', ''),
             'items' => new ReceiptDetailCollection($this->receiptDetails),
             'taxes' => new ReceiptTaxesCollection($this->receiptTaxes),
             'appliedIn' => $this->getAppliedIn(),
             'createdBy' => $this->UsuarioAlta,
             'createdAt' => $this->FechaAlta,
-            'updatedBy' => $this->UsuarioModifica ?? null,
-            'updatedAt' => $this->FechaModificacion ?? null,
+            'updatedBy' => $this->UsuarioModifica,
+            'updatedAt' => $this->FechaModificacion,
         ];
     }
 
