@@ -8,7 +8,6 @@ use App\Http\Resources\Collection\ReceiptTaxesCollection;
 use App\Models\Usuario;
 use App\Repositories\Mssql\CollectionDetailRepository;
 use App\Repositories\Mssql\CollectionPaymentMethodRepository;
-use App\Repositories\Mssql\UserConfigRepository;
 use Carbon\Carbon;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -35,9 +34,6 @@ class NewReceiptResource extends JsonResource
             $this->planEndDate,
         );
 
-        $userConfig = resolve(UserConfigRepository::class);
-        $roundPrecision = $userConfig->getQuantityDecimals();
-
         $factory->setItems($request->input('items', []));
         $factory->setTaxes($request->input('taxes', []));
 
@@ -50,8 +46,8 @@ class NewReceiptResource extends JsonResource
             'receiptDate' => $this->FechaComprobante,
             'expirationDate' => $this->FechaVencimiento,
             'mode' => $this->Modo,
-            'totalNetAmount' => number_format($this->ImporteTotalNeto, $roundPrecision, '.', ''),
-            'totalGrossAmount' => number_format($this->ImporteTotalBruto, $roundPrecision, '.', ''),
+            'totalNetAmount' => $this->ImporteTotalNeto,
+            'totalGrossAmount' => $this->ImporteTotalBruto,
             'person' => [
                 'fantasyName' => $this->person->NombreFantasia ?? '',
                 'socialReason' => $this->person->RazonSocial,
@@ -112,15 +108,15 @@ class NewReceiptResource extends JsonResource
             ],
             'exchangeRate' => $this->TipoDeCambio,
             'caeDate' => $this->FechaCAE,
-            'subTotal' => number_format($factory->getSubTotal(), $roundPrecision, '.', ''),
-            'subTotalWithVat' => number_format($factory->getSubTotalWithVAT(), $roundPrecision, '.', ''),
-            'vat' => number_format($factory->getVat(), $roundPrecision, '.', ''),
-            'perceptionIIBB' => number_format($factory->getPerceptionIIBB(), $roundPrecision, '.', ''),
-            'perceptionVAT' => number_format($factory->getVATPerception(), $roundPrecision, '.', ''),
-            'perceptionIvaRG5329_15' => number_format($factory->getPerceptionIvaRG5329_15(), $roundPrecision, '.', ''),
-            'perceptionIvaRG5329_3' => number_format($factory->getPerceptionIvaRG5329_3(), $roundPrecision, '.', ''),
-            'totalTaxes' => number_format($factory->getTotalTaxes(), $roundPrecision, '.', ''),
-            'total' => number_format($factory->getTotal(), $roundPrecision, '.', ''),
+            'subTotal' => $factory->getSubTotal(),
+            'subTotalWithVat' => $factory->getSubTotalWithVAT(),
+            'vat' => $factory->getVat(),
+            'perceptionIIBB' => $factory->getPerceptionIIBB(),
+            'perceptionVAT' => $factory->getVATPerception(),
+            'perceptionIvaRG5329_15' => $factory->getPerceptionIvaRG5329_15(),
+            'perceptionIvaRG5329_3' => $factory->getPerceptionIvaRG5329_3(),
+            'totalTaxes' => $factory->getTotalTaxes(),
+            'total' => $factory->getTotal(),
             'items' => new ReceiptDetailCollection($this->receiptDetails),
             'taxes' => new ReceiptTaxesCollection($this->receiptTaxes),
             'appliedIn' => $this->getAppliedIn(),
