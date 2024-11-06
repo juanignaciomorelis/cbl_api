@@ -45,8 +45,8 @@ class NewReceiptResource extends JsonResource
             'type' => $this->Tipo,
             'number' => $this->Numero,
             'recipientType' => $this->TipoDestinatario,
-            'receiptDate' => $this->FechaComprobante->format('d/m/Y'),
-            'expirationDate' => $this->FechaVencimiento->format('d/m/Y'),
+            'receiptDate' => $this->FechaComprobante,
+            'expirationDate' => $this->FechaVencimiento,
             'mode' => $this->Modo,
             'totalNetAmount' => number_format($this->ImporteTotalNeto, self::ROUND_PRECISION, '.', ''),
             'totalGrossAmount' => number_format($this->ImporteTotalBruto, self::ROUND_PRECISION, '.', ''),
@@ -58,6 +58,20 @@ class NewReceiptResource extends JsonResource
                 'phone' => $this->person->Telefono,
                 'address' => $this->person->Domicilio,
                 'vatCondition' => $this->person->CondicionIva,
+                'email' => $this->person->Email,
+                'emailsEnvioFc' => $this->person->EmailsEnvioFc,
+                'country' => [
+                    'name' => $this->person->country->Nombre,
+                    'countryId' => $this->person->country->IDPais,
+                ],
+                'state' => [
+                    'name' => $this->person->province?->Nombre,
+                    'stateId' => $this->person->IDProvincia,
+                ],
+                'city' => [
+                    'name' => $this->person->city?->Nombre,
+                    'cityId' => $this->person->IDCiudad,
+                ],
             ],
             'salePoint' => [
                 'point' => $this->salePoint->Punto,
@@ -70,34 +84,31 @@ class NewReceiptResource extends JsonResource
                 'paymentMethod' => $this->saleCondition->FormaDePago,
                 'automaticCollection' => $this->saleCondition->CobranzaAutomatica,
                 'default' => $this->saleCondition->PorDefecto,
+                'name' => $this->saleCondition->Nombre,
+                'status' => $this->saleCondition->Activa,
+                'createdAt' => $this->saleCondition->FechaAlta,
+                'type' => $this->saleCondition->Tipo,
             ],
             'associatedReceiptId' => $this->IDComprobanteAsociado,
-            'seller' => $this->whenLoaded('seller', function () {
-                return [
-                    'id' => $this->IDVendedor,
-                    'name' => $this->seller->RazonSocial,
-                    'email' => $this->seller->Email,
-                ];
-            }),
-            'saleOrder' => $this->whenLoaded('saleOrder', function () {
-                return [
-                    'id' => $this->IDOrdenVenta,
-                    'number' => $this->saleOrder->Numero,
-                ];
-            }),
-            'additionalUser' => $this->whenLoaded('additionalUser', function () {
-                return [
-                    'id' => $this->IDUsuarioAdicional,
-                    'name' => $this->additionalUser->RazonSocial,
-                    'email' => $this->additionalUser->Email,
-                ];
-            }),
-            'inventory' => $this->whenLoaded('inventory', function () {
-                return [
-                    'id' => $this->inventory->IDInventario,
-                    'name' => strtoupper($this->inventory->Nombre),
-                ];
-            }),
+            'seller' => [
+                'sellerId' => $this->IDVendedor,
+                'name' => $this->seller?->RazonSocial,
+                'email' => $this->seller?->Email,
+            ],
+            'saleOrder' => [
+                'id' => $this->IDOrdenVenta,
+                'number' => $this->saleOrder?->Numero,
+            ],
+            'additionalUser' => [
+                'additionalUserId' => $this->IDUsuarioAdicional,
+                'name' => $this->additionalUser?->RazonSocial,
+                'email' => $this->additionalUser?->Email,
+            ],
+            'inventory' => [
+                'inventoryId' => $this->inventory?->IDInventario,
+                'name' => $this->inventory ? strtoupper($this->inventory->Nombre) : null,
+            ],
+            'exchangeRate' => $this->TipoDeCambio,
             'caeDate' => $this->FechaCAE?->format('d/m/Y'),
             'subTotal' => number_format($factory->getSubTotal(), self::ROUND_PRECISION, '.', ''),
             'subTotalWithVat' => number_format($factory->getSubTotalWithVAT(), self::ROUND_PRECISION, '.', ''),
@@ -113,9 +124,9 @@ class NewReceiptResource extends JsonResource
             'taxes' => new ReceiptTaxesCollection($this->receiptTaxes),
             'appliedIn' => $this->getAppliedIn(),
             'createdBy' => $this->UsuarioAlta,
-            'createdAt' => $this->FechaAlta->format('d/m/Y H:i:s'),
-            'updatedBy' => $this->UsuarioModifica,
-            'updatedAt' => $this->FechaModificacion?->format('d/m/Y H:i:s'),
+            'createdAt' => $this->FechaAlta,
+            'updatedBy' => $this->UsuarioModifica ?? null,
+            'updatedAt' => $this->FechaModificacion ?? null,
         ];
     }
 

@@ -18,23 +18,20 @@ class ReceiptDetailCollection extends ResourceCollection
     {
         $data = [];
         foreach ($this->collection as $item) {
-            $data[] = array_filter([
-                'id' => $item->IDDetalle,
-                'receipt_id' => $item->IDComprobante,
+            $data[] = [
+                'receiptDetailId' => $item->IDDetalle,
+                'receiptId' => $item->IDComprobante,
                 'description' => $item->Concepto,
-                'quantity' => (int) $item->Cantidad,
-                'unit_price' => number_format($item->PrecioUnitario, self::ROUND_NUMBER, '.', ''),
+                'total' => (int) $item->Cantidad,
+                'unitPrice' => number_format($item->PrecioUnitario, self::ROUND_NUMBER, '.', ''),
                 'iva' => number_format($item->Iva, self::ROUND_NUMBER, '.', ''),
-                'discount' => number_format($item->Bonificacion, self::ROUND_NUMBER, '.', ''),
-                'concept' => $item->concept,
-                'account_plan' => $item->accountPlan,
-                'currency' => $item->currency,
-                'category' => $item->category,
-                'subscription' => $item->subscription,
-                'inventory' => $item->inventory,
-            ], function ($value) {
-                  return !is_null($value);
-            });
+                'bonus' => number_format($item->Bonificacion, self::ROUND_NUMBER, '.', ''),
+                'conceptId' => $item->IDConcepto,
+                'accountPlanId' => $item->IDPlanDeCuenta,
+                'currencyId' => $item->IDMoneda,
+                'categoryId' => $item->IDCategoria,
+                'subscriptionId' => $item->IDAbono,
+            ];
         }
 
         return $data;
