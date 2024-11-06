@@ -13,6 +13,7 @@ use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\CurrencyRepository;
 use Illuminate\Foundation\Testing\WithoutMiddleware;
+use Maatwebsite\Excel\Facades\Excel;
 use Tests\TestCase;
 
 class ReceiptControllerTest extends TestCase
@@ -193,5 +194,12 @@ class ReceiptControllerTest extends TestCase
         ]);
 
         $response->assertCreated();
+    }
+
+    public function testExport()
+    {
+        Excel::fake();
+        $this->post('api/receipt/export');
+        Excel::assertDownloaded('receipt.xlsx');
     }
 }

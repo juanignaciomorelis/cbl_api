@@ -9,6 +9,7 @@ use App\Enums\AddinsEnum;
 use App\Enums\StockMovementTypeEnum;
 use App\Events\InvoiceCreatedEvent;
 use App\Events\InvoiceCreatingEvent;
+use App\Exports\ReceiptExport;
 use App\Models\Concept;
 use App\Models\ConfiguracionUsuario;
 use App\Models\Receipt;
@@ -22,6 +23,7 @@ use App\Repositories\Mssql\UsuarioAddinRepository;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Maatwebsite\Excel\Facades\Excel;
 
 class ReceiptService extends Service
 {
@@ -221,5 +223,11 @@ class ReceiptService extends Service
 
             $kardexRepository->reprocessPPP($concept?->IDConcepto, $reprocessDatePPP->toDateString());
         }
+    }
+
+    public function excelExport(array $queryParams = []): \Symfony\Component\HttpFoundation\BinaryFileResponse
+    {
+        $query = $this->receiptRepository->getReceipts($queryParams)->get();
+        return Excel::download(new ReceiptExport($query), 'receipt.xlsx', \Maatwebsite\Excel\Excel::XLSX);
     }
 }
