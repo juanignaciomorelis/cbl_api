@@ -6,7 +6,6 @@ use Illuminate\Http\Resources\Json\ResourceCollection;
 
 class ReceiptDetailCollection extends ResourceCollection
 {
-    private const ROUND_NUMBER = 2;
 
     /**
      * Transform the resource collection into an array.
@@ -22,10 +21,10 @@ class ReceiptDetailCollection extends ResourceCollection
                 'receiptDetailId' => $item->IDDetalle,
                 'receiptId' => $item->IDComprobante,
                 'description' => $item->Concepto,
-                'quantity' => $item->Cantidad,
-                'unitPrice' => $item->PrecioUnitario,
-                'iva' => $item->Iva,
-                'bonus' => $item->Bonificacion,
+                'quantity' => (float) $item->Cantidad,
+                'unitPrice' => (float) $item->PrecioUnitario,
+                'iva' => (float) $item->Iva,
+                'bonus' => (float) $item->Bonificacion,
                 'conceptId' => $item->IDConcepto,
                 'accountPlanId' => $item->IDPlanDeCuenta,
                 'currencyId' => $item->IDMoneda,
