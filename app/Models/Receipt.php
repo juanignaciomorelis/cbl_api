@@ -107,7 +107,7 @@ class Receipt extends MasterModel
 
     public function seller(): BelongsTo
     {
-        return $this->belongsTo(Usuario::class, 'IDVendedor', 'IDUsuario');
+        return $this->belongsTo(Persona::class, 'IDVendedor', 'IDUsuario');
     }
 
     public function receiptDetails(): HasMany
