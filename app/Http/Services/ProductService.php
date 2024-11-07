@@ -134,6 +134,13 @@ class ProductService extends Service
                 if(($payload['IDPlanDeCuentaVentas'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
                 if(($payload['IDPlanDeCuentaMercaderia'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
             }
+
+            //Validacion de limitaciones
+            if (JWTAuth::hasLimitations()) {
+                $limitations = (new LimitationsMongoRepository(JWTAuth::id()))->getLimitationUsages('skus');
+                if (!$limitations && $payload['Estado'] == 'A' && $conceptDb->Estado != 'A') $errors = [...$errors, 'LIMITATIONS_MAX_USAGE'];
+            }
+
         } else {
             $conceptDb = $this->repository->getConceptWithRelations($id);
         }
@@ -143,14 +150,6 @@ class ProductService extends Service
             return $this->checkErrors($errors, $isJob);
         else
             $this->checkErrors($errors);
-
-        
-        //Logica Freemium
-        $limitations = new LimitationsMongoRepository(JWTAuth::id());
-        if (JWTAuth::hasLimitations() && $conceptDb->isDirty('Estado') && !$limitations->getLimitationUsages('skus') && $payload['Estado'] == 'A') {
-            if ($isJob) return  new ContabiliumException(['LIMITATIONS_MAX_USAGE']);
-            else throw new ContabiliumException('LIMITATIONS_MAX_USAGE');
-        }
 
         $this->conceptService->sanitize($payload);
 
