@@ -269,7 +269,7 @@ class LimitationService
         $deleteIds = [];
         $concept = (new ConceptsRepository)->getConcepts(['status' => 'A', 'select' => 0])
             ->orderBy('IDConcepto', 'ASC')
-            ->select('IDConcepto','IDConceptoPadre')
+            ->select('IDConcepto','IDConceptoPadre', 'Tipo')
             ->get()
             ->toArray();
 
@@ -283,8 +283,12 @@ class LimitationService
         foreach ($concept as $ids) {
             $stockRepository->updateAllStocksByConcepts([$ids['IDConcepto']]);
 
-            if ($ids['IDConceptoPadre']) $variantId[$ids['IDConceptoPadre']][] = $ids['IDConcepto'];
-            else $conceptId[] = $ids['IDConcepto'];
+            if ($ids['IDConceptoPadre']){ 
+                $variantId[$ids['IDConceptoPadre']][] = $ids['IDConcepto'];
+            }else {
+                if ($ids['Tipo'] == 'C') $deleteIds[] = $ids['IDConcepto'];
+                else $conceptId[] = $ids['IDConcepto'];
+            }
         }
         
         $i = 1;
@@ -293,7 +297,7 @@ class LimitationService
             else $this->limitationRepository->addLimitationUsage('skus', $this->planId,true);
             $i++;
         }
-        
+        dd($i, $max);
         if ($variantId) $deleteIds = array_merge($deleteIds, $this->deleteIdVariants($i,$variantId,$max));
 
         return $deleteIds;
