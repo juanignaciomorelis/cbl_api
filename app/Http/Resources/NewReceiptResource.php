@@ -93,7 +93,6 @@ class NewReceiptResource extends JsonResource
             'associatedReceiptId' => $this->IDComprobanteAsociado,
             'seller' => [
                 'sellerId' => $this->IDVendedor,
-                'name' => $seller?->RazonSocial,
                 'email' => $seller?->Email,
             ],
             'salesOrder' => [
@@ -102,7 +101,6 @@ class NewReceiptResource extends JsonResource
             ],
             'additionalUser' => [
                 'additionalUserId' => $this->IDUsuarioAdicional,
-                'name' => $this->additionalUser?->RazonSocial,
                 'email' => $this->additionalUser?->Email,
             ],
             'inventory' => [
