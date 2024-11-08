@@ -10,7 +10,7 @@ class CollectionPaymentMethodRepository
     public function getAll(int $invoiceId, int $userId): \Illuminate\Database\Eloquent\Collection|array
     {
         return CollectionPaymentMethod::with(['collection.salesPoint'])
-            ->where('IDComprobante', $invoiceId)
+            ->where('IDNotaCredito', $invoiceId)
             ->whereHas('collection', function (Builder $query) use ($userId) {
                 $query->where('IDUsuario', $userId);
             })

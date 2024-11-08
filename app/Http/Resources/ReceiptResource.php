@@ -138,10 +138,12 @@ class ReceiptResource extends JsonResource
         foreach ($repositories as $repository) {
             $items = $repository->getAll($this->IDComprobante, $this->IDUsuario);
 
-            foreach ($items as $item) {
-                $rc = $this->buildRcString($item);
-                if (!str_contains($appliedIn, $rc)) {
-                    $appliedIn .= ", " . $rc;
+            if ($items->isNotEmpty()) {
+                foreach ($items as $item) {
+                    $rc = $this->buildRcString($item);
+                    if (!str_contains($appliedIn, $rc)) {
+                        $appliedIn .= ", " . $rc;
+                    }
                 }
             }
         }
@@ -149,9 +151,9 @@ class ReceiptResource extends JsonResource
         return $appliedIn;
     }
 
-    private function buildRcString($item): string
+    private function buildRcString($item): ?string
     {
-        $pointOfSale = str_pad($item->collection->PuntosDeVenta->Punto, 4, '0', STR_PAD_LEFT);
+        $pointOfSale = str_pad($item->collection->salesPoint->Punto, 4, '0', STR_PAD_LEFT);
         $number = str_pad($item->collection->Numero, 8, '0', STR_PAD_LEFT);
         return "RC " . $pointOfSale . "-" . $number;
     }
