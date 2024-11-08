@@ -2,24 +2,52 @@
 
 namespace App\Http\Resources;
 
+use App\Domain\Strategy\ReceiptStrategyFactory;
+use App\Http\Resources\Collection\ReceiptDetailCollection;
+use App\Http\Resources\Collection\ReceiptTaxesCollection;
+use App\Models\Scopes\UserScope;
+use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
-use Illuminate\Support\Collection;
+use App\Repositories\Mssql\CollectionDetailRepository;
+use App\Repositories\Mssql\CollectionPaymentMethodRepository;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 
 class ReceiptResource extends JsonResource
 {
+    public function __construct(
+        $resource,
+        private readonly Usuario $user,
+        private readonly string $email,
+        private readonly string $country,
+        private readonly Carbon $planEndDate,
+        private readonly bool $isFromCollection = false,
+    )
+    {
+        parent::__construct($resource);
+    }
+
     /**
      * Transform the resource into an array.
      *
      * @param \Illuminate\Http\Request $request
      * @return array|\Illuminate\Contracts\Support\Arrayable|\JsonSerializable
      */
-    public function toArray($request)
+    public function toArray($request): array|\JsonSerializable|\Illuminate\Contracts\Support\Arrayable
     {
         $resource = $this->mapResource(array_merge(
             $this->map(),
             $this->relationsMap(),
-        ))->merge(["currencyCode" => $this->currency->currencybase->CodigoMoneda]);
+        ))->merge([
+            "currency" => [
+                'symbol' => $this->currency->currencybase->CodigoMoneda,
+                'description' => $this->currency->currencybase->Descripcion,
+            ],
+            ...$this->constructReceiptResource($request),
+        ]);
 
         return $resource->toArray();
     }
@@ -36,7 +64,6 @@ class ReceiptResource extends JsonResource
             } else {
                 $resource->put($key, $this->mapRelations(collect([]), $value, $key, $this->resource));
             }
-
         }
 
         return $resource;
@@ -45,7 +72,6 @@ class ReceiptResource extends JsonResource
     private function mapRelations(Collection $resource, array $relation, string $key, $entity): Collection
     {
         foreach ($relation as $relationKey => $relationValue) {
-
             if (!is_array($relationValue)) {
                 $resource->put($relationValue, $entity->getRelation($key)->$relationKey);
             } elseif (!array_key_exists($relationKey, $entity->getRelation($key)->getRelations())) {
@@ -56,7 +82,6 @@ class ReceiptResource extends JsonResource
                     $this->mapRelations(collect([]), $relationValue, $relationKey, $entity->getRelation($key))
                 );
             }
-
         }
         return $resource;
     }
@@ -74,7 +99,97 @@ class ReceiptResource extends JsonResource
     private function relationsMap(): array
     {
         $map = require(app_path("Validations/receipt.php"));
+        if ($this->isFromCollection) {
+            $map['relations'] = Arr::except($map['relations'], [
+                'receiptDetails',
+                'receiptTaxes',
+                'inventory',
+                'saleCondition',
+                'additionalUser',
+                'saleOrder',
+            ]);
+        }
         return $map['relations'] ?? [];
     }
 
+    private function getAppliedIn(): string
+    {
+        if ($this->Saldo == $this->ImporteTotalNeto) {
+            return '';
+        }
+
+        $appliedIds = $this->collectApplied();
+
+        if ($appliedIds !== '') {
+            $appliedIds = ltrim($appliedIds, ', ');
+        }
+
+        return $appliedIds;
+    }
+
+    private function collectApplied(): string
+    {
+        $appliedIn = '';
+        $repositories = [
+            resolve(CollectionDetailRepository::class),
+            resolve(CollectionPaymentMethodRepository::class)
+        ];
+
+        foreach ($repositories as $repository) {
+            $items = $repository->getAll($this->IDComprobante, $this->IDUsuario);
+
+            foreach ($items as $item) {
+                $rc = $this->buildRcString($item);
+                if (!str_contains($appliedIn, $rc)) {
+                    $appliedIn .= ", " . $rc;
+                }
+            }
+        }
+
+        return $appliedIn;
+    }
+
+    private function buildRcString($item): string
+    {
+        $pointOfSale = str_pad($item->collection->PuntosDeVenta->Punto, 4, '0', STR_PAD_LEFT);
+        $number = str_pad($item->collection->Numero, 8, '0', STR_PAD_LEFT);
+        return "RC " . $pointOfSale . "-" . $number;
+    }
+
+    private function constructReceiptResource(Request $request): array
+    {
+        if ($this->isFromCollection) {
+            return [];
+        }
+
+        $factory = ReceiptStrategyFactory::create(
+            $this->user,
+            $this->email,
+            $this->country,
+            $this->planEndDate,
+        );
+        $factory->setItems($request->input('items', $this->receiptDetails->toArray()));
+        $factory->setTaxes($request->input('taxes', $this->receiptTaxes->toArray()));
+
+        $seller = $this->seller()->withoutGlobalScope(UserScope::class)->first();
+
+        return [
+            'seller' => [
+                'sellerId' => $this->IDVendedor,
+                'email' => $seller?->Email,
+            ],
+            'items' => new ReceiptDetailCollection($this->receiptDetails),
+            'taxes' => new ReceiptTaxesCollection($this->receiptTaxes),
+            'appliedIn' => $this->getAppliedIn(),
+            'subTotal' => $factory->getSubTotal(),
+            'subTotalWithVat' => $factory->getSubTotalWithVAT(),
+            'vat' => $factory->getVat(),
+            'perceptionIIBB' => $factory->getPerceptionIIBB(),
+            'perceptionVAT' => $factory->getVATPerception(),
+            'perceptionIvaRG5329_15' => $factory->getPerceptionIvaRG5329_15(),
+            'perceptionIvaRG5329_3' => $factory->getPerceptionIvaRG5329_3(),
+            'totalTaxes' => $factory->getTotalTaxes(),
+            'total' => $factory->getTotal(),
+        ];
+    }
 }

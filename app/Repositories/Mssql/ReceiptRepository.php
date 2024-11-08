@@ -18,7 +18,6 @@ class ReceiptRepository
     {
         $query = Receipt::with([
             'user',
-            'currency',
             'currency.currencybase',
             'person',
             'salePoint'
@@ -66,6 +65,7 @@ class ReceiptRepository
                 );
             }
         }
+        $query->when($queryParams['mode'] ?? null, fn($q) => $q->where('Modo', $queryParams['mode']));
         $query->orderBy('FechaComprobante', 'DESC');
         $query->configQuery($queryParams);
         return $query;

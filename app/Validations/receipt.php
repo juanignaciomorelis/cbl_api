@@ -18,12 +18,20 @@ return [
         "IDPuntoVenta" => "salePointId",
         "Tipo" => "type",
         "Numero" => "number",
+        "TipoDestinatario" => "recipientType",
+        "FechaVencimiento" => "expirationDate",
         "FechaComprobante" => "receiptDate",
         "Modo" => "mode",
         "ImporteTotalNeto" => "totalNetAmount",
         "ImporteTotalBruto" => "totalGrossAmount",
+        "IDComprobanteAsociado" => "associatedReceiptId",
+        "TipoDeCambio" => "exchangeRate",
+        "Observaciones" => "observations",
         "FechaCAE" => "caeDate",
+        "UsuarioAlta" => "createdBy",
         "FechaAlta" => "createdAt",
+        "UsuarioModifica" => "updatedBy",
+        "FechaModificacion" => "updatedAt",
     ],
     "relations" => [
         "person" => [
@@ -33,10 +41,46 @@ return [
             "TipoDocumento" => "documentType",
             "Telefono" => "phone",
             "CondicionIva" => "vatCondition",
+            "Email" => "email",
+            "EmailsEnvioFc" => "emailsEnvioFc",
+            "Domicilio" => "address",
+            "country" => [
+                "Nombre" => "name",
+                "IDPais" => "countryId"
+            ],
+            "province" => [
+                "Nombre" => "name",
+                "IDProvincia" => "stateId"
+            ],
+            "city" => [
+                "Nombre" => "name",
+                "IDCiudad" => "cityId"
+            ]
         ],
         "salePoint" => [
             "Punto" => "point"
-        ]
+        ],
+        "saleCondition" => [
+            "FormaDePago" => "paymentMethod",
+            "CobranzaAutomatica" => "automaticCollection",
+            "PorDefecto" => "default",
+            "Nombre" => "name",
+            "Activa" => "status",
+            "FechaAlta" => "createdAt",
+            "Tipo" => "type"
+        ],
+        "inventory" => [
+            "IDInventario" => "inventoryId",
+            "Nombre" => "name",
+        ],
+        "additionalUser" => [
+            "IDUsuarioAdicional" => "additionalUserId",
+            "Email" => "email"
+        ],
+        "saleOrder" => [
+            "IDOrdenVenta" => "id",
+            "NroOrden" => "number"
+        ],
     ],
     "cl-uy" => [
         "Serie" => "serie"

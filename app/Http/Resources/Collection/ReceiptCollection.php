@@ -2,15 +2,26 @@
 
 namespace App\Http\Resources\Collection;
 
+use App\Http\Resources\CustomPaginatedResourceResponse;
 use App\Http\Resources\ReceiptResource;
+use App\Models\Usuario;
+use Carbon\Carbon;
+use Illuminate\Http\Resources\Json\PaginatedResourceResponse;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 use Illuminate\Pagination\AbstractPaginator;
-use App\Http\Resources\CustomPaginatedResourceResponse;
-use Illuminate\Http\Resources\Json\PaginatedResourceResponse;
-use Jenssegers\Mongodb\Eloquent\Builder;
 
 class ReceiptCollection extends ResourceCollection
 {
+    public function __construct(
+        $resource,
+        private Usuario $user,
+        private string $email,
+        private string $country,
+        private Carbon $planEndDate,
+    ) {
+        parent::__construct($resource);
+    }
+
     /**
      * Customize the pagination information for the resource.
      *
@@ -37,9 +48,18 @@ class ReceiptCollection extends ResourceCollection
      * @param  \Illuminate\Http\Request  $request
      * @return array|\Illuminate\Contracts\Support\Arrayable|\JsonSerializable
      */
-    public function toArray($request)
+    public function toArray($request): array|\JsonSerializable|\Illuminate\Contracts\Support\Arrayable
     {
-        return ReceiptResource::collection($this->collection);
+        return $this->collection->map(function ($item) {
+            return new ReceiptResource(
+                $item,
+                $this->user,
+                $this->email,
+                $this->country,
+                $this->planEndDate,
+                true
+            );
+        });
     }
 
     public function toResponse($request)
