@@ -30,7 +30,7 @@ class BulkImportRequest extends FormRequest
 
     public function prepareForValidation(){
         //Limitaciones
-        $limitations = (new LimitationsMongoRepository(JWTAuth::id()))->getSpecificLimitation('bulkImport');
+        $limitations = (new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country()))->getSpecificLimitation('bulkImport');
         if (!$limitations['products'] || !$limitations['services']) throw new ContabiliumException('UNAUTHORIZED');
         unset($limitations);
 

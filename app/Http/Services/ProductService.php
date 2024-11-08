@@ -42,7 +42,7 @@ class ProductService extends Service
     use ConceptTrait;
     
     public function store($payload, $isVariant = false, $isJob = false){
-        $limitation = new LimitationsMongoRepository(JWTAuth::id());
+        $limitation = new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country());
         if (!$limitation->getLimitationUsages('skus') && $payload['Estado'] == 'A')
             throw new ContabiliumException('LIMITATIONS_MAX_USAGE');
 

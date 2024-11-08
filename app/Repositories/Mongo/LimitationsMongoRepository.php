@@ -9,15 +9,17 @@ use App\Models\PlanLimitations;
 class LimitationsMongoRepository {
 
     private int $userId;
+    private string $country;
     private string $date;
     
-    public function __construct(int $userId) {
+    public function __construct(int $userId, string $country) {
         $this->userId = $userId;
+        $this->country = $country;
         $this->date = date('Y-m');
     }
 
     public function getLimitations() {
-        $q = UserLimitations::where('userId', $this->userId)->first();
+        $q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->first();
         
         if ($q) $this->updateTotalsMounth($q);
         return $q;
@@ -78,6 +80,7 @@ class LimitationsMongoRepository {
 
         return UserLimitations::create([
             'userId' => $this->userId,
+            'country' => $this->country,
             'limitations' => $limitations,
         ]);
     }
@@ -88,7 +91,7 @@ class LimitationsMongoRepository {
 
 
     public function getLimitationUsages(string $limitation){
-       if (!$q = UserLimitations::where('userId', $this->userId)->select('limitations.'.$limitation)->first()){
+       if (!$q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->select('limitations.'.$limitation)->first()){
            throw new ContabiliumException("ENTITY_NOT_FOUND");
        }
 
@@ -145,13 +148,13 @@ class LimitationsMongoRepository {
     }
 
     public function getSpecificLimitation(string $limitation){
-        $q = UserLimitations::where('userId', $this->userId)->select('limitations.'.$limitation)->first();
+        $q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->select('limitations.'.$limitation)->first();
         return $q->limitations[$limitation];
     }
     
     public function changePlanAccessLimitation($planId, $restartTotals){
         
-        $mongoUserLimitation = UserLimitations::where('userId', $this->userId)->first();
+        $mongoUserLimitation = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->first();
         
         if ($mongoUserLimitation) {
             $action = $this->UpdateUserLimitation($planId, $mongoUserLimitation, $restartTotals);
@@ -187,7 +190,7 @@ class LimitationsMongoRepository {
     }
     
     public function inactivateSalesPoint($total){
-        $mongoUserLimitation = UserLimitations::where('userId', $this->userId)->first();
+        $mongoUserLimitation = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->first();
         $userLimitations = $mongoUserLimitation->limitations;
         $userLimitations['salesPoints']['totals'] = $total;
         $mongoUserLimitation->limitations = $userLimitations;
@@ -195,7 +198,7 @@ class LimitationsMongoRepository {
     }
     
     public function inactivateCuits($total){
-        $mongoUserLimitation = UserLimitations::where('userId', $this->userId)->first();
+        $mongoUserLimitation = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->first();
         $userLimitations = $mongoUserLimitation->limitations;
         $userLimitations['cuits']['totals'] = $total;
         $mongoUserLimitation->limitations = $userLimitations;

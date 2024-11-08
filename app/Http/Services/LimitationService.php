@@ -27,7 +27,7 @@ class LimitationService
         $this->userId = $userId;
         $this->country = $country;
         $this->planId = $planId;
-        $this->limitationRepository = new LimitationsMongoRepository($userId);
+        $this->limitationRepository = new LimitationsMongoRepository($userId, $country);
     }
 
     public function showLimitations(int $planId, $queryParams = []){

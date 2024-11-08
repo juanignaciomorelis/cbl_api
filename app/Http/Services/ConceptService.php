@@ -101,7 +101,7 @@ class ConceptService extends Service
 
         //Logica Freemium
         if (JWTAuth::hasLimitations() && $conceptDb->isDirty('Estado')) {
-            $limitations = new LimitationsMongoRepository(JWTAuth::id());
+            $limitations = new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country());
 
             //Logica para evitar que corte la ejecución en variantes
             if ($variantChild && !$limitations->getLimitationUsages('skus') && $payload['Estado'] == 'A')
