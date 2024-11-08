@@ -105,8 +105,6 @@ class ProductService extends Service
     }
 
     public function update($payload, $id, $isVariant = false, $isJob = false){
-        $isJob = true;
-
         unset($payload['stock']);
         if(!isset($payload['Tipo'])) $payload = [...$payload, ...["Tipo" => "P"]];
         $errors = [];
