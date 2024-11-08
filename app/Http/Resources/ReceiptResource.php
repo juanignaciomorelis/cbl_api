@@ -53,14 +53,18 @@ class ReceiptResource extends JsonResource
         return $resource->toArray();
     }
 
-    private function mapResource(array $map): Collection
+    private function mapResource(array $map)
     {
         $resource = collect([]);
         foreach ($map as $key => $value) {
-            $resource->put(
-                $key,
-                !is_array($value) ? $this->{$key} : (empty($this->getRelation($key)) ? null : $this->mapRelations(collect([]), $value, $key, $this->resource))
-            );
+
+            if (!is_array($value)) {
+                $resource->put($value, $this->{$key});
+            } elseif (empty($this->getRelation($key))) {
+                $resource->put($key, null);
+            } else {
+                $resource->put($key, $this->mapRelations(collect([]), $value, $key, $this->resource));
+            }
         }
 
         return $resource;
@@ -69,15 +73,16 @@ class ReceiptResource extends JsonResource
     private function mapRelations(Collection $resource, array $relation, string $key, $entity): Collection
     {
         foreach ($relation as $relationKey => $relationValue) {
-            $relationData = $entity->getRelation($key);
-            $relationExists = array_key_exists($relationKey, $relationData->getRelations());
-
-            $resource->put(
-                $relationKey,
-                is_array($relationValue)
-                    ? ($relationExists ? $this->mapRelations(collect([]), $relationValue, $relationKey, $relationData) : null)
-                    : $relationData->$relationKey
-            );
+            if (!is_array($relationValue)) {
+                $resource->put($relationValue, $entity->getRelation($key)->$relationKey);
+            } elseif (!array_key_exists($relationKey, $entity->getRelation($key)->getRelations())) {
+                $resource->put($relationKey, null);
+            } else {
+                $resource->put(
+                    $relationKey,
+                    $this->mapRelations(collect([]), $relationValue, $relationKey, $entity->getRelation($key))
+                );
+            }
         }
         return $resource;
     }
