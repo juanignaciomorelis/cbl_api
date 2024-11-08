@@ -24,7 +24,6 @@ return [
         "Modo" => "mode",
         "ImporteTotalNeto" => "totalNetAmount",
         "ImporteTotalBruto" => "totalGrossAmount",
-        "IDComprobanteAsociado" => "associatedReceiptId",
         "TipoDeCambio" => "exchangeRate",
         "Observaciones" => "observations",
         "FechaCAE" => "caeDate",

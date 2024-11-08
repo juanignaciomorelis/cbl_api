@@ -42,6 +42,7 @@ class ReceiptResource extends JsonResource
             $this->map(),
             $this->relationsMap(),
         ))->merge([
+            "associatedReceiptId" => $this->IDComprobanteAsociado ? (int) $this->IDComprobanteAsociado : null,
             "currency" => [
                 'symbol' => $this->currency->currencybase->CodigoMoneda,
                 'description' => $this->currency->currencybase->Descripcion,
@@ -52,18 +53,14 @@ class ReceiptResource extends JsonResource
         return $resource->toArray();
     }
 
-    private function mapResource(array $map)
+    private function mapResource(array $map): Collection
     {
         $resource = collect([]);
         foreach ($map as $key => $value) {
-
-            if (!is_array($value)) {
-                $resource->put($value, $this->{$key});
-            } elseif (empty($this->getRelation($key))) {
-                $resource->put($key, null);
-            } else {
-                $resource->put($key, $this->mapRelations(collect([]), $value, $key, $this->resource));
-            }
+            $resource->put(
+                $key,
+                !is_array($value) ? $this->{$key} : (empty($this->getRelation($key)) ? null : $this->mapRelations(collect([]), $value, $key, $this->resource))
+            );
         }
 
         return $resource;
@@ -72,16 +69,15 @@ class ReceiptResource extends JsonResource
     private function mapRelations(Collection $resource, array $relation, string $key, $entity): Collection
     {
         foreach ($relation as $relationKey => $relationValue) {
-            if (!is_array($relationValue)) {
-                $resource->put($relationValue, $entity->getRelation($key)->$relationKey);
-            } elseif (!array_key_exists($relationKey, $entity->getRelation($key)->getRelations())) {
-                $resource->put($relationKey, null);
-            } else {
-                $resource->put(
-                    $relationKey,
-                    $this->mapRelations(collect([]), $relationValue, $relationKey, $entity->getRelation($key))
-                );
-            }
+            $relationData = $entity->getRelation($key);
+            $relationExists = array_key_exists($relationKey, $relationData->getRelations());
+
+            $resource->put(
+                $relationKey,
+                is_array($relationValue)
+                    ? ($relationExists ? $this->mapRelations(collect([]), $relationValue, $relationKey, $relationData) : null)
+                    : $relationData->$relationKey
+            );
         }
         return $resource;
     }
