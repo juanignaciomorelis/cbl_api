@@ -76,7 +76,7 @@ class LimitationService
     }
     
     public function inactivateSalesPoint(){
-        //Un usuario Freemium sólo permite tener activo un punto de venta
+        //Un usuario Freemium solo permite tener activo un punto de venta
         $salesPointActive = SalePoint::where('porDefecto', true)->get();
         $salesPoint = SalePoint::all()->sortBy('IDPuntoVenta');
 
@@ -290,14 +290,14 @@ class LimitationService
                 else $conceptId[] = $ids['IDConcepto'];
             }
         }
-        
+
         $i = 1;
         foreach ($conceptId as $id) {
             if ($i > $max) $deleteIds[] = $id;
             else $this->limitationRepository->addLimitationUsage('skus', $this->planId,true);
             $i++;
         }
-        dd($i, $max);
+
         if ($variantId) $deleteIds = array_merge($deleteIds, $this->deleteIdVariants($i,$variantId,$max));
 
         return $deleteIds;
@@ -306,7 +306,7 @@ class LimitationService
     private function deleteIdVariants($i, $variants, $max){
         $deleteIds = [];
         foreach ($variants as $parent => $child) {
-            if ($i >= $max) {
+            if ($i > $max) {
                 $deleteIds[] = $parent;
                 $deleteIds = array_merge($deleteIds, $child);
             } else{
@@ -315,7 +315,7 @@ class LimitationService
             
             if ($i < $max){
                 foreach ($child as $ids) {
-                    if ($i > $max) $deleteIds[] = $ids;
+                    if ($i >= $max) $deleteIds[] = $ids;
                     else $this->limitationRepository->addLimitationUsage('skus', $this->planId, 1, true);
                     $i++;
                 }
