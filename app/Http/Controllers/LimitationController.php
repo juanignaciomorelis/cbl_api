@@ -50,9 +50,14 @@ class LimitationController extends Controller
         return $this->limitationService->inactivateSalesPoint();
     }
 
-    public function inactivateConcept(){
+    public function inactivateConcept(Request $request){
         if(JWTAuth::plan() != 6 && JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
-        return $this->limitationService->masiveInactivateConcept();
+        return $this->limitationService->masiveInactivateConcept(($request->query())['deleteStock'] ?? 0);
+    }
+
+    public function deleteStocks() {
+        if(JWTAuth::plan() != 6 && JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
+        return $this->limitationService->masiveDeleteStocks();
     }
 
     public function inactivateAdditionalUsers() {

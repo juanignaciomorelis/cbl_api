@@ -31,7 +31,7 @@ class ConceptsRepository {
 
         if($queryParams['status'] ?? null) $query->where('Estado', $queryParams['status']);
         
-        if($queryParams['distinct'] ?? null) $query->DistinctColumn($queryParams['distinct']); 
+        if($queryParams['distinct'] ?? null) $query->DistinctColumn($queryParams['distinct']);
         
         if($queryParams['search'] ?? null) $query->search($queryParams['search']);
         
@@ -43,9 +43,9 @@ class ConceptsRepository {
 
         $query->when($queryParams["subHeading"] ?? null, fn($q) => $q->where('IDSubRubro', $queryParams["subHeading"]));
 
-        $query->when($queryParams["heading"] ?? null, fn($q) => $q->where('IDRubro', $queryParams["heading"]));         
+        $query->when($queryParams["heading"] ?? null, fn($q) => $q->where('IDRubro', $queryParams["heading"]));
         
-        $query->when(!Arr::exists($queryParams,'select') , 
+        $query->when(!Arr::exists($queryParams,'select') ,
             fn($q) => $q->with('combo')
         );
         
