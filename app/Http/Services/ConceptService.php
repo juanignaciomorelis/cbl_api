@@ -94,11 +94,6 @@ class ConceptService extends Service
 
     public function update($conceptDb, $payload, $id, $variantChild  = false)
     {
-        $limitations = new LimitationsMongoRepository(JWTAuth::id());
-
-        //Logica para evitar que corte la ejecución en variantes
-        if ($variantChild && !$limitations->getLimitationUsages('skus') && $payload['Estado'] == 'A')
-            return null;
 
         foreach ($payload as $key => $value) {
             if ($conceptDb->{$key} != $value) $conceptDb->{$key} = $value;
@@ -132,7 +127,15 @@ class ConceptService extends Service
 
         if($payload["Estado"] === "I" && $payload["Tipo"] != "C") $this->disableCombo($id);
 
+        
+        //Nueva logica de limitaciones
         if ($conceptDb->isDirty('Estado') && JWTAuth::hasLimitations()) {
+            $limitations = new LimitationsMongoRepository(JWTAuth::id());
+
+            //Logica para evitar que corte la ejecucion en variantes
+            if ($variantChild && !$limitations->getLimitationUsages('skus') && $payload['Estado'] == 'A')
+                return null;
+
             if ($payload['Estado'] == 'A') $limitations->addLimitationUsage('skus', JWTAuth::plan());
             if ($payload['Estado'] == 'I') $limitations->subtractLimitationUsage('skus', JWTAuth::plan());
         }
