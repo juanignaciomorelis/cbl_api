@@ -43,7 +43,6 @@ class ReceiptResource extends JsonResource
             $this->relationsMap(),
         ))->merge([
             "associatedReceiptId" => $this->IDComprobanteAsociado ? (int) $this->IDComprobanteAsociado : null,
-            "currencyCode" => $this->currency->currencybase->CodigoMoneda,
             ...$this->constructReceiptResource($request),
         ]);
 
@@ -159,7 +158,9 @@ class ReceiptResource extends JsonResource
     private function constructReceiptResource(Request $request): array
     {
         if ($this->isFromCollection) {
-            return [];
+            return [
+                "currencyCode" => $this->currency->currencybase->CodigoMoneda,
+            ];
         }
 
         $factory = ReceiptStrategyFactory::create(
@@ -177,6 +178,10 @@ class ReceiptResource extends JsonResource
             'seller' => [
                 'sellerId' => $this->IDVendedor,
                 'email' => $seller?->Email,
+            ],
+            "currency" => [
+                "symbol" => $this->currency->currencybase->CodigoMoneda,
+                "description" => $this->currency->currencybase->Descripcion,
             ],
             'items' => new ReceiptDetailCollection($this->receiptDetails),
             'taxes' => new ReceiptTaxesCollection($this->receiptTaxes),
