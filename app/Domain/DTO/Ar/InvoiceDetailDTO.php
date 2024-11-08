@@ -8,7 +8,6 @@ use Carbon\Carbon;
 
 class InvoiceDetailDTO implements InvoiceDetailDTOInterface
 {
-    private const ROUND_NUMBER = 2;
 
     private ?int $id;
     private ?float $quantity;
@@ -28,18 +27,18 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
     public function __construct(array $item, Carbon $planEndDate = null)
     {
         //$this->planEndDate = $planEndDate;
-        $this->id = $item['id'] ?? null;
-        $this->quantity = $item['quantity'] ?? null;
-        $this->concept = $item['concept'] ?? null;
-        $this->unitPrice = $item['unit_price'] ?? null;
-        $this->vat = $item['vat'] ?? null;
-        $this->discount = $item['discount'] ?? 0;
-        $this->conceptId = !empty($item['concept_id']) ? (int)$item['concept_id'] : null;
-        $this->subscriptionId = !empty($item['subscription_id']) ? (int)$item['subscription_id'] : null;
-        $this->accountPlanId = !empty($item['account_plan_id']) ? (int)$item['account_plan_id'] : null;
-        $this->currencyId = !empty($item['currency_id']) ? (int)$item['currency_id'] : null;
-        $this->categoryId = !empty($item['category_id']) ? (int)$item['category_id'] : null;
-        $this->inventoryId = !empty($item['inventory_id']) ? (int)$item['inventory_id'] : null;
+        $this->id = $item['id'] ?? $item['IDDetalle'] ?? null;
+        $this->quantity = $item['quantity'] ?? $item['Cantidad'] ?? null;
+        $this->concept = $item['concept'] ?? $item['Concepto'] ?? null;
+        $this->unitPrice = $item['unit_price'] ?? $item['PrecioUnitario'] ?? null;
+        $this->vat = $item['vat'] ?? $item['Iva'] ?? null;
+        $this->discount = $item['discount'] ?? $item['Bonificacion'] ?? 0;
+        $this->conceptId = $this->getItemValue($item, 'concept_id', 'IDConcepto');
+        $this->subscriptionId = $this->getItemValue($item, 'subscription_id', 'IDAbono');
+        $this->accountPlanId = $this->getItemValue($item, 'account_plan_id', 'IDPlanDeCuenta');
+        $this->currencyId = $this->getItemValue($item, 'currency_id', 'IDMoneda');
+        $this->categoryId = $this->getItemValue($item, 'category_id', 'IDCategoria');
+        $this->inventoryId = $this->getItemValue($item, 'inventory_id', 'IDInventario');
 
         $this->cachedConcept = $this->getConcept();
     }
@@ -89,9 +88,9 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         $payload = [
             'Cantidad' => $this->quantity,
             'Concepto' => $this->concept,
-            'PrecioUnitario' => number_format($this->unitPrice, self::ROUND_NUMBER, '.', ''),
-            'Iva' => number_format($this->vat, self::ROUND_NUMBER, '.', ''),
-            'Bonificacion' => number_format($this->discount, self::ROUND_NUMBER, '.', ''),
+            'PrecioUnitario' => $this->unitPrice,
+            'Iva' => $this->vat,
+            'Bonificacion' => $this->discount,
             'IDConcepto' => $this->conceptId,
             'IDAbono' => $this->subscriptionId,
             'IDPlanDeCuenta' => $this->accountPlanId,
@@ -170,5 +169,10 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
             $amount = $amount + ($amount * $this->vat / 100);
         }
         return $amount ?? 0;
+    }
+
+    private function getItemValue(array $item, string $key, string $alternativeKey): ?int
+    {
+        return !empty($item[$key]) ? (int)$item[$key] : (!empty($item[$alternativeKey]) ? (int)$item[$alternativeKey] : null);
     }
 }

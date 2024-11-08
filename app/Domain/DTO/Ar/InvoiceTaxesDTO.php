@@ -16,12 +16,12 @@ class InvoiceTaxesDTO implements InvoiceTaxesDTOInterface
 
     public function __construct(array $payload)
     {
-        $this->id = $payload['id'] ?? null;
-        $this->iva = isset($payload['vat']) && $payload['vat'] > 0 ? $payload['vat'] : null;
-        $this->taxBase = floatval($payload['tax_base']) ?? null;
-        $this->amount = $payload['amount'] ?? null;
-        $this->description = $this->iva ? "Impuestos Internos" : $payload['description'] ?? null;
-        $this->type = $this->iva ? 4 : $payload['type'] ?? null;
+        $this->id = $this->getPayloadValue($payload, 'id', 'IDTributo');
+        $this->iva = $this->getPayloadValue($payload, 'vat', 'Iva') > 0 ? $this->getPayloadValue($payload, 'vat', 'Iva') : null;
+        $this->taxBase = floatval($this->getPayloadValue($payload, 'tax_base', 'BaseImp'));
+        $this->amount = $this->getPayloadValue($payload, 'amount', 'Importe');
+        $this->description = $this->iva ? "Impuestos Internos" : $this->getPayloadValue($payload, 'description', 'Descripcion');
+        $this->type = $this->iva ? 4 : $this->getPayloadValue($payload, 'type', 'Tipo');
     }
 
     /**
@@ -74,5 +74,9 @@ class InvoiceTaxesDTO implements InvoiceTaxesDTOInterface
     private function getTaxBase(): ?float
     {
         return $this->taxBase ?? ($this->iva ? round($this->subtotal, 2) : null);
+    }
+
+    private function getPayloadValue(array $payload, string $key, string $alternativeKey = null) {
+        return isset($payload[$key]) ? $payload[$key] : ($alternativeKey !== null && isset($payload[$alternativeKey]) ? $payload[$alternativeKey] : null);
     }
 }

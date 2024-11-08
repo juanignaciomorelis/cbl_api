@@ -24,7 +24,6 @@ class InvoiceDTO implements InvoiceDTOInterface
     private const VAT_RATE_3 = 3;
     private const DEFAULT_CURRENCY_ID = 0;
     private const DEFAULT_SALES_CONDITION_ID = 0;
-    private const ROUND_NUMBER = 2;
 
     private ?int $id;
     private Usuario $user;
@@ -199,20 +198,20 @@ class InvoiceDTO implements InvoiceDTOInterface
             "Tipo" => $this->type,
             "FechaComprobante" => $this->receiptDate,
             "FechaVencimiento" => $this->expirationDate,
-            "ImporteTotalNeto" => number_format($totalNetAmount, self::ROUND_NUMBER, '.', ''),
-            "ImporteTotalBruto" => number_format($this->getSubtotal(), self::ROUND_NUMBER, '.', ''),
+            "ImporteTotalNeto" => $totalNetAmount,
+            "ImporteTotalBruto" => $this->getSubtotal(),
             "CondicionVenta" => $this->salesCondition,
             "Numero" => (int)$this->number,
             "TipoConcepto" => $this->typeConcept,
             "FechaAlta" => $this->highDate,
             "Enviada" => $this->sent,
-            "Saldo" => number_format($totalNetAmount, self::ROUND_NUMBER, '.', ''),
-            "ImporteNoGrabado" => number_format($this->amountNotRecorded, self::ROUND_NUMBER, '.', ''),
-            "PercepcionIVA" => number_format($this->VATPerception, self::ROUND_NUMBER, '.', ''),
-            "PercepcionIIBB" => number_format($this->perceptionIIBB, self::ROUND_NUMBER, '.', ''),
+            "Saldo" => $totalNetAmount,
+            "ImporteNoGrabado" => $this->amountNotRecorded,
+            "PercepcionIVA" => $this->VATPerception,
+            "PercepcionIIBB" => $this->perceptionIIBB,
             "IDCondicionVenta" => $this->salesConditionId,
             "IDMoneda" => $this->currencyId,
-            "TipoDeCambio" => number_format($this->exchangeRate, self::ROUND_NUMBER, '.', ''),
+            "TipoDeCambio" => $this->exchangeRate,
             "Atributos" => $this->attributes ? json_encode($this->attributes) : null,
             "AplicaPercepcionRG5329" => $this->applyPerceptionRG5329,
             "CAE" => $this->cae,
@@ -232,7 +231,7 @@ class InvoiceDTO implements InvoiceDTOInterface
             "NroRemito" => $this->remittanceNumber,
             "NroOrdenCompra" => $this->purchaseOrderNumber,
             "IDUsuarioAdicional" => $this->additionalUserId,
-            "Comision" => number_format($this->commission, self::ROUND_NUMBER, '.', ''),
+            "Comision" => $this->commission,
             "IDOrdenVenta" => $this->salesOrderId,
             "IDComprobanteAsociado" => $this->associatedReceiptId,
             "FechaServicioDesde" => $this->dateServiceSince,
