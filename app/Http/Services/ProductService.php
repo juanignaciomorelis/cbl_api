@@ -43,9 +43,11 @@ class ProductService extends Service
     
     public function store($payload, $isVariant = false, $isJob = false){
         $limitation = new LimitationsMongoRepository(JWTAuth::id());
-        if (!$limitation->getLimitationUsages('skus') && $payload['Estado'] == 'A')
-            throw new ContabiliumException('LIMITATIONS_MAX_USAGE');
-
+        if (!$limitation->getLimitationUsages('skus') && $payload['Estado'] == 'A') {
+            if ($isJob) return  new ContabiliumException(['LIMITATIONS_MAX_USAGE']);
+            else throw new ContabiliumException('LIMITATIONS_MAX_USAGE');
+        }
+            
         $stock = $payload['stock'] ?? [];
         unset($payload['stock']);
         if(!isset($payload['Tipo'])) $payload = [...$payload, ...["Tipo" => "P"]];
@@ -132,6 +134,13 @@ class ProductService extends Service
                 if(($payload['IDPlanDeCuentaVentas'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
                 if(($payload['IDPlanDeCuentaMercaderia'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
             }
+
+            //Validacion de limitaciones
+            if (JWTAuth::hasLimitations()) {
+                $limitations = (new LimitationsMongoRepository(JWTAuth::id()))->getLimitationUsages('skus');
+                if (!$limitations && $payload['Estado'] == 'A' && $conceptDb->Estado != 'A') $errors = [...$errors, 'LIMITATIONS_MAX_USAGE'];
+            }
+
         } else {
             $conceptDb = $this->repository->getConceptWithRelations($id);
         }
