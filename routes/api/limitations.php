@@ -14,7 +14,7 @@ Route::controller(LimitationController::class)->middleware(['auth'])->prefix('li
     Route::post('inactivate/cuits', 'inactivateCuits');
     Route::post('inactivate/inventory', 'inactivateInventory');
     Route::post('defaultSalesCondition', 'defaultSalesCondition');
-    Route::post('delete/stock', 'deleteStocks');
+    Route::delete('concept/stock', 'deleteStocks');
 });
 
 Route::controller(LimitationController::class)->middleware(['auth'])->prefix('users')->group(function () {
