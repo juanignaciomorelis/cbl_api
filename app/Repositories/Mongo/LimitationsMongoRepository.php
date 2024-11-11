@@ -5,6 +5,7 @@ namespace App\Repositories\Mongo;
 use App\Exceptions\ContabiliumException;
 use App\Models\UserLimitations;
 use App\Models\PlanLimitations;
+use App\Providers\Addons\Facades\JWTAuth;
 
 class LimitationsMongoRepository {
 
@@ -21,6 +22,7 @@ class LimitationsMongoRepository {
     public function getLimitations() {
         $q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->first();
         
+        if ($q) $this->updateObject($q);
         if ($q) $this->updateTotalsMounth($q);
         return $q;
     }
@@ -32,8 +34,9 @@ class LimitationsMongoRepository {
         if(!$query = $this->getLimitations()) $query = $this->createUserLimitation($planId);
 
         $limitations = $query->limitations;
+        throw_if(!isset($limitations[$limitation]['max']), new ContabiliumException('LIMITATION_INCORRECT_PARAM'));
 
-        $isMonthly = is_array($limitations[$limitation]['totals']);
+        $isMonthly = $limitations[$limitation]['isMonthly'];
         if ($isMonthly){
             !isset($limitations[$limitation]['totals'][$this->date]) ? $limitations[$limitation]['totals'][$this->date] = $usage
                                                                      : $limitations[$limitation]['totals'][$this->date]+= $usage;
@@ -63,6 +66,7 @@ class LimitationsMongoRepository {
             if (is_array($value)) {
                 if (isset($value['max'])){
                     $limitations[$key] = [
+                        'isMonthly' => $value['isMonthly'],
                         'max' => $value['max'],
                         'totals' => $value['isMonthly'] ? [$this->date => 0] : 0
                     ];
@@ -80,6 +84,7 @@ class LimitationsMongoRepository {
         return UserLimitations::create([
             'userId' => $this->userId,
             'country' => $this->country,
+            'planId' => $planId,
             'limitations' => $limitations,
         ]);
     }
@@ -93,11 +98,10 @@ class LimitationsMongoRepository {
        if (!$q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->select('limitations.'.$limitation)->first()){
            throw new ContabiliumException("ENTITY_NOT_FOUND");
        }
-
-       $isMonthly = is_array($q->limitations[$limitation]['totals']);
+       throw_if(!isset($q->limitations[$limitation]['max']), new ContabiliumException('LIMITATION_INCORRECT_PARAM'));
 
         $max = $q->limitations[$limitation]['max'] ?? 0;
-        $uses = $isMonthly ? $q->limitations[$limitation]['totals'][$this->date] : $q->limitations[$limitation]['totals'];
+        $uses = $q->limitations[$limitation]['isMonthly'] ? $q->limitations[$limitation]['totals'][$this->date] : $q->limitations[$limitation]['totals'];
         return max(0,$max - $uses);
     }
 
@@ -109,7 +113,7 @@ class LimitationsMongoRepository {
         if(!$query = $this->getLimitations()) $query = $this->createUserLimitation($planId);
         $limitations = $query->limitations;
 
-        $isMonthly = is_array($limitations[$limitation]['totals']);
+        $isMonthly = $limitations[$limitation]['isMonthly'];
         if ($isMonthly){
             $count = isset($limitations[$limitation]['totals'][$this->date]) 
                         ? isset($limitations[$limitation]['totals'][$this->date]) 
@@ -202,5 +206,27 @@ class LimitationsMongoRepository {
         $userLimitations['cuits']['totals'] = $total;
         $mongoUserLimitation->limitations = $userLimitations;
         $mongoUserLimitation->save();
+    }
+
+    //Funcion temporal para actualizar los usuarios antiguos;
+    private function updateObject($q){
+        if (!$plan = $this->getPlanLimitation(JWTAuth::plan())) $plan = $this->getPlanLimitation(0);
+
+        $q->country = JWTAuth::country();
+        $q->planId = JWTAuth::plan();
+
+        $limitations = $q->limitations;
+        foreach ($plan->limitations as $key => $value) {
+            if (is_array($value) && isset($value['max'])) {
+                $limitations[$key] = [
+                    'isMonthly' => $value['isMonthly'],
+                    ...$limitations[$key],
+                ];
+            }
+        }
+
+        $q->limitations = $limitations;
+
+        $q->save();
     }
 }
