@@ -314,18 +314,16 @@ class VariantService extends Service
                         ComboConcept::where("IDConceptoCombo", $id)->delete();
 
                         $conceptDb = $this->conceptRepository->getConceptWithRelations($id);
-                        $this->conceptService->update($conceptDb, $concept, $id, true);
-                        $this->opnRedis->notifyChange($conceptDb->IDConcepto);
+                        $conceptUpdate = $this->conceptService->update($conceptDb, $concept, $id, true);
+                        if($conceptUpdate) $this->opnRedis->notifyChange($conceptDb->IDConcepto); //Si no tiene limitation se ejecuta OPN
                     }
                 }
             }
-
 
             //Se agrega la logica de Freemium
             if ($this->freemium && $payload['Estado'] == 'A') {
                 $this->freeValidation($childConcepts);
             }
-
 
             if ($childConcepts) {
                 //Guardado de conceptos hijos
@@ -634,7 +632,6 @@ class VariantService extends Service
                $concept->purchaseOrdersDetail->toArray() ??
                [];
     }
-
 
     private function freeValidation(&$payload){
         $available = $this->limitation->getLimitationUsages('skus');
