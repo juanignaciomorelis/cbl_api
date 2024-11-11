@@ -22,6 +22,7 @@ class LimitationService
     private string $country;
     private int $planId;
     private $limitationRepository;
+    private $stockRepository;
 
     public function __construct(int $userId, string $country, int $planId) {
         $this->userId = $userId;
@@ -76,7 +77,7 @@ class LimitationService
     }
     
     public function inactivateSalesPoint(){
-        //Un usuario Freemium sólo permite tener activo un punto de venta
+        //Un usuario Freemium solo permite tener activo un punto de venta
         $salesPointActive = SalePoint::where('porDefecto', true)->get();
         $salesPoint = SalePoint::all()->sortBy('IDPuntoVenta');
 
@@ -123,8 +124,10 @@ class LimitationService
         return response(null, 200);
     }
 
-    public function masiveInactivateConcept() {
-        $conceptsIds = $this->getConcepts();
+    public function masiveInactivateConcept($delStock = 0) {
+        if ($delStock != 0 && $delStock != 1) $delStock = 0;
+
+        $conceptsIds = $this->getConcepts($delStock);
         $this->InactivateConcept($conceptsIds);
         return response(null, 200);
     }
@@ -181,6 +184,13 @@ class LimitationService
             $sale->save();
         }
         
+        return response(null, 200);
+    }
+
+    public function masiveDeleteStocks(){
+        $this->stockRepository = new ConceptsStockRepository();
+        $this->deleteStocks();
+
         return response(null, 200);
     }
 
@@ -265,35 +275,42 @@ class LimitationService
         return $filter;
     }
 
-    private function getConcepts() {
+    private function getConcepts($delStock) {
         $deleteIds = [];
-        $concept = (new ConceptsRepository)->getConcepts(['status' => 'A', 'select' => 0])
+        $concept = (new ConceptsRepository)->getConcepts(['select' => 0])
             ->orderBy('IDConcepto', 'ASC')
-            ->select('IDConcepto','IDConceptoPadre')
+            ->select('IDConcepto','IDConceptoPadre', 'Tipo', 'Estado')
             ->get()
             ->toArray();
 
         throw_if(!$concept, new ContabiliumException('ENTITY_NOT_FOUND'));
 
-        $stockRepository = new ConceptsStockRepository();
         $max = $this->limitationRepository->getSpecificLimitation('skus')['max'];
         
         $variantId = [];
         $conceptId = [];
+        
+        if ($delStock) $stockRepository = new ConceptsStockRepository();
         foreach ($concept as $ids) {
-            $stockRepository->updateAllStocksByConcepts([$ids['IDConcepto']]);
+            if ($delStock) $stockRepository->updateAllStocksByConcepts([$ids['IDConcepto']]);
+            if ($ids['Estado'] != 'A') continue;
 
-            if ($ids['IDConceptoPadre']) $variantId[$ids['IDConceptoPadre']][] = $ids['IDConcepto'];
-            else $conceptId[] = $ids['IDConcepto'];
+            if ($ids['IDConceptoPadre']){
+                $variantId[$ids['IDConceptoPadre']][] = $ids['IDConcepto'];
+            }else {
+                if ($ids['Tipo'] == 'C') $deleteIds[] = $ids['IDConcepto'];
+                else $conceptId[] = $ids['IDConcepto'];
+            }
         }
+        unset($concept);
         
         $i = 1;
         foreach ($conceptId as $id) {
             if ($i > $max) $deleteIds[] = $id;
-            else $this->limitationRepository->addLimitationUsage('skus', $this->planId,true);
+            else $this->limitationRepository->addLimitationUsage('skus', $this->planId, 1, true);
             $i++;
         }
-        
+
         if ($variantId) $deleteIds = array_merge($deleteIds, $this->deleteIdVariants($i,$variantId,$max));
 
         return $deleteIds;
@@ -302,7 +319,7 @@ class LimitationService
     private function deleteIdVariants($i, $variants, $max){
         $deleteIds = [];
         foreach ($variants as $parent => $child) {
-            if ($i >= $max) {
+            if ($i > $max) {
                 $deleteIds[] = $parent;
                 $deleteIds = array_merge($deleteIds, $child);
             } else{
@@ -311,7 +328,7 @@ class LimitationService
             
             if ($i < $max){
                 foreach ($child as $ids) {
-                    if ($i > $max) $deleteIds[] = $ids;
+                    if ($i >= $max) $deleteIds[] = $ids;
                     else $this->limitationRepository->addLimitationUsage('skus', $this->planId, 1, true);
                     $i++;
                 }
@@ -362,6 +379,22 @@ class LimitationService
 
         foreach ($chunkIds as $additionalId) {
             $additionalRepository->inactivateUser($additionalId);
+        }
+    }
+
+    private function deleteStocks() {
+        $concept = (new ConceptsRepository)->getConcepts(['select' => 0])
+        ->orderBy('IDConcepto', 'ASC')
+        ->select('IDConcepto')
+        ->get()
+        ->toArray();
+
+        throw_if(!$concept, new ContabiliumException('ENTITY_NOT_FOUND'));
+
+        $idsChunk = array_chunk($concept, 50);
+
+        foreach ($idsChunk as $ids) {
+            $this->stockRepository->updateAllStocksByConcepts($ids);
         }
     }
 }

@@ -33,8 +33,10 @@ Class ServiceConceptService extends Service{
     
     public function store($payload, $isVariant = false, $isJob = false){
         $limitation = new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country());
-        if (!$limitation->getLimitationUsages('skus') && $payload['Estado'] == 'A')
-            throw new ContabiliumException('LIMITATIONS_MAX_USAGE');
+        if (!$limitation->getLimitationUsages('skus') && $payload['Estado'] == 'A') {
+            if ($isJob) return  new ContabiliumException(['LIMITATIONS_MAX_USAGE']);
+            else throw new ContabiliumException('LIMITATIONS_MAX_USAGE');
+        }
 
         $errors = [];
         if(!isset($payload['Tipo'])) $payload = [...$payload, ...["Tipo" => "S"]];
@@ -115,9 +117,15 @@ Class ServiceConceptService extends Service{
                 if(($payload['IDPlanDeCuentaVentas'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
                 if(($payload['IDPlanDeCuentaMercaderia'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
             }
+
+            //Validacion de limitaciones
+            if (JWTAuth::hasLimitations()) {
+                $limitations = (new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country()))->getLimitationUsages('skus');
+                if (!$limitations && $payload['Estado'] == 'A' && $conceptDb->Estado != 'A') $errors = [...$errors, 'LIMITATIONS_MAX_USAGE'];
+            }
         } else {
             $conceptDb = $this->repository->getConceptWithRelations($id);
-        }        
+        }
         
         //Condicional que aplica para importacion masiva
         if($isJob && !empty($errors))
@@ -127,6 +135,7 @@ Class ServiceConceptService extends Service{
         
         $this->conceptService->sanitize($payload);
 
+        // ¿Por qué hace esto?
         //DB::connection(JWTAuth::country())->transaction(function() use ($conceptDb, $payload, $id){
 
             ComboConcept::where("IDConceptoCombo", $id)->delete();
