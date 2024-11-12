@@ -127,12 +127,17 @@ class Receipt extends MasterModel
 
     public function associatedReceipt(): BelongsTo
     {
-        return $this->belongsTo(Comprobantes::class, 'IDComprobanteAsociado', 'IDComprobante');
+        return $this->belongsTo(Receipt::class, 'IDComprobanteAsociado', 'IDComprobante');
     }
 
     public function receiptDetailPurchaseImportDetail(): HasMany
     {
         return $this->hasMany(ReceiptDetailPurchaseImportDetail::class, 'IDComprobante', 'IDComprobante');
+    }
+
+    public function originPos(): BelongsTo
+    {
+        return $this->belongsTo(OriginPos::class, 'IDOrigenPos', 'ID');
     }
 }
 

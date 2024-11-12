@@ -55,7 +55,7 @@ class ReceiptDetail extends MasterModel
         return $this->belongsTo(Receipt::class, 'IDComprobante', 'IDComprobante');
     }
 
-    public function concept(): BelongsTo
+    public function conceptModel(): BelongsTo
     {
         return $this->belongsTo(Concept::class, 'IDConcepto', 'IDConcepto');
     }

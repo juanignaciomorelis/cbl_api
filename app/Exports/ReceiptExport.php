@@ -2,6 +2,8 @@
 
 namespace App\Exports;
 
+use App\Enums\ModeTypeEnum;
+use App\Enums\ReceiptTypeEnum;
 use Illuminate\Database\Eloquent\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
@@ -13,7 +15,7 @@ use PhpOffice\PhpSpreadsheet\Style\Color;
 use PhpOffice\PhpSpreadsheet\Style\Fill;
 use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
-class ReceiptExport implements  FromCollection, WithHeadings, WithStyles, ShouldAutoSize, WithEvents
+class ReceiptExport implements FromCollection, WithHeadings, WithStyles, ShouldAutoSize, WithEvents
 {
 
     public function __construct(private readonly Collection $receipts)
@@ -32,6 +34,32 @@ class ReceiptExport implements  FromCollection, WithHeadings, WithStyles, Should
             'Razon Social',
             'Tipo Doc',
             'Documento',
+            'Email',
+            'Provincia',
+            'Ciudad',
+            'Domicilio',
+            'CP',
+            'Telefono',
+            'Fecha',
+            'Fecha Serv Desde',
+            'Fecha Serv Hasta',
+            'Fecha Vencimiento',
+            'Tipo',
+            'Modo',
+            'Numero',
+            'Moneda',
+            'Importe',
+            'Total Fact',
+            'Saldo',
+            'Deposito',
+            'Condicion Venta',
+            'Observaciones',
+            'Observaciones Afip',
+            'Integracion',
+            'ID Venta Integracion',
+            'Origen',
+            'Vendedor',
+            'Fecha Alta',
         ];
     }
 
@@ -56,7 +84,7 @@ class ReceiptExport implements  FromCollection, WithHeadings, WithStyles, Should
         return [
             AfterSheet::class => function(AfterSheet $event) {
                 $lastRow = $event->sheet->getHighestRow();
-                $event->sheet->setAutoFilter("A1:M{$lastRow}");
+                $event->sheet->setAutoFilter("A1:AC{$lastRow}");
             },
         ];
     }
@@ -65,9 +93,35 @@ class ReceiptExport implements  FromCollection, WithHeadings, WithStyles, Should
     {
         return $receipts->map(function ($receipt) {
             return [
-                $receipt->RazonSocial,
+                $receipt->person->NombreFantansia ?? $receipt->person->RazonSocial,
                 $receipt->TipoDocumento,
                 $receipt->NroDocumento,
+                $receipt->Email,
+                $receipt->person->province->Nombre ?? '',
+                $receipt->person->city->Nombre ?? '',
+                $receipt->person->Domicilio ?? '',
+                $receipt->person->CodigoPostal ?? '',
+                $receipt->person->Telefono ?? '',
+                $receipt->FechaComprobante->format('d/m/Y'),
+                $receipt->FechaServDesde ? $receipt->FechaServDesde->format('d/m/Y') : '',
+                $receipt->FechaServHasta ? $receipt->FechaServHasta->format('d/m/Y') : '',
+                $receipt->FechaVencimiento->format('d/m/Y'),
+                $receipt->Tipo,
+                ModeTypeEnum::E->equals($receipt->Modo) ? 'Electrónica' : (ModeTypeEnum::T->equals($receipt->Modo) ? 'Talonario' : 'Otro'),
+                str_pad($receipt->salePoint->Punto, 4, '0', STR_PAD_LEFT) . '-' . str_pad($receipt->Numero, 8, '0', STR_PAD_LEFT),
+                $receipt->currency->currencybase->CodigoMoneda,
+                ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? -$receipt->ImporteTotalNeto : $receipt->ImporteTotalNeto,
+                ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? -$receipt->ImporteTotalBruto : $receipt->ImporteTotalBruto,
+                ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? -$receipt->Saldo : $receipt->Saldo,
+                $receipt->inventory?->Nombre ?? '',
+                $receipt->saleCondition?->Nombre ?? '',
+                $receipt->Observaciones,
+                $receipt->ObservacionesAfip,
+                $receipt->integration?->Tipo ?? '',
+                $receipt->IDVentaIntegracion ?? '',
+                $receipt->originPos?->Descripcion ?? '',
+                $receipt->seller?->Email ?? '',
+                $receipt->FechaAlta->format('d/m/Y'),
             ];
         })->toArray();
     }

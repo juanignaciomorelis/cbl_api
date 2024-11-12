@@ -80,6 +80,31 @@ return [
             "IDOrdenVenta" => "id",
             "NroOrden" => "number"
         ],
+        "associatedReceipt" => [
+            "IDComprobante" => "associatedReceiptId",
+            "IDUsuario" => "userId",
+            "IDPersona" => "personId",
+            "IDMoneda" => "currencyId",
+            "IDPuntoVenta" => "salePointId",
+            "Tipo" => "type",
+            "Numero" => "number",
+            "TipoDestinatario" => "recipientType",
+            "FechaVencimiento" => "expirationDate",
+            "FechaComprobante" => "receiptDate",
+            "Modo" => "mode",
+            "ImporteTotalNeto" => "totalNetAmount",
+            "ImporteTotalBruto" => "totalGrossAmount",
+            "TipoDeCambio" => "exchangeRate",
+            "Observaciones" => "observations",
+            "FechaCAE" => "caeDate",
+            "UsuarioAlta" => "createdBy",
+            "FechaAlta" => "createdAt",
+            "UsuarioModifica" => "updatedBy",
+            "FechaModificacion" => "updatedAt",
+            "salePoint" => [
+                "Punto" => "point"
+            ]
+        ],
     ],
     "cl-uy" => [
         "Serie" => "serie"

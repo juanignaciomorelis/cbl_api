@@ -5,6 +5,7 @@ namespace App\Repositories\Mssql;
 use App\Models\Receipt;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Traits\DocumentNumberTrait;
+use App\Utilities\DateParser;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -20,14 +21,15 @@ class ReceiptRepository
             'user',
             'currency.currencybase',
             'person',
-            'salePoint'
+            'salePoint',
+            'associatedReceipt.salePoint',
         ]);
 
         if ($queryParams['fromDate'] ?? null) {
-            $query->where('FechaComprobante', '>=', $queryParams['fromDate']);
+            $query->where('FechaComprobante', '>=', DateParser::parse($queryParams['fromDate']));
         }
         if ($queryParams['toDate'] ?? null) {
-            $query->where('FechaComprobante', '<=', $queryParams['toDate']);
+            $query->where('FechaComprobante', '<=', DateParser::parse($queryParams['toDate']));
         }
         if (($queryParams['condition'] ?? null)) {
             $condition = str_replace('-', '', $queryParams['condition']);
@@ -97,6 +99,7 @@ class ReceiptRepository
             'saleOrder',
             'additionalUser',
             'inventory',
+            'associatedReceipt.salePoint',
         ])->find($id);
     }
 
@@ -152,6 +155,7 @@ class ReceiptRepository
             'saleOrder',
             'additionalUser',
             'inventory',
+            'associatedReceipt.salePoint',
         ]);
         return $receipt;
     }

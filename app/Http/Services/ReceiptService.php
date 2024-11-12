@@ -9,6 +9,7 @@ use App\Enums\AddinsEnum;
 use App\Enums\StockMovementTypeEnum;
 use App\Events\InvoiceCreatedEvent;
 use App\Events\InvoiceCreatingEvent;
+use App\Exports\ReceiptDetailedExport;
 use App\Exports\ReceiptExport;
 use App\Models\Concept;
 use App\Models\ConfiguracionUsuario;
@@ -150,7 +151,7 @@ class ReceiptService extends Service
                     $receiptDetail->fill($item->toArray());
                     $receiptDetail->IDComprobante = $receipt->IDComprobante;
                     $receiptDetail->saveOrFail();
-                    $receiptDetail->load('concept.combo.concept');
+                    $receiptDetail->load('conceptModel.combo.concept');
 
                     $this->processCustomsAddin(
                         $receiptDetail,
@@ -163,7 +164,7 @@ class ReceiptService extends Service
                     $this->processCorporatePlan(
                         $user,
                         $receipt,
-                        $receiptDetail->concept,
+                        $receiptDetail->conceptModel,
                         $item->getQuantity(),
                         $reprocessDatePPP
                     );
@@ -225,9 +226,23 @@ class ReceiptService extends Service
         }
     }
 
-    public function excelExport(array $queryParams = []): \Symfony\Component\HttpFoundation\BinaryFileResponse
+    public function excelExport(array $queryParams = [])
     {
-        $query = $this->receiptRepository->getReceipts($queryParams)->get();
-        return Excel::download(new ReceiptExport($query), 'receipt.xlsx', \Maatwebsite\Excel\Excel::XLSX);
+        $query = $this->receiptRepository->getReceipts($queryParams)->with([
+            'person.province',
+            'person.city',
+            'seller',
+            'saleCondition',
+            'inventory',
+            'originPos',
+        ]);
+        if(isset($queryParams['type']) && $queryParams['type'] == 'detailed') {
+            return Excel::download(new ReceiptDetailedExport(
+                $query->with('receiptDetails')->get()),
+                'receiptsDetailed.xlsx',
+                \Maatwebsite\Excel\Excel::XLSX
+            );
+        }
+        return Excel::download(new ReceiptExport($query->get()), 'receipt.xlsx', \Maatwebsite\Excel\Excel::XLSX);
     }
 }
