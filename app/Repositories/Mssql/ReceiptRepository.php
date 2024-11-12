@@ -20,7 +20,9 @@ class ReceiptRepository
         $query = Receipt::with([
             'user',
             'currency.currencybase',
-            'person',
+            'person.country',
+            'person.province',
+            'person.city',
             'salePoint',
             'associatedReceipt.salePoint',
         ]);
