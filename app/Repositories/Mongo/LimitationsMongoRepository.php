@@ -5,7 +5,6 @@ namespace App\Repositories\Mongo;
 use App\Exceptions\ContabiliumException;
 use App\Models\UserLimitations;
 use App\Models\PlanLimitations;
-use App\Providers\Addons\Facades\JWTAuth;
 
 class LimitationsMongoRepository {
 
@@ -22,7 +21,6 @@ class LimitationsMongoRepository {
     public function getLimitations() {
         $q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->first();
         
-        if ($q) $this->updateObject($q);
         if ($q) $this->updateTotalsMounth($q);
         return $q;
     }
@@ -206,27 +204,5 @@ class LimitationsMongoRepository {
         $userLimitations['cuits']['totals'] = $total;
         $mongoUserLimitation->limitations = $userLimitations;
         $mongoUserLimitation->save();
-    }
-
-    //Funcion temporal para actualizar los usuarios antiguos;
-    private function updateObject($q){
-        if (!$plan = $this->getPlanLimitation(JWTAuth::plan())) $plan = $this->getPlanLimitation(0);
-
-        $q->country = JWTAuth::country();
-        $q->planId = JWTAuth::plan();
-
-        $limitations = $q->limitations;
-        foreach ($plan->limitations as $key => $value) {
-            if (is_array($value) && isset($value['max'])) {
-                $limitations[$key] = [
-                    'isMonthly' => $value['isMonthly'],
-                    ...$limitations[$key],
-                ];
-            }
-        }
-
-        $q->limitations = $limitations;
-
-        $q->save();
     }
 }
