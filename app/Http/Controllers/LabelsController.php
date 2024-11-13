@@ -13,7 +13,7 @@ class LabelsController extends Controller
 {
     private $fileName;
     public function __construct(public LabelService $label){
-        throw_if(JWTAuth::hasPlan(['Prueba', 'Freemium']), new ContabiliumException('UNAUTHORIZED'));
+        throw_if(JWTAuth::hasPlan('Freemium'), new ContabiliumException('UNAUTHORIZED'));
         $this->fileName = 'labels_' . Carbon::now();
     }
     
@@ -30,7 +30,7 @@ class LabelsController extends Controller
     }
 
 
-    public function getUserLabelConfig(){
+    public function getUserLabelConfig(LabelRequest $request){
         $json = $this->label->getUserLabelConfig();
         
         return response()->json($json,200);

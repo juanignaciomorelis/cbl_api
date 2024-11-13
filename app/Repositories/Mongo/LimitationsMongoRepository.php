@@ -5,6 +5,7 @@ namespace App\Repositories\Mongo;
 use App\Exceptions\ContabiliumException;
 use App\Models\UserLimitations;
 use App\Models\PlanLimitations;
+use App\Providers\Addons\Facades\JWTAuth;
 
 class LimitationsMongoRepository {
 
@@ -149,7 +150,10 @@ class LimitationsMongoRepository {
     }
 
     public function getSpecificLimitation(string $limitation){
-        $q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->select('limitations.'.$limitation)->first();
+        if (!$q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->select('limitations.'.$limitation)->first())
+            $q = $this->createUserLimitation(JWTAuth::plan());
+        
+        
         return $q->limitations[$limitation];
     }
     
