@@ -39,6 +39,7 @@ return [
             "NroDocumento" => "documentNumber",
             "TipoDocumento" => "documentType",
             "Telefono" => "phone",
+            "Tipo" => "type",
             "CondicionIva" => "vatCondition",
             "Email" => "email",
             "EmailsEnvioFc" => "emailsEnvioFc",

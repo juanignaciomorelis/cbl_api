@@ -69,6 +69,7 @@ class ReceiptRepository
                 );
             }
         }
+        $query->when($queryParams['personId'] ?? null, fn($q) => $q->where('IDPersona', $queryParams['personId']));
         $query->when($queryParams['mode'] ?? null, fn($q) => $q->where('Modo', $queryParams['mode']));
         $query->orderBy('FechaComprobante', 'DESC');
         $query->configQuery($queryParams);
