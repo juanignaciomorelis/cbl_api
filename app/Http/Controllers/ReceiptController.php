@@ -44,9 +44,8 @@ class ReceiptController extends Controller
      */
     public function index(ReceiptParameterRequest $request): ReceiptCollection
     {
-        $userData = $this->getUserData();
         $receipts = $this->receiptService->getReceipts($request->query());
-        return new ReceiptCollection($receipts, ...array_values($userData));
+        return new ReceiptCollection($receipts, ...array_values($this->getUserData()));
     }
 
     /**
@@ -58,9 +57,8 @@ class ReceiptController extends Controller
      */
     public function show(int $id): ReceiptResource
     {
-        $userData = $this->getUserData();
         $receipt = $this->receiptService->getReceiptsById($id);
-        return new ReceiptResource($receipt, ...array_values($userData));
+        return new ReceiptResource($receipt, ...array_values($this->getUserData()));
     }
 
     /**
