@@ -43,6 +43,7 @@ class ReceiptResource extends JsonResource
             $this->relationsMap(),
         ))->merge([
             "associatedReceiptId" => $this->IDComprobanteAsociado ? (int) $this->IDComprobanteAsociado : null,
+            "balance" => (float)$this->Saldo,
             ...$this->constructReceiptResource($request),
         ]);
 

@@ -28,7 +28,6 @@ return [
         "TipoDeCambio" => "exchangeRate",
         "Observaciones" => "observations",
         "FechaCAE" => "caeDate",
-        "Saldo" => "balance",
         "Atributos" => "attributes",
         "UsuarioAlta" => "createdBy",
         "FechaAlta" => "createdAt",
