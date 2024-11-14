@@ -16,6 +16,7 @@ return [
         "IDPersona" => "personId",
         "IDMoneda" => "currencyId",
         "IDPuntoVenta" => "salePointId",
+        "IDVendedor" => "sellerId",
         "Tipo" => "type",
         "Numero" => "number",
         "TipoDestinatario" => "recipientType",
