@@ -57,8 +57,8 @@ class LimitationsMongoRepository {
     }
 
     public function createUserLimitation(int $planId){
-        //Si no existe el plan crea uno default
-        if (!$plan = $this->getPlanLimitation($planId)) $plan = $this->getPlanLimitation(0);
+        //Si no existe el plan o no es arg crea uno default
+        if (!$plan = $this->getPlanLimitation($planId) || $this->country != 'ar') $plan = $this->getPlanLimitation(0);
         
         $limitations = [];
         foreach ($plan->limitations as $key => $value) {

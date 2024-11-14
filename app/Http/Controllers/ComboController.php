@@ -13,7 +13,7 @@ use App\Http\Resources\Collection\ComboCollection;
 class ComboController extends Controller
 {
     public function __construct(public ComboService $service){
-        if((JWTAuth::hasRole(2) || JWTAuth::hasPermission([38,39])) && !JWTAuth::hasPlan(['Freemium', 'Prueba'])) return true;
+        if((JWTAuth::hasRole(2) || JWTAuth::hasPermission([38,39])) && (!JWTAuth::hasPlan(['Freemium', 'Prueba']) || JWTAuth::country() != 'ar')) return true;
         else throw new ContabiliumException('UNAUTHORIZED');
     }
 
