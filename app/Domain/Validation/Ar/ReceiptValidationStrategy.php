@@ -30,7 +30,6 @@ use App\Rules\Receipt\ValidInventory;
 use App\Rules\Receipt\ValidJurisdiction;
 use App\Rules\Receipt\ValidReceiptDate;
 use App\Rules\Receipt\ValidReceiptNumberRule;
-use Carbon\Carbon;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 
@@ -47,7 +46,6 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         private readonly Usuario $user,
         private readonly string $email,
         private readonly string $country,
-        private readonly Carbon $planEndDate
     )
     {
         $this->receiptDetailValidation = new ReceiptDetailValidationStrategy;
@@ -60,7 +58,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
      */
     public function getRules(array $data = []): array
     {
-        $factory = ReceiptStrategyFactory::create($this->user, $this->email, $this->country, $this->planEndDate);
+        $factory = ReceiptStrategyFactory::create($this->user, $this->email, $this->country);
 
         $this->data = $data;
         $factory->setItems($data['items'] ?? []);

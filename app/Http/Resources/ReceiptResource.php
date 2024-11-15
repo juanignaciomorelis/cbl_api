@@ -10,7 +10,6 @@ use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\CollectionDetailRepository;
 use App\Repositories\Mssql\CollectionPaymentMethodRepository;
-use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Arr;
@@ -23,7 +22,6 @@ class ReceiptResource extends JsonResource
         private readonly Usuario $user,
         private readonly string $email,
         private readonly string $country,
-        private readonly Carbon $planEndDate,
         private readonly bool $isFromCollection = false,
     )
     {
@@ -168,7 +166,6 @@ class ReceiptResource extends JsonResource
             $this->user,
             $this->email,
             $this->country,
-            $this->planEndDate,
         );
         $factory->setItems($request->input('items', $this->receiptDetails->toArray()));
         $factory->setTaxes($request->input('taxes', $this->receiptTaxes->toArray()));

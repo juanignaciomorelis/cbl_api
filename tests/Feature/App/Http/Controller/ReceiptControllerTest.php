@@ -236,7 +236,8 @@ class ReceiptControllerTest extends TestCase
                     \Mockery::type(\App\Models\Usuario::class),
                     'test@example.com',
                     'ar',
-                    \Mockery::type(\Carbon\Carbon::class)
+                    \Mockery::type(\Carbon\Carbon::class),
+                    null
                 )
                 ->andReturn($receipt);
         });

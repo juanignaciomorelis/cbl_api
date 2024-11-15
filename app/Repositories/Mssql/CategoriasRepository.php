@@ -9,7 +9,7 @@ class CategoriasRepository
     private int $user_id;
     private string $country;
 
-    public function __construct(int $user_id, $country)
+    public function __construct(int $user_id = null, $country = null)
     {
         $this->user_id = $user_id;
         $this->country = $country;
@@ -48,4 +48,11 @@ class CategoriasRepository
         }
     }
 
+    public function getCategoryById(?int $id): ?Categoria
+    {
+        if (!$id) {
+            return null;
+        }
+        return Categoria::find($id);
+    }
 }

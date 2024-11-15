@@ -101,7 +101,6 @@ class InvoiceDTOTest extends TestCase
         $dto = new InvoiceDTO(
             user: $user,
             email: $email,
-            planEndDate: $planEndDate,
             payload: $payload,
             vatCalculator: $this->vatCalculator,
             receiptHandler: $this->receiptHandler,
@@ -248,7 +247,6 @@ class InvoiceDTOTest extends TestCase
         $dto = new InvoiceDTO(
             user: $user,
             email: $email,
-            planEndDate: $planEndDate,
             payload: $payload,
             vatCalculator: $this->vatCalculator,
             receiptHandler: $this->receiptHandler,
@@ -341,7 +339,6 @@ class InvoiceDTOTest extends TestCase
         $dto = new InvoiceDTO(
             user: $user,
             email: $email,
-            planEndDate: $planEndDate,
             payload: $payload,
             vatCalculator: $this->vatCalculator,
             receiptHandler: $this->receiptHandler,
@@ -436,7 +433,6 @@ class InvoiceDTOTest extends TestCase
         $dto = new InvoiceDTO(
             user: $user,
             email: $email,
-            planEndDate: $planEndDate,
             payload: $payload,
             vatCalculator: $this->vatCalculator,
             receiptHandler: $this->receiptHandler,
@@ -531,7 +527,6 @@ class InvoiceDTOTest extends TestCase
         $dto = new InvoiceDTO(
             user: $user,
             email: $email,
-            planEndDate: $planEndDate,
             payload: $payload,
             vatCalculator: $this->vatCalculator,
             receiptHandler: $this->receiptHandler,
@@ -626,7 +621,6 @@ class InvoiceDTOTest extends TestCase
         $dto = new InvoiceDTO(
             user: $user,
             email: $email,
-            planEndDate: $planEndDate,
             payload: $payload,
             vatCalculator: $this->vatCalculator,
             receiptHandler: $this->receiptHandler,
@@ -721,7 +715,6 @@ class InvoiceDTOTest extends TestCase
         $dto = new InvoiceDTO(
             user: $user,
             email: $email,
-            planEndDate: $planEndDate,
             payload: $payload,
             vatCalculator: $this->vatCalculator,
             receiptHandler: $this->receiptHandler,
@@ -823,7 +816,6 @@ class InvoiceDTOTest extends TestCase
         $dto = new InvoiceDTO(
             user: $user,
             email: $email,
-            planEndDate: $planEndDate,
             payload: $payload,
             vatCalculator: $this->vatCalculator,
             receiptHandler: $this->receiptHandler,
@@ -925,7 +917,6 @@ class InvoiceDTOTest extends TestCase
         $dto = new InvoiceDTO(
             user: $user,
             email: $email,
-            planEndDate: $planEndDate,
             payload: $payload,
             vatCalculator: $this->vatCalculator,
             receiptHandler: $this->receiptHandler,
