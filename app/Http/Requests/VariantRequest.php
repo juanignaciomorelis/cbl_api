@@ -297,8 +297,4 @@ class VariantRequest extends FormRequest
             if( $urlProtocol != 'https' || !in_array($urlType, config('concepts.imageType'))) throw new ContabiliumException('IMAGE_URL_ERROR');
         }
     }
-
-    private function checkVariantAttributes($attributes) {
-        
-    }
 }
