@@ -14,8 +14,8 @@ class VariantRequest extends FormRequest
 {
     public function authorize()
     {
-        if(!(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39])) || JWTAuth::hasPlan("Basic")) 
-            throw new ContabiliumException('UNAUTHORIZED'); 
+        if(!(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39])) || JWTAuth::hasPlan("Basic"))
+            throw new ContabiliumException('UNAUTHORIZED');
 
         return true;
     }
@@ -159,7 +159,7 @@ class VariantRequest extends FormRequest
         foreach($newMap['Variante'] as $key => $value){
             foreach($value as $keyVariante => $valueVariante){
                 $newMap['Variante'][$key][$this->map()[$keyVariante]] = $valueVariante;
-                if($keyVariante != 'stock') unset($newMap['Variante'][$key][$keyVariante]);                
+                if($keyVariante != 'stock') unset($newMap['Variante'][$key][$keyVariante]);
             }
         }
         
@@ -236,12 +236,14 @@ class VariantRequest extends FormRequest
             }
         }
 
-        $this->merge(['variant' => $variants]);      
+        $this->merge(['variant' => $variants]);
     }
     
     private function countVariantsValidate(){
 
         $attributes = [];
+
+
 
         foreach($this->input('attribute') as $value) {
             $attributes[$value['id']][] = $value['item'];
@@ -254,7 +256,19 @@ class VariantRequest extends FormRequest
             3 => count($attributes[array_keys($attributes)[0]]) * count($attributes[array_keys($attributes)[1]]) * count($attributes[array_keys($attributes)[2]])
         };
         
-        if($attributeCount != count($this->input('variant'))) throw new ContabiliumException('ATTRIBUTE_AND_VARIANT_COUNT');
+        if($attributeCount != ($variantCount = count($this->input('variant')))){
+                if (!JWTAuth::hasLimitations()
+                    || $variantCount > $attributeCount
+                        //Reviso si hay alguna diferencia entre los
+                    || !empty(array_diff(
+                        //Items esperados
+                        $this->input('attribute.*.item'),
+                        //Items existentes
+                        $this->input('variant.*.childrenAttributes.*.item')
+                    ))
+                ) throw new ContabiliumException('ATTRIBUTE_AND_VARIANT_COUNT');
+        }
+            
 
         //comprueba que en childrenAttributes no se pongan atributos o items que no esten dentro del parametro attribute
         foreach($this->input('variant') as $variant) {
@@ -263,7 +277,6 @@ class VariantRequest extends FormRequest
                     throw new ContabiliumException('ATTRIBUTE_AND_VARIANT_NOT_MATCH');
             }
         }
-        
     }
 
     private function notPermitRG(){
@@ -282,6 +295,10 @@ class VariantRequest extends FormRequest
             if($urlType == 'jpeg') $urlType = substr(htmlspecialchars($this->image), -5);
             
             if( $urlProtocol != 'https' || !in_array($urlType, config('concepts.imageType'))) throw new ContabiliumException('IMAGE_URL_ERROR');
-        }      
+        }
+    }
+
+    private function checkVariantAttributes($attributes) {
+        
     }
 }
