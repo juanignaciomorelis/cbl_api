@@ -2,8 +2,10 @@
 
 namespace App\Exports;
 
+use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Enums\ModeTypeEnum;
 use App\Enums\ReceiptTypeEnum;
+use App\Models\Usuario;
 use Illuminate\Database\Eloquent\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
@@ -18,7 +20,12 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 class ReceiptExport implements FromCollection, WithHeadings, WithStyles, ShouldAutoSize, WithEvents
 {
 
-    public function __construct(private readonly Collection $receipts)
+    public function __construct(
+        private readonly Collection $receipts,
+        private readonly Usuario    $user,
+        private readonly string     $country,
+        private readonly string     $email,
+    )
     {
     }
 
@@ -31,32 +38,34 @@ class ReceiptExport implements FromCollection, WithHeadings, WithStyles, ShouldA
     public function headings(): array
     {
         return [
-            'Razon Social',
-            'Tipo Doc',
-            'Documento',
-            'Email',
-            'Provincia',
-            'Ciudad',
-            'Domicilio',
-            'CP',
-            'Telefono',
             'Fecha',
             'Fecha Serv Desde',
             'Fecha Serv Hasta',
             'Fecha Vencimiento',
             'Tipo',
             'Modo',
-            'Numero',
+            'Número',
+            'Razón Social',
+            'Tipo Doc',
+            'Documento',
+            'Teléfono',
+            'Email',
+            'Domicilio',
+            'CP',
+            'Ciudad',
+            'Provincia',
+            'Depósito ',
+            'Condicion Venta',
             'Moneda',
             'Importe',
+            'Total Iva',
+            'Total Percepciones',
             'Total Fact',
             'Saldo',
-            'Deposito',
-            'Condicion Venta',
             'Observaciones',
             'Observaciones Afip',
-            'Integracion',
-            'ID Venta Integracion',
+            'Integración',
+            'ID Venta Integración',
             'Origen',
             'Vendedor',
             'Fecha Alta',
@@ -82,26 +91,23 @@ class ReceiptExport implements FromCollection, WithHeadings, WithStyles, ShouldA
     public function registerEvents(): array
     {
         return [
-            AfterSheet::class => function(AfterSheet $event) {
+            AfterSheet::class => function (AfterSheet $event) {
                 $lastRow = $event->sheet->getHighestRow();
-                $event->sheet->setAutoFilter("A1:AC{$lastRow}");
+                $event->sheet->setAutoFilter("A1:AE{$lastRow}");
             },
         ];
     }
 
     private function makeRows(Collection $receipts): array
     {
-        return $receipts->map(function ($receipt) {
+        $factory = ReceiptStrategyFactory::create(
+            $this->user,
+            $this->email,
+            $this->country,
+        );
+        return $receipts->map(function ($receipt) use ($factory) {
+            $factory->setItems($receipt->receiptDetails->toArray());
             return [
-                $receipt->person->NombreFantansia ?? $receipt->person->RazonSocial,
-                $receipt->TipoDocumento,
-                $receipt->NroDocumento,
-                $receipt->Email,
-                $receipt->person->province->Nombre ?? '',
-                $receipt->person->city->Nombre ?? '',
-                $receipt->person->Domicilio ?? '',
-                $receipt->person->CodigoPostal ?? '',
-                $receipt->person->Telefono ?? '',
                 $receipt->FechaComprobante->format('d/m/Y'),
                 $receipt->FechaServDesde ? $receipt->FechaServDesde->format('d/m/Y') : '',
                 $receipt->FechaServHasta ? $receipt->FechaServHasta->format('d/m/Y') : '',
@@ -109,12 +115,23 @@ class ReceiptExport implements FromCollection, WithHeadings, WithStyles, ShouldA
                 $receipt->Tipo,
                 ModeTypeEnum::E->equals($receipt->Modo) ? 'Electrónica' : (ModeTypeEnum::T->equals($receipt->Modo) ? 'Talonario' : 'Otro'),
                 str_pad($receipt->salePoint->Punto, 4, '0', STR_PAD_LEFT) . '-' . str_pad($receipt->Numero, 8, '0', STR_PAD_LEFT),
-                $receipt->currency->currencybase->CodigoMoneda,
-                ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? -$receipt->ImporteTotalNeto : $receipt->ImporteTotalNeto,
-                ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? -$receipt->ImporteTotalBruto : $receipt->ImporteTotalBruto,
-                ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? -$receipt->Saldo : $receipt->Saldo,
+                $receipt->person->NombreFantansia ?? $receipt->person->RazonSocial,
+                $receipt->TipoDocumento,
+                $receipt->NroDocumento,
+                $receipt->person->Telefono ?? '',
+                $receipt->Email,
+                $receipt->person->Domicilio ?? '',
+                $receipt->person->CodigoPostal ?? '',
+                $receipt->person->city->Nombre ?? '',
+                $receipt->person->province->Nombre ?? '',
                 $receipt->inventory?->Nombre ?? '',
                 $receipt->saleCondition?->Nombre ?? '',
+                $receipt->currency->currencybase->CodigoMoneda,
+                ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? -$receipt->ImporteTotalNeto : $receipt->ImporteTotalNeto,
+                ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? -$factory->getVAT() : $factory->getVAT(),
+                ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? -$factory->getTotalPerceptions() : $factory->getTotalPerceptions(),
+                ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? -$receipt->ImporteTotalBruto : $receipt->ImporteTotalBruto,
+                ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? -$receipt->Saldo : $receipt->Saldo,
                 $receipt->Observaciones,
                 $receipt->ObservacionesAfip,
                 $receipt->integration?->Tipo ?? '',

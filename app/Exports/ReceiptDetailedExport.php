@@ -2,8 +2,11 @@
 
 namespace App\Exports;
 
+use App\Domain\DTO\InvoiceDetailDTOInterface;
+use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Enums\ModeTypeEnum;
 use App\Enums\ReceiptTypeEnum;
+use App\Models\Usuario;
 use Illuminate\Database\Eloquent\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\ShouldAutoSize;
@@ -17,7 +20,12 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class ReceiptDetailedExport implements FromCollection, WithHeadings, WithStyles, ShouldAutoSize, WithEvents
 {
-    public function __construct(private readonly Collection $receipts)
+    public function __construct(
+        private readonly Collection $receipts,
+        private readonly Usuario    $user,
+        private readonly string     $country,
+        private readonly string     $email,
+    )
     {
     }
 
@@ -34,7 +42,7 @@ class ReceiptDetailedExport implements FromCollection, WithHeadings, WithStyles,
         return [
             AfterSheet::class => function(AfterSheet $event) {
                 $lastRow = $event->sheet->getHighestRow();
-                $event->sheet->setAutoFilter("A1:AL{$lastRow}");
+                $event->sheet->setAutoFilter("A1:AP{$lastRow}");
             },
         ];
     }
@@ -42,41 +50,45 @@ class ReceiptDetailedExport implements FromCollection, WithHeadings, WithStyles,
     public function headings(): array
     {
         return [
-            'Razon Social',
-            'Tipo Doc',
-            'Documento',
-            'Email',
-            'Provincia',
-            'Ciudad',
-            'Domicilio',
-            'CP',
-            'Telefono',
             'Fecha',
             'Fecha Serv Desde',
             'Fecha Serv Hasta',
             'Fecha Vencimiento',
             'Tipo',
             'Modo',
-            'Numero',
+            'Número',
+            'Razón Social',
+            'Tipo Doc',
+            'Documento',
+            'Teléfono',
+            'Email',
+            'Domicilio',
+            'CP',
+            'Ciudad',
+            'Provincia',
+            'Depósito ',
+            'Condicion Venta',
             'Moneda',
             'Importe',
+            'Total Iva',
+            'Total Percepciones',
             'Total Fact',
             'Saldo',
+            'Cantidad',
             'Codigo',
             'Producto',
             'Cuenta Contable',
-            'Cantidad',
+            'Centro de costos',
             'Precio Unitario',
             'SubTotal',
             'Bonificacion',
             'SubTotal Bonif',
             'Iva',
-            'Deposito',
-            'Condicion Venta',
+            'Subtotal Iva',
             'Observaciones',
             'Observaciones Afip',
-            'Integracion',
-            'ID Venta Integracion',
+            'Integración',
+            'ID Venta Integración',
             'Origen',
             'Vendedor',
             'Fecha Alta',
@@ -101,51 +113,78 @@ class ReceiptDetailedExport implements FromCollection, WithHeadings, WithStyles,
 
     private function makeRows(Collection $receipts): array
     {
-        return $receipts->map(function ($receipt) {
-            return $receipt->receiptDetails->map(function ($detail) {
-                $subtotal = $detail->Cantidad * $detail->PrecioUnitario;
-                $subTotalBonus = ($detail->PrecioUnitario * (1 - $detail->Bonificacion / 100)) * $detail->Cantidad;
+        $factory = ReceiptStrategyFactory::create(
+            $this->user,
+            $this->email,
+            $this->country,
+        );
+
+        return $receipts->map(function ($receipt) use ($factory) {
+            $factory->setItems($receipt->receiptDetails);
+
+            return collect($factory->getItems())->map(function (InvoiceDetailDTOInterface $detail) use ($receipt, $factory) {
+                $isCreditNote = ReceiptTypeEnum::isCreditNote($receipt->Tipo);
+                $subTotalBonus = ($detail->getUnitPrice() * (1 - $detail->getDiscount() / 100)) * $detail->getQuantity();
+
                 return [
-                    $detail->receipt->person->NombreFantansia ?? $detail->receipt->person->RazonSocial,
-                    $detail->receipt->TipoDocumento,
-                    $detail->receipt->NroDocumento,
-                    $detail->receipt->Email,
-                    $detail->receipt->person->province->Nombre ?? '',
-                    $detail->receipt->person->city->Nombre ?? '',
-                    $detail->receipt->person->Domicilio ?? '',
-                    $detail->receipt->person->CodigoPostal ?? '',
-                    $detail->receipt->person->Telefono ?? '',
-                    $detail->receipt->FechaComprobante->format('d/m/Y'),
-                    $detail->receipt->FechaServDesde ? $detail->receipt->FechaServDesde->format('d/m/Y') : '',
-                    $detail->receipt->FechaServHasta ? $detail->receipt->FechaServHasta->format('d/m/Y') : '',
-                    $detail->receipt->FechaVencimiento->format('d/m/Y'),
-                    $detail->receipt->Tipo,
-                    ModeTypeEnum::E->equals($detail->receipt->Modo) ? 'Electrónica' : (ModeTypeEnum::T->equals($detail->receipt->Modo) ? 'Talonario' : 'Otro'),
-                    str_pad($detail->receipt->salePoint->Punto, 4, '0', STR_PAD_LEFT) . '-' . str_pad($detail->receipt->Numero, 8, '0', STR_PAD_LEFT),
-                    $detail->receipt->currency->currencybase->CodigoMoneda,
-                    ReceiptTypeEnum::isCreditNote($detail->receipt->Tipo) ? -$detail->receipt->ImporteTotalNeto : $detail->receipt->ImporteTotalNeto,
-                    ReceiptTypeEnum::isCreditNote($detail->receipt->Tipo) ? -$detail->receipt->ImporteTotalBruto : $detail->receipt->ImporteTotalBruto,
-                    ReceiptTypeEnum::isCreditNote($detail->receipt->Tipo) ? -$detail->receipt->Saldo : $detail->receipt->Saldo,
-                    $detail->conceptModel->Codigo ?? '',
-                    $detail->concept,
-                    $detail->accountPlan?->Codigo ?? '',
-                    ReceiptTypeEnum::isCreditNote($detail->receipt->Tipo) ? -$detail->Cantidad : $detail->Cantidad,
-                    ReceiptTypeEnum::isCreditNote($detail->receipt->Tipo) ? -$detail->PrecioUnitario : $detail->PrecioUnitario,
-                    ReceiptTypeEnum::isCreditNote($detail->receipt->Tipo) ? -$subtotal : $subtotal,
-                    $detail->Bonificacion,
-                    $detail->Bonificacion > 0 ? (ReceiptTypeEnum::isCreditNote($detail->receipt->Tipo) ? -$subTotalBonus : $subTotalBonus) : 0,
-                    $detail->iva,
-                    $detail->receipt->inventory?->Nombre ?? '',
-                    $detail->receipt->saleCondition?->Nombre ?? '',
-                    $detail->receipt->Observaciones,
-                    $detail->receipt->ObservacionesAfip,
-                    $detail->receipt->integration?->Tipo ?? '',
-                    $detail->receipt->IDVentaIntegracion ?? '',
-                    $detail->receipt->originPos?->Descripcion ?? '',
-                    $detail->receipt->seller?->Email ?? '',
-                    $detail->receipt->FechaAlta->format('d/m/Y'),
+                    $receipt->FechaComprobante->format('d/m/Y'),
+                    optional($receipt->FechaServDesde)->format('d/m/Y') ?? '',
+                    optional($receipt->FechaServHasta)->format('d/m/Y') ?? '',
+                    $receipt->FechaVencimiento->format('d/m/Y'),
+                    $receipt->Tipo,
+                    $this->getModeDescription($receipt->Modo),
+                    $this->formatSalePoint($receipt->salePoint->Punto, $receipt->Numero),
+                    $receipt->person->NombreFantansia ?? $receipt->person->RazonSocial,
+                    $receipt->TipoDocumento,
+                    $receipt->NroDocumento,
+                    $receipt->person->Telefono ?? '',
+                    $receipt->Email,
+                    $receipt->person->Domicilio ?? '',
+                    $receipt->person->CodigoPostal ?? '',
+                    $receipt->person->city->Nombre ?? '',
+                    $receipt->person->province->Nombre ?? '',
+                    $receipt->inventory?->Nombre ?? '',
+                    $receipt->saleCondition?->Nombre ?? '',
+                    $receipt->currency->currencybase->CodigoMoneda,
+                    $isCreditNote ? -$receipt->ImporteTotalNeto : $receipt->ImporteTotalNeto,
+                    $isCreditNote ? -$factory->getVAT() : $factory->getVAT(),
+                    $isCreditNote ? -$factory->getTotalPerceptions() : $factory->getTotalPerceptions(),
+                    $isCreditNote ? -$receipt->ImporteTotalBruto : $receipt->ImporteTotalBruto,
+                    $isCreditNote ? -$receipt->Saldo : $receipt->Saldo,
+                    $isCreditNote ? -$detail->getQuantity() : $detail->getQuantity(),
+                    $detail->getCode(),
+                    $detail->getDescription(),
+                    $detail->getAccountPlanCode(),
+                    $detail->getCostCenter(),
+                    $isCreditNote ? -$detail->getUnitPrice() : $detail->getUnitPrice(),
+                    $isCreditNote ? -$detail->getTotalWithoutVat() : $detail->getTotalWithoutVat(),
+                    $detail->getDiscount(),
+                    $detail->getDiscount() > 0 ? ($isCreditNote ? -$subTotalBonus : $subTotalBonus) : 0,
+                    $detail->getVat(),
+                    $isCreditNote ? -$detail->getTotalWithVat() : $detail->getTotalWithVat(),
+                    $receipt->Observaciones,
+                    $receipt->ObservacionesAfip,
+                    $receipt->integration?->Tipo ?? '',
+                    $receipt->IDVentaIntegracion ?? '',
+                    $receipt->originPos?->Descripcion ?? '',
+                    $receipt->seller?->Email ?? '',
+                    $receipt->FechaAlta->format('d/m/Y'),
                 ];
             })->toArray();
         })->toArray();
+    }
+
+    private function getModeDescription($mode): string
+    {
+        return match ($mode) {
+            ModeTypeEnum::E => 'Electrónica',
+            ModeTypeEnum::T => 'Talonario',
+            default => 'Otro',
+        };
+    }
+
+    private function formatSalePoint($salePoint, $number): string
+    {
+        return str_pad($salePoint, 4, '0', STR_PAD_LEFT) . '-' . str_pad($number, 8, '0', STR_PAD_LEFT);
     }
 }

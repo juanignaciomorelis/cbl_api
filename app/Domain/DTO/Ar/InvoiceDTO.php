@@ -27,7 +27,6 @@ class InvoiceDTO implements InvoiceDTOInterface
 
     private ?int $id;
     private Usuario $user;
-    private ?Carbon $planEndDate;
     private ?int $salesPointId;
     private ?int $personId;
     private ?string $type;
@@ -80,8 +79,8 @@ class InvoiceDTO implements InvoiceDTOInterface
     private ?float $VATPerceptionRG532915;
     private ?string $afipObservations;
     private ?ChannelEnum $channelEnum;
-    private array $items;
-    private array $taxes;
+    private $items;
+    private $taxes;
 
     private VATCalculator $vatCalculator;
 
@@ -95,7 +94,6 @@ class InvoiceDTO implements InvoiceDTOInterface
     public function __construct(
         Usuario        $user = null,
         string         $email = null,
-        Carbon         $planEndDate = null,
         int            $receiptId = null,
         array          $payload = [],
         VATCalculator  $vatCalculator = null,
@@ -103,7 +101,6 @@ class InvoiceDTO implements InvoiceDTOInterface
     )
     {
         $this->user = $user;
-        $this->planEndDate = $planEndDate;
         $this->vatCalculator = $vatCalculator;
         $this->receiptHandler = $receiptHandler;
         $this->salesConditionModel = $this->receiptHandler->getSalesCondition($payload['sales_condition_id'] ?? $payload['sales_condition'] ?? null);
@@ -169,12 +166,12 @@ class InvoiceDTO implements InvoiceDTOInterface
         }
     }
 
-    public function setItems(array $items): void
+    public function setItems($items): void
     {
         $this->items = $items;
     }
 
-    public function setTaxes(array $taxes): void
+    public function setTaxes($taxes): void
     {
         $this->taxes = $taxes;
     }
@@ -281,6 +278,11 @@ class InvoiceDTO implements InvoiceDTOInterface
         return $this->VATPerception > 0 ? ($this->getSubtotal() * $this->VATPerception / 100) : 0;
     }
 
+    public function getTotalPerceptions(): float
+    {
+        return $this->getVATPerception() + $this->getPerceptionIIBB() + $this->getPerceptionIvaRG5329_15() + $this->getPerceptionIvaRG5329_3();
+    }
+
     public function getInternalTaxes(): float
     {
         $firstTax = collect($this->getTaxes())->first();
@@ -350,7 +352,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         }
 
         foreach ($this->items as $item) {
-            $items[] = new InvoiceDetailDTO($item, $this->planEndDate);
+            $items[] = new InvoiceDetailDTO($item);
         }
         return $items;
     }

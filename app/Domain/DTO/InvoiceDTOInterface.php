@@ -5,12 +5,13 @@ namespace App\Domain\DTO;
 use App\Enums\ChannelEnum;
 use App\Models\CondicionesVenta;
 use App\Models\Receipt;
+use Illuminate\Database\Eloquent\Collection;
 
 interface InvoiceDTOInterface
 {
-    public function setItems(array $items): void;
+    public function setItems(Collection $items): void;
 
-    public function setTaxes(array $taxes): void;
+    public function setTaxes(Collection $taxes): void;
 
     public function setPersonId(int $personId): void;
 
@@ -35,6 +36,8 @@ interface InvoiceDTOInterface
     public function getTotal(): float;
 
     public function getTotalTaxes(): float;
+
+    public function getTotalPerceptions(): float;
 
     public function getItems(): array;
 

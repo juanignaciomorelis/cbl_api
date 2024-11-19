@@ -3,8 +3,9 @@
 namespace App\Domain\DTO\Ar;
 
 use App\Domain\DTO\InvoiceDetailDTOInterface;
+use App\Repositories\Mssql\CategoriasRepository;
 use App\Repositories\Mssql\ConceptsRepository;
-use Carbon\Carbon;
+use App\Repositories\Mssql\PlanDeCuentaRepository;
 
 class InvoiceDetailDTO implements InvoiceDetailDTOInterface
 {
@@ -21,12 +22,14 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
     private ?int $currencyId;
     private ?int $categoryId;
     private ?int $inventoryId;
-    private ?\App\Models\Concept $cachedConcept;
-    //private ?Carbon $planEndDate;
+    private $conceptModel;
 
-    public function __construct(array $item, Carbon $planEndDate = null)
+    private $accountPlanModel;
+
+    private $categoryModel;
+
+    public function __construct($item)
     {
-        //$this->planEndDate = $planEndDate;
         $this->id = $item['id'] ?? $item['IDDetalle'] ?? null;
         $this->quantity = $item['quantity'] ?? $item['Cantidad'] ?? null;
         $this->concept = $item['concept'] ?? $item['Concepto'] ?? null;
@@ -40,7 +43,9 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         $this->categoryId = $this->getItemValue($item, 'category_id', 'IDCategoria');
         $this->inventoryId = $this->getItemValue($item, 'inventory_id', 'IDInventario');
 
-        $this->cachedConcept = $this->getConcept();
+        $this->conceptModel = $item->conceptModel ?? $this->getConcept();
+        $this->accountPlanModel = $item->accountPlan ?? $this->getAccountPlan();
+        $this->categoryModel = $item->categoryModel ?? $this->getCategory();
     }
 
     public function getId(): ?int
@@ -131,12 +136,27 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
 
     public function getApplyPerceptionRG5329(): bool
     {
-        return $this->cachedConcept ? $this->cachedConcept->AplicaRG5329 : false;
+        return $this->conceptModel?->AplicaRG5329 ?? false;
     }
 
     public function getCode(): string
     {
-        return $this->cachedConcept ? $this->cachedConcept->Codigo : '';
+        return $this->conceptModel?->Codigo ?? '';
+    }
+
+    public function getDescription(): string
+    {
+        return $this->concept;
+    }
+
+    public function getAccountPlanCode(): string
+    {
+        return $this->accountPlanModel?->Codigo ?? '';
+    }
+
+    public function getCostCenter(): string
+    {
+        return trim(($this->categoryModel?->Nombre ?: '') . ($this->categoryModel?->parent ? ' - ' . $this->categoryModel?->parent?->Nombre : ''));
     }
 
     private function getConcept(): ?\App\Models\Concept
@@ -145,14 +165,46 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
             return null;
         }
 
-        if (!empty($this->cachedConcept) && $this->cachedConcept instanceof \App\Models\Concept) {
-            return $this->cachedConcept;
+        if (!empty($this->conceptModel) && $this->conceptModel instanceof \App\Models\Concept) {
+            return $this->conceptModel;
         }
 
         $conceptRepository = resolve(ConceptsRepository::class);
-        $this->cachedConcept = $conceptRepository->getConceptById($this->conceptId);
+        $this->conceptModel = $conceptRepository->getConceptById($this->conceptId);
 
-        return $this->cachedConcept;
+        return $this->conceptModel;
+    }
+
+    private function getAccountPlan(): ?\App\Models\AccountPlan
+    {
+        if (!$this->accountPlanId) {
+            return null;
+        }
+
+        if (!empty($this->accountPlanModel) && $this->accountPlanModel instanceof \App\Models\AccountPlan) {
+            return $this->accountPlanModel;
+        }
+
+        $accountPlanRepository = resolve(PlanDeCuentaRepository::class);
+        $this->accountPlanModel = $accountPlanRepository->getAccountPlanById($this->accountPlanId);
+
+        return $this->accountPlanModel;
+    }
+
+    private function getCategory()
+    {
+        if (!$this->categoryId) {
+            return null;
+        }
+
+        if (!empty($this->categoryModel) && $this->categoryModel instanceof \App\Models\Categoria) {
+            return $this->categoryModel;
+        }
+
+        $categoryRepository = resolve(CategoriasRepository::class);
+        $this->categoryModel = $categoryRepository->getCategoryById($this->categoryId);
+
+        return $this->categoryModel;
     }
 
     private function applyDiscount($amount): float
@@ -171,7 +223,7 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         return $amount ?? 0;
     }
 
-    private function getItemValue(array $item, string $key, string $alternativeKey): ?int
+    private function getItemValue($item, string $key, string $alternativeKey): ?int
     {
         return !empty($item[$key]) ? (int)$item[$key] : (!empty($item[$alternativeKey]) ? (int)$item[$alternativeKey] : null);
     }

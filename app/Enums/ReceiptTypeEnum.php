@@ -38,11 +38,6 @@ enum ReceiptTypeEnum: string
         ];
     }
 
-    public static function exists(string $type): bool
-    {
-        return in_array(strtoupper($type), self::values());
-    }
-
     public static function isCotOrNct(?string $type): bool
     {
         if (!$type) {

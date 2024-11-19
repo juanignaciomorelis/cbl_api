@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Mssql;
 
+use App\Enums\ModeTypeEnum;
 use App\Models\Receipt;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Traits\DocumentNumberTrait;
@@ -69,10 +70,20 @@ class ReceiptRepository
                 );
             }
         }
-        $query->when($queryParams['personId'] ?? null, fn($q) => $q->where('IDPersona', $queryParams['personId']));
-        $query->when($queryParams['mode'] ?? null, fn($q) => $q->where('Modo', $queryParams['mode']));
+        $query->when($queryParams['clientId'] ?? null, fn($q) => $q->where('IDPersona', $queryParams['clientId'] ?? null));
+        $query->when($queryParams['providerId'] ?? null, fn($q) => $q->where('IDPersona', $queryParams['providerId'] ?? null));
         $query->when($queryParams['sellerId'] ?? null, fn($q) => $q->where('IDVendedor', $queryParams['sellerId']));
-        $query->when($queryParams['salePointId'] ?? null, fn($q) =>  $query->where('IDPuntoVenta', (int)$queryParams['salePointId']));
+        $query->when($queryParams['salePointId'] ?? null, fn($q) => $q->where('IDPuntoVenta', (int)$queryParams['salePointId']));
+        $query->when(ModeTypeEnum::exists($queryParams['mode'] ?? null), fn($q) => $q->where('Modo', $queryParams['mode']));
+
+        $query->when($queryParams['type'] ?? null, function ($q) use ($queryParams) {
+            [$type, $extra] = explode(' ', $queryParams['type'] . ' ');
+            $q->where('Tipo', $type);
+
+            if (trim($extra) === '(MiPyme)') {
+                $q->whereRaw("CHARINDEX('{esMiPyME:true}', Atributos) > 0");
+            }
+        });
         $query->orderBy('FechaComprobante', 'DESC');
         $query->configQuery($queryParams);
         return $query;

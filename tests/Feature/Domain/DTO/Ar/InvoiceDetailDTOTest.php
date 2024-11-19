@@ -156,8 +156,6 @@ class InvoiceDetailDTOTest extends TestCase
         $this->invoiceDetailDTO = new InvoiceDetailDTO($this->item);
 
         $expectedArray = [
-            'PrecioUnitario' => '0.00',
-            'Iva' => '0.00',
             'Bonificacion' => '0.00',
         ];
 

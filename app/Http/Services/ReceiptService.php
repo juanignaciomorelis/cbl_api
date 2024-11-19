@@ -23,6 +23,7 @@ use App\Repositories\Mssql\UserConfigRepository;
 use App\Repositories\Mssql\UsuarioAddinRepository;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Facades\Excel;
 
@@ -118,6 +119,50 @@ class ReceiptService extends Service
 
             return $receipt->refresh();
         });
+    }
+
+    public function excelExport(
+        array $queryParams,
+        Usuario             $user,
+        string              $email,
+        string              $country,
+    )
+    {
+        $receipts = $this->receiptRepository->getReceipts(Arr::except($queryParams, 'type'))->with([
+            'person.province',
+            'person.city',
+            'seller',
+            'saleCondition',
+            'inventory',
+            'originPos',
+            'receiptDetails',
+        ]);
+        if(isset($queryParams['type']) && $queryParams['type'] == 'detailed') {
+            $receipts->with([
+                'receiptDetails.category.parent',
+                'receiptDetails.accountPlan',
+                'receiptDetails.conceptModel',
+            ]);
+            return Excel::download(new ReceiptDetailedExport(
+                $receipts->get(),
+                $user,
+                $country,
+                $email,
+            ),
+                'receiptsDetailed.xlsx',
+                \Maatwebsite\Excel\Excel::XLSX
+            );
+        }
+        return Excel::download(
+            new ReceiptExport(
+                $receipts->get(),
+                $user,
+                $country,
+                $email,
+            ),
+            'receipt.xlsx',
+            \Maatwebsite\Excel\Excel::XLSX
+        );
     }
 
     /**
@@ -224,25 +269,5 @@ class ReceiptService extends Service
 
             $kardexRepository->reprocessPPP($concept?->IDConcepto, $reprocessDatePPP->toDateString());
         }
-    }
-
-    public function excelExport(array $queryParams = [])
-    {
-        $query = $this->receiptRepository->getReceipts($queryParams)->with([
-            'person.province',
-            'person.city',
-            'seller',
-            'saleCondition',
-            'inventory',
-            'originPos',
-        ]);
-        if(isset($queryParams['type']) && $queryParams['type'] == 'detailed') {
-            return Excel::download(new ReceiptDetailedExport(
-                $query->with('receiptDetails')->get()),
-                'receiptsDetailed.xlsx',
-                \Maatwebsite\Excel\Excel::XLSX
-            );
-        }
-        return Excel::download(new ReceiptExport($query->get()), 'receipt.xlsx', \Maatwebsite\Excel\Excel::XLSX);
     }
 }

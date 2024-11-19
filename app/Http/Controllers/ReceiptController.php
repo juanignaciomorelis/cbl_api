@@ -44,9 +44,8 @@ class ReceiptController extends Controller
      */
     public function index(ReceiptParameterRequest $request): ReceiptCollection
     {
-        $userData = $this->getUserData();
         $receipts = $this->receiptService->getReceipts($request->query());
-        return new ReceiptCollection($receipts, ...array_values($userData));
+        return new ReceiptCollection($receipts, ...array_values($this->getUserData()));
     }
 
     /**
@@ -58,9 +57,8 @@ class ReceiptController extends Controller
      */
     public function show(int $id): ReceiptResource
     {
-        $userData = $this->getUserData();
         $receipt = $this->receiptService->getReceiptsById($id);
-        return new ReceiptResource($receipt, ...array_values($userData));
+        return new ReceiptResource($receipt, ...array_values($this->getUserData()));
     }
 
     /**
@@ -87,7 +85,10 @@ class ReceiptController extends Controller
 
             $receipt = $this->receiptService->createOrUpdateReceipt(
                 $factory,
-                ...array_values(array_merge($userData, $request->input('budget_id', [])))
+                ...array_values(array_merge($userData, [
+                    'planEndDate' => JWTAuth::planEndDate(),
+                    $request->input('budget_id')
+                ]))
             );
 
             //$this->createStockModifier($service, $user, $receipt, 'Venta stock');
@@ -128,7 +129,10 @@ class ReceiptController extends Controller
 
             $receipt = $this->receiptService->createOrUpdateReceipt(
                 $factory,
-                ...array_values(array_merge($userData, [$request->input('budget_id', []), $receiptId]))
+                ...array_values(array_merge($userData, [
+                    'planEndDate' => JWTAuth::planEndDate(),
+                    $request->input('budget_id', []), $receiptId,
+                ]))
             );
 
             //$conceptChange = $factory->hasReceiptOrItemsChanged($receipt);
@@ -151,7 +155,7 @@ class ReceiptController extends Controller
      */
     public function export(ReceiptParameterRequest $request)
     {
-        return $this->receiptService->excelExport($request->query());
+        return $this->receiptService->excelExport($request->all(), ...$this->getUserData());
     }
 
     /**
@@ -179,7 +183,6 @@ class ReceiptController extends Controller
             'user' => JWTAuth::user(),
             'email' => JWTAuth::emailJwt(),
             'country' => JWTAuth::country(),
-            'planEndDate' => JWTAuth::planEndDate()
         ];
     }
 
@@ -189,7 +192,6 @@ class ReceiptController extends Controller
             $userData['user'],
             $userData['email'],
             $userData['country'],
-            $userData['planEndDate'],
             $request->only($request->getFields()),
             $receiptId
         );

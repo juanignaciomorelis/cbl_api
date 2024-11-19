@@ -5,7 +5,6 @@ namespace App\Http\Resources\Collection;
 use App\Http\Resources\CustomPaginatedResourceResponse;
 use App\Http\Resources\ReceiptResource;
 use App\Models\Usuario;
-use Carbon\Carbon;
 use Illuminate\Http\Resources\Json\PaginatedResourceResponse;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 use Illuminate\Pagination\AbstractPaginator;
@@ -17,7 +16,6 @@ class ReceiptCollection extends ResourceCollection
         private Usuario $user,
         private string $email,
         private string $country,
-        private Carbon $planEndDate,
     ) {
         parent::__construct($resource);
     }
@@ -56,7 +54,6 @@ class ReceiptCollection extends ResourceCollection
                 $this->user,
                 $this->email,
                 $this->country,
-                $this->planEndDate,
                 true
             );
         });
