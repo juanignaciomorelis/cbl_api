@@ -7,6 +7,7 @@ use App\Models\Persona;
 use App\Models\Currency;
 use App\Models\ComboConcept;
 use App\Models\PlanDeCuenta;
+use App\Models\Rate;
 use App\Traits\ConceptTrait;
 use App\Http\Services\Service;
 use Illuminate\Support\Facades\DB;
@@ -53,7 +54,9 @@ Class ServiceConceptService extends Service{
                 if(($payload['IDPlanDeCuentaVentas'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
                 if(($payload['IDPlanDeCuentaMercaderia'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
             }
-        } 
+
+            if($payload['IDTasaIva'] && !Rate::where('IDTasaIva', $payload['IDTasaIva'])->first()) $errors = [...$errors, 'CONCEPT_RATE_ERROR'];
+        }
 
         if($isJob && !empty($errors))
             return $this->checkErrors($errors, $isJob);

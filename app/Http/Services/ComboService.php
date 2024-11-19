@@ -7,6 +7,7 @@ use App\Models\Persona;
 use App\Models\Currency;
 use App\Models\ComboConcept;
 use App\Models\PlanDeCuenta;
+use App\Models\Rate;
 use App\Traits\ConceptTrait;
 use App\Http\Services\Service;
 use Illuminate\Support\Facades\DB;
@@ -53,6 +54,8 @@ Class ComboService extends Service{
         foreach($combo as $item) {
             if($item->IDMoneda != $payload['IDMoneda']) $this->errors = [...$this->errors, 'DIFF_CURRENCY_COMBO_ITEMS'];
         }
+        
+        if($payload['IDTasaIva'] && !Rate::where('IDTasaIva', $payload['IDTasaIva'])->first()) $errors = [...$errors, 'CONCEPT_RATE_ERROR'];
 
         $this->checkErrors($this->errors);
 

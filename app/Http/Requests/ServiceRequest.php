@@ -58,6 +58,7 @@ class ServiceRequest extends FormRequest
             'image' => 'nullable|url|max:150',
             //¿Que debería pasar si no es Arg?
             'providerCode' => 'nullable|string|max:50',
+            'ivaRateId' => 'nullable|integer'
         ];
     }
     
@@ -88,6 +89,7 @@ class ServiceRequest extends FormRequest
             'image' => 'nullable|url|max:150',
             //¿Que debería pasar si no es Arg?
             'providerCode' => 'nullable|string|max:50',
+            'ivaRateId' => 'nullable|integer'
         ];
     }
 
@@ -140,7 +142,8 @@ class ServiceRequest extends FormRequest
             "withDispatched" => "ConDespacho",
             "RG5329" => "AplicaRG5329",
             "image" => "Foto",
-            'providerCode' => 'CodigoProveedor'
+            'providerCode' => 'CodigoProveedor',
+            'ivaRateId' => 'IDTasaIva'
         ];
     }
 

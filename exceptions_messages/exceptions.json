@@ -121,5 +121,6 @@
     "BULK_IMPORT_INVALID_FILE": "The file is not a valid CSV file",
     "BULK_IMPORT_TOO_LARGE": "The file size exceeds the maximum limit",
     "BULK_IMPORT_TABLE_NO_EXIST" : "The table does not exist",
-    "INVENTORY_VALUATION_METHOD_ERROR": "Error in inventory valuation method"
+    "INVENTORY_VALUATION_METHOD_ERROR": "Error in inventory valuation method",
+    "CONCEPT_RATE_ERROR" : "The IVA rate not exist."
 }

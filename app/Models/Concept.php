@@ -55,7 +55,8 @@ class Concept extends MasterModel
         "IDPersona" => 'integer',
         "IDPlanDeCuentaVentas" => 'integer',
         "IDPlanDeCuentaCompras" => 'integer',
-        "IDPlanDeCuentaMercaderia" => 'integer'
+        "IDPlanDeCuentaMercaderia" => 'integer',
+        "IDTasaIva" => 'integer'
     ];
 
     public function getFechaAltaAttribute($value)
@@ -103,7 +104,6 @@ class Concept extends MasterModel
     public function purchaseOrdersDetail(){
         return $this->hasMany(PurchaseOrdersDetail::class, 'IDConcepto', 'IDConcepto');
     }
-
     public function purchasePlan(){
         return $this->belongsTo(Usuario::class, 'IDPlanDeCuenta', 'IDPlanDeCuentaCompras');
     }
@@ -112,6 +112,9 @@ class Concept extends MasterModel
     }
     public function merchandisePlan(){
         return $this->belongsTo(Usuario::class, 'IDPlanDeCuenta', 'IDPlanDeCuentaMercaderia');
+    }
+    public function ivaRate(){
+        return $this->hasOne(Rate::class, 'IDTasaIva', 'IDTasaIva');
     }
 
     public function scopeDuplicateSku($q, $code){
