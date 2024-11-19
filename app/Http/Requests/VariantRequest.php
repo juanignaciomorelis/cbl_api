@@ -240,11 +240,7 @@ class VariantRequest extends FormRequest
     }
     
     private function countVariantsValidate(){
-
         $attributes = [];
-
-
-
         foreach($this->input('attribute') as $value) {
             $attributes[$value['id']][] = $value['item'];
         }
@@ -256,14 +252,17 @@ class VariantRequest extends FormRequest
             3 => count($attributes[array_keys($attributes)[0]]) * count($attributes[array_keys($attributes)[1]]) * count($attributes[array_keys($attributes)[2]])
         };
         
+        /* COMENTARIO
+            A tener en cuenta lo siguiente : Cada variante esta formada por la convinación de los items de los Atributos.
+            En base a eso, se estima que la cantidad de variantes es exactamente (if(!=)) el resultado de la multiplicacion de los ItemsAtributos (Ver la logica de arriba)
+            Sin embargo, por la nueva logica de  limitaciones el resultado puede ser menor. Por lo cual se agrega una nueva validacion mas especifica en caso de ser un usuario con limitaciones,
+            Se espera que el resultado sea menor y se valida que esten presentes todos los items esperados ('attribute.*.item') en los items de las variantes formadas ('variant.*.childrenAttributes.*.item')
+        */
         if($attributeCount != ($variantCount = count($this->input('variant')))){
                 if (!JWTAuth::hasLimitations()
                     || $variantCount > $attributeCount
-                        //Reviso si hay alguna diferencia entre los
                     || !empty(array_diff(
-                        //Items esperados
                         $this->input('attribute.*.item'),
-                        //Items existentes
                         $this->input('variant.*.childrenAttributes.*.item')
                     ))
                 ) throw new ContabiliumException('ATTRIBUTE_AND_VARIANT_COUNT');
