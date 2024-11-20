@@ -16,7 +16,7 @@ class ReceiptRepository
 
     const INT_MAX = 2147483647;
 
-    public function getReceipts($queryParams)
+    public function getReceipts($queryParams, $isAdditional = false, $userAdditional = null)
     {
         $query = Receipt::with([
             'user',
@@ -44,7 +44,7 @@ class ReceiptRepository
                 list($salePoint, $number) = explode("-", $queryParams['condition']);
                 if (!preg_match('/[^0-9]/', $salePoint) || !preg_match('/[^0-9]/', $number)) {
                     if ($salePoint != '' && !preg_match('/[^0-9]/', $salePoint)) {
-                        $query->whereHas('salePoint', fn($q) => $q->where('Punto', (int)$salePoint));
+                        $query->whereHas('salePoint', fn(Builder $q) => $q->where('Punto', (int)$salePoint));
                     }
                     if ($number != '' && !preg_match('/[^0-9]/', $number)) {
                         $query->where('Numero', (int)$number);
@@ -70,6 +70,10 @@ class ReceiptRepository
                 );
             }
         }
+        $query->when($isAdditional, function (Builder $q) use ($userAdditional) {
+            $salesPointIds = $userAdditional->salePointAdditionalUser->pluck('IDPuntoVenta');
+            $q->whereIn('IDPuntoVenta', $salesPointIds);
+        });
         $query->when($queryParams['clientId'] ?? null, fn($q) => $q->where('IDPersona', $queryParams['clientId'] ?? null));
         $query->when($queryParams['providerId'] ?? null, fn($q) => $q->where('IDPersona', $queryParams['providerId'] ?? null));
         $query->when($queryParams['sellerId'] ?? null, fn($q) => $q->where('IDVendedor', $queryParams['sellerId']));

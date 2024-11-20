@@ -44,7 +44,7 @@ class ReceiptController extends Controller
      */
     public function index(ReceiptParameterRequest $request): ReceiptCollection
     {
-        $receipts = $this->receiptService->getReceipts($request->query());
+        $receipts = $this->receiptService->getReceipts($request->query(), JWTAuth::isAditional(), JWTAuth::aditionalUser());
         return new ReceiptCollection($receipts, ...array_values($this->getUserData()));
     }
 

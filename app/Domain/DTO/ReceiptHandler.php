@@ -214,12 +214,12 @@ class ReceiptHandler
     public function getAdditionalUserId(?int $personId): ?int
     {
         if (empty($personId)) {
-            return $this->usuarioAdicionalRepository->getAdditionalUserId();
+            return $this->usuarioAdicionalRepository->getAdditionalUser()->IDUsuarioAdicional;
         }
 
         $additionalUserIdByPerson = $this->personaRepository->getAdditionalUserId($personId);
 
-        return $additionalUserIdByPerson ?: $this->usuarioAdicionalRepository->getAdditionalUserId();
+        return $additionalUserIdByPerson ?: $this->usuarioAdicionalRepository->getAdditionalUser()->IDUsuarioAdicional;
     }
 
     public function hasSaleOrderChanged(int $saleOrderId, Collection $items): bool

@@ -38,11 +38,11 @@ class ReceiptService extends Service
         parent::__construct();
     }
 
-    public function getReceipts(array $queryParams = [])
+    public function getReceipts(array $queryParams = [], $isAdditional = false, $userAdditional = null)
     {
         $this->defaultLimit($queryParams['limit'] ?? null);
 
-        $query = $this->receiptRepository->getReceipts($queryParams);
+        $query = $this->receiptRepository->getReceipts($queryParams, $isAdditional, $userAdditional);
         if ($queryParams['paginate'] ?? null) {
             return $query->paginate($this->limit);
         }
