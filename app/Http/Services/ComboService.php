@@ -126,6 +126,8 @@ Class ComboService extends Service{
             if($item->IDMoneda != $payload['IDMoneda']) $this->errors = [...$this->errors, 'DIFF_CURRENCY_COMBO_ITEMS'];
         }
 
+        if($payload['IDTasaIva'] && !Rate::where('IDTasaIva', $payload['IDTasaIva'])->first()) $errors = [...$errors, 'CONCEPT_RATE_ERROR'];
+
         $this->checkErrors($this->errors);
 
         if($payload["comboItems"] ?? null ) unset($payload["comboItems"]);
