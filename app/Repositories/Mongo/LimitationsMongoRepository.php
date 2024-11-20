@@ -50,7 +50,6 @@ class LimitationsMongoRepository {
 
         $query->save();
 
-        //¿Que deberia devolver?
         if (!$changeTotal) {
             return $isMonthly ? $query->limitations[$limitation]['totals'][$this->date] : $query->limitations[$limitation]['totals'];
         }

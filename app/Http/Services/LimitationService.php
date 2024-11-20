@@ -344,9 +344,6 @@ class LimitationService
         $conceptRepository = new ConceptsRepository();
         $conceptsIds = array_chunk($ids, 50);
 
-        //Esto es una actualizacion de los conceptos sin tener en cuenta nada
-        //¿Que es lo que pasaria con los combos, las variantes, los precios historicos, kardex,etc?
-        //Revisar el update de UpdateService
         foreach ($conceptsIds as $ids) {
             $conceptRepository->inactivateConceptById($ids);
         }
