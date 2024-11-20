@@ -5,6 +5,7 @@ namespace App\Repositories\Mongo;
 use App\Exceptions\ContabiliumException;
 use App\Models\UserLimitations;
 use App\Models\PlanLimitations;
+use App\Providers\Addons\Facades\JWTAuth;
 
 class LimitationsMongoRepository {
 
@@ -56,8 +57,8 @@ class LimitationsMongoRepository {
     }
 
     public function createUserLimitation(int $planId){
-        //Si no existe el plan crea uno default
-        if (!$plan = $this->getPlanLimitation($planId)) $plan = $this->getPlanLimitation(0);
+        //Si no existe el plan o no es arg crea uno default
+        if ($this->country != 'ar' || !$plan = $this->getPlanLimitation($planId)) $plan = $this->getPlanLimitation(0);
         
         $limitations = [];
         foreach ($plan->limitations as $key => $value) {
@@ -93,7 +94,10 @@ class LimitationsMongoRepository {
 
 
     public function getLimitationUsages(string $limitation){
-       if (!$q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->select('limitations.'.$limitation)->first()){
+       //Siempre retorna 100 usos si el country es distinto a ARG
+        if ($this->country != 'ar') return 100;
+       
+        if (!$q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->select('limitations.'.$limitation)->first()){
            throw new ContabiliumException("ENTITY_NOT_FOUND");
        }
        throw_if(!isset($q->limitations[$limitation]['max']), new ContabiliumException('LIMITATION_INCORRECT_PARAM'));
@@ -149,7 +153,10 @@ class LimitationsMongoRepository {
     }
 
     public function getSpecificLimitation(string $limitation){
-        $q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->select('limitations.'.$limitation)->first();
+        if (!$q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->select('limitations.'.$limitation)->first())
+            $q = $this->createUserLimitation(JWTAuth::plan());
+        
+        
         return $q->limitations[$limitation];
     }
     

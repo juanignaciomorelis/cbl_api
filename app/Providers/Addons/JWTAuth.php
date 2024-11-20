@@ -236,6 +236,7 @@ class JWTAuth
 
 
     public function hasLimitations() : bool {
+        if ($this->decode->country != 'ar') return false;
         return isset(config('limitations.plans')[$this->decode->plan_id]);
     }
 }
