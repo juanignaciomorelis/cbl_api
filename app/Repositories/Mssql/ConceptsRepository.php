@@ -88,7 +88,6 @@ class ConceptsRepository {
 
     public function getConcept($id){
         $concept =  Concept::with([
-            "ivaRate",
             "combo",
             "combo.item:IDConcepto,Codigo,Nombre,PrecioUnitario,CostoInterno,PrecioFinal",
             'stock'
