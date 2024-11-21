@@ -24,7 +24,6 @@ class UsuariosAdicionalesRepository
         if (!is_array($ids)) $ids = [$ids];
         $q = UsuariosAdicionales::on($this->country)
             ->where('IDUsuario', $this->user_id)
-            ->whereNull('FechaBaja')
             ->whereIn('IDUsuarioAdicional', $ids);
         
         return $q->update([
