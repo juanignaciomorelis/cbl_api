@@ -214,7 +214,7 @@ class ReceiptHandler
     public function getAdditionalUserId(?int $personId): ?int
     {
         if (empty($personId)) {
-            return $this->usuarioAdicionalRepository->getAdditionalUser()->IDUsuarioAdicional;
+            return $this->usuarioAdicionalRepository->getAdditionalUser()->IDUsuarioAdicional ?? null;
         }
 
         $additionalUserIdByPerson = $this->personaRepository->getAdditionalUserId($personId);
