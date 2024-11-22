@@ -42,6 +42,7 @@ class ReceiptResource extends JsonResource
         ))->merge([
             "associatedReceiptId" => $this->IDComprobanteAsociado ? (int) $this->IDComprobanteAsociado : null,
             "balance" => (float)$this->Saldo,
+            "hasAssociatedCollection" => resolve(CollectionDetailRepository::class)->hasAssociatedCharges($this->IDComprobante),
             ...$this->constructReceiptResource($request),
         ]);
 
