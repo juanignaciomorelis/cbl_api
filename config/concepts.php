@@ -59,6 +59,7 @@ return [
             'edit' => 'Edit', //Parametro para el PUT para diferenciar variante nueva
             'inUse' => 'inUse',
             "image" => "Foto",
+            "ivaRateId" => "IDTasaIva"
         ],
         'step' => [
             'redis' => [
