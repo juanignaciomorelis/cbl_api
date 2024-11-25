@@ -5,8 +5,5 @@ use App\Http\Controllers\RatesController;
 
 Route::apiResource('rates', RatesController::class)->middleware(['auth'])->only([
     'index',
-    'show',
-    'store',
-    'update',
-    'destroy'
+    'show'
 ]);

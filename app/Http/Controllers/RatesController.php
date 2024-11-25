@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use Illuminate\Http\Request;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Http\Services\RateService;
+use App\Http\Resources\RateResource;
 
 class RatesController extends Controller
 {
@@ -15,11 +16,15 @@ class RatesController extends Controller
     
     public function index()
     {
-        return $this->rateService->getRates(JWTAuth::country(), JWTAuth::user()->CondicionIva);
+        $rates = $this->rateService->getRates(JWTAuth::country(), JWTAuth::user()->CondicionIva);
+        
+        return RateResource::collection($rates);
     }
     
     public function show(int $id)
     {
-        return $this->rateService->showRate($id);
+        $rate = $this->rateService->showRate($id);
+
+        return new RateResource($rate);
     }
 }
