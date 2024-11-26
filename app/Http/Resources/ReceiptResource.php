@@ -43,6 +43,7 @@ class ReceiptResource extends JsonResource
             "associatedReceiptId" => $this->IDComprobanteAsociado ? (int) $this->IDComprobanteAsociado : null,
             "balance" => (float)$this->Saldo,
             "hasAssociatedCollection" => resolve(CollectionDetailRepository::class)->hasAssociatedCharges($this->IDComprobante),
+            "attributes" => json_decode($this->Atributos, true),
             ...$this->constructReceiptResource($request),
         ]);
 
