@@ -13,15 +13,15 @@ class SubscriptionService extends Service
         $subscriptions = $this->getSubscriptionsByConcept($conceptId);
         
         if ($subscriptions->isNotEmpty()) {
-
-            $subscriptions->each(function ($item) use ($unitPrice) {
+            $subscriptions->each(function ($item) use ($unitPrice, $conceptId) {
                 $total = 0;
     
                 if ($item->detailsSubscriptions) {
-                    $item->detailsSubscriptions->each(function ($detail) use ($unitPrice, &$total) {
-                        $this->updateSubscriptionDetails($detail->IDDetalle, $unitPrice);
-    
-                        $total += ($unitPrice - (($unitPrice * $detail->Bonificacion) / 100)) * $detail->Cantidad;
+                    $item->detailsSubscriptions->each(function ($detail) use ($unitPrice, &$total, $conceptId) {
+                        if($detail->IDConcepto == $conceptId){
+                            $this->updateSubscriptionDetails($detail->IDDetalle, $unitPrice);
+                            $total += ($unitPrice - (($unitPrice * $detail->Bonificacion) / 100)) * $detail->Cantidad;
+                        }
                     });
                 }
     
