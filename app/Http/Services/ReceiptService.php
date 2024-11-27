@@ -128,7 +128,7 @@ class ReceiptService extends Service
         string              $country,
     )
     {
-        $receipts = $this->receiptRepository->getReceipts(Arr::except($queryParams, 'export_type'))->with([
+        $receipts = $this->receiptRepository->getReceipts(Arr::except($queryParams, 'exportType'))->with([
             'person.province',
             'person.city',
             'seller',
@@ -137,7 +137,7 @@ class ReceiptService extends Service
             'originPos',
             'receiptDetails',
         ]);
-        if(isset($queryParams['export_type']) && $queryParams['export_type'] == 'detailed') {
+        if(isset($queryParams['exportType']) && $queryParams['exportType'] == 'detailed') {
             $receipts->with([
                 'receiptDetails.category.parent',
                 'receiptDetails.accountPlan',
