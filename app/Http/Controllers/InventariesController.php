@@ -2,13 +2,10 @@
 namespace App\Http\Controllers;
 
 use App\Contracts\Inventory;
-use Illuminate\Http\Request;
 use App\Exceptions\ContabiliumException;
 use App\Http\Resources\Collection\InventaryCollection;
-use App\Http\Services\InventaryAdditionalService;
-use App\Http\Services\InventaryService;
 use App\Providers\Addons\Facades\JWTAuth;
-use Illuminate\Support\Facades\Log; //log de errores
+use Illuminate\Http\Request;
 
 class InventariesController extends Controller
 {

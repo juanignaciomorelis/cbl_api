@@ -12,10 +12,7 @@ class SequentialValidation implements Rule
      *
      * @return void
      */
-    public function __construct(
-        private int $userId,
-        private array $data
-    )
+    public function __construct(private readonly array $data)
     {
     }
 
@@ -37,9 +34,9 @@ class SequentialValidation implements Rule
         }
 
         if ($value === 0 && $this->data['type'] !== 'COT' && $this->data['mode'] !== 'E') {
-            return ReceiptRepository::validateSequential(
+
+            return resolve(ReceiptRepository::class)->validateSequential(
                 $value,
-                $this->userId,
                 $this->data['sales_point_id'],
                 $this->data['number'],
                 $this->data['type'],

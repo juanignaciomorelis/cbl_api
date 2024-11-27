@@ -34,11 +34,27 @@ class InventariosRepository
         return Inventario::where('IDUsuario', JWTAuth::id())->active();
     }
 
-    public static function getInventoryByUserAndDefault(int $userId)
+    public function getInventoryByUserAndDefault(int $userId): ?int
     {
         return Inventario::where('IDUsuario', $userId)
             ->defaultReserve()
             ->active()
-            ->first();
+            ->value('IDInventario');
+    }
+
+    public function getInventoryByUser(int $userId, bool $active = false): Inventario
+    {
+        $query = Inventario::where('IDUsuario', $userId);
+
+        if ($active) {
+            $query->active();
+        }
+
+        return $query->first();
+    }
+
+    public function getInventoryById(int $inventoryId): ?Inventario
+    {
+        return Inventario::find($inventoryId);
     }
 }

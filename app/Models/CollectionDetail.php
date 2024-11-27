@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Models\Scopes\CountryScope;
-use App\Models\Scopes\UserScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
 class CollectionDetail extends MasterModel
@@ -20,6 +19,5 @@ class CollectionDetail extends MasterModel
     public static function booted(): void
     {
         static::addGlobalScope(new CountryScope);
-        static::addGlobalScope(new UserScope);
     }
 }

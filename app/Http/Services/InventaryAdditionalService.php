@@ -2,9 +2,8 @@
 namespace App\Http\Services;
 
 use App\Contracts\Inventory;
-use App\Traits\ConceptTrait;
-use App\Http\Services\Service;
 use App\Repositories\Mssql\InventariosAdditionalRepository;
+use App\Traits\ConceptTrait;
 
 
 class InventaryAdditionalService extends Service implements Inventory{
@@ -23,5 +22,9 @@ class InventaryAdditionalService extends Service implements Inventory{
 
         return $query->limit($this->limit)->get();
     }
-    
+
+    public function getReserveInventoryId(int $userId, ?int $integrationId = null, bool $isFullFilment = false): ?int
+    {
+        return null;
+    }
 }

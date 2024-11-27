@@ -3,10 +3,27 @@
 namespace App\Models;
 
 use App\Models\Scopes\CountryScope;
-use App\Models\Scopes\UserScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
+/**
+ * Class ReceiptDetail
+ * @package App\Models
+ *
+ * @property int $IDDetalle
+ * @property int $IDComprobante
+ * @property int $IDConcepto
+ * @property int $IDAbono
+ * @property int $IDPlanDeCuenta
+ * @property int $IDMoneda
+ * @property int $IDCategoria
+ * @property int $IDInventario
+ * @property float $PrecioUnitario
+ * @property float $Cantidad
+ * @property float $Iva
+ * @property float $Bonificacion
+ * @property string $Concepto
+ */
 class ReceiptDetail extends MasterModel
 {
     use HasFactory;
@@ -21,7 +38,6 @@ class ReceiptDetail extends MasterModel
     public static function booted(): void
     {
         static::addGlobalScope(new CountryScope);
-        static::addGlobalScope(new UserScope);
     }
 
     protected $casts = [

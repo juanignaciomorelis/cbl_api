@@ -7,10 +7,9 @@ use App\Utilities\DateParser;
 
 class EntryRepository
 {
-    public static function validateAccountingClosure(int $userId, string $date): bool
+    public static function validateAccountingClosure(string $date): bool
     {
         $latestClosure = Entry::where('EsAsientoCierre', true)
-            ->where('IDUsuario', $userId)
             ->orderBy('Fecha', 'desc')
             ->first();
 
