@@ -106,7 +106,8 @@ class ReceiptRepository
         }
 
         return Receipt::with([
-            'user',
+            'user.city',
+            'user.province',
             'currency.currencybase',
             'person.country',
             'person.province',

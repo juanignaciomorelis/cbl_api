@@ -5,7 +5,9 @@ namespace App\Http\Services;
 use App\Domain\DTO\Ar\InvoiceTaxesDTO;
 use App\Domain\DTO\InvoiceDetailDTOInterface;
 use App\Domain\DTO\InvoiceDTOInterface;
+use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Enums\AddinsEnum;
+use App\Enums\ReceiptTypeEnum;
 use App\Enums\StockMovementTypeEnum;
 use App\Events\InvoiceCreatedEvent;
 use App\Events\InvoiceCreatingEvent;
@@ -16,23 +18,29 @@ use App\Models\ConfiguracionUsuario;
 use App\Models\Receipt;
 use App\Models\ReceiptDetail;
 use App\Models\Usuario;
+use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\KardexRepository;
 use App\Repositories\Mssql\ReceiptDetailPurchaseImportDetailRepository;
 use App\Repositories\Mssql\ReceiptRepository;
 use App\Repositories\Mssql\UserConfigRepository;
 use App\Repositories\Mssql\UsuarioAddinRepository;
 use Carbon\Carbon;
+use Dompdf\Dompdf;
+use Exception;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Luecano\NumeroALetras\NumeroALetras;
 use Maatwebsite\Excel\Facades\Excel;
+use Throwable;
 
 class ReceiptService extends Service
 {
 
     public function __construct(
-        private readonly ReceiptRepository      $receiptRepository,
-        private readonly UserConfigRepository   $userConfigRepository
+        private readonly ReceiptRepository    $receiptRepository,
+        private readonly UserConfigRepository $userConfigRepository
     )
     {
         parent::__construct();
@@ -54,9 +62,9 @@ class ReceiptService extends Service
      * Get the receipts by the given ID.
      *
      * @param int $id The ID of the receipt.
-     * @return Model|\Illuminate\Database\Eloquent\Collection|\Illuminate\Database\Eloquent\Builder|array|null
+     * @return Model|\Illuminate\Database\Eloquent\Collection|Builder|array|null
      */
-    public function getReceiptsById(int $id): Model|\Illuminate\Database\Eloquent\Collection|\Illuminate\Database\Eloquent\Builder|array|null
+    public function getReceiptsById(int $id): Model|\Illuminate\Database\Eloquent\Collection|Builder|array|null
     {
         return $this->receiptRepository->getReceiptsById($id);
     }
@@ -72,7 +80,7 @@ class ReceiptService extends Service
      * @param int|null $budgetId
      * @param int|null $receiptId The receipt ID (optional).
      * @return Receipt The created or updated receipt.
-     * @throws \Throwable
+     * @throws Throwable
      */
     public function createOrUpdateReceipt(
         InvoiceDTOInterface $factory,
@@ -82,7 +90,7 @@ class ReceiptService extends Service
         Carbon              $planEndDate,
         ?int                $budgetId = null,
         ?int                $receiptId = null
-    ): \App\Models\Receipt
+    ): Receipt
     {
         return $this->handleReceiptTransaction(function () use ($factory, $user, $email, $country, $planEndDate, $budgetId, $receiptId) {
             $payload = $factory->toArray();
@@ -122,10 +130,10 @@ class ReceiptService extends Service
     }
 
     public function excelExport(
-        array $queryParams,
-        Usuario             $user,
-        string              $email,
-        string              $country,
+        array   $queryParams,
+        Usuario $user,
+        string  $email,
+        string  $country,
     )
     {
         $receipts = $this->receiptRepository->getReceipts(Arr::except($queryParams, 'exportType'))->with([
@@ -166,6 +174,122 @@ class ReceiptService extends Service
     }
 
     /**
+     * @throws Exception|Throwable
+     */
+    public function pdfExport(int $id, Usuario $user, string $email, string $country)
+    {
+        $receipt = $this->receiptRepository->getReceiptsById($id);
+
+        if (!$receipt) {
+            throw new \Exception('Recibo no encontrado.');
+        }
+
+        $attribute = $this->getReceiptAttributes($receipt);
+        $factory = $this->createReceiptStrategyFactory($user, $email, $country, $receipt);
+
+        $html = $this->generateReceiptHtml($receipt, $factory, $attribute['isMiPyme']);
+
+        $dompdf = new Dompdf();
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4');
+        $dompdf->render();
+
+        return [
+            'content' => $dompdf->output(),
+            'filename' => $attribute['filename'],
+        ];
+    }
+    private function getReceiptAttributes(Receipt $receipt): array
+    {
+        $filename = $this->getFilename($receipt);
+        $attributes = null;
+        if ($receipt->Atributos) {
+            $attributes = json_decode($this->fixJsonString($receipt->Atributos), true);
+        }
+        $isMiPyme = !empty($attributes) ? $attributes['esMiPyME'] ?? false : false;
+
+        return compact('filename', 'isMiPyme');
+    }
+
+    private function createReceiptStrategyFactory(Usuario $user, string $email, string $country, Receipt $receipt)
+    {
+        $factory = ReceiptStrategyFactory::create($user, $email, $country);
+        $factory->setItems($receipt->receiptDetails ?? []);
+        $factory->setTaxes($receipt->receiptTaxes->toArray() ?? []);
+
+        return $factory;
+    }
+
+    private function generateReceiptHtml(Receipt $receipt, $factory, bool $isMiPyme): string
+    {
+        $theme = (JWTAuth::country() == 'ar') ? $receipt->user->TemplateFc : 'default';
+        $personalized = !in_array($theme, array_keys(config('receipt.pdf.template')));
+        $receiptName = $this->getReceiptName($receipt->Tipo);
+        $decimals = $receipt->user->CantidadDecimales ?? 2;
+        $total = $factory->getTotal();
+        $toText = (new NumeroALetras)->toMoney($total, $decimals);
+        $logoFooter = $this->getLogoFooter();
+        $logo = $this->getLogo($receipt->user->Logo);
+        //$qr = $this->getQrCode();
+
+        $rowsPerPage = 15;
+        $totalRows = count($factory->getItems());
+        $totalPages = ceil($totalRows / $rowsPerPage);
+
+        $html = '';
+
+        for ($page = 1; $page <= $totalPages; $page++) {
+            $offset = ($page - 1) * $rowsPerPage;
+
+            $html .= view('receipt.pdf', [
+                'receipt' => $receipt,
+                'factory' => $factory,
+                'theme' => $theme,
+                'personalized' => $personalized,
+                'receiptName' => $receiptName,
+                'decimals' => $decimals,
+                'logo' => $logo,
+                'logoFooter' => $logoFooter,
+                //'qr' => $qr,
+                'toText' => $toText,
+                'isMiPyme' => $isMiPyme,
+                'total' => $total,
+                'rowsPerPage' => $rowsPerPage,
+                'rows' => array_slice($factory->getItems(), $offset, $rowsPerPage),
+                'page' => $page,
+                'totalPages' => $totalPages
+            ])->render();
+        }
+
+        return $html;
+    }
+
+    private function encodeImageToBase64(string $imagePath, string $mimeType): string
+    {
+        $imageData = base64_encode(file_get_contents($imagePath));
+        return 'data:' . $mimeType . ';base64,' . $imageData;
+    }
+
+    private function getLogoFooter(): string
+    {
+        return $this->encodeImageToBase64(public_path('images/footer-logo.png'), 'image/png');
+    }
+
+    private function getQrCode(): string
+    {
+        return $this->encodeImageToBase64(public_path('images/qr.png'), 'image/jpg');
+    }
+
+    public function getLogo(?string $logo): ?string
+    {
+        if ($logo) {
+            $mimeType = mime_content_type($logo);
+            return $this->encodeImageToBase64($logo, $mimeType);
+        }
+        return null;
+    }
+
+    /**
      * Handle the receipt transaction.
      *
      * @param Collection $items
@@ -174,7 +298,7 @@ class ReceiptService extends Service
      * @param Usuario $user
      * @param Carbon $reprocessDatePPP
      * @return void The created or updated receipt.
-     * @throws \Throwable
+     * @throws Throwable
      */
     private function processItems(
         Collection $items,
@@ -225,7 +349,7 @@ class ReceiptService extends Service
      * @param Receipt $receipt
      * @param float|null $subtotal
      * @return void
-     * @throws \Exception
+     * @throws Exception
      */
     private function processTaxes(Collection $taxes, Receipt $receipt, ?float $subtotal): void
     {
@@ -239,7 +363,7 @@ class ReceiptService extends Service
     }
 
     /**
-     * @throws \Throwable
+     * @throws Throwable
      */
     private function processCustomsAddin(
         ReceiptDetail         $receiptDetail,
@@ -269,5 +393,42 @@ class ReceiptService extends Service
 
             $kardexRepository->reprocessPPP($concept?->IDConcepto, $reprocessDatePPP->toDateString());
         }
+    }
+
+    private function getFilename(Receipt $receipt): string
+    {
+        $point = str_pad($receipt->salePoint->Punto, 4, '0', STR_PAD_LEFT);
+        $number = str_pad($receipt->Numero, 8, '0', STR_PAD_LEFT);
+
+        return str_replace(' ', '_', trim($receipt->person->RazonSocial)) . '_' . $receipt->Tipo . '-' . $point . '-' . $number . '.pdf';
+    }
+
+    private function getReceiptName(string $type): string
+    {
+        if (ReceiptTypeEnum::isCreditNote($type)) {
+            return 'Nota de Crédito';
+        }
+
+        if (ReceiptTypeEnum::isDebitNote($type)) {
+            return 'Nota de Débito';
+        }
+
+        if (ReceiptTypeEnum::COT->equals($type)) {
+            return 'Cotización';
+        }
+
+        return 'Factura';
+    }
+
+    private function fixJsonString(string $jsonString): string
+    {
+        $patterns = [
+            '/([\{\s,])(\w+)(:)/' => '$1"$2"$3',
+            '/:([^:]+)([\},])/U' => ':$1$2'
+        ];
+        foreach ($patterns as $pattern => $replacement) {
+            $jsonString = preg_replace($pattern, $replacement, $jsonString);
+        }
+        return $jsonString;
     }
 }

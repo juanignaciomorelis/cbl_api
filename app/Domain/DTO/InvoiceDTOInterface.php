@@ -35,6 +35,10 @@ interface InvoiceDTOInterface
 
     public function getTotal(): float;
 
+    public function getTotalBonuses(): float;
+
+    public function getVatTotals(): array;
+
     public function getTotalTaxes(): float;
 
     public function getTotalPerceptions(): float;

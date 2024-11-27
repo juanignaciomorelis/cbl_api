@@ -30,7 +30,7 @@ class ReceiptController extends Controller
      * @throws \Throwable
      */
     public function __construct(
-        private readonly ReceiptService $receiptService,
+        private readonly ReceiptService   $receiptService,
         private readonly SaleOrderService $saleOrderService,
     )
     {
@@ -156,6 +156,25 @@ class ReceiptController extends Controller
     public function export(ReceiptParameterRequest $request)
     {
         return $this->receiptService->excelExport($request->all(), ...$this->getUserData());
+    }
+
+
+    /**
+     * Export receipts to a PDF.
+     *
+     * @param ReceiptParameterRequest $request The incoming request containing receipt parameters.
+     * @throws \Throwable
+     */
+    public function exportToPdf(ReceiptParameterRequest $request, int $id)
+    {
+        try {
+            $pdf = $this->receiptService->pdfExport($id, ...$this->getUserData());
+            return response($pdf['content'])
+                ->header('Content-Type', 'application/pdf')
+                ->header('Content-Disposition', 'attachment; filename="'.$pdf['filename'].'"');
+        } catch (\Exception $e) {
+            return response()->json(['message' => $e->getMessage()], 404);
+        }
     }
 
     /**

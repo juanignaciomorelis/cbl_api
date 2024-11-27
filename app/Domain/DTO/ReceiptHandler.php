@@ -66,7 +66,7 @@ class ReceiptHandler
      */
     public function getAssociatedReceiptId(?int $personId, ?string $type, ?string $associatedReceipt): ?int
     {
-        if (empty($associatedReceipt)) {
+        if (empty($associatedReceipt) || empty($personId) || empty($type)) {
             return null;
         }
 
@@ -214,7 +214,7 @@ class ReceiptHandler
     public function getAdditionalUserId(?int $personId): ?int
     {
         if (empty($personId)) {
-            return $this->usuarioAdicionalRepository->getAdditionalUser()->IDUsuarioAdicional ?? null;
+            return $this->usuarioAdicionalRepository->getAdditionalUser()?->IDUsuarioAdicional ?? null;
         }
 
         $additionalUserIdByPerson = $this->personaRepository->getAdditionalUserId($personId);

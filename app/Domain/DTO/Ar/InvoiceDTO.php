@@ -313,6 +313,30 @@ class InvoiceDTO implements InvoiceDTOInterface
         return $this->getVAT() + $this->getSubTotal() + $this->amountNotRecorded + $this->getVATPerception() + $this->getPerceptionIIBB() + $this->getInternalTaxes();
     }
 
+    public function getTotalBonuses(): float
+    {
+        return collect($this->getItems())->sum(function (InvoiceDetailDTOInterface $item) {
+            return ($item->getUnitPrice() * $item->getDiscount() / 100);
+        });
+    }
+
+    public function getVatTotals(): array
+    {
+        $vatTotals = [];
+
+        foreach ($this->getItems() as $item) {
+            $iva = (string)$item->getVat();
+
+            if (!isset($vatTotals[$iva])) {
+                $vatTotals[$iva] = 0;
+            }
+
+            $vatTotals[$iva] += $item->getUnitPriceWithVat();
+        }
+
+        return $vatTotals;
+    }
+
     public function getTotalTaxes(): float
     {
         if (empty($this->items)) {
