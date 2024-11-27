@@ -2,34 +2,116 @@
 
 namespace Domain\DTO\Ar;
 
+use App\Domain\DTO\Ar\InvoiceDetailDTO;
 use App\Domain\DTO\Ar\InvoiceDTO;
-use App\Models\Currency;
+use App\Domain\DTO\ReceiptHandler;
+use App\Domain\DTO\VATCalculator;
+use App\Models\CondicionesVenta;
+use App\Models\Usuario;
+use Carbon\Carbon;
 use Tests\TestCase;
 
 class InvoiceDTOTest extends TestCase
 {
+
+    private $receiptHandler;
+
+    private $vatCalculator;
+
+    public function setUp(): void
+    {
+        parent::setUp();
+        $this->receiptHandler = \Mockery::mock(ReceiptHandler::class, [
+            'userId' => 1,
+            'country' => 'ar',
+        ]);
+        $this->vatCalculator = $this->mock(VATCalculator::class);
+    }
+
     public function testConstructWithParameters()
     {
         // Prepare data
-        $userId = 56724;
+        $user = new Usuario(['IDUsuario' => 1]);
+        $planEndDate = now();
+        $salesPointId = 1;
+        $currencyId = 1;
         $email = 'test@example.com';
+        $payload = $this->mockPayload(
+            salesPointId: $salesPointId,
+            salesConditionId: $salesPointId,
+            currencyId: $currencyId,
+            inventoryId: null,
+            additionalUserId: null,
+            commission: null,
+        );
+
+        $this->receiptHandler->shouldReceive('getSalesCondition')
+            ->with($salesPointId)
+            ->once()
+            ->andReturn(new CondicionesVenta([
+                'IDCondicionVenta' => 1,
+                'Nombre' => 'contado',
+            ]));
+
+        $this->receiptHandler->shouldReceive('getUpdatedMode')
+            ->with('FCA', 'O')
+            ->once()
+            ->andReturn('O');
+
+        $this->receiptHandler->shouldReceive('getUpdatedExchangeRate')
+            ->with(null, $user->IDUsuario, 365.25, $currencyId)
+            ->once()
+            ->andReturn(2.0);
+
+        $this->receiptHandler->shouldReceive('getUpdatedProcessDate')
+            ->with('O', 'FCA', '23/08/2024')
+            ->once()
+            ->andReturn(Carbon::parse('2024-08-23'));
+
+        $this->receiptHandler->shouldReceive('getUpdatedInventory')
+            ->with($user->IDUsuario)
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getAdditionalUserId')
+            ->with(456)
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getAssociatedReceiptId')
+            ->with(456, 'FCA', 'FCA 001-00001234')
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getCommission')
+            ->with(789, 1)
+            ->once()
+            ->andReturn(2.0);
+
+        $this->receiptHandler->shouldReceive('getUpdatedReceiptNumber')
+            ->with($user->IDUsuario, null, [
+                'sales_point_id' => $salesPointId,
+                'type' => 'FCA',
+                'number' => '001-00001234',
+            ])
+            ->once()
+            ->andReturn('001-00001234');
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO(
-            userId: $userId,
+            user: $user,
             email: $email,
-            country: 'ar',
-            payload: $this->mockPayload(
-                salesConditionId: 383043,
-                currencyId: 53571,
-            )
+            planEndDate: $planEndDate,
+            payload: $payload,
+            vatCalculator: $this->vatCalculator,
+            receiptHandler: $this->receiptHandler,
         );
 
         // Test user ID and country
         $dtoArray = $dto->toArray();
 
-        $this->assertEquals($userId, $dtoArray['IDUsuario']);
-        $this->assertEquals(5, $dtoArray['IDPuntoVenta']);
+        $this->assertEquals($user->IDUsuario, $dtoArray['IDUsuario']);
+        $this->assertEquals($salesPointId, $dtoArray['IDPuntoVenta']);
         $this->assertEquals(456, $dtoArray['IDPersona']);
         $this->assertEquals("INDIVIDUAL", $dtoArray['TipoDestinatario']);
         $this->assertEquals("DNI", $dtoArray['TipoDocumento']);
@@ -38,21 +120,21 @@ class InvoiceDTOTest extends TestCase
         $this->assertEquals("FCA", $dtoArray['Tipo']);
         $this->assertEquals("2024-08-23", $dtoArray['FechaComprobante']->toDateString());
         $this->assertEquals("2024-09-23", $dtoArray['FechaVencimiento']->toDateString());
-        $this->assertEquals(1500.50, $dtoArray['ImporteTotalNeto']);
-        $this->assertEquals(1815.60, $dtoArray['ImporteTotalBruto']);
-        $this->assertEquals("Efectivo", $dtoArray['CondicionVenta']);
-        $this->assertEquals("0", $dtoArray['Numero']);
+        $this->assertEquals(0.00, $dtoArray['ImporteTotalNeto']);
+        $this->assertEquals(0.00, $dtoArray['ImporteTotalBruto']);
+        $this->assertEquals("contado", $dtoArray['CondicionVenta']);
+        $this->assertEquals(1, $dtoArray['Numero']);
         $this->assertEquals(1, $dtoArray['TipoConcepto']);
-        $this->assertEquals("2024-08-23", $dtoArray['FechaAlta']->toDateString());
+        $this->assertEquals(now()->format('Y-m-d'), $dtoArray['FechaAlta']->toDateString());
         $this->assertTrue($dtoArray['Enviada']);
         $this->assertEquals(0.0, $dtoArray['Saldo']);
         $this->assertEquals(0.0, $dtoArray['ImporteNoGrabado']);
         $this->assertEquals(0.0, $dtoArray['PercepcionIVA']);
         $this->assertEquals(0.0, $dtoArray['PercepcionIIBB']);
-        $this->assertEquals(383043, $dtoArray['IDCondicionVenta']);
-        $this->assertEquals(53571, $dtoArray['IDMoneda']);
-        $this->assertEquals(1.0, $dtoArray['TipoDeCambio']);
-        $this->assertEquals('value2', $dtoArray['Atributos']);
+        $this->assertEquals(1, $dtoArray['IDCondicionVenta']);
+        $this->assertEquals(1, $dtoArray['IDMoneda']);
+        $this->assertEquals(2.00, $dtoArray['TipoDeCambio']);
+        $this->assertEquals(json_encode(['value2']), $dtoArray['Atributos']);
         $this->assertFalse($dtoArray['AplicaPercepcionRG5329']);
         $this->assertEquals("12345678901234", $dtoArray['CAE']);
         $this->assertEquals("2024-08-25", $dtoArray['FechaCAE']->toDateString());
@@ -67,14 +149,14 @@ class InvoiceDTOTest extends TestCase
         $this->assertEquals(1, $dtoArray['IDInventario']);
         $this->assertEquals(1, $dtoArray['NroRemito']);
         $this->assertEquals(1, $dtoArray['NroOrdenCompra']);
-        $this->assertEquals(111, $dtoArray['IDUsuarioAdicional']);
-        $this->assertEquals(5.5, $dtoArray['Comision']);
+        $this->assertEquals(1, $dtoArray['IDUsuarioAdicional']);
+        $this->assertEquals(2.00, $dtoArray['Comision']);
         $this->assertEquals(222, $dtoArray['IDOrdenVenta']);
         $this->assertEquals("2024-08-01", $dtoArray['FechaServicioDesde']->toDateString());
         $this->assertEquals("2024-08-31", $dtoArray['FechaServicioHasta']->toDateString());
         $this->assertEquals("EXT-123456", $dtoArray['ReferenciaExterna']);
         $this->assertEquals(4, $dtoArray['IDOrigenPOS']);
-        $this->assertEquals("2024-08-23", $dtoArray['FechaModificacion']->toDateString());
+        $this->assertArrayNotHasKey("FechaModificacion", $dtoArray);
         $this->assertEquals(789, $dtoArray['IDVendedor']);
         $this->assertEquals(0.0, $dtoArray['PercepcionIVARG53293']);
         $this->assertEquals(0.0, $dtoArray['PercepcionIVARG532915']);
@@ -83,30 +165,93 @@ class InvoiceDTOTest extends TestCase
 
     public function testSubtotal()
     {
-        $userId = 56724;
+        // Prepare data
+        $user = new Usuario(['IDUsuario' => 1]);
+        $planEndDate = now();
+        $salesPointId = 1;
+        $currencyId = 1;
         $email = 'test@example.com';
+        $payload = $this->mockPayload(
+            salesPointId: $salesPointId,
+            salesConditionId: $salesPointId,
+            currencyId: $currencyId,
+            inventoryId: null,
+            additionalUserId: null,
+            commission: null,
+            items: [
+                [
+                    'quantity' => 1,
+                    'vat' => 13,
+                    'unit_price' => 2000.00,
+                ],
+                [
+                    'quantity' => 2,
+                    'vat' => 21,
+                    'unit_price' => 3000.00,
+                ],
+            ],
+        );
+
+        $this->receiptHandler->shouldReceive('getSalesCondition')
+            ->with($salesPointId)
+            ->once()
+            ->andReturn(new CondicionesVenta([
+                'IDCondicionVenta' => 1,
+                'Nombre' => 'contado',
+            ]));
+
+        $this->receiptHandler->shouldReceive('getUpdatedMode')
+            ->with('FCA', 'O')
+            ->once()
+            ->andReturn('O');
+
+        $this->receiptHandler->shouldReceive('getUpdatedExchangeRate')
+            ->with(null, $user->IDUsuario, 365.25, $currencyId)
+            ->once()
+            ->andReturn(2.0);
+
+        $this->receiptHandler->shouldReceive('getUpdatedProcessDate')
+            ->with('O', 'FCA', '23/08/2024')
+            ->once()
+            ->andReturn(Carbon::parse('2024-08-23'));
+
+        $this->receiptHandler->shouldReceive('getUpdatedInventory')
+            ->with($user->IDUsuario)
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getAdditionalUserId')
+            ->with(456)
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getAssociatedReceiptId')
+            ->with(456, 'FCA', 'FCA 001-00001234')
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getCommission')
+            ->with(789, 1)
+            ->once()
+            ->andReturn(2.0);
+
+        $this->receiptHandler->shouldReceive('getUpdatedReceiptNumber')
+            ->with($user->IDUsuario, null, [
+                'sales_point_id' => $salesPointId,
+                'type' => 'FCA',
+                'number' => '001-00001234',
+            ])
+            ->once()
+            ->andReturn('001-00001234');
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO(
-            userId: $userId,
+            user: $user,
             email: $email,
-            country: 'ar',
-            payload: $this->mockPayload(
-                salesConditionId: 383043,
-                currencyId: 53571,
-                items: [
-                    [
-                        'quantity' => 1,
-                        'vat' => 13,
-                        'unit_price' => 2000.00,
-                    ],
-                    [
-                        'quantity' => 2,
-                        'vat' => 21,
-                        'unit_price' => 3000.00,
-                    ],
-                ],
-            )
+            planEndDate: $planEndDate,
+            payload: $payload,
+            vatCalculator: $this->vatCalculator,
+            receiptHandler: $this->receiptHandler,
         );
 
         $this->assertEquals(8000.00, $dto->getSubtotal());
@@ -114,32 +259,92 @@ class InvoiceDTOTest extends TestCase
 
     public function testSubtotalWithVAT()
     {
-        $userId = 56724;
+        $user = new Usuario(['IDUsuario' => 1]);
+        $planEndDate = now();
+        $salesPointId = 1;
+        $currencyId = 1;
         $email = 'test@example.com';
+        $payload = $this->mockPayload(
+            salesPointId: $salesPointId,
+            salesConditionId: $salesPointId,
+            currencyId: $currencyId,
+            inventoryId: null,
+            additionalUserId: null,
+            commission: null,
+            items: [
+                [
+                    'quantity' => 1,
+                    'vat' => 13,
+                    'unit_price' => 2000.00,
+                ],
+                [
+                    'quantity' => 2,
+                    'vat' => 21,
+                    'unit_price' => 3000.00,
+                ],
+            ],
+        );
+
+        $this->receiptHandler->shouldReceive('getSalesCondition')
+            ->with($salesPointId)
+            ->once()
+            ->andReturn(new CondicionesVenta([
+                'IDCondicionVenta' => 1,
+                'Nombre' => 'contado',
+            ]));
+
+        $this->receiptHandler->shouldReceive('getUpdatedMode')
+            ->with('FCA', 'O')
+            ->once()
+            ->andReturn('O');
+
+        $this->receiptHandler->shouldReceive('getUpdatedExchangeRate')
+            ->with(null, $user->IDUsuario, 365.25, $currencyId)
+            ->once()
+            ->andReturn(2.0);
+
+        $this->receiptHandler->shouldReceive('getUpdatedProcessDate')
+            ->with('O', 'FCA', '23/08/2024')
+            ->once()
+            ->andReturn(Carbon::parse('2024-08-23'));
+
+        $this->receiptHandler->shouldReceive('getUpdatedInventory')
+            ->with($user->IDUsuario)
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getAdditionalUserId')
+            ->with(456)
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getAssociatedReceiptId')
+            ->with(456, 'FCA', 'FCA 001-00001234')
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getCommission')
+            ->with(789, 1)
+            ->once()
+            ->andReturn(2.0);
+
+        $this->receiptHandler->shouldReceive('getUpdatedReceiptNumber')
+            ->with($user->IDUsuario, null, [
+                'sales_point_id' => $salesPointId,
+                'type' => 'FCA',
+                'number' => '001-00001234',
+            ])
+            ->once()
+            ->andReturn('001-00001234');
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO(
-            userId: $userId,
+            user: $user,
             email: $email,
-            country: 'ar',
-            payload: $this->mockPayload(
-                VATPerception: 12.00,
-                perceptionIIBB: 11.00,
-                salesConditionId: 383043,
-                currencyId: 53571,
-                items: [
-                    [
-                        'quantity' => 1,
-                        'vat' => 13,
-                        'unit_price' => 2000.00,
-                    ],
-                    [
-                        'quantity' => 2,
-                        'vat' => 21,
-                        'unit_price' => 3000.00,
-                    ],
-                ],
-            )
+            planEndDate: $planEndDate,
+            payload: $payload,
+            vatCalculator: $this->vatCalculator,
+            receiptHandler: $this->receiptHandler,
         );
 
         $this->assertEquals(9520.00, $dto->getSubTotalWithVAT());
@@ -147,32 +352,94 @@ class InvoiceDTOTest extends TestCase
 
     public function testTotal()
     {
-        $userId = 56724;
+        $user = new Usuario(['IDUsuario' => 1]);
+        $planEndDate = now();
+        $salesPointId = 1;
+        $currencyId = 1;
         $email = 'test@example.com';
+        $payload = $this->mockPayload(
+            salesPointId: $salesPointId,
+            VATPerception: 12.00,
+            perceptionIIBB: 11.00,
+            salesConditionId: $salesPointId,
+            currencyId: $currencyId,
+            inventoryId: null,
+            additionalUserId: null,
+            commission: null,
+            items: [
+                [
+                    'quantity' => 1,
+                    'vat' => 13,
+                    'unit_price' => 2000.00,
+                ],
+                [
+                    'quantity' => 2,
+                    'vat' => 21,
+                    'unit_price' => 3000.00,
+                ],
+            ],
+        );
+
+        $this->receiptHandler->shouldReceive('getSalesCondition')
+            ->with($salesPointId)
+            ->once()
+            ->andReturn(new CondicionesVenta([
+                'IDCondicionVenta' => 1,
+                'Nombre' => 'contado',
+            ]));
+
+        $this->receiptHandler->shouldReceive('getUpdatedMode')
+            ->with('FCA', 'O')
+            ->once()
+            ->andReturn('O');
+
+        $this->receiptHandler->shouldReceive('getUpdatedExchangeRate')
+            ->with(null, $user->IDUsuario, 365.25, $currencyId)
+            ->once()
+            ->andReturn(2.0);
+
+        $this->receiptHandler->shouldReceive('getUpdatedProcessDate')
+            ->with('O', 'FCA', '23/08/2024')
+            ->once()
+            ->andReturn(Carbon::parse('2024-08-23'));
+
+        $this->receiptHandler->shouldReceive('getUpdatedInventory')
+            ->with($user->IDUsuario)
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getAdditionalUserId')
+            ->with(456)
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getAssociatedReceiptId')
+            ->with(456, 'FCA', 'FCA 001-00001234')
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getCommission')
+            ->with(789, 1)
+            ->once()
+            ->andReturn(2.0);
+
+        $this->receiptHandler->shouldReceive('getUpdatedReceiptNumber')
+            ->with($user->IDUsuario, null, [
+                'sales_point_id' => $salesPointId,
+                'type' => 'FCA',
+                'number' => '001-00001234',
+            ])
+            ->once()
+            ->andReturn('001-00001234');
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO(
-            userId: $userId,
+            user: $user,
             email: $email,
-            country: 'ar',
-            payload: $this->mockPayload(
-                VATPerception: 12.00,
-                perceptionIIBB: 11.00,
-                salesConditionId: 383043,
-                currencyId: 53571,
-                items: [
-                    [
-                        'quantity' => 1,
-                        'vat' => 13,
-                        'unit_price' => 2000.00,
-                    ],
-                    [
-                        'quantity' => 2,
-                        'vat' => 21,
-                        'unit_price' => 3000.00,
-                    ],
-                ],
-            )
+            planEndDate: $planEndDate,
+            payload: $payload,
+            vatCalculator: $this->vatCalculator,
+            receiptHandler: $this->receiptHandler,
         );
 
         $this->assertEquals(11360.00, $dto->getTotal());
@@ -180,100 +447,189 @@ class InvoiceDTOTest extends TestCase
 
     public function testVAT()
     {
-        $userId = 56724;
+        $user = new Usuario(['IDUsuario' => 1]);
+        $planEndDate = now();
+        $salesPointId = 1;
+        $currencyId = 1;
         $email = 'test@example.com';
+        $payload = $this->mockPayload(
+            salesPointId: $salesPointId,
+            VATPerception: 12.00,
+            perceptionIIBB: 11.00,
+            salesConditionId: $salesPointId,
+            currencyId: $currencyId,
+            inventoryId: null,
+            additionalUserId: null,
+            commission: null,
+            items: [
+                [
+                    'quantity' => 1,
+                    'vat' => 13,
+                    'unit_price' => 2000.00,
+                ],
+                [
+                    'quantity' => 2,
+                    'vat' => 21,
+                    'unit_price' => 3000.00,
+                ],
+            ],
+        );
+
+        $this->receiptHandler->shouldReceive('getSalesCondition')
+            ->with($salesPointId)
+            ->once()
+            ->andReturn(new CondicionesVenta([
+                'IDCondicionVenta' => 1,
+                'Nombre' => 'contado',
+            ]));
+
+        $this->receiptHandler->shouldReceive('getUpdatedMode')
+            ->with('FCA', 'O')
+            ->once()
+            ->andReturn('O');
+
+        $this->receiptHandler->shouldReceive('getUpdatedExchangeRate')
+            ->with(null, $user->IDUsuario, 365.25, $currencyId)
+            ->once()
+            ->andReturn(2.0);
+
+        $this->receiptHandler->shouldReceive('getUpdatedProcessDate')
+            ->with('O', 'FCA', '23/08/2024')
+            ->once()
+            ->andReturn(Carbon::parse('2024-08-23'));
+
+        $this->receiptHandler->shouldReceive('getUpdatedInventory')
+            ->with($user->IDUsuario)
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getAdditionalUserId')
+            ->with(456)
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getAssociatedReceiptId')
+            ->with(456, 'FCA', 'FCA 001-00001234')
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getCommission')
+            ->with(789, 1)
+            ->once()
+            ->andReturn(2.0);
+
+        $this->receiptHandler->shouldReceive('getUpdatedReceiptNumber')
+            ->with($user->IDUsuario, null, [
+                'sales_point_id' => $salesPointId,
+                'type' => 'FCA',
+                'number' => '001-00001234',
+            ])
+            ->once()
+            ->andReturn('001-00001234');
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO(
-            userId: $userId,
+            user: $user,
             email: $email,
-            country: 'ar',
-            payload: $this->mockPayload(
-                VATPerception: 12.00,
-                perceptionIIBB: 11.00,
-                salesConditionId: 383043,
-                currencyId: 53571,
-                items: [
-                    [
-                        'quantity' => 1,
-                        'vat' => 13,
-                        'unit_price' => 2000.00,
-                    ],
-                    [
-                        'quantity' => 2,
-                        'vat' => 21,
-                        'unit_price' => 3000.00,
-                    ],
-                ],
-            )
+            planEndDate: $planEndDate,
+            payload: $payload,
+            vatCalculator: $this->vatCalculator,
+            receiptHandler: $this->receiptHandler,
         );
 
         $this->assertEquals(1520.0, $dto->getVAT());
     }
 
-    public function testCurrency()
-    {
-        $userId = 56724;
-        $email = 'test@example.com';
-        $currencyId = 53571;
-
-        // Call the constructor with parameters
-        $dto = new InvoiceDTO(
-            userId: $userId,
-            email: $email,
-            country: 'ar',
-            payload: $this->mockPayload(
-                VATPerception: 12.00,
-                perceptionIIBB: 11.00,
-                salesConditionId: 383043,
-                currencyId: $currencyId,
-                items: [
-                    [
-                        'quantity' => 1,
-                        'vat' => 13,
-                        'unit_price' => 2000.00,
-                    ],
-                    [
-                        'quantity' => 2,
-                        'vat' => 21,
-                        'unit_price' => 3000.00,
-                    ],
-                ],
-            )
-        );
-
-        $this->assertInstanceOf(Currency::class, $dto->getCurrency());
-        $this->assertEquals($currencyId, $dto->getCurrency()->IDMoneda);
-    }
-
     public function testPerceptionIIBB()
     {
-        $userId = 56724;
+        $user = new Usuario(['IDUsuario' => 1]);
+        $planEndDate = now();
+        $salesPointId = 1;
+        $currencyId = 1;
         $email = 'test@example.com';
+        $payload = $this->mockPayload(
+            salesPointId: $salesPointId,
+            VATPerception: 12.00,
+            perceptionIIBB: 11.00,
+            salesConditionId: $salesPointId,
+            currencyId: $currencyId,
+            inventoryId: null,
+            additionalUserId: null,
+            commission: null,
+            items: [
+                [
+                    'quantity' => 1,
+                    'vat' => 13,
+                    'unit_price' => 2000.00,
+                ],
+                [
+                    'quantity' => 2,
+                    'vat' => 21,
+                    'unit_price' => 3000.00,
+                ],
+            ],
+        );
+
+        $this->receiptHandler->shouldReceive('getSalesCondition')
+            ->with($salesPointId)
+            ->once()
+            ->andReturn(new CondicionesVenta([
+                'IDCondicionVenta' => 1,
+                'Nombre' => 'contado',
+            ]));
+
+        $this->receiptHandler->shouldReceive('getUpdatedMode')
+            ->with('FCA', 'O')
+            ->once()
+            ->andReturn('O');
+
+        $this->receiptHandler->shouldReceive('getUpdatedExchangeRate')
+            ->with(null, $user->IDUsuario, 365.25, $currencyId)
+            ->once()
+            ->andReturn(2.0);
+
+        $this->receiptHandler->shouldReceive('getUpdatedProcessDate')
+            ->with('O', 'FCA', '23/08/2024')
+            ->once()
+            ->andReturn(Carbon::parse('2024-08-23'));
+
+        $this->receiptHandler->shouldReceive('getUpdatedInventory')
+            ->with($user->IDUsuario)
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getAdditionalUserId')
+            ->with(456)
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getAssociatedReceiptId')
+            ->with(456, 'FCA', 'FCA 001-00001234')
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getCommission')
+            ->with(789, 1)
+            ->once()
+            ->andReturn(2.0);
+
+        $this->receiptHandler->shouldReceive('getUpdatedReceiptNumber')
+            ->with($user->IDUsuario, null, [
+                'sales_point_id' => $salesPointId,
+                'type' => 'FCA',
+                'number' => '001-00001234',
+            ])
+            ->once()
+            ->andReturn('001-00001234');
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO(
-            userId: $userId,
+            user: $user,
             email: $email,
-            country: 'ar',
-            payload: $this->mockPayload(
-                VATPerception: 12.00,
-                perceptionIIBB: 11.00,
-                salesConditionId: 383043,
-                currencyId: 53571,
-                items: [
-                    [
-                        'quantity' => 1,
-                        'vat' => 13,
-                        'unit_price' => 2000.00,
-                    ],
-                    [
-                        'quantity' => 2,
-                        'vat' => 21,
-                        'unit_price' => 3000.00,
-                    ],
-                ],
-            )
+            planEndDate: $planEndDate,
+            payload: $payload,
+            vatCalculator: $this->vatCalculator,
+            receiptHandler: $this->receiptHandler,
         );
 
         $this->assertEquals(880.00, $dto->getPerceptionIIBB());
@@ -281,32 +637,94 @@ class InvoiceDTOTest extends TestCase
 
     public function testVATPerception()
     {
-        $userId = 56724;
+        $user = new Usuario(['IDUsuario' => 1]);
+        $planEndDate = now();
+        $salesPointId = 1;
+        $currencyId = 1;
         $email = 'test@example.com';
+        $payload = $this->mockPayload(
+            salesPointId: $salesPointId,
+            VATPerception: 12.00,
+            perceptionIIBB: 11.00,
+            salesConditionId: $salesPointId,
+            currencyId: $currencyId,
+            inventoryId: null,
+            additionalUserId: null,
+            commission: null,
+            items: [
+                [
+                    'quantity' => 1,
+                    'vat' => 13,
+                    'unit_price' => 2000.00,
+                ],
+                [
+                    'quantity' => 2,
+                    'vat' => 21,
+                    'unit_price' => 3000.00,
+                ],
+            ],
+        );
+
+        $this->receiptHandler->shouldReceive('getSalesCondition')
+            ->with($salesPointId)
+            ->once()
+            ->andReturn(new CondicionesVenta([
+                'IDCondicionVenta' => 1,
+                'Nombre' => 'contado',
+            ]));
+
+        $this->receiptHandler->shouldReceive('getUpdatedMode')
+            ->with('FCA', 'O')
+            ->once()
+            ->andReturn('O');
+
+        $this->receiptHandler->shouldReceive('getUpdatedExchangeRate')
+            ->with(null, $user->IDUsuario, 365.25, $currencyId)
+            ->once()
+            ->andReturn(2.0);
+
+        $this->receiptHandler->shouldReceive('getUpdatedProcessDate')
+            ->with('O', 'FCA', '23/08/2024')
+            ->once()
+            ->andReturn(Carbon::parse('2024-08-23'));
+
+        $this->receiptHandler->shouldReceive('getUpdatedInventory')
+            ->with($user->IDUsuario)
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getAdditionalUserId')
+            ->with(456)
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getAssociatedReceiptId')
+            ->with(456, 'FCA', 'FCA 001-00001234')
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getCommission')
+            ->with(789, 1)
+            ->once()
+            ->andReturn(2.0);
+
+        $this->receiptHandler->shouldReceive('getUpdatedReceiptNumber')
+            ->with($user->IDUsuario, null, [
+                'sales_point_id' => $salesPointId,
+                'type' => 'FCA',
+                'number' => '001-00001234',
+            ])
+            ->once()
+            ->andReturn('001-00001234');
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO(
-            userId: $userId,
+            user: $user,
             email: $email,
-            country: 'ar',
-            payload: $this->mockPayload(
-                VATPerception: 12.00,
-                perceptionIIBB: 11.00,
-                salesConditionId: 383043,
-                currencyId: 53571,
-                items: [
-                    [
-                        'quantity' => 1,
-                        'vat' => 13,
-                        'unit_price' => 2000.00,
-                    ],
-                    [
-                        'quantity' => 2,
-                        'vat' => 21,
-                        'unit_price' => 3000.00,
-                    ],
-                ],
-            )
+            planEndDate: $planEndDate,
+            payload: $payload,
+            vatCalculator: $this->vatCalculator,
+            receiptHandler: $this->receiptHandler,
         );
 
         $this->assertEquals(960.00, $dto->getVATPerception());
@@ -314,35 +732,101 @@ class InvoiceDTOTest extends TestCase
 
     public function testPerceptionIvaRG5329_3()
     {
-        $userId = 56724;
+        $user = new Usuario(['IDUsuario' => 1]);
+        $planEndDate = now();
+        $salesPointId = 1;
+        $currencyId = 1;
         $email = 'test@example.com';
+        $items = [
+            [
+                'quantity' => 1,
+                'vat' => 13,
+                'unit_price' => 2000.00,
+            ],
+            [
+                'quantity' => 2,
+                'vat' => 21,
+                'unit_price' => 3000.00,
+            ],
+        ];
+        $payload = $this->mockPayload(
+            salesPointId: $salesPointId,
+            VATPerception: 12.00,
+            perceptionIIBB: 11.00,
+            salesConditionId: $salesPointId,
+            currencyId: $currencyId,
+            applyPerceptionRG5329: true,
+            inventoryId: null,
+            additionalUserId: null,
+            commission: null,
+            items: $items,
+        );
+
+        $this->receiptHandler->shouldReceive('getSalesCondition')
+            ->with($salesPointId)
+            ->once()
+            ->andReturn(new CondicionesVenta([
+                'IDCondicionVenta' => 1,
+                'Nombre' => 'contado',
+            ]));
+
+        $this->receiptHandler->shouldReceive('getUpdatedMode')
+            ->with('FCA', 'O')
+            ->once()
+            ->andReturn('O');
+
+        $this->receiptHandler->shouldReceive('getUpdatedExchangeRate')
+            ->with(null, $user->IDUsuario, 365.25, $currencyId)
+            ->once()
+            ->andReturn(2.0);
+
+        $this->receiptHandler->shouldReceive('getUpdatedProcessDate')
+            ->with('O', 'FCA', '23/08/2024')
+            ->once()
+            ->andReturn(Carbon::parse('2024-08-23'));
+
+        $this->receiptHandler->shouldReceive('getUpdatedInventory')
+            ->with($user->IDUsuario)
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getAdditionalUserId')
+            ->with(456)
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getAssociatedReceiptId')
+            ->with(456, 'FCA', 'FCA 001-00001234')
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getCommission')
+            ->with(789, 1)
+            ->once()
+            ->andReturn(2.0);
+
+        $this->receiptHandler->shouldReceive('getUpdatedReceiptNumber')
+            ->with($user->IDUsuario, null, [
+                'sales_point_id' => $salesPointId,
+                'type' => 'FCA',
+                'number' => '001-00001234',
+            ])
+            ->once()
+            ->andReturn('001-00001234');
+
+        $this->vatCalculator->shouldReceive('calculateVatAmount')
+            ->with([new InvoiceDetailDTO($items[0], $planEndDate), new InvoiceDetailDTO($items[1], $planEndDate)], 21, 3)
+            ->once()
+            ->andReturn(180.00);
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO(
-            userId: $userId,
+            user: $user,
             email: $email,
-            country: 'ar',
-            payload: $this->mockPayload(
-                VATPerception: 12.00,
-                perceptionIIBB: 11.00,
-                salesConditionId: 383043,
-                currencyId: 53571,
-                applyPerceptionRG5329: true,
-                items: [
-                    [
-                        'concept_id' => 1,
-                        'quantity' => 1,
-                        'vat' => 13,
-                        'unit_price' => 2000.00,
-                    ],
-                    [
-                        'concept_id' => 1,
-                        'quantity' => 2,
-                        'vat' => 21,
-                        'unit_price' => 3000.00,
-                    ],
-                ],
-            )
+            planEndDate: $planEndDate,
+            payload: $payload,
+            vatCalculator: $this->vatCalculator,
+            receiptHandler: $this->receiptHandler,
         );
 
         $this->assertEquals(180.00, $dto->getPerceptionIvaRG5329_3());
@@ -350,35 +834,101 @@ class InvoiceDTOTest extends TestCase
 
     public function testPerceptionIvaRG5329_15()
     {
-        $userId = 56724;
+        $user = new Usuario(['IDUsuario' => 1]);
+        $planEndDate = now();
+        $salesPointId = 1;
+        $currencyId = 1;
         $email = 'test@example.com';
+        $items = [
+            [
+                'quantity' => 1,
+                'vat' => 13,
+                'unit_price' => 2000.00,
+            ],
+            [
+                'quantity' => 2,
+                'vat' => 21,
+                'unit_price' => 3000.00,
+            ],
+        ];
+        $payload = $this->mockPayload(
+            salesPointId: $salesPointId,
+            VATPerception: 12.00,
+            perceptionIIBB: 11.00,
+            salesConditionId: $salesPointId,
+            currencyId: $currencyId,
+            applyPerceptionRG5329: true,
+            inventoryId: null,
+            additionalUserId: null,
+            commission: null,
+            items: $items,
+        );
+
+        $this->receiptHandler->shouldReceive('getSalesCondition')
+            ->with($salesPointId)
+            ->once()
+            ->andReturn(new CondicionesVenta([
+                'IDCondicionVenta' => 1,
+                'Nombre' => 'contado',
+            ]));
+
+        $this->receiptHandler->shouldReceive('getUpdatedMode')
+            ->with('FCA', 'O')
+            ->once()
+            ->andReturn('O');
+
+        $this->receiptHandler->shouldReceive('getUpdatedExchangeRate')
+            ->with(null, $user->IDUsuario, 365.25, $currencyId)
+            ->once()
+            ->andReturn(2.0);
+
+        $this->receiptHandler->shouldReceive('getUpdatedProcessDate')
+            ->with('O', 'FCA', '23/08/2024')
+            ->once()
+            ->andReturn(Carbon::parse('2024-08-23'));
+
+        $this->receiptHandler->shouldReceive('getUpdatedInventory')
+            ->with($user->IDUsuario)
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getAdditionalUserId')
+            ->with(456)
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getAssociatedReceiptId')
+            ->with(456, 'FCA', 'FCA 001-00001234')
+            ->once()
+            ->andReturn(1);
+
+        $this->receiptHandler->shouldReceive('getCommission')
+            ->with(789, 1)
+            ->once()
+            ->andReturn(2.0);
+
+        $this->receiptHandler->shouldReceive('getUpdatedReceiptNumber')
+            ->with($user->IDUsuario, null, [
+                'sales_point_id' => $salesPointId,
+                'type' => 'FCA',
+                'number' => '001-00001234',
+            ])
+            ->once()
+            ->andReturn('001-00001234');
+
+        $this->vatCalculator->shouldReceive('calculateVatAmount')
+            ->with([new InvoiceDetailDTO($items[0], $planEndDate), new InvoiceDetailDTO($items[1], $planEndDate)], 10.5, 1.5)
+            ->once()
+            ->andReturn(90.00);
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO(
-            userId: $userId,
+            user: $user,
             email: $email,
-            country: 'ar',
-            payload: $this->mockPayload(
-                VATPerception: 12.00,
-                perceptionIIBB: 11.00,
-                salesConditionId: 383043,
-                currencyId: 53571,
-                applyPerceptionRG5329: true,
-                items: [
-                    [
-                        'concept_id' => 1,
-                        'quantity' => 1,
-                        'vat' => 13,
-                        'unit_price' => 2000.00,
-                    ],
-                    [
-                        'concept_id' => 1,
-                        'quantity' => 2,
-                        'vat' => 10.5,
-                        'unit_price' => 3000.00,
-                    ],
-                ],
-            )
+            planEndDate: $planEndDate,
+            payload: $payload,
+            vatCalculator: $this->vatCalculator,
+            receiptHandler: $this->receiptHandler,
         );
 
         $this->assertEquals(90.00, $dto->getPerceptionIvaRG5329_15());
@@ -409,7 +959,7 @@ class InvoiceDTOTest extends TestCase
         $salesConditionId = 1,
         $currencyId = 2,
         $exchangeRate = 365.25,
-        $attributes = 'value2',
+        $attributes = ['value2'],
         $applyPerceptionRG5329 = false,
         $cae = "12345678901234",
         $CAEDate = "25/08/2024",
@@ -430,7 +980,7 @@ class InvoiceDTOTest extends TestCase
         $additionalUserId = 111,
         $commission = 5.5,
         $salesOrderId = 222,
-        $associatedReceiptId = 333,
+        $associatedReceipt = 'FCA 001-00001234',
         $dateServiceSince = "01/08/2024",
         $dateServiceTo = "31/08/2024",
         $externalRef = "EXT-123456",
@@ -440,6 +990,7 @@ class InvoiceDTOTest extends TestCase
         $VATPerceptionRG53293 = 0.0,
         $VATPerceptionRG532915 = 0.0,
         $afipObservations = "Sin observaciones",
+        $channel = "posoffline",
         $items = [],
         $taxes = [],
     ) {
@@ -448,8 +999,6 @@ class InvoiceDTOTest extends TestCase
             "sales_point_id" => $salesPointId,
             "person_id" => $personId,
             "recipient_type" => $recipientType,
-            "document_type" => $documentType,
-            "document_number" => $documentNumber,
             "mode" => $mode,
             "type" => $type,
             "receipt_date" => $receiptDate,
@@ -489,7 +1038,7 @@ class InvoiceDTOTest extends TestCase
             "additional_user_id" => $additionalUserId,
             "commission" => $commission,
             "sales_order_id" => $salesOrderId,
-            "associated_receipt_id" => $associatedReceiptId,
+            "associated_receipt" => $associatedReceipt,
             "date_service_since" => $dateServiceSince,
             "date_service_to" => $dateServiceTo,
             "external_ref" => $externalRef,
@@ -499,8 +1048,19 @@ class InvoiceDTOTest extends TestCase
             "vat_perception_rg53293" => $VATPerceptionRG53293,
             "vat_perception_rg532915" => $VATPerceptionRG532915,
             "afip_observations" => $afipObservations,
+            "channel" => $channel,
             "items" => $items,
             "taxes" => $taxes,
+            "person" => [
+                "document_type" => $documentType,
+                "document_number" => $documentNumber,
+            ],
         ];
+    }
+
+    public function tearDown(): void
+    {
+        \Mockery::close();
+        parent::tearDown();
     }
 }

@@ -2,8 +2,6 @@
 
 namespace App\Rules\Receipt;
 
-use Arr;
-
 class ValidateAssociatedReceiptIssuedE extends ValidateAssociatedReceipt
 {
 
@@ -12,9 +10,9 @@ class ValidateAssociatedReceiptIssuedE extends ValidateAssociatedReceipt
      *
      * @return void
      */
-    public function __construct(int $userId, array $data)
+    public function __construct(array $data)
     {
-        parent::__construct($userId, $data);
+        parent::__construct($data);
     }
 
     /**
@@ -26,18 +24,22 @@ class ValidateAssociatedReceiptIssuedE extends ValidateAssociatedReceipt
      */
     public function passes($attribute, $value): bool
     {
-        if (!Arr::has($this->data, ['person_id'])
-            && $this->validateAssociatedReceiptSpace($value)
-            && $this->validateAssociatedReceiptHyphen($value)) {
+        if (empty($this->data)) {
             return true;
         }
 
-        $invoice = $this->findReceiptByTypes($value);
+        $spaces = $this->getAssociatedReceiptSpace($value);
+        $hyphens = $this->getAssociatedReceiptHyphen($value);
+
+        list($point, $number) = $this->extractPointAndNumber($spaces, $hyphens);
+
+        $invoice = $this->findReceiptByTypes($point, $number);
 
         if (empty($invoice)) {
             return true;
         }
-        if ($invoice->Modo === 'E' && !$invoice->FechaCAE) {
+
+        if ($invoice->Modo === 'E' && empty($invoice->FechaCAE)) {
             return false;
         }
 
