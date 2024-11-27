@@ -36,6 +36,10 @@ class ReceiptResource extends JsonResource
      */
     public function toArray($request): array|\JsonSerializable|\Illuminate\Contracts\Support\Arrayable
     {
+        $attributes = null;
+        if ($this->Atributos) {
+            $attributes = json_decode($this->fixJsonString($this->Atributos), true);
+        }
         $resource = $this->mapResource(array_merge(
             $this->map(),
             $this->relationsMap(),
@@ -43,7 +47,7 @@ class ReceiptResource extends JsonResource
             "associatedReceiptId" => $this->IDComprobanteAsociado ? (int) $this->IDComprobanteAsociado : null,
             "balance" => (float)$this->Saldo,
             "hasAssociatedCollection" => resolve(CollectionDetailRepository::class)->hasAssociatedCharges($this->IDComprobante),
-            "attributes" => json_decode($this->Atributos, true),
+            "attributes" => $attributes,
             ...$this->constructReceiptResource($request),
         ]);
 
@@ -196,5 +200,17 @@ class ReceiptResource extends JsonResource
             'totalTaxes' => $factory->getTotalTaxes(),
             'total' => $factory->getTotal(),
         ];
+    }
+
+    private function fixJsonString(string $jsonString): string
+    {
+        $patterns = [
+            '/([\{\s,])(\w+)(:)/' => '$1"$2"$3',
+            '/:([^:]+)([\},])/U' => ':$1$2'
+        ];
+        foreach ($patterns as $pattern => $replacement) {
+            $jsonString = preg_replace($pattern, $replacement, $jsonString);
+        }
+        return $jsonString;
     }
 }
