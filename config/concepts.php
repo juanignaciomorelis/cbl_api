@@ -56,7 +56,7 @@ return [
             'id' => 'Id',
             'unitPriceForAll' => 'unitPriceForAll',
             'ivaForAll' => 'ivaForAll',
-            'edit' => 'Edit', //Parametro para el PUT para diferenciar variante nueva
+            'edit' => 'Edit', //Parametro para que el PUT pueda diferenciar variante nueva
             'inUse' => 'inUse',
             "image" => "Foto",
             "ivaRateId" => "IDTasaIva"

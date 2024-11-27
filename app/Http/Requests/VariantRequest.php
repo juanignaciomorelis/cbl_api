@@ -120,6 +120,7 @@ class VariantRequest extends FormRequest
             'variant.*.profitability' => 'nullable|numeric|min:0|decimal:0,3',
             'variant.*.unitPrice' => 'required|numeric|min:0|decimal:0,3',
             'variant.*.iva' => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
+            'variant.*.ivaRateId' => 'nullable|integer',
             'variant.*.minStock' => 'nullable|integer|min:0|max_digits:10',
             'variant.*.stock' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required', 'nullable'),
             'variant.*.stock.*.stock' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|numeric|min:0|decimal:0,4', 'nullable'),
@@ -137,7 +138,8 @@ class VariantRequest extends FormRequest
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
             'observations' => 'nullable|string',
             //¿Que debería pasar si no es Arg?
-            'providerCode' => 'nullable|string|max:50'
+            'providerCode' => 'nullable|string|max:50',
+            'ivaRateId' => 'nullable|integer'
         ];
     }
 
