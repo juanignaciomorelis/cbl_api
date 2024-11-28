@@ -21,10 +21,10 @@
                                 <td style="vertical-align: top; text-align: center">
                                     <table class="codeCell" style="width: 45%; text-align: center; margin: auto;">
                                         <tr>
-                                            <td style="font-size: 32px; line-height: 1; text-align: center">{{ substr($receipt->Tipo, -1) }}</td>
+                                            <td style="font-size: 32px; line-height: 1; text-align: center">{{ $receiptType }}</td>
                                         </tr>
                                         <tr>
-                                            <td style="text-align: center; line-height: 1;">Cod. {{ \App\Enums\InvoiceCodeEnum::getCode($receipt->Tipo, $isMiPyme) ?? 0 }}</td>
+                                            <td style="text-align: center; line-height: 1;">@if($code) Cod. {{ $code }} @endif </td>
                                         </tr>
                                     </table>
                                 </td>

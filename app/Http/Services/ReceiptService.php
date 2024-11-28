@@ -231,6 +231,8 @@ class ReceiptService extends Service
         $toText = (new NumeroALetras)->toMoney($total, $decimals);
         $logoFooter = $this->getLogoFooter();
         $logo = $this->getLogo($receipt->user->Logo);
+        $code = \App\Enums\InvoiceCodeEnum::getCode($receipt->Tipo, $isMiPyme);
+        $receiptType = ReceiptTypeEnum::isCotOrNct($receipt->Tipo) ? 'X' : substr($receipt->Tipo, -1);
         //$qr = $this->getQrCode();
 
         $rowsPerPage = 15;
@@ -251,6 +253,8 @@ class ReceiptService extends Service
                 'decimals' => $decimals,
                 'logo' => $logo,
                 'logoFooter' => $logoFooter,
+                'code' => $code,
+                'receiptType' => $receiptType,
                 //'qr' => $qr,
                 'toText' => $toText,
                 'isMiPyme' => $isMiPyme,
@@ -416,7 +420,7 @@ class ReceiptService extends Service
         }
 
         if (ReceiptTypeEnum::COT->equals($type)) {
-            return 'Cotización';
+            return 'Documento no válido como factura';
         }
 
         return 'Factura';
