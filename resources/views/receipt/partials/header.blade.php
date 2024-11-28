@@ -1,12 +1,12 @@
 <table class="headerTable border">
-    <tr class="noSpacing">
+    <tr>
         <td class="noSpacing">
             <table>
                 <tr class="headerTableRow topHeaderTable">
                     <td>
                         <table>
                             <tr>
-                                <td>
+                                <td class="headerTableTd">
                                     @if($logo)
                                         <img width="180" height="35" src="{{ $logo }}" alt="logo"/>
                                     @else
@@ -28,7 +28,7 @@
                                         </tr>
                                     </table>
                                 </td>
-                                <td style="text-align: right; padding-right: 5px; line-height: 1.5; width: 40%">
+                                <td class="headerTableTd invoice">
                                     <p class="receipt-title">{{ strtoupper($receiptName) }}</p>
                                     <p class="smallFont">Original</p>
                                     <p class="receipt-number">Nº: {{ $receipt->salePoint->Punto }}-{{ $receipt->Numero }}</p>

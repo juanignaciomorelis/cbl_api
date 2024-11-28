@@ -32,7 +32,7 @@
                 <table class="footer-table">
                     <tr>
                         <td class="footer-vat">
-                            {{--<img src="{{ $qr }}" alt="QR Code" width="80" height="80" style="display: block; margin: auto;" />--}}
+                            {{--<img src="{{ $qr }}" alt="QR Code" width="70" height="70" style="display: block; margin: auto;" />--}}
                         </td>
                         <td class="footer-vat-info">
                             <p>CAE: {{ $receipt->CAE }}</p>

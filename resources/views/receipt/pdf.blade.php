@@ -25,7 +25,9 @@
         .header {
             padding: 0;
             margin: 0;
-            @if (!$personalized)  background-color: {{ config('receipt.pdf.template.' . $theme) }};@endif
+            @if (!$personalized)
+                background-color: {{ config('receipt.pdf.template.' . $theme) }};
+           @endif
         }
 
         .content {
@@ -59,7 +61,7 @@
         }
 
         .border {
-            @if (!$personalized)  border: {{ $border }};@endif
+            @if (!$personalized) border: {{ $border }};@endif
         }
 
         .middleBorder {
@@ -70,16 +72,25 @@
         }
 
         .headerTable {
-            padding: 0 5px 0 10px;
             @if (!$personalized)  background-color: {{ config('receipt.pdf.template.' . $theme) }};@endif
         }
 
-        .topHeaderTable, .infoTable, .headerTableRow {
-            padding: 2px 5px 10px 10px;
+        .invoice {
+            text-align: right;
+            padding-right: 5px;
+            line-height: 1.5;
+            width: 40%
+        }
+
+        .topHeaderTable, .headerTableRow, .headerTableTd {
+            padding: 10px;
         }
 
         .infoTable {
-            @if (!$personalized)  background-color: {{ $bgColor }};@endif
+            padding: 5px;
+            @if (!$personalized)
+                background-color: {{ $bgColor }};
+           @endif
         }
 
         .infoTableData {
@@ -99,20 +110,27 @@
             text-align: center;
             font-weight: 400;
             font-size: 12px;
+            padding: 5px;
         }
 
         .itemsTableData {
             font-size: 12px;
-            @if (!$personalized)  border-left: 1px solid #D9D9D9;@endif
+            @if (!$personalized)
+                border-left: 1px solid #D9D9D9;
+           @endif
 
         }
 
         .last {
-            @if (!$personalized)  border-right: 1px solid #D9D9D9;@endif
+            @if (!$personalized)
+                border-right: 1px solid #D9D9D9;
+            @endif
         }
 
         .lastItemBorder {
-            @if (!$personalized)  border-bottom: 1px solid #D9D9D9;@endif
+            @if (!$personalized)
+                border-bottom: 1px solid #D9D9D9;
+           @endif
         }
 
         footer {
@@ -123,17 +141,20 @@
             width: 100%;
             margin: 0;
             text-align: center;
-            height: 270px;
+            height: 227px;
+            padding-bottom: 10px;
+            @if(!$personalized)
+                background-color: #D9D9D9;
+            @endif
         }
 
         .footer-table {
             width: 100%;
             border-collapse: collapse;
-            background-color: #F2F2F2;
-            @if (!$personalized)  background-color: #D9D9D9;@endif
+            @if (!$personalized) background-color: #F2F2F2;@endif
         }
 
-        .no-spacing {
+        .noSpacing {
             margin: 0;
             padding: 0;
         }
@@ -180,30 +201,30 @@
 
         .footer-vat {
             text-align: center;
-            width: 80px;
-            height: 80px;
-            padding-bottom: 10px;
+            width: 70px;
+            height: 70px;
+            padding-bottom: 5px;
             padding-left: 10px;
         }
 
         .footer-vat-info {
             font-size: 10px;
             width: 25%;
-            padding-bottom: 10px;
+            padding-bottom: 5px;
             padding-left: 10px;
         }
 
         .footer-page-info {
             text-align: center;
             font-size: 10px;
-            padding-bottom: 10px;
+            padding-bottom: 5px;
         }
 
         .footer-total {
             padding-right: 10px;
             width: 40%;
             text-align: right;
-            padding-bottom: 10px;
+            padding-bottom: 5px;
         }
 
         .footer-logo {
@@ -245,19 +266,16 @@
             font-size: 16px;
         }
 
-        @if (!$personalized)
-            .codeCell {
+        .codeCell {
             padding: 15px 0 15px 0;
-            background-color: #BFBFBF;
-            color: #fff;
-        }
+            @if (!$personalized)
+                background-color: #BFBFBF;
+                color: #fff;
+            @else
+                background-color: #D9D9D9;
+           @endif
 
-        @else
-            .codeCell {
-            padding: 5px 0;
-            color: #fff;
         }
-        @endif
     </style>
 </head>
 <body>
