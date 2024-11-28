@@ -103,13 +103,13 @@ enum InvoiceCodeEnum: string
     case CERTIFICACION_ELECTRONICA_GRANOS = '332';
     case REMITO_ELECTRONICO_CARNICO = '995';
 
-    public static function getCode(string $type, bool $isMyPyme): string
+    public static function getCode(string $type, bool $isMyPyme): ?string
     {
         $code = match ($type) {
-           'FCA' => match ($isMyPyme) {
-               true => self::FCA_E,
-               false => self::FCA,
-           },
+            'FCA' => match ($isMyPyme) {
+                true => self::FCA_E,
+                false => self::FCA,
+            },
             'NDA' => match ($isMyPyme) {
                 true => self::NDA_E,
                 false => self::NDA,
@@ -145,8 +145,9 @@ enum InvoiceCodeEnum: string
             'FCM' => self::FCM,
             'NDM' => self::NDM,
             'NCM' => self::NCM,
+            default => null,
         };
 
-        return $code->value;
+        return $code?->value;
     }
 }

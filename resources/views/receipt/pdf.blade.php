@@ -142,7 +142,6 @@
             margin: 0;
             text-align: center;
             height: 227px;
-            padding-bottom: 10px;
             @if(!$personalized)
                 background-color: #D9D9D9;
             @endif

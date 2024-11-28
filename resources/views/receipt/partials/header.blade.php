@@ -7,7 +7,7 @@
                         <table>
                             <tr>
                                 <td class="headerTableTd">
-                                    @if($logo)
+                                    @if(!empty($logo))
                                         <img width="180" height="35" src="{{ $logo }}" alt="logo"/>
                                     @else
                                         <div style="height: 35px;"></div>
@@ -24,7 +24,7 @@
                                             <td style="font-size: 32px; line-height: 1; text-align: center">{{ substr($receipt->Tipo, -1) }}</td>
                                         </tr>
                                         <tr>
-                                            <td style="text-align: center; line-height: 1;">Cod. {{ \App\Enums\InvoiceCodeEnum::getCode($receipt->Tipo, $isMiPyme) }}</td>
+                                            <td style="text-align: center; line-height: 1;">Cod. {{ \App\Enums\InvoiceCodeEnum::getCode($receipt->Tipo, $isMiPyme) ?? 0 }}</td>
                                         </tr>
                                     </table>
                                 </td>

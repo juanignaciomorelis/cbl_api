@@ -32,6 +32,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Request;
 use Luecano\NumeroALetras\NumeroALetras;
 use Maatwebsite\Excel\Facades\Excel;
 use Throwable;
@@ -281,9 +283,10 @@ class ReceiptService extends Service
 
     private function getLogo(?string $logo): ?string
     {
-        if ($logo) {
-            $mimeType = mime_content_type($logo);
-            return $this->encodeImageToBase64($logo, $mimeType);
+        if (!App::isLocal() && $logo) {
+            $logoUrl = Request::root() . '/files/usuarios/' . $logo;
+            $mimeType = mime_content_type(str_replace('-api', '', $logoUrl));
+            return $this->encodeImageToBase64($logoUrl, $mimeType);
         }
         return null;
     }
