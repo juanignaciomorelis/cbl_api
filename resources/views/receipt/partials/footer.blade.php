@@ -15,7 +15,7 @@
                             </p>
                         </td>
                         <td class="footer-right">
-                            @if($receipt->person->CondicionIva !== 'CF')
+                            @if(\App\Enums\ReceiptTypeEnum::FCC->equals($receipt->Tipo))
                                 <p>Bonificación: {{ number_format($factory->getTotalBonuses(), $decimals, ',', '.') }}</p>
                                 <p>Importe Neto Gravado: {{ number_format($factory->getSubtotal(), $decimals, ',', '.') }}</p>
                                 @foreach($factory->getVatTotals() as $vat => $totalVat)
