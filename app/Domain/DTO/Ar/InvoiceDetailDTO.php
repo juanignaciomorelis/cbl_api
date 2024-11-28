@@ -28,7 +28,7 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
 
     private $categoryModel;
 
-    public function __construct($item)
+    public function __construct(private int $userId, private string $country, $item)
     {
         $this->id = $item['id'] ?? $item['IDDetalle'] ?? null;
         $this->quantity = $item['quantity'] ?? $item['Cantidad'] ?? null;
@@ -175,17 +175,17 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         return $this->conceptModel;
     }
 
-    private function getAccountPlan(): ?\App\Models\AccountPlan
+    private function getAccountPlan(): ?\App\Models\PlanDeCuenta
     {
         if (!$this->accountPlanId) {
             return null;
         }
 
-        if (!empty($this->accountPlanModel) && $this->accountPlanModel instanceof \App\Models\AccountPlan) {
+        if (!empty($this->accountPlanModel) && $this->accountPlanModel instanceof \App\Models\PlanDeCuenta) {
             return $this->accountPlanModel;
         }
 
-        $accountPlanRepository = resolve(PlanDeCuentaRepository::class);
+        $accountPlanRepository = new PlanDeCuentaRepository($this->userId, $this->country);
         $this->accountPlanModel = $accountPlanRepository->getAccountPlanById($this->accountPlanId);
 
         return $this->accountPlanModel;

@@ -92,12 +92,13 @@ class InvoiceDTO implements InvoiceDTOInterface
      * @throws \Throwable
      */
     public function __construct(
-        Usuario        $user = null,
-        string         $email = null,
-        int            $receiptId = null,
-        array          $payload = [],
-        VATCalculator  $vatCalculator = null,
-        ReceiptHandler $receiptHandler = null
+        Usuario         $user = null,
+        private ?string $country = null,
+        string          $email = null,
+        int             $receiptId = null,
+        array           $payload = [],
+        VATCalculator   $vatCalculator = null,
+        ReceiptHandler  $receiptHandler = null
     )
     {
         $this->user = $user;
@@ -376,7 +377,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         }
 
         foreach ($this->items as $item) {
-            $items[] = new InvoiceDetailDTO($item);
+            $items[] = new InvoiceDetailDTO($this->user->IDUsuario, $this->country, $item);
         }
         return $items;
     }

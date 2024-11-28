@@ -67,7 +67,7 @@ class ReceiptDetail extends MasterModel
 
     public function accountPlan(): BelongsTo
     {
-        return $this->belongsTo(AccountPlan::class, 'IDPlanDeCuenta', 'IDPlanDeCuenta');
+        return $this->belongsTo(PlanDeCuenta::class, 'IDPlanDeCuenta', 'IDPlanDeCuenta');
     }
 
     public function currency(): BelongsTo

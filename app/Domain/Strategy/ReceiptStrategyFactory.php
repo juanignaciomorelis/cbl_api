@@ -26,6 +26,7 @@ class ReceiptStrategyFactory
         throw_if(!class_exists($strategy), \InvalidArgumentException::class, "Receipt strategy for country '{$country}' not found.");
         return new $strategy(
             $user,
+            $country,
             $email,
             $receiptId,
             $payload,

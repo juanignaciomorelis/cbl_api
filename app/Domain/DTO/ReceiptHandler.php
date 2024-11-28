@@ -219,7 +219,7 @@ class ReceiptHandler
 
         $additionalUserIdByPerson = $this->personaRepository->getAdditionalUserId($personId);
 
-        return $additionalUserIdByPerson ?: $this->usuarioAdicionalRepository->getAdditionalUser()->IDUsuarioAdicional;
+        return $additionalUserIdByPerson ?: $this->usuarioAdicionalRepository->getAdditionalUser()?->IDUsuarioAdicional;
     }
 
     public function hasSaleOrderChanged(int $saleOrderId, Collection $items): bool
