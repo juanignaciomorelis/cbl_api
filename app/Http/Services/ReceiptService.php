@@ -11,6 +11,7 @@ use App\Enums\ReceiptTypeEnum;
 use App\Enums\StockMovementTypeEnum;
 use App\Events\InvoiceCreatedEvent;
 use App\Events\InvoiceCreatingEvent;
+use App\Exceptions\ContabiliumException;
 use App\Exports\ReceiptDetailedExport;
 use App\Exports\ReceiptExport;
 use App\Models\Concept;
@@ -180,9 +181,7 @@ class ReceiptService extends Service
     {
         $receipt = $this->receiptRepository->getReceiptsById($id);
 
-        if (!$receipt) {
-            throw new \Exception('Recibo no encontrado.');
-        }
+        throw_if(!$receipt, new ContabiliumException('RECEIPT_NOT_FOUND'));
 
         $attribute = $this->getReceiptAttributes($receipt);
         $factory = $this->createReceiptStrategyFactory($user, $email, $country, $receipt);
@@ -280,7 +279,7 @@ class ReceiptService extends Service
         return $this->encodeImageToBase64(public_path('images/qr.png'), 'image/jpg');
     }
 
-    public function getLogo(?string $logo): ?string
+    private function getLogo(?string $logo): ?string
     {
         if ($logo) {
             $mimeType = mime_content_type($logo);
