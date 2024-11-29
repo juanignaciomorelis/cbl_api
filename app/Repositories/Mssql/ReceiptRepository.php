@@ -21,11 +21,8 @@ class ReceiptRepository
         $query = Receipt::with([
             'user',
             'currency.currencybase',
-            'person.country',
-            'person.province',
-            'person.city',
+            'person',
             'salePoint',
-            'associatedReceipt.salePoint',
         ]);
 
         if ($queryParams['fromDate'] ?? null) {

@@ -36,18 +36,12 @@ class ReceiptResource extends JsonResource
      */
     public function toArray($request): array|\JsonSerializable|\Illuminate\Contracts\Support\Arrayable
     {
-        $attributes = null;
-        if ($this->Atributos) {
-            $attributes = json_decode($this->fixJsonString($this->Atributos), true);
-        }
         $resource = $this->mapResource(array_merge(
             $this->map(),
             $this->relationsMap(),
         ))->merge([
             "associatedReceiptId" => $this->IDComprobanteAsociado ? (int) $this->IDComprobanteAsociado : null,
-            "balance" => (float)$this->Saldo,
             "hasAssociatedCollection" => resolve(CollectionDetailRepository::class)->hasAssociatedCharges($this->IDComprobante),
-            "attributes" => $attributes,
             ...$this->constructReceiptResource($request),
         ]);
 
@@ -109,6 +103,10 @@ class ReceiptResource extends JsonResource
                 'saleCondition',
                 'additionalUser',
                 'saleOrder',
+                'associatedReceipt',
+                'person.country',
+                'person.province',
+                'person.city',
             ]);
         }
         return $map['relations'] ?? [];
@@ -178,7 +176,15 @@ class ReceiptResource extends JsonResource
 
         $seller = $this->seller()->withoutGlobalScope(UserScope::class)->first();
 
+        $attributes = null;
+        if ($this->Atributos) {
+            $attributes = json_decode($this->fixJsonString($this->Atributos), true);
+        }
+
         return [
+            "exchangeRate" => (float)$this->TipoDeCambio,
+            "balance" => (float)$this->Saldo,
+            "attributes" => $attributes,
             'seller' => [
                 'sellerId' => $this->IDVendedor,
                 'email' => $seller?->Email,
