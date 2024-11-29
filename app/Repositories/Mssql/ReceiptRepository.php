@@ -25,12 +25,9 @@ class ReceiptRepository
             'salePoint',
         ]);
 
-        if ($queryParams['fromDate'] ?? null) {
-            $query->where('FechaComprobante', '>=', DateParser::parse($queryParams['fromDate']));
-        }
-        if ($queryParams['toDate'] ?? null) {
-            $query->where('FechaComprobante', '<=', DateParser::parse($queryParams['toDate']));
-        }
+        $query->where('FechaComprobante', '>=', DateParser::parse($queryParams['fromDate'] ?? now()->subMonth()->format('d/m/Y')));
+        $query->where('FechaComprobante', '<=', DateParser::parse($queryParams['toDate'] ?? now()->format('d/m/Y')));
+
         if (($queryParams['condition'] ?? null)) {
             $condition = str_replace('-', '', $queryParams['condition']);
             if ($this->validateDocumentNumber($queryParams['condition'], JWTAuth::country())) {
@@ -67,6 +64,7 @@ class ReceiptRepository
                 );
             }
         }
+
         $query->when($isAdditional, function (Builder $q) use ($userAdditional) {
             $salesPointIds = $userAdditional->salePointAdditionalUser->pluck('IDPuntoVenta');
             $q->whereIn('IDPuntoVenta', $salesPointIds);
