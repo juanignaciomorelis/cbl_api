@@ -25,7 +25,6 @@ return [
         "Modo" => "mode",
         "ImporteTotalNeto" => "totalNetAmount",
         "ImporteTotalBruto" => "totalGrossAmount",
-        "TipoDeCambio" => "exchangeRate",
         "Observaciones" => "observations",
         "FechaCAE" => "caeDate",
         "UsuarioAlta" => "createdBy",
