@@ -175,6 +175,7 @@ class BudgetRepository
                 "Bonificacion" => $item['Bonificacion'],
                 "IDConcepto" => $item['IDConcepto'],
                 "IDMoneda" => $concept->IDMoneda,
+                "IDTasaIva" => $item['IDTasaIva']
             ]);
         }
         $budget->update([
