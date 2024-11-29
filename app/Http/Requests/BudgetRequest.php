@@ -70,7 +70,7 @@ class BudgetRequest extends FormRequest
                             "Iva" => $item['iva'],
                             "Bonificacion" => $item['bonus'],
                             "IDConcepto" => $item['conceptId'],
-                            "IDTasaIva" => $item['ivaRateId'],
+                            "IDTasaIva" => $item['ivaRateId'] ?? null,
                         ];
                 }
                 $newMap[$value] = $newItems;
