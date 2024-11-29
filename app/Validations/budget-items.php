@@ -9,6 +9,7 @@ return [
         "Bonificacion" => "bonus",
         "IDConcepto" => "conceptId",
         "IDMoneda" => "currencyId",
+        "IDTasaIva" => "ivaRateId"
     ],
 
     "relations" => [

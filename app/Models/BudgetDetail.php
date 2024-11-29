@@ -41,7 +41,7 @@ class BudgetDetail extends MasterModel
         return $this->belongsTo(Currency::class, 'IDMoneda', 'IDMoneda');
     }
     
-    public function ivaRate(){
+    public function rate(){
         return $this->hasOne(Rate::class, 'IDTasaIva', 'IDTasaIva');
     }
 }
