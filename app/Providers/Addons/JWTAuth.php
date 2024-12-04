@@ -2,11 +2,11 @@
 
 namespace App\Providers\Addons;
 
-use App\Models\Usuario;
-use Illuminate\Support\Arr;
-use Illuminate\Http\Request;
 use App\Http\Services\JwtService;
+use App\Models\Usuario;
 use App\Models\UsuariosAdicionales;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redis;
 
 class JWTAuth
@@ -110,6 +110,11 @@ class JWTAuth
 
     public function accountPlan(){
         return $this->decode->account_plan;
+    }
+
+    public function planEndDate(): Carbon
+    {
+        return Carbon::parse($this->decode->plan_expire_at);
     }
 
     public function decode(){

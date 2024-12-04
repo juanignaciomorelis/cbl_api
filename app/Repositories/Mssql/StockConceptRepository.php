@@ -18,7 +18,9 @@ class StockConceptRepository
     {
         return StockConcept::query()->where([
             'IDInventario' => $inventoryId,
-            'IDConcepto' => $conceptId
-        ])->first();
+            'IDConcepto' => $conceptId,
+        ])
+            ->whereRelation('inventory', 'Activo', true)
+            ->first();
     }
 }

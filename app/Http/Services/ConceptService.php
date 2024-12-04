@@ -3,28 +3,24 @@
 namespace App\Http\Services;
 
 use App\Enums\MoveType;
-use App\Models\Concept;
-use App\Models\ComboConcept;
-use App\Traits\ConceptTrait;
-use App\Http\Services\Service;
-use Illuminate\Support\Facades\DB;
+use App\Enums\StockMovementTypeEnum;
 use App\Exceptions\ContabiliumException;
-use App\Providers\Addons\Facades\JWTAuth;
-use App\Http\Services\ConceptPriceService;
-use App\Http\Services\SubscriptionService;
-use App\Repositories\Mssql\KardexRepository;
-use App\Http\Services\PriceHistoricalService;
 use App\Integrations\OpnIntegration;
+use App\Models\ComboConcept;
+use App\Models\Concept;
 use App\Models\PriceHistorical;
+use App\Providers\Addons\Facades\JWTAuth;
 use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Mssql\ConceptsRepository;
-use App\Repositories\Mssql\PriceListRepository;
-use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\ConceptsStockRepository;
-use App\Repositories\Mssql\PriceHistoricalRepository;
 use App\Repositories\Mssql\IntegrationPubConfigRepository;
 use App\Http\Services\CalculateService;
 use App\Repositories\Mongo\LimitationsMongoRepository;
+use App\Repositories\Mssql\InventariosRepository;
+use App\Repositories\Mssql\KardexRepository;
+use App\Repositories\Mssql\PriceHistoricalRepository;
+use App\Repositories\Mssql\PriceListRepository;
+use App\Traits\ConceptTrait;
 
 class ConceptService extends Service
 {
@@ -115,7 +111,7 @@ class ConceptService extends Service
 
         $this->kardex->saveKardex(
             concept: $conceptDb,
-            moveType: MoveType::ACT->value
+            moveType: StockMovementTypeEnum::ActualizacionCosto,
         );
 
         $this->kardex->reprocessPPP($conceptDb->IDConcepto);

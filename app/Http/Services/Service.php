@@ -7,7 +7,7 @@ use Carbon\Carbon;
 use Closure;
 use Exception;
 use Illuminate\Support\Facades\Config;
-use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class Service{
 
@@ -56,10 +56,20 @@ class Service{
         $this->limit = $limit > config('contabilium.pagination.max-limit') ? config('contabilium.pagination.max-limit') : $limit;
     }
 
+    /**
+     * @throws \Throwable
+     */
     protected function handleReceiptTransaction(Closure $callback)
     {
-        return DB::transaction(function() use ($callback) {
-            return $callback();
-        });
+        Transactions::transaction();
+        try {
+            $result = $callback();
+            Transactions::finish();
+            return $result;
+        } catch (Exception $e) {
+            Transactions::kill();
+            Log::error($e->getMessage(), ['exception' => $e]);
+            throw new ContabiliumException('SQL_FAILED', $e->getMessage());
+        }
     }
 }

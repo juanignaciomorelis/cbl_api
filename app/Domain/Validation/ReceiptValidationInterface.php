@@ -2,6 +2,8 @@
 
 namespace App\Domain\Validation;
 
+use App\Enums\ReceiptTypeEnum;
+
 interface ReceiptValidationInterface
 {
     /**
@@ -25,4 +27,12 @@ interface ReceiptValidationInterface
      * @return array The attributes for the Laravel application.
      */
     public function getAttributes(): array;
+
+    /**
+     * Validate the user receipt type.
+     *
+     * @param ReceiptTypeEnum $type
+     * @return bool
+     */
+    public function validateUserReceiptType(ReceiptTypeEnum $type): bool;
 }

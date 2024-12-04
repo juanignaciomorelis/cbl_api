@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Listeners;
+
+use App\Events\InvoiceCreatingEvent;
+use App\Exceptions\ContabiliumException;
+use App\Providers\Addons\Transactions;
+
+class UpdateBalancesByInvoiceId
+{
+
+    /**
+     * Handle the event.
+     *
+     * @param InvoiceCreatingEvent $event
+     * @return void
+     * @throws ContabiliumException
+     */
+    public function handle(InvoiceCreatingEvent $event): void
+    {
+        if ($event->receipt) {
+            Transactions::runProcedure("exec dbo.ActualizarSaldosPorComprobante", $event->receipt->IDComprobante);
+        }
+    }
+}

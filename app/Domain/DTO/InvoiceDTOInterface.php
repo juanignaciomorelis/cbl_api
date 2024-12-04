@@ -2,31 +2,21 @@
 
 namespace App\Domain\DTO;
 
-use App\Models\Currency;
+use App\Enums\ChannelEnum;
+use App\Models\CondicionesVenta;
+use App\Models\Receipt;
 
 interface InvoiceDTOInterface
 {
-    public function setId(?int $id): void;
-
     public function setItems(array $items): void;
 
     public function setTaxes(array $taxes): void;
 
-    public function setSubtotal(float $subtotal): void;
-
-    public function setTotal(float $total): void;
+    public function setPersonId(int $personId): void;
 
     public function toArray(): array;
 
-    public function getCurrency(): ?Currency;
-
-    public function getSubtotal(): float;
-
-    public function getSubTotalWithVAT(): float;
-
     public function getVAT(): float;
-
-    public function getTotal(): float;
 
     public function getPerceptionIvaRG5329_15(): float;
 
@@ -36,5 +26,27 @@ interface InvoiceDTOInterface
 
     public function getVATPerception(): float;
 
+    public function getInternalTaxes(): float;
+
+    public function getSubtotal(): float;
+
+    public function getSubTotalWithVAT(): float;
+
+    public function getTotal(): float;
+
+    public function getTotalTaxes(): float;
+
     public function getItems(): array;
+
+    public function getTaxes(): array;
+
+    public function hasSaleOrderChanged(): bool;
+
+    public function getSalesCondition(): ?CondicionesVenta;
+
+    public function getChannelEnum(): ChannelEnum;
+
+    public function hasSaleOrderOrItemsChanged(?Receipt $receipt): bool;
+
+    public function hasReceiptOrItemsChanged(Receipt $receipt): bool;
 }

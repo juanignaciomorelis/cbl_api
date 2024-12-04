@@ -110,5 +110,16 @@
     "ValidateAssociatedReceiptType" : "VALIDATE_ASSOCIATED_RECEIPT_TYPE",
     "ValidateAssociatedReceiptFormat" : "VALIDATE_ASSOCIATED_RECEIPT_FORMAT",
     "ValidateAssociatedReceiptIssued" : "VALIDATE_ASSOCIATED_RECEIPT_ISSUED",
-    "ValidateAssociatedReceiptIssuedE" : "VALIDATE_ASSOCIATED_RECEIPT_ISSUED_E"
+    "ValidateAssociatedReceiptIssuedE" : "VALIDATE_ASSOCIATED_RECEIPT_ISSUED_E",
+    "ValidateCorrelative" : "VALIDATE_CORRELATIVE",
+    "ValidateCode" : "VALIDATE_CODE",
+    "ValidInventory" : "VALID_INVENTORY",
+    "DiscoveredLimitRule" : "DISCOVERED_LIMIT_RULE",
+    "CheckReceiptAttributesRule" : "CHECK_RECEIPT_ATTRIBUTES_RULE",
+    "ValidReceiptNumberRule" : "VALID_RECEIPT_NUMBER_RULE",
+    "ValidateDocument" : "VALIDATE_DOCUMENT",
+    "ValidCUITRule" : "VALID_CUIT_RULE",
+    "ValidDocumentNumber" : "VALID_DOCUMENT_NUMBER",
+    "ExportInvoicePerceptionRule" : "EXPORT_INVOICE_PERCEPTION_RULE",
+    "ExportInvoiceVatRule" : "EXPORT_INVOICE_VAT_RULE"
 }
