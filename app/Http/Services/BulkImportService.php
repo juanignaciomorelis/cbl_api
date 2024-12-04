@@ -8,6 +8,7 @@ use App\Repositories\Mongo\BulkImportMongoRepository;
 use App\Repositories\Mssql\BulkImportRepository;
 use App\Repositories\Mssql\HeadingRepository;
 use App\Repositories\Redis\BulkImportRedis;
+use App\Models\Rate;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Carbon\Carbon;
@@ -170,6 +171,16 @@ class BulkImportService extends Service
         $subHeadingNames = array_column($subHeading, 'Nombre');
         unset($subHeading);
         
+        $rates = Rate::select(['Iva', 'IvaDetalle'])->get()->toArray(); //Cargo los detalles Iva
+        
+        //Convertir a minusculas
+        foreach ($rates as &$item) {
+            $item['IvaDetalle'] = strtolower($item['IvaDetalle']);
+        }
+
+        $ivaDetails = array_column($rates, 'IvaDetalle');
+       
+
         $response = [];
         foreach ($payload as $concepts) {
             $errors = [];
@@ -180,6 +191,26 @@ class BulkImportService extends Service
                 
             if(isset($concepts['SubRubro']) && !in_array($concepts["SubRubro"], $subHeadingNames)){
                 $errors["subHeading"] = ['code' => 'SUB_HEADING_ERROR'];
+            }
+
+            //Iva 0 sin detalle siempre es excento
+            if ($concepts['Iva'] == 0 && !$concepts['DetalleIva']) {
+                $concepts['DetalleIva'] = $rates[0]['IvaDetalle']; //Si es null?
+            }
+            
+            //Valida que exista el detalle iva en la tabla de TasasIva
+            if($concepts['DetalleIva'] && !in_array(strtolower($concepts['DetalleIva']), $ivaDetails)){
+                $errors["DetalleIva"] = ['code' => 'IVADETAIL_NOT_EXIST_ERROR'];
+            }
+
+            //Valida que coincidencias con Detalle Iva
+            if ($concepts['DetalleIva']) {
+                foreach($rates as $rate){
+                    if ($rate['Iva'] != 0) {
+                        if($rate['Iva'] == (float)$concepts['Iva'] && $rate['IvaDetalle'] != strtolower($concepts['DetalleIva']))
+                            $errors["DetalleIva"] = ['code' => 'IVADETAIL_NOT_MATCH_ERROR'];
+                    }
+                }
             }
 
             if (!empty($errors)) {

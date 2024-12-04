@@ -66,7 +66,7 @@ trait BulkImportTrait
             foreach ($header as $index => $column){
                 $column = trim($column);
                 $row[$index] = trim($row[$index]);
-                
+
                 //Mapeo
                 $newColumn = config('bulkimport.concept.map.'.strtolower($column));
                 if (!isset($row[$index]) || $row[$index] == '') $row[$index] = null;
@@ -75,7 +75,6 @@ trait BulkImportTrait
                 if ($newColumn == 'Nombre' && $error = $this->stringValidation($newColumn,$row[$index],true)){
                     $errors = [...$errors, $error];
                 }
-                
                 
                 if ($newColumn == 'Codigo'){
                     if ($error = $this->stringValidation($newColumn,$row[$index],true)) {
@@ -123,7 +122,14 @@ trait BulkImportTrait
                 if($newColumn == 'Iva' && $error = $this->expectedParametersValidation($newColumn, $row[$index])){
                     $errors = [...$errors, $error];
                 }
+
+                if ($newColumn == 'DetalleIva' && $error = $this->stringValidation($newColumn,$row[$index])){
+                    $errors = [...$errors, $error];
+                }
                 
+                if ($newColumn == 'DetalleIva') {
+                    $row[$index] = utf8_encode($row[$index]); //Puede venir con caracteres especiales esta columna/fila
+                }
 
                 if($newColumn == 'PrecioUnitario' && $error = $this->floatValidation($newColumn, $row[$index], true)){
                     $errors = [...$errors, $error];

@@ -25,6 +25,7 @@ class BulkImportRepository
             $table->text('Descripcion')->collation('Modern_Spanish_CI_AS')->nullable();
             $table->text('PrecioUnitario')->nullable();
             $table->text('Observaciones')->collation('Modern_Spanish_CI_AS')->nullable();
+            $table->text('DetalleIva')->collation('Modern_Spanish_CI_AS')->nullable();
             $table->text('Iva')->nullable();
             $table->text('Tipo')->collation('Modern_Spanish_CI_AS')->nullable();
             $table->text('Estado')->collation('Modern_Spanish_CI_AS')->nullable();
