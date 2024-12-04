@@ -194,21 +194,21 @@ class BulkImportService extends Service
             }
 
             //Iva 0 sin detalle siempre es excento
-            if ($concepts['Iva'] == 0 && !$concepts['DetalleIva']) {
-                $concepts['DetalleIva'] = $rates[0]['IvaDetalle']; //Si es null?
+            if ($concepts['Iva'] == 0 && !$concepts['IvaDetalle']) {
+                $concepts['IvaDetalle'] = $rates[0]['IvaDetalle']; //Si es null?
             }
             
             //Valida que exista el detalle iva en la tabla de TasasIva
-            if($concepts['DetalleIva'] && !in_array(strtolower($concepts['DetalleIva']), $ivaDetails)){
-                $errors["DetalleIva"] = ['code' => 'IVADETAIL_NOT_EXIST_ERROR'];
+            if($concepts['IvaDetalle'] && !in_array(strtolower($concepts['IvaDetalle']), $ivaDetails)){
+                $errors["IvaDetalle"] = ['code' => 'IVADETAIL_NOT_EXIST_ERROR'];
             }
 
             //Valida que coincidencias con Detalle Iva
-            if ($concepts['DetalleIva']) {
+            if ($concepts['IvaDetalle']) {
                 foreach($rates as $rate){
                     if ($rate['Iva'] != 0) {
-                        if($rate['Iva'] == (float)$concepts['Iva'] && $rate['IvaDetalle'] != strtolower($concepts['DetalleIva']))
-                            $errors["DetalleIva"] = ['code' => 'IVADETAIL_NOT_MATCH_ERROR'];
+                        if($rate['Iva'] == (float)$concepts['Iva'] && $rate['IvaDetalle'] != strtolower($concepts['IvaDetalle']))
+                            $errors["IvaDetalle"] = ['code' => 'IVADETAIL_NOT_MATCH_ERROR'];
                     }
                 }
             }

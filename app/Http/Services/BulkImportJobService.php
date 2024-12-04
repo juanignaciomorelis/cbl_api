@@ -13,6 +13,7 @@ use App\Repositories\Mssql\CurrencyRepository;
 use App\Repositories\Mssql\AttributesRepository;
 use App\Repositories\Mssql\SalesPlanRepository;
 use App\Repositories\Mssql\PersonaRepository;
+use App\Models\Rate;
 use App\Models\JobUserLog;
 use Illuminate\Support\Facades\Schema;
 use \App\Traits\CountConceptLog;
@@ -104,6 +105,12 @@ class BulkImportJobService extends Service
                 $concept->IDPersona = $this->personaRepo->getByCode($concept->CodigoProveedor)->IDPersona ?? null;
             else
                 $concept->IDPersona = null;
+            
+            if ($concept->IvaDetalle) {
+                $concept->IDTasaIva = Rate::where('IvaDetalle', $concept->IvaDetalle)->first()->IDTasaIva;
+            } else {
+                $concept->IDTasaIva = $concept->IvaDetalle;
+            }
 
             $concept->Visible = true;
 
@@ -123,6 +130,7 @@ class BulkImportJobService extends Service
             unset($concept->ItemAtributo1);
             unset($concept->Atributo2);
             unset($concept->ItemAtributo2);
+            unset($concept->IvaDetalle);
 
             if($conceptId){
                 $concept->id = $conceptId->IDConcepto;

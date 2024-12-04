@@ -15,7 +15,7 @@ $concept = [
     'cuenta mercaderia' => 'PlanDeCuentaMercaderia',
     'rg 5329-2023' => 'AplicaRG5329',
     'observaciones' => 'Observaciones',
-    'tipo de iva' => 'DetalleIva',
+    'tipo de iva' => 'IvaDetalle',
     'tasa iva' => 'Iva',
     'costo interno' => 'CostoInterno',
     'rentabilidad' => 'Rentabilidad',
@@ -45,7 +45,7 @@ return [
             "Estado" => "status",
             "Moneda" => "currency",
             "PrecioUnitario" => "unitPrice",
-            "DetalleIva" => "IvaDetail",
+            "IvaDetalle" => "IvaDetail",
             "Iva" => "iva",
             "Observaciones" => "observations",
             "CostoInterno" => "internalCost",
@@ -83,7 +83,7 @@ return [
         "PlanDeCuentaMercaderia" => 150,
         "Foto" => 150,
         "CodigoProveedor" => 150,
-        "DetalleIva" => 30
+        "IvaDetalle" => 30
     ],
     'maxSize' => 1000000, // bytes
     'massiveProcess' => [

@@ -123,11 +123,11 @@ trait BulkImportTrait
                     $errors = [...$errors, $error];
                 }
 
-                if ($newColumn == 'DetalleIva' && $error = $this->stringValidation($newColumn,$row[$index])){
+                if ($newColumn == 'IvaDetalle' && $error = $this->stringValidation($newColumn,$row[$index])){
                     $errors = [...$errors, $error];
                 }
                 
-                if ($newColumn == 'DetalleIva') {
+                if ($newColumn == 'IvaDetalle') {
                     $row[$index] = utf8_encode($row[$index]); //Puede venir con caracteres especiales esta columna/fila
                 }
 
