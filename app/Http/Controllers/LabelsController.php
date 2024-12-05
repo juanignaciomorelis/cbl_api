@@ -30,7 +30,7 @@ class LabelsController extends Controller
     }
 
 
-    public function getUserLabelConfig(LabelRequest $request){
+    public function getUserLabelConfig(){
         $json = $this->label->getUserLabelConfig();
         
         return response()->json($json,200);

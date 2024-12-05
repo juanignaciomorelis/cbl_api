@@ -222,12 +222,14 @@ class JWTAuth
 
     public function hasPlan($plan) : bool
     {
-        $response   = true;
-        $payload    = is_array($plan) ? $plan : [$plan];
-        $isNumeric  = $this->validationNumeric($plan);
-
-        if($isNumeric)  $response   = in_array($this->decode->plan_id, $payload);
-        if(!$isNumeric) $response   = in_array($this->decode->plan_name, $payload);
+        $response   = false;
+        if ($this->decode) {
+            $payload    = is_array($plan) ? $plan : [$plan];
+            $isNumeric  = $this->validationNumeric($plan);
+    
+            if($isNumeric)  $response   = in_array($this->decode->plan_id, $payload);
+            if(!$isNumeric) $response   = in_array($this->decode->plan_name, $payload);
+        }
 
         return $response;
     }
