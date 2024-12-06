@@ -94,7 +94,8 @@ class ReceiptController extends Controller
             //$this->createStockModifier($service, $user, $receipt, 'Venta stock');
 
             return response(
-                new ReceiptResource($receipt, ...array_values($userData)),
+                //new ReceiptResource($receipt, ...array_values($userData)),
+                $receipt->IDComprobante,
                 Response::HTTP_CREATED
             );
         } catch (\Exception $e) {
