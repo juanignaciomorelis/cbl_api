@@ -94,10 +94,14 @@ class ReceiptRepository
      * @param int|null $id The ID of the receipt
      * @return Receipt|null The receipt
      */
-    public function getReceiptsById(?int $id): ?Receipt
+    public function getReceiptsById(?int $id, array $with = []): ?Receipt
     {
         if (is_null($id)) {
             return null;
+        }
+
+        if (!empty($with)) {
+            return Receipt::with($with)->find($id);
         }
 
         return Receipt::with([
@@ -117,6 +121,18 @@ class ReceiptRepository
             'inventory',
             'associatedReceipt.salePoint',
         ])->find($id);
+    }
+
+    /**
+     * Get a receipt by its ID
+     *
+     * @param int $id The ID of the receipt
+     * @param array $with The relationships to load
+     * @return Receipt|null The receipt
+     */
+    public function getAssociatedReceipt($id, $with = []): ?Receipt
+    {
+        return Receipt::with($with)->where("IDComprobanteAsociado", $id)->first();
     }
 
     /**

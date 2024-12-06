@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Domain\Strategy\ReceiptStrategyFactory;
+use App\Enums\ReceiptTypeEnum;
 use App\Http\Resources\Collection\ReceiptDetailCollection;
 use App\Http\Resources\Collection\ReceiptTaxesCollection;
 use App\Models\Scopes\UserScope;
@@ -10,6 +11,7 @@ use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\CollectionDetailRepository;
 use App\Repositories\Mssql\CollectionPaymentMethodRepository;
+use App\Repositories\Mssql\ReceiptRepository;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Arr;
@@ -185,6 +187,7 @@ class ReceiptResource extends JsonResource
             "exchangeRate" => (float)$this->TipoDeCambio,
             "balance" => (float)$this->Saldo,
             "attributes" => $attributes,
+            "canceledReceipt" => $this->getCanceledReceipt($this->user),
             'seller' => [
                 'sellerId' => $this->IDVendedor,
                 'email' => $seller?->Email,
@@ -218,5 +221,36 @@ class ReceiptResource extends JsonResource
             $jsonString = preg_replace($pattern, $replacement, $jsonString);
         }
         return $jsonString;
+    }
+
+    private function getCanceledReceipt(): ?string
+    {
+        $with = match ($this->country) {
+            'ar' => ['salePoint'],
+            'cl', 'uy' => [],
+        };
+        $receipt = ReceiptTypeEnum::isCreditNote($this->Tipo) || ReceiptTypeEnum::isDebitNote($this->Tipo)
+            ? resolve(ReceiptRepository::class)->getReceiptsById($this->IDComprobanteAsociado, $with)
+            : resolve(ReceiptRepository::class)->getAssociatedReceipt($this->IDComprobante, $with);
+
+        switch ($this->country) {
+            case "ar":
+                if ($receipt) {
+                    $point = str_pad($receipt->salePoint->Punto, 4, '0', STR_PAD_LEFT);
+                    $number = str_pad($receipt->Numero, 8, '0', STR_PAD_LEFT);
+                    return "{$receipt->Tipo} {$point}-{$number}";
+                }
+                break;
+
+            case "cl":
+            case "uy":
+                if ($receipt) {
+                    $number = str_pad($receipt->Numero, 10, '0', STR_PAD_LEFT);
+                    return "{$receipt->Tipo} {$number}";
+                }
+                break;
+        }
+
+        return null;
     }
 }
