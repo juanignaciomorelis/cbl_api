@@ -45,7 +45,7 @@ return [
             "Estado" => "status",
             "Moneda" => "currency",
             "PrecioUnitario" => "unitPrice",
-            "IvaDetalle" => "IvaDetail",
+            "IvaDetalle" => "ivaDetail",
             "Iva" => "iva",
             "Observaciones" => "observations",
             "CostoInterno" => "internalCost",

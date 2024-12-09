@@ -200,7 +200,7 @@ class BulkImportService extends Service
             
             //Valida que exista el detalle iva en la tabla de TasasIva
             if($concepts['IvaDetalle'] && !in_array(strtolower($concepts['IvaDetalle']), $ivaDetails)){
-                $errors["IvaDetalle"] = ['code' => 'IVADETAIL_NOT_EXIST_ERROR'];
+                $errors["ivaDetail"] = ['code' => 'IVADETAIL_NOT_EXIST_ERROR'];
             }
 
             //Valida que coincidencias con Detalle Iva
@@ -208,7 +208,7 @@ class BulkImportService extends Service
                 foreach($rates as $rate){
                     if ($rate['Iva'] != 0) {
                         if($rate['Iva'] == (float)$concepts['Iva'] && $rate['IvaDetalle'] != strtolower($concepts['IvaDetalle']))
-                            $errors["IvaDetalle"] = ['code' => 'IVADETAIL_NOT_MATCH_ERROR'];
+                            $errors["ivaDetail"] = ['code' => 'IVADETAIL_NOT_MATCH_ERROR'];
                     }
                 }
             }
