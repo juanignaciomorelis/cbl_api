@@ -192,9 +192,9 @@ class BulkImportService extends Service
                 $errors["subHeading"] = ['code' => 'SUB_HEADING_ERROR'];
             }
             
-            if (isset($concepts['IvaDetalle'])) {
+            if (JWTAuth::country() != 'ar') { //De momento Argentina no tiene IvaDetalle
                 //Iva 0 sin detalle siempre es excento
-                if (!is_null($concepts['Iva']) && $concepts['Iva'] == 0 && !$concepts['IvaDetalle']) {
+                if (!is_null($concepts['Iva']) && $concepts['Iva'] == 0 && is_null($concepts['IvaDetalle'])) {
                     $concepts['IvaDetalle'] = $rates[0]['IvaDetalle'];
                 }
 
