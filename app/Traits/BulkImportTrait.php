@@ -88,7 +88,6 @@ trait BulkImportTrait
                     $skus[] = $row[$index];
                 }
 
-
                 if($newColumn == 'AplicaRG5329' && isset($row[$index])){
                     if (!in_array(strtoupper($row[$index]), ['SI', 'NO', '1', '0'], true)){
                         $errors = [...$errors, 'RG5329_ERROR'];
@@ -99,26 +98,21 @@ trait BulkImportTrait
                     $row[$index] = 0;
                 }
 
-
                 if($newColumn == 'Tipo' && $error = $this->expectedParametersValidation($newColumn, $row[$index])){
                     $errors = [...$errors, $error];
                 }
 
-
                 if($newColumn == 'Estado' && $error = $this->expectedParametersValidation($newColumn, $row[$index])){
                     $errors = [...$errors, $error];
                 }
-
                 
                 if($newColumn == 'Moneda' && $error = $this->expectedParametersValidation($newColumn, $row[$index])){
                     $errors = [...$errors, $error];
                 }
 
-
                 if($newColumn == 'Rubro' && $error = $this->stringValidation($newColumn, $row[$index], true)){
                     $errors = [...$errors, $error];
                 }
-
 
                 if($newColumn == 'Iva' && $error = $this->expectedParametersValidation($newColumn, $row[$index])){
                     $errors = [...$errors, $error];
@@ -136,12 +130,10 @@ trait BulkImportTrait
                 if($newColumn =='Foto' && !empty($row[$index]) && $error = $this->imgUrlValidate($row[$index])){
                     $errors = [...$errors, $error];
                 }
-                
 
                 if($newColumn =='SubRubro' && isset($row[$index]) && $error = $this->stringValidation($newColumn, $row[$index])){
                     $errors = [...$errors, $error];
                 }
-                
 
                 if($newColumn =='Descripcion' && isset($row[$index])){
                     if($error = $this->stringValidation($newColumn, $row[$index])){
@@ -150,7 +142,6 @@ trait BulkImportTrait
                         $row[$index] = $this->helper->lineBreack($row[$index]);
                     }
                 }
-                
 
                 if($newColumn =='Observaciones' && isset($row[$index])){
                     if($error = $this->stringValidation($newColumn, $row[$index])){
@@ -159,53 +150,43 @@ trait BulkImportTrait
                         $row[$index] = $this->helper->lineBreack($row[$index]);
                     }
                 }
-                
 
                 if($newColumn =='CodigoOEM' && isset($row[$index])  && $error = $this->stringValidation($newColumn, $row[$index])){
                     $errors = [...$errors, $error];
                 }
-                
 
                 if($newColumn =='CodigoBarras' && isset($row[$index]) && $error = $this->stringValidation($newColumn, $row[$index])){
                     $errors = [...$errors, $error];
                 }
-                
 
                 if($newColumn =='CodigoProveedor' && isset($row[$index]) && $error = $this->stringValidation($newColumn, $row[$index])){
                     $errors = [...$errors, $error];
                 }
-                
 
                 if($newColumn =='PlanDeCuentaCompras' && isset($row[$index]) && $error = $this->stringValidation($newColumn, $row[$index])){
                     $errors = [...$errors, $error];
                 }
-                
 
                 if($newColumn =='PlanDeCuentaVentas' && isset($row[$index]) && $error = $this->stringValidation($newColumn, $row[$index])){
                     $errors = [...$errors, $error];
                 }
-                
 
                 if($newColumn =='PlanDeCuentaMercaderia' && isset($row[$index]) && $error = $this->stringValidation($newColumn, $row[$index])){
                     $errors = [...$errors, $error];
                 }
-                
 
                 if($newColumn =='Rentabilidad' && isset($row[$index]) && $error = $this->floatValidation($newColumn, $row[$index])){
                     $errors = [...$errors, $error];
                 }
-                
 
                 if($newColumn =='CostoInterno' && isset($row[$index]) && $error = $this->floatValidation($newColumn, $row[$index])){
                     $errors = [...$errors, $error];
                 }
-                
 
                 if($newColumn =='StockMinimo' && isset($row[$index]) && $error = $this->intValidation($newColumn, $row[$index])){
                     $errors = [...$errors, $error];
                 }
-    
-                
+
                 //Mapeo Final
                 if (!empty($errors)){
                     $row[$index] = mb_substr($row[$index], 0, 500, 'UTF-8');
