@@ -136,10 +136,13 @@ class BulkImportJobService extends Service
                 $concept->id = $conceptId->IDConcepto;
 
                 $conceptDb = $this->conceptRepo->getConceptById($concept->id);
-                
+
                 //Si un parametro es null busca su valor anterior en la DB
                 foreach($concept as $key => $param) {
-                    if($key != 'IDTasaIva' && is_null($param)) $concept->$key = $conceptDb->$key;
+                    if ($key != 'IDTasaIva' && is_null($param)) $concept->$key = $conceptDb->$key;
+                    if ($key == 'IDTasaIva' && is_null($param))
+                        //Si IDTasaIva viene null pero el Iva no se modifico, mantiene el valor de IDTasaIva de la DB
+                        $concept->$key = ($conceptDb->IDTasaIva && $conceptDb->Iva == (float)$concept->Iva) ? $conceptDb->$key : $param;
                 }
 
                 $this->conceptsUpdate[] = $concept;
