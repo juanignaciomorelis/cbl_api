@@ -39,6 +39,7 @@ trait BulkImportTrait
         $map = [];
         foreach (config('bulkimport.concept.map') as $key => $columns){
             if ($key == 'rg 5329-2023' && $this->country != 'ar') continue;
+            if ($key == 'tipo de iva' && $this->country == 'ar') continue;
             $map[] = trim(strtolower($key));
         }
 
@@ -125,10 +126,6 @@ trait BulkImportTrait
 
                 if ($newColumn == 'IvaDetalle' && $error = $this->stringValidation($newColumn,$row[$index])){
                     $errors = [...$errors, $error];
-                }
-                
-                if ($newColumn == 'IvaDetalle') {
-                    $row[$index] = utf8_encode($row[$index]); //Puede venir con caracteres especiales esta columna/fila
                 }
 
                 if($newColumn == 'PrecioUnitario' && $error = $this->floatValidation($newColumn, $row[$index], true)){

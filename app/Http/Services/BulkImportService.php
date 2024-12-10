@@ -179,7 +179,6 @@ class BulkImportService extends Service
         }
 
         $ivaDetails = array_column($rates, 'IvaDetalle');
-       
 
         $response = [];
         foreach ($payload as $concepts) {
@@ -192,23 +191,25 @@ class BulkImportService extends Service
             if(isset($concepts['SubRubro']) && !in_array($concepts["SubRubro"], $subHeadingNames)){
                 $errors["subHeading"] = ['code' => 'SUB_HEADING_ERROR'];
             }
-
-            //Iva 0 sin detalle siempre es excento
-            if ($concepts['Iva'] == 0 && !$concepts['IvaDetalle']) {
-                $concepts['IvaDetalle'] = $rates[0]['IvaDetalle']; //Si es null?
-            }
             
-            //Valida que exista el detalle iva en la tabla de TasasIva
-            if($concepts['IvaDetalle'] && !in_array(strtolower($concepts['IvaDetalle']), $ivaDetails)){
-                $errors["ivaDetail"] = ['code' => 'IVADETAIL_NOT_EXIST_ERROR'];
-            }
+            if (isset($concepts['IvaDetalle'])) {
+                //Iva 0 sin detalle siempre es excento
+                if (!is_null($concepts['Iva']) && $concepts['Iva'] == 0 && !$concepts['IvaDetalle']) {
+                    $concepts['IvaDetalle'] = $rates[0]['IvaDetalle'];
+                }
 
-            //Valida que coincidencias con Detalle Iva
-            if ($concepts['IvaDetalle']) {
-                foreach($rates as $rate){
-                    if ($rate['Iva'] != 0) {
-                        if($rate['Iva'] == (float)$concepts['Iva'] && $rate['IvaDetalle'] != strtolower($concepts['IvaDetalle']))
-                            $errors["ivaDetail"] = ['code' => 'IVADETAIL_NOT_MATCH_ERROR'];
+                //Valida que exista el detalle iva en la tabla de TasasIva
+                if($concepts['IvaDetalle'] && !in_array(strtolower($concepts['IvaDetalle']), $ivaDetails)){
+                    $errors["ivaDetail"] = ['code' => 'IVADETAIL_NOT_EXIST_ERROR'];
+                }
+
+                //Valida que coincidencias con Detalle Iva
+                if ($concepts['IvaDetalle']) {
+                    foreach($rates as $rate){
+                        if ($rate['Iva'] != 0) {
+                            if($rate['Iva'] == (float)$concepts['Iva'] && $rate['IvaDetalle'] != strtolower($concepts['IvaDetalle']))
+                                $errors["ivaDetail"] = ['code' => 'IVADETAIL_NOT_MATCH_ERROR'];
+                        }
                     }
                 }
             }
