@@ -49,11 +49,19 @@ class LimitationService
     }
 
     public function addLimitationUsage($info, int $planId){
+        throw_if(isset($info['usage']) && (!is_numeric($info['usage']) || $info['usage'] < 0 || $info['usage'] > 2147483647),
+            new ContabiliumException('LIMITATION_INCORRECT_PARAM')
+        );
+
         $this->limitationRepository->addLimitationUsage($info['limitation'], $planId, ($info['usage'] ?? 1));
         return response(null, 200);
     }
 
     public function subtractLimitationUsage($info, int $planId) {
+        throw_if(isset($info['usage']) && (!is_numeric($info['usage']) || $info['usage'] < 0 || $info['usage'] > 2147483647),
+            new ContabiliumException('LIMITATION_INCORRECT_PARAM')
+        );
+
         $this->limitationRepository->subtractLimitationUsage($info['limitation'], $planId, ($info['usage'] ?? 1));
         return response(null, 200);
     }
