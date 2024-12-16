@@ -14,6 +14,7 @@ use App\Models\SalePoint;
 use App\Models\Usuario;
 use App\Models\Inventario;
 use App\Models\SaleCondition;
+use App\Models\Compras;
 use Carbon\Carbon;
 
 class LimitationService
@@ -42,10 +43,13 @@ class LimitationService
 
     public function addTotalLimitationsCount($planId){
         //Comprobantes
-        $receiptsCount = Receipt::count();
-        $this->limitationRepository->addLimitationUsage('invoice', $planId, $receiptsCount, true);
+        $receiptsCount = Receipt::count(); //Comprobantes de Venta
+        $purchaseCount = Compras::on($this->country)->where('IDUsuario', $this->userId)->count(); //Comprobantes de Compra
+        $invoiceTotalCount = $receiptsCount + $purchaseCount;
 
-        return ['count' => ['receipt' => $receiptsCount]];
+        $this->limitationRepository->addLimitationUsage('invoice', $planId, $invoiceTotalCount, true);
+
+        return ['count' => ['receipt' => $invoiceTotalCount]];
     }
 
     public function addLimitationUsage($info, int $planId){
