@@ -173,9 +173,9 @@ class BulkImportService extends Service
         
         $rates = Rate::select(['Iva', 'IvaDetalle'])->get()->toArray(); //Cargo los detalles Iva
         
-        //Convertir a minusculas
+        //Convertir DetalleIva a minusculas
         foreach ($rates as &$item) {
-            $item['IvaDetalle'] = strtolower($item['IvaDetalle']);
+            $item['IvaDetalle'] = mb_strtolower($item['IvaDetalle'], 'UTF-8');
         }
 
         $ivaDetails = array_column($rates, 'IvaDetalle');
@@ -194,22 +194,21 @@ class BulkImportService extends Service
             
             if (JWTAuth::country() != 'ar') { //De momento Argentina no tiene IvaDetalle
                 //Iva 0 sin detalle siempre es excento
-                if (!is_null($concepts['Iva']) && $concepts['Iva'] == 0 && is_null($concepts['IvaDetalle'])) {
+                if (!is_null($concepts['Iva']) && $concepts['Iva'] == 0 && is_null($concepts['IvaDetalle'])) 
                     $concepts['IvaDetalle'] = $rates[0]['IvaDetalle'];
-                }
+                
+                
+                //Sin Iva pero con detalle
+                if (is_null($concepts['Iva']) && $concepts['IvaDetalle'])
+                    $errors["ivaDetail"] = ['code' => 'IVADETAIL_NOT_MATCH_ERROR'];
 
-                //Valida que exista el detalle iva en la tabla de TasasIva
-                if($concepts['IvaDetalle'] && !in_array(strtolower($concepts['IvaDetalle']), $ivaDetails)){
-                    $errors["ivaDetail"] = ['code' => 'IVADETAIL_NOT_EXIST_ERROR'];
-                }
-
-                //Valida que coincidencias con Detalle Iva
+                //Valida que haya coincidencias con Detalle Iva
                 if ($concepts['IvaDetalle']) {
                     foreach($rates as $rate){
-                        if ($rate['Iva'] != 0) {
-                            if($rate['Iva'] == (float)$concepts['Iva'] && $rate['IvaDetalle'] != strtolower($concepts['IvaDetalle']))
+                        if($rate['Iva'] != 0 && $rate['Iva'] == (float)$concepts['Iva'] && $rate['IvaDetalle'] != mb_strtolower($concepts['IvaDetalle'], 'UTF-8'))
                                 $errors["ivaDetail"] = ['code' => 'IVADETAIL_NOT_MATCH_ERROR'];
-                        }
+                        if($rate['Iva'] == 0 && $rate['Iva'] == (float)$concepts['Iva'] && $rate['IvaDetalle'] != mb_strtolower($concepts['IvaDetalle'], 'UTF-8'))
+                                $errors["ivaDetail"] = ['code' => 'IVADETAIL_NOT_MATCH_ERROR'];
                     }
                 }
             }
