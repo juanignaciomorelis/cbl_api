@@ -19,7 +19,7 @@ class ConceptsRepository {
         $query = Concept::query();
 
         $query->configQuery($queryParams);
-        $query->cleanList();
+        if(!isset($queryParams['all']))$query->cleanList();
 
         if(isset($queryParams['variants'])){
             if ($queryParams['variants'])$query->WhereNotNull('IDConceptoPadre')->orderBy('IDConceptoPadre','desc');
