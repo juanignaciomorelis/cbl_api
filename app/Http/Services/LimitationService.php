@@ -285,7 +285,7 @@ class LimitationService
 
     private function getConcepts($delStock) {
         $deleteIds = [];
-        $concept = (new ConceptsRepository)->getConcepts(['select' => 0])
+        $concept = (new ConceptsRepository)->getConcepts(['select' => 0, 'all' => 1])
             ->orderBy('IDConcepto', 'ASC')
             ->select('IDConcepto','IDConceptoPadre', 'Tipo', 'Estado')
             ->get()
@@ -303,8 +303,12 @@ class LimitationService
             if ($delStock) $stockRepository->updateAllStocksByConcepts([$ids['IDConcepto']]);
             if ($ids['Estado'] != 'A') continue;
 
-            if ($ids['IDConceptoPadre']){
-                $variantId[$ids['IDConceptoPadre']][] = $ids['IDConcepto'];
+            if ($ids['IDConceptoPadre'] || in_array($ids['Tipo'], ['G','V'])){
+                if (in_array($ids['Tipo'], ['G','V']) && !isset($variantId[$ids['IDConcepto']]))
+                    $variantId[$ids['IDConcepto']] = [];
+
+                if ($ids['IDConceptoPadre']) $variantId[$ids['IDConceptoPadre']][] = $ids['IDConcepto'];
+
             }else {
                 if ($ids['Tipo'] == 'C') $deleteIds[] = $ids['IDConcepto'];
                 else $conceptId[] = $ids['IDConcepto'];
@@ -334,7 +338,7 @@ class LimitationService
                 $this->limitationRepository->addLimitationUsage('skus', $this->planId, 1, true);
             }
             
-            if ($i < $max){
+            if ($i < $max && $child){
                 foreach ($child as $ids) {
                     if ($i >= $max) $deleteIds[] = $ids;
                     else $this->limitationRepository->addLimitationUsage('skus', $this->planId, 1, true);
@@ -344,7 +348,6 @@ class LimitationService
 
             $i++;
         }
-
         return $deleteIds;
     }
 
