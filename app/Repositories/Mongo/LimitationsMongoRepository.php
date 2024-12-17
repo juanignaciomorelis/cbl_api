@@ -44,7 +44,7 @@ class LimitationsMongoRepository {
         }
 
         $count = $isMonthly ? $limitations[$limitation]['totals'][$this->date] : $limitations[$limitation]['totals'];
-        throw_if(($count > $limitations[$limitation]['max']) && !$changeTotal,new ContabiliumException("LIMITATIONS_MAX_USAGE"));
+        throw_if(($count > $limitations[$limitation]['max']) && !$changeTotal, new ContabiliumException("LIMITATIONS_MAX_USAGE"));
 
         $query->limitations = $limitations;
 
@@ -210,5 +210,24 @@ class LimitationsMongoRepository {
         $userLimitations['cuits']['totals'] = $total;
         $mongoUserLimitation->limitations = $userLimitations;
         $mongoUserLimitation->save();
+    }
+    
+    public function synchronizeLimitations($limitationType, $totalCount, $planId){
+
+        $limitation = $this->getSpecificLimitation($limitationType);
+
+        $userLimitationQuery = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->first();
+
+        $userLimitation = $userLimitationQuery->limitations;
+
+        if ($limitation['isMonthly'])
+            $userLimitation[$limitationType]['totals'][$this->date] = $totalCount != $limitation['totals'][$this->date] ? $totalCount : $limitation['totals'][$this->date];
+        else
+            $userLimitation[$limitationType]['totals'] = $totalCount != $limitation['totals'] ? $totalCount : $limitation['totals'];
+
+        $userLimitationQuery->limitations = $userLimitation;
+
+        $userLimitationQuery->save();
+
     }
 }

@@ -47,7 +47,7 @@ class LimitationService
         $purchaseCount = Compras::on($this->country)->where('IDUsuario', $this->userId)->count(); //Comprobantes de Compra
         $invoiceTotalCount = $receiptsCount + $purchaseCount;
 
-        $this->limitationRepository->addLimitationUsage('invoice', $planId, $invoiceTotalCount, true);
+        $this->limitationRepository->synchronizeLimitations('invoice', $invoiceTotalCount, $planId);
 
         return ['count' => ['receipt' => $invoiceTotalCount]];
     }
