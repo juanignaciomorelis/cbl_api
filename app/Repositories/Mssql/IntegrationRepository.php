@@ -3,9 +3,10 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\Integration;
+use Carbon\Carbon;
 
 class IntegrationRepository
-{   
+{
     private $userId;
     private string $dbCountry;
 
@@ -50,6 +51,16 @@ class IntegrationRepository
             ]);
 
         return $query;
+    }
+
+    public function inactivateIntegration($ids){
+        if (!is_array($ids)) $ids = [$ids];
+
+        $query = Integration::on($this->dbCountry)
+            ->where('IDusuario', $this->userId)
+            ->whereIn('IDIntegracion', $ids);
+
+        return $query->update(['FechaEliminacion' => Carbon::now()]);
     }
 
 }

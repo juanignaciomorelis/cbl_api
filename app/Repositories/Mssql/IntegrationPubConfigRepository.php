@@ -20,4 +20,13 @@ class IntegrationPubConfigRepository{
 
     }
 
+    public function getPubByIntegration($integrationId){
+        if (!is_array($integrationId)) $integrationId = [$integrationId];
+        return IntegrationPubConfig::whereIn('IDIntegracion', $integrationId)->orderBy('IDConfiguracionPublicacionIntegracion');
+    }
+
+    public function deletePubByIntegration($publicationId){
+        return IntegrationPubConfig::where('IDConfiguracionPublicacionIntegracion', $publicationId)->delete();
+    }
+
 }

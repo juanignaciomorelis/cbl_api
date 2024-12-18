@@ -32,6 +32,7 @@ use App\Repositories\Mssql\UsuariosAdicionalesRepository;
 use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mssql\UsuariosConfirmacionRepository;
 use App\Exceptions\ContabiliumException;
+use App\Repositories\Mongo\LimitationsMongoRepository;
 
 class UserService
 {
@@ -600,5 +601,4 @@ class UserService
     {
         return isset($request->promotion_code) && $request->promotion_code == "standard|partners|Lead|abierta|Telecom-arg";
     }
-
 }
