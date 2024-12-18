@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Scopes\CountryScope;
+use App\Models\Scopes\UserScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
@@ -10,9 +11,16 @@ class Integration extends Model
 {
     use HasFactory;
 
+    public $timestamps = false;
+
     protected $table = 'Integraciones';
 
     protected $primaryKey = 'IDIntegracion';
+    
+    public static function booted(){
+        static::addGlobalScope(new CountryScope);
+        static::addGlobalScope(new UserScope);
+    }
 
     public function user()
     {
@@ -27,9 +35,5 @@ class Integration extends Model
     public function configuration()
     {
         return $this->hasMany(ConfigurationIntegration::class, 'IDIntegracion', 'IDIntegracion');
-    }
-
-    public static function booted(){
-        static::addGlobalScope(new CountryScope);
     }
 }

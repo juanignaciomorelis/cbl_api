@@ -2,15 +2,18 @@
 
 namespace App\Http\Controllers;
 
+use App\Exceptions\ContabiliumException;
 use App\Http\Requests\LabelRequest;
 use Illuminate\Http\Request;
 use App\Http\Services\LabelService;
 use Carbon\Carbon;
+use App\Providers\Addons\Facades\JWTAuth;
 
 class LabelsController extends Controller
 {
     private $fileName;
     public function __construct(public LabelService $label){
+        throw_if(JWTAuth::hasPlan('Freemium'), new ContabiliumException('UNAUTHORIZED'));
         $this->fileName = 'labels_' . Carbon::now();
     }
     

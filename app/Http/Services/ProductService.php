@@ -16,6 +16,7 @@ use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\ProductRepository;
 use App\Providers\Addons\Facades\Transactions;
+use App\Repositories\Mongo\LimitationsMongoRepository;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\ConceptsStockRepository;
 use App\Repositories\Redis\OpnRedis;
@@ -41,7 +42,12 @@ class ProductService extends Service
     use ConceptTrait;
     
     public function store($payload, $isVariant = false, $isJob = false){
-
+        $limitation = new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country());
+        if (!$limitation->getLimitationUsages('skus') && $payload['Estado'] == 'A') {
+            if ($isJob) return  new ContabiliumException(['LIMITATIONS_MAX_USAGE']);
+            else throw new ContabiliumException('LIMITATIONS_MAX_USAGE');
+        }
+            
         $stock = $payload['stock'] ?? [];
         unset($payload['stock']);
         if(!isset($payload['Tipo'])) $payload = [...$payload, ...["Tipo" => "P"]];
@@ -76,7 +82,7 @@ class ProductService extends Service
         
         $this->conceptService->sanitize($payload);
             
-        $concept = Transactions::createSql(new Concept, $payload);  
+        $concept = Transactions::createSql(new Concept, $payload);
             
         $this->conceptService->store($concept);
 
@@ -84,8 +90,8 @@ class ProductService extends Service
         if(count($stock) > 0)
             $this->conceptStock->createStockConcepts($concept, $stock);
 
+        if ($payload['Estado'] == 'A') $limitation->addLimitationUsage('skus', JWTAuth::plan());
         return ["id" => $concept->IDConcepto];
-        
     }
 
     public function index($queryParams){
@@ -99,7 +105,6 @@ class ProductService extends Service
     }
 
     public function update($payload, $id, $isVariant = false, $isJob = false){
-
         unset($payload['stock']);
         if(!isset($payload['Tipo'])) $payload = [...$payload, ...["Tipo" => "P"]];
         $errors = [];
@@ -129,6 +134,13 @@ class ProductService extends Service
                 if(($payload['IDPlanDeCuentaVentas'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
                 if(($payload['IDPlanDeCuentaMercaderia'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
             }
+
+            //Validacion de limitaciones
+            if (JWTAuth::hasLimitations()) {
+                $limitations = (new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country()))->getLimitationUsages('skus');
+                if (!$limitations && $payload['Estado'] == 'A' && $conceptDb->Estado != 'A') $errors = [...$errors, 'LIMITATIONS_MAX_USAGE'];
+            }
+
         } else {
             $conceptDb = $this->repository->getConceptWithRelations($id);
         }
