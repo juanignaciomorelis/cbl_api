@@ -219,7 +219,8 @@ class BulkImportService extends Service
                 } else {
                     $existingErrors = json_decode($concepts['Errores'], true);
 
-                    if($existingErrors && !array_key_exists('heading', $existingErrors) && !array_key_exists('subHeading', $existingErrors)){
+                    if($existingErrors && !array_key_exists('heading', $existingErrors) && !array_key_exists('subHeading', $existingErrors)
+                            && !array_key_exists('ivaDetail', $existingErrors)){
                         $mergedErrors = array_merge($existingErrors, $errors);
                         $concepts['Errores'] = json_encode($mergedErrors);
                     }else {
