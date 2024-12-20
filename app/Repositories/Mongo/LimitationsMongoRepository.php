@@ -97,7 +97,8 @@ class LimitationsMongoRepository {
         if ($this->country != 'ar') return 100;
        
         if (!$q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->select('limitations.'.$limitation)->first()){
-           throw new ContabiliumException("ENTITY_NOT_FOUND");
+           //Si el usuario no tiene limitaciones, se le harcodea la cantidad de usos maximos.
+            return 2147483647;
        }
        throw_if(!isset($q->limitations[$limitation]['max']), new ContabiliumException('LIMITATION_INCORRECT_PARAM'));
 
