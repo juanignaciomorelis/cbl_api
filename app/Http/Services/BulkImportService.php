@@ -194,9 +194,9 @@ class BulkImportService extends Service
             
             if (JWTAuth::country() != 'ar') { //De momento Argentina no tiene IvaDetalle
 
-                if (empty(json_decode($concepts['Errores'], true)['iva']) && is_null($concepts['IvaDetalle'])) { //Si iva tiene errores, IvaDetalle siempre devuelve error
+                if (!empty(json_decode($concepts['Errores'], true)['iva']) && !is_null($concepts['IvaDetalle'])) { //Si iva tiene errores, IvaDetalle siempre devuelve error
                     $errors["ivaDetail"] = ['code' => 'IVADETAIL_NOT_MATCH_ERROR'];
-                } else {
+                } elseif (empty(json_decode($concepts['Errores'], true)['iva'])) {
                     //Iva 0 sin detalle siempre es excento
                     if (!is_null($concepts['Iva']) && $concepts['Iva'] == 0 && is_null($concepts['IvaDetalle']))
                         $concepts['IvaDetalle'] = $ivaDetail[0][0]; //Se pone por default excento de Iva
