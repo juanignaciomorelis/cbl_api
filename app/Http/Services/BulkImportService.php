@@ -204,7 +204,7 @@ class BulkImportService extends Service
                         $errors["ivaDetail"] = ['code' => 'IVADETAIL_NOT_MATCH_ERROR'];
 
                     //Valida que haya coincidencias con Detalle Iva
-                    if ($concepts['IvaDetalle'] && !empty($ivaDetail[$concepts['Iva']]) && !in_array(mb_strtolower($concepts['IvaDetalle'], 'UTF-8'), $ivaDetail[$concepts['Iva']]))
+                    if ($concepts['IvaDetalle'] && !is_null($concepts['Iva']) && !empty($ivaDetail[$concepts['Iva']]) && !in_array(mb_strtolower($concepts['IvaDetalle'], 'UTF-8'), $ivaDetail[$concepts['Iva']]))
                         $errors["ivaDetail"] = ['code' => 'IVADETAIL_NOT_MATCH_ERROR'];
                 } else {
                     $errors["ivaDetail"] = ['code' => 'IVADETAIL_NOT_MATCH_ERROR'];
