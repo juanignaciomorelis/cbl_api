@@ -49,7 +49,6 @@ class ReceiptRepository
                             fn($q) => $q->where('RazonSocial', 'like', "%{$queryParams['condition']}%")
                                 ->orWhere('Tipo', $condition)
                                 ->orWhere('NroDocumento', 'like', "%{$condition}%")
-                                ->orWhere('NombreFantansia', 'like', "%{$queryParams['condition']}%")
                         )
                     );
                 }
@@ -59,7 +58,6 @@ class ReceiptRepository
                         fn($q) => $q->where('RazonSocial', 'like', "%{$queryParams['condition']}%")
                             ->orWhere('Tipo', $condition)
                             ->orWhere('NroDocumento', 'like', "%{$condition}%")
-                            ->orWhere('NombreFantansia', 'like', "%{$queryParams['condition']}%")
                     )
                 );
             }
