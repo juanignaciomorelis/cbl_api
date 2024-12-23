@@ -173,12 +173,12 @@ class BulkImportService extends Service
         
         $rates = Rate::select(['Iva', 'IvaDetalle'])->get()->toArray(); //Cargo los detalles Iva
         
+        $ivaDetail = [];
         //Convertir DetalleIva a minusculas
-        foreach ($rates as &$item) {
-            $item['IvaDetalle'] = mb_strtolower($item['IvaDetalle'], 'UTF-8');
+        foreach ($rates as $item) {
+            $ivaDetail[$item['Iva']][] = mb_strtolower($item['IvaDetalle'], 'UTF-8');
         }
-
-        $ivaDetails = array_column($rates, 'IvaDetalle');
+        unset($rates);
 
         $response = [];
         foreach ($payload as $concepts) {
@@ -193,24 +193,23 @@ class BulkImportService extends Service
             }
             
             if (JWTAuth::country() != 'ar') { //De momento Argentina no tiene IvaDetalle
-                //Iva 0 sin detalle siempre es excento
-                if (!is_null($concepts['Iva']) && $concepts['Iva'] == 0 && is_null($concepts['IvaDetalle'])) 
-                    $concepts['IvaDetalle'] = $rates[0]['IvaDetalle'];
-                
-                
-                //Sin Iva pero con detalle
-                if (is_null($concepts['Iva']) && $concepts['IvaDetalle'])
-                    $errors["ivaDetail"] = ['code' => 'IVADETAIL_NOT_MATCH_ERROR'];
 
-                //Valida que haya coincidencias con Detalle Iva
-                if ($concepts['IvaDetalle']) {
-                    foreach($rates as $rate){
-                        if($rate['Iva'] != 0 && $rate['Iva'] == (float)$concepts['Iva'] && $rate['IvaDetalle'] != mb_strtolower($concepts['IvaDetalle'], 'UTF-8'))
-                                $errors["ivaDetail"] = ['code' => 'IVADETAIL_NOT_MATCH_ERROR'];
-                        if($rate['Iva'] == 0 && $rate['Iva'] == (float)$concepts['Iva'] && $rate['IvaDetalle'] != mb_strtolower($concepts['IvaDetalle'], 'UTF-8'))
-                                $errors["ivaDetail"] = ['code' => 'IVADETAIL_NOT_MATCH_ERROR'];
-                    }
+                if (empty(json_decode($concepts['Errores'], true)['iva'])) { //Si iva tiene errores, IvaDetalle siempre devuelve error
+                    //Iva 0 sin detalle siempre es excento
+                    if (!is_null($concepts['Iva']) && $concepts['Iva'] == 0 && is_null($concepts['IvaDetalle']))
+                        $concepts['IvaDetalle'] = $ivaDetail[0][0]; //Se pone por default excento de Iva
+
+                    //Sin Iva pero con detalle
+                    if (is_null($concepts['Iva']) && $concepts['IvaDetalle'])
+                        $errors["ivaDetail"] = ['code' => 'IVADETAIL_NOT_MATCH_ERROR'];
+
+                    //Valida que haya coincidencias con Detalle Iva
+                    if (!empty($ivaDetail[$concepts['Iva']]) && !in_array(mb_strtolower($concepts['IvaDetalle'], 'UTF-8'), $ivaDetail[$concepts['Iva']]))
+                        $errors["ivaDetail"] = ['code' => 'IVADETAIL_NOT_MATCH_ERROR'];
+                } else {
+                    $errors["ivaDetail"] = ['code' => 'IVADETAIL_NOT_MATCH_ERROR'];
                 }
+
             }
 
             if (!empty($errors)) {
