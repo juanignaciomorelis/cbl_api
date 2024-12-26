@@ -91,11 +91,6 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
     public function toArray(): array
     {
         $payload = [
-            'Cantidad' => $this->quantity,
-            'Concepto' => $this->concept,
-            'PrecioUnitario' => $this->unitPrice,
-            'Iva' => $this->vat,
-            'Bonificacion' => $this->discount,
             'IDConcepto' => $this->conceptId,
             'IDAbono' => $this->subscriptionId,
             'IDPlanDeCuenta' => $this->accountPlanId,
@@ -104,9 +99,15 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
             'IDInventario' => $this->inventoryId,
         ];
 
-        return array_filter($payload, function ($value) {
+        return array_merge([
+            'Cantidad' => $this->quantity,
+            'Concepto' => $this->concept,
+            'PrecioUnitario' => $this->unitPrice,
+            'Iva' => $this->vat,
+            'Bonificacion' => $this->discount,
+        ], array_filter($payload, function ($value) {
             return !is_null($value);
-        });
+        }));
     }
 
     public function getUnitPriceWithoutVat(): float

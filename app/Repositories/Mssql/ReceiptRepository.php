@@ -16,7 +16,7 @@ class ReceiptRepository
 
     const INT_MAX = 2147483647;
 
-    public function getReceipts($queryParams, $isAdditional = false, $userAdditional = null)
+    public function  getReceipts($queryParams, $isAdditional = false, $userAdditional = null)
     {
         $query = Receipt::with([
             'user',
@@ -178,7 +178,7 @@ class ReceiptRepository
             'person.province',
             'person.city',
             'salePoint',
-            'receiptDetails',
+            'receiptDetails.conceptModel.combo',
             'receiptTaxes',
             'seller',
             'saleCondition',
@@ -188,6 +188,11 @@ class ReceiptRepository
             'associatedReceipt.salePoint',
         ]);
         return $receipt;
+    }
+
+    public function delete(int $id): void
+    {
+        Receipt::destroy($id);
     }
 
     public function validateSequential(int $receiptId, int $salePointId, string $number, string $type, bool $fceMiPyme): bool

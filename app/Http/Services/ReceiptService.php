@@ -200,6 +200,12 @@ class ReceiptService extends Service
             'filename' => $attribute['filename'],
         ];
     }
+
+    public function delete(int $id): void
+    {
+        $this->receiptRepository->delete($id);
+    }
+
     private function getReceiptAttributes(Receipt $receipt): array
     {
         $filename = $this->getFilename($receipt);
@@ -319,32 +325,38 @@ class ReceiptService extends Service
         $userConfig = $this->userConfigRepository->getInventoryValuation();
         //$quantityDecimals = $this->userConfigRepository->getQuantityDecimals();
 
-        if ($items->isNotEmpty()) {
-            foreach ($items as $item) {
-                if ($item instanceof InvoiceDetailDTOInterface) {
-                    $receiptDetail = !empty($item->getId()) ? ReceiptDetail::query()->find($item->getId()) : new ReceiptDetail();
-                    $receiptDetail->fill($item->toArray());
-                    $receiptDetail->IDComprobante = $receipt->IDComprobante;
-                    $receiptDetail->saveOrFail();
-                    $receiptDetail->load('conceptModel.combo.concept');
+        try {
+            if ($items->isNotEmpty()) {
+                foreach ($items as $item) {
+                    if ($item instanceof InvoiceDetailDTOInterface) {
+                        $receiptDetail = !empty($item->getId()) ? ReceiptDetail::query()->find($item->getId()) : new ReceiptDetail();
+                        $receiptDetail->fill($item->toArray());
+                        $receiptDetail->IDComprobante = $receipt->IDComprobante;
+                        $receiptDetail->saveOrFail();
+                        $receiptDetail->load('conceptModel.combo.concept');
 
-                    $this->processCustomsAddin(
-                        $receiptDetail,
-                        $hasCustomsAddin,
-                        $item->getInventoryId(),
-                        $item->getConceptId(),
-                        $userConfig
-                    );
+                        $this->processCustomsAddin(
+                            $receiptDetail,
+                            $hasCustomsAddin,
+                            $item->getInventoryId(),
+                            $item->getConceptId(),
+                            $userConfig
+                        );
 
-                    $this->processCorporatePlan(
-                        $user,
-                        $receipt,
-                        $receiptDetail->conceptModel,
-                        $item->getQuantity(),
-                        $reprocessDatePPP
-                    );
+                        $this->processCorporatePlan(
+                            $user,
+                            $receipt,
+                            $receiptDetail->conceptModel,
+                            $item->getQuantity(),
+                            $reprocessDatePPP
+                        );
+                    }
                 }
             }
+        }
+        catch (Exception $e) {
+            Receipt::destroy($receipt->IDComprobante);
+            throw new $e;
         }
     }
 

@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Domain\Services\Stock\Contracts\StockServiceFactoryInterface;
+use App\Domain\Services\Stock\SaleStockServiceFactory;
+use App\Domain\Services\Stock\StockServiceFactory;
 use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Enums\StockMovementTypeEnum;
 use App\Exceptions\ContabiliumException;
@@ -71,36 +73,32 @@ class ReceiptController extends Controller
     public function store(ReceiptRequest $request)
     {
         $userData = $this->getUserData();
-        try {
-            $factory = $this->createReceiptFactory($request, $userData);
+        $factory = $this->createReceiptFactory($request, $userData);
 
-            if (!$request->filled('person_id')) {
-                $person = $this->updateOrCreatePerson($userData['user'], $request);
-                $factory->setPersonId($person->IDPersona);
-            }
-
-            //$service = StockServiceFactory::handle(SaleStockServiceFactory::class);
-
-            //$this->updateSalesOrderReservations($service, $user, $request->input('sales_order_id'), 'Guardar. EsNuevo:S');
-
-            $receipt = $this->receiptService->createOrUpdateReceipt(
-                $factory,
-                ...array_values(array_merge($userData, [
-                    'planEndDate' => JWTAuth::planEndDate(),
-                    $request->input('budget_id')
-                ]))
-            );
-
-            //$this->createStockModifier($service, $user, $receipt, 'Venta stock');
-
-            return response(
-                //new ReceiptResource($receipt, ...array_values($userData)),
-                $receipt->IDComprobante,
-                Response::HTTP_CREATED
-            );
-        } catch (\Exception $e) {
-            throw new ContabiliumException($e->getMessage());
+        if (!$request->filled('person_id')) {
+            $person = $this->updateOrCreatePerson($userData['user'], $request);
+            $factory->setPersonId($person->IDPersona);
         }
+
+        $service = StockServiceFactory::handle(SaleStockServiceFactory::class);
+
+        $this->updateSalesOrderReservations($service, $userData['user'], $request->input('sales_order_id'), 'Guardar. EsNuevo:S');
+
+        $receipt = $this->receiptService->createOrUpdateReceipt(
+            $factory,
+            ...array_values(array_merge($userData, [
+                'planEndDate' => JWTAuth::planEndDate(),
+                $request->input('budget_id')
+            ]))
+        );
+
+        $this->createStockModifier($service, $userData['user'], $receipt, 'Venta stock');
+
+        return response(
+            //new ReceiptResource($receipt, ...array_values($userData)),
+            $receipt->IDComprobante,
+            Response::HTTP_CREATED
+        );
     }
 
     /**
