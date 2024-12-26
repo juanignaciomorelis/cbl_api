@@ -3,6 +3,7 @@
 namespace App\Repositories\Mssql;
 
 use App\Enums\ModeTypeEnum;
+use App\Enums\ReceiptTypeEnum;
 use App\Models\Receipt;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Traits\DocumentNumberTrait;
@@ -28,61 +29,15 @@ class ReceiptRepository
         $query->where('FechaComprobante', '>=', DateParser::parse($queryParams['fromDate'] ?? now()->subMonth()->format('d/m/Y')));
         $query->where('FechaComprobante', '<=', DateParser::parse($queryParams['toDate'] ?? now()->format('d/m/Y')));
 
-        if (($queryParams['condition'] ?? null)) {
-            $condition = str_replace('-', '', $queryParams['condition']);
-            if ($this->validateDocumentNumber($queryParams['condition'], JWTAuth::country())) {
-                $query->where('NroDocumento', 'like', "%{$condition}%");
-            } elseif (!preg_match('/[^0-9]/', $queryParams['condition']) && (int)$queryParams['condition'] <= self::INT_MAX) {
-                $query->where('Numero', (int)$condition);
-            } elseif (str_contains($queryParams['condition'], "-")) {
-                list($salePoint, $number) = explode("-", $queryParams['condition']);
-                if (!preg_match('/[^0-9]/', $salePoint) || !preg_match('/[^0-9]/', $number)) {
-                    if ($salePoint != '' && !preg_match('/[^0-9]/', $salePoint)) {
-                        $query->whereHas('salePoint', fn(Builder $q) => $q->where('Punto', (int)$salePoint));
-                    }
-                    if ($number != '' && !preg_match('/[^0-9]/', $number)) {
-                        $query->where('Numero', (int)$number);
-                    }
-                } else {
-                    $query->where(fn($q) => $q->Where('Numero', (int)$condition)
-                        ->orWhereHas('person',
-                            fn($q) => $q->where('RazonSocial', 'like', "%{$queryParams['condition']}%")
-                                ->orWhere('Tipo', $condition)
-                                ->orWhere('NroDocumento', 'like', "%{$condition}%")
-                        )
-                    );
-                }
-            } else {
-                $query->where(fn($q) => $q->Where('Numero', (int)$condition)
-                    ->orWhereHas('person',
-                        fn($q) => $q->where('RazonSocial', 'like', "%{$queryParams['condition']}%")
-                            ->orWhere('Tipo', $condition)
-                            ->orWhere('NroDocumento', 'like', "%{$condition}%")
-                    )
-                );
+        if ($queryParams['condition'] ?? null) {
+            if (str_contains($queryParams['condition'], "-")) {
+                return $this->handleHyphenCondition($query, $queryParams['condition']);
             }
+
+            $this->handleDefaultCondition($query, $queryParams['condition']);
         }
 
-        $query->when($isAdditional, function (Builder $q) use ($userAdditional) {
-            $salesPointIds = $userAdditional->salePointAdditionalUser->pluck('IDPuntoVenta');
-            $q->whereIn('IDPuntoVenta', $salesPointIds);
-        });
-        $query->when($queryParams['clientId'] ?? null, fn($q) => $q->where('IDPersona', $queryParams['clientId'] ?? null));
-        $query->when($queryParams['providerId'] ?? null, fn($q) => $q->where('IDPersona', $queryParams['providerId'] ?? null));
-        $query->when($queryParams['sellerId'] ?? null, fn($q) => $q->where('IDVendedor', $queryParams['sellerId']));
-        $query->when($queryParams['salePointId'] ?? null, fn($q) => $q->where('IDPuntoVenta', (int)$queryParams['salePointId']));
-        $query->when(ModeTypeEnum::exists($queryParams['mode'] ?? null), fn($q) => $q->where('Modo', $queryParams['mode']));
-
-        $query->when($queryParams['type'] ?? null, function ($q) use ($queryParams) {
-            [$type, $extra] = explode(' ', $queryParams['type'] . ' ');
-            $q->where('Tipo', $type);
-
-            if (trim($extra) === '(MiPyme)') {
-                $q->whereRaw("CHARINDEX('{esMiPyME:true}', Atributos) > 0");
-            }
-        });
-        $query->orderBy('FechaComprobante', 'DESC');
-        $query->configQuery($queryParams);
+        $this->applyFiltersToQuery($query, $queryParams, $isAdditional, $userAdditional);
         return $query;
     }
 
@@ -303,5 +258,71 @@ class ReceiptRepository
     {
         $sql = "exec $procedure ?, ?";
         return DB::select($sql, $params);
+    }
+
+    private function handleHyphenCondition(Builder $query, string $condition): Builder
+    {
+        $receiptParts = explode(' ', $condition);
+
+        if (count($receiptParts) === 2) {
+            $query->where('Tipo', $receiptParts[0]);
+            $receiptNumbers = explode('-', $receiptParts[1]);
+
+            return count($receiptNumbers) === 2
+                ? $query->whereHas('salePoint', fn(Builder $q) => $q->where('Punto', (int)$receiptNumbers[0]))
+                    ->where('Numero', (int)$receiptNumbers[1])
+                : $query->whereHas('salePoint', fn(Builder $q) => $q->where('Punto', (int)$receiptNumbers[0]));
+        }
+
+        $receiptNumbers = explode('-', $condition);
+
+        return count($receiptNumbers) === 2
+            ? $query->whereHas('salePoint', fn(Builder $q) => $q->where('Punto', (int)$receiptNumbers[0]))
+                ->where('Numero', (int)$receiptNumbers[1])
+            : $query->whereHas('salePoint', fn(Builder $q) => $q->where('Punto', (int)$receiptNumbers[0]));
+
+    }
+
+    private function handleDefaultCondition(Builder $query, string $condition): void
+    {
+        $query->when($this->validateDocumentNumber($condition, JWTAuth::country()), fn(Builder $q) => $q->where('NroDocumento', 'like', "%{$condition}%"));
+        $query->when(ReceiptTypeEnum::exists($condition), fn(Builder $q) => $q->where('Tipo', '=', $condition));
+        $query->when(is_numeric($condition) && strlen($condition) === 4, fn(Builder $q) => $q->whereHas('salePoint', fn(Builder $q) => $q->where('Punto', (int)$condition)));
+        $query->when(is_numeric($condition) && strlen($condition) === 8  && (int)$condition <= self::INT_MAX, fn(Builder $q) => $q->where('Numero', (int)$condition));
+
+        $tempQuery = clone $query;
+        if (!$tempQuery->count()) {
+            $query->orWhereHas('person', function (Builder $q) use ($condition) {
+                $q->where('RazonSocial', 'like', "%{$condition}%")
+                    ->orWhere('Tipo', '=', $condition)
+                    ->orWhere('NroDocumento', 'like', "%{$condition}%");
+            });
+        }
+    }
+
+    private function applyFiltersToQuery(Builder $query, array $queryParams, $isAdditional = false, $userAdditional = null): void
+    {
+        $query->when($isAdditional, function (Builder $q) use ($userAdditional) {
+            $salesPointIds = $userAdditional->salePointAdditionalUser->pluck('IDPuntoVenta');
+            $q->whereIn('IDPuntoVenta', $salesPointIds);
+        });
+
+        $query->when($queryParams['clientId'] ?? null, fn($q) => $q->where('IDPersona', $queryParams['clientId']));
+        $query->when($queryParams['providerId'] ?? null, fn($q) => $q->where('IDPersona', $queryParams['providerId']));
+        $query->when($queryParams['sellerId'] ?? null, fn($q) => $q->where('IDVendedor', $queryParams['sellerId']));
+        $query->when($queryParams['salePointId'] ?? null, fn($q) => $q->where('IDPuntoVenta', (int) $queryParams['salePointId']));
+        $query->when(ModeTypeEnum::exists($queryParams['mode'] ?? null), fn($q) => $q->where('Modo', $queryParams['mode']));
+
+        $query->when($queryParams['type'] ?? null, function ($q) use ($queryParams) {
+            [$type, $extra] = explode(' ', $queryParams['type'] . ' ');
+            $q->where('Tipo', $type);
+
+            if (trim($extra) === '(MiPyme)') {
+                $q->whereRaw("CHARINDEX('{esMiPyME:true}', Atributos) > 0");
+            }
+        });
+
+        $query->orderBy('FechaComprobante', 'DESC');
+        $query->configQuery($queryParams);
     }
 }
