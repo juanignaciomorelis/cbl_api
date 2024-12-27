@@ -285,19 +285,17 @@ class ReceiptRepository
 
     private function handleDefaultCondition(Builder $query, string $condition): void
     {
-        $query->when($this->validateDocumentNumber($condition, JWTAuth::country()), fn(Builder $q) => $q->where('NroDocumento', 'like', "%{$condition}%"));
-        $query->when(ReceiptTypeEnum::exists($condition), fn(Builder $q) => $q->where('Tipo', '=', $condition));
-        $query->when(is_numeric($condition) && strlen($condition) === 4, fn(Builder $q) => $q->whereHas('salePoint', fn(Builder $q) => $q->where('Punto', (int)$condition)));
-        $query->when(is_numeric($condition) && strlen($condition) === 8  && (int)$condition <= self::INT_MAX, fn(Builder $q) => $q->where('Numero', (int)$condition));
-
-        $tempQuery = clone $query;
-        if (!$tempQuery->count()) {
-            $query->orWhereHas('person', function (Builder $q) use ($condition) {
+        match (true) {
+            ReceiptTypeEnum::exists($condition) => $query->where('Tipo', $condition),
+            is_numeric($condition) && strlen($condition) === 4 => $query->whereHas('salePoint', fn(Builder $q) => $q->where('Punto', (int)$condition)),
+            is_numeric($condition) && strlen($condition) === 8 && (int)$condition <= self::INT_MAX => $query->where('Numero', (int)$condition),
+            ModeTypeEnum::exists($condition) => $query->where('Modo', $condition),
+            default => $query->whereHas('person', function (Builder $q) use ($condition) {
                 $q->where('RazonSocial', 'like', "%{$condition}%")
-                    ->orWhere('Tipo', '=', $condition)
-                    ->orWhere('NroDocumento', 'like', "%{$condition}%");
-            });
-        }
+                    ->orWhere('Tipo', $condition)
+                    ->orWhere('NroDocumento', $condition);
+            }),
+        };
     }
 
     private function applyFiltersToQuery(Builder $query, array $queryParams, $isAdditional = false, $userAdditional = null): void
