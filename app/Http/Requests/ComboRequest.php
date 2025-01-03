@@ -35,6 +35,7 @@ class ComboRequest extends FormRequest
         return [
             'comboItems' => 'required|array',
             'comboItems.*.quantity' => 'required|numeric|min:0|decimal:0,4',
+            //'comboItems.*.quantity' => 'required|numeric|regex:/^\d+(\.\d{1,4})?$/',
             'comboItems.*.item' => 'required|integer|distinct',
             'code' => 'required|string|max:50',
             'headingId' => 'required|integer',

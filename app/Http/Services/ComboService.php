@@ -156,7 +156,6 @@ Class ComboService extends Service{
     }
 
     private function validations($payload) {
-        
         if(!Heading::where('IDRubro', $payload['IDRubro'])->whereNull('IDRubroPadre')->first()) $this->errors = [...$this->errors, 'HEADING_NOT_FOUND'];
         if(($payload['IDSubRubro'] ?? null) && !Heading::where('IDRubro', $payload['IDSubRubro'])->where('IDRubroPadre', $payload['IDRubro'])->first()) $this->errors = [...$this->errors, 'SUBHEADING_NOT_FOUND'];
 
@@ -174,15 +173,13 @@ Class ComboService extends Service{
         }
 
         if(count($payload["comboItems"]) < config('concepts.combo.item.min')) $this->errors = [...$this->errors, 'COMBO_ITEM_MIN'];
-        if(count($payload["comboItems"]) == config('concepts.combo.item.min') && $payload["comboItems"][0]['quantity'] < config('concepts.combo.item.quantity_combo_min')) $this->errors = [...$this->errors, 'COMBO_ITEM_QUANTITY_MIN'];
-        if(count($payload["comboItems"]) > config('concepts.combo.item.min')) {
+        if(count($payload["comboItems"]) > config('concepts.combo.item.max')) $this->errors = [...$this->errors, 'COMBO_ITEM_MAX'];
+        if(count($payload["comboItems"]) >= config('concepts.combo.item.min')) {
             foreach($payload["comboItems"] as $item) {
-                if($item['quantity'] < config('concepts.combo.item.quantity_min')) $this->errors = [...$this->errors, 'COMBO_ITEM_QUANTITY_MIN'];
+                if($item['quantity'] <= config('concepts.combo.item.quantity_min')) $this->errors = [...$this->errors, 'COMBO_ITEM_QUANTITY_MIN'];
                 if($item['quantity'] > config('concepts.combo.item.quantity_max')) $this->errors = [...$this->errors, 'COMBO_ITEM_QUANTITY_MAX'];
             }
         }
-        if(count($payload["comboItems"]) > config('concepts.combo.item.max')) $this->errors = [...$this->errors, 'COMBO_ITEM_MAX'];
-
     }
     
     protected function setComboValues($combo, $items){
