@@ -32,7 +32,7 @@ enum VatConditionEnum: string
             self::RI->value => [
                 self::CF->value => ['B'],
                 self::MO->value => ['A'],
-                self::RI->value => ['A', 'A MiPyME', 'M'],
+                self::RI->value => ['A', 'A MiPyme', 'M'],
                 self::EX->value => ['B'],
             ],
             self::MO->value => [
