@@ -7,6 +7,7 @@ use App\Domain\Validation\ReceiptValidationInterface;
 use App\Enums\DocumentTypeEnum;
 use App\Enums\ModeTypeEnum;
 use App\Enums\ReceiptTypeEnum;
+use App\Models\Persona;
 use App\Models\Usuario;
 use App\Repositories\Mssql\UserRepository;
 use App\Rules\Receipt\CheckCollectionAmount;
@@ -15,6 +16,7 @@ use App\Rules\Receipt\CreditNoteRule;
 use App\Rules\Receipt\DiscoveredLimitRule;
 use App\Rules\Receipt\ExportInvoicePerceptionRule;
 use App\Rules\Receipt\ExportInvoiceVatRule;
+use App\Rules\Receipt\ReceiptValidationRule;
 use App\Rules\Receipt\SequentialValidation;
 use App\Rules\Receipt\ValidateAssociatedReceiptFormat;
 use App\Rules\Receipt\ValidateAssociatedReceiptIssued;
@@ -141,6 +143,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'type.App\\Rules\\Receipt\\ExportInvoiceVatRule' => 'Los comprobantes de exportación estan exentos de IVA, por favor modifique el IVA de los productos.',
             'type.App\\Rules\\Receipt\\ExportInvoicePerceptionRule' => 'Los comprobantes de exportación estan exentos de percepciones, por favor modifique las percepciones de IVA e IIBB.',
             'type.App\\Rules\\Receipt\\CreditNoteRule' => 'No se puede guardar como nota de crédito porque tiene una cobranza asociada.',
+            'type.App\\Rules\\Receipt\\ReceiptValidationRule' => 'El tipo de comprobante seleccionado no es válido.',
             'recipient_type.required' => 'El :attribute es obligatorio.',
             'person.document_type.required' => 'Tenés que indicar el :attribute.',
             'person.document_type.in' => 'El :attribute seleccionado no es válido.',
@@ -353,9 +356,13 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
     private function getTypeRule(array $data): array
     {
+        $personVatCondition = empty($data['person_id'])
+            ? Arr::get($data, 'person.vat_condition')
+            : Persona::find($data['person_id'])->CondicionIva;
         return [
             'required',
             Rule::in(ReceiptTypeEnum::values()),
+            new ReceiptValidationRule($this->user->CondicionIva, $personVatCondition),
             new ExportInvoiceVatRule(Arr::only($data, ['items'])),
             new ExportInvoicePerceptionRule(Arr::only($data, ['vat_perception', 'perception_iibb'])),
             new CreditNoteRule($data['id'] ?? 0),
