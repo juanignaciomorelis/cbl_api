@@ -15,6 +15,7 @@ use App\Models\Usuario;
 use App\Models\Inventario;
 use App\Models\SaleCondition;
 use App\Models\Compras;
+use App\Models\Concept;
 use Carbon\Carbon;
 
 class LimitationService
@@ -288,20 +289,15 @@ class LimitationService
     }
 
     private function getConcepts($delStock) {
+        throw_if(!Concept::count(), new ContabiliumException('ENTITY_NOT_FOUND'));
         $deleteIds = [];
-        $concept = (new ConceptsRepository)->getConcepts(['select' => 0, 'all' => 1])
-            ->orderBy('IDConcepto', 'ASC')
-            ->select('IDConcepto','IDConceptoPadre', 'Tipo', 'Estado')
-            ->get()
-            ->toArray();
 
-        throw_if(!$concept, new ContabiliumException('ENTITY_NOT_FOUND'));
-
+        dd($this->makeConceptPack($deleteIds, $delStock));
         $max = $this->limitationRepository->getSpecificLimitation('skus')['max'];
         
         $variantId = [];
         $conceptId = [];
-        
+        $concept = [];
         if ($delStock) $stockRepository = new ConceptsStockRepository();
         foreach ($concept as $ids) {
             if ($delStock) $stockRepository->updateAllStocksByConcepts([$ids['IDConcepto']]);
@@ -408,5 +404,46 @@ class LimitationService
         foreach ($idsChunk as $ids) {
             $this->stockRepository->updateAllStocksByConcepts($ids);
         }
+    }
+
+    private function makeConceptPack(&$deleteIds, $delStock){
+        $variantId = [];
+        $conceptId = [];
+        $deleteIds = [];
+
+        if ($delStock) {
+            $stockRepository = new ConceptsStockRepository();
+        }
+
+        Concept::select(['IDConcepto', 'IDConceptoPadre', 'Tipo', 'Estado'])
+        ->orderBy('IDConceptoPadre')
+        ->chunk(50, function ($concepts) use (&$variantId, &$conceptId, &$deleteIds, $delStock, $stockRepository) {
+            foreach ($concepts as $ids) {
+                dd($ids);
+                if ($delStock) {
+                    $stockRepository->updateAllStocksByConcepts([$ids['IDConcepto']]);
+                }
+
+                if ($ids['Estado'] != 'A') continue;
+
+                if ($ids['IDConceptoPadre'] || in_array($ids['Tipo'], ['G', 'V'])) {
+                    if (in_array($ids['Tipo'], ['G', 'V']) && !isset($variantId[$ids['IDConcepto']])) {
+                        $variantId[$ids['IDConcepto']] = [];
+                    }
+
+                    if ($ids['IDConceptoPadre']) {
+                        $variantId[$ids['IDConceptoPadre']][] = $ids['IDConcepto'];
+                    }
+                } else {
+                    if ($ids['Tipo'] == 'C') {
+                        $deleteIds[] = $ids['IDConcepto'];
+                    } else {
+                        $conceptId[] = $ids['IDConcepto'];
+                    }
+                }
+            }
+        });
+
+        return [ 'variants' => $variantId , 'concepts' => $conceptId];
     }
 }
