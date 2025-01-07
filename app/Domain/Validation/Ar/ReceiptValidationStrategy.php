@@ -17,7 +17,6 @@ use App\Rules\Receipt\DiscoveredLimitRule;
 use App\Rules\Receipt\ExportInvoicePerceptionRule;
 use App\Rules\Receipt\ExportInvoiceVatRule;
 use App\Rules\Receipt\ReceiptValidationRule;
-use App\Rules\Receipt\SequentialValidation;
 use App\Rules\Receipt\ValidateAssociatedReceiptFormat;
 use App\Rules\Receipt\ValidateAssociatedReceiptIssued;
 use App\Rules\Receipt\ValidateAssociatedReceiptIssuedE;
@@ -71,7 +70,6 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'nullable',
                 $this->getIdRule($data),
                 new CheckCollectionAmount($factory->getTotal()),
-                new SequentialValidation(Arr::only($data, ['mode', 'sales_point_id', 'type', 'number', 'fceMiPYME'])),
             ],
             'sales_point_id' => $this->getSalesPointIdRule(),
             'sales_condition' => $this->getSalesConditionRule(),
@@ -129,7 +127,6 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     {
         $messages = [
             'id.exists' => 'El :attribute informado no existe.',
-            'id.App\\Rules\\Receipt\\SequentialValidation' => 'Ya existe un comprobante con el mismo numero cargado.',
             'sales_point_id.required' => 'El :attribute es obligatorio.',
             'sales_point_id.exists' => 'El :attribute no es válido.',
             'sales_condition.required_without' => 'La :attribute es obligatoria.',

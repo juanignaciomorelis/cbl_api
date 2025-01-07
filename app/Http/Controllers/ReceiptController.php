@@ -106,7 +106,7 @@ class ReceiptController extends Controller
      *
      * @param int $receiptId The ID of the receipt to update.
      * @param ReceiptRequest $request The request object containing the updated receipt data.
-     * @return ReceiptResource The updated receipt wrapped in a resource.
+     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\Routing\ResponseFactory|Response The updated receipt wrapped in a resource.
      * @throws ContabiliumException if an error occurs while updating the receipt.
      * @throws ValidationErrorProcessingException|\Throwable
      */
@@ -123,24 +123,26 @@ class ReceiptController extends Controller
                 $person = $this->updateOrCreatePerson($userData['user'], $request);
                 $factory->setPersonId($person->IDPersona);
             }
-            //$service = StockServiceFactory::handle(SaleStockServiceFactory::class);
-            //$this->updateSalesOrderReservations($service, $user, $request->input('sales_order_id'), 'Guardar. EsNuevo:N');
+            $service = StockServiceFactory::handle(SaleStockServiceFactory::class);
+            $this->updateSalesOrderReservations($service, $userData['user'], $request->input('sales_order_id'), 'Guardar. EsNuevo:N');
 
             $receipt = $this->receiptService->createOrUpdateReceipt(
                 $factory,
                 ...array_values(array_merge($userData, [
                     'planEndDate' => JWTAuth::planEndDate(),
-                    $request->input('budget_id', []), $receiptId,
+                    $request->input('budget_id'),
+                    $receiptId,
                 ]))
             );
 
-            //$conceptChange = $factory->hasReceiptOrItemsChanged($receipt);
-            //$salesOrderChange = $factory->hasSaleOrderOrItemsChanged($receipt);
+            $conceptChange = $factory->hasReceiptOrItemsChanged($receipt);
+            $salesOrderChange = $factory->hasSaleOrderOrItemsChanged($receipt);
 
-            //$this->createStockModifier($service, $user, $receipt, 'Anulación venta stock', $conceptChange, $salesOrderChange, false, false);
-            //$this->createStockModifier($service, $user, $receipt, 'Modificacion venta stock', $conceptChange, $salesOrderChange, false);
+            $this->createStockModifier($service, $userData['user'], $receipt, 'Anulación venta stock', $conceptChange, $salesOrderChange, false, false);
+            $this->createStockModifier($service, $userData['user'], $receipt, 'Modificacion venta stock', $conceptChange, $salesOrderChange, false);
 
-            return new ReceiptResource($receipt, ...array_values($userData));
+            //return new ReceiptResource($receipt, ...array_values($userData));
+            return response()->noContent();
         } catch (\Exception $e) {
             throw new ContabiliumException($e->getMessage());
         }

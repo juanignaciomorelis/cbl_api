@@ -15,7 +15,7 @@ class ValidateCorrelative implements Rule
      *
      * @return void
      */
-    public function __construct(private readonly array $payload)
+    public function __construct(private readonly array $data)
     {
     }
 
@@ -28,21 +28,23 @@ class ValidateCorrelative implements Rule
      */
     public function passes($attribute, $value)
     {
-        if (!Arr::has($this->payload, ['id', 'mode', 'sales_point_id',  'type', 'fceMiPYME'])) {
-            return true;
+
+        foreach (['mode', 'sales_point_id', 'number', 'fceMiPYME'] as $key) {
+            if (!isset($this->data[$key])) {
+                return true;
+            }
         }
 
-        if (!empty($this->payload['id']) && ModeTypeEnum::E->equals($this->payload['mode']) && ReceiptTypeEnum::COT->equals($this->payload['type'])) {
-            return true;
+        if (empty($this->data['id']) && ReceiptTypeEnum::COT->notEquals($value) && ModeTypeEnum::E->notEquals($this->data['mode'])) {
+            return resolve(ReceiptRepository::class)->checkReceiptExistence(
+                $this->data['type'],
+                $this->data['sales_point_id'],
+                intval($value),
+                $this->data['fceMiPYME']
+            );
         }
 
-        return !resolve(ReceiptRepository::class)->checkReceiptExistence(
-            $this->payload['id'],
-            $this->payload['type'],
-            $this->payload['sales_point_id'],
-            intval($value),
-            $this->payload['fceMiPYME']
-        );
+        return true;
     }
 
     /**

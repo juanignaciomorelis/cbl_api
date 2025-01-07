@@ -50,7 +50,7 @@ class ReceiptRequest extends FormRequest
     public function rules(): array
     {
         $data = $this->only($this->getFields());
-        $data['id'] = $this->route('_id');
+        $data['id'] = $this->route('receipt');
         $data['inventory_id'] = $this->input('inventory_id') ?? (new InventariosRepository())
             ->getInventoryByUserAndDefault($this->user->id);
         return $this->validationStrategy->getRules($data);

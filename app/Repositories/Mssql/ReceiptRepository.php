@@ -5,7 +5,6 @@ namespace App\Repositories\Mssql;
 use App\Enums\ModeTypeEnum;
 use App\Enums\ReceiptTypeEnum;
 use App\Models\Receipt;
-use App\Providers\Addons\Facades\JWTAuth;
 use App\Traits\DocumentNumberTrait;
 use App\Utilities\DateParser;
 use Illuminate\Database\Eloquent\Builder;
@@ -126,7 +125,7 @@ class ReceiptRepository
         $receipt->fill($payload);
         $receipt->saveOrFail();
 
-        $receipt->load([
+        /*$receipt->load([
             'user',
             'currency.currencybase',
             'person.country',
@@ -141,33 +140,13 @@ class ReceiptRepository
             'additionalUser',
             'inventory',
             'associatedReceipt.salePoint',
-        ]);
+        ]);*/
         return $receipt;
     }
 
     public function delete(int $id): void
     {
         Receipt::destroy($id);
-    }
-
-    public function validateSequential(int $receiptId, int $salePointId, string $number, string $type, bool $fceMiPyme): bool
-    {
-        $existingInvoice = Receipt::where('Tipo', $type)
-            ->where('Numero', intval($number))
-            ->where('IDPuntoVenta', $salePointId)
-            ->where('Modo', '!=', 'E')
-            ->where('IDComprobante', '!=', $receiptId)
-            ->when($fceMiPyme, function (Builder $query) {
-                return $query->whereNotNull('Atributos')
-                    ->where('Atributos', '!=', '');
-            }, function ($query) {
-                return $query->where(function (Builder $query) {
-                    $query->whereNull('Atributos')
-                        ->orWhere('Atributos', '');
-                });
-            });
-
-        return $existingInvoice->exists();
     }
 
     public function findExistingInvoice(
@@ -215,7 +194,6 @@ class ReceiptRepository
     }
 
     public function checkReceiptExistence(
-        ?int $id,
         string $receiptType,
         int $pointOfSaleId,
         int $receiptNumber,
@@ -226,7 +204,6 @@ class ReceiptRepository
             ->where('IDPuntoVenta', $pointOfSaleId)
             ->where('Numero', $receiptNumber)
             ->where('Modo', '!=', 'E')
-            ->when(!is_null($id), fn(Builder $query) => $query->where('IDComprobante', '!=', $id))
             ->when($isFceMiPYME, function (Builder $query) {
                 return $query->whereNotNull('Atributos')
                     ->where('Atributos', '!=', '');
