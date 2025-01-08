@@ -17,6 +17,7 @@ use App\Models\SaleCondition;
 use App\Models\Compras;
 use App\Models\Concept;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class LimitationService
 {
@@ -25,6 +26,13 @@ class LimitationService
     private int $planId;
     private $limitationRepository;
     private $stockRepository;
+
+    //Contadores
+    private int $maxLimitUsage;
+    private int $count;
+
+    //Borrar stock
+    private bool $delStock;
 
     public function __construct(int $userId, string $country, int $planId) {
         $this->userId = $userId;
@@ -139,10 +147,12 @@ class LimitationService
 
     public function masiveInactivateConcept($delStock = 0) {
         if ($delStock != 0 && $delStock != 1) $delStock = 0;
+        $this->makeConceptPack($delStock);
+
+        return response(null, 200);
 
         $conceptsIds = $this->getConcepts($delStock);
         $this->InactivateConcept($conceptsIds);
-        return response(null, 200);
     }
     
     public function inactivateCuits(){
@@ -406,44 +416,125 @@ class LimitationService
         }
     }
 
-    private function makeConceptPack(&$deleteIds, $delStock){
-        $variantId = [];
-        $conceptId = [];
-        $deleteIds = [];
+    private function makeConceptPack($delStock = 0){
+        $concept = Concept::query();
+        throw_if(!$concept->count(), new ContabiliumException('ENTITY_NOT_FOUND'));
 
-        if ($delStock) {
-            $stockRepository = new ConceptsStockRepository();
-        }
+        $this->delStock = $delStock;
+        
+        $this->maxLimitUsage = $this->limitationRepository->getSpecificLimitation('skus')['max'];
+        $this->count = 1;
+        
+        $this->inactivateProducts($concept);
 
-        Concept::select(['IDConcepto', 'IDConceptoPadre', 'Tipo', 'Estado'])
-        ->orderBy('IDConceptoPadre')
-        ->chunk(50, function ($concepts) use (&$variantId, &$conceptId, &$deleteIds, $delStock, $stockRepository) {
-            foreach ($concepts as $ids) {
-                dd($ids);
-                if ($delStock) {
-                    $stockRepository->updateAllStocksByConcepts([$ids['IDConcepto']]);
-                }
+        //Se quitan los stocks de los productos inactivos
+        $this->sanaticeStocks($concept);
+        //Todos los combos se inactivan
+        $this->inactivateCombos($concept);
+        
+        //Se declara el uso maximo de limits
+        $this->maxLimitUsage = $this->limitationRepository->getSpecificLimitation('skus')['max'];
+        $this->count = 1;
+        
+        $this->inactivateServices($concept);
+        $this->inactivateProducts($concept);
+    }
 
-                if ($ids['Estado'] != 'A') continue;
+    private function sanaticeStocks($query){
+        $start = microtime(true);
 
-                if ($ids['IDConceptoPadre'] || in_array($ids['Tipo'], ['G', 'V'])) {
-                    if (in_array($ids['Tipo'], ['G', 'V']) && !isset($variantId[$ids['IDConcepto']])) {
-                        $variantId[$ids['IDConcepto']] = [];
-                    }
+        $query->select('IDConcepto')->whereIn('Tipo', ['P', 'C'])
+        ->where('Estado', 'I')
+        ->where(function ($query) { $query->where('Stock', '>', 0)->orWhere('StockMinimo', '>', 0); })
+        ->chunk(2090, function ($ids) {
+            $this->processConceptInactivation($ids->pluck('IDConcepto')->toArray());
+        });
 
-                    if ($ids['IDConceptoPadre']) {
-                        $variantId[$ids['IDConceptoPadre']][] = $ids['IDConcepto'];
-                    }
-                } else {
-                    if ($ids['Tipo'] == 'C') {
-                        $deleteIds[] = $ids['IDConcepto'];
-                    } else {
-                        $conceptId[] = $ids['IDConcepto'];
-                    }
-                }
+        dd($start - microtime(true));
+    }
+
+    private function inactivateCombos($query){
+        $start = microtime(true);
+        
+        $query->select('IDConcepto')->where([['Tipo','C'],['Estado', 'A']])->chunk(2090, function ($ids){
+                $this->processConceptInactivation($ids->pluck('IDConcepto')->toArray());
+            }
+        );
+
+        dd($start - microtime(true));
+    }
+
+    private function inactivateProducts($query){
+        $start = microtime(true);
+        
+        //->where([['Tipo','P'],['Estado', 'A']])
+        $query->select('IDConcepto')->whereNull('IDConceptoPadre')->chunk(8000, function ($ids){
+            $idsArray = array_chunk($ids->pluck('IDConcepto')->toArray(),1000);
+            foreach ($idsArray as $ids) {
+                $this->processConceptCount($ids);
             }
         });
 
-        return [ 'variants' => $variantId , 'concepts' => $conceptId];
+        dd($start - microtime(true));
+    }
+
+    private function inactivateServices($query){
+        $start = microtime(true);
+        
+        $query->select('IDConcepto')->where([['Tipo','S'],['Estado', 'A']])->whereNull('IDConceptoPadre')->chunk(8000, function ($ids){
+            $idsArray = array_chunk($ids->pluck('IDConcepto')->toArray(),1000);
+            foreach ($idsArray as $ids) {
+                $this->processConceptCount($ids);
+            }
+        });
+
+        dd($start - microtime(true));
+    }
+
+    private function inactivateProductVariants($query){
+        $query->select('IDConcepto')->where('Tipo', 'G')->chunk(8000, function ($ids) {
+            foreach ($ids->pluck()->toArray() as $parent) {
+                    $this->processVariantCount($parent);
+                }
+        });
+    }
+
+    private function processConceptInactivation($ids){
+        (new ConceptsRepository)->inactivateConceptById($ids);
+        if($this->delStock)(new ConceptsStockRepository)->updateAllStocksByConcepts($ids);
+
+        return response('',200);
+    }
+
+    private function processConceptCount(&$ids){
+        if ($this->count < $this->maxLimitUsage) {
+            foreach ($ids as $key => $id) {
+                if ($this->count > $this->maxLimitUsage) {
+                    $this->processConceptInactivation($ids);
+                    return;
+                }
+
+                $this->limitationRepository->addLimitationUsage('skus', $this->planId, 1, true);
+
+                $this->count++;
+                //unset($ids[$key]);
+            }
+        } else {
+           $this->processConceptInactivation($ids);
+        }
+    }
+
+    private function processVariantCount(&$parent){
+        Concept::select('IDConcepto')->where([['IDConceptoPadre', $parent], ['Estado', 'A']])->chunk(500, function ($childs) use (&$parent) {
+            foreach ($childs->pluck('IDConcepto') as $ids) {
+                if ($this->count > $this->maxLimitUsage) $this->processConceptInactivation(array_merge($parent, $ids));
+
+                if ($this->count < $this->maxLimitUsage) {
+                    
+                    $this->limitationRepository->addLimitationUsage('skus', $this->planId, 1, true);
+                    $this->count++;
+                }
+            }
+        });
     }
 }
