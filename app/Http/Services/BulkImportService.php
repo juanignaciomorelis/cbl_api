@@ -176,7 +176,7 @@ class BulkImportService extends Service
         $ivaDetail = [];
         //Convertir DetalleIva a minusculas
         foreach ($rates as $item) {
-            $ivaDetail[$item['Iva']][] = mb_strtolower($item['IvaDetalle'], 'UTF-8');
+            $ivaDetail[(string)$item['Iva']][] = mb_strtolower($item['IvaDetalle'], 'UTF-8');
         }
         unset($rates);
 
