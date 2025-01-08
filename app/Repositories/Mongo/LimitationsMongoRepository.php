@@ -116,15 +116,11 @@ class LimitationsMongoRepository {
         $limitations = $query->limitations;
 
         $isMonthly = $limitations[$limitation]['isMonthly'];
-        if ($isMonthly){
-            $count = isset($limitations[$limitation]['totals'][$this->date]) 
-                        ? isset($limitations[$limitation]['totals'][$this->date]) 
-                        : 0;
-
-            if ($count > 0) $limitations[$limitation]['totals'][$this->date] -= $usage;
-
+        if ($isMonthly) {
+            $count = $limitations[$limitation]['totals'][$this->date] ?? 0;
+            $limitations[$limitation]['totals'][$this->date] = max(0, $count - $usage);
         } else {
-            if ($limitations[$limitation]['totals'] > 0) $limitations[$limitation]['totals'] -= $usage;
+            $limitations[$limitation]['totals'] = max(0, $limitations[$limitation]['totals'] - $usage);
         }
 
         $query->limitations = $limitations;
