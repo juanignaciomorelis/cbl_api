@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $Modo
  * @property float $ImporteTotalNeto
  * @property float $ImporteTotalBruto
+ * @property float $TipoDeCambio
  * @property \DateTime $FechaCAE
  * @property \DateTime $FechaAlta
  * @property \DateTime $FechaModificacion

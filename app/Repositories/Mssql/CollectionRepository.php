@@ -2,6 +2,7 @@
 
 namespace App\Repositories\Mssql;
 
+use App\Domain\DTO\CollectionDTOInterface;
 use App\Models\CollectionModel;
 use Carbon\Carbon;
 
@@ -25,11 +26,11 @@ class CollectionRepository
         return $maxNumber !== null ? str_pad($maxNumber + 1, 8, '0', STR_PAD_LEFT) : $defaultNumber;
     }
 
-    public function createCollectionWithDetailsAndPaymentMethod(array $data): void
+    public function createCollectionWithDetailsAndPaymentMethod(CollectionDTOInterface $collectionDTO): void
     {
-        $collection = CollectionModel::create($data['collection']);
-        $collection->collectionDetails->create($data['collectionDetail']);
-        $collection->collectionPaymentMethod->create($data['collectionPaymentMethod']);
+        $collection = CollectionModel::create($collectionDTO->toArray());
+        $collection->collectionDetails->create($collectionDTO->getCollectionDetail()->toArray());
+        $collection->collectionPaymentMethod->create($collectionDTO->getCollectionPaymentMethod()->toArray());
     }
 
     private function getDefaultNumberForUser(int $userId): string
@@ -43,13 +44,14 @@ class CollectionRepository
 
     private function validatePaymentMethods(CajasRepository $boxRepository, $collection): bool
     {
-        foreach ($collection->collectionPaymentMethod as $paymentMethod) {
-            if ($paymentMethod->IDCaja && $this->isValidCashRegister($boxRepository, $collection->FechaCobranza, $paymentMethod->IDCaja)) {
-                return true;
-            }
-        }
+        return collect($collection->collectionPaymentMethod)
+            ->filter(fn($paymentMethod) => $this->hasValidCashRegister($boxRepository, $collection->FechaCobranza, $paymentMethod))
+            ->isNotEmpty();
+    }
 
-        return false;
+    private function hasValidCashRegister(CajasRepository $boxRepository, $collectionDate, $idCaja): bool
+    {
+        return $idCaja && $this->isValidCashRegister($boxRepository, $collectionDate, $idCaja);
     }
 
     private function isValidCashRegister(CajasRepository $boxRepository, Carbon $date, int $cashRegisterId): bool
