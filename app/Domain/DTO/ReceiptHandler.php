@@ -126,12 +126,12 @@ class ReceiptHandler
      */
     public function getUpdatedReceiptNumber(?int $userId, ?int $receiptId, array $payload): string
     {
-        if (!Arr::has($payload, ['sales_point_id', 'type',]) || empty($userId)) {
+        if (!Arr::has($payload, ['salesPointId', 'type',]) || empty($userId)) {
             return '0';
         }
 
         if (empty($receiptId) && ReceiptTypeEnum::isCotOrNct($payload['type'])) {
-            return $this->receiptRepository->getNextReceiptNumber($payload['type'], $userId, $payload['sales_point_id']);
+            return $this->receiptRepository->getNextReceiptNumber($payload['type'], $userId, $payload['salesPointId']);
         }
 
         return $payload['number'] ?? '0';
@@ -225,7 +225,7 @@ class ReceiptHandler
     public function hasSaleOrderChanged(int $saleOrderId, Collection $items): bool
     {
         $saleOrderQuantities = $this->saleOrderDetailRepository->getBySaleOrderId($saleOrderId);
-        $itemQuantities = $items->pluck('quantity', 'concept_id');
+        $itemQuantities = $items->pluck('quantity', 'conceptId');
         return $saleOrderQuantities->diffAssoc($itemQuantities)->isEmpty();
     }
 

@@ -75,20 +75,20 @@ class ReceiptController extends Controller
         $userData = $this->getUserData();
         $factory = $this->createReceiptFactory($request, $userData);
 
-        if (!$request->filled('person_id')) {
+        if (!$request->filled('personId')) {
             $person = $this->updateOrCreatePerson($userData['user'], $request);
             $factory->setPersonId($person->IDPersona);
         }
 
         $service = StockServiceFactory::handle(SaleStockServiceFactory::class);
 
-        $this->updateSalesOrderReservations($service, $userData['user'], $request->input('sales_order_id'), 'Guardar. EsNuevo:S');
+        $this->updateSalesOrderReservations($service, $userData['user'], $request->input('salesOrderId'), 'Guardar. EsNuevo:S');
 
         $receipt = $this->receiptService->createOrUpdateReceipt(
             $factory,
             ...array_values(array_merge($userData, [
                 'planEndDate' => JWTAuth::planEndDate(),
-                $request->input('budget_id')
+                $request->input('budgetId')
             ]))
         );
 
@@ -119,18 +119,18 @@ class ReceiptController extends Controller
             }
             $factory = $this->createReceiptFactory($request, $userData, $receiptId);
 
-            if (!$request->filled('person_id')) {
+            if (!$request->filled('personId')) {
                 $person = $this->updateOrCreatePerson($userData['user'], $request);
                 $factory->setPersonId($person->IDPersona);
             }
             $service = StockServiceFactory::handle(SaleStockServiceFactory::class);
-            $this->updateSalesOrderReservations($service, $userData['user'], $request->input('sales_order_id'), 'Guardar. EsNuevo:N');
+            $this->updateSalesOrderReservations($service, $userData['user'], $request->input('salesOrderId'), 'Guardar. EsNuevo:N');
 
             $receipt = $this->receiptService->createOrUpdateReceipt(
                 $factory,
                 ...array_values(array_merge($userData, [
                     'planEndDate' => JWTAuth::planEndDate(),
-                    $request->input('budget_id'),
+                    $request->input('budgetId'),
                     $receiptId,
                 ]))
             );

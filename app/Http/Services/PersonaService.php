@@ -27,9 +27,9 @@ class PersonaService implements Person
 
     public function updateOrCreate(int $userId, string $email, array $data, ?int $personId = null)
     {
-        $cityId = $data['city_id'] ?? null;
+        $cityId = $data['cityId'] ?? null;
         if (empty($cityId)) {
-            $cityId = City::where('IDProvincia', $data['province_id'])
+            $cityId = City::where('IDProvincia', $data['provinceId'])
                 ->where("Nombre", "sin identificar")
                 ->value('IDCiudad');
         }
@@ -37,13 +37,13 @@ class PersonaService implements Person
         $personData = [
             "FechaAlta" => now(),
             "IDUsuario" => $userId,
-            "IDUsuarioAdicional" => $data['additional_user_id'] ?? null,
+            "IDUsuarioAdicional" => $data['additionalUserId'] ?? null,
             "Tipo" => strtoupper($data['type']),
-            "RazonSocial" => !empty($data['social_reason']) ? strtoupper($data['social_reason']) : "",
-            "NombreFantansia" => !empty($data['fantasy_name']) ? strtoupper($data['fantasy_name']) : "",
-            "CondicionIva" => $data['vat_condition'],
-            "TipoDocumento" => $this->getDocumentType($data['vat_condition'], $data['document_type']),
-            "NroDocumento" => preg_replace('/[^0-9]/', '', $data['document_number']),
+            "RazonSocial" => !empty($data['socialReason']) ? strtoupper($data['socialReason']) : "",
+            "NombreFantansia" => !empty($data['fantasyName']) ? strtoupper($data['fantasyName']) : "",
+            "CondicionIva" => $data['vatCondition'],
+            "TipoDocumento" => $this->getDocumentType($data['vatCondition'], $data['documentType']),
+            "NroDocumento" => preg_replace('/[^0-9]/', '', $data['documentNumber']),
             "Personeria" => $data['personality'] ?? '',
             "Email" => strtolower($email),
             "Telefono" => $this->trimPhone($data['phone']),
@@ -58,17 +58,17 @@ class PersonaService implements Person
             "Domicilio" => $this->trimAndUppercaseAddress($data['address'] ?? null),
             "PisoDepto" => $this->trimFloor($data['floor'] ?? null),
             "CodigoPostal" => $this->trimPostalCode($data['postal_code'] ?? null),
-            "IDListaPrecio" => $data['price_list_id'] && $data['type'] === "C" ? $data['price_list_id'] : null,
-            "ExentoRetIIBB" => $data['exempt_ret_iibb'],
-            "ExentoPerIIBB" => $data['exempt_per_iibb'],
-            "ExentoRetIIBBArba" => $data['exempt_ret_iibb_arba'],
-            "ExentoPerIIBBArba" => $data['exempt_per_iibb_arba'],
-            "LimiteDescubierto" => $this->setOverdraftLimit($data['discovered_limit']),
+            "IDListaPrecio" => $data['priceListId'] && $data['type'] === "C" ? $data['priceListId'] : null,
+            "ExentoRetIIBB" => $data['exemptRetIIBB'],
+            "ExentoPerIIBB" => $data['exemptPerIIBB'],
+            "ExentoRetIIBBArba" => $data['exemptRetIIBBArba'],
+            "ExentoPerIIBBArba" => $data['exemptPerIIBBArba'],
+            "LimiteDescubierto" => $this->setOverdraftLimit($data['discoveredLimit']),
         ];
 
         if ($isRetentionAgent) {
-            $personData['SituacionGanancias'] = $data['earnings_situation'] ?? null;
-            $personData['RegimenGananciasDef'] = $data['def_earnings_regime'] ?? null;
+            $personData['SituacionGanancias'] = $data['earningsSituation'] ?? null;
+            $personData['RegimenGananciasDef'] = $data['defEarningsRegime'] ?? null;
         }
 
         $person = !empty($personId)

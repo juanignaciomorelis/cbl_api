@@ -33,15 +33,15 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         $this->id = $item['id'] ?? $item['IDDetalle'] ?? null;
         $this->quantity = $item['quantity'] ?? $item['Cantidad'] ?? null;
         $this->concept = $item['concept'] ?? $item['Concepto'] ?? null;
-        $this->unitPrice = $item['unit_price'] ?? $item['PrecioUnitario'] ?? null;
+        $this->unitPrice = $item['unitPrice'] ?? $item['PrecioUnitario'] ?? null;
         $this->vat = $item['vat'] ?? $item['Iva'] ?? null;
         $this->discount = $item['discount'] ?? $item['Bonificacion'] ?? 0;
         $this->conceptId = $this->getItemValue($item, 'concept_id', 'IDConcepto');
-        $this->subscriptionId = $this->getItemValue($item, 'subscription_id', 'IDAbono');
-        $this->accountPlanId = $this->getItemValue($item, 'account_plan_id', 'IDPlanDeCuenta');
-        $this->currencyId = $this->getItemValue($item, 'currency_id', 'IDMoneda');
-        $this->categoryId = $this->getItemValue($item, 'category_id', 'IDCategoria');
-        $this->inventoryId = $this->getItemValue($item, 'inventory_id', 'IDInventario');
+        $this->subscriptionId = $this->getItemValue($item, 'subscriptionId', 'IDAbono');
+        $this->accountPlanId = $this->getItemValue($item, 'accountPlanId', 'IDPlanDeCuenta');
+        $this->currencyId = $this->getItemValue($item, 'currencyId', 'IDMoneda');
+        $this->categoryId = $this->getItemValue($item, 'categoryId', 'IDCategoria');
+        $this->inventoryId = $this->getItemValue($item, 'inventoryId', 'IDInventario');
 
         $this->conceptModel = $item->conceptModel ?? $this->getConcept();
         $this->accountPlanModel = $item->accountPlan ?? $this->getAccountPlan();

@@ -85,7 +85,7 @@ abstract class StockModifier implements StockModifierInterface
             $quantity = $this->determineQuantity($configuredConcept);
             $affectedStockType = $this->determineAffectedStockType($configuredConcept);
             $procedureParams = [
-                $configuredConcept['concept_id'] ?? 0,
+                $configuredConcept['conceptId'] ?? 0,
                 $inventoryId,
                 $quantity,
                 $operator,
@@ -113,12 +113,12 @@ abstract class StockModifier implements StockModifierInterface
 
     private function getInventoryAndOperator(array $concept, bool $isInventoryDestination): array
     {
-        $inventoryId = $concept['origin_inventory_id'] ?? null;
-        $operator = $concept['origin_operator'] ?? null;
+        $inventoryId = $concept['originInventoryId'] ?? null;
+        $operator = $concept['originOperator'] ?? null;
 
         if ($isInventoryDestination) {
-            $inventoryId = $concept['destination_inventory_id'] ?? null;
-            $operator = $concept['destination_operator'] ?? null;
+            $inventoryId = $concept['destinationInventory_id'] ?? null;
+            $operator = $concept['destinationOperator'] ?? null;
         }
 
         return [$inventoryId, $operator];
@@ -126,19 +126,19 @@ abstract class StockModifier implements StockModifierInterface
 
     private function determineQuantity(array $concept): string
     {
-        return isset($concept['modification_type']) && $concept['modification_type'] === "M"
-            ? number_format(abs($concept['entered_value'] ?? 0), 2, '.', '')
+        return isset($concept['modificationType']) && $concept['modificationType'] === "M"
+            ? number_format(abs($concept['enteredValue'] ?? 0), 2, '.', '')
             : number_format($concept['quantity'] ?? 0, 2, '.', '');
     }
 
     private function determineAffectedStockType(array $concept): string
     {
-        return isset($concept['affected_stock_type']) ? ($concept['affected_stock_type'] === AffectedTypeEnum::STOCK ? 'S' : 'R') : 'null';
+        return isset($concept['affectedStockType']) ? ($concept['affectedStockType'] === AffectedTypeEnum::STOCK ? 'S' : 'R') : 'null';
     }
 
     private function getDescription(array $concept, string $description): string
     {
-        return isset($concept['modification_type']) && $concept['modification_type'] === "N"
+        return isset($concept['modificationType']) && $concept['modificationType'] === "N"
             ? "Reemplazo Stock" : $description;
     }
 

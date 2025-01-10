@@ -73,7 +73,7 @@ abstract class ValidateAssociatedReceipt implements Rule
         }
 
         $this->receipt = resolve(ReceiptRepository::class)->findReceiptByTypes(
-            $this->data['person_id'],
+            $this->data['personId'],
             intval($point),
             intval($number),
             $this->getReceiptType($this->data['type'])

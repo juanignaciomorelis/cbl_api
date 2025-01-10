@@ -27,7 +27,7 @@ class CheckReceiptAttributesRule implements Rule
      */
     public function passes($attribute, $value): bool
     {
-        $keys = ['type', 'number', 'person_id', 'sales_point_id', 'fceMiPyME'];
+        $keys = ['type', 'number', 'personId', 'salesPointId', 'fceMiPyME'];
         if (!Arr::has($this->payload, $keys) || in_array(null, Arr::only($this->payload, $keys), true)) {
             return true;
         }
@@ -35,8 +35,8 @@ class CheckReceiptAttributesRule implements Rule
         $receipt = resolve(ReceiptRepository::class)->findExistingInvoice(
             $this->payload['type'],
             intval($value),
-            $this->payload['person_id'],
-            $this->payload['sales_point_id'],
+            $this->payload['personId'],
+            $this->payload['salesPointId'],
         );
 
         return empty($receipt) || empty($receipt->Atributos) || !$this->payload['fceMiPyME'];
