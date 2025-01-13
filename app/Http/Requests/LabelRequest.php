@@ -8,6 +8,7 @@ use Illuminate\Foundation\Http\FormRequest;
 use App\Exceptions\ContabiliumValidatorException;
 use Illuminate\Validation\Rule;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Repositories\Mongo\LimitationsMongoRepository;
 use Illuminate\Support\Str;
 
 class LabelRequest extends FormRequest
@@ -19,9 +20,9 @@ class LabelRequest extends FormRequest
      */
     public function authorize()
     {
-        if(JWTAuth::hasRole(2) || JWTAuth::hasPermission([38,39])) return true;
-        else throw new ContabiliumException('UNAUTHORIZED');    
-        return true;
+        $limitation = (new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country()))->getSpecificLimitation('productLabels');
+        if((JWTAuth::hasRole(2) || JWTAuth::hasPermission([38,39])) && $limitation) return true;
+        else throw new ContabiliumException('UNAUTHORIZED');
     }
 
     public function prepareForValidation(){

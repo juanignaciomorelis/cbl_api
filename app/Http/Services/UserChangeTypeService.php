@@ -6,7 +6,7 @@ use App\Repositories\Mssql\UserChangeTypeRepository;
 use App\Models\TipoDeCambioUsuario;
 
 class UserChangeTypeService
-{   
+{
     private int $userId;
     private string $dbCountry;
 
@@ -24,7 +24,7 @@ class UserChangeTypeService
 
         if(is_null($currentChangeType) | $currentChangeType->Valor != $changeTypeValue) {
             $userChangeType = $userChangeTypeRepository->create($currencyId, $changeTypeValue);
-        } 
+        }
 
         return $userChangeType;
     }

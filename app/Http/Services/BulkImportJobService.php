@@ -80,22 +80,25 @@ class BulkImportJobService extends Service
 
         foreach($conceptsDB as $concept) {
             $conceptId = $this->conceptRepo->getConceptBySku($concept->Codigo) ?? null;
+            
             $concept->IDRubro = $this->headingRepo->getHeadingByName($concept->Rubro)->IDRubro ?? null;
-            if($concept->SubRubro) $concept->IDSubRubro = $this->headingRepo->getHeadingByName($concept->SubRubro)->IDRubro ?? null;
+            if($concept->SubRubro && $concept->IDRubro)
+                $concept->IDSubRubro = $this->headingRepo->getSubHeadingByName($concept->SubRubro, $concept->IDRubro)->IDRubro ?? null;
+            
             $concept->IDMoneda = $this->currencyRepo->getCurrencyByCode(strtoupper($concept->Moneda))->IDMoneda ?? null;
             if($concept->Tipo == 'P') $concept->stock = [];
 
-            if($concept->PlanDeCuentaVentas) 
+            if($concept->PlanDeCuentaVentas)
                 $concept->IDPlanDeCuentaVentas = $this->salesRepo->getSalesPlanByCode($concept->PlanDeCuentaVentas)->IDPlanDeCuenta ?? null;
-            else 
+            else
                 $concept->IDPlanDeCuentaVentas = null;
 
-            if($concept->PlanDeCuentaCompras) 
+            if($concept->PlanDeCuentaCompras)
                 $concept->IDPlanDeCuentaCompras = $this->salesRepo->getSalesPlanByCode($concept->PlanDeCuentaCompras)->IDPlanDeCuenta ?? null;
             else
                 $concept->IDPlanDeCuentaCompras = null;
 
-            if($concept->PlanDeCuentaMercaderia) 
+            if($concept->PlanDeCuentaMercaderia)
                 $concept->IDPlanDeCuentaMercaderia = $this->salesRepo->getSalesPlanByCode($concept->PlanDeCuentaMercaderia)->IDPlanDeCuenta ?? null;
             else
                 $concept->IDPlanDeCuentaMercaderia = null;
