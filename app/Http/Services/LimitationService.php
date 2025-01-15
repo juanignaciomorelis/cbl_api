@@ -15,7 +15,10 @@ use App\Models\Usuario;
 use App\Models\Inventario;
 use App\Models\SaleCondition;
 use App\Models\Compras;
+use App\Models\Integration;
+use App\Models\IntegrationPubConfig;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class LimitationService
 {
@@ -24,6 +27,7 @@ class LimitationService
     private int $planId;
     private $limitationRepository;
     private $stockRepository;
+    private int $maxUsage;
 
     public function __construct(int $userId, string $country, int $planId) {
         $this->userId = $userId;
@@ -75,6 +79,10 @@ class LimitationService
     }
 
     public function inactivateIntegrationsWithPublications(){
+        
+        //Primera parte, inactivar integraciones
+        //$this->inactivateIntegrations();
+
         $ids = $this->getIntegrations();
         if($ids) $this->deletePublications($ids);
 
@@ -407,6 +415,28 @@ class LimitationService
 
         foreach ($idsChunk as $ids) {
             $this->stockRepository->updateAllStocksByConcepts($ids);
+        }
+    }
+
+    
+    private function inactivateIntegrations() : void {
+
+        $this->maxUsage = ($this->limitationRepository->getSpecificLimitation('integrations')['max']);
+        $query = Integration::query();
+        
+        throw_if(!$count = ($query->whereNull('FechaEliminacion')->count()), new ContabiliumException('ENTITY_NOT_FOUND'));
+        if ($count > $this->maxUsage){
+            $i = 1;
+
+            $query->whereNull('FechaEliminacion')->orderBy('IDIntegracion', 'asc')->each(function ($integration) use (&$i) {
+                if ($i > $this->maxUsage) {
+                    if (IntegrationPubConfig::where('IDIntegracion',$integration->IDIntegracion)->count())
+                        while (DB::connection($this->country)->delete("DELETE TOP (1000) FROM ConfiguracionPublicacionIntegracion WHERE IDUsuario =". $this->userId ." AND IDIntegracion = ?", [$integration->IDIntegracion]));
+                    
+                    $integration->update(['FechaEliminacion' => Carbon::now()]);
+                }
+                $i++;
+            });
         }
     }
 }
