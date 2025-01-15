@@ -83,13 +83,10 @@ class LimitationService
     public function inactivateIntegrationsWithPublications(){
         
         //Primera parte, inactivar integraciones
-        //$this->inactivateIntegrations();
+        $this->inactivateIntegrations();
 
         //Segunda parte, inactibar publicaciones
-        //$this->inactivatePublications();
-
-        $ids = $this->getIntegrations();
-        if($ids) $this->deletePublications($ids);
+        $this->inactivatePublications();
 
         return response(null, 200);
     }
@@ -217,28 +214,6 @@ class LimitationService
         $this->deleteStocks();
 
         return response(null, 200);
-    }
-
-    private function getIntegrations() {
-        $integrations = new IntegrationRepository($this->userId, $this->country);
-        throw_if(!$integrationIds = $integrations->getIntegrations()->pluck('IDIntegracion')->toArray(), new ContabiliumException('ENTITY_NOT_FOUND'));
-
-        $toInactivate = array_chunk($integrationIds, 50);
-        foreach ($toInactivate as $inactivate) {
-            $integrations->inactivateIntegration($inactivate);
-        }
-
-        return $integrationIds ?? 0;
-    }
-
-    private function deletePublications($integration) {
-        $publications = new IntegrationPubConfigRepository;
-        if (!$ids = $publications->getPubByIntegration($integration)->pluck('IDConfiguracionPublicacionIntegracion')->toArray())
-            return 200;
-
-        foreach ($ids as $id) {
-            $publications->deletePubByIntegration($id);
-        }
     }
 
     private function getLimitation($planId){
@@ -433,8 +408,11 @@ class LimitationService
         if ($count > $this->maxUsage){
             $i = 1;
 
+            //Se traen todas las integraciones y se iteran
             $query->whereNull('FechaEliminacion')->orderBy('IDIntegracion', 'asc')->each(function ($integration) use (&$i) {
+                //Cuando supera la cantidad de integraciones maximas se borra la integracion
                 if ($i > $this->maxUsage) {
+                    //Se verifica que la integracion tenga publicaciones y se borran de a 1000
                     if (IntegrationPubConfig::where('IDIntegracion',$integration->IDIntegracion)->count())
                         while (DB::connection($this->country)->delete("DELETE TOP (1000) FROM ConfiguracionPublicacionIntegracion WHERE IDUsuario =". $this->userId ." AND IDIntegracion = ?", [$integration->IDIntegracion]));
                     
@@ -456,7 +434,9 @@ class LimitationService
         if ($count > $this->maxUsage){
             $i = 1;
 
+            //Se traen todas las publicaciones y se dividen en chunks de 2000
             $query->select('IDConfiguracionPublicacionIntegracion')->orderBy('IDIntegracion', 'asc')->chunkById(2000, function ($pubs) use (&$i){
+                //Si aun no se han procesado las publicaciones permitidas las saltamos y eliminamos las excedentes, caso contrario solo borramos las exedentes
                 if ($i < $this->maxUsage){
                     IntegrationPubConfig::whereIn('IDConfiguracionPublicacionIntegracion' ,$pubs->slice($this->maxUsage)->pluck('IDConfiguracionPublicacionIntegracion'))->delete();
                     $i = $this->maxUsage;
