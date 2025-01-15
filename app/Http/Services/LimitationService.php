@@ -27,6 +27,8 @@ class LimitationService
     private int $planId;
     private $limitationRepository;
     private $stockRepository;
+    
+    //Logica de contadores
     private int $maxUsage;
 
     public function __construct(int $userId, string $country, int $planId) {
@@ -82,6 +84,9 @@ class LimitationService
         
         //Primera parte, inactivar integraciones
         //$this->inactivateIntegrations();
+
+        //Segunda parte, inactibar publicaciones
+        //$this->inactivatePublications();
 
         $ids = $this->getIntegrations();
         if($ids) $this->deletePublications($ids);
@@ -436,6 +441,28 @@ class LimitationService
                     $integration->update(['FechaEliminacion' => Carbon::now()]);
                 }
                 $i++;
+            });
+        }
+    }
+
+
+    private function inactivatePublications() : void {
+
+        $this->maxUsage = ($this->limitationRepository->getSpecificLimitation('publications')['max']);
+        $query = IntegrationPubConfig::query();
+
+        throw_if(!$count = ($query->count()), new ContabiliumException('ENTITY_NOT_FOUND'));
+
+        if ($count > $this->maxUsage){
+            $i = 1;
+
+            $query->select('IDConfiguracionPublicacionIntegracion')->orderBy('IDIntegracion', 'asc')->chunkById(2000, function ($pubs) use (&$i){
+                if ($i < $this->maxUsage){
+                    IntegrationPubConfig::whereIn('IDConfiguracionPublicacionIntegracion' ,$pubs->slice($this->maxUsage)->pluck('IDConfiguracionPublicacionIntegracion'))->delete();
+                    $i = $this->maxUsage;
+                } else {
+                    IntegrationPubConfig::whereIn('IDConfiguracionPublicacionIntegracion' ,$pubs->pluck('IDConfiguracionPublicacionIntegracion'))->delete();
+                }
             });
         }
     }
