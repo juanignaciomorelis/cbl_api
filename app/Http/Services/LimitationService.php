@@ -4,8 +4,6 @@ namespace App\Http\Services;
 
 use App\Exceptions\ContabiliumException;
 use App\Repositories\Mongo\LimitationsMongoRepository;
-use App\Repositories\Mssql\IntegrationPubConfigRepository;
-use App\Repositories\Mssql\IntegrationRepository;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\UsuariosAdicionalesRepository;
 use App\Repositories\Mssql\ConceptsStockRepository;
@@ -417,9 +415,9 @@ class LimitationService
                         while (DB::connection($this->country)->delete("DELETE TOP (1000) FROM ConfiguracionPublicacionIntegracion WHERE IDUsuario =". $this->userId ." AND IDIntegracion = ?", [$integration->IDIntegracion]));
                     
                     $integration->update(['FechaEliminacion' => Carbon::now()]);
+                } else {
+                    $this->limitationRepository->addLimitationUsage('integrations', $this->planId);
                 }
-
-                if ($i <= $this->maxUsage) $this->limitationRepository->addLimitationUsage('integrations', $this->planId);
                 
                 $i++;
             });
@@ -442,6 +440,7 @@ class LimitationService
                 //Si aun no se han procesado las publicaciones permitidas las saltamos y eliminamos las excedentes, caso contrario solo borramos las exedentes
                 if ($i < $this->maxUsage){
                     IntegrationPubConfig::whereIn('IDConfiguracionPublicacionIntegracion' ,$pubs->slice($this->maxUsage)->pluck('IDConfiguracionPublicacionIntegracion'))->delete();
+                    
                     $this->limitationRepository->addLimitationUsage('publications', $this->planId, $this->maxUsage);
                     $i = $this->maxUsage;
                 } else {
