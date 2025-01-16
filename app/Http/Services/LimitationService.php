@@ -81,7 +81,8 @@ class LimitationService
     public function inactivateIntegrationsWithPublications(){
         
         //Primera parte, inactivar integraciones
-        //$this->inactivateIntegrations();
+        $this->inactivateIntegrations();
+        exit;
 
         $ids = $this->getIntegrations();
         if($ids) $this->deletePublications($ids);
@@ -435,6 +436,9 @@ class LimitationService
                     
                     $integration->update(['FechaEliminacion' => Carbon::now()]);
                 }
+
+                if ($i <= $this->maxUsage) $this->limitationRepository->addLimitationUsage('integrations', $this->planId);
+                
                 $i++;
             });
         }
