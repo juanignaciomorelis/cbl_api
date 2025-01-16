@@ -83,8 +83,7 @@ class LimitationService
     public function inactivateIntegrationsWithPublications(){
         
         //Primera parte, inactivar integraciones
-        $this->inactivateIntegrations();
-        exit;
+        //$this->inactivateIntegrations();
 
         //Segunda parte, inactibar publicaciones
         //$this->inactivatePublications();
@@ -463,6 +462,7 @@ class LimitationService
             $query->select('IDConfiguracionPublicacionIntegracion')->orderBy('IDIntegracion', 'asc')->chunkById(2000, function ($pubs) use (&$i){
                 if ($i < $this->maxUsage){
                     IntegrationPubConfig::whereIn('IDConfiguracionPublicacionIntegracion' ,$pubs->slice($this->maxUsage)->pluck('IDConfiguracionPublicacionIntegracion'))->delete();
+                    $this->limitationRepository->addLimitationUsage('publications', $this->planId, $this->maxUsage);
                     $i = $this->maxUsage;
                 } else {
                     IntegrationPubConfig::whereIn('IDConfiguracionPublicacionIntegracion' ,$pubs->pluck('IDConfiguracionPublicacionIntegracion'))->delete();
