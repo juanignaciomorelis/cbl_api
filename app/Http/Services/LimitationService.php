@@ -442,6 +442,7 @@ class LimitationService
                 //Si aun no se han procesado las publicaciones permitidas las saltamos y eliminamos las excedentes, caso contrario solo borramos las exedentes
                 if ($i < $this->maxUsage){
                     IntegrationPubConfig::whereIn('IDConfiguracionPublicacionIntegracion' ,$pubs->slice($this->maxUsage)->pluck('IDConfiguracionPublicacionIntegracion'))->delete();
+                    $this->limitationRepository->addLimitationUsage('publications', $this->planId, $this->maxUsage);
                     $i = $this->maxUsage;
                 } else {
                     IntegrationPubConfig::whereIn('IDConfiguracionPublicacionIntegracion' ,$pubs->pluck('IDConfiguracionPublicacionIntegracion'))->delete();
