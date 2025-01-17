@@ -16,9 +16,7 @@ class AuthResource extends JsonResource
      * @return array|\Illuminate\Contracts\Support\Arrayable|\JsonSerializable
      */
     public function toArray($request)
-    {
-    
-        
+    {   
         $now = Carbon::createMidnightDate();
         
         $parent = $this->principal()->with(['plan', 'plan.plan', 'rounding'])->first();
@@ -27,6 +25,15 @@ class AuthResource extends JsonResource
         ];
         
         $aditionalPayload = [
+            'VenderSinStock' => $this->VenderSinStock,
+            'ExentoIIBB' => $this->ExentoIIBB,
+            'EsAgentePercepcionIVA' => $this->EsAgentePercepcionIVA,
+            'EsAgentePercepcionIIBB' => $this->EsAgentePercepcionIIBB,
+            'EsAgenteRetencion' => $this->EsAgenteRetencion,
+            'IDJurisdiccion' => $this->IDJurisdiccion,
+            'VencimientoCobroFactura' => $this->config()->where("Nombre", "VencimientoCobroFactura")->first()?->Valor ?? null,
+            'FechaLimiteCarga' => $this->FechaLimiteCarga,
+            'FechaCierreContable' => $this->FechaCierreContable,
         ];
 
         $originalPayload = [
@@ -36,7 +43,6 @@ class AuthResource extends JsonResource
             'stockRounding' => $this->config()->where("Nombre", "CantidadDecimalesStock")->first()?->Valor ?? 2,
             'useFinalPriceWithIva' => $this->UsaPrecioFinalConIVA,
             'withBudgetIva' => $this->config()->where("Nombre", "IVAPresup")->first() ?->Valor ?? false
-
         ];
     
         return [
