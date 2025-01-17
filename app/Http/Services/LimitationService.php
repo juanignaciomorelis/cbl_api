@@ -449,4 +449,33 @@ class LimitationService
             });
         }
     }
+
+    private function inactivateProductsAndService($query){
+        $query = $query->select('IDConcepto')->where('Tipo', '!=', 'C')->whereNull('IDConceptoPadre');
+        
+        //Primero se procesan aquellos que tengan comprobantes
+        $query->whereHas('vouchersDetail')->with('publications')->chunk(8000, function (&$ids){
+            dd($ids->pluck('publications')->flatten()->filter()->pluck('IDConfiguracionPublicacionIntegracion'));
+
+            $process = [];
+
+            if ($this->count < $this->maxUsage) {
+                $usage = min($ids->count(), $this->maxUsage - $this->count);
+                $this->limitationRepository->addLimitationUsage('skus', $this->planId, $usage, true);
+                $this->count += $usage;
+
+                if ($this->count >= $this->maxUsage) $process = array_chunk($ids->skip($usage)->pluck('IDConcepto'),1000);
+                unset($usage);
+
+            }else {
+                $process = array_chunk($ids->pluck('IDConcepto'),1000);
+            }
+
+            while($process){
+                $this->processConceptInactivation($ids[0]);
+                array_shift($process);
+            }
+
+        });
+    }
 }
