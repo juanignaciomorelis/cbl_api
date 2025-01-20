@@ -36,7 +36,7 @@ class LabelService extends Service
         $this->pdf->SetFooterMargin(0);
         $this->pdf->setPrintHeader(false);
         $this->pdf->setPrintFooter(false);
-        $this->pdf->setAutoPageBreak(true,0);        
+        $this->pdf->setAutoPageBreak(true,0);
     }
 
     public function getUserLabelConfig(){
@@ -63,7 +63,7 @@ class LabelService extends Service
             match($payload['printer']){
                 'Etiquetas' => $this->labelPdf($payload),
                 'A4' => $this->A4pdf($payload),
-             };   
+             };
         }
 
         //saveLabelConfig
@@ -103,14 +103,14 @@ class LabelService extends Service
             $product = $this->sanatize($product);
 
             $this->makeLabel($product);
-        }        
+        }
     }
 
 
     private function A4pdf($payload){
         $this->orientation = 'P';
         
-        $duplicatedProducts = []; 
+        $duplicatedProducts = [];
         
         foreach ($payload['dataField'] as $product) {
             if (isset($this->quantity) && is_numeric($this->quantity) && $this->quantity > 1) {
@@ -132,7 +132,7 @@ class LabelService extends Service
         $totalRows = config($this->sizeConfig.'.table.rows');
         $totalCols = config($this->sizeConfig.'.table.colums');
         
-        if ($productCount % $totalRows == 0 || $productCount == 0) $this->pdf->AddPage('P', 'A4'); 
+        if ($productCount % $totalRows == 0 || $productCount == 0) $this->pdf->AddPage('P', 'A4');
         foreach ($duplicatedProducts as $product){
             $product = $this->sanatize($product);
 
@@ -145,9 +145,9 @@ class LabelService extends Service
 
             $productCount++;
             if ($productCount % $totalCols == 0 || $productCount == $totalProducts)$html .= '</tr>';
-            if ($productCount % $totalRows == 0 && $this->height !== 32) 
+            if ($productCount % $totalRows == 0 && $this->height !== 32)
                 $html .= '<tr> <td height="' .config($this->sizeConfig.'.table.spaceRow').'" colspan="' . $totalCols . '"></td></tr>';
-            if ($productCount % $totalRows == 0 || $productCount == $totalProducts) 
+            if ($productCount % $totalRows == 0 || $productCount == $totalProducts)
                 $html .= '</table>';
         }
 
@@ -160,7 +160,7 @@ class LabelService extends Service
             for ($i = 0; $i < $this->quantity; $i++) {
                 $this->pdf->AddPage('L', [$this->height, $this->width]);
         
-                $style = $this->htmlStyles();;
+                $style = $this->htmlStyles();
                 $html = '';
                 if(isset($product['name'])) $html .= '<p class="title" margin="0">' . htmlspecialchars($product['name'], ENT_QUOTES, 'UTF-8'). '</p>';
                 if(isset($product['code'])) $html .= '<p class="sku" margin="0">' . htmlspecialchars($product['code'], ENT_QUOTES, 'UTF-8') . '</p>';
@@ -201,7 +201,7 @@ class LabelService extends Service
                 $data = $this->pdf->serializeTCPDFtagParameters([$product['barcode'], $this->barcodeType, '', '', '', $barcodeHeight, 0.9, $this->style, 'T']);
                 if ($isExist)$html .= '<table><tr><td class="noSpacing" height="3"></td></tr></table>';
                 $html .= '<tcpdf method="write1DBarcode" params="'.$data.'" />';
-            } 
+            }
                 
           
             if ($isExist)$html .= '</td></tr></table>';
@@ -246,7 +246,7 @@ class LabelService extends Service
                     margin-bottom: -10px
                     width: 100%;
                     color: #131313;
-                }                
+                }
                 .sku {
                     font-family: "Roboto Mono", monospace;
                     font-size: '.$textSize.'vw;
@@ -287,7 +287,7 @@ class LabelService extends Service
                     margin: 0;
                     padding: 0;
                     color: #131313;
-                }                
+                }
                 .sku {
                     color: #666666;
                     font-family: "Roboto Mono", monospace;

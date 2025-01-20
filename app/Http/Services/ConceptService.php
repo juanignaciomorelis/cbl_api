@@ -14,6 +14,10 @@ use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\ConceptsStockRepository;
 use App\Repositories\Mssql\IntegrationPubConfigRepository;
+use App\Http\Services\CalculateService;
+use App\Models\PaymentsDetail;
+use App\Models\Subscription;
+use App\Repositories\Mongo\LimitationsMongoRepository;
 use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\KardexRepository;
 use App\Repositories\Mssql\PriceHistoricalRepository;
@@ -86,12 +90,13 @@ class ConceptService extends Service
         if ($concept->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($concept->IDConcepto);
     }
 
-    public function update($conceptDb, $payload, $id)
+    public function update($conceptDb, $payload, $id, $variantChild  = false)
     {
 
         foreach ($payload as $key => $value) {
             if ($conceptDb->{$key} != $value) $conceptDb->{$key} = $value;
         }
+
 
         if ($updatePrice = $conceptDb->isDirty('CostoInterno', 'PrecioUnitario', 'Rentabilidad', 'PrecioFinal')) {
             $conceptDb->FechaModificacionPrecio = $this->parseTimestamp(date('Y-m-d H:i:s'));
@@ -120,8 +125,21 @@ class ConceptService extends Service
 
         if($payload["Estado"] === "I" && $payload["Tipo"] != "C") $this->disableCombo($id);
 
-        $conceptDb->save();
         
+        //Nueva logica de limitaciones
+        if ($conceptDb->isDirty('Estado') && JWTAuth::hasLimitations()) {
+            $limitations = new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country());
+
+            //Logica para evitar que corte la ejecucion en variantes
+            if ($variantChild && !$limitations->getLimitationUsages('skus') && $payload['Estado'] == 'A')
+                return null;
+
+            if ($payload['Estado'] == 'A') $limitations->addLimitationUsage('skus', JWTAuth::plan());
+            if ($payload['Estado'] == 'I') $limitations->subtractLimitationUsage('skus', JWTAuth::plan());
+        }
+
+        $conceptDb->save();
+
         if ($updatePrice) {
             $this->conceptPrice->updateConcept($conceptDb->IDConcepto);
             if ($conceptDb->Tipo != "C") {
@@ -219,7 +237,7 @@ class ConceptService extends Service
 
 
     public function getProductsIdsByCurrency(int $currencyId): \Illuminate\Database\Eloquent\Collection
-    {   
+    {
         return $this->repository->getProductsIdsByCurrency($currencyId);
     }
 
