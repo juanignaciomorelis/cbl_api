@@ -15,6 +15,7 @@ use App\Models\SaleCondition;
 use App\Models\Compras;
 use App\Models\Integration;
 use App\Models\IntegrationPubConfig;
+use App\Models\Concept;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -28,6 +29,13 @@ class LimitationService
     
     //Logica de contadores
     private int $maxUsage;
+    private int $count;
+
+    //Borrar stock
+    private bool $delStock;
+
+    //Uso directo de SQL
+    private $db;
 
     public function __construct(int $userId, string $country, int $planId) {
         $this->userId = $userId;
@@ -144,12 +152,38 @@ class LimitationService
         return response(null, 200);
     }
 
-    public function masiveInactivateConcept($delStock = 0) {
-        if ($delStock != 0 && $delStock != 1) $delStock = 0;
+    public function masiveInactivateConcept($delStock = 0){
+        $concept = Concept::query();
+        exit;
+        throw_if(!$count = $concept->count(), new ContabiliumException('CONCEPT_NOT_FOUND'));
+        
+        $this->maxUsage = $this->limitationRepository->getSpecificLimitation('skus')['max'];
+        
+        //throw_if(($count <= $this->maxUsage), new ContabiliumException('LIMITATIONS_USAGE_NOT_EXCEEDED'));
+        unset($count);
 
-        $conceptsIds = $this->getConcepts($delStock);
-        $this->InactivateConcept($conceptsIds);
-        return response(null, 200);
+        $this->delStock = $delStock;
+        $this->db = DB::connection($this->country);
+
+        $this->db->beginTransaction();
+
+        try {
+            //Se quitan los stocks de los productos inactivos
+            $this->sanaticeStocks(clone $concept);
+
+            //Todos los combos se inactivan
+            $this->inactivateCombos(clone $concept);
+
+            //Se inicia el contador
+            $this->count = 0;
+            $this->inactivateProductsAndService(clone $concept);
+
+            $this->db->commit();
+        } catch (\Exception $e) {
+            // Si ocurre un error, revierte la transacción
+            $this->db->rollBack();
+            throw $e;
+        }
     }
     
     public function inactivateCuits(){
@@ -273,82 +307,6 @@ class LimitationService
         return $filter;
     }
 
-    private function getConcepts($delStock) {
-        $deleteIds = [];
-        $concept = (new ConceptsRepository)->getConcepts(['select' => 0, 'all' => 1])
-            ->orderBy('IDConcepto', 'ASC')
-            ->select('IDConcepto','IDConceptoPadre', 'Tipo', 'Estado')
-            ->get()
-            ->toArray();
-
-        throw_if(!$concept, new ContabiliumException('ENTITY_NOT_FOUND'));
-
-        $max = $this->limitationRepository->getSpecificLimitation('skus')['max'];
-        
-        $variantId = [];
-        $conceptId = [];
-        
-        if ($delStock) $stockRepository = new ConceptsStockRepository();
-        foreach ($concept as $ids) {
-            if ($delStock) $stockRepository->updateAllStocksByConcepts([$ids['IDConcepto']]);
-            if ($ids['Estado'] != 'A') continue;
-
-            if ($ids['IDConceptoPadre'] || in_array($ids['Tipo'], ['G','V'])){
-                if (in_array($ids['Tipo'], ['G','V']) && !isset($variantId[$ids['IDConcepto']]))
-                    $variantId[$ids['IDConcepto']] = [];
-
-                if ($ids['IDConceptoPadre']) $variantId[$ids['IDConceptoPadre']][] = $ids['IDConcepto'];
-
-            }else {
-                if ($ids['Tipo'] == 'C') $deleteIds[] = $ids['IDConcepto'];
-                else $conceptId[] = $ids['IDConcepto'];
-            }
-        }
-        unset($concept);
-        
-        $i = 1;
-        foreach ($conceptId as $id) {
-            if ($i > $max) $deleteIds[] = $id;
-            else $this->limitationRepository->addLimitationUsage('skus', $this->planId, 1, true);
-            $i++;
-        }
-
-        if ($variantId) $deleteIds = array_merge($deleteIds, $this->deleteIdVariants($i,$variantId,$max));
-
-        return $deleteIds;
-    }
-
-    private function deleteIdVariants($i, $variants, $max){
-        $deleteIds = [];
-        foreach ($variants as $parent => $child) {
-            if ($i > $max) {
-                $deleteIds[] = $parent;
-                $deleteIds = array_merge($deleteIds, $child);
-            } else{
-                $this->limitationRepository->addLimitationUsage('skus', $this->planId, 1, true);
-            }
-            
-            if ($i < $max && $child){
-                foreach ($child as $ids) {
-                    if ($i >= $max) $deleteIds[] = $ids;
-                    else $this->limitationRepository->addLimitationUsage('skus', $this->planId, 1, true);
-                    $i++;
-                }
-            }
-
-            $i++;
-        }
-        return $deleteIds;
-    }
-
-    private function inactivateConcept($ids){
-        $conceptRepository = new ConceptsRepository();
-        $conceptsIds = array_chunk($ids, 50);
-
-        foreach ($conceptsIds as $ids) {
-            $conceptRepository->inactivateConceptById($ids);
-        }
-    }
 
     private function getAdditionalUser(){
         $deleteIds = [];
@@ -395,7 +353,7 @@ class LimitationService
             $this->stockRepository->updateAllStocksByConcepts($ids);
         }
     }
-
+    
     
     private function inactivateIntegrations() : void {
 
@@ -450,32 +408,117 @@ class LimitationService
         }
     }
 
-    private function inactivateProductsAndService($query){
-        $query = $query->select('IDConcepto')->where('Tipo', '!=', 'C')->whereNull('IDConceptoPadre');
-        
-        //Primero se procesan aquellos que tengan comprobantes
-        $query->whereHas('vouchersDetail')->with('publications')->chunk(8000, function (&$ids){
-            dd($ids->pluck('publications')->flatten()->filter()->pluck('IDConfiguracionPublicacionIntegracion'));
+    //Actualmente borra todos los combos
+    private function inactivateCombos($query){
+        $start = microtime(true);
 
-            $process = [];
-
-            if ($this->count < $this->maxUsage) {
-                $usage = min($ids->count(), $this->maxUsage - $this->count);
-                $this->limitationRepository->addLimitationUsage('skus', $this->planId, $usage, true);
-                $this->count += $usage;
-
-                if ($this->count >= $this->maxUsage) $process = array_chunk($ids->skip($usage)->pluck('IDConcepto'),1000);
-                unset($usage);
-
-            }else {
-                $process = array_chunk($ids->pluck('IDConcepto'),1000);
+        $query->select('IDConcepto')->where([['Tipo','C'],['Estado', 'A']])->chunk(2090, function ($ids){
+                $this->processConceptInactivation($ids->pluck('IDConcepto')->toArray());
             }
+        );
 
-            while($process){
-                $this->processConceptInactivation($ids[0]);
-                array_shift($process);
-            }
-
-        });
+        var_dump('inactivateCombos', ($start - microtime(true)));
     }
+
+
+    //Prueba con 89752, los borra pero tira 504 igual a resolver.
+    private function inactivateProductsAndService($query){
+        set_time_limit(0);
+
+        $start = microtime(true);
+        
+        //->where('Conceptos.Estado','A') Cuando pongo el activo solo cuenta la mitad a resolver
+        $query->select(['Conceptos.IDConcepto'])
+        ->whereIn('Conceptos.Tipo', ['P', 'S'])
+        ->whereNull('Conceptos.IDConceptoPadre')
+        ->with(['publications:IDConfiguracionPublicacionIntegracion,IDConcepto']);
+
+        //Primero se procesan aquellos que tengan comprobantes
+        $query->clone()->whereHas('vouchersDetail', fn ($q) => $q->select('ComprobantesDetalle.IDDetalle'))->chunk(2000, function ($concepts) {
+            $this->processConcept($concepts);
+            gc_collect_cycles();
+        });
+
+
+        //Segundo se procesan los que no tiene comprobantes
+        $query->whereDoesntHave('vouchersDetail', fn ($query) => $query->select('ComprobantesDetalle.IDDetalle'))->chunk(2000, function ($concepts) {
+            $this->processConcept($concepts);
+            gc_collect_cycles();
+        });
+
+        var_dump('inactivateP&A', ($start - microtime(true)));
+    }
+
+
+    /**
+     * Processes a batch of concepts, respecting the user's maximum usage limit.
+     * If the user hasn't reached the limit, it processes up to the allowed number
+     * of concepts from the batch and updates the usage counter. If the limit has 
+     * already been reached, it processes the concepts in blocks of 1000, performing
+     * inactivation and desynchronization of publications as needed.
+     *
+     * @param \Illuminate\Support\Collection $concepts Batch of concepts to process.
+     */
+    private function processConcept($concepts): void {
+        if ($this->count < $this->maxUsage) {
+            $usage = min($concepts->count(), $this->maxUsage - $this->count);
+            $this->limitationRepository->addLimitationUsage('skus', $this->planId, $usage, true);
+            $this->count += $usage;
+            
+            if ($this->count >= $this->maxUsage) $concepts->slice($usage);
+            unset($usage);
+        }
+        
+        if ($this->count >= $this->maxUsage) {
+            $this->processConceptInactivation($concepts->pluck('IDConcepto'));
+
+            $pubs = $concepts->pluck('publications')->flatten()->filter()->pluck('IDConfiguracionPublicacionIntegracion');
+            if ($pubs->isNotEmpty()) {
+                $this->processPubsDesynchronize($pubs);
+            }
+        }
+    }
+
+    private function processConceptInactivation($ids) : void {
+        $this->db->table('Conceptos')->whereIn('IDConcepto', $ids)
+                        ->where([['IDUsuario', $this->userId],['Estado', 'A']])
+                        ->update([
+                            'Estado' => 'I',
+                            'Stock' => DB::raw("CASE WHEN Stock > 0 THEN 0 ELSE Stock END"),
+                            'StockMinimo' => DB::raw("CASE WHEN StockMinimo IS NOT NULL THEN NULL ELSE StockMinimo END"),
+                        ]);
+
+        if ($this->delStock) $this->updateStock($ids);
+    }
+
+    private function processPubsDesynchronize($ids) : void {
+        $this->db->table('ConfiguracionPublicacionIntegracion')->whereIn('IDConfiguracionPublicacionIntegracion', $ids)
+            ->update([
+                'ActualizaStock' => 0,
+                'NuevoPrecio' =>0
+            ]);
+    }
+
+    private function sanaticeStocks($query) : void {
+        $start = microtime(true);
+
+        $query->select('IDConcepto')->whereIn('Tipo', ['P', 'C'])
+        ->where('Estado', 'I')
+        ->where(function ($query) { $query->where('Stock', '>', 0)->orWhere('StockMinimo', '>', 0); })
+        ->chunk(2090,
+            fn ($ids) => $this->updateStock($ids->pluck('IDConcepto')->toArray())
+        );
+
+        var_dump('SanaticeStock', ($start - microtime(true)));
+    }
+
+    private function updateStock($ids): void {
+        $this->db->table('StockConceptos')->whereIn('IDConcepto', $ids)
+            ->update([
+                'Stock' => DB::raw("CASE WHEN Stock > 0 THEN 0 ELSE Stock END"),
+                'StockMinimo' => DB::raw("CASE WHEN StockMinimo > 0 THEN NULL ELSE StockMinimo END"),
+                'Reserva' => DB::raw("CASE WHEN Reserva > 0 THEN 0 ELSE Reserva END"),
+            ]);
+    }
+
 }
