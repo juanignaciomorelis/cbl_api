@@ -94,7 +94,7 @@ class UserController extends Controller
      * @return \Illuminate\Http\Response
      */
     public function validateJwt(Request $request)
-    {   
+    {
         $jwt = $request->header('Authorization');
 
         $decoded = $this->mockJwtService()->decode($jwt);
