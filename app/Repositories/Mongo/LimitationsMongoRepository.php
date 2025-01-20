@@ -97,7 +97,8 @@ class LimitationsMongoRepository {
         if ($this->country != 'ar') return 100;
        
         if (!$q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->select('limitations.'.$limitation)->first()){
-           throw new ContabiliumException("ENTITY_NOT_FOUND");
+           //Si el usuario no tiene limitaciones, se le harcodea la cantidad de usos maximos.
+            return 2147483647;
        }
        throw_if(!isset($q->limitations[$limitation]['max']), new ContabiliumException('LIMITATION_INCORRECT_PARAM'));
 
@@ -114,16 +115,24 @@ class LimitationsMongoRepository {
         if(!$query = $this->getLimitations()) $query = $this->createUserLimitation($planId);
         $limitations = $query->limitations;
 
+        throw_if(($usage > $limitations[$limitation]['max']),new ContabiliumException("LIMITATIONS_MAX_USAGE"));
+
         $isMonthly = $limitations[$limitation]['isMonthly'];
         if ($isMonthly){
-            $count = isset($limitations[$limitation]['totals'][$this->date]) 
-                        ? isset($limitations[$limitation]['totals'][$this->date]) 
+            $count = isset($limitations[$limitation]['totals'][$this->date])
+                        ? isset($limitations[$limitation]['totals'][$this->date])
                         : 0;
 
-            if ($count > 0) $limitations[$limitation]['totals'][$this->date] -= $usage;
+            if ($count > 0) {
+                $totals = $limitations[$limitation]['totals'][$this->date] - $usage;
+                $limitations[$limitation]['totals'][$this->date] = $totals > 0 ? $totals : 0;
+            }
 
         } else {
-            if ($limitations[$limitation]['totals'] > 0) $limitations[$limitation]['totals'] -= $usage;
+            if ($limitations[$limitation]['totals'] > 0) {
+                $totals = $limitations[$limitation]['totals'] - $usage;
+                $limitations[$limitation]['totals'] = $totals > 0 ? $totals : 0;
+            }
         }
 
         $query->limitations = $limitations;
