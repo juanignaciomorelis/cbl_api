@@ -44,6 +44,7 @@ class InventaryResource extends JsonResource
             "Activo"        => "active",
             "PorDefectoReservas"    => "defaultReservation",
             "FechaUltimoInventarioFisico"   => "lastDatePhysicsInventary",
+            "isLastBilled" => "isLastBilled"
         ];
     }
 }
