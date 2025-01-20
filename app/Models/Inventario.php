@@ -80,7 +80,7 @@ class Inventario extends MasterModel
 
     public function getIsLastBilledAttribute()
     {
-        return $this->attributes['isLastBilled'] ?? false;
+        return $this->attributes['isLastBilled'] ?? 0;
     }
 
     public function setIsLastBilledAttribute($value)
