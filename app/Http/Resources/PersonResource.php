@@ -44,9 +44,9 @@ class PersonResource extends JsonResource
         $map = $this->map();
         $resource = collect([]);
         foreach($query as $key){
+            if($key == "PorcentajeDescFijo") $this->{$key} = (float)$this->{$key};
             if($map[$key] ?? null) $resource->put($map[$key], $this->{$key});
         }
-
         return $resource;
     }
 
@@ -55,9 +55,9 @@ class PersonResource extends JsonResource
         $resource = collect([]);
 
         foreach($map as $key => $value){
+            if($key == "PorcentajeDescFijo") $this->{$key} = (float)$this->{$key};
             $resource->put($map[$key], $this->{$key});
         }
-
         return $resource->toArray();
     }
 
