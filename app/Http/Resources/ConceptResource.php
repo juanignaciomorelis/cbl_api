@@ -85,6 +85,4 @@ class ConceptResource extends JsonResource
         return array_flip(array_merge($map['filter'] ?? []));
     }
      
-
 }
-

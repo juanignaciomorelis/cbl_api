@@ -67,6 +67,7 @@ return [
         "FechaModificacionPrecio" => "updatedAtPrice",
         "CodigoProveedor" => "providerCode",
         "AplicaRG5329" => "RG5329",
+        "IDTasaIva" => "ivaRateId"
     ],
     "aditional-map" => [
         "IDConcepto" => "id",
