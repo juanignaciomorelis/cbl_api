@@ -15,6 +15,8 @@ use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\ConceptsStockRepository;
 use App\Repositories\Mssql\IntegrationPubConfigRepository;
 use App\Http\Services\CalculateService;
+use App\Models\PaymentsDetail;
+use App\Models\Subscription;
 use App\Repositories\Mongo\LimitationsMongoRepository;
 use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\KardexRepository;
@@ -234,7 +236,7 @@ class ConceptService extends Service
 
 
     public function getProductsIdsByCurrency(int $currencyId): \Illuminate\Database\Eloquent\Collection
-    {   
+    {
         return $this->repository->getProductsIdsByCurrency($currencyId);
     }
 

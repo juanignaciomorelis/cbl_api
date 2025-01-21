@@ -43,7 +43,7 @@ class ProductService extends Service
     
     public function store($payload, $isVariant = false, $isJob = false){
         $limitation = new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country());
-        if (!$limitation->getLimitationUsages('skus') && $payload['Estado'] == 'A') {
+        if (JWTAuth::hasLimitations() && !$limitation->getLimitationUsages('skus') && $payload['Estado'] == 'A') {
             if ($isJob) return  new ContabiliumException(['LIMITATIONS_MAX_USAGE']);
             else throw new ContabiliumException('LIMITATIONS_MAX_USAGE');
         }
