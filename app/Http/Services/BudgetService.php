@@ -6,6 +6,7 @@ use App\Models\Budget;
 use App\Models\Concept;
 use App\Models\SaleCondition;
 use App\Models\UsuariosAdicionales;
+use App\Models\Rate;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\BudgetRepository;
 use App\Exceptions\ContabiliumException;
@@ -115,6 +116,7 @@ class BudgetService extends Service
             }elseif ($concept['Estado'] != 'A') {
                 throw new ContabiliumException(['CONCEPT_SELECTED_IS_INACTIVE']);
             }
+            if($item['IDTasaIva'] && !Rate::where('IDTasaIva', $item['IDTasaIva'])->first()) throw new ContabiliumException('CONCEPT_RATE_ERROR');
         }
         return true;
      }

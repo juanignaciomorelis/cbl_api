@@ -442,6 +442,8 @@ class VariantService extends Service
             if(($payload['IDPlanDeCuentaMercaderia'] ?? null) && !\App\Models\PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $this->errors = [...$this->errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
         }
 
+        if($payload['IDTasaIva'] && !\App\Models\Rate::where('IDTasaIva', $payload['IDTasaIva'])->first()) $this->errors = [...$this->errors, 'CONCEPT_RATE_ERROR'];
+        
     }
     
     private function stockValidations($stock){
