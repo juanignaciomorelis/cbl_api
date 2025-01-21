@@ -14,17 +14,18 @@ class SaleConditionResource extends JsonResource
      */
     public function toArray($request)
     {
-        $keys = null;
-        if($request->query('select')) $keys = $this->queryParams($request->query('select'));
+        $keys = $request->query('select') ? $this->queryParams($request->query('select')) : null;
 
-        if($keys){
-            $resource = $this->mapWithQueryParams($keys);
-            return $resource->toArray();
+        if ($keys) {
+            $resource = $this->mapWithQueryParams($keys)->toArray();
+        } else {
+            $resource = $this->mapResource();
         }
 
-        $resource = $this->mapResource();
-        
-        return $resource;
+        return array_merge($resource, [
+            'default' => (string) (int) $this->PorDefecto,
+        ]);
+
     }
 
     private function queryParams($query){
