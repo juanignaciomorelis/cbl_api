@@ -18,11 +18,27 @@ class InventoryService extends Service implements Inventory
 
     public function getInventaries($queryParams){
         $query = $this->repository->getInventoriesByUser($queryParams);
-        
-        if ($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
-            return $query->paginate($this->limit);
+        $lastInventory = $this->repository->getLastInventoryBilled($queryParams);
 
-        return $query->limit($this->limit)->get();
+        if ($queryParams['paginate'] ?? null && filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN)){
+            $result = $query->paginate($this->limit);
+        }else{
+            $result = $query->limit($this->limit)->get();
+        }
+
+        if ($lastInventory) {
+            $lastBilled = $result->firstWhere('IDInventario', $lastInventory->IDInventario);
+            $lastBilled->isLastBilled = 1;
+        } else {
+            $default = $result->firstWhere('PorDefectoReservas', true);
+            if ($default) {
+                $default->isLastBilled = 1;
+            } else {
+                $result->first()->isLastBilled = 1;
+            }
+        }
+
+        return $result;
     }
 
     public function getReserveInventoryId(
