@@ -8,7 +8,6 @@ return [
     "distinct" => ["id"],
     "map" => [
         "Nombre" => "name",
-        "CobranzaAutomatica" => "automaticCollection",
     ],
     "aditional-map" => [],
 ];

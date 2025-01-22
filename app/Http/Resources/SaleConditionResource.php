@@ -24,6 +24,7 @@ class SaleConditionResource extends JsonResource
 
         return array_merge($resource, [
             'default' => (string) (int) $this->PorDefecto,
+            'automaticCollection' => (string) (int) $this->CobranzaAutomatica,
         ]);
 
     }
