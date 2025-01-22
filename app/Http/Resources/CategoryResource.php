@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use Illuminate\Http\Resources\Json\JsonResource;
+use Illuminate\Support\Collection;
 
 class CategoryResource extends JsonResource
 {
@@ -24,14 +25,27 @@ class CategoryResource extends JsonResource
         $resource = collect([]);
         foreach ($map as $key => $value) {
 
-            if (!is_array($value)) {
-                $resource->put($value, $this->{$key});
+            if ($this->{$key} instanceof Collection) {
+                $resource->put($key, $this->mapRelations($this->{$key}));
             } else {
-                $resource->put($key, $this->mapResource($map));
+                $resource->put($value, $this->{$key});
             }
         }
 
         return $resource;
+    }
+
+    private function mapRelations($subcollection): Collection
+    {
+        $subCategories = collect([]);
+        foreach ($subcollection as $subcategory) {
+            $resource = collect([]);
+            foreach ($this->mapSubCategory() as $key => $value) {
+                $resource->put($value, $subcategory->{$key});
+            }
+            $subCategories->add($resource);
+        }
+        return $subCategories;
     }
 
     private function map()
@@ -44,6 +58,13 @@ class CategoryResource extends JsonResource
             "IDPadre" => "parentId",
             "subcategories" => "subcategories"
         ];
+    }
+
+    private function mapSubCategory()
+    {
+        $map = $this->map();
+        unset($map['subcategories']);
+        return $map;
     }
 
 }
