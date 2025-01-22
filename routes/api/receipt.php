@@ -9,6 +9,7 @@ Route::middleware('auth')->group(function () {
         Route::put('receipt/{receipt}', [ReceiptController::class, 'update']);
         Route::post('receipt/export', [ReceiptController::class, 'export']);
         Route::post('receipt/{id}/export-pdf', [ReceiptController::class, 'exportToPdf']);
+        Route::get('receipt/next-number', [ReceiptController::class, 'getNextNumber']);
     });
 
     Route::apiResource('receipt',  ReceiptController::class)->only([

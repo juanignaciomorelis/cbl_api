@@ -213,6 +213,11 @@ class ReceiptService extends Service
         $this->receiptRepository->delete($id);
     }
 
+    public function getNextReceiptNumber(string $type, int $userId, int $salePointId): string
+    {
+        return $this->receiptRepository->getNextReceiptNumber($type, $userId, $salePointId);
+    }
+
     private function getReceiptAttributes(Receipt $receipt): array
     {
         $filename = $this->getFilename($receipt);

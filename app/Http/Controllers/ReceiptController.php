@@ -9,6 +9,7 @@ use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Enums\StockMovementTypeEnum;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ValidationErrorProcessingException;
+use App\Http\Requests\GetNextReceiptNumberRequest;
 use App\Http\Requests\ReceiptParameterRequest;
 use App\Http\Requests\ReceiptRequest;
 use App\Http\Resources\Collection\ReceiptCollection;
@@ -176,6 +177,15 @@ class ReceiptController extends Controller
         } catch (\Exception $e) {
             return response()->json(['message' => $e->getMessage()], 404);
         }
+    }
+
+    public function getNextNumber(GetNextReceiptNumberRequest $request)
+    {
+        return $this->receiptService->getNextReceiptNumber(
+            $request->input('type'),
+            JWTAuth::id(),
+            $request->input('salePointId')
+        );
     }
 
     /**
