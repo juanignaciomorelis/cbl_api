@@ -36,4 +36,9 @@ class CollectionPaymentMethod extends MasterModel
     {
         return $this->belongsTo(CollectionModel::class, 'IDCobranza', 'IDCobranza');
     }
+
+    public function receipt(): BelongsTo
+    {
+        return $this->belongsTo(Receipt::class, 'IDComprobanteAsociado', 'IDComprobante');
+    }
 }

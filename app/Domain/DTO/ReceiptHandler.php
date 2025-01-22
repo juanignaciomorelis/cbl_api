@@ -150,34 +150,6 @@ class ReceiptHandler
     }
 
     /**
-     * Retrieves the updated exchange rate for the user
-     *
-     * @param int|null $receiptId
-     * @param int|null $userId
-     * @param float|null $exchangeRate
-     * @param int|null $currencyId
-     * @return float
-     */
-    public function getUpdatedExchangeRate(?int $receiptId, ?int $userId, ?float $exchangeRate, ?int $currencyId): float
-    {
-        $defaultExchangeRate = 1;
-
-        if (empty($currencyId)) {
-            return $defaultExchangeRate;
-        }
-
-        if (!empty($userId) && ($this->currencyRepository->isActiveCurrency($userId, $currencyId) || !empty($receiptId))) {
-            return $exchangeRate;
-        }
-
-        if (empty($receiptId) && $exchangeRate > $defaultExchangeRate) {
-            return $this->currencyRepository->updateLastExchangeRateIfDifferent($userId, $currencyId, $exchangeRate);
-        }
-
-        return $defaultExchangeRate;
-    }
-
-    /**
      * Retrieves the updated inventory ID for the user
      *
      * @return int The ID of the updated inventory

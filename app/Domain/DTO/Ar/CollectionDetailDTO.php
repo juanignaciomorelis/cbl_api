@@ -2,33 +2,47 @@
 
 namespace App\Domain\DTO\Ar;
 
-use App\Models\Receipt;
-
 class CollectionDetailDTO
 {
-    public string $receipt = '';
-    public float $amount = 0.0;
-    public ?int $receiptId = null;
+    private int $collectionId;
+    private ?int $receiptId;
+    private ?float $amount;
+    private ?float $collectionExchangeRate;
+    private ?int $collectionCurrencyId;
 
     public function __construct(
-        string $type,
-        string $salePoint,
-        string $number,
-        float $amount,
-        int $receiptId
+        array $payload,
+        private readonly int $currencyId,
+        private readonly float $exchangeRate,
+        private readonly bool $update = false
     )
     {
-        $this->receipt = $type . ' ' . $salePoint .'-' . $number;
-        $this->amount = $amount;
-        $this->receiptId = $receiptId;
+        $this->receiptId = $payload["receiptId"] ?? null;
+        $this->amount = $payload["amount"] ?? null;
+        $this->collectionExchangeRate = $payload["exchangeRate"] ?? null;
+        $this->collectionCurrencyId = $payload["currencyId"] ?? null;
+    }
+
+    public function getAmount()
+    {
+        return $this->amount;
+    }
+
+    public function setCollectionId(int $collectionId): void
+    {
+        $this->collectionId = $collectionId;
     }
 
     public function toArray(): array
     {
         return [
-            'Comprobante' => $this->receipt,
-            'Importe' => $this->amount,
-            'IDComprobante' => $this->receiptId,
+            "IDComprobante" => $this->receiptId,
+            "IDCobranza" => $this->collectionId,
+            "Importe" => $this->amount,
+            "IDMonedaCobranza" => $this->currencyId,
+            "TipoDeCambioCobranza" => $this->exchangeRate,
+            "DifTipoDeCambio" => $this->collectionExchangeRate,
+            "IDMoneda" => $this->collectionCurrencyId,
         ];
     }
 }

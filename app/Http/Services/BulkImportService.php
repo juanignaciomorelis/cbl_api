@@ -64,7 +64,7 @@ class BulkImportService extends Service
                      'country' => JWTAuth::country(),
                      'email' => JWTAuth::emailJwt(),
                      'log' => [],
-                     'created_at' => now()->format('d-m-Y H:i:s')]
+                     'created_at' => (new BulkImportRedis)->getProcessStartDate()]
                     );
         }
         

@@ -11,6 +11,8 @@ use App\Enums\ChannelEnum;
 use App\Models\CondicionesVenta;
 use App\Models\Receipt;
 use App\Models\Usuario;
+use App\Repositories\Mssql\ReceiptRepository;
+use App\Traits\ExchangeRateTrait;
 use App\Utilities\DateParser;
 use Carbon\Carbon;
 use Illuminate\Support\Arr;
@@ -18,6 +20,8 @@ use Illuminate\Support\Str;
 
 class InvoiceDTO implements InvoiceDTOInterface
 {
+    use ExchangeRateTrait;
+
     private const VAT_RATE_10_5 = 10.5;
     private const VAT_RATE_1_5 = 1.5;
     private const VAT_RATE_21 = 21;
@@ -101,6 +105,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         ReceiptHandler  $receiptHandler = null
     )
     {
+        $receipt = $receiptId ? resolve(ReceiptRepository::class)->getReceiptsById($receiptId) : null;
         $this->user = $user;
         $this->vatCalculator = $vatCalculator;
         $this->receiptHandler = $receiptHandler;
@@ -126,7 +131,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->perceptionIIBB = $payload['perceptionIIBB'] ?? null;
         $this->salesConditionId = $this->salesConditionModel?->IDCondicionVenta ?? self::DEFAULT_SALES_CONDITION_ID;
         $this->currencyId = $payload['currencyId'] ?? self::DEFAULT_CURRENCY_ID;
-        $this->exchangeRate = $this->receiptHandler->getUpdatedExchangeRate($this->id, $this->user->IDUsuario, $payload['exchangeRate'] ?? null, $payload['currencyId'] ?? null);
+        $this->exchangeRate = $this->getUpdatedExchangeRate($this->id, $this->user->IDUsuario, $payload['exchangeRate'] ?? null, $payload['currencyId'] ?? null, $receipt?->TipoDeCambio ?? null);
         $this->attributes = $payload['attributes'] ?? null;
         $this->applyPerceptionRG5329 = $payload['applyPerceptionRG5329'] ?? false;
         $this->cae = $payload['cae'] ?? null;

@@ -3,12 +3,15 @@
 namespace App\Http\Resources;
 
 use App\Models\BudgetDetail;
+use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class BudgetDetailsResource extends JsonResource
 {
+    private int $decimals;
+
     /**
      * Transform the resource into an array.
      *
@@ -17,6 +20,8 @@ class BudgetDetailsResource extends JsonResource
      */
     public function toArray($request)
     {
+        $this->decimals = (new ConfiguracionUsuarioRepository())->getImportDecimals();
+
         $resource = $this->mapResource(array_merge(
             $this->map(),
             $this->relationsMap(),
@@ -47,6 +52,7 @@ class BudgetDetailsResource extends JsonResource
 
         }
 
+        $resource['unitPrice'] = round($resource['unitPrice'], $this->decimals);
         return $resource;
     }
 
