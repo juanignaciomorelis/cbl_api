@@ -111,7 +111,7 @@ class ReceiptService extends Service
                 userId: $user->IDUsuario,
                 invoiceDTO: $factory,
                 receipt: $receipt,
-                afterSalesOrderId: $payload['IDPuntoVenta'] ?? null,
+                afterSalesOrderId: $payload['IDOrdenVenta'] ?? null,
                 budgetId: $budgetId,
                 isNew: $isNew
             ));
@@ -129,6 +129,7 @@ class ReceiptService extends Service
             event(new InvoiceCreatedEvent(
                 $receipt,
                 $user->IDUsuario,
+                $email,
                 $country,
                 $factory->getSalesCondition(),
                 $factory->getChannelEnum()

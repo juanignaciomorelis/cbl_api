@@ -2,14 +2,36 @@
 
 namespace App\Repositories\Mssql;
 
+use App\Domain\DTO\Ar\CollectionDetailDTO;
+use App\Domain\DTO\Ar\CollectionsPaymentMethodDTO;
 use App\Domain\DTO\CollectionDTOInterface;
 use App\Models\CollectionModel;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
 
 class CollectionRepository
 {
-    public function reconciledCollection(CajasRepository $boxRepository, int $collectionId): bool
+    public function getCollectionById(?int $collectionId): ?CollectionModel
     {
+        if (!$collectionId) {
+            return null;
+        }
+        return CollectionModel::with(['collectionDetails', 'collectionPaymentMethod.receipt'])->find($collectionId);
+    }
+
+    public function checkCollectionExistence(string $type, int $pointOfSaleId, int $number): bool
+    {
+        return CollectionModel::where('Tipo', $type)
+            ->where('IDPuntoVenta', $pointOfSaleId)
+            ->where('Numero', $number)
+            ->exists();
+    }
+    public function reconciledCollection(CajasRepository $boxRepository, ?int $collectionId): bool
+    {
+        if (!$collectionId) {
+            return false;
+        }
+
         $collection = CollectionModel::with('collectionPaymentMethod')->find($collectionId);
         if (!$collection) {
             return false;
@@ -28,9 +50,22 @@ class CollectionRepository
 
     public function createCollectionWithDetailsAndPaymentMethod(CollectionDTOInterface $collectionDTO): void
     {
-        $collection = CollectionModel::create($collectionDTO->toArray());
-        $collection->collectionDetails->create($collectionDTO->getCollectionDetail()->toArray());
-        $collection->collectionPaymentMethod->create($collectionDTO->getCollectionPaymentMethod()->toArray());
+        DB::transaction(function () use ($collectionDTO) {
+            $collection = CollectionModel::create($collectionDTO->toArray());
+            foreach ($collectionDTO->getCollectionDetail() as $detail) {
+                if ($detail instanceof CollectionDetailDTO) {
+                    $detail->setCollectionId($collection->IDCobranza);
+                    $collection->collectionDetails()->create($detail->toArray());
+                }
+            }
+
+            foreach ($collectionDTO->getCollectionPaymentMethod() as $paymentMethod) {
+                if ($paymentMethod instanceof CollectionsPaymentMethodDTO) {
+                    $paymentMethod->setCollectionId($collection->IDCobranza);
+                    $collection->collectionPaymentMethod()->create($paymentMethod->toArray());
+                }
+            }
+        });
     }
 
     private function getDefaultNumberForUser(int $userId): string

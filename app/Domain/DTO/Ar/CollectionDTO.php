@@ -4,75 +4,117 @@ namespace App\Domain\DTO\Ar;
 
 use App\Domain\DTO\CollectionDTOInterface;
 use App\Enums\ReceiptTypeEnum;
+use App\Models\Persona;
 use App\Models\Receipt;
 use App\Repositories\Mssql\CollectionRepository;
+use App\Traits\ExchangeRateTrait;
 
 class CollectionDTO implements CollectionDTOInterface
 {
+    use ExchangeRateTrait;
+
+    const TYPE = 'RC';
+    const MODO = "T";
+    const IS_SENT = false;
     private ?int $collectionId;
     private ?int $personId;
-    private string $type;
-    private ?string $date;
-    private ?int $pointOfSaleId;
-    private ?string $collectionNumber;
-    private string $notes;
+    private ?string $collectionDate;
+    private ?string $salePointId;
     private ?int $currencyId;
-    private ?float $exchangeRate;
+    private ?string $documentType;
+    private ?string $documentNumber;
+    private ?string $destinationType;
+    private string $notes;
     private int $userId;
+    private string $email;
     private Receipt $receipt;
     private bool $isCreditNote;
+    private Persona $person;
+    private CollectionRepository $repository;
+    private float $exchangeRate;
+    private array $items;
+    private array $paymentMethod;
+    private bool $update = false;
 
     /**
      * Constructor for the CollectionDTO
      *
      * @param int $userId
-     * @param int $collectionId
-     * @param Receipt $receipt
+     * @param string $email
+     * @param ?int $collectionId
+     * @param array $payload
      */
     public function __construct(
         int $userId,
-        int $collectionId,
-        Receipt $receipt,
+        string $email,
+        ?int $collectionId,
+        array $payload,
     )
     {
-        $this->isCreditNote = ReceiptTypeEnum::isCreditNote($receipt->Tipo);
+        $this->isCreditNote = ReceiptTypeEnum::isCreditNote($payload['receiptType'] ?? null);
         $this->userId = $userId;
-        $this->receipt = $receipt;
+        $this->email = $email;
         $this->collectionId = $collectionId;
-        $this->personId = $receipt->IDPersona;
-        $this->type = 'RC';
-        $this->date = $receipt->FechaComprobante;
-        $this->pointOfSaleId = $receipt->IDPuntoVenta;
-        $this->notes = $this->isCreditNote ? 'Devolución de cobranza' : 'Cobranza generada automáticamente por ' . $receipt->saleCondition->Nombre;
-        $this->currencyId = $receipt->IDMoneda;
-        $this->exchangeRate = $receipt->TipoDeCambio;
-        $this->collectionNumber = resolve(CollectionRepository::class)->getNextCollectionNumber($this->type, $this->userId);
+        $this->update = $collectionId !== null;
+        $this->personId = $payload['personId'] ?? $payload['IDPersona'] ?? null;
+        $this->collectionDate = $payload['date'] ?? $payload['FechaCobranza'] ?? null;
+        $this->salePointId = $payload['salesPointId'] ?? $payload['IDPuntoVenta'] ?? null;
+        $this->currencyId = $payload['currencyId'] ?? $payload['IDMoneda'] ?? null;
+        $this->documentType = $payload['documentType'] ?? $payload['TipoDocumento'] ?? null;
+        $this->documentNumber = $payload['documentNumber'] ?? $payload['NroDocumento'] ?? null;
+        $this->destinationType = $payload['destinationType'] ?? $payload['TipoDestinatario'] ?? null;
+        $this->notes = $this->isCreditNote ? 'Devolución de cobranza' : 'Cobranza generada automáticamente por ' . $payload['saleConditionName'];
+        $this->repository = resolve(CollectionRepository::class);
+        $collection = $this->repository->getCollectionById($this->collectionId);
+        $this->exchangeRate = $this->getUpdatedExchangeRate(
+            $this->collectionId,
+            $this->userId,
+            $payload['exchangeRate'] ?? $payload['TipoDeCambio'] ?? null,
+            $payload['currencyId'] ?? $payload['IDMoneda'] ?? null,
+            $collection?->TipoDeCambio
+        );
+
+        $this->items = $payload['collectionDetails'] ?? [];
+        $this->paymentMethod = $payload['collectionPaymentMethods'] ?? [];
     }
 
-    /**
-     * Returns the collection detail for the collection.
-     *
-     * @return CollectionDetailDTO
-     */
-    public function getCollectionDetail(): CollectionDetailDTO
+    public function setCollectionDetails(array $items): void
     {
-        return new CollectionDetailDTO(
-            $this->receipt->Tipo,
-            str_pad($this->receipt->salePoint->Punto, 4, '0', STR_PAD_LEFT),
-            $this->receipt->Numero,
-            $this->receipt->Total,
-            $this->receipt->IDComprobante
-        );
+        $this->items = $items;
+    }
+
+    public function getCollectionDetail(): array
+    {
+        $items = [];
+
+        if (empty($this->items)) {
+            return $this->items;
+        }
+
+        foreach ($this->items as $item) {
+            $items[] = new CollectionDetailDTO($item, $this->currencyId, $this->exchangeRate, $this->update);
+        }
+        return $items;
     }
 
     /**
      * Returns the payment method for the collection.
      *
-     * @return CollectionsPaymentMethodDTO
+     * @return array
      */
-    public function getCollectionPaymentMethod(): CollectionsPaymentMethodDTO
+    public function getCollectionPaymentMethod(): array
     {
-        return new CollectionsPaymentMethodDTO($this->receipt, $this->isCreditNote);
+        $paymentMethod = [];
+
+        if (empty($this->paymentMethod)) {
+            return $this->paymentMethod;
+        }
+
+        foreach ($this->paymentMethod as $item) {
+            $paymentMethod[] = new CollectionsPaymentMethodDTO($item, $this->update);
+        }
+
+        return $paymentMethod;
     }
 
     /**
@@ -83,16 +125,37 @@ class CollectionDTO implements CollectionDTOInterface
     public function toArray(): array
     {
         return [
-            'IDCobranza' => $this->collectionId,
             'IDPersona' => $this->personId,
             'IDUsuario' => $this->userId,
-            'Tipo' => $this->type,
-            'Fecha' => $this->date,
-            'IDPuntoVenta' => $this->pointOfSaleId,
-            'NumeroCobranza' => $this->collectionNumber,
+            'Tipo' => self::TYPE,
+            'FechaCobranza' => $this->collectionDate,
+            'IDPuntoVenta' => $this->salePointId,
+            'Numero' => (int) $this->repository->getNextCollectionNumber(self::TYPE, $this->userId),
             'Observaciones' => $this->notes,
             'IDMoneda' => $this->currencyId,
             'TipoDeCambio' => $this->exchangeRate,
+            "FechaProceso" => now(),
+            "Modo" => self::MODO,
+            "FechaAlta" => now(),
+            "TipoDocumento" => $this->documentType,
+            "NroDocumento" => $this->documentNumber,
+            "ImporteTotal"  => $this->getTotal(),
+            "TipoDestinatario" => $this->destinationType,
+            "Enviada" => self::IS_SENT,
+            $this->getUserFieldKey() => $this->email,
         ];
     }
+
+    public function getTotal(): float
+    {
+        return collect($this->getCollectionDetail())->sum(function (CollectionDetailDTO $item) {
+            return $item->getAmount();
+        });
+    }
+
+    private function getUserFieldKey(): string
+    {
+        return $this->collectionId ? 'UsuarioModifica' : 'UsuarioAlta';
+    }
+
 }
