@@ -25,15 +25,15 @@ class AuthResource extends JsonResource
         ];
         
         $aditionalPayload = [
-            'VenderSinStock' => $this->VenderSinStock,
-            'ExentoIIBB' => $this->ExentoIIBB,
-            'EsAgentePercepcionIVA' => $this->EsAgentePercepcionIVA,
-            'EsAgentePercepcionIIBB' => $this->EsAgentePercepcionIIBB,
-            'EsAgenteRetencion' => $this->EsAgenteRetencion,
-            'IDJurisdiccion' => $this->IDJurisdiccion,
-            'VencimientoCobroFactura' => $this->config()->where("Nombre", "VencimientoCobroFactura")->first()?->Valor ?? null,
-            'FechaLimiteCarga' => $this->FechaLimiteCarga,
-            'FechaCierreContable' => $this->FechaCierreContable,
+            'sellWithOutStock' => $this->VenderSinStock,
+            'ExempIIBB' => $this->ExentoIIBB,
+            'taxCollectionAgentIVA' => $this->EsAgentePercepcionIVA,
+            'taxCollectionAgentIIBB' => $this->EsAgentePercepcionIIBB,
+            'taxWithholdingAgent' => $this->EsAgenteRetencion,
+            'IIBBJurisdictions' => $this->IDJurisdiccion,
+            'invoiceCollectionDueDates' => $this->config()->where("Nombre", "VencimientoCobroFactura")->first()?->Valor ?? null,
+            'DateOfLoadRestriction' => $this->FechaLimiteCarga,
+            'FiscalYearEndDate' => $this->FechaCierreContable,
         ];
 
         $originalPayload = [
