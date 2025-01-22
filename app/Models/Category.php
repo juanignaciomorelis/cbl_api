@@ -7,7 +7,7 @@ use App\Models\Scopes\UserScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class Categoria extends Model
+class Category extends Model
 {
     use HasFactory;
 
@@ -61,6 +61,11 @@ class Categoria extends Model
 
     public function parent()
     {
-        return $this->belongsTo(Categoria::class, 'IDPadre', 'IDCategoria');
+        return $this->belongsTo(Category::class, 'IDPadre', 'IDCategoria');
+    }
+
+    public function subcategories()
+    {
+        return $this->hasMany(Category::class, 'IDPadre');
     }
 }
