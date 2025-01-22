@@ -222,6 +222,7 @@ class ConceptService extends Service
         $payload['Descripcion'] = $payload["Descripcion"] ?? "";
         $payload['Foto'] = $payload["Foto"] ?? null;
         $payload['CodigoProveedor'] = $payload["CodigoProveedor"] ?? null;
+        $payload['IDTasaIva'] = $payload["IDTasaIva"] ?? null;
 
         if(JWTAuth::country() !== 'ar')
             unset($payload["AplicaRG5329"]);
