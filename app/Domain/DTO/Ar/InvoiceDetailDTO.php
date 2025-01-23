@@ -3,7 +3,7 @@
 namespace App\Domain\DTO\Ar;
 
 use App\Domain\DTO\InvoiceDetailDTOInterface;
-use App\Repositories\Mssql\CategoriasRepository;
+use App\Repositories\Mssql\CategoriesRepository;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\PlanDeCuentaRepository;
 
@@ -198,11 +198,11 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
             return null;
         }
 
-        if (!empty($this->categoryModel) && $this->categoryModel instanceof \App\Models\Categoria) {
+        if (!empty($this->categoryModel) && $this->categoryModel instanceof \App\Models\Category) {
             return $this->categoryModel;
         }
 
-        $categoryRepository = resolve(CategoriasRepository::class);
+        $categoryRepository = resolve(CategoriesRepository::class);
         $this->categoryModel = $categoryRepository->getCategoryById($this->categoryId);
 
         return $this->categoryModel;

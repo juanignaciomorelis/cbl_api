@@ -77,7 +77,7 @@ class ReceiptDetail extends MasterModel
 
     public function category(): BelongsTo
     {
-        return $this->belongsTo(Categoria::class, 'IDCategoria', 'IDCategoria');
+        return $this->belongsTo(Category::class, 'IDCategoria', 'IDCategoria');
     }
 
     public function inventory(): BelongsTo

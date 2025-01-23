@@ -2,9 +2,9 @@
 
 namespace App\Repositories\Mssql;
 
-use App\Models\Categoria;
+use App\Models\Category;
 
-class CategoriasRepository
+class CategoriesRepository
 {   
     private int $user_id;
     private string $country;
@@ -15,9 +15,9 @@ class CategoriasRepository
         $this->country = $country;
     }
 
-    public function create(int $user_id, string $name, int $level, $parent_id) : Categoria
+    public function create(int $user_id, string $name, int $level, $parent_id) : Category
     {
-        return Categoria::on($this->country)->create([
+        return Category::on($this->country)->create([
             'IDUsuario' => $user_id,
             'Nombre'    => $name,
             'Nivel'     => $level,
@@ -29,7 +29,7 @@ class CategoriasRepository
 
     public function createInitial() : void
     {
-        $category_parent =  Categoria::on($this->country)->create([
+        $category_parent =  Category::on($this->country)->create([
             'IDUsuario' => $this->user_id,
             'Nombre'    => 'General',
             'Nivel'     => 1,
@@ -39,7 +39,7 @@ class CategoriasRepository
         
         $categorias_child = ['General', 'Honorarios', 'Gastos varios', 'Nafta', 'Equipamiento'];
         foreach($categorias_child as $categoria_child) {
-            Categoria::on($this->country)->create([
+            Category::on($this->country)->create([
                 'IDUsuario' => $this->user_id,
                 'Nombre'    => $categoria_child,
                 'Nivel'     => 2,
@@ -48,11 +48,16 @@ class CategoriasRepository
         }
     }
 
-    public function getCategoryById(?int $id): ?Categoria
+    public function getCategoryById(?int $id): ?Category
     {
         if (!$id) {
             return null;
         }
-        return Categoria::find($id);
+        return Category::find($id);
+    }
+
+    public function getCategories()
+    {
+        return Category::with('subcategories')->whereNull('IDPadre');
     }
 }
