@@ -27,7 +27,7 @@ class AuthResource extends JsonResource
         $aditionalPayload = [
             'sellWithOutStock' => $this->VenderSinStock,
             'costCenter' => $this->UsaDivNegocio,
-            'exempIIBB' => $this->ExentoIIBB,
+            'exemptIIBB' => $this->ExentoIIBB,
             'taxCollectionAgentIVA' => $this->EsAgentePercepcionIVA,
             'taxCollectionAgentIIBB' => $this->EsAgentePercepcionIIBB,
             'taxWithholdingAgent' => $this->EsAgenteRetencion,
