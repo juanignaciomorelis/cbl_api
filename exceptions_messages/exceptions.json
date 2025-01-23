@@ -124,5 +124,6 @@
     "LIMITATIONS_UNAUTHORIZED_PLAN" : "The user must be 'PRUEBA' to run this endpoint.",
     "LIMITATIONS_UNAUTHORIZED_PLANCCESS" : "The plans entered are incorrect to generate the access limit.",
     "LIMITATIONS_MAX_USAGE" : "The user reached the limit of uses",
-    "INVENTORY_VALUATION_METHOD_ERROR": "Error in inventory valuation method"
+    "INVENTORY_VALUATION_METHOD_ERROR": "Error in inventory valuation method",
+    "CONCEPT_RATE_ERROR" : "The IVA rate not exist."
 }

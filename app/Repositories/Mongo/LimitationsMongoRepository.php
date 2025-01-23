@@ -29,7 +29,7 @@ class LimitationsMongoRepository {
     public function addLimitationUsage(string $limitation, $planId, int $usage = 1, $changeTotal = false){
         //Se agrega una validación para evitar que actualice si no es freemium
         if (!$changeTotal && !isset(config('limitations.plans')[$planId])) return 200;
-
+        
         if(!$query = $this->getLimitations()) $query = $this->createUserLimitation($planId);
 
         $limitations = $query->limitations;
@@ -115,12 +115,25 @@ class LimitationsMongoRepository {
         if(!$query = $this->getLimitations()) $query = $this->createUserLimitation($planId);
         $limitations = $query->limitations;
 
+        throw_if(($usage > $limitations[$limitation]['max']),new ContabiliumException("LIMITATIONS_MAX_USAGE"));
+
         $isMonthly = $limitations[$limitation]['isMonthly'];
-        if ($isMonthly) {
-            $count = $limitations[$limitation]['totals'][$this->date] ?? 0;
-            $limitations[$limitation]['totals'][$this->date] = max(0, $count - $usage);
+
+        if ($isMonthly){
+            $count = isset($limitations[$limitation]['totals'][$this->date])
+                        ? isset($limitations[$limitation]['totals'][$this->date])
+                        : 0;
+
+            if ($count > 0) {
+                $totals = $limitations[$limitation]['totals'][$this->date] - $usage;
+                $limitations[$limitation]['totals'][$this->date] = $totals > 0 ? $totals : 0;
+            }
+
         } else {
-            $limitations[$limitation]['totals'] = max(0, $limitations[$limitation]['totals'] - $usage);
+            if ($limitations[$limitation]['totals'] > 0) {
+                $totals = $limitations[$limitation]['totals'] - $usage;
+                $limitations[$limitation]['totals'] = $totals > 0 ? $totals : 0;
+            }
         }
 
         $query->limitations = $limitations;

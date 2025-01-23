@@ -15,6 +15,8 @@ use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\ConceptsStockRepository;
 use App\Repositories\Mssql\IntegrationPubConfigRepository;
 use App\Http\Services\CalculateService;
+use App\Models\PaymentsDetail;
+use App\Models\Subscription;
 use App\Repositories\Mongo\LimitationsMongoRepository;
 use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\KardexRepository;
@@ -222,6 +224,7 @@ class ConceptService extends Service
         $payload['Descripcion'] = $payload["Descripcion"] ?? "";
         $payload['Foto'] = $payload["Foto"] ?? null;
         $payload['CodigoProveedor'] = $payload["CodigoProveedor"] ?? null;
+        $payload['IDTasaIva'] = $payload["IDTasaIva"] ?? null;
 
         if(JWTAuth::country() !== 'ar')
             unset($payload["AplicaRG5329"]);
