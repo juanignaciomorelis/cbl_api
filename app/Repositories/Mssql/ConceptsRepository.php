@@ -9,6 +9,7 @@ use App\Models\RawsRemoved;
 use Carbon\Carbon;
 use Exception;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 
 //use App\Models\Scopes\UserScope;
 
@@ -156,9 +157,13 @@ class ConceptsRepository {
 
     public function inactivateConceptById($ids){
         if(!is_array($ids)) $ids = [$ids];
-        $q = Concept::whereIn('IDConcepto', $ids)->where('Estado', 'A');
-
-        $q->update(['Estado' => 'I', 'Stock' => 0, 'StockMinimo' => null]);
+        return Concept::whereIn('IDConcepto', $ids)
+                        ->where('Estado', 'A')
+                        ->update([
+                            'Estado' => 'I',
+                            'Stock' => DB::raw("CASE WHEN Stock > 0 THEN 0 ELSE Stock END"),
+                            'StockMinimo' => DB::raw("CASE WHEN StockMinimo IS NOT NULL THEN NULL ELSE StockMinimo END"),
+                        ]);
     }
 
     public function getNonSTypeConcepts(array $conceptIds)
