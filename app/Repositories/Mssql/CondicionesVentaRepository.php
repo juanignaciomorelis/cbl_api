@@ -3,15 +3,17 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\CondicionesVenta;
+use App\Models\Bank;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
 
 class CondicionesVentaRepository
 {   
-    private int $user_id;
-    private string $country;
+    private ?int $user_id;
+    private ?string $country;
 
-    public function __construct(int $user_id, $country)
+    public function __construct(?int $user_id = null, $country = null)
     {
         $this->user_id = $user_id;
         $this->country = $country;
@@ -30,13 +32,6 @@ class CondicionesVentaRepository
                 'Activa' => 1,
                 'FormaDePago' => 'Efectivo'
             ],
-            'Cheque' => [
-                'CobranzaAutomatica' => false,
-                'PorDefecto' => 0,
-                'IDCaja' => null,
-                'Activa' => 1,
-                'FormaDePago' => null
-            ],
             $currentAccountName => [
                 'CobranzaAutomatica' => false,
                 'PorDefecto' => 0,
@@ -45,50 +40,35 @@ class CondicionesVentaRepository
                 'FormaDePago' => null
             ],
             'MercadoPago' => [
-                'CobranzaAutomatica' => false,
+                'CobranzaAutomatica' => true,
                 'PorDefecto' => 0,
                 'IDCaja' => null,
                 'Activa' => 1,
                 'FormaDePago' => 'Transferencia'
             ],
-            'Tarjeta de debito' => [
-                'CobranzaAutomatica' => false,
-                'PorDefecto' => 0,
-                'IDCaja' => null,
-                'Activa' => 1, 
-                'FormaDePago' => null
-            ],
             'Tarjeta de credito' => [
-                'CobranzaAutomatica' => false,
+                'CobranzaAutomatica' => true,
                 'PorDefecto' => 0,
                 'IDCaja' => null,
                 'Activa' => 1, 
-                'FormaDePago' => null
-            ],
-            'Ticket' => [
-                'CobranzaAutomatica' => false,
-                'PorDefecto' => 0,
-                'IDCaja' => null,
-                'Activa' => 1, 
-                'FormaDePago' => null
-            ],
-            'PayU' => [
-                'CobranzaAutomatica' => false,
-                'PorDefecto' => 0,
-                'IDCaja' => null,
-                'Activa' => 1, 
-                'FormaDePago' => null
-            ],
-            'PagoNube' => [
-                'CobranzaAutomatica' => false,
-                'PorDefecto' => 0,
-                'IDCaja' => null,
-                'Activa' => 1, 
-                'FormaDePago' => 'Transferencia'
+                'FormaDePago' => 'Débito'
             ]
         ];
 
+        $banks = Bank::on($this->country)->where('IDUsuario', $this->user_id)->get();
+        $baseBanks = [];
+
+        foreach($banks as $bank){
+            $baseBank = $bank->baseBank->toArray();
+            $baseBanks[$baseBank['Nombre']] = ['IDBanco' => $bank['IDBanco']];
+        }
+
         foreach($condiciones as $condicion => $parametros) {
+            
+            $idBank = null;
+            if ($condicion == 'Tarjeta de credito') $idBank = $baseBanks['Default']['IDBanco'];
+            if ($condicion == 'MercadoPago') $idBank = $baseBanks['MercadoPago']['IDBanco'];
+            
             CondicionesVenta::on($this->country)->create([
                 'IDUsuario'     => $this->user_id,
                 'Activa'        => $parametros['Activa'],
@@ -97,8 +77,10 @@ class CondicionesVentaRepository
                 'CobranzaAutomatica' => $parametros['CobranzaAutomatica'],
                 'IDCaja' => $parametros['IDCaja'],
                 'PorDefecto' => $parametros['PorDefecto'],
-                'FormaDePago' => $parametros['FormaDePago']
+                'FormaDePago' => $parametros['FormaDePago'],
+                'IDBanco' => $idBank
             ]);
+
         }
     }
 
@@ -106,19 +88,16 @@ class CondicionesVentaRepository
      * Retrieves the condition of sale based on the provided condition ID or condition name. If no condition ID is provided,
      * it defaults to "Cuenta Corriente".
      *
-     * @param int|null $conditionId (optional) The ID of the condition of sale
-     * @param string|null $conditionName (optional) The name of the condition of sale
+     * @param int|string $condition
      * @return CondicionesVenta|null The retrieved condition of sale
      */
-    public function getCondition(?int $conditionId = null, ?string $conditionName = "Cuenta Corriente"): ?CondicionesVenta
+    public function getCondition(int|string $condition): ?CondicionesVenta
     {
-        return CondicionesVenta::on($this->country)
-            ->where('IDUsuario', $this->user_id)
-            ->when($conditionId, function(Builder $query) use ($conditionId) {
-                $query->where('IDCondicionVenta', $conditionId);
+        return CondicionesVenta::when(is_int($condition), function(Builder $query) use ($condition) {
+                $query->where('IDCondicionVenta', $condition);
             })
-            ->when(!$conditionId && $conditionName, function(Builder $query) use ($conditionName) {
-                $query->where('Nombre', $conditionName);
+            ->when(is_string($condition), function(Builder $query) use ($condition) {
+                $query->where('Nombre', Str::ucfirst($condition));
             })
             ->first();
     }

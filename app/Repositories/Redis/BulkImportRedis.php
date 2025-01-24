@@ -34,4 +34,9 @@ class BulkImportRedis
     public function del($redisKey) : void {
         $this->redis->del($redisKey);
     }
+
+    public function getProcessStartDate(){
+        return $this->redis->hGet('job_notify_' . JWTAuth::country() . '_' . JWTAuth::id(), 'startDate') ?? now()->format('d-m-Y H:i:s');
+    }
+
 }

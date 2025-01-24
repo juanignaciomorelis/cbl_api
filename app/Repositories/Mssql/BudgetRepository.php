@@ -7,8 +7,8 @@ use App\Models\BudgetDetail;
 use App\Models\Concept;
 use App\Providers\Addons\Facades\JWTAuth;
 use Carbon\Carbon;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class BudgetRepository
 {
@@ -175,11 +175,18 @@ class BudgetRepository
                 "Bonificacion" => $item['Bonificacion'],
                 "IDConcepto" => $item['IDConcepto'],
                 "IDMoneda" => $concept->IDMoneda,
+                "IDTasaIva" => $item['IDTasaIva']
             ]);
         }
         $budget->update([
             "ImporteTotalNeto" => round($totalNetAmount, 2),
             "ImporteTotalBruto" => round($grossTotalAmount, 2)
         ]);
+    }
+
+    public function updateStatus(int $userId, int $budgetId, string $status): void
+    {
+        $budget = Budget::where('IDUsuario', $userId)->findOrFail($budgetId);
+        $budget->update(['Estado' => $status]);
     }
 }

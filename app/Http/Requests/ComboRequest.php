@@ -60,7 +60,10 @@ class ComboRequest extends FormRequest
             'showDetailed' => 'nullable|boolean',
             'withDispatched' => 'nullable|boolean',
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
-            'image' => 'nullable|url|max:150'
+            'image' => 'nullable|url|max:150',
+            //¿Que debería pasar si no es Arg?
+            'providerCode' => 'nullable|string|max:50',
+            'ivaRateId' => 'nullable|integer'
         ];
     }
 
@@ -94,7 +97,10 @@ class ComboRequest extends FormRequest
             'showDetailed' => 'nullable|boolean',
             'withDispatched' => 'nullable|boolean',
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
-            'image' => 'nullable|url|max:150'
+            'image' => 'nullable|url|max:150',
+            //¿Que debería pasar si no es Arg?
+            'providerCode' => 'nullable|string|max:50',
+            'ivaRateId' => 'nullable|integer'
         ];
     }
 
@@ -150,6 +156,8 @@ class ComboRequest extends FormRequest
             "withDispatched" => "ConDespacho",
             "RG5329" => "AplicaRG5329",
             "image" => "Foto",
+            'providerCode' => 'CodigoProveedor',
+            'ivaRateId' => 'IDTasaIva'
         ];
     }
 

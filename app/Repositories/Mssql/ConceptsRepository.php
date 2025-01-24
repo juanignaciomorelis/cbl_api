@@ -2,17 +2,15 @@
 
 namespace App\Repositories\Mssql;
 
-use Exception;
-use Carbon\Carbon;
-use App\Models\Concept;
-use App\Models\Usuario;
-use App\Models\RawsRemoved;
-use App\Models\Scopes\UserScope;
-//use App\Models\Scopes\UserScope;
-use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
 use App\Exceptions\ContabiliumException;
+use App\Models\Concept;
 use App\Models\ConfigPublishIntegration;
+use App\Models\RawsRemoved;
+use Carbon\Carbon;
+use Exception;
+use Illuminate\Support\Arr;
+
+//use App\Models\Scopes\UserScope;
 
 
 class ConceptsRepository {
@@ -21,17 +19,17 @@ class ConceptsRepository {
         $query = Concept::query();
 
         $query->configQuery($queryParams);
-        $query->cleanList();
+        if(!isset($queryParams['all']))$query->cleanList();
 
         if(isset($queryParams['variants'])){
             if ($queryParams['variants'])$query->WhereNotNull('IDConceptoPadre')->orderBy('IDConceptoPadre','desc');
 
             if (!$queryParams['variants'])$query->WhereNull('IDConceptoPadre');
-        }  
+        }
 
         if($queryParams['status'] ?? null) $query->where('Estado', $queryParams['status']);
         
-        if($queryParams['distinct'] ?? null) $query->DistinctColumn($queryParams['distinct']); 
+        if($queryParams['distinct'] ?? null) $query->DistinctColumn($queryParams['distinct']);
         
         if($queryParams['search'] ?? null) $query->search($queryParams['search']);
         
@@ -43,9 +41,9 @@ class ConceptsRepository {
 
         $query->when($queryParams["subHeading"] ?? null, fn($q) => $q->where('IDSubRubro', $queryParams["subHeading"]));
 
-        $query->when($queryParams["heading"] ?? null, fn($q) => $q->where('IDRubro', $queryParams["heading"]));         
+        $query->when($queryParams["heading"] ?? null, fn($q) => $q->where('IDRubro', $queryParams["heading"]));
         
-        $query->when(!Arr::exists($queryParams,'select') , 
+        $query->when(!Arr::exists($queryParams,'select') ,
             fn($q) => $q->with('combo')
         );
         
@@ -154,5 +152,20 @@ class ConceptsRepository {
     
     public function getConceptBySku(string $code) {
         return Concept::where('Codigo', $code)->first();
+    }
+
+    public function inactivateConceptById($ids){
+        if(!is_array($ids)) $ids = [$ids];
+        $q = Concept::whereIn('IDConcepto', $ids)->where('Estado', 'A');
+
+        $q->update(['Estado' => 'I', 'Stock' => 0, 'StockMinimo' => null]);
+    }
+
+    public function getNonSTypeConcepts(array $conceptIds)
+    {
+        return Concept::with('combo')
+            ->whereIn('IDConcepto', $conceptIds)
+            ->where('Tipo', '!=', 'S')
+            ->get();
     }
 }

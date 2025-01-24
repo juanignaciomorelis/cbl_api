@@ -40,4 +40,9 @@ class HeadingRepository extends Heading{
     public function getSubHeadingsList(array $ids){
         return Heading::whereIn('IDRubroPadre', $ids)->orderBy('Nombre', 'ASC');
     }
+
+
+    public function getSubHeadingByName(string $name, $parent){
+        return Heading::where([['IDRubroPadre', $parent],['Nombre', $name]])->first();
+    }
 }

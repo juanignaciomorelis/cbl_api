@@ -57,7 +57,8 @@ class StepRequest extends FormRequest
            'currencyId' => 'required|integer',
            'status' => ['required', Rule::in(['A', 'I'])],
            'description' => 'nullable|string|max:500',
-           'iva' => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3']
+           'iva' => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
+           'ivaRateId' => 'nullable|integer'
        ]; 
     }
     
@@ -69,6 +70,7 @@ class StepRequest extends FormRequest
            'type' => ['required', Rule::in(['P', 'S'])],
            'code' => 'required|string|max:50',
            'iva' => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
+           'ivaRateId' => 'nullable|integer',
            'status' => ['required', Rule::in(['A', 'I'])],
            'attribute' => 'required',
            'attribute.*.id' => 'required|integer',
@@ -94,8 +96,9 @@ class StepRequest extends FormRequest
            'variant.*.profitability' => 'nullable|numeric|min:0|decimal:0,3',
            'variant.*.unitPrice' => 'required|numeric|min:0|decimal:0,3',
            'variant.*.iva' => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
+           'variant.*.ivaRateId' => 'nullable|integer',
+           'variant.*.providerCode' => 'nullable|string|max:50',
            'variant.*.minStock' => 'nullable|integer|min:0|max_digits:10',
-           //'variant.*.stock' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required', 'nullable'),
            'variant.*.stock' => 'nullable',
            'variant.*.stock.*.stock' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|numeric|min:0|decimal:0,4', 'nullable'),
            'variant.*.stock.*.inventary' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|integer', 'nullable')

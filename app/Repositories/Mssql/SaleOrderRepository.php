@@ -4,6 +4,7 @@ namespace App\Repositories\Mssql;
 
 use App\Models\SaleOrder;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 class SaleOrderRepository
 {
@@ -45,7 +46,7 @@ class SaleOrderRepository
 
     public function getById($id)
     {
-        return SaleOrder::with(['buyerPerson', 'receipt', 'inventory', 'integration',])->findOrFail($id);
+        return SaleOrder::with(['buyerPerson', 'receipt', 'inventory', 'integration', 'saleOrderDetail'])->findOrFail($id);
     }
 
     public function create($data)
@@ -68,6 +69,34 @@ class SaleOrderRepository
     }
 
     /**
+     * Unlink the sale orders by the given IDs.
+     *
+     * @param int|null $beforeSaleOrderId The before sale order ID.
+     * @param int|null $afterSaleOrderId The after sale order ID.
+     * @param int|null $receiptId The receipt ID.
+     * @return void
+     */
+    public function unlinkOrders(?int $beforeSaleOrderId, ?int $afterSaleOrderId, ?int $receiptId): void
+    {
+        if ($this->shouldUnlinkOrders($beforeSaleOrderId, $afterSaleOrderId, $receiptId)) {
+            $saleOrders = SaleOrder::where('IDComprobante', $receiptId)->get();
+            $this->updateSaleOrdersToPending($saleOrders);
+        }
+    }
+
+    public function finalizeSaleOrder(int $userId, int $saleOrderId, int $receiptId): void
+    {
+        DB::transaction(function () use ($userId, $saleOrderId, $receiptId) {
+            SaleOrder::where('IDOrdenVenta', $saleOrderId)
+                ->where('IDUsuario', $userId)
+                ->update([
+                    'Estado' => 'Finalizada',
+                    'IDComprobante' => $receiptId,
+                ]);
+        });
+    }
+
+    /**
      * Set the limit for the query results.
      *
      * @param int|null $limit The limit for the query results.
@@ -80,5 +109,22 @@ class SaleOrderRepository
 
         $limit = (is_null($limit) || $limit <= 0) ? $defaultLimit : $limit;
         $this->limit = min($limit, $maxLimit);
+    }
+
+    private function shouldUnlinkOrders(?int $beforeSaleOrderId, ?int $afterSaleOrderId, ?int $receiptId): bool
+    {
+        return !empty($beforeSaleOrderId) && !empty($afterSaleOrderId)
+            && !empty($receiptId) && $beforeSaleOrderId !== $afterSaleOrderId;
+    }
+
+    private function updateSaleOrdersToPending($saleOrders): void
+    {
+        DB::transaction(function () use ($saleOrders) {
+            $saleOrders->each(function ($saleOrder) {
+                $saleOrder->IDComprobante = null;
+                $saleOrder->Estado = 'Pendiente';
+                $saleOrder->save();
+            });
+        });
     }
 }

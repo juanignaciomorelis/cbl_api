@@ -3,32 +3,60 @@
 namespace Domain\Validation\Ar;
 
 use App\Domain\Validation\Ar\ReceiptValidationStrategy;
+use App\Models\Receipt;
+use App\Models\Usuario;
+use App\Repositories\Mssql\CollectionDetailRepository;
+use App\Repositories\Mssql\EntryRepository;
+use App\Repositories\Mssql\PersonaRepository;
+use App\Repositories\Mssql\ReceiptRepository;
+use App\Repositories\Mssql\UserRepository;
 use Illuminate\Validation\ValidationException;
+use Mockery\MockInterface;
 use Tests\TestCase;
 
 class ReceiptValidationStrategyTest extends TestCase
 {
 
-    protected $userId;
+    protected $user;
 
     protected $country;
 
+    private $email;
+
     protected $receiptValidationStrategy;
 
-    protected function setUp(): void
+    public function setUp(): void
     {
         parent::setUp();
-        $this->userId = 2;
+        $this->user = new Usuario(['IDUsuario' => 2]);
         $this->country = 'ar';
-        $this->receiptValidationStrategy = new ReceiptValidationStrategy($this->userId, $this->country);
+        $this->email = 'test@example.com';
+        $planEndDate = now();
+
+        $this->receiptValidationStrategy = new ReceiptValidationStrategy(
+            $this->user,
+            $this->email,
+            $this->country,
+            $planEndDate
+        );
     }
 
-    public function testValid()
+    public function testValidStrategy()
     {
-        $data = $this->mockData();
+        $data = $this->mockPayload(
+            userId: $this->user->IDUsuario,
+        );
+
+        $this->builderMock($data, $this->country);
+
         $rules = $this->receiptValidationStrategy->getRules($data);
         $this->assertIsArray($rules);
-        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $validator = validator(
+            $data,
+            $rules,
+            $this->receiptValidationStrategy->getMessages(),
+            $this->receiptValidationStrategy->getAttributes()
+        );
         $this->assertTrue($validator->passes());
     }
 
@@ -36,32 +64,32 @@ class ReceiptValidationStrategyTest extends TestCase
     public function testGetRulesValidData()
     {
         // Test with valid data
-        $data = $this->mockData();
+        $data = $this->mockPayload();
+        $this->builderMock($data, $this->country);
+
         $data['id'] = 1;
         $result = $this->receiptValidationStrategy->getRules($data);
         $this->assertIsArray($result);
         $this->assertArrayHasKey('id', $result);
         $this->assertArrayHasKey('sales_point_id', $result);
         $this->assertArrayHasKey('type', $result);
-        $this->assertArrayHasKey('document_number', $result);
+        $this->assertArrayHasKey('person.document_number', $result);
         $this->assertArrayHasKey('receipt_date', $result);
         $this->assertArrayHasKey('expiration_date', $result);
         $this->assertArrayHasKey('type_concept', $result);
-        $this->assertArrayHasKey('sent', $result);
         $this->assertArrayHasKey('amount_not_recorded', $result);
         $this->assertArrayHasKey('vat_perception', $result);
         $this->assertArrayHasKey('perception_iibb', $result);
         $this->assertArrayHasKey('currency_id', $result);
         $this->assertArrayHasKey('exchange_rate', $result);
-        $this->assertArrayHasKey('apply_perception_rg5329', $result);
         $this->assertArrayHasKey('person_id', $result);
 
         // Assert that keys have expected values
         $this->assertEquals('required', $result['sales_point_id'][0]);
         $this->assertEquals('required', $result['type'][0]);
         $this->assertEquals('required', $result['recipient_type']);
-        $this->assertEquals('required', $result['document_type'][0]);
-        $this->assertEquals('required', $result['document_number'][0]);
+        $this->assertEquals('required', $result['person.document_type'][0]);
+        $this->assertEquals('required_with:person.document_type', $result['person.document_number'][0]);
     }
 
     public function testGetRulesInvalidData()
@@ -75,588 +103,671 @@ class ReceiptValidationStrategyTest extends TestCase
 
     public function testValidatesTypeFieldIsRequired()
     {
-        $data = $this->mockData();
-        unset($data['type']);
+        $data = $this->mockPayload(
+            type: null
+        );
+        $this->builderMock($data, $this->country);
+
         $rules = $this->receiptValidationStrategy->getRules($data);
 
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('type', $errors);
-            $this->assertEquals('Tenés que indicar el tipo de comprobante.', $errors['type'][0]);
-        }
+        $validator = validator(
+            $data,
+            $rules,
+            $this->receiptValidationStrategy->getMessages(),
+            $this->receiptValidationStrategy->getAttributes()
+        );
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('type', $errors);
+        $this->assertEquals('Tenés que indicar el tipo de comprobante.', $errors['type'][0]);
+    }
+
+    public function testDocumentNumberWithCUIT()
+    {
+        $data = $this->mockPayload(
+            documentType: 'CUIT',
+            documentNumber: '20123456789',
+        );
+        $this->builderMock($data, $this->country);
+        $rules = $this->receiptValidationStrategy->getRules($data);
+
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('person.document_number', $errors);
+        $this->assertEquals('El número de documento no es válido.', $errors['person.document_number'][0]);
+    }
+
+    public function testDocumentNumberWithDNI()
+    {
+        $data = $this->mockPayload(
+            documentNumber: '12345678902',
+        );
+
+        $this->builderMock($data, $this->country);
+
+        $rules = $this->receiptValidationStrategy->getRules($data);
+
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('person.document_number', $errors);
+        $this->assertEquals('El número de documento no es válido.', $errors['person.document_number'][0]);
     }
 
     public function testValidatesTypeField()
     {
-        $data = $this->mockData();
-        $data['type'] = 'INVALID';
+        $data = $this->mockPayload(
+            type: 'NXC'
+        );
+        $this->builderMock($data);
         $rules = $this->receiptValidationStrategy->getRules($data);
 
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('type', $errors);
-            $this->assertEquals('El tipo de comprobante seleccionado no es válido.', $errors['type'][0]);
-        }
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('type', $errors);
+        $this->assertEquals('El tipo de comprobante seleccionado no es válido.', $errors['type'][0]);
     }
 
     public function testExportInvoiceRuleFailsWhenItemsHaveVat()
     {
-        $data = $this->mockData();
-        $data['type'] = 'FCE';
-        $data['vat_perception'] = number_format(0.0, 2, '.', '');
-        $data['perception_iibb'] = number_format(0.0, 2, '.', '');
-        $data['items'] = [
-            ['vat' => 10], // Producto con IVA
-        ];
+        $data = $this->mockPayload(
+            type: 'FCE',
+            items: [
+                [
+                    'unit_price' => 100,
+                    'vat' => 10
+                ],
+            ]
+        );
 
+        $this->builderMock($data, $this->country);
         $rules = $this->receiptValidationStrategy->getRules($data);
 
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('type', $errors);
-            $this->assertEquals('Los comprobantes de exportación estan exentos de IVA, por favor modifique el IVA de los productos.', $errors['type'][0]);
-        }
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('type', $errors);
+        $this->assertEquals('Los comprobantes de exportación estan exentos de IVA, por favor modifique el IVA de los productos.', $errors['type'][0]);
     }
 
     public function testExportInvoiceRuleFailsWhenPerceptionsArePresent()
     {
-        $data = $this->mockData();
-        $data['type'] = 'FCE';
-        $data['vat_perception'] = number_format(1.0, 2, '.', '');
-        $data['perception_iibb'] = number_format(0.0, 2, '.', '');;
-        $data['items'] = [];
-
-        $rules = $this->receiptValidationStrategy->getRules($data);
-
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('type', $errors);
-            $this->assertEquals('Los comprobantes de exportación estan exentos de percepciones.', $errors['type'][0]);
-        }
-    }
-
-    public function testExportInvoiceRulePassesWhenNoVatAndNoPerceptions()
-    {
-        $data = $this->mockData();
-        $data['type'] = 'FCE';
-        $data['vat_perception'] = number_format(0.0, 2, '.', '');
-        $data['perception_iibb'] = number_format(0.0, 2, '.', '');
-        $data['items'] = [
-            ['vat' => 0], // Producto con IVA
-        ];
-
+        $data = $this->mockPayload(
+            type: 'FCE',
+            VATPerception: 1.0,
+            items: [
+                [
+                    'receipt_id' => 1,
+                    'quantity' => 1,
+                    'unit_price' => 100,
+                    'vat' => 0
+                ],
+            ]
+        );
+        $this->builderMock($data, $this->country);
         $rules = $this->receiptValidationStrategy->getRules($data);
 
         $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
-        $this->assertTrue($validator->passes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('type', $errors);
+        $this->assertEquals('Los comprobantes de exportación estan exentos de percepciones, por favor modifique las percepciones de IVA e IIBB.', $errors['type'][0]);
     }
 
     public function testCreditNoteRuleFailsWhenReceiptHasAssociatedCharges()
     {
-        $data = $this->mockData();
-        $data['type'] = 'NCA';
-        $data['id'] = 15057613;
-
-        $rules = $this->receiptValidationStrategy->getRules($data);
-
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('type', $errors);
-            $this->assertEquals('No se puede guardar como nota de crédito porque tiene una cobranza asociada.', $errors['type'][0]);
-        }
-    }
-
-    public function testCreditNoteRulePassesWhenReceiptHasNoAssociatedCharges()
-    {
-        $data = $this->mockData();
-        $data['type'] = 'NCA';
-        $data['id'] = 1;
-
+        $data = $this->mockPayload(
+            id: 1,
+            type: 'NCA'
+        );
+        $this->builderMock($data, associatedCharges: true);
         $rules = $this->receiptValidationStrategy->getRules($data);
 
         $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
-        $this->assertTrue($validator->passes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('type', $errors);
+        $this->assertEquals('No se puede guardar como nota de crédito porque tiene una cobranza asociada.', $errors['type'][0]);
     }
 
     public function testValidatesModeFieldIsRequired()
     {
-        $data = $this->mockData();
-        unset($data['mode']);
+        $data = $this->mockPayload(
+            mode: null
+        );
+        $this->builderMock($data, $this->country);
         $rules = $this->receiptValidationStrategy->getRules($data);
-
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('mode', $errors);
-            $this->assertEquals('El modo es obligatorio.', $errors['mode'][0]);
-        }
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('mode', $errors);
+        $this->assertEquals('El modo es obligatorio.', $errors['mode'][0]);
     }
 
     public function testValidatesModeField()
     {
-        $data = $this->mockData();
-        $data['mode'] = 'G';
+        $data = $this->mockPayload(
+            mode: 'G'
+        );
+        $this->builderMock($data, $this->country);
         $rules = $this->receiptValidationStrategy->getRules($data);
 
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('mode', $errors);
-            $this->assertEquals('El modo seleccionado no es válido.', $errors['mode'][0]);
-        }
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('mode', $errors);
+        $this->assertEquals('El modo seleccionado no es válido.', $errors['mode'][0]);
     }
 
     public function testValidatesClosedPeriodFailsForDateInClosedPeriod()
     {
-        $userId = 26;
-        $country = 'ar';
-        $receiptValidationStrategy = new ReceiptValidationStrategy($userId, $country);
-        $data = $this->mockData();
-        $data['receipt_date'] = '14/08/2024';
-        $rules = $receiptValidationStrategy->getRules($data);
-
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('receipt_date', $errors);
-            $this->assertEquals('No puede agregar ni modificar un comprobante que se encuentre en un periodo cerrado.', $errors['receipt_date'][0]);
-        }
-    }
-
-    public function testValidatesClosedPeriodPassesForDateNotInClosedPeriod()
-    {
-        $userId = 26;
-        $country = 'ar';
-        $receiptValidationStrategy = new ReceiptValidationStrategy($userId, $country);
-        $data = $this->mockData();
-        $data['receipt_date'] = '02/01/2022';
-        $data['expiration_date'] = '03/01/2022';
-        $data['sales_point_id'] = 25;
-        $data['person_id'] = 6376;
-        $rules = $receiptValidationStrategy->getRules($data);
+        $data = $this->mockPayload(
+            receiptDate: now()->format('d/m/Y')
+        );
+        $this->builderMock($data, $this->country, isEntry: false);
+        $rules = $this->receiptValidationStrategy->getRules($data);
 
         $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
-        $this->assertTrue($validator->passes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('receipt_date', $errors);
+        $this->assertEquals('No puede agregar ni modificar un comprobante que se encuentre en un periodo cerrado.', $errors['receipt_date'][0]);
     }
 
     public function testValidatesReceiptDateFailsForInvalidDate()
     {
-        $userId = 58006;
-        $country = 'ar';
-        $receiptValidationStrategy = new ReceiptValidationStrategy($userId, $country);
-        $data = $this->mockData();
-        $data['receipt_date'] = '21/12/2023';
-        $rules = $receiptValidationStrategy->getRules($data);
+        $data = $this->mockPayload(
+            receiptDate: now()->format('d/m/Y'),
+        );
+        $this->builderMock($data, $this->country, userLoadLimitDate: false);
+        $rules = $this->receiptValidationStrategy->getRules($data);
 
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('receipt_date', $errors);
-            $this->assertEquals('No puede agregar ni modificar un comprobante con fecha anterior a la fecha límite de carga. Revisa tu configuración desde Mi cuenta > Datos de mi empresa > Datos impositivos.', $errors['receipt_date'][0]);
-        }
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('receipt_date', $errors);
+        $this->assertEquals('No puede agregar ni modificar un comprobante con fecha anterior a la fecha límite de carga. Revisa tu configuración desde Mi cuenta > Datos de mi empresa > Datos impositivos.', $errors['receipt_date'][0]);
     }
 
     public function testExpirationDateIsRequired()
     {
-        $data = $this->mockData();
-        unset($data['expiration_date']);
+        $data = $this->mockPayload(
+            expirationDate: null
+        );
+        $this->builderMock($data, $this->country);
         $rules = $this->receiptValidationStrategy->getRules($data);
 
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('expiration_date', $errors);
-            $this->assertEquals('Tenés que ingresar la fecha de vencimiento.', $errors['expiration_date'][0]);
-        }
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('expiration_date', $errors);
+        $this->assertEquals('Tenés que ingresar la fecha de vencimiento.', $errors['expiration_date'][0]);
     }
 
     public function testExpirationDateMustBeAfterReceiptDate()
     {
-        $data = $this->mockData();
-        $data['expiration_date'] = '01/01/2022';
-        $data['receipt_date'] = '02/01/2022';
+        $data = $this->mockPayload(
+            receiptDate: now()->format('d/m/Y'),
+            expirationDate: now()->subDay()->format('d/m/Y'),
+        );
+        $this->builderMock($data, $this->country);
         $rules = $this->receiptValidationStrategy->getRules($data);
 
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('expiration_date', $errors);
-            $this->assertEquals('La fecha de vencimiento tiene que ser posterior a la fecha de emisión.', $errors['expiration_date'][0]);
-        }
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('expiration_date', $errors);
+        $this->assertEquals('La fecha de vencimiento tiene que ser posterior a la fecha de emisión.', $errors['expiration_date'][0]);
     }
 
     public function testNumberIsRequired()
     {
-        $data = $this->mockData();
-        unset($data['number']);
+        $data = $this->mockPayload(
+            number: null
+        );
+        $this->builderMock($data, $this->country);
         $rules = $this->receiptValidationStrategy->getRules($data);
 
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('number', $errors);
-            $this->assertEquals('Tenés que ingresar el número.', $errors['number'][0]);
-        }
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('number', $errors);
+        $this->assertEquals('Tenés que ingresar el número de comprobante.', $errors['number'][0]);
+    }
+
+    public function testCheckReceiptAttributesRuleWhenInvoiceWithSameAttributesExists()
+    {
+        $data = $this->mockPayload(
+            personId: 5,
+            number: '00000001',
+            fceMiPyME: true,
+        );
+        $this->builderMock($data, $this->country, findExistingInvoice: true);
+        $rules = $this->receiptValidationStrategy->getRules($data);
+
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('number', $errors);
+        $this->assertEquals('Ya existe el tipo de comprobante y número de comprobante para el proveedor/Cliente seleccionado.', $errors['number'][0]);
     }
 
     public function testValidatesTypeConceptFieldIsRequiredAndNumeric()
     {
-        $data = $this->mockData();
-        unset($data['type_concept']);
+        $data = $this->mockPayload(
+            typeConcept: null
+        );
+        $this->builderMock($data, $this->country);
         $rules = $this->receiptValidationStrategy->getRules($data);
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('type_concept', $errors);
+        $this->assertEquals('Tenés que ingresar el tipo de concepto.', $errors['type_concept'][0]);
 
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('type_concept', $errors);
-            $this->assertEquals('Tenés que ingresar el tipo de concepto.', $errors['type_concept'][0]);
-        }
-
-        $data['type_concept'] = 'abc';
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('type_concept', $errors);
-            $this->assertEquals('El tipo de concepto tiene que ser un valor numérico.', $errors['type_concept'][0]);
-        }
-    }
-
-    public function testValidatesSentFieldIsRequiredAndBoolean()
-    {
-        $data = $this->mockData();
-        unset($data['sent']);
-        $rules = $this->receiptValidationStrategy->getRules($data);
-
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('sent', $errors);
-            $this->assertEquals('El campo "enviado" es obligatorio.', $errors['sent'][0]);
-        }
-
-        $data['sent'] = 'invalid';
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('sent', $errors);
-            $this->assertEquals('El campo "enviado" tiene que ser verdadero o falso.', $errors['sent'][0]);
-        }
+        $data = $this->mockPayload(
+            typeConcept: 'abc'
+        );
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('type_concept', $errors);
+        $this->assertEquals('El tipo de concepto tiene que ser un valor numérico.', $errors['type_concept'][0]);
     }
 
     public function testValidatesAmountNotRecordedFieldIsRequiredDecimalAndMinZero()
     {
-        $data = $this->mockData();
-        unset($data['amount_not_recorded']); // Eliminar 'amount_not_recorded' para probar que es requerido
+        $data = $this->mockPayload(
+            amountNotRecorded: null
+        );
+        $this->builderMock($data, $this->country);
         $rules = $this->receiptValidationStrategy->getRules($data);
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('amount_not_recorded', $errors);
+        $this->assertEquals('Tenés que ingresar el monto no registrado.', $errors['amount_not_recorded'][0]);
 
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('amount_not_recorded', $errors);
-            $this->assertEquals('Tenés que ingresar el monto no registrado.', $errors['amount_not_recorded'][0]);
-        }
+        $data = $this->mockPayload(
+            amountNotRecorded: 'invalid'
+        );
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('amount_not_recorded', $errors);
+        $this->assertEquals('El monto no registrado tiene que ser un valor decimal.', $errors['amount_not_recorded'][0]);
 
-        $data['amount_not_recorded'] = 'invalid'; // Asignar un valor no decimal
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('amount_not_recorded', $errors);
-            $this->assertEquals('El monto no registrado tiene que ser un valor decimal.', $errors['amount_not_recorded'][0]);
-        }
-
-        $data['amount_not_recorded'] = '-1.00'; // Asignar un valor menor a 0
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('amount_not_recorded', $errors);
-            $this->assertEquals('El monto no registrado tiene que ser mayor o igual a 0.', $errors['amount_not_recorded'][0]);
-        }
+        $data = $this->mockPayload(
+            amountNotRecorded: '-1.00'
+        );
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('amount_not_recorded', $errors);
+        $this->assertEquals('El monto no registrado tiene que ser mayor o igual a 0.', $errors['amount_not_recorded'][0]);
     }
 
     public function testValidatesVatPerceptionFieldIsRequiredDecimalAndMinZero()
     {
-        $data = $this->mockData();
-        $data['vat_perception'] = null; // Eliminar 'vat_perception' para probar que es requerido
+        $data = $this->mockPayload(
+            VATPerception: null
+        );
+        $this->builderMock($data, $this->country);
         $rules = $this->receiptValidationStrategy->getRules($data);
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('vat_perception', $errors);
+        $this->assertEquals('Tenés que ingresar la percepción de IVA.', $errors['vat_perception'][0]);
 
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('vat_perception', $errors);
-            $this->assertEquals('Tenés que ingresar la percepción de IVA.', $errors['vat_perception'][0]);
-        }
+        $data = $this->mockPayload(
+            VATPerception: 'invalid'
+        );
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('vat_perception', $errors);
+        $this->assertEquals('La percepción de IVA tiene que ser un valor decimal.', $errors['vat_perception'][0]);
 
-        $data['vat_perception'] = 'invalid'; // Asignar un valor no decimal
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('vat_perception', $errors);
-            $this->assertEquals('La percepción de IVA tiene que ser un valor decimal.', $errors['vat_perception'][0]);
-        }
-
-        $data['vat_perception'] = '-1.00'; // Asignar un valor menor a 0
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('vat_perception', $errors);
-            $this->assertEquals('La percepción de IVA tiene que ser mayor o igual a 0.', $errors['vat_perception'][0]);
-        }
+        $data = $this->mockPayload(
+            VATPerception: '-1.00'
+        );
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('vat_perception', $errors);
+        $this->assertEquals('La percepción de IVA tiene que ser mayor o igual a 0.', $errors['vat_perception'][0]);
     }
 
-    public function testValidatesPerceptionIibbFieldIsRequiredDecimalAndMinZero()
+    public function testValidatesPerceptionIIBBFieldIsRequiredDecimalAndMinZero()
     {
-        $data = $this->mockData();
-        $data['perception_iibb'] = null; // Eliminar 'perception_iibb' para probar que es requerido
+        $data = $this->mockPayload(
+            perceptionIIBB: null
+        );
+        $this->builderMock($data, $this->country);
         $rules = $this->receiptValidationStrategy->getRules($data);
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('perception_iibb', $errors);
+        $this->assertEquals('Tenés que ingresar la percepción de IIBB.', $errors['perception_iibb'][0]);
 
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('perception_iibb', $errors);
-            $this->assertEquals('Tenés que ingresar la percepción de IIBB.', $errors['perception_iibb'][0]);
-        }
+        $data = $this->mockPayload(
+            perceptionIIBB: 'invalid'
+        );
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('perception_iibb', $errors);
+        $this->assertEquals('La percepción de IIBB tiene que ser un valor decimal.', $errors['perception_iibb'][0]);
 
-        $data['perception_iibb'] = 'invalid'; // Asignar un valor no decimal
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('perception_iibb', $errors);
-            $this->assertEquals('La percepción de IIBB tiene que ser un valor decimal.', $errors['perception_iibb'][0]);
-        }
-
-        $data['perception_iibb'] = '-1.00'; // Asignar un valor menor a 0
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('perception_iibb', $errors);
-            $this->assertEquals('La percepción de IIBB tiene que ser mayor o igual a 0.', $errors['perception_iibb'][0]);
-        }
+        $data = $this->mockPayload(
+            perceptionIIBB: '-1.00'
+        );
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('perception_iibb', $errors);
+        $this->assertEquals('La percepción de IIBB tiene que ser mayor o igual a 0.', $errors['perception_iibb'][0]);
     }
 
     public function testValidatesCurrencyIdFieldIsRequiredAndNumeric()
     {
-        $data = $this->mockData();
-        unset($data['currency_id']); // Eliminar 'currency_id' para probar que es requerido
+        $data = $this->mockPayload(
+            currencyId: null
+        );
+        $this->builderMock($data, $this->country);
         $rules = $this->receiptValidationStrategy->getRules($data);
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('currency_id', $errors);
+        $this->assertEquals('Tenés que indicar la moneda.', $errors['currency_id'][0]);
 
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('currency_id', $errors);
-            $this->assertEquals('Tenés que indicar la moneda.', $errors['currency_id'][0]);
-        }
+        $data = $this->mockPayload(
+            currencyId: 'abc'
+        );
 
-        $data['currency_id'] = 'abc'; // Asignar un valor no numérico
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('currency_id', $errors);
-            $this->assertEquals('La moneda tiene que ser un valor numérico.', $errors['currency_id'][0]);
-        }
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('currency_id', $errors);
+        $this->assertEquals('La moneda tiene que ser un valor numérico.', $errors['currency_id'][0]);
 
-        $data['currency_id'] = 0;
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('currency_id', $errors);
-            $this->assertEquals('La moneda seleccionada no es válida.', $errors['currency_id'][0]);
-        }
+        $data = $this->mockPayload(
+            currencyId: 0
+        );
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('currency_id', $errors);
+        $this->assertEquals('La moneda seleccionada no es válida.', $errors['currency_id'][0]);
     }
 
     public function testValidatesExchangeRateFieldIsRequiredDecimalAndMinZero()
     {
-        $data = $this->mockData();
-        unset($data['exchange_rate']); // Eliminar 'exchange_rate' para probar que es requerido
+        $data = $this->mockPayload(
+            exchangeRate: null
+        );
+        $this->builderMock($data, $this->country);
         $rules = $this->receiptValidationStrategy->getRules($data);
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('exchange_rate', $errors);
+        $this->assertEquals('Tenés que ingresar el tipo de cambio.', $errors['exchange_rate'][0]);
 
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('exchange_rate', $errors);
-            $this->assertEquals('Tenés que ingresar el tipo de cambio.', $errors['exchange_rate'][0]);
-        }
+        $data = $this->mockPayload(
+            exchangeRate: 'invalid'
+        );
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('exchange_rate', $errors);
+        $this->assertEquals('El tipo de cambio tiene que ser un valor decimal.', $errors['exchange_rate'][0]);
 
-        $data['exchange_rate'] = 'invalid'; // Asignar un valor no decimal
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('exchange_rate', $errors);
-            $this->assertEquals('El tipo de cambio tiene que ser un valor decimal.', $errors['exchange_rate'][0]);
-        }
-
-        $data['exchange_rate'] = '-1.00'; // Asignar un valor menor a 0
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('exchange_rate', $errors);
-            $this->assertEquals('Tenés que ingresar un tipo de cambio válido.', $errors['exchange_rate'][0]);
-        }
-    }
-
-    public function testValidatesApplyPerceptionRg5329FieldIsRequiredAndBoolean()
-    {
-        $data = $this->mockData();
-        unset($data['apply_perception_rg5329']); // Eliminar 'apply_perception_rg5329' para probar que es requerido
-        $rules = $this->receiptValidationStrategy->getRules($data);
-
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('apply_perception_rg5329', $errors);
-            $this->assertEquals('El campo "Aplicar percepción RG 5329" es obligatorio.', $errors['apply_perception_rg5329'][0]);
-        }
-
-        $data['apply_perception_rg5329'] = 'invalid'; // Asignar un valor no booleano
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('apply_perception_rg5329', $errors);
-            $this->assertEquals('El campo "Aplicar percepción RG 5329" tiene que ser verdadero o falso.', $errors['apply_perception_rg5329'][0]);
-        }
+        $data = $this->mockPayload(
+            exchangeRate: '-1.00'
+        );
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('exchange_rate', $errors);
+        $this->assertEquals('El tipo de cambio tiene que ser mayor o igual a 0.', $errors['exchange_rate'][0]);
     }
 
     public function testValidatesPersonIdFieldNotExistsWithUserId()
     {
-        $userId = 1;
-        $country = 'ar';
-        $receiptValidationStrategy = new ReceiptValidationStrategy($userId, $country);
-        $data = $this->mockData();
-
-        // Casos en los que `person_id` existe y coincide con el `IDUsuario`
-        $data['person_id'] = 1; // Suponiendo que el ID 1 existe para el usuario dado
-        $rules = $receiptValidationStrategy->getRules($data);
-
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('person_id', $errors);
-            $this->assertEquals('La persona seleccionada no existe.', $errors['person_id'][0]);
-        }
-    }
-
-    public function testJurisdictionIdIsNullableAndExists()
-    {
-        $data = $this->mockData();
-        $data['jurisdiction_id'] = null;
+        $data = $this->mockPayload(
+            personId: 9999
+        );
+        $this->builderMock($data, $this->country);
         $rules = $this->receiptValidationStrategy->getRules($data);
 
         $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
-        $validator->validate();
-
-        $this->assertTrue($validator->passes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('person_id', $errors);
+        $this->assertEquals('La persona seleccionada no existe.', $errors['person_id'][0]);
     }
 
-    public function testJurisdictionIdRequiredIfPerceptionIibbGreaterThanZero()
+    public function testJurisdictionIdRequiredIfPerceptionIIBBbGreaterThanZero()
     {
-        $data = $this->mockData();
-        $data['perception_iibb'] = number_format(10, 2, '.', '');
-        $data['jurisdiction_id'] = null;
+        $data = $this->mockPayload(
+            perceptionIIBB: 10,
+        );
+        $this->builderMock($data, $this->country);
         $rules = $this->receiptValidationStrategy->getRules($data);
 
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('jurisdiction_id', $errors);
-            $this->assertEquals('Tenés que indicar la jurisdicción cuando hay una percepción de IIBB.', $errors['jurisdiction_id'][0]);
-        }
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('jurisdiction_id', $errors);
+        $this->assertEquals('Tenés que indicar la jurisdicción cuando hay una percepción de IIBB.', $errors['jurisdiction_id'][0]);
     }
 
     public function testJurisdictionIdExistsInDatabase()
     {
-        $data = $this->mockData();
-        $data['perception_iibb'] = number_format(10, 2, '.', '');
-        $data['jurisdiction_id'] = 0;
+        $data = $this->mockPayload(
+            perceptionIIBB: 10,
+            jurisdictionId: 9999
+        );
+        $this->builderMock($data, $this->country);
         $rules = $this->receiptValidationStrategy->getRules($data);
 
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('jurisdiction_id', $errors);
-            $this->assertEquals('La jurisdicción seleccionada no existe.', $errors['jurisdiction_id'][0]);
-        }
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('jurisdiction_id', $errors);
+        $this->assertEquals('La jurisdicción seleccionada no existe.', $errors['jurisdiction_id'][0]);
     }
 
     public function testValidJurisdictionCustomValidation()
     {
-        $data = $this->mockData();
-        $data['perception_iibb'] = number_format(0, 2, '.', '');
-        $data['jurisdiction_id'] = 1;
+        $data = $this->mockPayload(
+            perceptionIIBB: 0,
+            jurisdictionId: 1
+        );
+        $this->builderMock($data, $this->country);
         $rules = $this->receiptValidationStrategy->getRules($data);
-
-        try {
-            validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes())->validate();
-        } catch (ValidationException $e) {
-            $errors = $e->errors();
-            $this->assertArrayHasKey('jurisdiction_id', $errors);
-            $this->assertEquals('Si informa la jurisdicción debe informar el IIBB.', $errors['jurisdiction_id'][0]);
-        }
+        $validator = validator($data, $rules, $this->receiptValidationStrategy->getMessages(), $this->receiptValidationStrategy->getAttributes());
+        $errors = $validator->errors()->toArray();
+        $this->assertArrayHasKey('jurisdiction_id', $errors);
+        $this->assertEquals('Si informa la jurisdicción debe informar el IIBB.', $errors['jurisdiction_id'][0]);
     }
 
-    private function mockData(): array
+    public function mockPayload(
+        $id = null,
+        $userId = 2,
+        $salesPointId = 1,
+        $personId = 1,
+        $recipientType = "individual",
+        $documentType = "DNI",
+        $documentNumber = "44444444",
+        $mode = 'O',
+        $type = 'FCA',
+        $receiptDate = "23/08/2024",
+        $expirationDate = "23/09/2024",
+        $totalNetAmount = '1500.50',
+        $totalGrossAmount = '1815.60',
+        $salesCondition = "efectivo",
+        $number = "001-00001234",
+        $typeConcept = 1,
+        $highDate = "23/08/2024",
+        $sent = true,
+        $balance = '0.00',
+        $amountNotRecorded = '0.00',
+        $VATPerception = '0.00',
+        $perceptionIIBB = '0.00',
+        $salesConditionId = 1,
+        $currencyId = 2,
+        $exchangeRate = '365.25',
+        $attributes = ['value2'],
+        $applyPerceptionRG5329 = false,
+        $cae = "12345678901234",
+        $CAEDate = "25/08/2024",
+        $error = null,
+        $processDate = "23/08/2024",
+        $sendDate = "24/08/2024",
+        $shippingError = null,
+        $receivedDate = "24/08/2024",
+        $observations = "Pago realizado en efectivo",
+        $jurisdictionId = null,
+        $userHigh = "admin",
+        $userModify = "admin",
+        $saleIntegrationId = 5678,
+        $integrationId = 7890,
+        $inventoryId = 1,
+        $remittanceNumber = 1,
+        $purchaseOrderNumber = 1,
+        $additionalUserId = 111,
+        $commission = '5.50',
+        $salesOrderId = 222,
+        $associatedReceipt = null,
+        $dateServiceSince = "01/08/2024",
+        $dateServiceTo = "31/08/2024",
+        $externalRef = "EXT-123456",
+        $posOriginId = 4,
+        $modificationDate = "22/08/2024",
+        $sellerId = 789,
+        $VATPerceptionRG53293 = '0.00',
+        $VATPerceptionRG532915 = '0.00',
+        $afipObservations = "Sin observaciones",
+        $fceMiPyME = false,
+        $items = [
+            [
+                'receipt_id' => 1,
+                'quantity' => 1,
+                'vat' => 13,
+                'unit_price' => 2000.00,
+            ]
+        ],
+        $taxes = [],
+    ): array
     {
         return [
-            'sales_point_id' => 1,
-            'type' => 'FCA',
-            'recipient_type' => 1,
-            'document_type' => 'CUIT',
-            'document_number' => '1234567890',
-            'mode' => 'E',
-            'receipt_date' => '01/01/2022',
-            'expiration_date' => '02/01/2022',
-            'number' => '001-00000001',
-            'type_concept' => 1,
-            'sent' => 1,
-            'amount_not_recorded' => number_format(0.0, 2, '.', ''),
-            'vat_perception' => number_format(0.0, 2, '.', ''),
-            'perception_iibb' => number_format(0.0, 2, '.', ''),
-            'currency_id' => 1,
-            'exchange_rate' => number_format(1.0, 2, '.', ''),
-            'apply_perception_rg5329' => '1',
-            'person_id' => 2,
-            'fceMiPYME' => 1,
-            'items' => [],
-            'taxes' => []
+            "id" => $id,
+            "user_id" => $userId,
+            "sales_point_id" => $salesPointId,
+            "person_id" => $personId,
+            "recipient_type" => $recipientType,
+            "mode" => $mode,
+            "type" => $type,
+            "receipt_date" => $receiptDate,
+            "expiration_date" => $expirationDate,
+            "total_net_amount" => !is_null($totalNetAmount) ? $totalNetAmount : null,
+            "total_gross_amount" => !is_null($totalGrossAmount) ? $totalGrossAmount : null,
+            "sales_condition" => $salesCondition,
+            "number" => $number,
+            "type_concept" => $typeConcept,
+            "high_date" => $highDate,
+            "sent" => $sent,
+            "balance" => $balance,
+            "amount_not_recorded" => !is_null($amountNotRecorded) ? $amountNotRecorded : null,
+            "vat_perception" => !is_null($VATPerception) ? $VATPerception : null,
+            "perception_iibb" => !is_null($perceptionIIBB) ? $perceptionIIBB : null,
+            "sales_condition_id" => $salesConditionId,
+            "currency_id" => $currencyId,
+            "exchange_rate" => $exchangeRate,
+            "attributes" => $attributes,
+            "apply_perception_rg5329" => $applyPerceptionRG5329,
+            "cae" => $cae,
+            "cae_date" => $CAEDate,
+            "error" => $error,
+            "process_date" => $processDate,
+            "send_date" => $sendDate,
+            "shipping_error" => $shippingError,
+            "received_date" => $receivedDate,
+            "observations" => $observations,
+            "jurisdiction_id" => $jurisdictionId,
+            "user_high" => $userHigh,
+            "user_modify" => $userModify,
+            "sale_integration_id" => $saleIntegrationId,
+            "integration_id" => $integrationId,
+            "inventory_id" => $inventoryId,
+            "remittance_number" => $remittanceNumber,
+            "purchase_order_number" => $purchaseOrderNumber,
+            "additional_user_id" => $additionalUserId,
+            "commission" => $commission,
+            "sales_order_id" => $salesOrderId,
+            "associated_receipt" => $associatedReceipt,
+            "date_service_since" => $dateServiceSince,
+            "date_service_to" => $dateServiceTo,
+            "external_ref" => $externalRef,
+            "pos_origin_id" => $posOriginId,
+            "modification_date" => $modificationDate,
+            "seller_id" => $sellerId,
+            "vat_perception_rg53293" => !is_null($VATPerceptionRG53293) ? $VATPerceptionRG53293 : null,
+            "vat_perception_rg532915" => !is_null($VATPerceptionRG532915) ? $VATPerceptionRG532915 : null,
+            "afip_observations" => $afipObservations,
+            "fceMiPyME" => $fceMiPyME,
+            "items" => $items,
+            "taxes" => $taxes,
+            "person" => [
+                "document_type" => $documentType,
+                "document_number" => $documentNumber,
+            ],
         ];
+    }
+
+    private function builderMock(
+        array $data,
+        bool $associatedCharges = false,
+        bool $isEntry = true,
+        bool $userLoadLimitDate = true,
+        bool $findExistingInvoice = false,
+        bool $person = true,
+        bool $validateSequential = true
+    )
+    {
+        $this->mock(CollectionDetailRepository::class, function (MockInterface $mock) use (
+            $data,
+            $associatedCharges,
+            $isEntry,
+            $userLoadLimitDate,
+            $findExistingInvoice,
+            $person,
+            $validateSequential
+        ) {
+            $mock->shouldReceive('getTotalCollected')
+                ->with($data['id'])
+                ->andReturn(0);
+
+            $mock->shouldReceive('hasAssociatedCharges')
+                ->with($data['id'])
+                ->andReturn($associatedCharges);
+        });
+
+        $this->mock(EntryRepository::class)
+            ->shouldReceive('validateAccountingClosure')
+            ->with($data['receipt_date'])
+            ->andReturn($isEntry);
+
+        $this->mock(PersonaRepository::class)
+            ->shouldReceive('getById')
+            ->with($data['person_id'])
+            ->andReturn($person);
+
+        $this->mock(ReceiptRepository::class, function (MockInterface $mock) use ($data, $findExistingInvoice, $validateSequential) {
+            $getReceipt = $mock->shouldReceive('findExistingInvoice')
+                ->with(
+                    $data['type'],
+                    intval($data['number']),
+                    $data['person_id'],
+                    $data['sales_point_id']
+                )->andReturn($findExistingInvoice);
+
+            $receipt = new Receipt();
+            $receipt->Atributos = json_encode($data['attributes']);
+
+            !$findExistingInvoice ? $getReceipt->andReturnNull() : $getReceipt->andReturn($receipt);
+
+            $mock->shouldReceive('calculateOutstandingReceiptBalance')
+                ->with(
+                    $data['id'],
+                    $data['person_id']
+                )
+                ->andReturn(100);
+
+            $mock->shouldReceive('validateSequential')
+                ->with(
+                    $data['id'],
+                    $data['sales_point_id'],
+                    $data['number'],
+                    $data['type'],
+                    $data['fceMiPyME']
+                )->andReturn($validateSequential);
+        });
+
+        $this->mock(UserRepository::class)->shouldReceive('validateLoadLimitDate')
+            ->with($data['receipt_date'])
+            ->andReturn($userLoadLimitDate);
     }
 }

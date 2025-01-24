@@ -19,13 +19,14 @@ class BudgetDetail extends MasterModel
     protected $casts = [
         "IDPresupuestoDetalle" => "integer",
         "IDPresupuesto" => "integer",
-        "Cantidad" => "integer",
+        "Cantidad" => "float",
         "Concepto" => "string",
         "PrecioUnitario" => "float",
         "Iva" => "float",
         "Bonificacion" => "float",
         "IDMoneda" => 'integer',
-        "IDConcepto" => "integer"
+        "IDConcepto" => "integer",
+        "IDTasaIva" => "integer"
     ];
 
     public function budget(){
@@ -38,5 +39,9 @@ class BudgetDetail extends MasterModel
 
     public function currency(){
         return $this->belongsTo(Currency::class, 'IDMoneda', 'IDMoneda');
+    }
+    
+    public function rate(){
+        return $this->hasOne(Rate::class, 'IDTasaIva', 'IDTasaIva');
     }
 }

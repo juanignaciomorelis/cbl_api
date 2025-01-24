@@ -4,7 +4,6 @@ namespace App\Rules\Receipt;
 
 use App\Repositories\Mssql\ReceiptRepository;
 use Illuminate\Contracts\Validation\Rule;
-use Illuminate\Support\Arr;
 
 class SequentialValidation implements Rule
 {
@@ -13,10 +12,7 @@ class SequentialValidation implements Rule
      *
      * @return void
      */
-    public function __construct(
-        private int $userId,
-        private array $data
-    )
+    public function __construct(private readonly array $data)
     {
     }
 
@@ -30,13 +26,17 @@ class SequentialValidation implements Rule
      */
     public function passes($attribute, $value): bool
     {
-        throw_if(! Arr::has($this->data, ['mode', 'sales_point_id', 'type', 'number', 'fceMiPYME']),
-            new \InvalidArgumentException('The data array must contain the keys: mode, sales_point_id, type, number, fceMiPYME'));
+
+        foreach (['mode', 'sales_point_id', 'type', 'number', 'fceMiPYME'] as $key) {
+            if (!isset($this->data[$key])) {
+                return true;
+            }
+        }
 
         if ($value === 0 && $this->data['type'] !== 'COT' && $this->data['mode'] !== 'E') {
-            return ReceiptRepository::validateSequential(
+
+            return resolve(ReceiptRepository::class)->validateSequential(
                 $value,
-                $this->userId,
                 $this->data['sales_point_id'],
                 $this->data['number'],
                 $this->data['type'],
@@ -54,6 +54,6 @@ class SequentialValidation implements Rule
      */
     public function message(): string
     {
-        return 'Ya existe un comprobante con el mismo numero cargado.';
+        return '';
     }
 }

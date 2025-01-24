@@ -1,16 +1,14 @@
 <?php
 
 namespace App\Http\Services;
-use App\Http\Services\VariantService;
-use App\Repositories\Mssql\AttributesRepository;
-use App\Repositories\Mssql\ItemsAttributesRepository;
-use App\Repositories\Mssql\ConceptsRepository;
-use App\Http\Services\InventaryService;
-use App\Providers\Addons\Facades\JWTAuth;
-use Illuminate\Support\Facades\Redis;
 use App\Models\Concept;
-use App\Models\ConceptStock;
 use App\Models\ConceptsAttributes;
+use App\Models\ConceptStock;
+use App\Providers\Addons\Facades\JWTAuth;
+use App\Repositories\Mssql\AttributesRepository;
+use App\Repositories\Mssql\ConceptsRepository;
+use App\Repositories\Mssql\ItemsAttributesRepository;
+use Illuminate\Support\Facades\Redis;
 
 class StepService extends Service
 {
@@ -22,7 +20,7 @@ class StepService extends Service
             public AttributesRepository $attributesRepository,
             public ItemsAttributesRepository $itemsRepository,
             public ConceptsRepository $conceptsRepository,
-            public InventaryService $inventaryService
+            public InventoryService $inventaryService
             ){
         $this->redis = Redis::connection(JWTAuth::country());
         $this->result = [];
@@ -221,6 +219,7 @@ class StepService extends Service
                                     $payload->Codigo,
                                     $payload->Tipo,
                                     $payload->Iva,
+                                    $payload->IDTasaIva,
                                     $payload->Estado,
                                     [$param0, $param1, $param2],
                                     $this->itemsRepository->getById($param0['item'])->Nombre,
@@ -235,6 +234,7 @@ class StepService extends Service
                                 $payload->Codigo,
                                 $payload->Tipo,
                                 $payload->Iva,
+                                $payload->IDTasaIva,
                                 $payload->Estado,
                                 [$param0, $param1],
                                 $this->itemsRepository->getById($param0['item'])->Nombre,
@@ -249,6 +249,7 @@ class StepService extends Service
                         $payload->Codigo,
                         $payload->Tipo,
                         $payload->Iva,
+                        $payload->IDTasaIva,
                         $payload->Estado,
                         [$param0],
                         $this->itemsRepository->getById($param0['item'])->Nombre
@@ -318,6 +319,7 @@ class StepService extends Service
                                         $payload->Codigo,
                                         $payload->Tipo,
                                         $payload->Iva,
+                                        $payload->IDTasaIva,
                                         $payload->Estado,
                                         [$newAttr1, $newAttr2, $newAttr3],
                                         $this->itemsRepository->getById($newAttr1['item'])->Nombre,
@@ -333,6 +335,7 @@ class StepService extends Service
                                     $payload->Codigo,
                                     $payload->Tipo,
                                     $payload->Iva,
+                                    $payload->IDTasaIva,
                                     $payload->Estado,
                                     [$newAttr1, $newAttr2],
                                     $this->itemsRepository->getById($newAttr1['item'])->Nombre,
@@ -350,6 +353,7 @@ class StepService extends Service
                             $payload->Codigo,
                             $payload->Tipo,
                             $payload->Iva,
+                            $payload->IDTasaIva,
                             $payload->Estado,
                             [$newAttr1],
                             $this->itemsRepository->getById($newAttr1['item'])->Nombre
@@ -402,10 +406,12 @@ class StepService extends Service
                 'unitPrice' => $item->PrecioUnitario,
                 'finalPrice' => $item->PrecioFinal,
                 'iva' => $item->Iva,
+                'ivaRateId' => $item->IDTasaIva,
                 'minStock' => $item->StockMinimo,
                 'description' => $item->Descripcion,
                 'observations' => $item->Observaciones,
                 'edit' => false,
+                'providerCode' => $item->CodigoProveedor,
                 //'stock' => $stock,
                 'childrenAttributes' => $childerAttributes->toArray()
             ];
@@ -416,7 +422,7 @@ class StepService extends Service
 
     }
     
-    private function sanitizeChildConcept($id, $concept, $type, $iva, $status, $attributeInfo, $attribute1, $attribute2 = null, $attribute3 = null){
+    private function sanitizeChildConcept($id, $concept, $type, $iva, $ivaRateId, $status, $attributeInfo, $attribute1, $attribute2 = null, $attribute3 = null){
 
         $attribute2 = ($attribute2) ? ' ' . $attribute2:'';
         $attribute3 = ($attribute3) ? ' ' . $attribute3:'';
@@ -473,6 +479,7 @@ class StepService extends Service
             'profitability' => null,
             'unitPrice' => 0,
             'iva' => $iva,
+            'ivaRateId' => $ivaRateId,
             'minStock' => null,
             'stock' => ($type == 'P') ? $stock:null,
             'childrenAttributes' => $attributeInfo

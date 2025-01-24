@@ -13,6 +13,7 @@ use App\Repositories\Mssql\CurrencyRepository;
 use App\Repositories\Mssql\AttributesRepository;
 use App\Repositories\Mssql\SalesPlanRepository;
 use App\Repositories\Mssql\PersonaRepository;
+use App\Models\Rate;
 use App\Models\JobUserLog;
 use Illuminate\Support\Facades\Schema;
 use \App\Traits\CountConceptLog;
@@ -51,7 +52,7 @@ class BulkImportJobService extends Service
             $conceptsDB = DB::connection($country)->table('temp_concept_table_' . $userId)->whereNull('Errores')->get();
 
             //Procesamiento del array (conceptos unicos o con variantes)
-            $this->createConcepts($conceptsDB);
+            $this->createConcepts($conceptsDB, $country);
 
             //Ejecucion de los metodos de guardado/edicion
             $this->processConcepts();
@@ -76,34 +77,43 @@ class BulkImportJobService extends Service
 
     }
     
-    private function createConcepts($conceptsDB) {
+    private function createConcepts($conceptsDB, $country) {
 
         foreach($conceptsDB as $concept) {
             $conceptId = $this->conceptRepo->getConceptBySku($concept->Codigo) ?? null;
+            
             $concept->IDRubro = $this->headingRepo->getHeadingByName($concept->Rubro)->IDRubro ?? null;
-            if($concept->SubRubro) $concept->IDSubRubro = $this->headingRepo->getHeadingByName($concept->SubRubro)->IDRubro ?? null;
+            if($concept->SubRubro && $concept->IDRubro)
+                $concept->IDSubRubro = $this->headingRepo->getSubHeadingByName($concept->SubRubro, $concept->IDRubro)->IDRubro ?? null;
+            
             $concept->IDMoneda = $this->currencyRepo->getCurrencyByCode(strtoupper($concept->Moneda))->IDMoneda ?? null;
             if($concept->Tipo == 'P') $concept->stock = [];
 
-            if($concept->PlanDeCuentaVentas) 
+            if($concept->PlanDeCuentaVentas)
                 $concept->IDPlanDeCuentaVentas = $this->salesRepo->getSalesPlanByCode($concept->PlanDeCuentaVentas)->IDPlanDeCuenta ?? null;
-            else 
+            else
                 $concept->IDPlanDeCuentaVentas = null;
 
-            if($concept->PlanDeCuentaCompras) 
+            if($concept->PlanDeCuentaCompras)
                 $concept->IDPlanDeCuentaCompras = $this->salesRepo->getSalesPlanByCode($concept->PlanDeCuentaCompras)->IDPlanDeCuenta ?? null;
             else
                 $concept->IDPlanDeCuentaCompras = null;
 
-            if($concept->PlanDeCuentaMercaderia) 
+            if($concept->PlanDeCuentaMercaderia)
                 $concept->IDPlanDeCuentaMercaderia = $this->salesRepo->getSalesPlanByCode($concept->PlanDeCuentaMercaderia)->IDPlanDeCuenta ?? null;
             else
                 $concept->IDPlanDeCuentaMercaderia = null;
 
-            if ($concept->CodigoProveedor)
+            if ($concept->CodigoProveedor && $country == 'ar')
                 $concept->IDPersona = $this->personaRepo->getByCode($concept->CodigoProveedor)->IDPersona ?? null;
             else
                 $concept->IDPersona = null;
+            
+            if ($concept->IvaDetalle) {
+                $concept->IDTasaIva = Rate::where('IvaDetalle', $concept->IvaDetalle)->first()->IDTasaIva;
+            } else {
+                $concept->IDTasaIva = $concept->IvaDetalle;
+            }
 
             $concept->Visible = true;
 
@@ -118,11 +128,12 @@ class BulkImportJobService extends Service
             unset($concept->PlanDeCuentaVentas);
             unset($concept->PlanDeCuentaCompras);
             unset($concept->PlanDeCuentaMercaderia);
-            unset($concept->CodigoProveedor);
+            if($country == 'ar') unset($concept->CodigoProveedor);
             unset($concept->Atributo1);
             unset($concept->ItemAtributo1);
             unset($concept->Atributo2);
             unset($concept->ItemAtributo2);
+            unset($concept->IvaDetalle);
 
             if($conceptId){
                 $concept->id = $conceptId->IDConcepto;
@@ -131,7 +142,10 @@ class BulkImportJobService extends Service
 
                 //Si un parametro es null busca su valor anterior en la DB
                 foreach($concept as $key => $param) {
-                    if(is_null($param)) $concept->$key = $conceptDb->$key;
+                    if ($key != 'IDTasaIva' && is_null($param)) $concept->$key = $conceptDb->$key;
+                    if ($key == 'IDTasaIva' && is_null($param))
+                        //Si IDTasaIva viene null pero el Iva no se modifico, mantiene el valor de IDTasaIva de la DB
+                        $concept->$key = ($conceptDb->IDTasaIva && $conceptDb->Iva == (float)$concept->Iva) ? $conceptDb->$key : $param;
                 }
 
                 $this->conceptsUpdate[] = $concept;

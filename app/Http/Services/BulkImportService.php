@@ -8,6 +8,7 @@ use App\Repositories\Mongo\BulkImportMongoRepository;
 use App\Repositories\Mssql\BulkImportRepository;
 use App\Repositories\Mssql\HeadingRepository;
 use App\Repositories\Redis\BulkImportRedis;
+use App\Models\Rate;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Pagination\LengthAwarePaginator;
 use Carbon\Carbon;
@@ -64,7 +65,7 @@ class BulkImportService extends Service
                      'country' => JWTAuth::country(),
                      'email' => JWTAuth::emailJwt(),
                      'log' => [],
-                     'created_at' => now()->format('d-m-Y H:i:s')]
+                     'created_at' => (new BulkImportRedis)->getProcessStartDate()]
                     );
         }
         
@@ -80,8 +81,8 @@ class BulkImportService extends Service
                 $countConceptStatus = $this->countLog($document['log']);
                 $document['countImports'] = ['success' => $countConceptStatus['success'], 'error' => $countConceptStatus['error'], 'of' => $countConceptStatus['of']];
                 $document['status'] = ($countConceptStatus['success'] == 0) ? 'error':'complete';
-                $document['updated_at'] = Carbon::createFromFormat('Y-m-d\TH:i:s.uP', $document['updated_at'])->format('d-m-Y H:i:s');
-                $document['created_at'] = Carbon::createFromFormat('Y-m-d\TH:i:s.uP', $document['created_at'])->format('d-m-Y H:i:s');
+                $document['updated_at'] = Carbon::parse($document['updated_at'])->setTimezone('America/Buenos_Aires')->format('d-m-Y H:i:s');
+                $document['created_at'] = Carbon::parse($document['created_at'])->setTimezone('America/Buenos_Aires')->format('d-m-Y H:i:s');
                 
                 $documents[$key] = $document;
             }
@@ -170,6 +171,15 @@ class BulkImportService extends Service
         $subHeadingNames = array_column($subHeading, 'Nombre');
         unset($subHeading);
         
+        $rates = Rate::select(['Iva', 'IvaDetalle'])->get()->toArray(); //Cargo los detalles Iva
+        
+        $ivaDetail = [];
+        //Convertir DetalleIva a minusculas
+        foreach ($rates as $item) {
+            $ivaDetail[(string)$item['Iva']][] = mb_strtolower($item['IvaDetalle'], 'UTF-8');
+        }
+        unset($rates);
+
         $response = [];
         foreach ($payload as $concepts) {
             $errors = [];
@@ -181,6 +191,26 @@ class BulkImportService extends Service
             if(isset($concepts['SubRubro']) && !in_array($concepts["SubRubro"], $subHeadingNames)){
                 $errors["subHeading"] = ['code' => 'SUB_HEADING_ERROR'];
             }
+            
+            if (JWTAuth::country() != 'ar') { //De momento Argentina no tiene IvaDetalle
+
+                if (!empty(json_decode($concepts['Errores'], true)['iva']) && !is_null($concepts['IvaDetalle'])) { //Si iva tiene errores, IvaDetalle siempre devuelve error
+                    $errors["ivaDetail"] = ['code' => 'IVADETAIL_NOT_MATCH_ERROR'];
+                } elseif (empty(json_decode($concepts['Errores'], true)['iva'])) {
+                    //Iva 0 sin detalle siempre es excento
+                    if (!is_null($concepts['Iva']) && $concepts['Iva'] == 0 && is_null($concepts['IvaDetalle']))
+                        $concepts['IvaDetalle'] = $ivaDetail[0][0]; //Se pone por default excento de Iva
+
+                    //Sin Iva pero con detalle
+                    if (is_null($concepts['Iva']) && $concepts['IvaDetalle'])
+                        $errors["ivaDetail"] = ['code' => 'IVADETAIL_NOT_MATCH_ERROR'];
+
+                    //Valida que haya coincidencias con Detalle Iva
+                    if ($concepts['IvaDetalle'] && !empty($ivaDetail[$concepts['Iva']]) && !in_array(mb_strtolower($concepts['IvaDetalle'], 'UTF-8'), $ivaDetail[$concepts['Iva']]))
+                        $errors["ivaDetail"] = ['code' => 'IVADETAIL_NOT_MATCH_ERROR'];
+                }
+
+            }
 
             if (!empty($errors)) {
                 if (empty($concepts['Errores'])) {
@@ -188,7 +218,8 @@ class BulkImportService extends Service
                 } else {
                     $existingErrors = json_decode($concepts['Errores'], true);
 
-                    if($existingErrors && !array_key_exists('heading', $existingErrors) && !array_key_exists('subHeading', $existingErrors)){
+                    if($existingErrors && !array_key_exists('heading', $existingErrors) && !array_key_exists('subHeading', $existingErrors)
+                            && !array_key_exists('ivaDetail', $existingErrors)){
                         $mergedErrors = array_merge($existingErrors, $errors);
                         $concepts['Errores'] = json_encode($mergedErrors);
                     }else {

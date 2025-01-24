@@ -20,12 +20,20 @@ use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Redis\OpnRedis;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Exceptions\ContabiliumException;
+use App\Repositories\Mongo\LimitationsMongoRepository;
 use Illuminate\Support\Facades\Log;
 
 class VariantService extends Service
 {
     public $errors;
     private $attributesSave;
+
+    //Logica para freemium
+    private bool $isStore;
+    private bool $freemium;
+    private $limitation;
+    private int $limitationUsages;
+    private int $available;
     
     public function __construct(
             public ProductService $productService,
@@ -39,11 +47,27 @@ class VariantService extends Service
             ){
         $this->errors = [];
         $this->attributesSave = [];
+
+        //freemium
+        $this->isStore = false;
+        $this->limitation = null;
+        $this->freemium = false;
+        $this->available = 0;
+        if (JWTAuth::hasLimitations()){
+            $this->limitation = new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country());
+            $this->available = $this->limitation->getLimitationUsages('skus');
+            $this->freemium = true;
+        }
+
+        $this->limitationUsages = 0;
     }
     
     public function store($payload, $isJob = null){
-        try{
+        //Valida que tenga usos y avisa que es una creacion
+        throw_if($this->freemium && $this->available < 2 && $payload['Estado'] == 'A', new ContabiliumException('NO_USAGES'));
+        $this->isStore = true;
 
+        try{
             //Payload
             $time_start = microtime(true);
             $attributes = $payload['Atributo'];
@@ -113,7 +137,7 @@ class VariantService extends Service
             //$attributesStore = $time_end - $time_start;
             $totalTime = $readPayload + $conceptsValidation + $attributesValidation + $childconceptsValidation +
                          $checkErrorsValidation + $conceptStore + $childconceptsStore;
-            
+
             return [
                 'parentConcept' => $parentConcept,
                 'childConcepts' => $childConcepts,
@@ -175,6 +199,8 @@ class VariantService extends Service
              //Update
             $parentConcept = $payload['Tipo'] == config('concepts.variant.step.productType') ? $this->productService->update($payload, $id, true)['id']:$this->ServiceConceptService->update($payload, $id, true)['id']; #Concepto Padre
 
+            //Se quita un uso por la actualizacion del padre;
+            if ($this->freemium && $payload['Estado'] == 'A') $this->available -= 1;
             $childConcepts = $this->childconcepts($variants, $id, $payload, true); #Conceptos Hijos/Variantes
             
             return [
@@ -188,7 +214,7 @@ class VariantService extends Service
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
-    
+
     public function childconcepts($concepts, $conceptId, $payload, $save = false){
         $childConcepts = [];
         $childConceptsEdit = [];
@@ -197,124 +223,147 @@ class VariantService extends Service
         $attresult = [];
         $result = [];
 
-        foreach($concepts as $concept) {
+        $maxLimitations = 0;
+
+        foreach ($concepts as $concept) {
             //Apartir del concepto padre se crea el concepto hijo
-            
-            if($payload['Tipo'] == 'V') $payload['Tipo'] = 'P';
-            if($payload['Tipo'] == 'G') $payload['Tipo'] = 'S';
-            
-                if($save) {
 
-                    $new = isset($concept['Edit']) ? false:true; //Es una variante nueva
-                    
-                    if($payload['Estado'] == 'I') $concept['Edit'] = true; //Concepto padre desactiva las variantes
+            if ($payload['Tipo'] == 'V') $payload['Tipo'] = 'P';
+            if ($payload['Tipo'] == 'G') $payload['Tipo'] = 'S';
 
-                    if(isset($concept['Edit']) && !$concept['Edit'])
-                        continue; //La variantte no se edita ni se guarda
+            if ($save) {
+                $new = isset($concept['Edit']) ? false : true; //Es una variante nueva
 
-                    $id = $concept['Id'];
-                    unset($concept['Id']);
+                if ($payload['Estado'] == 'I') $concept['Edit'] = true; //Concepto padre desactiva las variantes
 
-                    //Atributos solamente se guardan cuando son variantes nuevas
-                    if($new) $childrenAttributes[$concept['Codigo']] = $concept['ChildrenAttributes'];
-                    unset($concept['ChildrenAttributes']);
+                if (isset($concept['Edit']) && !$concept['Edit'])
+                    continue; //La variante no se edita ni se guarda
 
-                    $concept['Tipo'] = $payload['Tipo'];
-                    $concept['Descripcion'] = isset($concept['Descripcion']) ? $concept['Descripcion'] : null;
-                    $concept['IDMoneda'] = $payload['IDMoneda'];
-                    $concept['Observaciones'] = isset($concept['Observaciones']) ? $concept['Observaciones'] : null;;
-                    $concept['IDPersona'] = $payload['IDPersona'];
-                    $concept['IDRubro'] = $payload['IDRubro'];
-                    $concept['IDSubRubro'] = $payload['IDSubRubro'];
-                    $concept['IDPlanDeCuentaCompras'] = $payload['IDPlanDeCuentaCompras'];
-                    $concept['IDPlanDeCuentaVentas'] = $payload['IDPlanDeCuentaVentas'];
-                    $concept['IDPlanDeCuentaMercaderia'] = $payload['IDPlanDeCuentaMercaderia'];
-                    $concept['MostrarDetallado'] = $payload['MostrarDetallado'];
-                    $concept['ConDespacho'] = $payload['ConDespacho'];
-                    $concept['AplicaRG5329'] = $payload['AplicaRG5329'];
-                    $concept['IDConceptoPadre'] = $conceptId;
-                    $concept['fechaAlta'] = $this->parseTimestamp(date("Y-m-d H:i:s"));
-                    $concept['Iva'] = (float)$concept['Iva'];
-                    $concept['Estado'] = $payload['Estado'] == 'I' ? $payload['Estado']:$concept['Estado'];
+                $id = $concept['Id'];
+                unset($concept['Id']);
 
-                    if($new && $payload['Tipo'] == 'P') $stocks[strtoupper($concept['Codigo'])] = $concept['stock'];
-                    if(isset($concept['stock'])) unset($concept['stock']);
+                //Atributos solamente se guardan cuando son variantes nuevas
+                if ($new) $childrenAttributes[$concept['Codigo']] = $concept['ChildrenAttributes'];
+                unset($concept['ChildrenAttributes']);
 
-                    $this->conceptService->sanitize($concept);
+                $concept['Tipo'] = $payload['Tipo'];
+                $concept['Descripcion'] = isset($concept['Descripcion']) ? $concept['Descripcion'] : null;
+                $concept['IDMoneda'] = $payload['IDMoneda'];
+                $concept['Observaciones'] = isset($concept['Observaciones']) ? $concept['Observaciones'] : null;;
+                $concept['IDPersona'] = $payload['IDPersona'];
+                $concept['IDRubro'] = $payload['IDRubro'];
+                $concept['IDSubRubro'] = $payload['IDSubRubro'];
+                $concept['IDPlanDeCuentaCompras'] = $payload['IDPlanDeCuentaCompras'];
+                $concept['IDPlanDeCuentaVentas'] = $payload['IDPlanDeCuentaVentas'];
+                $concept['IDPlanDeCuentaMercaderia'] = $payload['IDPlanDeCuentaMercaderia'];
+                $concept['MostrarDetallado'] = $payload['MostrarDetallado'];
+                $concept['ConDespacho'] = $payload['ConDespacho'];
+                $concept['AplicaRG5329'] = $payload['AplicaRG5329'];
+                $concept['IDConceptoPadre'] = $conceptId;
+                $concept['fechaAlta'] = $this->parseTimestamp(date("Y-m-d H:i:s"));
+                $concept['Iva'] = (float)$concept['Iva'];
+                $concept['Estado'] = $payload['Estado'] == 'I' ? $payload['Estado'] : $concept['Estado'];
+                $concept['CodigoProveedor'] = $concept['CodigoProveedor'] ?? null;
 
-                    $concept['CostoInterno'] = (float)$concept['CostoInterno'];
-                    $concept['Rentabilidad'] = (float)$concept['Rentabilidad'];
-                    $concept['PrecioUnitario'] = (float)$concept['PrecioUnitario'];
-                    $concept['PrecioFinal'] = (float)$concept['PrecioFinal'];
+                if ($new && $payload['Tipo'] == 'P') $stocks[strtoupper($concept['Codigo'])] = $concept['stock'];
+                if (isset($concept['stock'])) unset($concept['stock']);
 
-                    if($new)
-                        $childConcepts[$id] = $concept;
-                    else
-                        $childConceptsEdit[$id] = $concept;
+                $this->conceptService->sanitize($concept);
 
+                $concept['CostoInterno'] = (float)$concept['CostoInterno'];
+                $concept['Rentabilidad'] = (float)$concept['Rentabilidad'];
+                $concept['PrecioUnitario'] = (float)$concept['PrecioUnitario'];
+                $concept['PrecioFinal'] = (float)$concept['PrecioFinal'];
+
+                if ($new) {
+                    unset($concept['Edit']);
+                    $childConcepts[$id] = $concept;
                 } else {
-                    if($payload['Tipo'] == 'P') {
-                        if(isset($concept['Edit'])) continue; //Las variantes editables no guardan stock
-                        foreach($concept['stock'] as $stock){
-                            $stocks[$stock['inventary']] = $stock['inventary'];
-                        }
+                    //Evita actualizar mas de los permitidos
+                    if ($this->freemium && $concept['Estado'] == 'A' && $maxLimitations > $this->limitation->getSpecificLimitation('skus')['max'])
+                        continue;
+
+                    $childConceptsEdit[$id] = $concept;
+
+                    //Se agregan usos a las limitaciones
+                    if ($concept['Estado'] == 'A') $maxLimitations += 1;
+                }
+            } else {
+                if ($payload['Tipo'] == 'P') {
+                    if (isset($concept['Edit'])) continue; //Las variantes editables no guardan stock
+                    foreach ($concept['stock'] as $stock) {
+                        $stocks[$stock['inventary']] = $stock['inventary'];
                     }
                 }
+            }
         }
-        
+
         if ($save) {
             //Edicion de conceptos hijos
             if ($childConceptsEdit) { //Edicion de conceptos hijos
-                foreach($childConceptsEdit as $id => $concept) {
+                foreach ($childConceptsEdit as $id => $concept) {
                     if ($concept['Edit']) {
-                        if(isset($concept['stock'])) unset($concept['stock']);
+                        
+                        if (isset($concept['stock'])) unset($concept['stock']);
                         unset($concept['Edit']);
+
                         $result[] = $id;
+
                         ComboConcept::where("IDConceptoCombo", $id)->delete();
+
                         $conceptDb = $this->conceptRepository->getConceptWithRelations($id);
-                        $this->conceptService->update($conceptDb, $concept, $id);
-                        $this->opnRedis->notifyChange($conceptDb->IDConcepto);
+                        $conceptUpdate = $this->conceptService->update($conceptDb, $concept, $id, true);
+                        if($conceptUpdate) $this->opnRedis->notifyChange($conceptDb->IDConcepto); //Si no tiene limitation se ejecuta OPN
                     }
                 }
             }
 
-            //Guardado de conceptos hijos
-            collect($childConcepts)->chunk(50)->each(function ($concepts) {
-                Concept::insert($concepts->toArray()); //SQLServer limita BULK INSERT a 2100 parametros
-            });
-
-            //Trae los conceptos guardados
-            $concepts_get = Concept::whereIn('Codigo', collect($childConcepts)->pluck('Codigo')->toArray())->get();
-
-            foreach($concepts_get as $concept) {
-                //Guardado de ConceptoAtributo
-                $attresult = array_merge($attresult, $this->attributes($childrenAttributes[$concept->Codigo], $conceptId, $concept->IDConcepto, true));
-                
-                //TODO: MEJORA, se puede utilizar el metodo: $this->conceptService->store($concept);
-                //Guardado de lista de precio e historial
-                $this->priceList->insertConceptProcedure($concept->IDConcepto);
-                PriceHistorical::create(PriceHistoricalService::setPriceHistorical($concept));
-
-                if ($concept['Estado'] != "A"){
-                    $integrationPubConfig = new IntegrationPubConfigRepository();
-                    $integrationPubConfig->updateIntegrationByConcept($concept->IDConcepto);                    
-                }
-
-                //Guardado de Stock
-                if($concept->Tipo == 'P') ConceptStock::insert($this->createStock($concept, $stocks[$concept->Codigo]));
+            //Se agrega la logica de Freemium
+            if ($this->freemium && $payload['Estado'] == 'A') {
+                $this->freeValidation($childConcepts);
             }
 
-            //Resultado de atributos
-            $this->attributesSave[] = ConceptsAttributes::whereIn('IDConceptoHijo', collect($attresult)->pluck('IDConceptoHijo')->toArray())->pluck('IDConceptoAtributo');
-            //Resultado de variantes/conceptos hijos
-            $result = array_merge($result, $concepts_get->pluck('IDConcepto')->toArray());
-            
+            if ($childConcepts) {
+                //Guardado de conceptos hijos
+                collect($childConcepts)->chunk(50)->each(function ($concepts) {
+                    Concept::insert($concepts->toArray()); //SQLServer limita BULK INSERT a 2100 parametros
+                });
+
+                //Guardamos los usos
+                if ($this->freemium) $this->limitation->addLimitationUsage('skus', JWTAuth::plan(), $this->limitationUsages);
+
+                //Trae los conceptos guardados
+                $concepts_get = Concept::whereIn('Codigo', collect($childConcepts)->pluck('Codigo')->toArray())->get();
+
+                foreach ($concepts_get as $concept) {
+                    //Guardado de ConceptoAtributo
+                    $attresult = array_merge($attresult, $this->attributes($childrenAttributes[$concept->Codigo], $conceptId, $concept->IDConcepto, true));
+
+                    //TODO: MEJORA, se puede utilizar el metodo: $this->conceptService->store($concept);
+                    //Guardado de lista de precio e historial
+                    $this->priceList->insertConceptProcedure($concept->IDConcepto);
+                    PriceHistorical::create(PriceHistoricalService::setPriceHistorical($concept));
+
+                    if ($concept['Estado'] != "A") {
+                        $integrationPubConfig = new IntegrationPubConfigRepository();
+                        $integrationPubConfig->updateIntegrationByConcept($concept->IDConcepto);
+                    }
+
+                    //Guardado de Stock
+                    if ($concept->Tipo == 'P') ConceptStock::insert($this->createStock($concept, $stocks[$concept->Codigo]));
+                }
+
+                //Resultado de atributos
+                $this->attributesSave[] = ConceptsAttributes::whereIn('IDConceptoHijo', collect($attresult)->pluck('IDConceptoHijo')->toArray())->pluck('IDConceptoAtributo');
+                //Resultado de variantes/conceptos hijos
+                $result = array_merge($result, $concepts_get->pluck('IDConcepto')->toArray());
+            }
+
         } else {
             $this->stockValidations($stocks);
         }
 
         return  $result;
-
     }
     
     public function attributes($attributes, $concept, $childrenId, $save = false){
@@ -333,7 +382,7 @@ class VariantService extends Service
                     'IDConcepto' => $concept,
                     'FechaCreado' => $this->parseTimestamp(date("Y-m-d H:i:s")),
                     'IDConceptoHijo' => $childrenId
-                ];       
+                ];
             }
         }
 
@@ -347,7 +396,6 @@ class VariantService extends Service
     }
     
     public function conceptsValidations($payload, $id = false){
-        
         if($id){ //Update
 
             if(!$this->conceptRepository->getConceptWithRelations($id)) $this->errors = [...$this->errors, 'ENTITY_NOT_FOUND'];
@@ -394,6 +442,8 @@ class VariantService extends Service
             if(($payload['IDPlanDeCuentaMercaderia'] ?? null) && !\App\Models\PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $this->errors = [...$this->errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
         }
 
+        if($payload['IDTasaIva'] && !\App\Models\Rate::where('IDTasaIva', $payload['IDTasaIva'])->first()) $this->errors = [...$this->errors, 'CONCEPT_RATE_ERROR'];
+        
     }
     
     private function stockValidations($stock){
@@ -454,7 +504,7 @@ class VariantService extends Service
         if($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
             return $query->paginate($this->limit);
 
-        return $query->limit($this->limit)->get();   
+        return $query->limit($this->limit)->get();
     }
 
     public function show($id){
@@ -581,6 +631,21 @@ class VariantService extends Service
                $concept->deliveryNoteDetail->toArray() ??
                $concept->purchaseOrdersDetail->toArray() ??
                [];
+    }
+
+    private function freeValidation(&$payload){
+        $available = $this->limitation->getLimitationUsages('skus');
+        $usages = 0;
+        foreach ($payload as $key => $variant) {
+            if (!$available && $variant['Estado'] == 'A') unset($payload[$key]);
+            
+            if ($variant['Estado'] == 'A' && $available){
+                $available -= 1;
+                $usages += 1;
+            }
+        }
+
+        $this->limitationUsages = $usages;
     }
     
 }

@@ -2,179 +2,224 @@
 
 namespace App\Http\Services;
 
-use App\Domain\Strategy\ReceiptStrategyFactory;
+use App\Domain\DTO\Ar\InvoiceTaxesDTO;
+use App\Domain\DTO\InvoiceDetailDTOInterface;
+use App\Domain\DTO\InvoiceDTOInterface;
+use App\Enums\AddinsEnum;
+use App\Enums\StockMovementTypeEnum;
+use App\Events\InvoiceCreatedEvent;
+use App\Events\InvoiceCreatingEvent;
+use App\Models\Concept;
+use App\Models\ConfiguracionUsuario;
 use App\Models\Receipt;
+use App\Models\ReceiptDetail;
+use App\Models\Usuario;
+use App\Repositories\Mssql\KardexRepository;
+use App\Repositories\Mssql\ReceiptDetailPurchaseImportDetailRepository;
 use App\Repositories\Mssql\ReceiptRepository;
-use Arr;
-use Illuminate\Support\Facades\DB;
+use App\Repositories\Mssql\UserConfigRepository;
+use App\Repositories\Mssql\UsuarioAddinRepository;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Collection;
 
 class ReceiptService extends Service
 {
 
-    public function __construct(public ReceiptRepository $receiptRepository)
+    public function __construct(
+        private readonly ReceiptRepository      $receiptRepository,
+        private readonly UserConfigRepository   $userConfigRepository
+    )
     {
         parent::__construct();
     }
 
-     public function getReceipts(array $queryParams = []){
-         $this->defaultLimit($queryParams['limit'] ?? null);
+    public function getReceipts(array $queryParams = [])
+    {
+        $this->defaultLimit($queryParams['limit'] ?? null);
 
-         $query = $this->receiptRepository->getReceipts($queryParams);
-         if ($queryParams['paginate'] ?? null){
-             return $query->paginate($this->limit);
-         }
+        $query = $this->receiptRepository->getReceipts($queryParams);
+        if ($queryParams['paginate'] ?? null) {
+            return $query->paginate($this->limit);
+        }
 
-         return $query->limit($this->limit)->get();
-     }
+        return $query->limit((int)$this->limit)->get();
+    }
 
     /**
      * Get the receipts by the given ID.
      *
      * @param int $id The ID of the receipt.
-     * @return \Illuminate\Database\Eloquent\Model|\Illuminate\Database\Eloquent\Collection|\Illuminate\Database\Eloquent\Builder|array|null
+     * @return Model|\Illuminate\Database\Eloquent\Collection|\Illuminate\Database\Eloquent\Builder|array|null
      */
-     public function getReceiptsById($id): \Illuminate\Database\Eloquent\Model|\Illuminate\Database\Eloquent\Collection|\Illuminate\Database\Eloquent\Builder|array|null
-     {
-         return $this->receiptRepository->getReceiptsById($id);
-     }
+    public function getReceiptsById(int $id): Model|\Illuminate\Database\Eloquent\Collection|\Illuminate\Database\Eloquent\Builder|array|null
+    {
+        return $this->receiptRepository->getReceiptsById($id);
+    }
 
     /**
-     * @param int $userId
-     * @param string $country
-     * @param array $receiptData
-     * @return Receipt
-     * @throws \Exception
+     * Create or update a receipt.
+     *
+     * @param InvoiceDTOInterface $factory
+     * @param Usuario $user
+     * @param string $email The email.
+     * @param string $country The country.
+     * @param Carbon $planEndDate
+     * @param int|null $budgetId
+     * @param int|null $receiptId The receipt ID (optional).
+     * @return Receipt The created or updated receipt.
+     * @throws \Throwable
      */
-    public function create(int $userId, string $country, array $receiptData): \App\Models\Receipt
+    public function createOrUpdateReceipt(
+        InvoiceDTOInterface $factory,
+        Usuario             $user,
+        string              $email,
+        string              $country,
+        Carbon              $planEndDate,
+        ?int                $budgetId = null,
+        ?int                $receiptId = null
+    ): \App\Models\Receipt
     {
-        DB::beginTransaction();
-        try {
-            $payload = ReceiptStrategyFactory::create($userId, $country)->build(Arr::only($receiptData, $this->getFields()));
-            $receipt = $this->receiptRepository->save($payload);
-            /*$receiptId = $receipt->id;
+        return $this->handleReceiptTransaction(function () use ($factory, $user, $email, $country, $planEndDate, $budgetId, $receiptId) {
+            $payload = $factory->toArray();
+            $isNew = empty($receiptId);
+            $receipt = $receiptId
+                ? $this->receiptRepository->getReceiptsById($receiptId)
+                : $this->receiptRepository->findExistingInvoice(
+                    $payload['Tipo'],
+                    $payload['Numero'],
+                    $payload['IDPersona'],
+                    $payload['IDPuntoVenta'],
+                );
 
-            if (!empty($detailsData)) {
-                foreach ($detailsData as $detail) {
-                    //$this->receiptDetailRepository->save($receiptId, $detail);
+            event(new InvoiceCreatingEvent(
+                userId: $user->IDUsuario,
+                invoiceDTO: $factory,
+                receipt: $receipt,
+                afterSalesOrderId: $payload['IDPuntoVenta'] ?? null,
+                budgetId: $budgetId,
+                isNew: $isNew
+            ));
+
+            $shouldReprocessToReceiptDate = !empty($receipt) && $payload['FechaComprobante']->gt($receipt->FechaComprobante);
+            $reprocessDatePPP = $shouldReprocessToReceiptDate ? $receipt->FechaComprobante : $payload['FechaComprobante'];
+
+            //$notifyAll = $factory->hasSaleOrderChanged();
+
+            $receipt = $this->receiptRepository->saveOrUpdate($payload, $receipt);
+
+            $this->processItems(collect($factory->getItems()), $receipt, $planEndDate, $user, $reprocessDatePPP);
+            $this->processTaxes(collect($factory->getTaxes()), $receipt, $factory->getSubtotal());
+
+            event(new InvoiceCreatedEvent($receipt, $user->IDUsuario, $factory->getSalesCondition(), $factory->getChannelEnum()));
+
+            return $receipt->refresh();
+        });
+    }
+
+    /**
+     * Handle the receipt transaction.
+     *
+     * @param Collection $items
+     * @param Receipt $receipt
+     * @param Carbon $planEndDate
+     * @param Usuario $user
+     * @param Carbon $reprocessDatePPP
+     * @return void The created or updated receipt.
+     * @throws \Throwable
+     */
+    private function processItems(
+        Collection $items,
+        Receipt    $receipt,
+        Carbon     $planEndDate,
+        Usuario    $user,
+        Carbon     $reprocessDatePPP
+    ): void
+    {
+        $hasCustomsAddin = (new UsuarioAddinRepository(0, ''))
+            ->hasAddin($user, AddinsEnum::CustomsImport, $planEndDate);
+        $userConfig = $this->userConfigRepository->getInventoryValuation();
+        //$quantityDecimals = $this->userConfigRepository->getQuantityDecimals();
+
+        if ($items->isNotEmpty()) {
+            foreach ($items as $item) {
+                if ($item instanceof InvoiceDetailDTOInterface) {
+                    $receiptDetail = !empty($item->getId()) ? ReceiptDetail::query()->find($item->getId()) : new ReceiptDetail();
+                    $receiptDetail->fill($item->toArray());
+                    $receiptDetail->IDComprobante = $receipt->IDComprobante;
+                    $receiptDetail->saveOrFail();
+                    $receiptDetail->load('concept.combo.concept');
+
+                    $this->processCustomsAddin(
+                        $receiptDetail,
+                        $hasCustomsAddin,
+                        $item->getInventoryId(),
+                        $item->getConceptId(),
+                        $userConfig
+                    );
+
+                    $this->processCorporatePlan(
+                        $user,
+                        $receipt,
+                        $receiptDetail->concept,
+                        $item->getQuantity(),
+                        $reprocessDatePPP
+                    );
                 }
             }
-
-            if (!empty($taxesData)) {
-                foreach ($taxesData as &$tax) {
-                    //$this->taxRepository->save($receiptId, $tax);
-                }
-            }*/
-
-            DB::commit();
-            return $receipt;
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
         }
     }
 
     /**
-     * Update the receipt by the given ID.
+     * Process taxes for a receipt
      *
-     * @param int $receiptId The ID of the receipt.
-     * @param int $userId
-     * @param string $country
-     * @param array $receiptData
-     * @return Receipt The updated receipt.
+     * @param Collection $taxes
+     * @param Receipt $receipt
+     * @param float|null $subtotal
+     * @return void
      * @throws \Exception
      */
-    public function update(int $receiptId, int $userId, string $country, array $receiptData): \App\Models\Receipt
+    private function processTaxes(Collection $taxes, Receipt $receipt, ?float $subtotal): void
     {
-
-        DB::beginTransaction();
-        try {
-            $payload = ReceiptStrategyFactory::create($userId, $country)->build(Arr::only($receiptData, $this->getFields()), $receiptId);
-            $receipt = $this->receiptRepository->update($receiptId, $payload);
-
-            /*if (!empty($detailsData)) {
-                foreach ($detailsData as &$detail) {
-                    //$this->receiptDetailRepository->save($receiptId, $detail);
-                }
-            }
-
-            if (!empty($taxesData)) {
-                foreach ($taxesData as &$tax) {
-                    //$this->taxRepository->save($receiptId, $tax);
-                }
-            }*/
-
-            DB::commit();
-            return $receipt;
-        } catch (\Exception $e) {
-            DB::rollBack();
-            throw $e;
-        }
+        $taxes->isNotEmpty() && $taxes->each(function (InvoiceTaxesDTO $tax) use ($receipt, $subtotal) {
+            $taxModel = $receipt->receiptTaxes();
+            $tax->setSubtotal($subtotal);
+            !empty($tax->getId())
+                ? $taxModel->where('IDTributo', $tax->getId())->update($tax->toArray())
+                : $taxModel->create($tax->toArray());
+        });
     }
 
     /**
-     * Obtener los campos requeridos para construir el payload.
-     *
-     * @return array
+     * @throws \Throwable
      */
-    private function getFields(): array
+    private function processCustomsAddin(
+        ReceiptDetail         $receiptDetail,
+        bool                  $hasCustomsAddin,
+        ?int                  $inventoryId,
+        ?int                  $conceptId,
+        ?ConfiguracionUsuario $userConfig
+    ): void
     {
-        return [
-            'user_id',
-            'sales_point_id',
-            'person_id',
-            'recipient_type',
-            'document_type',
-            'document_number',
-            'mode',
-            'type',
-            'receipt_date',
-            'expiration_date',
-            'total_net_amount',
-            'total_gross_amount',
-            'number',
-            'type_concept',
-            'sent',
-            'balance',
-            'amount_not_recorded',
-            'vat_perception',
-            'perception_iibb',
-            'currency_id',
-            'exchange_rate',
-            'apply_perception_rg5329',
-            'high_date',
-            'process_date',
-            'sales_condition_id',
-            'sales_condition',
-            'attributes',
-            'cae',
-            'cae_date',
-            'error',
-            'send_date',
-            'shipping_error',
-            'received_date',
-            'observations',
-            'jurisdiction_id',
-            'user_high',
-            'user_modify',
-            'sale_integration_id',
-            'integration_id',
-            'inventory_id',
-            'remittance_number',
-            'purchase_order_number',
-            'additional_user_id',
-            'commission',
-            'sales_order_id',
-            'associated_receipt_id',
-            'date_service_since',
-            'date_service_to',
-            'external_ref',
-            'pos_origin_id',
-            'modification_date',
-            'seller_id',
-            'vat_perception_rg53293',
-            'vat_perception_rg532915',
-            'afip_observations',
-            'fceMiPYME',
-        ];
+        if ($hasCustomsAddin && $inventoryId && $conceptId) {
+            $data = $this->receiptRepository->linkReceiptDetailPurchasesImportDetail($receiptDetail->receipt, $receiptDetail, $userConfig, $inventoryId);
+            resolve(ReceiptDetailPurchaseImportDetailRepository::class)->create($data);
+        }
+    }
+
+    private function processCorporatePlan(Usuario $user, Receipt $receipt, ?Concept $concept, ?float $quantity, Carbon $reprocessDatePPP): void
+    {
+        if ($user->isCorporatePlan()) {
+            $kardexRepository = resolve(KardexRepository::class);
+            $kardexRepository->saveKardex(
+                $user->IDUsuario,
+                StockMovementTypeEnum::Compra,
+                $concept,
+                $quantity,
+                $receipt->IDComprobante
+            );
+
+            $kardexRepository->reprocessPPP($concept?->IDConcepto, $reprocessDatePPP->toDateString());
+        }
     }
 }

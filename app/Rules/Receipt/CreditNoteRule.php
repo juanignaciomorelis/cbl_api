@@ -12,7 +12,7 @@ class CreditNoteRule implements Rule
      *
      * @return void
      */
-    public function __construct(private int $receiptId)
+    public function __construct(private readonly int $receiptId)
     {
     }
 
@@ -25,7 +25,8 @@ class CreditNoteRule implements Rule
      */
     public function passes($attribute, $value): bool
     {
-        if ($this->receiptId > 0 && str_starts_with($value, 'NC') && CollectionDetailRepository::hasAssociatedCharges($this->receiptId)) {
+        if ($this->receiptId > 0 && str_starts_with($value, 'NC')
+            && resolve(CollectionDetailRepository::class)->hasAssociatedCharges($this->receiptId)) {
             return false;
         }
 
@@ -39,6 +40,6 @@ class CreditNoteRule implements Rule
      */
     public function message(): string
     {
-        return 'No se puede guardar como nota de crédito porque tiene una cobranza asociada.';
+        return '';
     }
 }

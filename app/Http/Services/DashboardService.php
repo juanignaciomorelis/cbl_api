@@ -140,7 +140,7 @@ class DashboardService {
                 return ['Error'];
             }
 
-        }         
+        }
 
         $user = $user_id;
         $keyBank = [];
@@ -188,19 +188,6 @@ class DashboardService {
     }
 
     public function getChangeType(int $userId, string $db_country) {
-
-        /*if ($isAdditional) 
-        {
-            $userId = 
-                UsuariosAdicionales::on($db_country)
-                    ->select('IDUsuario')
-                    ->where('IDUsuarioAdicional', $user_id)
-                    ->first()->IDUsuario;
-        } else 
-        {
-            $userId = $user_id;
-        }*/
-
         $configuracionusuario_repository = new ConfiguracionUsuarioRepository($userId, $db_country);
         $changeType = $configuracionusuario_repository->getChangeType();
         
@@ -215,31 +202,21 @@ class DashboardService {
 
     public function updateChangeType(int $userId, ChangeTypeRequest $request, string $dbCountry) {
         $changeTypeValue = $request->changeType;
-        //$updateIntegrations = $request->updateIntegrations
-
-        /*if ($isAdditional) 
-        {
-            $userId = 
-                UsuariosAdicionales::on($dbCountry)
-                    ->select('IDUsuario')
-                    ->where('IDUsuarioAdicional', $userID)
-                    ->first()->IDUsuario;
-        } else 
-        {
-            $userId = $userID;
-        }*/
 
         try {
             $confUserRepository = new ConfiguracionUsuarioRepository($userId, $dbCountry);
             $currentChangeType = $confUserRepository->getChangeType();
 
+            //La unica tabla que acepta un string, es ConfiguracionUsuario
+            $changeTypeString = number_format($changeTypeValue, $confUserRepository->getImportDecimals(), ',', '');
             if(is_null($currentChangeType)) {
                 //si no existe lo creo
-                $confUserRepository->createChangeType($changeTypeValue);
+                $confUserRepository->createChangeType($changeTypeString);
             } else {
                 //si existe lo actualizo
-                $confUserRepository->updateChangeType($currentChangeType, $changeTypeValue);
+                $confUserRepository->updateChangeType($currentChangeType, $changeTypeString);
             }
+            unset($changeTypeString);
 
             $userGlobalChangeTypeService = new UserGlobalChangeTypeService($userId, $dbCountry);
             $userGlobalChangeTypeService->createChangeType($changeTypeValue);

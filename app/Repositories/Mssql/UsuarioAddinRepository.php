@@ -2,7 +2,11 @@
 
 namespace App\Repositories\Mssql;
 
+use App\Enums\AddinsEnum;
+use App\Models\Usuario;
 use App\Models\UsuarioAddin;
+use Carbon\Carbon;
+use Illuminate\Database\Eloquent\Builder;
 
 class UsuarioAddinRepository
 {   
@@ -29,6 +33,24 @@ class UsuarioAddinRepository
             'FechaBaja' => null,
             'MotivoBaja' => null
         ]);
+    }
+
+    public function hasAddin(Usuario $user, AddinsEnum $addinsEnum, Carbon $planEndDate): bool
+    {
+        $graceDays =  config($user->TieneDebitoAutomatico ? 'general.grace_days_debit' : 'general.grace_days');
+        $now = now();
+        return UsuarioAddin::whereHas('usuario', function (Builder $query) {
+            $query->whereNull('FechaBaja');
+        })
+            ->where('IDAddin', $addinsEnum->value)
+            ->active()
+            ->where('FechaDesde', '<=', $now)
+            ->when($planEndDate->subDays($graceDays)->gte(now()), function (Builder $query) use ($planEndDate, $graceDays, $now) {
+                $query->whereNull('FechaHasta')
+                    ->orWhereDate('FechaHasta', '>=', $now)
+                    ->orWhereDate('FechaHasta', '>=', $planEndDate);
+            })
+            ->exists();
     }
 
 }
