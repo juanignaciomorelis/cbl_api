@@ -231,7 +231,7 @@ class LimitationService
 
     private function getLimitation($planId){
         return $this->limitationRepository->getLimitations()
-            ?: $this->limitationRepository->createUserLimitation($planId, JWTAuth::parentId());
+            ?: $this->limitationRepository->createUserLimitation($planId);
     }
 
     /**

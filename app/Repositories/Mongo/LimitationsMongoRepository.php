@@ -55,7 +55,7 @@ class LimitationsMongoRepository {
         }
     }
 
-    public function createUserLimitation(int $planId, int|null $parentId = null){
+    public function createUserLimitation(int $planId){
         //Si no existe el plan o no es arg crea uno default
         if ($this->country != 'ar' || !$plan = $this->getPlanLimitation($planId)) $plan = $this->getPlanLimitation(0);
         
@@ -80,7 +80,7 @@ class LimitationsMongoRepository {
         $limitations['salesPoints']['totals'] = 1;
 
         return UserLimitations::create(
-            (!is_null($parentId) ? ['parentId' => $parentId] : []) +
+            (!is_null(JWTAuth::parentId()) ? ['parentId' => (int)JWTAuth::parentId()] : []) +
             [
                 'userId' => $this->userId,
                 'country' => $this->country,
