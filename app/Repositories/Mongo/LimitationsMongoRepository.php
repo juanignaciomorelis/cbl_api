@@ -55,7 +55,7 @@ class LimitationsMongoRepository {
         }
     }
 
-    public function createUserLimitation(int $planId){
+    public function createUserLimitation(int $planId, int|null $parentId = null){
         //Si no existe el plan o no es arg crea uno default
         if ($this->country != 'ar' || !$plan = $this->getPlanLimitation($planId)) $plan = $this->getPlanLimitation(0);
         
@@ -79,12 +79,15 @@ class LimitationsMongoRepository {
         $limitations['cuits']['totals'] = 1;
         $limitations['salesPoints']['totals'] = 1;
 
-        return UserLimitations::create([
-            'userId' => $this->userId,
-            'country' => $this->country,
-            'planId' => $planId,
-            'limitations' => $limitations,
-        ]);
+        return UserLimitations::create(
+            (!is_null($parentId) ? ['parentId' => $parentId] : []) +
+            [
+                'userId' => $this->userId,
+                'country' => $this->country,
+                'planId' => $planId,
+                'limitations' => $limitations,
+            ]
+        );
     }
 
     public function getPlanLimitation(int $planId) {

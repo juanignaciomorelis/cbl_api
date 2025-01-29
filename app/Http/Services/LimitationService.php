@@ -15,6 +15,7 @@ use App\Models\Usuario;
 use App\Models\Inventario;
 use App\Models\SaleCondition;
 use App\Models\Compras;
+use App\Providers\Addons\Facades\JWTAuth;
 use Carbon\Carbon;
 
 class LimitationService
@@ -230,7 +231,7 @@ class LimitationService
 
     private function getLimitation($planId){
         return $this->limitationRepository->getLimitations()
-            ?: $this->limitationRepository->createUserLimitation($planId);
+            ?: $this->limitationRepository->createUserLimitation($planId, JWTAuth::parentId());
     }
 
     /**
