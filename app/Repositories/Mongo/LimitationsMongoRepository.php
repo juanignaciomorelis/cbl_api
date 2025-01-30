@@ -22,9 +22,11 @@ class LimitationsMongoRepository {
     public function getLimitations() {
         
         $q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->first();
-        if ($q) $this->updateTotalsMounth($q);
+        if ($q){
+            $this->updateTotalsMounth($q);
+            $this->sanatize($q);
+        }
 
-        if ($q && $familyTotals = $this->familyTotalsCount()) $q->limitations = collect($q->limitations)->merge($familyTotals);
         
         return $q;
     }
@@ -92,7 +94,7 @@ class LimitationsMongoRepository {
             ]
         );
 
-        if ($familyTotals = $this->familyTotalsCount()) $q->limitations = collect($q->limitations)->merge($familyTotals);
+        $this->sanatize($q);
 
         return $q;
     }
@@ -278,5 +280,10 @@ class LimitationsMongoRepository {
         });
 
         return $totals;
+    }
+
+    private function sanatize(&$q) : void {
+        if ($familyTotals = $this->familyTotalsCount())
+            $q->limitations = array_replace_recursive((array)$q->limitations ?? [], $familyTotals);
     }
 }
