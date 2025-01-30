@@ -90,5 +90,5 @@ return [
         'name' => 'ActualizarMasivamenteProductosYServicios',
         'table' => 'LogProcesosMasivos'
     ],
-    'ttl' => 172800
+    'ttl' => 21600
 ];
