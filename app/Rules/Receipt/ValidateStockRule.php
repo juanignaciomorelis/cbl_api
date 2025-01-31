@@ -35,7 +35,7 @@ class ValidateStockRule implements Rule
         $channel = $this->data['channel'] ?? ChannelEnum::POS_WEB->value;
 
         // Verificar venta sin stock en canal offline
-        if ($this->canSellWithoutStock($channel, $sellWithoutStock)) {
+        if ($this->canSellWithoutStock($channel, !$sellWithoutStock)) {
             return true;
         }
 
@@ -87,7 +87,7 @@ class ValidateStockRule implements Rule
         ];
 
         if (!$isPhysicalProduct) {
-            $payload[0]['combo'] = $this->buildComboPayload($concept, $inventoryId, $receiptId, $quantity);
+            $payload[]['combo'] = $this->buildComboPayload($concept, $inventoryId, $receiptId, $quantity);
         }
 
         return $payload;
