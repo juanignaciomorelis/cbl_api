@@ -162,7 +162,8 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->VATPerceptionRG53293 = $payload['vatPerceptionRG53293'] ?? null;
         $this->VATPerceptionRG532915 = $payload['vatPerceptionRG532915'] ?? null;
         $this->afipObservations = $payload['afipObservations'] ?? null;
-        $this->channelEnum = !empty($payload) ? ChannelEnum::tryFrom(strtoupper($payload['channel']) ?? null) : null;
+        $this->channelEnum = !empty($payload) && !empty($payload['channel'])
+            ? ChannelEnum::tryFrom(strtoupper($payload['channel'])) : ChannelEnum::POS_WEB;
 
         $this->items = $payload['items'] ?? [];
         $this->taxes = $payload['taxes'] ?? [];
