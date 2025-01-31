@@ -19,6 +19,7 @@ use App\Http\Services\ReceiptService;
 use App\Http\Services\SaleOrderService;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Mssql\KardexRepository;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -142,6 +143,8 @@ class ReceiptController extends Controller
 
             $this->createStockModifier($service, $userData['user'], $receipt, 'Anulación venta stock', $conceptChange, $salesOrderChange, false, false);
             $this->createStockModifier($service, $userData['user'], $receipt, 'Modificacion venta stock', $conceptChange, $salesOrderChange, false);
+
+            Transactions::runProcedure("exec dbo.ActualizarSaldosPorComprobante ?", [$receipt->IDComprobante]);
 
             //return new ReceiptResource($receipt, ...array_values($userData));
             return response()->noContent();
