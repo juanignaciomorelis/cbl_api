@@ -23,17 +23,18 @@ class AuthResource extends JsonResource
     
         $parentPayload = [
         ];
-        
+
         $aditionalPayload = [
             'sellWithOutStock' => $this->VenderSinStock,
-            'ExempIIBB' => $this->ExentoIIBB,
+            'costCenter' => $this->UsaDivNegocio,
+            'exemptIIBB' => $this->ExentoIIBB,
             'taxCollectionAgentIVA' => $this->EsAgentePercepcionIVA,
             'taxCollectionAgentIIBB' => $this->EsAgentePercepcionIIBB,
             'taxWithholdingAgent' => $this->EsAgenteRetencion,
             'IIBBJurisdictions' => $this->IDJurisdiccion,
             'invoiceCollectionDueDates' => $this->config()->where("Nombre", "VencimientoCobroFactura")->first()?->Valor ?? null,
-            'DateOfLoadRestriction' => $this->FechaLimiteCarga,
-            'FiscalYearEndDate' => $this->FechaCierreContable,
+            'dateOfLoadRestriction' => $this->FechaLimiteCarga,
+            'fiscalYearEndDate' => $this->FechaCierreContable,
         ];
 
         $originalPayload = [

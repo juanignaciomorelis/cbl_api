@@ -20,7 +20,7 @@ use App\Repositories\Mssql\BancosRepository;
 use App\Repositories\Mssql\MonedasRepository;
 use App\Repositories\Mssql\PersonaRepository;
 use App\Repositories\Mssql\UsuariosRepository;
-use App\Repositories\Mssql\CategoriasRepository;
+use App\Repositories\Mssql\CategoriesRepository;
 use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mssql\UsuarioAddinRepository;
@@ -242,7 +242,7 @@ class UserService
                 $inventario = new InventariosRepository($user->IDUsuario, $punto_venta->IDPuntoVenta, $request->input('country'));
                 $inventario->create($provincia_id, $city_id, $telefono);
 
-                $categorias = new CategoriasRepository($user->IDUsuario,$request->input('country'));
+                $categorias = new CategoriesRepository($user->IDUsuario,$request->input('country'));
                 $categorias->createInitial();
 
                 $condiciones_venta = new CondicionesVentaRepository($user->IDUsuario,$request->input('country'));
