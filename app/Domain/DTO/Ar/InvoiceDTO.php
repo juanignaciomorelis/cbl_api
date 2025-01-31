@@ -167,7 +167,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->items = $payload['items'] ?? [];
         $this->taxes = $payload['taxes'] ?? [];
 
-        if ($payload['fceMiPyME'] ?? false) {
+        if ($payload['fceMiPYME'] ?? false) {
             $this->attributes['esMiPyME'] = true;
         }
     }
@@ -208,7 +208,6 @@ class InvoiceDTO implements InvoiceDTOInterface
             "TipoConcepto" => $this->typeConcept,
             "FechaAlta" => $this->highDate,
             "Enviada" => $this->sent,
-            "Saldo" => $totalNetAmount,
             "ImporteNoGrabado" => $this->amountNotRecorded,
             "PercepcionIVA" => $this->VATPerception,
             "PercepcionIIBB" => $this->perceptionIIBB,
@@ -248,9 +247,23 @@ class InvoiceDTO implements InvoiceDTOInterface
             "ObservacionesAFIP" => $this->afipObservations,
         ];
 
+        if (!$this->id) {
+            $payload['Saldo'] = $totalNetAmount;
+        }
+
         return array_filter($payload, function ($value) {
             return !is_null($value);
         });
+    }
+
+    public function sellWithoutStock(): bool
+    {
+        return (bool)$this->user->VenderSinStock;
+    }
+
+    public function getInventoryId(): ?int
+    {
+        return $this->inventoryId;
     }
 
     public function getVAT(): float
@@ -350,7 +363,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         }
 
         $totalRG5329 = $this->getPerceptionIvaRG5329_15() + $this->getPerceptionIvaRG5329_3();
-        return $this->getSubtotal() + $this->amountNotRecorded + $this->getVATPerception() + $this->getPerceptionIIBB()
+        return $this->amountNotRecorded + $this->getVATPerception() + $this->getPerceptionIIBB()
             + ($this->applyPerceptionRG5329 && $totalRG5329 >= config('general.perception_iva_rg5329_min') ? $totalRG5329 : 0);
     }
 

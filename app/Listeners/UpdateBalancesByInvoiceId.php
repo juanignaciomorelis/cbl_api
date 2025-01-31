@@ -5,6 +5,7 @@ namespace App\Listeners;
 use App\Events\InvoiceCreatingEvent;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\Transactions;
+use Illuminate\Support\Facades\DB;
 
 class UpdateBalancesByInvoiceId
 {
@@ -18,8 +19,8 @@ class UpdateBalancesByInvoiceId
      */
     public function handle(InvoiceCreatingEvent $event): void
     {
-        if ($event->receipt) {
-            Transactions::runProcedure("exec dbo.ActualizarSaldosPorComprobante ?", [$event->receipt->IDComprobante]);
+        if (!$event->isNew && $event->receipt) {
+            //Transactions::runProcedure("exec dbo.ActualizarSaldosPorComprobante ?", [$event->receipt->IDComprobante]);
         }
     }
 }

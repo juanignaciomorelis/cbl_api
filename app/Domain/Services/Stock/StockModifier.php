@@ -141,7 +141,7 @@ abstract class StockModifier implements StockModifierInterface
             ? "Reemplazo Stock" : $description;
     }
 
-    private function sendStockUpdateNotification(int $inventory, ?int $conceptId, bool $isNew, bool $salesOrderChange): void
+    private function sendStockUpdateNotification(?int $inventory, ?int $conceptId, bool $isNew, bool $salesOrderChange): void
     {
         if ($this->shouldRecoverStock($inventory, $isNew, $salesOrderChange)) {
             resolve(OpnRedis::class)->notifyChange($conceptId);

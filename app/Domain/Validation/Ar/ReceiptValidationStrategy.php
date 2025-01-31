@@ -4,6 +4,7 @@ namespace App\Domain\Validation\Ar;
 
 use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Domain\Validation\ReceiptValidationInterface;
+use App\Enums\ChannelEnum;
 use App\Enums\DocumentTypeEnum;
 use App\Enums\ModeTypeEnum;
 use App\Enums\ReceiptTypeEnum;
@@ -110,7 +111,13 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         }
 
         if (!empty($data['items'])) {
-            $rules = array_merge($rules, $this->receiptDetailValidation->getRules($data['items']));
+            $dataItems = [
+                'items' => $data['items'],
+                'id' => $data['id'],
+                'channel' => $data['channel'] ?? ChannelEnum::POS_WEB->value,
+                'inventoryId' => $data['inventoryId'],
+            ];
+            $rules = array_merge($rules, $this->receiptDetailValidation->getRules($dataItems));
         }
 
         if (!empty($data['taxes']) && !in_array($data['type'], ReceiptTypeEnum::typeOfExport())) {
@@ -423,6 +430,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'nullable',
             'string',
             'bail',
+            Rule::requiredIf(ReceiptTypeEnum::isCreditNote($data['type'] ?? null) || ReceiptTypeEnum::isDebitNote($data['type'] ?? null)),
             new ValidateAssociatedReceiptFormat,
             new ValidateAssociatedReceiptType($data),
             new ValidateAssociatedReceiptIssued($data),

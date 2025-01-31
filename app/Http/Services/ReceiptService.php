@@ -33,6 +33,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Request;
 use Luecano\NumeroALetras\NumeroALetras;
 use Maatwebsite\Excel\Facades\Excel;
@@ -82,6 +83,7 @@ class ReceiptService extends Service
      * @param Carbon $planEndDate
      * @param int|null $budgetId
      * @param int|null $receiptId The receipt ID (optional).
+     * @param bool $isNew
      * @return Receipt The created or updated receipt.
      * @throws Throwable
      */
@@ -92,20 +94,16 @@ class ReceiptService extends Service
         string              $country,
         Carbon              $planEndDate,
         ?int                $budgetId = null,
-        ?int                $receiptId = null
+        ?int                $receiptId = null,
+        bool                $isNew = true
     ): Receipt
     {
-        return $this->handleReceiptTransaction(function () use ($factory, $user, $email, $country, $planEndDate, $budgetId, $receiptId) {
+        return $this->handleReceiptTransaction(function () use ($factory, $user, $email, $country, $planEndDate, $budgetId, $receiptId, $isNew) {
             $payload = $factory->toArray();
-            $isNew = empty($receiptId);
+
             $receipt = $receiptId
                 ? $this->receiptRepository->getReceiptsById($receiptId)
-                : $this->receiptRepository->findExistingInvoice(
-                    $payload['Tipo'],
-                    $payload['Numero'],
-                    $payload['IDPersona'],
-                    $payload['IDPuntoVenta'],
-                );
+                : $this->findOrReturnErrorReceipt($payload);
 
             event(new InvoiceCreatingEvent(
                 userId: $user->IDUsuario,
@@ -118,9 +116,7 @@ class ReceiptService extends Service
 
             $shouldReprocessToReceiptDate = !empty($receipt) && $payload['FechaComprobante']->gt($receipt->FechaComprobante);
             $reprocessDatePPP = $shouldReprocessToReceiptDate ? $receipt->FechaComprobante : $payload['FechaComprobante'];
-
             //$notifyAll = $factory->hasSaleOrderChanged();
-
             $receipt = $this->receiptRepository->saveOrUpdate($payload, $receipt);
 
             $this->processItems(collect($factory->getItems()), $receipt, $planEndDate, $user, $reprocessDatePPP);
@@ -460,5 +456,17 @@ class ReceiptService extends Service
             $jsonString = preg_replace($pattern, $replacement, $jsonString);
         }
         return $jsonString;
+    }
+
+    private function findOrReturnErrorReceipt(array $payload): ?Receipt
+    {
+        $existingReceipt = $this->receiptRepository->findExistingInvoice(
+            $payload['Tipo'],
+            $payload['Numero'],
+            $payload['IDPersona'],
+            $payload['IDPuntoVenta']
+        );
+
+        return $existingReceipt?->IDComprobante == -1 ? $existingReceipt : null;
     }
 }

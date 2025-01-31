@@ -4,6 +4,7 @@ namespace App\Domain\Validation\Ar;
 
 use App\Domain\Validation\ReceiptValidationInterface;
 use App\Enums\ReceiptTypeEnum;
+use App\Rules\Receipt\ValidateStockRule;
 use Illuminate\Validation\Rule;
 
 class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
@@ -36,7 +37,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             ],
             "items.*.unitPrice" => [
                 "required",
-                'decimal:0,2',
+                'decimal:0,3',
             ],
             "items.*.vat" => [
                 "required",
@@ -50,6 +51,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 "nullable",
                 "integer",
                 Rule::exists('Conceptos', 'IDConcepto'),
+                new ValidateStockRule($data),
             ],
             "items.*.subscriptionId" => [
                 "nullable",

@@ -56,4 +56,8 @@ interface InvoiceDTOInterface
     public function hasSaleOrderOrItemsChanged(?Receipt $receipt): bool;
 
     public function hasReceiptOrItemsChanged(Receipt $receipt): bool;
+
+    public function getInventoryId(): ?int;
+
+    public function sellWithoutStock(): bool;
 }

@@ -125,6 +125,6 @@
     "LIMITATIONS_UNAUTHORIZED_PLANCCESS" : "The plans entered are incorrect to generate the access limit.",
     "LIMITATIONS_MAX_USAGE" : "The user reached the limit of uses",
     "INVENTORY_VALUATION_METHOD_ERROR": "Error in inventory valuation method",
-    "CONCEPT_RATE_ERROR" : "The IVA rate not exist."
+    "CONCEPT_RATE_ERROR" : "The IVA rate not exist.",
     "RECEIPT_NOT_FOUND": "Receipt does not exist"
 }

@@ -121,10 +121,12 @@ class ReceiptRepository
      */
     public function saveOrUpdate(array $payload, ?Receipt $receipt): ?Receipt
     {
-        $receipt = is_a($receipt, Receipt::class) ? $receipt : new Receipt();
-        $receipt->fill($payload);
-        $receipt->saveOrFail();
 
+        if (is_null($receipt)) {
+            return Receipt::create($payload);
+        }
+
+        $receipt->update($payload);
         /*$receipt->load([
             'user',
             'currency.currencybase',
