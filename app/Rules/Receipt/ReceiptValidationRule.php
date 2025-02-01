@@ -2,6 +2,7 @@
 
 namespace App\Rules\Receipt;
 
+use App\Enums\ReceiptTypeEnum;
 use App\Enums\VatConditionEnum;
 use Illuminate\Contracts\Validation\Rule;
 
@@ -25,6 +26,10 @@ class ReceiptValidationRule implements Rule
      */
     public function passes($attribute, $value): bool
     {
+        if (ReceiptTypeEnum::isCotOrNct($value)) {
+            return true;
+        }
+
         $position = strpos($value, ' ');
         $type = $position !== false ? substr($value, $position + 1) : substr($value, -1);
 
