@@ -6,16 +6,6 @@ class ValidateAssociatedReceiptIssuedE extends ValidateAssociatedReceipt
 {
 
     /**
-     * Create a new rule instance.
-     *
-     * @return void
-     */
-    public function __construct(array $data)
-    {
-        parent::__construct($data);
-    }
-
-    /**
      * Determine if the validation rule passes.
      *
      * @param string $attribute

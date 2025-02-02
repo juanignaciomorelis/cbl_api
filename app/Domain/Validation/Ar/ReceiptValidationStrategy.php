@@ -2,6 +2,7 @@
 
 namespace App\Domain\Validation\Ar;
 
+use App\Domain\DTO\InvoiceDTOInterface;
 use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Domain\Validation\ReceiptValidationInterface;
 use App\Enums\ChannelEnum;
@@ -14,6 +15,7 @@ use App\Repositories\Mssql\UserRepository;
 use App\Rules\Receipt\CheckCollectionAmount;
 use App\Rules\Receipt\CheckReceiptAttributesRule;
 use App\Rules\Receipt\CreditNoteRule;
+use App\Rules\Receipt\CreditNoteTotalRule;
 use App\Rules\Receipt\DiscoveredLimitRule;
 use App\Rules\Receipt\ExportInvoicePerceptionRule;
 use App\Rules\Receipt\ExportInvoiceVatRule;
@@ -92,7 +94,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'personId' => $this->getPersonIdRule($data['id'] ?? null, $factory->getTotal(), $data['type'] ?? null),
             'jurisdictionId' => $this->getJurisdictionIdRule($data),
             'associatedReceiptId' => 'nullable',
-            'associatedReceipt' => $this->getAssociatedReceiptRule($data),
+            'associatedReceipt' => $this->getAssociatedReceiptRule($factory, $data),
             'inventoryId' => $this->getInventoryIdRule(),
             'salesOrderId' => [
                 'nullable',
@@ -198,6 +200,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'associatedReceipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptType' => 'El tipo de :attribute es incorrecto.',
             'associatedReceipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptIssued' => 'El :attribute :input no se encuentra en el sistema.',
             'associatedReceipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptIssuedE' => 'El :attribute :input no se encuentra emitido electrónicamente.',
+            'associatedReceipt.App\\Rules\\Receipt\\CreditNoteTotalRule' => 'El total de la nota de credito debe ser menor o igual al del comprobante.',
             'inventoryId.exists' => 'El :attribute proporcionado no es válido.',
             'inventoryId.required' => 'Por favor, configure su :attribute principal',
             'salesOrderId.exists' => 'No existe una :attribute relacionada a la orden :input.',
@@ -424,7 +427,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         ];
     }
 
-    private function getAssociatedReceiptRule(array $data): array
+    private function getAssociatedReceiptRule(InvoiceDTOInterface $invoiceDTO, array $data): array
     {
         return [
             'nullable',
@@ -432,9 +435,10 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'bail',
             Rule::requiredIf(ReceiptTypeEnum::isCreditNote($data['type'] ?? null) || ReceiptTypeEnum::isDebitNote($data['type'] ?? null)),
             new ValidateAssociatedReceiptFormat,
-            new ValidateAssociatedReceiptType($data),
-            new ValidateAssociatedReceiptIssued($data),
-            new ValidateAssociatedReceiptIssuedE($data),
+            new ValidateAssociatedReceiptType(data: $data),
+            new ValidateAssociatedReceiptIssued(data: $data),
+            new ValidateAssociatedReceiptIssuedE(data: $data),
+            new CreditNoteTotalRule($invoiceDTO, $data)
         ];
     }
 

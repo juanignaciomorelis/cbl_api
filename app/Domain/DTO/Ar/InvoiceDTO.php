@@ -188,6 +188,21 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->personId = $personId;
     }
 
+    public function getPersonId(): int
+    {
+        return $this->personId;
+    }
+
+    public function getType(): string
+    {
+        return $this->type;
+    }
+
+    public function getCurrencyId(): int
+    {
+        return $this->currencyId;
+    }
+
     public function toArray(): array
     {
         $totalNetAmount = $this->getSubTotalWithVAT() + $this->getTotalTaxes();

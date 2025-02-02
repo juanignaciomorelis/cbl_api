@@ -2,26 +2,29 @@
 
 namespace App\Rules\Receipt;
 
+use App\Domain\DTO\InvoiceDTOInterface;
 use App\Enums\ReceiptTypeEnum;
 use App\Models\Receipt;
 use App\Repositories\Mssql\ReceiptRepository;
 use Illuminate\Contracts\Validation\Rule;
+use Illuminate\Support\Facades\Cache;
 
 abstract class ValidateAssociatedReceipt implements Rule
 {
     protected const SPACE_SYMBOL = ' ';
     protected const HYPHEN_SYMBOL = '-';
 
-    private ?Receipt $receipt = null;
-
     /**
      * @var array<string, mixed>
      */
-    protected array $data;
+    protected ?array $data;
 
-    public function __construct(?array $data = [])
+    protected ?InvoiceDTOInterface $invoiceDTO;
+
+    public function __construct(?InvoiceDTOInterface $invoiceDTO = null, ?array $data = [])
     {
         $this->data = $data;
+        $this->invoiceDTO = $invoiceDTO;
     }
 
     /**
@@ -68,18 +71,16 @@ abstract class ValidateAssociatedReceipt implements Rule
      */
     protected function findReceiptByTypes(string $point, string $number): ?Receipt
     {
-        if (is_a($this->receipt, Receipt::class)) {
-            return $this->receipt;
-        }
+        $cacheKey = "receipt_{$this->data['personId']}_{$point}_{$number}_{$this->data['type']}";
 
-        $this->receipt = resolve(ReceiptRepository::class)->findReceiptByTypes(
-            $this->data['personId'],
-            intval($point),
-            intval($number),
-            $this->getReceiptType($this->data['type'])
-        );
-
-        return $this->receipt;
+        return Cache::remember($cacheKey, now()->addMinutes(5), function () use ($point, $number) {
+            return resolve(ReceiptRepository::class)->findReceiptByTypes(
+                $this->data['personId'],
+                intval($point),
+                intval($number),
+                $this->getReceiptType($this->data['type'])
+            );
+        });
     }
 
     /**
