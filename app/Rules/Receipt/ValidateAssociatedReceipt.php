@@ -71,16 +71,12 @@ abstract class ValidateAssociatedReceipt implements Rule
      */
     protected function findReceiptByTypes(string $point, string $number): ?Receipt
     {
-        $cacheKey = "receipt_{$this->data['personId']}_{$point}_{$number}_{$this->data['type']}";
-
-        return Cache::remember($cacheKey, now()->addMinutes(5), function () use ($point, $number) {
-            return resolve(ReceiptRepository::class)->findReceiptByTypes(
-                $this->data['personId'],
-                intval($point),
-                intval($number),
-                $this->getReceiptType($this->data['type'])
-            );
-        });
+        return resolve(ReceiptRepository::class)->findReceiptByTypes(
+            $this->data['personId'],
+            intval($point),
+            intval($number),
+            $this->getReceiptType($this->data['type'])
+        );
     }
 
     /**
