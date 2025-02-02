@@ -46,14 +46,18 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
     private array $data;
 
+    private int $decimals;
+
     public function __construct(
         private readonly Usuario $user,
         private readonly string $email,
         private readonly string $country,
+        int $decimals
     )
     {
-        $this->receiptDetailValidation = new ReceiptDetailValidationStrategy;
-        $this->receiptTaxesValidation = new ReceiptTaxesValidationStrategy;
+        $this->decimals = $decimals;
+        $this->receiptDetailValidation = new ReceiptDetailValidationStrategy($this->decimals);
+        $this->receiptTaxesValidation = new ReceiptTaxesValidationStrategy($this->decimals);
     }
 
     /**
@@ -86,11 +90,11 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'expirationDate' => ['required', 'date_format:d/m/Y', 'after:receiptDate'],
             'number' => $this->getNumberRule($data),
             'typeConcept' => ['required', 'numeric'],
-            'amountNotRecorded' => ['required', 'decimal:0,2', 'min:0'],
-            'vatPerception' => ['required', 'decimal:0,2', 'min:0'],
-            'perceptionIIBB' => ['required', 'decimal:0,2', 'min:0'],
+            'amountNotRecorded' => ['required', 'decimal:0,'.$this->decimals, 'min:0'],
+            'vatPerception' => ['required', 'decimal:0,'.$this->decimals, 'min:0'],
+            'perceptionIIBB' => ['required', 'decimal:0,'.$this->decimals, 'min:0'],
             'currencyId' => ['required', 'numeric', 'exists:Monedas,IDMoneda'],
-            'exchangeRate' => ['required', 'decimal:0,2', 'min:0'],
+            'exchangeRate' => ['required', 'decimal:0,'.$this->decimals, 'min:0'],
             'personId' => $this->getPersonIdRule($data['id'] ?? null, $factory->getTotal(), $data['type'] ?? null),
             'jurisdictionId' => $this->getJurisdictionIdRule($data),
             'associatedReceiptId' => 'nullable',

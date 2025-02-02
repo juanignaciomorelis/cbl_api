@@ -10,6 +10,11 @@ use Illuminate\Validation\Rule;
 class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
 {
 
+    public function __construct(private readonly int $decimals)
+    {
+
+    }
+
     public function getRules(array $data = []): array
     {
         return [
@@ -37,15 +42,15 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             ],
             "items.*.unitPrice" => [
                 "required",
-                'decimal:0,3',
+                'decimal:0,'.$this->decimals,
             ],
             "items.*.vat" => [
                 "required",
-                'decimal:0,2',
+                'decimal:0,'.$this->decimals,
             ],
             "items.*.discount" => [
                 "nullable",
-                'decimal:0,2',
+                'decimal:0,'.$this->decimals,
             ],
             "items.*.conceptId" => [
                 "nullable",

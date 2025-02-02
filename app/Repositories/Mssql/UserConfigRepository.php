@@ -19,7 +19,7 @@ class UserConfigRepository
         return ConfiguracionUsuario::where('Nombre', 'ValuacionInventario')->first();
     }
 
-    public function getQuantityDecimals(): int
+    public static function getQuantityDecimals(): int
     {
         $value = ConfiguracionUsuario::where('Nombre', 'CantidadDecimalesImporte')->value('Valor');
         return $value ?: 2;
