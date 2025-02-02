@@ -2,10 +2,24 @@
 
 namespace App\Rules\Receipt;
 
+use App\Domain\DTO\InvoiceDTOInterface;
+use App\Models\Receipt;
 use App\Repositories\Mssql\CurrencyRepository;
+use App\Traits\AssociatedReceiptTrait;
+use Illuminate\Contracts\Validation\Rule;
 
-class CreditNoteTotalRule extends ValidateAssociatedReceipt
+class CreditNoteTotalRule implements Rule
 {
+    use AssociatedReceiptTrait;
+
+    public function __construct(
+        private readonly array $data = [],
+        private readonly ?InvoiceDTOInterface $invoiceDTO = null,
+        private readonly ?Receipt $receipt = null
+    )
+    {
+    }
+
     /**
      * Determine if the validation rule passes.
      *
@@ -19,20 +33,18 @@ class CreditNoteTotalRule extends ValidateAssociatedReceipt
             return true;
         }
 
-        $spaces = $this->getAssociatedReceiptSpace($value);
-        $hyphens = $this->getAssociatedReceiptHyphen($value);
-
-        list($point, $number) = $this->extractPointAndNumber($spaces, $hyphens);
-
-        $invoice = $this->findReceiptByTypes($point, $number);
         $totalNetAmount = $this->invoiceDTO->getSubTotalWithVAT() + $this->invoiceDTO->getTotalTaxes();
-
         $secondaryCurrency = CurrencyRepository::getSecondaryCurrencyId();
 
-        if ($totalNetAmount > $invoice->ImporteTotalNeto && $this->data['currencyId'] != $secondaryCurrency && $invoice->IDMoneda != $secondaryCurrency) {
+        if ($totalNetAmount > $this->receipt->ImporteTotalNeto && $this->data['currencyId'] != $secondaryCurrency && $this->receipt->IDMoneda != $secondaryCurrency) {
             return false;
         }
 
         return true;
+    }
+
+    public function message()
+    {
+        // TODO: Implement message() method.
     }
 }

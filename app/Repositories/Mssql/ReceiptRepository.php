@@ -233,6 +233,14 @@ class ReceiptRepository
         return $this->executeSqlQuery('ObtenerCobranzasUnicasAsociadas', [$userId, $invoiceId]);
     }
 
+    public function associatedNCReceipts(?int $currentReceiptId, ?int $associatedReceiptId)
+    {
+        return Receipt::when($currentReceiptId, fn(Builder $q) => $q->where('IDComprobante', '!=', $currentReceiptId))
+            ->where('IDComprobanteAsociado', $associatedReceiptId)
+            ->where('Tipo', 'like', 'NC%')
+            ->get();
+    }
+
     private function executeSqlQuery(string $procedure, array $params): array
     {
         $sql = "exec $procedure ?, ?";
