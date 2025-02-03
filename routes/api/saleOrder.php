@@ -7,5 +7,5 @@ Route::apiResource('sale-orders', SaleOrderController::class)
     ->middleware(['auth'])
     ->only(['index', 'show',]);
 
-Route::get('customers/{customerId}/sale-orders', [SaleOrderController::class, 'getByCustomerId'])
+Route::get('sale-orders/customers/{customerId}', [SaleOrderController::class, 'getByCustomerId'])
     ->middleware(['auth']);
