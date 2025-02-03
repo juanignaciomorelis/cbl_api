@@ -21,7 +21,8 @@ class LimitationsMongoRepository {
 
     public function getLimitations() {
         
-        $q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->first();
+        $q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->whereNull('inactive')->first();
+
         if ($q){
             $this->updateTotalsMounth($q);
             $this->sanatize($q);
@@ -246,7 +247,7 @@ class LimitationsMongoRepository {
     private function familyTotalsCount() {
         $id = JWTAuth::parentId() ?? $this->userId;
         
-        $query = UserLimitations::where([['userId', (int)$id],['country', $this->country]])->orWhere('parentId', (int)$id);
+        $query = UserLimitations::where([['userId', (int)$id],['country', $this->country]])->orWhere('parentId', (int)$id)->whereNull('inactive');
 
         if ($query->count() <= 1) return null;
         
