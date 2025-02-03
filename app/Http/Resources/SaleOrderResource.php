@@ -2,6 +2,8 @@
 
 namespace App\Http\Resources;
 
+use App\Http\Resources\Collection\SaleOrderCollection;
+use App\Http\Resources\Collection\SaleOrderDetailCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
 
@@ -18,7 +20,9 @@ class SaleOrderResource extends JsonResource
         $resource = $this->mapResource(array_merge(
             $this->map(),
             $this->relationsMap(),
-        ));
+        ))->merge([
+            'items' => new SaleOrderDetailCollection($this->saleOrderDetail),
+        ]);
 
         return $resource->toArray();
     }
@@ -114,15 +118,15 @@ class SaleOrderResource extends JsonResource
             'receipt' => [
                 'IDUsuario' => 'userId',
                 'IDPersona' => 'personId',
-                'IDMoneda' => 'currencyId',
-                'IDPuntoVenta' => 'salePointId',
+                'IDMoneda' => "currencyId",
+                'IDPuntoVenta' => "salePointId",
                 'Tipo' => 'type',
                 'Numero' => 'number',
                 'FechaComprobante' => 'receiptDate',
                 'Modo' => 'mode',
                 'ImporteTotalNeto' => 'totalNetAmount',
                 'ImporteTotalBruto' => 'totalGrossAmount',
-                'FechaCAE' => 'CAEDate',
+                'FechaCAE' => 'caeDate',
                 'FechaAlta' => 'createdAt',
             ],
             'inventory' => [
