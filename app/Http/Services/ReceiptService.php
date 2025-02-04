@@ -26,6 +26,7 @@ use App\Repositories\Mssql\ReceiptRepository;
 use App\Repositories\Mssql\UserConfigRepository;
 use App\Repositories\Mssql\UsuarioAddinRepository;
 use Carbon\Carbon;
+use DateTime;
 use Dompdf\Dompdf;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
@@ -91,7 +92,7 @@ class ReceiptService extends Service
         Usuario             $user,
         string              $email,
         string              $country,
-        Carbon              $planEndDate,
+        DateTime              $planEndDate,
         ?int                $budgetId = null,
         ?int                $receiptId = null,
         bool                $isNew = true
@@ -322,9 +323,9 @@ class ReceiptService extends Service
     private function processItems(
         Collection $items,
         Receipt    $receipt,
-        Carbon     $planEndDate,
+        DateTime     $planEndDate,
         Usuario    $user,
-        Carbon     $reprocessDatePPP
+        DateTime     $reprocessDatePPP
     ): void
     {
         $hasCustomsAddin = (new UsuarioAddinRepository(0, ''))
@@ -404,7 +405,7 @@ class ReceiptService extends Service
         }
     }
 
-    private function processCorporatePlan(Usuario $user, Receipt $receipt, ?Concept $concept, ?float $quantity, Carbon $reprocessDatePPP): void
+    private function processCorporatePlan(Usuario $user, Receipt $receipt, ?Concept $concept, ?float $quantity, DateTime $reprocessDatePPP): void
     {
         if ($user->isCorporatePlan()) {
             $kardexRepository = resolve(KardexRepository::class);
@@ -416,7 +417,7 @@ class ReceiptService extends Service
                 $receipt->IDComprobante
             );
 
-            $kardexRepository->reprocessPPP($concept?->IDConcepto, $reprocessDatePPP->toDateString());
+            $kardexRepository->reprocessPPP($concept?->IDConcepto, $reprocessDatePPP->format('Y-m-d'));
         }
     }
 
