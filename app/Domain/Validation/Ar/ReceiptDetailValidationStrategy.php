@@ -46,11 +46,11 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             ],
             "items.*.vat" => [
                 "required",
-                'decimal:0,'.$this->decimals,
+                'decimal:0,2',
             ],
             "items.*.discount" => [
                 "nullable",
-                'decimal:0,'.$this->decimals,
+                'decimal:0,2',
             ],
             "items.*.conceptId" => [
                 "nullable",

@@ -22,7 +22,7 @@ class ReceiptRequest extends FormRequest
     {
         parent::__construct($query, $request, $attributes, $cookies, $files, $server, $content);
         $this->user = JWTAuth::user();
-        $this->validationStrategy = ReceiptValidationStrategyFactory::create($this->user, JWTAuth::emailJwt(), JWTAuth::country(), JWTAuth::planEndDate());
+        $this->validationStrategy = ReceiptValidationStrategyFactory::create($this->user, JWTAuth::emailJwt(), JWTAuth::country());
     }
 
     /**

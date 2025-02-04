@@ -38,7 +38,6 @@ use App\Rules\Receipt\ValidJurisdiction;
 use App\Rules\Receipt\ValidReceiptDate;
 use App\Rules\Receipt\ValidReceiptNumberRule;
 use App\Traits\AssociatedReceiptTrait;
-use Carbon\Carbon;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 
@@ -59,7 +58,6 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         private readonly Usuario $user,
         private readonly string $email,
         private readonly string $country,
-        private readonly Carbon $planEndDate,
         int $decimals
     )
     {
@@ -98,11 +96,11 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'expirationDate' => ['required', 'date_format:d/m/Y', 'after:receiptDate'],
             'number' => $this->getNumberRule($data),
             'typeConcept' => ['required', 'numeric'],
-            'amountNotRecorded' => ['required', 'decimal:0,'.$this->decimals, 'min:0'],
-            'vatPerception' => ['required', 'decimal:0,'.$this->decimals, 'min:0'],
-            'perceptionIIBB' => ['required', 'decimal:0,'.$this->decimals, 'min:0'],
+            'amountNotRecorded' => ['required', 'decimal:0,2', 'min:0'],
+            'vatPerception' => ['required', 'decimal:0,2', 'min:0'],
+            'perceptionIIBB' => ['required', 'decimal:0,2', 'min:0'],
             'currencyId' => ['required', 'numeric', 'exists:Monedas,IDMoneda'],
-            'exchangeRate' => ['required', 'decimal:0,'.$this->decimals, 'min:0'],
+            'exchangeRate' => ['required', 'decimal:0,2', 'min:0'],
             'personId' => $this->getPersonIdRule($data['id'] ?? null, $factory->getTotal(), $data['type'] ?? null),
             'jurisdictionId' => $this->getJurisdictionIdRule($data),
             'associatedReceiptId' => 'nullable',

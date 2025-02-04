@@ -25,11 +25,11 @@ class ReceiptTaxesValidationStrategy implements ReceiptValidationInterface
             ],
             "taxes.*.vat" => [
                 "required",
-                'decimal:0,'.$this->decimals,
+                'decimal:0,2',
             ],
             "taxes.*.taxBase" => [
                 "nullable",
-                'decimal:0,'.$this->decimals,
+                'decimal:0,2',
             ],
             "taxes.*.description" => [
                 "nullable",
