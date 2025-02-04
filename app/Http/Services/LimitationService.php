@@ -15,6 +15,8 @@ use App\Models\Usuario;
 use App\Models\Inventario;
 use App\Models\SaleCondition;
 use App\Models\Compras;
+use App\Models\Concept;
+use App\Models\Integration;
 use Carbon\Carbon;
 
 class LimitationService
@@ -48,8 +50,27 @@ class LimitationService
         $invoiceTotalCount = $receiptsCount + $purchaseCount;
 
         $this->limitationRepository->synchronizeLimitations('invoice', $invoiceTotalCount, $planId);
+        
+        //Conceptos
+        $conceptsCount = Concept::where('Estado', 'A')->count();
+        
+        $this->limitationRepository->synchronizeLimitations('skus', $conceptsCount, $planId);
+        
+        //Integraciones
+        $integrationsCount = Integration::where('FechaEliminacion', null)->where(function($query) {
+                                $query->where('Tipo', 'MercadoLibre')
+                                      ->orWhere('Tipo', 'TiendaNube')
+                                      ->orWhere('Tipo', 'MercadoPago');
+                             })->count();
+                 
+        $this->limitationRepository->synchronizeLimitations('integrations', $integrationsCount, $planId);
 
-        return ['count' => ['receipt' => $invoiceTotalCount]];
+        return ['count' => [
+                            'receipt' => $invoiceTotalCount,
+                            'skus' => $conceptsCount,
+                            'integrations' => $integrationsCount
+                           ]
+               ];
     }
 
     public function addLimitationUsage($info, int $planId){
