@@ -2,6 +2,7 @@
 
 namespace App\Rules\Receipt;
 
+use App\Enums\ModeTypeEnum;
 use App\Repositories\Mssql\ReceiptRepository;
 use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Support\Arr;
@@ -27,10 +28,16 @@ class CheckReceiptAttributesRule implements Rule
      */
     public function passes($attribute, $value): bool
     {
-        $keys = ['type', 'number', 'personId', 'salesPointId', 'fceMiPyME'];
+        $keys = ['type', 'personId', 'salesPointId'];
         if (!Arr::has($this->payload, $keys) || in_array(null, Arr::only($this->payload, $keys), true)) {
             return true;
         }
+
+        if ((int)$value === 0) {
+            return true;
+        }
+
+        $isMiPyME = $this->payload['fceMiPYME'] ?? false;
 
         $receipt = resolve(ReceiptRepository::class)->findExistingInvoice(
             $this->payload['type'],
@@ -39,7 +46,11 @@ class CheckReceiptAttributesRule implements Rule
             $this->payload['salesPointId'],
         );
 
-        return empty($receipt) || empty($receipt->Atributos) || !$this->payload['fceMiPyME'];
+        if (!empty($receipt) && ModeTypeEnum::E->equals($receipt->Modo)) {
+            return true;
+        }
+
+        return !($isMiPyME && !empty($receipt) && !empty($receipt->Atributos));
     }
 
     /**

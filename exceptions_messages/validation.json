@@ -121,5 +121,7 @@
     "ValidCUITRule" : "VALID_CUIT_RULE",
     "ValidDocumentNumber" : "VALID_DOCUMENT_NUMBER",
     "ExportInvoicePerceptionRule" : "EXPORT_INVOICE_PERCEPTION_RULE",
-    "ExportInvoiceVatRule" : "EXPORT_INVOICE_VAT_RULE"
+    "ExportInvoiceVatRule" : "EXPORT_INVOICE_VAT_RULE",
+    "ValidateStockRule" : "VALIDATE_STOCK_RULE",
+    "CreditNoteTotalRule" : "CREDIT_NOTE_TOTAL_RULE"
 }

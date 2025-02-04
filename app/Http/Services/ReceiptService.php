@@ -26,6 +26,7 @@ use App\Repositories\Mssql\ReceiptRepository;
 use App\Repositories\Mssql\UserConfigRepository;
 use App\Repositories\Mssql\UsuarioAddinRepository;
 use Carbon\Carbon;
+use DateTime;
 use Dompdf\Dompdf;
 use Exception;
 use Illuminate\Database\Eloquent\Builder;
@@ -82,6 +83,7 @@ class ReceiptService extends Service
      * @param Carbon $planEndDate
      * @param int|null $budgetId
      * @param int|null $receiptId The receipt ID (optional).
+     * @param bool $isNew
      * @return Receipt The created or updated receipt.
      * @throws Throwable
      */
@@ -90,22 +92,18 @@ class ReceiptService extends Service
         Usuario             $user,
         string              $email,
         string              $country,
-        Carbon              $planEndDate,
+        DateTime              $planEndDate,
         ?int                $budgetId = null,
-        ?int                $receiptId = null
+        ?int                $receiptId = null,
+        bool                $isNew = true
     ): Receipt
     {
-        return $this->handleReceiptTransaction(function () use ($factory, $user, $email, $country, $planEndDate, $budgetId, $receiptId) {
+        return $this->handleReceiptTransaction(function () use ($factory, $user, $email, $country, $planEndDate, $budgetId, $receiptId, $isNew) {
             $payload = $factory->toArray();
-            $isNew = empty($receiptId);
+
             $receipt = $receiptId
                 ? $this->receiptRepository->getReceiptsById($receiptId)
-                : $this->receiptRepository->findExistingInvoice(
-                    $payload['Tipo'],
-                    $payload['Numero'],
-                    $payload['IDPersona'],
-                    $payload['IDPuntoVenta'],
-                );
+                : $this->findOrReturnErrorReceipt($payload);
 
             event(new InvoiceCreatingEvent(
                 userId: $user->IDUsuario,
@@ -118,9 +116,7 @@ class ReceiptService extends Service
 
             $shouldReprocessToReceiptDate = !empty($receipt) && $payload['FechaComprobante']->gt($receipt->FechaComprobante);
             $reprocessDatePPP = $shouldReprocessToReceiptDate ? $receipt->FechaComprobante : $payload['FechaComprobante'];
-
             //$notifyAll = $factory->hasSaleOrderChanged();
-
             $receipt = $this->receiptRepository->saveOrUpdate($payload, $receipt);
 
             $this->processItems(collect($factory->getItems()), $receipt, $planEndDate, $user, $reprocessDatePPP);
@@ -327,9 +323,9 @@ class ReceiptService extends Service
     private function processItems(
         Collection $items,
         Receipt    $receipt,
-        Carbon     $planEndDate,
+        DateTime     $planEndDate,
         Usuario    $user,
-        Carbon     $reprocessDatePPP
+        DateTime     $reprocessDatePPP
     ): void
     {
         $hasCustomsAddin = (new UsuarioAddinRepository(0, ''))
@@ -409,7 +405,7 @@ class ReceiptService extends Service
         }
     }
 
-    private function processCorporatePlan(Usuario $user, Receipt $receipt, ?Concept $concept, ?float $quantity, Carbon $reprocessDatePPP): void
+    private function processCorporatePlan(Usuario $user, Receipt $receipt, ?Concept $concept, ?float $quantity, DateTime $reprocessDatePPP): void
     {
         if ($user->isCorporatePlan()) {
             $kardexRepository = resolve(KardexRepository::class);
@@ -421,7 +417,7 @@ class ReceiptService extends Service
                 $receipt->IDComprobante
             );
 
-            $kardexRepository->reprocessPPP($concept?->IDConcepto, $reprocessDatePPP->toDateString());
+            $kardexRepository->reprocessPPP($concept?->IDConcepto, $reprocessDatePPP->format('Y-m-d'));
         }
     }
 
@@ -460,5 +456,17 @@ class ReceiptService extends Service
             $jsonString = preg_replace($pattern, $replacement, $jsonString);
         }
         return $jsonString;
+    }
+
+    private function findOrReturnErrorReceipt(array $payload): ?Receipt
+    {
+        $existingReceipt = $this->receiptRepository->findExistingInvoice(
+            $payload['Tipo'],
+            $payload['Numero'],
+            $payload['IDPersona'],
+            $payload['IDPuntoVenta']
+        );
+
+        return $existingReceipt?->IDComprobante == -1 ? $existingReceipt : null;
     }
 }

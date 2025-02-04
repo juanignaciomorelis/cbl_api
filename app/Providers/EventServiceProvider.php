@@ -6,8 +6,8 @@ use App\Events\InvoiceCreatedEvent;
 use App\Events\InvoiceCreatingEvent;
 use App\Listeners\CreateAutomaticCollection;
 use App\Listeners\DeleteReceiptDetailsListener;
+use App\Listeners\SendStockNegativeEmail;
 use App\Listeners\UnlinkSaleOrdersListener;
-use App\Listeners\UpdateBalancesByInvoiceId;
 use App\Listeners\UpdateStatusBudgetListener;
 use App\Listeners\UpdateStatusSalesOrderListener;
 use Illuminate\Auth\Events\Registered;
@@ -29,7 +29,7 @@ class EventServiceProvider extends ServiceProvider
             UnlinkSaleOrdersListener::class,
             UpdateStatusBudgetListener::class,
             DeleteReceiptDetailsListener::class,
-            UpdateBalancesByInvoiceId::class,
+            SendStockNegativeEmail::class,
         ],
         InvoiceCreatedEvent::class => [
             UpdateStatusSalesOrderListener::class,

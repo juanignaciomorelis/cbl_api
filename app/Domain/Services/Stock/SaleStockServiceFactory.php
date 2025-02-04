@@ -4,8 +4,8 @@ namespace App\Domain\Services\Stock;
 
 use App\Contracts\Inventory;
 use App\Domain\Services\Stock\Contracts\ConceptConfiguratorInterface;
+use App\Domain\Services\Stock\Contracts\SalesStockOperatorInterface;
 use App\Domain\Services\Stock\Contracts\StockModifierInterface;
-use App\Domain\Services\Stock\Contracts\StockOperatorInterface;
 use App\Domain\Services\Stock\Contracts\StockServiceFactoryInterface;
 use App\Http\Services\InventoryService;
 use App\Repositories\Mssql\InventariosRepository;
@@ -14,9 +14,9 @@ class SaleStockServiceFactory implements StockServiceFactoryInterface
 {
 
     /**
-     * @return StockOperatorInterface
+     * @return SalesStockOperatorInterface
      */
-    public function createStockOperator(): StockOperatorInterface
+    public function createStockOperator(): SalesStockOperatorInterface
     {
         return new SaleStockOperator();
     }

@@ -61,7 +61,7 @@ class CreateAutomaticCollection
 
     private function shouldProcessEvent(InvoiceCreatedEvent $event): bool
     {
-        return !$event->saleCondition->CobranzaAutomatica && $event->channel->notEquals('posoffline') && ReceiptTypeEnum::isCreditNote($event->receipt->Tipo);
+        return !$event->saleCondition->CobranzaAutomatica && $event->channel->equals('posoffline');
     }
 
     private function checkCollections(InvoiceCreatedEvent $event): array
@@ -118,14 +118,14 @@ class CreateAutomaticCollection
             "destinationType" => $receipt->person->Tipo,
             "collectionDetails" => [
                 [
-                    "amount" => $receipt->ImporteTotalNeto,
+                    "amount" => ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? $receipt->ImporteTotalNeto * -1 : $receipt->ImporteTotalNeto,
                     "receiptId" => $receipt->IDComprobante,
                     "exchangeRate" => $receipt->TipoDeCambio,
                 ]
             ],
             "collectionPaymentMethods" => [
                 [
-                    "amount" => $receipt->ImporteTotalNeto,
+                    "amount" => ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? $receipt->ImporteTotalNeto * -1 : $receipt->ImporteTotalNeto,
                     "paymentMethod" => $receipt->saleCondition?->FormaDePago ?? null,
                     "bankId" => $receipt->saleCondition?->IDBanco ?? null,
                     "cashRegisterId" => $receipt->saleCondition?->IDCaja ?? null,
@@ -139,7 +139,7 @@ class CreateAutomaticCollection
     {
         $referenceNumber = '';
         $associatedReceipt = $receipt->associatedReceipt ?? null;
-        if ($associatedReceipt && ReceiptTypeEnum::isCreditNote($associatedReceipt->Tipo)) {
+        if ($associatedReceipt && ReceiptTypeEnum::isCreditNote($receipt->Tipo)) {
             $type = $associatedReceipt->Tipo;
             $point = str_pad($associatedReceipt->salePoint->Punto, 4, '0', STR_PAD_LEFT);
             $number = $associatedReceipt->Numero;

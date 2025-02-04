@@ -121,10 +121,12 @@ class ReceiptRepository
      */
     public function saveOrUpdate(array $payload, ?Receipt $receipt): ?Receipt
     {
-        $receipt = is_a($receipt, Receipt::class) ? $receipt : new Receipt();
-        $receipt->fill($payload);
-        $receipt->saveOrFail();
 
+        if (is_null($receipt)) {
+            return Receipt::create($payload);
+        }
+
+        $receipt->update($payload);
         /*$receipt->load([
             'user',
             'currency.currencybase',
@@ -229,6 +231,14 @@ class ReceiptRepository
     public function getUniqueCollectionsAssociated(int $userId, int $invoiceId): array
     {
         return $this->executeSqlQuery('ObtenerCobranzasUnicasAsociadas', [$userId, $invoiceId]);
+    }
+
+    public function associatedNCReceipts(?int $currentReceiptId, ?int $associatedReceiptId)
+    {
+        return Receipt::when($currentReceiptId, fn(Builder $q) => $q->where('IDComprobante', '!=', $currentReceiptId))
+            ->where('IDComprobanteAsociado', $associatedReceiptId)
+            ->where('Tipo', 'like', 'NC%')
+            ->get();
     }
 
     private function executeSqlQuery(string $procedure, array $params): array

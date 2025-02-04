@@ -14,7 +14,7 @@ use App\Models\Usuario;
 use App\Repositories\Mssql\ReceiptRepository;
 use App\Traits\ExchangeRateTrait;
 use App\Utilities\DateParser;
-use Carbon\Carbon;
+use DateTime;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 
@@ -38,11 +38,11 @@ class InvoiceDTO implements InvoiceDTOInterface
     private ?string $documentType;
     private ?string $documentNumber;
     private ?string $mode;
-    private ?Carbon $receiptDate;
-    private ?Carbon $expirationDate;
+    private ?DateTime $receiptDate;
+    private ?DateTime $expirationDate;
     private ?string $number;
     private ?int $typeConcept;
-    private ?Carbon $highDate;
+    private ?DateTime $highDate;
     private bool $sent;
     private ?float $amountNotRecorded;
     private ?float $VATPerception;
@@ -54,12 +54,12 @@ class InvoiceDTO implements InvoiceDTOInterface
     private ?array $attributes;
     private ?bool $applyPerceptionRG5329;
     private ?string $cae;
-    private ?Carbon $CAEDate;
+    private ?DateTime $CAEDate;
     private ?array $error;
-    private ?Carbon $processDate;
-    private ?Carbon $sendDate;
+    private ?DateTime $processDate;
+    private ?DateTime $sendDate;
     private ?array $shippingError;
-    private ?Carbon $receivedDate;
+    private ?DateTime $receivedDate;
     private ?string $observations;
     private ?int $jurisdictionId;
     private ?string $userHigh;
@@ -73,11 +73,11 @@ class InvoiceDTO implements InvoiceDTOInterface
     private ?float $commission;
     private ?int $salesOrderId;
     private ?int $associatedReceiptId;
-    private ?Carbon $dateServiceSince;
-    private ?Carbon $dateServiceTo;
+    private ?DateTime $dateServiceSince;
+    private ?DateTime $dateServiceTo;
     private ?string $externalRef;
     private ?int $posOriginId;
-    private ?Carbon $modificationDate;
+    private ?DateTime $modificationDate;
     private ?int $sellerId;
     private ?float $VATPerceptionRG53293;
     private ?float $VATPerceptionRG532915;
@@ -162,12 +162,13 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->VATPerceptionRG53293 = $payload['vatPerceptionRG53293'] ?? null;
         $this->VATPerceptionRG532915 = $payload['vatPerceptionRG532915'] ?? null;
         $this->afipObservations = $payload['afipObservations'] ?? null;
-        $this->channelEnum = !empty($payload) ? ChannelEnum::tryFrom($payload['channel'] ?? null) : null;
+        $this->channelEnum = !empty($payload) && !empty($payload['channel'])
+            ? ChannelEnum::tryFrom(strtoupper($payload['channel'])) : ChannelEnum::POS_WEB;
 
         $this->items = $payload['items'] ?? [];
         $this->taxes = $payload['taxes'] ?? [];
 
-        if ($payload['fceMiPyME'] ?? false) {
+        if ($payload['fceMiPYME'] ?? false) {
             $this->attributes['esMiPyME'] = true;
         }
     }
@@ -208,7 +209,6 @@ class InvoiceDTO implements InvoiceDTOInterface
             "TipoConcepto" => $this->typeConcept,
             "FechaAlta" => $this->highDate,
             "Enviada" => $this->sent,
-            "Saldo" => $totalNetAmount,
             "ImporteNoGrabado" => $this->amountNotRecorded,
             "PercepcionIVA" => $this->VATPerception,
             "PercepcionIIBB" => $this->perceptionIIBB,
@@ -248,9 +248,23 @@ class InvoiceDTO implements InvoiceDTOInterface
             "ObservacionesAFIP" => $this->afipObservations,
         ];
 
+        if (!$this->id) {
+            $payload['Saldo'] = $totalNetAmount;
+        }
+
         return array_filter($payload, function ($value) {
             return !is_null($value);
         });
+    }
+
+    public function sellWithoutStock(): bool
+    {
+        return (bool)$this->user->VenderSinStock;
+    }
+
+    public function getInventoryId(): ?int
+    {
+        return $this->inventoryId;
     }
 
     public function getVAT(): float
@@ -350,7 +364,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         }
 
         $totalRG5329 = $this->getPerceptionIvaRG5329_15() + $this->getPerceptionIvaRG5329_3();
-        return $this->getSubtotal() + $this->amountNotRecorded + $this->getVATPerception() + $this->getPerceptionIIBB()
+        return $this->amountNotRecorded + $this->getVATPerception() + $this->getPerceptionIIBB()
             + ($this->applyPerceptionRG5329 && $totalRG5329 >= config('general.perception_iva_rg5329_min') ? $totalRG5329 : 0);
     }
 

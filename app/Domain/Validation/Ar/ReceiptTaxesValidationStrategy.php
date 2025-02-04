@@ -8,6 +8,10 @@ use App\Enums\ReceiptTypeEnum;
 class ReceiptTaxesValidationStrategy implements ReceiptValidationInterface
 {
 
+    public function __construct(private readonly int $decimals)
+    {
+    }
+
     public function getRules(array $data = []): array
     {
         return [
@@ -33,7 +37,7 @@ class ReceiptTaxesValidationStrategy implements ReceiptValidationInterface
             ],
             "taxes.*.amount" => [
                 "nullable",
-                'decimal:0,2',
+                'decimal:0,'.$this->decimals,
             ],
             "taxes.*.type" => [
                 "nullable",

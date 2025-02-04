@@ -67,7 +67,6 @@ class Service{
             Transactions::finish();
             return $result;
         } catch (Exception $e) {
-            dd($e);
             Transactions::kill();
             Log::error($e->getMessage(), ['exception' => $e]);
             throw new ContabiliumException('SQL_FAILED', $e->getMessage());

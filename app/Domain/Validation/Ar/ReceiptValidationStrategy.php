@@ -2,17 +2,22 @@
 
 namespace App\Domain\Validation\Ar;
 
+use App\Domain\DTO\InvoiceDTOInterface;
 use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Domain\Validation\ReceiptValidationInterface;
+use App\Enums\ChannelEnum;
 use App\Enums\DocumentTypeEnum;
 use App\Enums\ModeTypeEnum;
 use App\Enums\ReceiptTypeEnum;
 use App\Models\Persona;
+use App\Models\Receipt;
 use App\Models\Usuario;
+use App\Repositories\Mssql\ReceiptRepository;
 use App\Repositories\Mssql\UserRepository;
 use App\Rules\Receipt\CheckCollectionAmount;
 use App\Rules\Receipt\CheckReceiptAttributesRule;
 use App\Rules\Receipt\CreditNoteRule;
+use App\Rules\Receipt\CreditNoteTotalRule;
 use App\Rules\Receipt\DiscoveredLimitRule;
 use App\Rules\Receipt\ExportInvoicePerceptionRule;
 use App\Rules\Receipt\ExportInvoiceVatRule;
@@ -24,6 +29,7 @@ use App\Rules\Receipt\ValidateAssociatedReceiptType;
 use App\Rules\Receipt\ValidateCode;
 use App\Rules\Receipt\ValidateCorrelative;
 use App\Rules\Receipt\ValidateDocument;
+use App\Rules\Receipt\ValidateNCPartialRule;
 use App\Rules\Receipt\ValidClosedPeriod;
 use App\Rules\Receipt\ValidCUITRule;
 use App\Rules\Receipt\ValidDocumentNumber;
@@ -31,11 +37,14 @@ use App\Rules\Receipt\ValidInventory;
 use App\Rules\Receipt\ValidJurisdiction;
 use App\Rules\Receipt\ValidReceiptDate;
 use App\Rules\Receipt\ValidReceiptNumberRule;
+use App\Traits\AssociatedReceiptTrait;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 
 class ReceiptValidationStrategy implements ReceiptValidationInterface
 {
+
+    use AssociatedReceiptTrait;
 
     private ReceiptDetailValidationStrategy $receiptDetailValidation;
 
@@ -43,14 +52,18 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
     private array $data;
 
+    private int $decimals;
+
     public function __construct(
         private readonly Usuario $user,
         private readonly string $email,
         private readonly string $country,
+        int $decimals
     )
     {
-        $this->receiptDetailValidation = new ReceiptDetailValidationStrategy;
-        $this->receiptTaxesValidation = new ReceiptTaxesValidationStrategy;
+        $this->decimals = $decimals;
+        $this->receiptDetailValidation = new ReceiptDetailValidationStrategy($this->decimals);
+        $this->receiptTaxesValidation = new ReceiptTaxesValidationStrategy($this->decimals);
     }
 
     /**
@@ -91,7 +104,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'personId' => $this->getPersonIdRule($data['id'] ?? null, $factory->getTotal(), $data['type'] ?? null),
             'jurisdictionId' => $this->getJurisdictionIdRule($data),
             'associatedReceiptId' => 'nullable',
-            'associatedReceipt' => $this->getAssociatedReceiptRule($data),
+            'associatedReceipt' => $this->getAssociatedReceiptRule($factory, $data),
             'inventoryId' => $this->getInventoryIdRule(),
             'salesOrderId' => [
                 'nullable',
@@ -110,7 +123,13 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         }
 
         if (!empty($data['items'])) {
-            $rules = array_merge($rules, $this->receiptDetailValidation->getRules($data['items']));
+            $dataItems = [
+                'items' => $data['items'],
+                'id' => $data['id'],
+                'channel' => $data['channel'] ?? ChannelEnum::POS_WEB->value,
+                'inventoryId' => $data['inventoryId'],
+            ];
+            $rules = array_merge($rules, $this->receiptDetailValidation->getRules($dataItems));
         }
 
         if (!empty($data['taxes']) && !in_array($data['type'], ReceiptTypeEnum::typeOfExport())) {
@@ -191,6 +210,8 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'associatedReceipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptType' => 'El tipo de :attribute es incorrecto.',
             'associatedReceipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptIssued' => 'El :attribute :input no se encuentra en el sistema.',
             'associatedReceipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptIssuedE' => 'El :attribute :input no se encuentra emitido electrónicamente.',
+            'associatedReceipt.App\\Rules\\Receipt\\CreditNoteTotalRule' => 'El total de la nota de credito debe ser menor o igual al del comprobante.',
+            'associatedReceipt.App\\Rules\\Receipt\\ValidateNCPartialRule' => 'La suma de todas las nota de credito debe ser menor o igual al del comprobante original.',
             'inventoryId.exists' => 'El :attribute proporcionado no es válido.',
             'inventoryId.required' => 'Por favor, configure su :attribute principal',
             'salesOrderId.exists' => 'No existe una :attribute relacionada a la orden :input.',
@@ -417,18 +438,19 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         ];
     }
 
-    private function getAssociatedReceiptRule(array $data): array
+    private function getAssociatedReceiptRule(InvoiceDTOInterface $invoiceDTO, array $data): array
     {
+        $isRequired = ReceiptTypeEnum::isCreditNote($data['type'] ?? null) || ReceiptTypeEnum::isDebitNote($data['type'] ?? null);
+
         return [
             'nullable',
             'string',
             'bail',
-            new ValidateAssociatedReceiptFormat,
-            new ValidateAssociatedReceiptType($data),
-            new ValidateAssociatedReceiptIssued($data),
-            new ValidateAssociatedReceiptIssuedE($data),
+            Rule::requiredIf($isRequired),
+            ...$this->getConditionalRules($isRequired, $invoiceDTO, $data),
         ];
     }
+
 
     private function getInventoryIdRule(): array
     {
@@ -473,5 +495,54 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'person.earningsSituation' => $isRetentionAgent ? 'nullable|string' : '',
             'person.defEarningsRegime' => $isRetentionAgent ? 'nullable|string' : '',
         ];
+    }
+
+    /**
+     * Obtiene las reglas condicionales basadas en el resultado del requiredIf.
+     *
+     * @param bool $isRequired
+     * @param InvoiceDTOInterface $invoiceDTO
+     * @param array $data
+     * @return array
+     */
+    private function getConditionalRules(bool $isRequired, InvoiceDTOInterface $invoiceDTO, array $data): array
+    {
+        if (!$isRequired) {
+            return [];
+        }
+
+        $receipt = null;
+        $receiptSpaces = $this->getAssociatedReceiptSpace($data['associatedReceipt'] ?? '');
+        $receiptHyphenForValue = $this->getAssociatedReceiptHyphen($data['associatedReceipt'] ?? '');
+
+        if ($this->checkReceiptSpacesAndHyphens($receiptSpaces, $receiptHyphenForValue)) {
+            list($point, $number) = $this->extractPointAndNumber($receiptSpaces, $receiptHyphenForValue);
+            $receipt = $this->findReceiptByTypes($point, $number);
+        }
+
+        return [
+            new ValidateAssociatedReceiptFormat,
+            new ValidateAssociatedReceiptType($data),
+            new ValidateAssociatedReceiptIssued($receipt),
+            new ValidateAssociatedReceiptIssuedE($receipt),
+            new CreditNoteTotalRule($data, $invoiceDTO, $receipt),
+            new ValidateNCPartialRule($data, $invoiceDTO, $receipt),
+        ];
+    }
+
+
+    /**
+     * @param string $point
+     * @param string $number
+     * @return ?Receipt
+     */
+    private function findReceiptByTypes(string $point, string $number): ?Receipt
+    {
+        return resolve(ReceiptRepository::class)->findReceiptByTypes(
+            $this->data['personId'],
+            intval($point),
+            intval($number),
+            $this->getReceiptType($this->data['type'])
+        );
     }
 }
