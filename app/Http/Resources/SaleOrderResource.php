@@ -8,6 +8,13 @@ use Illuminate\Support\Collection;
 
 class SaleOrderResource extends JsonResource
 {
+    public function __construct(
+        $resource,
+        private readonly bool $isFromCollection = false,
+    ) {
+        parent::__construct($resource);
+    }
+
     /**
      * Transform the resource into an array.
      *
@@ -16,6 +23,10 @@ class SaleOrderResource extends JsonResource
      */
     public function toArray($request)
     {
+        if ($this->isFromCollection) {
+            return $this->mapResource($this->map())->toArray();
+        }
+
         $resource = $this->mapResource(array_merge(
             $this->map(),
             $this->relationsMap(),
