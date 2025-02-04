@@ -10,7 +10,8 @@
 
 return [
    'plans' => [
-        '6' => 'PRUEBA',
-        '100' => 'FREEMIUM'
+       '6' => 'PRUEBA',
+       '100' => 'FREEMIUM',
+       '101' => 'BasicNew'
    ],
 ];

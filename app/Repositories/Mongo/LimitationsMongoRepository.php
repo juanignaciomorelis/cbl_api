@@ -79,12 +79,15 @@ class LimitationsMongoRepository {
         $limitations['cuits']['totals'] = 1;
         $limitations['salesPoints']['totals'] = 1;
 
-        return UserLimitations::create([
-            'userId' => $this->userId,
-            'country' => $this->country,
-            'planId' => $planId,
-            'limitations' => $limitations,
-        ]);
+        return UserLimitations::create(
+            (!is_null(JWTAuth::parentId()) ? ['parentId' => (int)JWTAuth::parentId()] : []) +
+            [
+                'userId' => $this->userId,
+                'country' => $this->country,
+                'planId' => $planId,
+                'limitations' => $limitations,
+            ]
+        );
     }
 
     public function getPlanLimitation(int $planId) {
