@@ -19,17 +19,52 @@ class LimitationsMongoRepository {
         $this->date = date('Y-m');
     }
 
-    public function getLimitations() {
+    public function getLimitations($created = false) {
+        $id = JWTAuth::parentId() ?? $this->userId;
+    
+        //Busco los objetos relacionados
+        $query = UserLimitations::where([['userId', (int)$id],['country', $this->country]])
+        ->orWhere('parentId', (int)$id)
+        ->whereNull('inactive');
+    
+        //Aparto el objeto del usuario actual
+        $getUser = $query->where('userId', $this->userId)->first();
         
-        $q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->whereNull('inactive')->first();
-
-        if ($q){
-            $this->updateTotalsMounth($q);
-            $this->sanatize($q);
-        }
-
+        //Si existe y no es llamado desde la creación actualizo el mes
+        if ($getUser && !$created) $this->updateTotalsMounth($getUser);
         
-        return $q;
+        //Si no existe o solo hay un objeto lo retorno
+        if (!$getUser || $query->count() === 1) return $getUser;
+    
+        //Selecciono solo los contadores cuando hay mas de un objeto
+        $query->select([
+            'limitations.invoice.totals',
+            'limitations.integrations.totals',
+            'limitations.publications.totals',
+            'limitations.skus.totals',
+            'limitations.cuits.totals',
+            'limitations.salesPoints.totals',
+            'limitations.additionalUsers.totals'
+        ]);
+    
+        $totals = [];
+        
+        //Recorro los objetos para sumar los usos entre si
+        $query->each(function ($q) use (&$totals) {
+            foreach ($q->limitations as $key => $value) {
+                if (is_array($value['totals'])) {
+                    $n = $value['totals'][$this->date] ?? 0;
+                    $totals[$key]['totals'][$this->date] = ($totals[$key]['totals'][$this->date] ?? 0) + $n;
+                } else {
+                    $totals[$key]['totals'] = ($totals[$key]['totals'] ?? 0) + $value['totals'];
+                }
+            }
+        });
+    
+        //Inserto la suma de los valores relacionados en el objeto del usuario actual
+        $getUser->limitations = array_replace_recursive((array) $getUser->limitations ?? [], $totals);
+    
+        return $getUser;
     }
     
     public function addLimitationUsage(string $limitation, $planId, int $usage = 1, $changeTotal = false){
@@ -85,7 +120,7 @@ class LimitationsMongoRepository {
         $limitations['cuits']['totals'] = 1;
         $limitations['salesPoints']['totals'] = 1;
 
-        $q = UserLimitations::create(
+        UserLimitations::create(
             (!is_null(JWTAuth::parentId()) ? ['parentId' => (int)JWTAuth::parentId()] : []) +
             [
                 'userId' => $this->userId,
@@ -95,9 +130,7 @@ class LimitationsMongoRepository {
             ]
         );
 
-        $this->sanatize($q);
-
-        return $q;
+        return $this->getLimitations(true);
     }
 
     public function getPlanLimitation(int $planId) {
@@ -160,9 +193,7 @@ class LimitationsMongoRepository {
         $update = false;
         
         foreach ($limitations as $key => $limitation) {
-            if (!isset($limitation['totals']) || !is_array($limitation['totals'])) continue;
-            
-            if (empty($limitations[$key]['totals'][$this->date])) {
+            if (isset($limitation['totals']) && is_array($limitation['totals'] && empty($limitations[$key]['totals'][$this->date]))){
                 $limitations[$key]['totals'][$this->date] = 0;
                 $update = true;
             }
@@ -252,49 +283,5 @@ class LimitationsMongoRepository {
 
         $userLimitationQuery->save();
 
-    }
-
-    private function familyTotalsCount() {
-        $id = JWTAuth::parentId() ?? $this->userId;
-        
-        $query = UserLimitations::where([['userId', (int)$id],['country', $this->country]])->orWhere('parentId', (int)$id)->whereNull('inactive');
-
-        if ($query->count() <= 1) return null;
-        
-        $query->select([
-            'limitations.invoice.totals',
-            'limitations.integrations.totals',
-            'limitations.publications.totals',
-            'limitations.skus.totals',
-            'limitations.cuits.totals',
-            'limitations.salesPoints.totals',
-            'limitations.additionalUsers.totals'
-        ]);
-
-        $totals = [];
-
-        $query->each(function ($q) use (&$totals) {
-            foreach ($q->limitations as $key => $value){
-                if (is_array($value['totals'])){
-                    $n = $value['totals'][$this->date] ?? 0;
-
-                    $totals[$key]['totals'][$this->date] = isset($totals[$key]['totals'])
-                        ? $totals[$key]['totals'][$this->date] + $n
-                        : $totals[$key]['totals'][$this->date] = $n;
-                    
-                } else {
-                    $totals[$key]['totals'] = isset($totals[$key]['totals'] )
-                        ? $totals[$key]['totals'] + $value['totals']
-                        : $value['totals'];
-                }
-            }
-        });
-
-        return $totals;
-    }
-
-    private function sanatize(&$q) : void {
-        if ($familyTotals = $this->familyTotalsCount())
-            $q->limitations = array_replace_recursive((array)$q->limitations ?? [], $familyTotals);
     }
 }
