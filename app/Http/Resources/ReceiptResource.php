@@ -187,7 +187,7 @@ class ReceiptResource extends JsonResource
             "exchangeRate" => (float)$this->TipoDeCambio,
             "balance" => (float)$this->Saldo,
             "attributes" => $attributes,
-            "canceledReceipt" => $this->getCanceledReceipt($this->user),
+            "canceledReceipt" => $this->getCanceledReceipt(),
             'seller' => [
                 'sellerId' => $this->IDVendedor,
                 'email' => $seller?->Email,
