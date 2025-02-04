@@ -20,9 +20,14 @@ class LimitationsMongoRepository {
     }
 
     public function getLimitations() {
-        $q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->first();
         
-        if ($q) $this->updateTotalsMounth($q);
+        $q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->first();
+        if ($q){
+            $this->updateTotalsMounth($q);
+            $this->sanatize($q);
+        }
+
+        
         return $q;
     }
     
@@ -79,7 +84,7 @@ class LimitationsMongoRepository {
         $limitations['cuits']['totals'] = 1;
         $limitations['salesPoints']['totals'] = 1;
 
-        return UserLimitations::create(
+        $q = UserLimitations::create(
             (!is_null(JWTAuth::parentId()) ? ['parentId' => (int)JWTAuth::parentId()] : []) +
             [
                 'userId' => $this->userId,
@@ -88,6 +93,10 @@ class LimitationsMongoRepository {
                 'limitations' => $limitations,
             ]
         );
+
+        $this->sanatize($q);
+
+        return $q;
     }
 
     public function getPlanLimitation(int $planId) {
@@ -242,5 +251,49 @@ class LimitationsMongoRepository {
 
         $userLimitationQuery->save();
 
+    }
+
+    private function familyTotalsCount() {
+        $id = JWTAuth::parentId() ?? $this->userId;
+        
+        $query = UserLimitations::where([['userId', (int)$id],['country', $this->country]])->orWhere('parentId', (int)$id);
+
+        if ($query->count() <= 1) return null;
+        
+        $query->select([
+            'limitations.invoice.totals',
+            'limitations.integrations.totals',
+            'limitations.publications.totals',
+            'limitations.skus.totals',
+            'limitations.cuits.totals',
+            'limitations.salesPoints.totals',
+            'limitations.additionalUsers.totals'
+        ]);
+
+        $totals = [];
+
+        $query->each(function ($q) use (&$totals) {
+            foreach ($q->limitations as $key => $value){
+                if (is_array($value['totals'])){
+                    $n = $value['totals'][$this->date] ?? 0;
+
+                    $totals[$key]['totals'][$this->date] = isset($totals[$key]['totals'])
+                        ? $totals[$key]['totals'][$this->date] + $n
+                        : $totals[$key]['totals'][$this->date] = $n;
+                    
+                } else {
+                    $totals[$key]['totals'] = isset($totals[$key]['totals'] )
+                        ? $totals[$key]['totals'] + $value['totals']
+                        : $value['totals'];
+                }
+            }
+        });
+
+        return $totals;
+    }
+
+    private function sanatize(&$q) : void {
+        if ($familyTotals = $this->familyTotalsCount())
+            $q->limitations = array_replace_recursive((array)$q->limitations ?? [], $familyTotals);
     }
 }

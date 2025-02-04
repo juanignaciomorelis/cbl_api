@@ -16,6 +16,7 @@ use App\Models\Compras;
 use App\Models\Integration;
 use App\Models\IntegrationPubConfig;
 use App\Models\Concept;
+use App\Providers\Addons\Facades\JWTAuth;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
