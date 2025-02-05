@@ -12,5 +12,14 @@ return [
    'plans' => [
        '6' => 'PRUEBA',
        '100' => 'FREEMIUM'
-   ],
+    ],
+    'type' => [
+        'additionalUsers',
+        'concepts',
+        'cuits',
+        'integrations',
+        'invoices',
+        'publications',
+        'salesPoints'
+    ]
 ];

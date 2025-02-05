@@ -17,6 +17,7 @@ use App\Models\SaleCondition;
 use App\Models\Compras;
 use App\Models\Concept;
 use App\Models\Integration;
+use App\Models\IntegrationPubConfig;
 use Carbon\Carbon;
 
 class LimitationService
@@ -43,34 +44,82 @@ class LimitationService
         : $limits;
     }
 
-    public function addTotalLimitationsCount($planId){
+    public function addTotalLimitationsCount($planId, $type){
+        
+        $limitationsType = config('limitations.type');
+        
         //Comprobantes
-        $receiptsCount = Receipt::count(); //Comprobantes de Venta
-        $purchaseCount = Compras::on($this->country)->where('IDUsuario', $this->userId)->count(); //Comprobantes de Compra
-        $invoiceTotalCount = $receiptsCount + $purchaseCount;
+        if($type == $limitationsType[4] || $type == null){
+            $receiptsCount = Receipt::count(); //Comprobantes de Venta
+            $purchaseCount = Compras::on($this->country)->where('IDUsuario', $this->userId)->count(); //Comprobantes de Compra
+            $invoiceTotalCount = $receiptsCount + $purchaseCount;
 
-        $this->limitationRepository->synchronizeLimitations('invoice', $invoiceTotalCount, $planId);
+            $this->limitationRepository->synchronizeLimitations('invoice', $invoiceTotalCount, $planId);
+        }
         
         //Conceptos
-        $conceptsCount = Concept::where('Estado', 'A')->count();
+        if ($type == $limitationsType[1] || $type == null) {
+            $conceptsCount = Concept::where('Estado', 'A')->count();
         
-        $this->limitationRepository->synchronizeLimitations('skus', $conceptsCount, $planId);
+            $this->limitationRepository->synchronizeLimitations('skus', $conceptsCount, $planId);
+        }
         
         //Integraciones
-        $integrationsCount = Integration::where('FechaEliminacion', null)->where(function($query) {
-                                $query->where('Tipo', 'MercadoLibre')
-                                      ->orWhere('Tipo', 'TiendaNube')
-                                      ->orWhere('Tipo', 'MercadoPago');
-                             })->count();
+        if ($type == $limitationsType[3] || $type == null) {
+            $integrationsCount = Integration::where('FechaEliminacion', null)->where(function($query) {
+                $query->where('Tipo', 'MercadoLibre')
+                        ->orWhere('Tipo', 'TiendaNube')
+                        ->orWhere('Tipo', 'MercadoPago');
+            })->count();
                  
-        $this->limitationRepository->synchronizeLimitations('integrations', $integrationsCount, $planId);
+            $this->limitationRepository->synchronizeLimitations('integrations', $integrationsCount, $planId);
+        }
+        
+        //Publicaciones
+        if ($type == $limitationsType[5] || $type == null) {
+            $publicationsCount = IntegrationPubConfig::with('integration')
+                    ->whereHas("integration", fn ($q) => $q->where('FechaEliminacion', null))
+                    ->count();
+        
+            $this->limitationRepository->synchronizeLimitations('publications', $publicationsCount, $planId);
+        }
+        
+        //Puntos de venta
+        if ($type == $limitationsType[6] || $type == null) {
+            $salePointsCount = SalePoint::where('FechaBaja', '!=', null)->count();
+        
+            $this->limitationRepository->synchronizeLimitations('salesPoints', $salePointsCount, $planId);
+        }
+        
+        //Usuarios adicionales
+        if ($type == $limitationsType[0] || $type == null) {
+            $aditionalUsers = new UsuariosAdicionalesRepository($this->userId, $this->country);
+            $aditionalUsersCount = $aditionalUsers->getAdditionalUser()->count();
 
+            $this->limitationRepository->synchronizeLimitations('additionalUsers', $aditionalUsersCount, $planId);
+        }
+        
+        //Cuit adicionales
+        if ($type == $limitationsType[2] || $type == null) {
+            $aditionalCuitCount = Usuario::on($this->country)
+                ->where('IDUsuario', $this->userId)
+                ->orWhere('IDUsuarioPadre', $this->userId)
+                ->count();
+
+            $this->limitationRepository->synchronizeLimitations('cuits', $aditionalCuitCount, $planId);
+        }
+        
         return ['count' => [
-                            'receipt' => $invoiceTotalCount,
-                            'skus' => $conceptsCount,
-                            'integrations' => $integrationsCount
+                            'receipt' => $invoiceTotalCount ?? null,
+                            'sku' => $conceptsCount ?? null,
+                            'integration' => $integrationsCount ?? null,
+                            'publication' => $publicationsCount ?? null,
+                            'salesPoint' => $salePointsCount ?? null,
+                            'aditionalUser' => $aditionalUsersCount ?? null,
+                            'aditionalCuit' => $aditionalCuitCount ?? null
                            ]
                ];
+
     }
 
     public function addLimitationUsage($info, int $planId){
