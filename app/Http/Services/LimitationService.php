@@ -45,11 +45,11 @@ class LimitationService
     }
 
     public function addTotalLimitationsCount($planId, $type){
-        
+
         $limitationsType = config('limitations.type');
-        
+
         //Comprobantes
-        if($type == $limitationsType[4] || $type == null){
+        if(in_array($limitationsType[4], $type ?? []) || $type == null){
             $receiptsCount = Receipt::count(); //Comprobantes de Venta
             $purchaseCount = Compras::on($this->country)->where('IDUsuario', $this->userId)->count(); //Comprobantes de Compra
             $invoiceTotalCount = $receiptsCount + $purchaseCount;
@@ -58,14 +58,14 @@ class LimitationService
         }
         
         //Conceptos
-        if ($type == $limitationsType[1] || $type == null) {
+        if (in_array($limitationsType[1], $type ?? []) || $type == null) {
             $conceptsCount = Concept::where('Estado', 'A')->count();
         
             $this->limitationRepository->synchronizeLimitations('skus', $conceptsCount, $planId);
         }
         
         //Integraciones
-        if ($type == $limitationsType[3] || $type == null) {
+        if (in_array($limitationsType[3], $type ?? [])|| $type == null) {
             $integrationsCount = Integration::where('FechaEliminacion', null)->where(function($query) {
                 $query->where('Tipo', 'MercadoLibre')
                         ->orWhere('Tipo', 'TiendaNube')
@@ -76,7 +76,7 @@ class LimitationService
         }
         
         //Publicaciones
-        if ($type == $limitationsType[5] || $type == null) {
+        if (in_array($limitationsType[5], $type ?? []) || $type == null) {
             $publicationsCount = IntegrationPubConfig::with('integration')
                     ->whereHas("integration", fn ($q) => $q->where('FechaEliminacion', null))
                     ->count();
@@ -85,14 +85,14 @@ class LimitationService
         }
         
         //Puntos de venta
-        if ($type == $limitationsType[6] || $type == null) {
+        if (in_array($limitationsType[6], $type ?? []) || $type == null) {
             $salePointsCount = SalePoint::where('FechaBaja', '!=', null)->count();
         
             $this->limitationRepository->synchronizeLimitations('salesPoints', $salePointsCount, $planId);
         }
         
         //Usuarios adicionales
-        if ($type == $limitationsType[0] || $type == null) {
+        if (in_array($limitationsType[0], $type ?? []) || $type == null) {
             $aditionalUsers = new UsuariosAdicionalesRepository($this->userId, $this->country);
             $aditionalUsersCount = $aditionalUsers->getAdditionalUser()->count();
 
@@ -100,7 +100,7 @@ class LimitationService
         }
         
         //Cuit adicionales
-        if ($type == $limitationsType[2] || $type == null) {
+        if (in_array($limitationsType[2], $type ?? []) || $type == null) {
             $aditionalCuitCount = Usuario::on($this->country)
                 ->where('IDUsuario', $this->userId)
                 ->orWhere('IDUsuarioPadre', $this->userId)
@@ -108,15 +108,24 @@ class LimitationService
 
             $this->limitationRepository->synchronizeLimitations('cuits', $aditionalCuitCount, $planId);
         }
+        /*
+         * 'additionalUsers',
+        'concepts',
+        'cuits',
+        'integrations',
+        'invoices',
+        'publications',
+        'salesPoints'
+         */
         
         return ['count' => [
-                            'receipt' => $invoiceTotalCount ?? null,
-                            'sku' => $conceptsCount ?? null,
-                            'integration' => $integrationsCount ?? null,
-                            'publication' => $publicationsCount ?? null,
-                            'salesPoint' => $salePointsCount ?? null,
                             'aditionalUser' => $aditionalUsersCount ?? null,
-                            'aditionalCuit' => $aditionalCuitCount ?? null
+                            'concepts' => $conceptsCount ?? null,
+                            'cuits' => $aditionalCuitCount ?? null,
+                            'integration' => $integrationsCount ?? null,
+                            'invoices' => $invoiceTotalCount ?? null,
+                            'publication' => $publicationsCount ?? null,
+                            'salesPoint' => $salePointsCount ?? null
                            ]
                ];
 
