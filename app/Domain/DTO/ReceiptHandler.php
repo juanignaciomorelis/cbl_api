@@ -5,14 +5,13 @@ namespace App\Domain\DTO;
 use App\Enums\ReceiptTypeEnum;
 use App\Models\CondicionesVenta;
 use App\Repositories\Mssql\CondicionesVentaRepository;
-use App\Repositories\Mssql\CurrencyRepository;
 use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\PersonaRepository;
 use App\Repositories\Mssql\ReceiptRepository;
 use App\Repositories\Mssql\SaleOrderDetailRepository;
 use App\Repositories\Mssql\UsuarioAdicionalRepository;
 use App\Utilities\DateParser;
-use Carbon\Carbon;
+use DateTime;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
@@ -22,8 +21,6 @@ class ReceiptHandler
     private const HYPHEN_SYMBOL = '-';
 
     private ReceiptRepository $receiptRepository;
-
-    private CurrencyRepository $currencyRepository;
 
     private UsuarioAdicionalRepository $usuarioAdicionalRepository;
 
@@ -39,7 +36,6 @@ class ReceiptHandler
         private readonly int       $userId,
         private readonly string    $country,
         ReceiptRepository          $receiptRepository = null,
-        CurrencyRepository         $currencyRepository = null,
         UsuarioAdicionalRepository $additionalUserRepository = null,
         CondicionesVentaRepository $salesConditionsRepository = null,
         InventariosRepository      $inventoryRepository = null,
@@ -48,7 +44,6 @@ class ReceiptHandler
     )
     {
         $this->receiptRepository = $receiptRepository ?? new ReceiptRepository;
-        $this->currencyRepository = $currencyRepository ?? new CurrencyRepository;
         $this->usuarioAdicionalRepository = $additionalUserRepository ?? new UsuarioAdicionalRepository($this->userId, $this->country);
         $this->condicionesVentaRepository = $salesConditionsRepository ?? new CondicionesVentaRepository($this->userId, $this->country);
         $this->inventariosRepository = $inventoryRepository ?? new InventariosRepository(user_id: $this->userId, country: $this->country);
@@ -166,9 +161,9 @@ class ReceiptHandler
      * @param string|null $mode
      * @param string|null $type
      * @param string|null $processDate
-     * @return Carbon|null The updated process date or null if not applicable
+     * @return DateTime|null The updated process date or null if not applicable
      */
-    public function getUpdatedProcessDate(?string $mode, ?string $type, ?string $processDate): ?Carbon
+    public function getUpdatedProcessDate(?string $mode, ?string $type, ?string $processDate): ?DateTime
     {
         if ($mode !== 'E' && ReceiptTypeEnum::isCotOrNct($type)) {
             return now();

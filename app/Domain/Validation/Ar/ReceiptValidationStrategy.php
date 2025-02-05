@@ -36,7 +36,7 @@ use App\Rules\Receipt\ValidDocumentNumber;
 use App\Rules\Receipt\ValidInventory;
 use App\Rules\Receipt\ValidJurisdiction;
 use App\Rules\Receipt\ValidReceiptDate;
-use App\Rules\Receipt\ValidReceiptNumberRule;
+use App\Rules\Receipt\ReceiptTypeAndModeValidatorRule;
 use App\Traits\AssociatedReceiptTrait;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
@@ -181,7 +181,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'number.string' => 'El :attribute tiene que ser una cadena de texto.',
             'number.App\\Rules\\Receipt\\ValidateCorrelative' => 'Ya existe un comprobante con el mismo número cargado.',
             'number.App\\Rules\\Receipt\\CheckReceiptAttributesRule' => 'Ya existe el tipo de comprobante y :attribute para el proveedor/Cliente seleccionado.',
-            'number.App\\Rules\\Receipt\\ValidReceiptNumberRule' => 'Por favor, informe el :attribute.',
+            'number.App\\Rules\\Receipt\\ReceiptTypeAndModeValidatorRule' => 'Por favor, informe el :attribute.',
             'typeConcept.required' => 'Tenés que ingresar el :attribute.',
             'typeConcept.numeric' => 'El :attribute tiene que ser un valor numérico.',
             'amountNotRecorded.required' => 'Tenés que ingresar el :attribute.',
@@ -412,9 +412,8 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     {
         return [
             'required',
-            'string',
             new ValidateCorrelative(Arr::only($data, ['id', 'mode', 'salesPointId',  'type', 'fceMiPYME'])),
-            new ValidReceiptNumberRule($data['mode'] ?? null, $data['type'] ?? null),
+            new ReceiptTypeAndModeValidatorRule($data['mode'] ?? null, $data['type'] ?? null),
             new CheckReceiptAttributesRule($data),
         ];
     }

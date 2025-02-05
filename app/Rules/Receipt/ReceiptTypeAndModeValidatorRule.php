@@ -2,10 +2,11 @@
 
 namespace App\Rules\Receipt;
 
+use App\Enums\ModeTypeEnum;
 use App\Enums\ReceiptTypeEnum;
 use Illuminate\Contracts\Validation\Rule;
 
-class ValidReceiptNumberRule implements Rule
+class ReceiptTypeAndModeValidatorRule implements Rule
 {
     /**
      * Create a new rule instance.
@@ -29,7 +30,17 @@ class ValidReceiptNumberRule implements Rule
             return true;
         }
 
-        return $this->mode === 'E' || !ReceiptTypeEnum::isCotOrNct($this->type);
+/*        if (ReceiptTypeEnum::isCotOrNct($this->type) && ModeTypeEnum::O->notEquals($this->mode)) {
+            return false;
+        }*/
+
+        if (ModeTypeEnum::E->notEquals($this->mode) || !ReceiptTypeEnum::isCotOrNct($this->type)) {
+            if (empty($value)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /**

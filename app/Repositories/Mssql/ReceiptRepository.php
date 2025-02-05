@@ -196,16 +196,19 @@ class ReceiptRepository
     }
 
     public function checkReceiptExistence(
+        int $personId,
         string $receiptType,
         int $pointOfSaleId,
         int $receiptNumber,
-        bool $isFceMiPYME
+        bool $isFceMiPYME,
+        bool $checkMode = false
     ): bool
     {
         return Receipt::where('Tipo', $receiptType)
             ->where('IDPuntoVenta', $pointOfSaleId)
             ->where('Numero', $receiptNumber)
-            ->where('Modo', '!=', 'E')
+            ->where('IDPersona', $personId)
+            ->when($checkMode, fn(Builder $query) => $query->where('Modo', '!=', ModeTypeEnum::E->value))
             ->when($isFceMiPYME, function (Builder $query) {
                 return $query->whereNotNull('Atributos')
                     ->where('Atributos', '!=', '');

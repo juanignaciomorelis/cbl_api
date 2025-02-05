@@ -29,7 +29,7 @@ class ValidateCorrelative implements Rule
     public function passes($attribute, $value)
     {
 
-        foreach (['mode', 'salesPointId', 'number', 'fceMiPYME'] as $key) {
+        foreach (['mode', 'salesPointId', 'number', 'fceMiPYME', 'personId'] as $key) {
             if (!isset($this->data[$key])) {
                 return true;
             }
@@ -37,10 +37,12 @@ class ValidateCorrelative implements Rule
 
         if (empty($this->data['id']) && ReceiptTypeEnum::COT->notEquals($value) && ModeTypeEnum::E->notEquals($this->data['mode'])) {
             return resolve(ReceiptRepository::class)->checkReceiptExistence(
+                $this->data['personId'],
                 $this->data['type'],
                 $this->data['salesPointId'],
                 intval($value),
-                $this->data['fceMiPYME']
+                $this->data['fceMiPYME'],
+                true
             );
         }
 
