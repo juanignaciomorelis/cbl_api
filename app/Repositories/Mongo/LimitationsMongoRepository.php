@@ -28,7 +28,7 @@ class LimitationsMongoRepository {
         ->whereNull('inactive');
     
         //Aparto el objeto del usuario actual
-        $getUser = $query->where('userId', $this->userId)->first();
+        $getUser = $query->clone()->where('userId', $this->userId)->first();
         
         //Si existe y no es llamado desde la creación actualizo el mes
         if ($getUser && !$created) $this->updateTotalsMounth($getUser);
@@ -46,6 +46,7 @@ class LimitationsMongoRepository {
             'limitations.salesPoints.totals',
             'limitations.additionalUsers.totals'
         ]);
+
     
         $totals = [];
         
