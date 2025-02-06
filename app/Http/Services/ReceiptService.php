@@ -410,9 +410,9 @@ class ReceiptService extends Service
         if ($user->isCorporatePlan()) {
             $kardexRepository = resolve(KardexRepository::class);
             $kardexRepository->saveKardex(
-                $user->IDUsuario,
-                StockMovementTypeEnum::Comprobante,
                 $concept,
+                StockMovementTypeEnum::Comprobante,
+                $user->IDUsuario,
                 $quantity,
                 $receipt->IDComprobante
             );
