@@ -20,6 +20,7 @@ class ReceiptDetailCollection extends ResourceCollection
             $data[] = [
                 'receiptDetailId' => $item->IDDetalle,
                 'receiptId' => $item->IDComprobante,
+                'code' => $item->conceptModel?->Codigo ?? null,
                 'description' => $item->Concepto,
                 'quantity' => (float) $item->Cantidad,
                 'unitPrice' => (float) $item->PrecioUnitario,
