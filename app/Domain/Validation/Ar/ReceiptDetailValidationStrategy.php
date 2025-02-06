@@ -4,6 +4,7 @@ namespace App\Domain\Validation\Ar;
 
 use App\Domain\Validation\ReceiptValidationInterface;
 use App\Enums\ReceiptTypeEnum;
+use App\Providers\Addons\Facades\JWTAuth;
 use App\Rules\Receipt\ValidateStockRule;
 use Illuminate\Validation\Rule;
 
@@ -66,7 +67,8 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             "items.*.accountPlanId" => [
                 "nullable",
                 "integer",
-                Rule::exists('PlanesCuentas', 'IDPlanCuenta'),
+                Rule::requiredIf(JWTAuth::accountPlan()),
+                Rule::exists('PlanDeCuentas', 'IDPlanDeCuenta'),
             ],
             "items.*.currencyId" => [
                 "nullable",
