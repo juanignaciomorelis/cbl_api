@@ -108,15 +108,6 @@ class LimitationService
 
             $this->limitationRepository->synchronizeLimitations('cuits', $aditionalCuitCount, $planId);
         }
-        /*
-         * 'additionalUsers',
-        'concepts',
-        'cuits',
-        'integrations',
-        'invoices',
-        'publications',
-        'salesPoints'
-         */
         
         return ['count' => [
                             'aditionalUser' => $aditionalUsersCount ?? null,
