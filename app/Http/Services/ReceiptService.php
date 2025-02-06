@@ -411,7 +411,7 @@ class ReceiptService extends Service
             $kardexRepository = resolve(KardexRepository::class);
             $kardexRepository->saveKardex(
                 $user->IDUsuario,
-                StockMovementTypeEnum::Compra,
+                StockMovementTypeEnum::Comprobante,
                 $concept,
                 $quantity,
                 $receipt->IDComprobante
