@@ -43,7 +43,7 @@ class DateParser
 
     private static function parseDate(string $date): DateTime
     {
-        $formats = ["Y-m-d H:i:s", "Y-m-d", "d/m/Y"];
+        $formats = ["Y-m-d H:i:s.u", "Y-m-d H:i:s", "Y-m-d", "d/m/Y"];
 
         foreach ($formats as $format) {
             $parsedDate = DateTime::createFromFormat($format, $date);
