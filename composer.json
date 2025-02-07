@@ -6,9 +6,9 @@
     "license": "MIT",
     "require": {
         "php": "^8.0.2",
-        "ext-fileinfo": "*",
         "barryvdh/laravel-dompdf": "^2.0",
         "bugsnag/bugsnag-laravel": "^2.0",
+        "elibyy/tcpdf-laravel": "^10.0",
         "firebase/php-jwt": "^6.1",
         "guzzlehttp/guzzle": "^7.2",
         "jenssegers/mongodb": "^3.9",
@@ -20,8 +20,7 @@
         "maatwebsite/excel": "^3.1",
         "phpoffice/phpspreadsheet": "1.18",
         "predis/predis": "^1.1",
-        "sendgrid/sendgrid": "^6.2",
-        "setasign/fpdi-tcpdf": "^2.3"
+        "sendgrid/sendgrid": "^6.2"
     },
     "require-dev": {
         "fakerphp/faker": "^1.9.1",
