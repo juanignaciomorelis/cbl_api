@@ -16,7 +16,7 @@ class UserRepository
         if ($date) {
             $dateLimitLoad = Usuario::value('FechaLimiteCarga');
             if ($dateLimitLoad) {
-                return !DateParser::parse($date)->lt($dateLimitLoad);
+                return !DateParser::lt(DateParser::parse($date), DateParser::parse($dateLimitLoad));
             }
         }
 
