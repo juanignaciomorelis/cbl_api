@@ -8,6 +8,7 @@ use App\Exceptions\ValidationErrorProcessingException;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\InventariosRepository;
+use App\Repositories\Mssql\ReceiptRepository;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -82,6 +83,17 @@ class ReceiptRequest extends FormRequest
     protected function failedValidation(Validator $validator)
     {
         throw new ValidationErrorProcessingException($validator);
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->isMethod('PUT')) {
+            $receipt = resolve(ReceiptRepository::class)->getReceiptsById($this->route('receipt'));
+
+            if ($receipt && !empty($receipt->FechaCAE)) {
+                abort(403, 'No se puede modificar el comprobante.');
+            }
+        }
     }
 
     /**

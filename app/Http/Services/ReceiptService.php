@@ -25,6 +25,7 @@ use App\Repositories\Mssql\ReceiptDetailPurchaseImportDetailRepository;
 use App\Repositories\Mssql\ReceiptRepository;
 use App\Repositories\Mssql\UserConfigRepository;
 use App\Repositories\Mssql\UsuarioAddinRepository;
+use App\Utilities\DateParser;
 use Carbon\Carbon;
 use DateTime;
 use Dompdf\Dompdf;
@@ -114,7 +115,7 @@ class ReceiptService extends Service
                 isNew: $isNew
             ));
 
-            $shouldReprocessToReceiptDate = !empty($receipt) && $payload['FechaComprobante']->gt($receipt->FechaComprobante);
+            $shouldReprocessToReceiptDate = !empty($receipt) && DateParser::gt($payload['FechaComprobante'], $receipt->FechaComprobante);
             $reprocessDatePPP = $shouldReprocessToReceiptDate ? $receipt->FechaComprobante : $payload['FechaComprobante'];
             //$notifyAll = $factory->hasSaleOrderChanged();
             $receipt = $this->receiptRepository->saveOrUpdate($payload, $receipt);
