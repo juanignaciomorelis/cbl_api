@@ -160,11 +160,10 @@ class LimitationsMongoRepository {
     public function getLimitationUsages(string $limitation){
        //Siempre retorna 100 usos si el country es distinto a ARG
         if ($this->country != 'ar') return 100;
-       
-        if (!$q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->select('limitations.'.$limitation)->first()){
-           //Si el usuario no tiene limitaciones, se le harcodea la cantidad de usos maximos.
-            return 2147483647;
-       }
+
+        //Si el usuario no tiene limitaciones, se le harcodea la cantidad de usos maximos.
+        if (!$q =  $this->getLimitations()) return 2147483647;
+
        throw_if(!isset($q->limitations[$limitation]['max']), new ContabiliumException('LIMITATION_INCORRECT_PARAM'));
 
         $max = $q->limitations[$limitation]['max'] ?? 0;
