@@ -23,7 +23,7 @@ class ReceiptTaxesValidationStrategy implements ReceiptValidationInterface
                 "nullable",
                 "integer",
             ],
-            "taxes.*.vat" => [
+            "taxes.*.iva" => [
                 "required",
                 'decimal:0,2',
             ],
@@ -50,8 +50,8 @@ class ReceiptTaxesValidationStrategy implements ReceiptValidationInterface
     {
         return [
             'taxes.*.receiptId.integer' => 'El :attribute debe ser un número entero',
-            'taxes.*.vat.required' => 'El :attribute es requerido',
-            'taxes.*.vat.numeric' => 'El :attribute debe ser un número',
+            'taxes.*.iva.required' => 'El :attribute es requerido',
+            'taxes.*.iva.numeric' => 'El :attribute debe ser un número',
             'taxes.*.taxBase.numeric' => 'La :attribute debe ser un número',
             'taxes.*.description.string' => 'La :attribute debe ser un texto',
             'taxes.*.amount.numeric' => 'El :attribute debe ser un número',
@@ -64,7 +64,7 @@ class ReceiptTaxesValidationStrategy implements ReceiptValidationInterface
         return [
             'taxes' => 'impuestos',
             'taxes.*.receiptId' => 'ID Comprobante',
-            'taxes.*.vat' => 'IVA',
+            'taxes.*.iva' => 'IVA',
             'taxes.*.taxBase' => 'base Imponible',
             'taxes.*.description' => 'descripción',
             'taxes.*.amount' => 'importe',

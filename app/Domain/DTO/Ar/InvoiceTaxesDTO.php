@@ -17,7 +17,7 @@ class InvoiceTaxesDTO implements InvoiceTaxesDTOInterface
     public function __construct(array $payload)
     {
         $this->id = $this->getPayloadValue($payload, 'id', 'IDTributo');
-        $this->iva = $this->getPayloadValue($payload, 'vat', 'Iva') > 0 ? $this->getPayloadValue($payload, 'vat', 'Iva') : null;
+        $this->iva = $this->getPayloadValue($payload, 'iva', 'Iva') > 0 ? $this->getPayloadValue($payload, 'iva', 'Iva') : null;
         $this->taxBase = floatval($this->getPayloadValue($payload, 'taxBase', 'BaseImp'));
         $this->amount = $this->getPayloadValue($payload, 'amount', 'Importe');
         $this->description = $this->iva ? "Impuestos Internos" : $this->getPayloadValue($payload, 'description', 'Descripcion');
