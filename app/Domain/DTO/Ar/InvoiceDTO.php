@@ -123,7 +123,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->expirationDate = isset($payload['expirationDate']) ? DateParser::parse($payload['expirationDate']) : now();
         $this->salesCondition = $this->salesConditionModel?->Nombre ?? '';
         $this->number = $this->receiptHandler->getUpdatedReceiptNumber($this->user->IDUsuario, $this->id, Arr::only($payload, ['number', 'salesPointId', 'type']));
-        $this->typeConcept = $payload['typeConcept'] ?? null;
+        $this->typeConcept = $payload['typeConcept'] ?? 2;
         $this->highDate = !$receiptId ? now() : null;
         $this->sent = $payload['sent'] ?? false;
         $this->amountNotRecorded = $payload['amountNotRecorded'] ?? null;
