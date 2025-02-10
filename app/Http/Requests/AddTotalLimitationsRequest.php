@@ -28,7 +28,7 @@ class AddTotalLimitationsRequest extends FormRequest
     public function rules()
     {
         return [
-            //'type' => ['nullable', Rule::in(config('limitations.type'))]
+            'withChild' => 'nullable|bool',
             'type' => 'nullable|array',
             'type.*' => 'required_with:type|string|in:' . implode(',', config('limitations.type'))
         ];

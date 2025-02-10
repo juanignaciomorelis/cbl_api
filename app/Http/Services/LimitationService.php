@@ -44,22 +44,25 @@ class LimitationService
         : $limits;
     }
 
-    public function addTotalLimitationsCount($planId, $type){
+    public function addTotalLimitationsCount($planId, $withChild = false, $type){
 
         $users = [];
         $result = [];
         $limitationsType = config('limitations.type');
         
-        //Se obtienen usuarios hijos
-        $childUsers = Usuario::on($this->country)
-                ->select(['IDUsuario'])
-                ->where('IDUsuarioPadre', $this->userId)
-                ->get();
-        //dd($childUsers->pluck('IDUsuario')->toArray());
-        
-        $users = $childUsers->pluck('IDUsuario')->toArray();
-        
-        if($users) array_unshift($users, $this->userId);
+        if ($withChild) {
+            //Se obtienen usuarios hijos
+            $childUsers = Usuario::on($this->country)
+                    ->select(['IDUsuario'])
+                    ->where('IDUsuarioPadre', $this->userId)
+                    ->get();
+
+            $users = $childUsers->pluck('IDUsuario')->toArray();
+            
+            array_unshift($users, $this->userId);
+        } else {
+          $users[] = $this->userId;
+        }
 
         foreach($users as $userId){
             $result[] = $this->limitationPerUser($type, $limitationsType, $userId, $planId);

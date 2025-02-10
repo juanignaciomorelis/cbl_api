@@ -35,7 +35,7 @@ class LimitationController extends Controller
     }
     
     public function addTotalLimitations(AddTotalLimitationsRequest $request){
-        return $this->limitationService->addTotalLimitationsCount(JWTAuth::plan(), $request->type);
+        return $this->limitationService->addTotalLimitationsCount(JWTAuth::plan(), $request->withChild, $request->type);
     }
         
     public function inactivateIntegrations() {
