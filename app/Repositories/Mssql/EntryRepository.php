@@ -2,19 +2,19 @@
 
 namespace App\Repositories\Mssql;
 
-use App\Models\Entry;
+use App\Models\Seat;
 use App\Utilities\DateParser;
 
 class EntryRepository
 {
     public static function validateAccountingClosure(string $date): bool
     {
-        $latestClosure = Entry::where('EsAsientoCierre', true)
+        $latestClosure = Seat::where('EsAsientoCierre', true)
             ->orderBy('Fecha', 'desc')
             ->first();
 
-        if (! empty($latestClosure)) {
-            return DateParser::parse($date)->lessThanOrEqualTo($latestClosure->Fecha);
+        if (!empty($latestClosure)) {
+            return DateParser::lte(DateParser::parse($date), DateParser::parse($latestClosure->Fecha));
         }
 
         return true;
