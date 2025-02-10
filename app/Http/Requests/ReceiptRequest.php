@@ -33,13 +33,6 @@ class ReceiptRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        /*if (app()->environment('testing')) {
-            return true;
-        }
-
-        if ($this->filled('type')) {
-            return $this->validationStrategy->validateUserReceiptType(ReceiptTypeEnum::from($this->input('type')));
-        }*/
         return true;
     }
 
@@ -93,6 +86,13 @@ class ReceiptRequest extends FormRequest
             if ($receipt && !empty($receipt->FechaCAE)) {
                 abort(403, 'No se puede modificar el comprobante.');
             }
+        }
+    }
+
+    public function passedValidation(): void
+    {
+        if (!$this->filled('isDraft')) {
+            $this->merge(['isDraft' => false]);
         }
     }
 
