@@ -201,7 +201,7 @@ class ReceiptResource extends JsonResource
             'appliedIn' => $this->getAppliedIn(),
             'subTotal' => $factory->getSubTotal(),
             'subTotalWithVat' => $factory->getSubTotalWithVAT(),
-            'iva' => $factory->getVat(),
+            'totalIva' => $factory->getVat(),
             'perceptionIIBB' => $factory->getPerceptionIIBB(),
             'perceptionIva' => $factory->getVATPerception(),
             'perceptionIvaRG5329_15' => $factory->getPerceptionIvaRG5329_15(),
