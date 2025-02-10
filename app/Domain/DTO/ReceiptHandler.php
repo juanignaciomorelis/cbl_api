@@ -2,6 +2,7 @@
 
 namespace App\Domain\DTO;
 
+use App\Enums\ModeTypeEnum;
 use App\Enums\ReceiptTypeEnum;
 use App\Models\CondicionesVenta;
 use App\Repositories\Mssql\CondicionesVentaRepository;
@@ -125,7 +126,11 @@ class ReceiptHandler
             return '0';
         }
 
-        if (empty($receiptId) && ReceiptTypeEnum::isCotOrNct($payload['type'])) {
+        if (data_get($payload, 'isDraft')) {
+            return '0';
+        }
+
+        if (empty($receiptId) && ReceiptTypeEnum::isCotOrNct($payload['type']) || ModeTypeEnum::E->equals($payload['mode'])) {
             return $this->receiptRepository->getNextReceiptNumber($payload['type'], $userId, $payload['salesPointId']);
         }
 

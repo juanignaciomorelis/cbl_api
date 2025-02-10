@@ -402,7 +402,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         return [
             'required',
             'date_format:d/m/Y',
-            new ValidClosedPeriod,
+            new ValidClosedPeriod($this->user->IDUsuario),
             new ValidReceiptDate($this->user->FechaLimiteCarga, Arr::get($data, 'type')),
         ];
     }
@@ -410,7 +410,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     private function getNumberRule(array $data): array
     {
         return [
-            'required',
+            Rule::requiredIf(!data_get($data, 'isDraft') && ModeTypeEnum::E->notEquals($data['mode'])),
             new ValidateCorrelative(Arr::only($data, ['id', 'mode', 'salesPointId',  'type', 'fceMiPYME'])),
             new ReceiptTypeAndModeValidatorRule($data['mode'] ?? null, $data['type'] ?? null),
             new CheckReceiptAttributesRule($data),

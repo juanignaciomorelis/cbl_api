@@ -27,10 +27,19 @@ class ValidReceiptDate implements Rule
      */
     public function passes($attribute, $value): bool
     {
-        return !empty($this->receiptType)
-            && ReceiptTypeEnum::isCotOrNct($this->receiptType)
-            && !empty($this->dateLimitLoad)
-            && DateParser::gt(DateParser::parse($value), DateParser::parse($this->dateLimitLoad));
+        if (!empty($this->receiptType) && !ReceiptTypeEnum::isCotOrNct($this->receiptType)) {
+
+            if (!empty($this->dateLimitLoad)) {
+                $dateValue = DateParser::parse($value);
+                $dateLimit = DateParser::parse($this->dateLimitLoad);
+
+                if (DateParser::lt($dateValue, $dateLimit)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /**

@@ -162,6 +162,7 @@ class ReceiptRequest extends FormRequest
             'items',
             'taxes',
             'person',
+            'isDraft',
         ];
     }
 }
