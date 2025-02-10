@@ -127,7 +127,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->highDate = !$receiptId ? now() : null;
         $this->sent = $payload['sent'] ?? false;
         $this->amountNotRecorded = $payload['amountNotRecorded'] ?? null;
-        $this->VATPerception = $payload['vatPerception'] ?? null;
+        $this->VATPerception = $payload['ivaPerception'] ?? null;
         $this->perceptionIIBB = $payload['perceptionIIBB'] ?? null;
         $this->salesConditionId = $this->salesConditionModel?->IDCondicionVenta ?? self::DEFAULT_SALES_CONDITION_ID;
         $this->currencyId = $payload['currencyId'] ?? self::DEFAULT_CURRENCY_ID;
@@ -159,8 +159,8 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->posOriginId = $payload['posOriginId'] ?? null;
         $this->modificationDate = $receiptId ? now() : null;
         $this->sellerId = $payload['sellerId'] ?? null;
-        $this->VATPerceptionRG53293 = $payload['vatPerceptionRG53293'] ?? null;
-        $this->VATPerceptionRG532915 = $payload['vatPerceptionRG532915'] ?? null;
+        $this->VATPerceptionRG53293 = $payload['ivaPerceptionRG53293'] ?? null;
+        $this->VATPerceptionRG532915 = $payload['ivaPerceptionRG532915'] ?? null;
         $this->afipObservations = $payload['afipObservations'] ?? null;
         $this->channelEnum = !empty($payload) && !empty($payload['channel'])
             ? ChannelEnum::tryFrom(strtoupper($payload['channel'])) : ChannelEnum::POS_WEB;

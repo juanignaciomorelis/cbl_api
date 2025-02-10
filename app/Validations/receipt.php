@@ -40,7 +40,7 @@ return [
             "TipoDocumento" => "documentType",
             "Telefono" => "phone",
             "Tipo" => "type",
-            "CondicionIva" => "vatCondition",
+            "CondicionIva" => "ivaCondition",
             "Email" => "email",
             "EmailsEnvioFc" => "emailsEnvioFc",
             "Domicilio" => "address",

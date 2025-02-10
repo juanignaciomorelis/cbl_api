@@ -97,7 +97,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'number' => $this->getNumberRule($data),
             'typeConcept' => ['required', 'numeric'],
             'amountNotRecorded' => ['required', 'decimal:0,2', 'min:0'],
-            'vatPerception' => ['required', 'decimal:0,2', 'min:0'],
+            'ivaPerception' => ['required', 'decimal:0,2', 'min:0'],
             'perceptionIIBB' => ['required', 'decimal:0,2', 'min:0'],
             'currencyId' => ['required', 'numeric', 'exists:Monedas,IDMoneda'],
             'exchangeRate' => ['required', 'decimal:0,2', 'min:0'],
@@ -187,9 +187,9 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'amountNotRecorded.required' => 'Tenés que ingresar el :attribute.',
             'amountNotRecorded.decimal' => 'El :attribute tiene que ser un valor decimal.',
             'amountNotRecorded.min' => 'El :attribute tiene que ser mayor o igual a 0.',
-            'vatPerception.required' => 'Tenés que ingresar la :attribute.',
-            'vatPerception.decimal' => 'La :attribute tiene que ser un valor decimal.',
-            'vatPerception.min' => 'La :attribute tiene que ser mayor o igual a 0.',
+            'ivaPerception.required' => 'Tenés que ingresar la :attribute.',
+            'ivaPerception.decimal' => 'La :attribute tiene que ser un valor decimal.',
+            'ivaPerception.min' => 'La :attribute tiene que ser mayor o igual a 0.',
             'perceptionIIBB.required' => 'Tenés que ingresar la :attribute.',
             'perceptionIIBB.decimal' => 'La :attribute tiene que ser un valor decimal.',
             'perceptionIIBB.min' => 'La :attribute tiene que ser mayor o igual a 0.',
@@ -221,8 +221,8 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'person.type.in' => 'El tipo de :attribute seleccionado no es válido.',
             'person.socialReason.string' => 'La :attribute tiene que ser una cadena de texto.',
             'person.fantasyName.string' => 'El :attribute tiene que ser una cadena de texto.',
-            'person.vatCondition.required' => 'Tenés que indicar la :attribute.',
-            'person.vatCondition.string' => 'La :attribute tiene que ser una cadena de texto.',
+            'person.ivaCondition.required' => 'Tenés que indicar la :attribute.',
+            'person.ivaCondition.string' => 'La :attribute tiene que ser una cadena de texto.',
             'person.personality.string' => 'La :attribute tiene que ser una cadena de texto.',
             'person.phone.string' => 'El :attribute tiene que ser una cadena de texto.',
             'person.phone.max' => 'El :attribute no puede superar los 50 caracteres.',
@@ -269,7 +269,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'personId' => 'persona',
             'jurisdictionId' => 'jurisdicción',
             'exchangeRate' => 'tipo de cambio',
-            'vatPerception' => 'percepción de IVA',
+            'ivaPerception' => 'percepción de IVA',
             'perceptionIIBB' => 'percepción de IIBB',
             'amountNotRecorded' => 'monto no registrado',
             'expirationDate' => 'fecha de vencimiento',
@@ -293,7 +293,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'person.type' => 'tipo de persona',
             'person.socialReason' => 'razón social',
             'person.fantasyName' => 'nombre de fantasía',
-            'person.vatCondition' => 'condición de IVA',
+            'person.ivaCondition' => 'condición de IVA',
             'person.personality' => 'personería',
             'person.phone' => 'teléfono',
             'person.observations' => 'observaciones',
@@ -375,14 +375,14 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     private function getTypeRule(array $data): array
     {
         $personVatCondition = empty($data['personId'])
-            ? Arr::get($data, 'person.vatCondition')
+            ? Arr::get($data, 'person.ivaCondition')
             : Persona::find($data['personId'])->CondicionIva;
         return [
             'required',
             Rule::in(ReceiptTypeEnum::values()),
             new ReceiptValidationRule($this->user->CondicionIva, $personVatCondition),
             new ExportInvoiceVatRule(Arr::only($data, ['items'])),
-            new ExportInvoicePerceptionRule(Arr::only($data, ['vatPerception', 'perceptionIIBB'])),
+            new ExportInvoicePerceptionRule(Arr::only($data, ['ivaPerception', 'perceptionIIBB'])),
             new CreditNoteRule($data['id'] ?? 0),
         ];
     }
@@ -394,7 +394,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'numeric',
             new ValidDocumentNumber($this->country, Arr::get($data, 'person.documentType')),
             new ValidCUITRule($data['personId'] ?? null, Arr::get($data, 'person.documentType')),
-            new ValidateDocument($data['personId'] ?? null, Arr::get($data, 'person.documentType'), Arr::get($data, 'person.vat_condition')),
+            new ValidateDocument($data['personId'] ?? null, Arr::get($data, 'person.documentType'), Arr::get($data, 'person.ivaCondition')),
         ];
     }
 
@@ -468,7 +468,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'person.type' => 'required|string|in:C,P,O',
             'person.socialReason' => 'nullable|string',
             'person.fantasyName' => 'nullable|string',
-            'person.vatCondition' => 'required|string',
+            'person.ivaCondition' => 'required|string',
             'person.personality' => 'nullable|string',
             'person.phone' => 'nullable|string|max:50',
             'person.observations' => 'nullable|string',

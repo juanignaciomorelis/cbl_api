@@ -25,14 +25,14 @@ class ExportInvoicePerceptionRule implements Rule
      */
     public function passes($attribute, $value): bool
     {
-        if (! Arr::has($this->data, ['vatPerception', 'perceptionIIBB',])) {
+        if (! Arr::has($this->data, ['ivaPerception', 'perceptionIIBB',])) {
             return true;
         }
 
         $invalidTypes = ["FCE", "NCE", "NDE"];
 
         if (in_array($value, $invalidTypes, true)) {
-            if ($this->data['vatPerception'] > 0 || $this->data['perceptionIIBB'] > 0) {
+            if ($this->data['ivaPerception'] > 0 || $this->data['perceptionIIBB'] > 0) {
                 return false;
             }
         }

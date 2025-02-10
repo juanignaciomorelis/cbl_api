@@ -45,11 +45,11 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 "required",
                 'decimal:0,'.$this->decimals,
             ],
-            "items.*.vat" => [
+            "items.*.iva" => [
                 "required",
                 'decimal:0,2',
             ],
-            "items.*.discount" => [
+            "items.*.bonus" => [
                 "nullable",
                 'decimal:0,2',
             ],
@@ -103,9 +103,10 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             'items.*.concept.string' => 'El campo :attribute tiene que ser una cadena de texto.',
             'items.*.unitPrice.required' => 'Tenés que ingresar el :attribute.',
             'items.*.unitPrice.numeric' => 'El campo :attribute tiene que ser un número.',
-            'items.*.vat.required' => 'Tenés que ingresar el :attribute.',
-            'items.*.vat.numeric' => 'El campo :attribute tiene que ser un número.',
-            'items.*.discount.numeric' => 'El campo :attribute tiene que ser un número.',
+            'items.*.unitPrice.decimal' => 'El campo :attribute tiene que tener hasta :decimal decimales.',
+            'items.*.iva.required' => 'Tenés que ingresar el :attribute.',
+            'items.*.iva.numeric' => 'El campo :attribute tiene que ser un número.',
+            'items.*.bonus.numeric' => 'El campo :attribute tiene que ser un número.',
             'items.*.conceptId.integer' => 'El campo :attribute tiene que ser un número entero.',
             'items.*.conceptId.exists' => 'El campo :attribute no existe.',
             'items.*.subscriptionId.integer' => 'El campo :attribute tiene que ser un número entero.',
@@ -129,8 +130,8 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             'items.*.quantity' => 'cantidad',
             'items.*.concept' => 'concepto',
             'items.*.unitPrice' => 'precio unitario',
-            'items.*.vat' => 'IVA',
-            'items.*.discount' => 'bonificación',
+            'items.*.iva' => 'IVA',
+            'items.*.bonus' => 'bonificación',
             'items.*.conceptId' => 'ID del concepto',
             'items.*.subscriptionId' => 'ID del abono',
             'items.*.accountPlanId' => 'ID del plan de cuenta',

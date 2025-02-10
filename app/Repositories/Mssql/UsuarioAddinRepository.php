@@ -11,10 +11,10 @@ use Illuminate\Database\Eloquent\Builder;
 
 class UsuarioAddinRepository
 {   
-    private int $userId;
-    private string $country;
+    private ?int $userId;
+    private ?string $country;
 
-    public function __construct(int $userId, $country)
+    public function __construct(int $userId = null, $country = null)
     {
         $this->userId = $userId;
         $this->country = $country;

@@ -329,8 +329,7 @@ class ReceiptService extends Service
         DateTime     $reprocessDatePPP
     ): void
     {
-        $hasCustomsAddin = (new UsuarioAddinRepository(0, ''))
-            ->hasAddin($user, AddinsEnum::CustomsImport, $planEndDate);
+        $hasCustomsAddin = (new UsuarioAddinRepository)->hasAddin($user, AddinsEnum::CustomsImport, $planEndDate);
         $userConfig = $this->userConfigRepository->getInventoryValuation();
         //$quantityDecimals = $this->userConfigRepository->getQuantityDecimals();
 
@@ -338,10 +337,8 @@ class ReceiptService extends Service
             if ($items->isNotEmpty()) {
                 foreach ($items as $item) {
                     if ($item instanceof InvoiceDetailDTOInterface) {
-                        $receiptDetail = !empty($item->getId()) ? ReceiptDetail::query()->find($item->getId()) : new ReceiptDetail();
-                        $receiptDetail->fill($item->toArray());
-                        $receiptDetail->IDComprobante = $receipt->IDComprobante;
-                        $receiptDetail->saveOrFail();
+                        $receiptDetail = $receipt->receiptDetails()
+                            ->create($item->toArray());
                         $receiptDetail->load('conceptModel.combo.concept');
 
                         $this->processCustomsAddin(

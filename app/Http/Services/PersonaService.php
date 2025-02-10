@@ -41,13 +41,13 @@ class PersonaService implements Person
             "Tipo" => strtoupper($data['type']),
             "RazonSocial" => !empty($data['socialReason']) ? strtoupper($data['socialReason']) : "",
             "NombreFantansia" => !empty($data['fantasyName']) ? strtoupper($data['fantasyName']) : "",
-            "CondicionIva" => $data['vatCondition'],
-            "TipoDocumento" => $this->getDocumentType($data['vatCondition'], $data['documentType']),
+            "CondicionIva" => $data['ivaCondition'],
+            "TipoDocumento" => $this->getDocumentType($data['ivaCondition'], $data['documentType']),
             "NroDocumento" => preg_replace('/[^0-9]/', '', $data['documentNumber']),
             "Personeria" => $data['personality'] ?? '',
             "Email" => strtolower($email),
             "Telefono" => $this->trimPhone($data['phone']),
-            "Observaciones" => $data['observations'],
+            "Observaciones" => $data['observations'] ?? null,
             "EmailsEnvioFc" => strtolower($email),
             "TipoComprobanteDefecto" => "",
             "AlicuotaIvaDefecto" => "",
@@ -58,12 +58,12 @@ class PersonaService implements Person
             "Domicilio" => $this->trimAndUppercaseAddress($data['address'] ?? null),
             "PisoDepto" => $this->trimFloor($data['floor'] ?? null),
             "CodigoPostal" => $this->trimPostalCode($data['postal_code'] ?? null),
-            "IDListaPrecio" => $data['priceListId'] && $data['type'] === "C" ? $data['priceListId'] : null,
-            "ExentoRetIIBB" => $data['exemptRetIIBB'],
-            "ExentoPerIIBB" => $data['exemptPerIIBB'],
-            "ExentoRetIIBBArba" => $data['exemptRetIIBBArba'],
-            "ExentoPerIIBBArba" => $data['exemptPerIIBBArba'],
-            "LimiteDescubierto" => $this->setOverdraftLimit($data['discoveredLimit']),
+            "IDListaPrecio" => $data['priceListId'] ?? null && $data['type'] === "C" ? $data['priceListId'] : null,
+            "ExentoRetIIBB" => $data['exemptRetIIBB'] ?? null,
+            "ExentoPerIIBB" => $data['exemptPerIIBB'] ?? null,
+            "ExentoRetIIBBArba" => $data['exemptRetIIBBArba'] ?? null,
+            "ExentoPerIIBBArba" => $data['exemptPerIIBBArba'] ?? null,
+            "LimiteDescubierto" => $this->setOverdraftLimit($data['discoveredLimit'] ?? null),
         ];
 
         if ($isRetentionAgent) {
@@ -74,8 +74,7 @@ class PersonaService implements Person
         $person = !empty($personId)
             ? $this->persona_repository->update($personId, $personData)
             : $this->persona_repository->create($personData);
-
-        resolve(TagPersonRepository::class)->updatePersonTags($person?->IDPersona, $data['tags'] ?? []);
+        resolve(TagPersonRepository::class)->updatePersonTags($person?->IDPersona, $data['tags'] ?? null);
 
         return $person;
     }

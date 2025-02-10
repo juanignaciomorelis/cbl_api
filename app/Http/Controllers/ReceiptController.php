@@ -21,6 +21,7 @@ use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Mssql\KardexRepository;
+use App\Repositories\Mssql\PersonaRepository;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
@@ -204,7 +205,12 @@ class ReceiptController extends Controller
 
     private function updateOrCreatePerson(Usuario $user, Request $request)
     {
-        return resolve(PersonaService::class)->updateOrCreate(
+        $personService = new PersonaService(
+            country_db: JWTAuth::country(),
+            user_id: $user->IDUsuario,
+            personRepo: resolve(PersonaRepository::class)
+        );
+        return $personService->updateOrCreate(
             userId: $user->IDUsuario,
             email: JWTAuth::emailJwt(),
             data: $request->input('person')
