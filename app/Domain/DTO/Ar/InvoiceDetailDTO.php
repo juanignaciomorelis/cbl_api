@@ -31,7 +31,7 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
     public function __construct(private int $userId, private string $country, $item)
     {
         $this->id = $item['id'] ?? $item['IDDetalle'] ?? null;
-        $this->quantity = $item['quantity'] ?? $item['Cantidad'] ?? null;
+        $this->quantity = $item['total'] ?? $item['Cantidad'] ?? null;
         $this->concept = $item['concept'] ?? $item['Concepto'] ?? null;
         $this->unitPrice = $item['unitPrice'] ?? $item['PrecioUnitario'] ?? null;
         $this->vat = $item['iva'] ?? $item['Iva'] ?? null;

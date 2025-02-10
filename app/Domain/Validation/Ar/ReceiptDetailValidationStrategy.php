@@ -33,7 +33,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 "integer",
                 Rule::exists('Comprobantes', 'IDComprobante'),
             ],
-            "items.*.quantity" => [
+            "items.*.total" => [
                 "required",
                 "numeric",
             ],
@@ -98,8 +98,8 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             'items.*.receiptId.required' => 'Tenés que ingresar el :attribute.',
             'items.*.receiptId.integer' => 'El campo :attribute tiene que ser un número entero.',
             'items.*.receiptId.exists' => 'El campo :attribute no existe.',
-            'items.*.quantity.required' => 'Tenés que ingresar el :attribute.',
-            'items.*.quantity.numeric' => 'El campo :attribute tiene que ser un número.',
+            'items.*.total.required' => 'Tenés que ingresar el :attribute.',
+            'items.*.total.numeric' => 'El campo :attribute tiene que ser un número.',
             'items.*.concept.string' => 'El campo :attribute tiene que ser una cadena de texto.',
             'items.*.unitPrice.required' => 'Tenés que ingresar el :attribute.',
             'items.*.unitPrice.numeric' => 'El campo :attribute tiene que ser un número.',
@@ -127,7 +127,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
         return [
             'items.*.id' => 'ID del detalle',
             'items.*.receiptId' => 'ID del comprobante',
-            'items.*.quantity' => 'cantidad',
+            'items.*.total' => 'cantidad',
             'items.*.concept' => 'concepto',
             'items.*.unitPrice' => 'precio unitario',
             'items.*.iva' => 'IVA',

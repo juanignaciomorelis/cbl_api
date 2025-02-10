@@ -22,7 +22,7 @@ class ReceiptDetailCollection extends ResourceCollection
                 'receiptId' => $item->IDComprobante,
                 'code' => $item->conceptModel?->Codigo ?? null,
                 'description' => $item->Concepto,
-                'quantity' => (float) $item->Cantidad,
+                'total' => (float) $item->Cantidad,
                 'unitPrice' => (float) $item->PrecioUnitario,
                 'iva' => (float) $item->Iva,
                 'bonus' => (float) $item->Bonificacion,
