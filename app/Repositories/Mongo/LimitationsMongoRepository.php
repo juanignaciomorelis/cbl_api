@@ -84,16 +84,17 @@ class LimitationsMongoRepository {
         $isMonthly = $limitations[$limitation]['isMonthly'];
 
         //Agrego los usos relacionados (Padres e hijos)
-        if ($isMonthly) $relatedUses  = $this->relatedUses[$limitation]['totals'][$this->date] ?? 0;
-        else $relatedUses = $this->relatedUses[$limitation]['totals'] ?? 0;
-        
-        //Verifico que no este pasado del maximo
-        throw_if(($relatedUses > $limitations[$limitation]['max']) && !$changeTotal, new ContabiliumException("LIMITATIONS_MAX_USAGE"));
+        if ($this->relatedUses) {
+            if ($isMonthly) $relatedUses  = $this->relatedUses[$limitation]['totals'][$this->date] ?? 0;
+            else $relatedUses = $this->relatedUses[$limitation]['totals'] ?? 0;
 
-        //Quito la cantidad actual a los usos relacionados
-        if ($isMonthly) $relatedUses = $relatedUses - $limitations[$limitation]['totals'][$this->date];
-        else $relatedUses = $relatedUses - $this->relatedUses[$limitation]['totals'];
+            //Verifico que no este pasado del maximo
+            throw_if(($relatedUses > $limitations[$limitation]['max']) && !$changeTotal, new ContabiliumException("LIMITATIONS_MAX_USAGE"));
 
+            //Quito la cantidad actual a los usos relacionados
+            if ($isMonthly) $relatedUses = $relatedUses - $limitations[$limitation]['totals'][$this->date];
+            else $relatedUses = $relatedUses - $this->relatedUses[$limitation]['totals'];
+        }
 
         if ($isMonthly){
             !isset($limitations[$limitation]['totals'][$this->date]) ? $limitations[$limitation]['totals'][$this->date] = $usage
