@@ -147,7 +147,7 @@ class ReceiptRequest extends FormRequest
             'purchaseOrderNumber',
             'additionalUserId',
             'commission',
-            'salesOrderId',
+            'saleOrderId',
             'associatedReceipt',
             'dateServiceSince',
             'dateServiceTo',

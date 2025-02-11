@@ -113,7 +113,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $additionalUserId = $payload['additionalUserId'] ?? $this->receiptHandler->getAdditionalUserId($payload['personId'] ?? null);
         $this->id = $receiptId;
         $this->salesPointId = $payload['salePointId'] ?? null;
-        $this->salesOrderId = $payload['salesOrderId'] ?? null;
+        $this->salesOrderId = $payload['saleOrderId'] ?? null;
         $this->personId = $payload['personId'] ?? null;
         $this->type = $payload['type'] ?? null;
         $this->recipientType = isset($payload['recipientType']) ? Str::upper($payload['recipientType']) : null;
