@@ -39,7 +39,7 @@ Class ComboService extends Service{
     
     public function store($payload){
         $limitation = new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country());
-        if (!$limitation->getLimitationUsages('skus') && $payload['Estado'] == 'A') throw new ContabiliumException('LIMITATIONS_MAX_USAGE');
+        if (!$limitation->getLimitationUsages('skus')) throw new ContabiliumException('LIMITATIONS_MAX_USAGE');
   
         $comboItems = null;
         $payload = [...$payload, ...["Tipo" => "C"]];
