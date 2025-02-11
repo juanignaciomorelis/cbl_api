@@ -84,6 +84,7 @@ class LimitationsMongoRepository {
         $isMonthly = $limitations[$limitation]['isMonthly'];
 
         //Agrego los usos relacionados (Padres e hijos)
+        $relatedUses = 0;
         if ($this->relatedUses) {
             if ($isMonthly) $relatedUses  = $this->relatedUses[$limitation]['totals'][$this->date] ?? 0;
             else $relatedUses = $this->relatedUses[$limitation]['totals'] ?? 0;
