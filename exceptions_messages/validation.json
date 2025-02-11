@@ -123,5 +123,6 @@
     "ExportInvoicePerceptionRule" : "EXPORT_INVOICE_PERCEPTION_RULE",
     "ExportInvoiceVatRule" : "EXPORT_INVOICE_VAT_RULE",
     "ValidateStockRule" : "VALIDATE_STOCK_RULE",
-    "CreditNoteTotalRule" : "CREDIT_NOTE_TOTAL_RULE"
+    "CreditNoteTotalRule" : "CREDIT_NOTE_TOTAL_RULE",
+    "ReceiptValidationRule" : "RECEIPT_VALIDATION_RULE"
 }
