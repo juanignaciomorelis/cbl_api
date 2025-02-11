@@ -5,7 +5,7 @@ namespace App\Repositories\Mssql;
 use App\Models\Seat;
 use App\Utilities\DateParser;
 
-class EntryRepository
+class SeatRepository
 {
     public static function validateAccountingClosure(int $userId, string $date): bool
     {
@@ -19,5 +19,13 @@ class EntryRepository
         }
 
         return true;
+    }
+
+    public function getByReceiptId(int $receiptId, int $userId)
+    {
+        return Seat::with('details')
+            ->where('IDUsuario', $userId)
+            ->where('IDComprobante', $receiptId)
+            ->get();
     }
 }

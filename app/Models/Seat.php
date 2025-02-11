@@ -56,7 +56,7 @@ class Seat extends MasterModel
         "FechaModificacion" => 'datetime'
     ];
     
-    /*public function details() {
+    public function details() {
         return $this->hasMany(SeatDetail::class, 'IDAsiento', 'IDAsiento');
-    }*/
+    }
 }
