@@ -23,6 +23,7 @@ class LimitationsMongoRepository {
 
     public function getLimitations($created = false, $onlyUser = false) {
         $id = JWTAuth::parentId() ?? $this->userId;
+        $this->relatedUses = [];
     
         //Busco los objetos relacionados
         $query = UserLimitations::where([['userId', (int)$id],['country', $this->country]])
