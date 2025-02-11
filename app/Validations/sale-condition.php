@@ -7,6 +7,7 @@ return [
     ],
     "distinct" => ["id"],
     "map" => [
+        "IDCondicionVenta" => "saleConditionId",
         "Nombre" => "name",
     ],
     "aditional-map" => [],
