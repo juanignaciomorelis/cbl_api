@@ -16,7 +16,7 @@ class AddTotalLimitationsRequest extends FormRequest
      */
     public function authorize()
     {
-        if(JWTAuth::plan() != 6 && JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
+        //if(JWTAuth::plan() != 6 && JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
         return true;
     }
 
