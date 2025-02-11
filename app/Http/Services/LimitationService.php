@@ -48,8 +48,9 @@ class LimitationService
 
         $users = [];
         $result = [];
+        $hasChild = false;
         $limitationsType = config('limitations.type');
-        
+
         if ($withChild) {
             //Se obtienen usuarios hijos
             $childUsers = Usuario::on($this->country)
@@ -58,16 +59,20 @@ class LimitationService
                     ->get();
 
             $users = $childUsers->pluck('IDUsuario')->toArray();
-            
+
             array_unshift($users, $this->userId);
         } else {
           $users[] = $this->userId;
         }
 
+        $userCount = 1;
+
         foreach($users as $userId){
-            $result[] = $this->limitationPerUser($type, $limitationsType, $userId, $planId);
+            if($userCount > 1) $hasChild = true; //La limitacion tiene empresa hija
+            $result[] = $this->limitationPerUser($type, $limitationsType, $userId, $planId, $hasChild);
+            $userCount++;
         }
-        
+
         return $result;
     }
 
@@ -429,10 +434,10 @@ class LimitationService
         }
     }
     
-    private function limitationPerUser($type, $limitationsType, $userId, $planId){
+    private function limitationPerUser($type, $limitationsType, $userId, $planId, $hasChild) {
 
         //Comprobantes
-        if(in_array($limitationsType[4], $type ?? []) || $type == null){
+        if(in_array($limitationsType[4], $type ?? []) || $type == null) {
             $receiptsCount = Receipt::withoutGlobalScope(UserScope::class)->where('IDUsuario', $userId)->count(); //Comprobantes de Venta
             $purchaseCount = Compras::on($this->country)->where('IDUsuario', $this->userId)->count(); //Comprobantes de Compra
             $invoiceTotalCount = $receiptsCount + $purchaseCount;
@@ -459,29 +464,29 @@ class LimitationService
                                 ->orWhere('Tipo', 'TiendaNube')
                                 ->orWhere('Tipo', 'MercadoPago');
                     })->count();
-                 
+
             $this->limitationRepository->synchronizeLimitations('integrations', $integrationsCount, $userId, $planId);
         }
-        
+
         //Publicaciones
         if (in_array($limitationsType[5], $type ?? []) || $type == null) {
             $publicationsCount = IntegrationPubConfig::withoutGlobalScope(UserScope::class)->with('integration')
                     ->where('IDUsuario', $userId)
                     ->whereHas("integration", fn ($q) => $q->where('FechaEliminacion', null))
                     ->count();
-        
+
             $this->limitationRepository->synchronizeLimitations('publications', $publicationsCount, $userId, $planId);
         }
-        
+
         //Puntos de venta
         if (in_array($limitationsType[6], $type ?? []) || $type == null) {
             $salePointsCount = SalePoint::withoutGlobalScope(UserScope::class)
                     ->where('IDUsuario', $userId)
                     ->where('FechaBaja', '!=', null)->count();
-        
+
             $this->limitationRepository->synchronizeLimitations('salesPoints', $salePointsCount, $userId, $planId);
         }
-        
+
         //Usuarios adicionales
         if (in_array($limitationsType[0], $type ?? []) || $type == null) {
             $aditionalUsers = new UsuariosAdicionalesRepository($this->userId, $this->country);
@@ -489,15 +494,15 @@ class LimitationService
 
             $this->limitationRepository->synchronizeLimitations('additionalUsers', $aditionalUsersCount, $userId, $planId);
         }
-        
+
         //Cuit adicionales
-        if (in_array($limitationsType[2], $type ?? []) || $type == null) {
-            $aditionalCuitCount = 1;
+        if (!$hasChild && in_array($limitationsType[2], $type ?? []) || $type == null) {
+            $aditionalCuitCount = Usuario::on($this->country)->where('IDUsuarioPadre', $userId)->count();
 
             $this->limitationRepository->synchronizeLimitations('cuits', $aditionalCuitCount, $userId, $planId);
         }
-        
-        return ['users' => [ 
+
+        return ['users' => [
                             $userId => [
                                         'additionalUsers' => $aditionalUsersCount ?? null,
                                         'concepts' => $conceptsCount ?? null,
@@ -509,7 +514,7 @@ class LimitationService
                             ]
                 ]
         ];
-        
+
     }
 
 }
