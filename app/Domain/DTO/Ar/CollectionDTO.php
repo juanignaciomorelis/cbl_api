@@ -58,7 +58,7 @@ class CollectionDTO implements CollectionDTOInterface
         $this->update = $collectionId !== null;
         $this->personId = $payload['personId'] ?? $payload['IDPersona'] ?? null;
         $this->collectionDate = $payload['date'] ?? $payload['FechaCobranza'] ?? null;
-        $this->salePointId = $payload['salesPointId'] ?? $payload['IDPuntoVenta'] ?? null;
+        $this->salePointId = $payload['salePointId'] ?? $payload['IDPuntoVenta'] ?? null;
         $this->currencyId = $payload['currencyId'] ?? $payload['IDMoneda'] ?? null;
         $this->documentType = $payload['documentType'] ?? $payload['TipoDocumento'] ?? null;
         $this->documentNumber = $payload['documentNumber'] ?? $payload['NroDocumento'] ?? null;

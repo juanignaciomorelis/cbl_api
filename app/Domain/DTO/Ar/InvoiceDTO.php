@@ -109,10 +109,10 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->user = $user;
         $this->vatCalculator = $vatCalculator;
         $this->receiptHandler = $receiptHandler;
-        $this->salesConditionModel = $this->receiptHandler->getSalesCondition($payload['salesConditionId'] ?? $payload['salesCondition'] ?? null);
+        $this->salesConditionModel = $this->receiptHandler->getSalesCondition($payload['saleConditionId'] ?? $payload['saleCondition'] ?? null);
         $additionalUserId = $payload['additionalUserId'] ?? $this->receiptHandler->getAdditionalUserId($payload['personId'] ?? null);
         $this->id = $receiptId;
-        $this->salesPointId = $payload['salesPointId'] ?? null;
+        $this->salesPointId = $payload['salePointId'] ?? null;
         $this->salesOrderId = $payload['salesOrderId'] ?? null;
         $this->personId = $payload['personId'] ?? null;
         $this->type = $payload['type'] ?? null;
@@ -122,7 +122,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->receiptDate = isset($payload['receiptDate']) ? DateParser::parse($payload['receiptDate']) : now();
         $this->expirationDate = isset($payload['expirationDate']) ? DateParser::parse($payload['expirationDate']) : now();
         $this->salesCondition = $this->salesConditionModel?->Nombre ?? '';
-        $this->number = $this->receiptHandler->getUpdatedReceiptNumber($this->user->IDUsuario, $this->id, Arr::only($payload, ['number', 'salesPointId', 'type', 'isDraft', 'mode']));
+        $this->number = $this->receiptHandler->getUpdatedReceiptNumber($this->user->IDUsuario, $this->id, Arr::only($payload, ['number', 'salePointId', 'type', 'isDraft', 'mode']));
         $this->typeConcept = $payload['typeConcept'] ?? 2;
         $this->highDate = !$receiptId ? now() : null;
         $this->sent = $payload['sent'] ?? false;
