@@ -439,7 +439,7 @@ class LimitationService
         //Comprobantes
         if(in_array($limitationsType[4], $type ?? []) || $type == null) {
             $receiptsCount = Receipt::withoutGlobalScope(UserScope::class)->where('IDUsuario', $userId)->count(); //Comprobantes de Venta
-            $purchaseCount = Compras::on($this->country)->where('IDUsuario', $this->userId)->count(); //Comprobantes de Compra
+            $purchaseCount = Compras::on($this->country)->where('IDUsuario', $userId)->count(); //Comprobantes de Compra
             $invoiceTotalCount = $receiptsCount + $purchaseCount;
 
             $this->limitationRepository->synchronizeLimitations('invoice', $invoiceTotalCount, $userId, $planId);
@@ -489,7 +489,7 @@ class LimitationService
 
         //Usuarios adicionales
         if (in_array($limitationsType[0], $type ?? []) || $type == null) {
-            $aditionalUsers = new UsuariosAdicionalesRepository($this->userId, $this->country);
+            $aditionalUsers = new UsuariosAdicionalesRepository($userId, $this->country);
             $aditionalUsersCount = $aditionalUsers->getAdditionalUser()->count();
 
             $this->limitationRepository->synchronizeLimitations('additionalUsers', $aditionalUsersCount, $userId, $planId);
