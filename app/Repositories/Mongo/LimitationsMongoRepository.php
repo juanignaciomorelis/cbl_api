@@ -136,7 +136,7 @@ class LimitationsMongoRepository {
             }
         }
 
-        $limitations['cuits']['totals'] = 1;
+        $limitations['cuits']['totals'] = JWTAuth::parentId() ? 0 : 1;
         $limitations['salesPoints']['totals'] = 1;
 
         UserLimitations::create(
