@@ -454,7 +454,7 @@ class LimitationService
 
             $this->limitationRepository->synchronizeLimitations('skus', $conceptsCount, $userId, $planId);
         }
-        
+
         //Integraciones
         if (in_array($limitationsType[3], $type ?? [])|| $type == null) {
             $integrationsCount = Integration::withoutGlobalScope(UserScope::class)
@@ -511,9 +511,9 @@ class LimitationService
                                         'invoices' => $invoiceTotalCount ?? null,
                                         'publication' => $publicationsCount ?? null,
                                         'salesPoint' => $salePointsCount ?? null
+                                        ]
                             ]
-                ]
-        ];
+                ];
 
     }
 
