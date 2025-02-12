@@ -34,7 +34,7 @@ class InventaryResource extends JsonResource
     private function map(){
         return [
             "IDInventario"  => "id",
-            "IDPuntoVenta"  => "salesPointId",
+            "IDPuntoVenta"  => "salePointId",
             "Nombre"        => "name",
             "IDProvincia"   => "provinceId",
             "IDCiudad"      => "cityId",

@@ -109,7 +109,7 @@ class CreateAutomaticCollection
             "receiptId" => $receipt->IDComprobante,
             "receiptType" => $receipt->Tipo,
             "date" => $receipt->FechaComprobante,
-            "salesPointId" => $receipt->IDPuntoVenta,
+            "salePointId" => $receipt->IDPuntoVenta,
             "saleConditionName" => $receipt->saleCondition->Nombre,
             "currencyId" => $receipt->IDMoneda,
             "exchangeRate" => $receipt->TipoDeCambio,

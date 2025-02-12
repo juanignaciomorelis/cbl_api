@@ -105,7 +105,7 @@ class ReceiptRequest extends FormRequest
     {
         return [
             'userId',
-            'salesPointId',
+            'salePointId',
             'personId',
             'recipientType',
             'mode',
@@ -127,8 +127,8 @@ class ReceiptRequest extends FormRequest
             'applyPerceptionRG5329',
             'highDate',
             'processDate',
-            'salesConditionId',
-            'salesCondition',
+            'saleConditionId',
+            'saleCondition',
             'attributes',
             'cae',
             'caeDate',
@@ -147,7 +147,7 @@ class ReceiptRequest extends FormRequest
             'purchaseOrderNumber',
             'additionalUserId',
             'commission',
-            'salesOrderId',
+            'saleOrderId',
             'associatedReceipt',
             'dateServiceSince',
             'dateServiceTo',

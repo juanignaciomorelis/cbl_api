@@ -84,9 +84,9 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 $this->getIdRule($data),
                 new CheckCollectionAmount($factory->getTotal()),
             ],
-            'salesPointId' => $this->getSalesPointIdRule(),
-            'salesCondition' => $this->getSalesConditionRule(),
-            'salesConditionId' => $this->getSalesConditionIdRule(),
+            'salePointId' => $this->getSalesPointIdRule(),
+            'saleCondition' => $this->getSalesConditionRule(),
+            'saleConditionId' => $this->getSalesConditionIdRule(),
             'type' => $this->getTypeRule($data),
             'recipientType' => 'required',
             'person.documentType' => ['required', Rule::in(DocumentTypeEnum::values())],
@@ -106,7 +106,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'associatedReceiptId' => 'nullable',
             'associatedReceipt' => $this->getAssociatedReceiptRule($factory, $data),
             'inventoryId' => $this->getInventoryIdRule(),
-            'salesOrderId' => [
+            'saleOrderId' => [
                 'nullable',
                 'numeric',
                 Rule::exists('OrdenVenta', 'IDOrdenVenta'),
@@ -146,14 +146,14 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     {
         $messages = [
             'id.exists' => 'El :attribute informado no existe.',
-            'salesPointId.required' => 'El :attribute es obligatorio.',
-            'salesPointId.exists' => 'El :attribute no es válido.',
-            'salesCondition.requiredWithout' => 'La :attribute es obligatoria.',
-            'salesCondition.string' => 'La :attribute tiene que ser una cadena de texto.',
-            'salesCondition.exists' => 'La :attribute no se encuentra configurada.',
-            'salesConditionId.requiredWithout' => 'La :attribute es obligatoria.',
-            'salesConditionId.numeric' => 'La :attribute tiene que ser un valor numérico.',
-            'salesConditionId.exists' => 'La :attribute no se encuentra configurada.',
+            'salePointId.required' => 'El :attribute es obligatorio.',
+            'salePointId.exists' => 'El :attribute no es válido.',
+            'saleCondition.requiredWithout' => 'La :attribute es obligatoria.',
+            'saleCondition.string' => 'La :attribute tiene que ser una cadena de texto.',
+            'saleCondition.exists' => 'La :attribute no se encuentra configurada.',
+            'saleConditionId.requiredWithout' => 'La :attribute es obligatoria.',
+            'saleConditionId.numeric' => 'La :attribute tiene que ser un valor numérico.',
+            'saleConditionId.exists' => 'La :attribute no se encuentra configurada.',
             'type.required' => 'Tenés que indicar el :attribute.',
             'type.in' => 'El :attribute seleccionado no es válido.',
             'type.App\\Rules\\Receipt\\ExportInvoiceVatRule' => 'Los comprobantes de exportación estan exentos de IVA, por favor modifique el IVA de los productos.',
@@ -213,7 +213,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'associatedReceipt.App\\Rules\\Receipt\\ValidateNCPartialRule' => 'La suma de todas las nota de credito debe ser menor o igual al del comprobante original.',
             'inventoryId.exists' => 'El :attribute proporcionado no es válido.',
             'inventoryId.required' => 'Por favor, configure su :attribute principal',
-            'salesOrderId.exists' => 'No existe una :attribute relacionada a la orden :input.',
+            'saleOrderId.exists' => 'No existe una :attribute relacionada a la orden :input.',
             'budgetId.exists' => 'El :attribute seleccionado no existe.',
             'person.type.required' => 'Tenés que indicar el tipo de :attribute.',
             'person.type.string' => 'El tipo de :attribute tiene que ser una cadena de texto.',
@@ -280,13 +280,13 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'items' => 'items',
             'taxes' => 'impuestos',
             'sent' => 'enviado',
-            'salesPointId' => 'punto de venta',
+            'salePointId' => 'punto de venta',
             'id' => 'ID',
             'associatedReceipt' => 'comprobante asociado',
             'inventoryId' => 'inventario',
-            'salesConditionId' => 'condición de venta',
-            'salesCondition' => 'condición de venta',
-            'salesOrderId' => 'orden de venta',
+            'saleConditionId' => 'condición de venta',
+            'saleCondition' => 'condición de venta',
+            'saleOrderId' => 'orden de venta',
             'budgetId' => 'presupuesto',
             'person.additionalUserId' => 'usuario adicional',
             'person.type' => 'tipo de persona',
@@ -356,7 +356,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     private function getSalesConditionRule(): array
     {
         return [
-            'required_without:salesConditionId',
+            'required_without:saleConditionId',
             'string',
             $this->createExistsRule('CondicionesVentas', 'Nombre', ['IDUsuario' => $this->user->IDUsuario]),
         ];
@@ -365,7 +365,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     private function getSalesConditionIdRule(): array
     {
         return [
-            'required_without:salesCondition',
+            'required_without:saleCondition',
             'numeric',
             $this->createExistsRule('CondicionesVentas', 'IDCondicionVenta', ['IDUsuario' => $this->user->IDUsuario]),
         ];
@@ -411,7 +411,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     {
         return [
             Rule::requiredIf(!data_get($data, 'isDraft') && ModeTypeEnum::E->notEquals($data['mode'])),
-            new ValidateCorrelative(Arr::only($data, ['id', 'mode', 'salesPointId',  'type', 'fceMiPYME'])),
+            new ValidateCorrelative(Arr::only($data, ['id', 'mode', 'salePointId',  'type', 'fceMiPYME'])),
             new ReceiptTypeAndModeValidatorRule($data['mode'] ?? null, $data['type'] ?? null),
             new CheckReceiptAttributesRule($data),
         ];

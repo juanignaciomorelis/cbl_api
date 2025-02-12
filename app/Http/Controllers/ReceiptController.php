@@ -85,7 +85,7 @@ class ReceiptController extends Controller
 
         $service = StockServiceFactory::handle(SaleStockServiceFactory::class);
 
-        $this->updateSalesOrderReservations($service, $userData['user'], $request->input('salesOrderId'), 'Guardar. EsNuevo:S');
+        $this->updateSalesOrderReservations($service, $userData['user'], $request->input('saleOrderId'), 'Guardar. EsNuevo:S');
 
         $receipt = $this->receiptService->createOrUpdateReceipt(
             $factory,
@@ -127,7 +127,7 @@ class ReceiptController extends Controller
                 $factory->setPersonId($person->IDPersona);
             }
             $service = StockServiceFactory::handle(SaleStockServiceFactory::class);
-            $this->updateSalesOrderReservations($service, $userData['user'], $request->input('salesOrderId'), 'Guardar. EsNuevo:N');
+            $this->updateSalesOrderReservations($service, $userData['user'], $request->input('saleOrderId'), 'Guardar. EsNuevo:N');
 
             $receipt = $this->receiptService->createOrUpdateReceipt(
                 $factory,
