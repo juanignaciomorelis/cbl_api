@@ -223,11 +223,13 @@ class LimitationsMongoRepository {
     
     public function synchronizeLimitations($limitationType, $totalCount, $userId, $planId){
 
-        $limitation = $this->getSpecificLimitation($limitationType, $userId);
-
         $userLimitationQuery = UserLimitations::where([['userId', $userId],['country', $this->country]])->first();
+        
+        $this->updateTotalsMounth($userLimitationQuery); //Actualizar mes actual
 
         $userLimitation = $userLimitationQuery->limitations;
+
+        $limitation = $this->getSpecificLimitation($limitationType, $userId);
 
         if ($limitation['isMonthly'])
             $userLimitation[$limitationType]['totals'][$this->date] = $totalCount != $limitation['totals'][$this->date] ? $totalCount : $limitation['totals'][$this->date];
