@@ -6,6 +6,7 @@ use Illuminate\Http\Request;
 use App\Http\Controllers\Controller;
 use App\Http\Services\LimitationService;
 use App\Http\Requests\PlanLimitAccessRequest;
+use App\Http\Requests\AddTotalLimitationsRequest;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 
@@ -33,9 +34,8 @@ class LimitationController extends Controller
         return $this->limitationService->addLimitationUsage($request->query(), JWTAuth::plan());
     }
     
-    public function addTotalLimitations(){
-        if(JWTAuth::plan() != 6 && JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
-        return $this->limitationService->addTotalLimitationsCount(JWTAuth::plan());
+    public function addTotalLimitations(AddTotalLimitationsRequest $request){
+        return $this->limitationService->addTotalLimitationsCount(JWTAuth::plan(), $request->withChild, $request->type);
     }
         
     public function inactivateIntegrations() {

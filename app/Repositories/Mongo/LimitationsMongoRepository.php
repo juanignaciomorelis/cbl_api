@@ -118,7 +118,7 @@ class LimitationsMongoRepository {
         }
     }
 
-    public function createUserLimitation(int $planId){
+    public function createUserLimitation(int $planId, $userId = null){
         //Si no existe el plan o no es arg crea uno default
         if ($this->country != 'ar' || !$plan = $this->getPlanLimitation($planId)) $plan = $this->getPlanLimitation(0);
         
@@ -226,9 +226,9 @@ class LimitationsMongoRepository {
         }
     }
 
-    public function getSpecificLimitation(string $limitation){
-        if (!$q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->select('limitations.'.$limitation)->first())
-            $q = $this->createUserLimitation(JWTAuth::plan());
+    public function getSpecificLimitation(string $limitation, $userId = null){
+        if (!$q = UserLimitations::where([['userId', $userId ?? $this->userId],['country', $this->country]])->select('limitations.'.$limitation)->first())
+            $q = $this->createUserLimitation(JWTAuth::plan(), $userId);
         
         
         return $q->limitations[$limitation];
@@ -287,13 +287,15 @@ class LimitationsMongoRepository {
         $mongoUserLimitation->save();
     }
     
-    public function synchronizeLimitations($limitationType, $totalCount, $planId){
+    public function synchronizeLimitations($limitationType, $totalCount, $userId, $planId){
 
-        $limitation = $this->getSpecificLimitation($limitationType);
-
-        $userLimitationQuery = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->first();
+        $userLimitationQuery = UserLimitations::where([['userId', $userId],['country', $this->country]])->first();
+        
+        $this->updateTotalsMounth($userLimitationQuery); //Actualizar mes actual
 
         $userLimitation = $userLimitationQuery->limitations;
+
+        $limitation = $this->getSpecificLimitation($limitationType, $userId);
 
         if ($limitation['isMonthly'])
             $userLimitation[$limitationType]['totals'][$this->date] = $totalCount != $limitation['totals'][$this->date] ? $totalCount : $limitation['totals'][$this->date];

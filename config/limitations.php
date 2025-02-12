@@ -9,4 +9,13 @@ return [
         '103'   => 'PRONEW',
         '104'   => 'FULLNEW',
     ],
- ];
+    'type' => [
+        'additionalUsers',
+        'concepts',
+        'cuits',
+        'integrations',
+        'invoices',
+        'publications',
+        'salesPoints'
+    ]
+];

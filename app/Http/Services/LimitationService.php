@@ -15,6 +15,9 @@ use App\Models\Usuario;
 use App\Models\Inventario;
 use App\Models\SaleCondition;
 use App\Models\Compras;
+use App\Models\Concept;
+use App\Models\Integration;
+use App\Models\IntegrationPubConfig;
 use Carbon\Carbon;
 
 class LimitationService
@@ -41,15 +44,36 @@ class LimitationService
         : $limits;
     }
 
-    public function addTotalLimitationsCount($planId){
-        //Comprobantes
-        $receiptsCount = Receipt::count(); //Comprobantes de Venta
-        $purchaseCount = Compras::on($this->country)->where('IDUsuario', $this->userId)->count(); //Comprobantes de Compra
-        $invoiceTotalCount = $receiptsCount + $purchaseCount;
+    public function addTotalLimitationsCount($planId, $withChild = false, $type){
 
-        $this->limitationRepository->synchronizeLimitations('invoice', $invoiceTotalCount, $planId);
+        $users = [];
+        $result = [];
+        $hasChild = false;
+        $limitationsType = config('limitations.type');
 
-        return ['count' => ['receipt' => $invoiceTotalCount]];
+        if ($withChild) {
+            //Se obtienen usuarios hijos
+            $childUsers = Usuario::on($this->country)
+                    ->select(['IDUsuario'])
+                    ->where('IDUsuarioPadre', $this->userId)
+                    ->get();
+
+            $users = $childUsers->pluck('IDUsuario')->toArray();
+
+            array_unshift($users, $this->userId);
+        } else {
+          $users[] = $this->userId;
+        }
+
+        $userCount = 1;
+
+        foreach($users as $userId){
+            if($userCount > 1) $hasChild = true; //La limitacion tiene empresa hija
+            $result[] = $this->limitationPerUser($type, $limitationsType, $userId, $planId, $hasChild);
+            $userCount++;
+        }
+
+        return $result;
     }
 
     public function addLimitationUsage($info, int $planId){
@@ -409,4 +433,88 @@ class LimitationService
             $this->stockRepository->updateAllStocksByConcepts($ids);
         }
     }
+    
+    private function limitationPerUser($type, $limitationsType, $userId, $planId, $hasChild) {
+
+        //Comprobantes
+        if(in_array($limitationsType[4], $type ?? []) || $type == null) {
+            $receiptsCount = Receipt::withoutGlobalScope(UserScope::class)->where('IDUsuario', $userId)->count(); //Comprobantes de Venta
+            $purchaseCount = Compras::on($this->country)->where('IDUsuario', $userId)->count(); //Comprobantes de Compra
+            $invoiceTotalCount = $receiptsCount + $purchaseCount;
+
+            $this->limitationRepository->synchronizeLimitations('invoice', $invoiceTotalCount, $userId, $planId);
+        }
+
+        //Conceptos
+        if (in_array($limitationsType[1], $type ?? []) || $type == null) {
+            $conceptsCount = Concept::withoutGlobalScope(UserScope::class)
+                    ->where('IDUsuario', $userId)
+                    ->where('Estado', 'A')
+                    ->count();
+
+            $this->limitationRepository->synchronizeLimitations('skus', $conceptsCount, $userId, $planId);
+        }
+
+        //Integraciones
+        if (in_array($limitationsType[3], $type ?? [])|| $type == null) {
+            $integrationsCount = Integration::withoutGlobalScope(UserScope::class)
+                    ->where('IDUsuario', $userId)
+                    ->where('FechaEliminacion', null)->where(function($query) {
+                        $query->where('Tipo', 'MercadoLibre')
+                                ->orWhere('Tipo', 'TiendaNube')
+                                ->orWhere('Tipo', 'MercadoPago');
+                    })->count();
+
+            $this->limitationRepository->synchronizeLimitations('integrations', $integrationsCount, $userId, $planId);
+        }
+
+        //Publicaciones
+        if (in_array($limitationsType[5], $type ?? []) || $type == null) {
+            $publicationsCount = IntegrationPubConfig::withoutGlobalScope(UserScope::class)->with('integration')
+                    ->where('IDUsuario', $userId)
+                    ->whereHas("integration", fn ($q) => $q->where('FechaEliminacion', null))
+                    ->count();
+
+            $this->limitationRepository->synchronizeLimitations('publications', $publicationsCount, $userId, $planId);
+        }
+
+        //Puntos de venta
+        if (in_array($limitationsType[6], $type ?? []) || $type == null) {
+            $salePointsCount = SalePoint::withoutGlobalScope(UserScope::class)
+                    ->where('IDUsuario', $userId)
+                    ->where('FechaBaja', '!=', null)->count();
+
+            $this->limitationRepository->synchronizeLimitations('salesPoints', $salePointsCount, $userId, $planId);
+        }
+
+        //Usuarios adicionales
+        if (in_array($limitationsType[0], $type ?? []) || $type == null) {
+            $aditionalUsers = new UsuariosAdicionalesRepository($userId, $this->country);
+            $aditionalUsersCount = $aditionalUsers->getAdditionalUser()->count();
+
+            $this->limitationRepository->synchronizeLimitations('additionalUsers', $aditionalUsersCount, $userId, $planId);
+        }
+
+        //Cuit adicionales
+        if (!$hasChild && in_array($limitationsType[2], $type ?? []) || $type == null) {
+            $aditionalCuitCount = Usuario::on($this->country)->where('IDUsuarioPadre', $userId)->count();
+
+            $this->limitationRepository->synchronizeLimitations('cuits', $aditionalCuitCount, $userId, $planId);
+        }
+
+        return ['users' => [
+                            $userId => [
+                                        'additionalUsers' => $aditionalUsersCount ?? null,
+                                        'concepts' => $conceptsCount ?? null,
+                                        'cuits' => $aditionalCuitCount ?? null,
+                                        'integration' => $integrationsCount ?? null,
+                                        'invoices' => $invoiceTotalCount ?? null,
+                                        'publication' => $publicationsCount ?? null,
+                                        'salesPoint' => $salePointsCount ?? null
+                                        ]
+                            ]
+                ];
+
+    }
+
 }
