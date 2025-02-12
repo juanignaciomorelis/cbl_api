@@ -32,7 +32,15 @@ ARG php_port
 WORKDIR /var/www
 
 # Set up PHP configuration
-RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini"
+RUN mv "$PHP_INI_DIR/php.ini-production" "$PHP_INI_DIR/php.ini" \
+    && sed -i 's/^memory_limit = .*/memory_limit = 1G/' "$PHP_INI_DIR/php.ini"
+RUN sed -i \
+    -e "s/^pm = .*/pm = ondemand/g" \
+    -e "s/^pm.max_children = .*/pm.max_children = 30/g" \
+    -e "s/^pm.start_servers = .*/pm.start_servers = 10/g" \
+    -e "s/^pm.min_spare_servers = .*/pm.min_spare_servers = 10/g" \
+    -e "s/^pm.max_spare_servers = .*/pm.max_spare_servers = 25/g" \
+    /usr/local/etc/php-fpm.d/www.conf
 
 # Update and install dependencies
 RUN apk update \
