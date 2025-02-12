@@ -16,9 +16,8 @@
         "laravel/sanctum": "^2.14.1",
         "laravel/socialite": "^5.5",
         "laravel/tinker": "^2.7",
-        "luecano/numero-a-letras": "^3.0",
         "maatwebsite/excel": "^3.1",
-        "phpoffice/phpspreadsheet": "1.18",
+        "phpoffice/phpspreadsheet": "1.18" ,
         "predis/predis": "^1.1",
         "sendgrid/sendgrid": "^6.2"
     },
