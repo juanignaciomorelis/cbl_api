@@ -43,6 +43,7 @@ RUN apk update \
     php81-mbstring \
     php81-xml \
     php81-zip \
+    php81-calendar \
     php81-fpm \
     build-base \
     unixodbc \
@@ -55,18 +56,22 @@ RUN apk update \
     autoconf \
     libpng \
     libpng-dev \
+    openssl-dev \
     vim \
     git \
     zip \
     unzip
 
+# Install PHP Extension
+RUN docker-php-ext-install calendar
+
 # Install MongoDB extension for PHP
-RUN pecl install mongodb \
+RUN pecl install mongodb-1.19.4 \
     && echo "extension=mongodb.so" >> $PHP_INI_DIR/conf.d/php.ini
     
 # Change PHP-FPM to listen on port 9001
-RUN sed -i "s/^listen = .*/listen = $php_port/" /usr/local/etc/php-fpm.d/www.conf
-RUN sed -i "s/^listen = .*/listen = $php_port/" /usr/local/etc/php-fpm.d/zz-docker.conf
+RUN sed -i "s/^listen = .*/listen = $php_port/" /usr/local/etc/php-fpm.d/www.conf \
+    && sed -i "s/^listen = .*/listen = $php_port/" /usr/local/etc/php-fpm.d/zz-docker.conf
 
 # Install required dependencies and download the Microsoft ODBC package along with its signature
 RUN apk update && apk add --no-cache \
