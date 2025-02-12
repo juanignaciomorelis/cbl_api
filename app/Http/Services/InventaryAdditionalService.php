@@ -26,7 +26,11 @@ class InventaryAdditionalService extends Service implements Inventory{
 
         if ($lastInventory) {
             $lastBilled = $result->firstWhere('IDInventario', $lastInventory->IDInventario);
-            $lastBilled->isLastBilled = "1";
+            if ($lastBilled) {
+                $lastBilled->isLastBilled = "1";
+            } else {
+                $result->first()->isLastBilled = "1";
+            }
         } else {
             $default = $result->firstWhere('PorDefectoReservas', true);
             if ($default) {
