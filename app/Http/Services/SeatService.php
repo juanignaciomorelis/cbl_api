@@ -15,6 +15,11 @@ use Illuminate\Support\Facades\Log;
 
 class SeatService extends Service
 {
+    private const EXCLUDED_TAX_DESCRIPTION = 'RG 5329/2023';
+    private const DIFFERENCE_THRESHOLD = 4;
+    private const TOLERANCE = 0.01;
+
+
     public function __construct(private readonly SeatRepository $repository)
     {
         parent::__construct();
@@ -69,7 +74,7 @@ class SeatService extends Service
                 $totalIva = round($receipt->ImporteTotalNeto - $receipt->ImporteTotalBruto - $totalPerceptionIva, 2);
 
                 $totalTax = $receiptTaxes->filter(function ($tax) {
-                    return !str_contains($tax->Descripcion, 'RG 5329/2023');
+                    return !str_contains($tax->Descripcion, self::EXCLUDED_TAX_DESCRIPTION);
                 })->sum('Importe');
 
                 if ($totalTax > 0) {
@@ -121,7 +126,7 @@ class SeatService extends Service
                     $totalPerceptionRG5329 = $this->calculatePerceptionIvaRG5329($receiptDetail);
 
                     $taxRG5329 = $receiptTaxes->filter(function ($tax) {
-                        return str_contains($tax->Descripcion, 'RG 5329/2023') && in_array($tax->Iva, [3.0, 1.5]);
+                        return str_contains($tax->Descripcion, self::EXCLUDED_TAX_DESCRIPTION) && in_array($tax->Iva, [3.0, 1.5]);
                     })->sum('Importe');
 
                     if ($taxRG5329 > 0) {
@@ -302,7 +307,6 @@ class SeatService extends Service
                     $currencyId,
                     $receipt->TipoDeCambio
                 );
-
                 if (!$this->validateDoubleEntry($payloadSeatDetail)) {
                     throw new ContabiliumException('DOUBLE_ENTRY_ERROR');
                 }
@@ -363,15 +367,6 @@ class SeatService extends Service
 
     private function calculateAmount(float $amount, int $currencyId, int $defaultCurrencyId, float $exchangeRate): float
     {
-        /*if ($exchangeRate > 0) {
-            if ($defaultCurrencyId !== $currencyId) {
-                return round($amount * $exchangeRate, 2);
-            }
-            return round($amount, 2) / $exchangeRate;
-        }
-
-        return $amount;*/
-
         if ($defaultCurrencyId != $currencyId && $exchangeRate > 0) {
 
             if ($defaultCurrencyId < $currencyId) {
@@ -441,77 +436,31 @@ class SeatService extends Service
 
     private function getFIFOLIFOPrice($item, string $dateCreated, int $userId, string $inventoryValuationMethod): float
     {
-        DB::statement("
-            CREATE TABLE ##TempResult (
-                Precio DECIMAL(18, 2)
-            );
-        ");
-
-        $sql = "INSERT INTO ##TempResult
-                EXEC ObtenerPrecioFIFOLIFO 
-                    @IDConcepto = :conceptId,
-                    @fechaHasta = :dateCreated,
-                    @cantAVender = :quantity,
-                    @metodoOrdenamiento = :inventoryValuationMethod,
-                    @IDUsuario = :userId
-            ";
-
-        DB::statement($sql, [
-            'conceptId' => $item->IDConcepto,
-            'dateCreated' => $dateCreated,
-            'quantity' => (int) $item->Cantidad,
-            'inventoryValuationMethod' => $inventoryValuationMethod,
-            'userId' => $userId,
-        ]);
-
-
-        $result = DB::select("SELECT Precio FROM ##TempResult");
-        DB::statement("DROP TABLE ##TempResult");
-        return $result[0]->Precio ?? 0.0;
-    }
-
-    public function getWeightedAveragePrice(int $idConcept, DateTime $date): float
-    {
-        $sql = "SELECT dbo.ObtenerPrecioMedioPonderado(:conceptId, :createdAt)";
-
-        $result = DB::select($sql, [
-            'conceptId' => $idConcept,
-            'createdAt' => $date->format('Y-m-d H:i:s'),
-        ]);
-
-
-        return !empty($result[0]) && property_exists($result[0], '')
-            ? (float) $result[0]->{''}
-            : 0.0;
-
-
-    }
-
-    public function getWeightedAveragePriceCombo(int $idConcept, DateTime $date): float
-    {
-        $sql = "SELECT dbo.ObtenerPrecioMedioPonderadoCombo(:conceptId, :createdAt)";
-
-        $result = DB::select($sql, [
-            'conceptId' => $idConcept,
-            'createdAt' => $date->format('Y-m-d H:i:s'),
-        ]);
-
-        return !empty($result[0]) && property_exists($result[0], '')
-            ? (float) $result[0]->{''}
-            : 0.0;
+        return $this->executeFIFOorLIFOQuery('ObtenerPrecioFIFOLIFO', $item, $dateCreated, $userId, $inventoryValuationMethod);
     }
 
     private function getFIFOLIFOPriceCombo($item, string $dateCreated, int $userId, string $inventoryValuationMethod): float
     {
-        DB::statement("
-        CREATE TABLE ##TempResult (
-            Precio DECIMAL(18, 2)
-        );
-    ");
+        return $this->executeFIFOorLIFOQuery('ObtenerPrecioFIFOLIFOCombo', $item, $dateCreated, $userId, $inventoryValuationMethod);
+    }
+
+    public function getWeightedAveragePrice(int $conceptId, DateTime $date): float
+    {
+        return $this->getWeightedPrice('dbo.ObtenerPrecioMedioPonderado', $conceptId, $date);
+    }
+
+    public function getWeightedAveragePriceCombo(int $conceptId, DateTime $date): float
+    {
+        return $this->getWeightedPrice('dbo.ObtenerPrecioMedioPonderadoCombo', $conceptId, $date);
+    }
+
+    private function executeFIFOorLIFOQuery(string $procedureName, $item, string $dateCreated, int $userId, string $inventoryValuationMethod): float
+    {
+        DB::statement("CREATE TABLE ##TempResult (Precio DECIMAL(18, 2));");
 
         $sql = "
         INSERT INTO ##TempResult
-        EXEC ObtenerPrecioFIFOLIFOCombo 
+        EXEC {$procedureName}
             @IDConcepto = :conceptId,
             @fechaHasta = :dateCreated,
             @cantAVender = :quantity,
@@ -528,12 +477,23 @@ class SeatService extends Service
         ]);
 
         $result = DB::select("SELECT Precio FROM ##TempResult");
-
         DB::statement("DROP TABLE ##TempResult");
 
         return $result[0]->Precio ?? 0.0;
     }
 
+    private function getWeightedPrice(string $procedureName, int $conceptId, DateTime $date): float
+    {
+        $sql = "SELECT {$procedureName}(:conceptId, :createdAt)";
+        $result = DB::select($sql, [
+            'conceptId' => $conceptId,
+            'createdAt' => $date->format('Y-m-d H:i:s'),
+        ]);
+
+        return !empty($result[0]) && property_exists($result[0], '')
+            ? (float) $result[0]->{''}
+            : 0.0;
+    }
 
     private function getValuationInventory($userConfig): string
     {
@@ -546,51 +506,45 @@ class SeatService extends Service
 
     private function validateDoubleEntry(array $payloadSeatDetail): bool
     {
-        $totalDebit = collect($payloadSeatDetail)
-            ->where('TipoDeAsiento', 'D')
-            ->sum('Importe');
-
-        $totalCredit = collect($payloadSeatDetail)
-            ->where('TipoDeAsiento', 'H')
-            ->sum('Importe');
+        $totalDebit = $this->calculateTotal($payloadSeatDetail, 'D');
+        $totalCredit = $this->calculateTotal($payloadSeatDetail, 'H');
 
         if ($totalDebit === $totalCredit) {
             return true;
         }
 
-        $differenceAbs = abs($totalDebit - $totalCredit);
+        $absoluteDifference = abs($totalDebit - $totalCredit);
 
-        if ((int)$differenceAbs < 4) {
-            $difference = $totalCredit - $totalDebit;
-
-            if ($difference > 0) {
-                foreach ($payloadSeatDetail as &$detail) {
-                    if ($detail['TipoDeAsiento'] === 'D') {
-                        $detail['Importe'] += abs($difference);
-                        break;
-                    }
-                }
-            } else {
-                foreach ($payloadSeatDetail as &$detail) {
-                    if ($detail['TipoDeAsiento'] === 'H') {
-                        $detail['Importe'] += abs($difference);
-                        break;
-                    }
-                }
-            }
-
-            $totalDebit = collect($payloadSeatDetail)
-                ->where('TipoDeAsiento', 'D')
-                ->sum('Importe');
-
-            $totalCredit = collect($payloadSeatDetail)
-                ->where('TipoDeAsiento', 'H')
-                ->sum('Importe');
-
-            return $totalDebit === $totalCredit;
-        } else {
+        if ((int)$absoluteDifference >= self::DIFFERENCE_THRESHOLD) {
             return false;
         }
+
+        $this->adjustImbalance($payloadSeatDetail, $totalDebit, $totalCredit);
+
+        $totalDebit = $this->calculateTotal($payloadSeatDetail, 'D');
+        $totalCredit = $this->calculateTotal($payloadSeatDetail, 'H');
+
+        return abs($totalDebit - $totalCredit) < self::TOLERANCE;
     }
 
+    private function calculateTotal(array $details, string $type): float
+    {
+        return collect($details)
+            ->where('TipoDeAsiento', $type)
+            ->sum('Importe');
+    }
+
+    private function adjustImbalance(array &$details, float $debit, float $credit): void
+    {
+        $difference = $credit - $debit;
+
+        $updateType = $difference > 0 ? 'D' : 'H';
+
+        foreach ($details as &$detail) {
+            if ($detail['TipoDeAsiento'] === $updateType) {
+                $detail['Importe'] += abs($difference);
+                break;
+            }
+        }
+    }
 }

@@ -128,5 +128,6 @@
     "CONCEPT_RATE_ERROR" : "The IVA rate not exist.",
     "RECEIPT_NOT_FOUND": "Receipt does not exist",
     "CREDIT_NOTE_TOTAL_RULE": "The total amount of the credit note must be less than or equal to the total amount of the receipt",
-    "CONFIG_ACCOUNT_PLAN_NOT_FOUND": "You must configure automatic seats."
+    "CONFIG_ACCOUNT_PLAN_NOT_FOUND": "You must configure automatic seats.",
+    "DOUBLE_ENTRY_ERROR": "Invoice generated correctly, but the accounting entries associated with this receipt could not be saved since the Debit and Credit do not match"
 }

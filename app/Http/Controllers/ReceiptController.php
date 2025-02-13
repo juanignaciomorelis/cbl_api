@@ -151,6 +151,8 @@ class ReceiptController extends Controller
 
             Transactions::runProcedure("exec dbo.ActualizarSaldosPorComprobante ?", [$receipt->IDComprobante]);
 
+            $this->seatService->addOrUpdateSaleEntry($userData['user'], $receipt);
+
             //return new ReceiptResource($receipt, ...array_values($userData));
             return response()->noContent();
         } catch (\Exception $e) {
