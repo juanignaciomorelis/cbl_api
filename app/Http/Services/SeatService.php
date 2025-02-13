@@ -60,7 +60,7 @@ class SeatService extends Service
 
                 $seat = $this->repository->getByReceiptId($receipt->IDComprobante, $user->IDUsuario);
 
-                if (!empty($seat) && !empty($seat->detail)) {
+                if (!empty($seat) && !empty($seat->details)) {
                     $seat->details()->delete();
                 }
 
