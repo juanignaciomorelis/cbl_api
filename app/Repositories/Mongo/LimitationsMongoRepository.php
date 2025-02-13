@@ -154,9 +154,7 @@ class LimitationsMongoRepository {
             ]
         );
 
-        if ($userId) return $object;
-
-        return $this->getLimitations(true);
+        return $userId ? $object : $this->getLimitations(true);
     }
 
     public function getPlanLimitation(int $planId) {
