@@ -17,6 +17,7 @@ use App\Http\Resources\ReceiptResource;
 use App\Http\Services\PersonaService;
 use App\Http\Services\ReceiptService;
 use App\Http\Services\SaleOrderService;
+use App\Http\Services\SeatService;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Providers\Addons\Facades\Transactions;
@@ -37,6 +38,7 @@ class ReceiptController extends Controller
     public function __construct(
         private readonly ReceiptService   $receiptService,
         private readonly SaleOrderService $saleOrderService,
+        private readonly SeatService      $seatService
     )
     {
         if (JWTAuth::check()) {
@@ -97,8 +99,10 @@ class ReceiptController extends Controller
 
         $this->createStockModifier($service, $userData['user'], $receipt, 'Venta stock');
 
+        $this->seatService->addOrUpdateSaleEntry($userData['user'], $receipt);
+
         return response(
-            //new ReceiptResource($receipt, ...array_values($userData)),
+        //new ReceiptResource($receipt, ...array_values($userData)),
             $receipt->IDComprobante,
             Response::HTTP_CREATED
         );
@@ -178,7 +182,7 @@ class ReceiptController extends Controller
             $pdf = $this->receiptService->pdfExport($id, ...$this->getUserData());
             return response($pdf['content'])
                 ->header('Content-Type', 'application/pdf')
-                ->header('Content-Disposition', 'attachment; filename="'.$pdf['filename'].'"');
+                ->header('Content-Disposition', 'attachment; filename="' . $pdf['filename'] . '"');
         } catch (\Exception $e) {
             return response()->json(['message' => $e->getMessage()], 404);
         }

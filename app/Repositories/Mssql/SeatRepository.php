@@ -21,11 +21,11 @@ class SeatRepository
         return true;
     }
 
-    public function getByReceiptId(int $receiptId, int $userId)
+    public function getByReceiptId(int $receiptId, int $userId): ?Seat
     {
         return Seat::with('details')
             ->where('IDUsuario', $userId)
             ->where('IDComprobante', $receiptId)
-            ->get();
+            ->first();
     }
 }
