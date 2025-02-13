@@ -288,10 +288,10 @@ class LimitationsMongoRepository {
     }
     
     public function synchronizeLimitations($limitationType, $totalCount, $userId, $planId){
+        if(!$userLimitationQuery = $this->getLimitations(false, true)) $userLimitationQuery = $this->createUserLimitation($planId);
 
-        $userLimitationQuery = UserLimitations::where([['userId', $userId],['country', $this->country]])->first();
-        
-        $this->updateTotalsMounth($userLimitationQuery); //Actualizar mes actual
+        //$userLimitationQuery = UserLimitations::where([['userId', $userId],['country', $this->country]])->first();
+        //$this->updateTotalsMounth($userLimitationQuery); //Actualizar mes actual
 
         $userLimitation = $userLimitationQuery->limitations;
 
