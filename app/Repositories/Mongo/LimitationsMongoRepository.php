@@ -7,6 +7,8 @@ use App\Models\UserLimitations;
 use App\Models\PlanLimitations;
 use App\Providers\Addons\Facades\JWTAuth;
 
+use function PHPUnit\Framework\returnSelf;
+
 class LimitationsMongoRepository {
 
     private int $userId;
@@ -142,7 +144,7 @@ class LimitationsMongoRepository {
         $limitations['cuits']['totals'] = JWTAuth::parentId() ? 0 : 1;
         $limitations['salesPoints']['totals'] = 1;
 
-        UserLimitations::create(
+        $object = UserLimitations::create(
             (!is_null(JWTAuth::parentId()) ? ['parentId' => (int)JWTAuth::parentId()] : []) +
             [
                 'userId' => $userId ?? $this->userId,
@@ -151,6 +153,8 @@ class LimitationsMongoRepository {
                 'limitations' => $limitations,
             ]
         );
+
+        if ($userId) return $object;
 
         return $this->getLimitations(true);
     }
@@ -288,10 +292,8 @@ class LimitationsMongoRepository {
     }
     
     public function synchronizeLimitations($limitationType, $totalCount, $userId, $planId){
-        if(!$userLimitationQuery = $this->getLimitations(false, true)) $userLimitationQuery = $this->createUserLimitation($planId, $userId);
-
-        //$userLimitationQuery = UserLimitations::where([['userId', $userId],['country', $this->country]])->first();
-        //$this->updateTotalsMounth($userLimitationQuery); //Actualizar mes actual
+        if ($userLimitationQuery = UserLimitations::where([['userId', $userId],['country', $this->country]])->first()) $this->updateTotalsMounth($userLimitationQuery);
+        else $userLimitationQuery = $this->createUserLimitation($planId, $userId);
 
         $userLimitation = $userLimitationQuery->limitations;
 
