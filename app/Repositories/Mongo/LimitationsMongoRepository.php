@@ -145,7 +145,7 @@ class LimitationsMongoRepository {
         UserLimitations::create(
             (!is_null(JWTAuth::parentId()) ? ['parentId' => (int)JWTAuth::parentId()] : []) +
             [
-                'userId' => $this->userId,
+                'userId' => $userId ?? $this->userId,
                 'country' => $this->country,
                 'planId' => $planId,
                 'limitations' => $limitations,
@@ -214,7 +214,7 @@ class LimitationsMongoRepository {
         $update = false;
         
         foreach ($limitations as $key => $limitation) {
-            if (isset($limitation['totals']) && is_array($limitation['totals'] && empty($limitations[$key]['totals'][$this->date]))){
+            if (isset($limitation['totals']) && is_array($limitation['totals']) && empty($limitations[$key]['totals'][$this->date])){
                 $limitations[$key]['totals'][$this->date] = 0;
                 $update = true;
             }
