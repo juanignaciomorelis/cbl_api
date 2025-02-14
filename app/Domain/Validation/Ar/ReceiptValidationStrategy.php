@@ -99,7 +99,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'expirationDate' => ['required', 'date_format:d/m/Y', 'after:receiptDate'],
             'number' => $this->getNumberRule($data),
             'currencyId' => ['required', 'numeric', 'exists:Monedas,IDMoneda'],
-            'exchangeRate' => ['required', 'decimal:0,2', 'min:1'],
+            'exchangeRate' => ['required', 'decimal:0,2', 'min:0'],
             'personId' => $this->getPersonIdRule($data['id'] ?? null, $factory->getTotal(), $data['type'] ?? null),
             'jurisdictionId' => $this->getJurisdictionIdRule($data),
             'associatedReceiptId' => 'nullable',
