@@ -443,11 +443,17 @@ class InvoiceDTO implements InvoiceDTOInterface
     private function initializeDocumentDetails(array $payload): void
     {
         $personRepository = null;
-        if ($payload['personId'] ?? null) {
-            $personRepository = resolve(PersonaRepository::class)->getById($payload['personId'])->first();
+
+        if (!empty($payload['personId']) && empty($payload['person'])) {
+            $personRepository = resolve(PersonaRepository::class)
+                ->getById($payload['personId'])
+                ->first();
         }
+
         $person = $payload['person'] ?? [];
+
         $this->documentType = $person['documentType'] ?? $personRepository?->TipoDocumento ?? null;
         $this->documentNumber = $person['documentNumber'] ?? $personRepository?->NroDocumento ?? null;
     }
+
 }
