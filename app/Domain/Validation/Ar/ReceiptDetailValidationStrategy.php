@@ -43,7 +43,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             ],
             "items.*.unitPrice" => [
                 "required",
-                'decimal:0,'.$this->decimals,
+                //'decimal:0,'.$this->decimals,
             ],
             "items.*.iva" => [
                 "required",
@@ -103,7 +103,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             'items.*.concept.string' => 'El campo :attribute tiene que ser una cadena de texto.',
             'items.*.unitPrice.required' => 'Tenés que ingresar el :attribute.',
             'items.*.unitPrice.numeric' => 'El campo :attribute tiene que ser un número.',
-            'items.*.unitPrice.decimal' => 'El campo :attribute tiene que tener hasta :decimal decimales.',
+            //'items.*.unitPrice.decimal' => 'El campo :attribute tiene que tener hasta :decimal decimales.',
             'items.*.iva.required' => 'Tenés que ingresar el :attribute.',
             'items.*.iva.numeric' => 'El campo :attribute tiene que ser un número.',
             'items.*.bonus.numeric' => 'El campo :attribute tiene que ser un número.',
