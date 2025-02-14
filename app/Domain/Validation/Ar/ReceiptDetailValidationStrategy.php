@@ -11,11 +11,6 @@ use Illuminate\Validation\Rule;
 class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
 {
 
-    public function __construct(private readonly int $decimals)
-    {
-
-    }
-
     public function getRules(array $data = []): array
     {
         return [
