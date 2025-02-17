@@ -80,17 +80,17 @@ class CollectionRepository
     private function validatePaymentMethods(CajasRepository $boxRepository, $collection): bool
     {
         return collect($collection->collectionPaymentMethod)
-            ->filter(fn($paymentMethod) => $this->hasValidCashRegister($boxRepository, $collection->FechaCobranza, $paymentMethod))
+            ->filter(fn($paymentMethod) => $this->hasValidCashRegister($boxRepository, $collection->FechaCobranza, $paymentMethod->IDCaja))
             ->isNotEmpty();
     }
 
-    private function hasValidCashRegister(CajasRepository $boxRepository, $collectionDate, $idCaja): bool
+    private function hasValidCashRegister(CajasRepository $boxRepository, $collectionDate, $boxId): bool
     {
-        return $idCaja && $this->isValidCashRegister($boxRepository, $collectionDate, $idCaja);
+        return $boxId && $this->isValidCashRegister($boxRepository, $collectionDate, $boxId);
     }
 
-    private function isValidCashRegister(CajasRepository $boxRepository, Carbon $date, int $cashRegisterId): bool
+    private function isValidCashRegister(CajasRepository $boxRepository, Carbon $date, int $boxId): bool
     {
-        return $boxRepository->validateArcheoDate($date, $cashRegisterId);
+        return $boxRepository->validateArcheoDate($date, $boxId);
     }
 }

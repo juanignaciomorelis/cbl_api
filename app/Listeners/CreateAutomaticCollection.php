@@ -99,8 +99,16 @@ class CreateAutomaticCollection
     private function getUniqueCollectionId(int $userId, int $receiptId): int
     {
         $uniqueCollections = $this->receiptRepository->getUniqueCollectionsAssociated($userId, $receiptId);
-        return count($uniqueCollections) === 1 ? $uniqueCollections[0]['IDCobranza'] : 0;
+
+        if (count($uniqueCollections) === 1) {
+            $collection = array_change_key_case((array) $uniqueCollections[0]);
+
+            return isset($collection['idcobranza']) ? (int) $collection['idcobranza'] : 0;
+        }
+
+        return 0;
     }
+
 
     private function buildPayload(Receipt $receipt): array
     {

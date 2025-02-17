@@ -14,10 +14,10 @@ class ReceiptValidationStrategyFactory
     {
         $strategy = ucfirst($country);
         $strategy = "App\\Domain\\Validation\\{$strategy}\\ReceiptValidationStrategy";
-        $decimals = UserConfigRepository::getQuantityDecimals();
+        //$decimals = UserConfigRepository::getQuantityDecimals();
 
         throw_if(!class_exists($strategy), \InvalidArgumentException::class, "Receipt validation strategy for country '{$country}' not found.");
 
-        return new $strategy($user, $email, $country, $decimals);
+        return new $strategy($user, $email, $country);
     }
 }

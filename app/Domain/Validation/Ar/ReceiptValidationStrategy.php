@@ -52,18 +52,14 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
     private array $data;
 
-    private int $decimals;
-
     public function __construct(
         private readonly Usuario $user,
         private readonly string $email,
         private readonly string $country,
-        int $decimals
     )
     {
-        $this->decimals = $decimals;
-        $this->receiptDetailValidation = new ReceiptDetailValidationStrategy($this->decimals);
-        $this->receiptTaxesValidation = new ReceiptTaxesValidationStrategy($this->decimals);
+        $this->receiptDetailValidation = new ReceiptDetailValidationStrategy;
+        $this->receiptTaxesValidation = new ReceiptTaxesValidationStrategy;
     }
 
     /**

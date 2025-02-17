@@ -31,9 +31,9 @@ class CajasRepository
             ['FechaBaja', '=', null]])->orderBy('Nombre','ASC')->get();
     }
 
-    public static function validateArcheoDate(Carbon $date, int $cashRegisterId): bool
+    public static function validateArcheoDate(Carbon $date, int $boxId): bool
     {
-        $box = Caja::find($cashRegisterId);
+        $box = Caja::find($boxId);
 
         if (empty($box) || empty($box->FechaArqueo)) {
             return false;
