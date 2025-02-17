@@ -168,4 +168,12 @@ class ConceptsRepository {
             ->where('Tipo', '!=', 'S')
             ->get();
     }
+
+    public function getNonServiceConceptById(int $id)
+    {
+        return Concept::with('combo')
+            ->where('IDConcepto', $id)
+            ->where('Tipo', '!=', 'S')
+            ->first();
+    }
 }

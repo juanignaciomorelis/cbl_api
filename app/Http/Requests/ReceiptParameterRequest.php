@@ -57,7 +57,7 @@ class ReceiptParameterRequest extends FormRequest
 
         if ($this->has('toDate')) {
             $this->merge([
-                'toDate' =>Carbon::createFromFormat('d/m/Y', $this->get('toDate'))->format('Y-m-d 23:59:59.000')
+                'toDate' =>Carbon::createFromFormat('d/m/Y', $this->get('toDate'))->format('Y-m-d')
             ]);
         }
 

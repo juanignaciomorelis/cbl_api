@@ -6,6 +6,6 @@ enum ChannelEnum: string
 {
     use EnumValuesTrait;
 
-    case POS_OFFLINE = 'posoffline';
-    case POS_WEB = 'posweb';
+    case POS_OFFLINE = 'POSOFFLINE';
+    case POS_WEB = 'POSWEB';
 }

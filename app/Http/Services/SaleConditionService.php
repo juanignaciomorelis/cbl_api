@@ -4,7 +4,6 @@ namespace App\Http\Services;
 
 use App\Models\SaleCondition;
 use App\Exceptions\ContabiliumException;
-//use App\Repositories\Mssql\ReceiptRepository;
 
 class SaleConditionService extends Service
 {
@@ -12,20 +11,17 @@ class SaleConditionService extends Service
     {
     }
 
-     public function getSaleCondition(int $idUsuario, bool $active)
-     {
-         try{
-             $salesCondition = SaleCondition::selectRaw('IDCondicionVenta as saleConditionId,'
-                     . 'Nombre as name,'
-                     . 'PorDefecto as [default]')
-                     ->where('IDUsuario', $idUsuario);
+    public function getSaleCondition(int $idUsuario, bool $active)
+    {
+        try {
+            $salesCondition = SaleCondition::where('IDUsuario', $idUsuario);
 
-             if($active) $salesCondition = $salesCondition->where('Activa', $active);
+            if ($active) $salesCondition = $salesCondition->where('Activa', $active);
 
-             return $salesCondition->get();
+            return $salesCondition->get();
 
-         } catch (Exception $ex) {
-             throw new ContabiliumException('INTERNAL_CODE_ERROR');
-         }
-     }
+        } catch (Exception $ex) {
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
 }

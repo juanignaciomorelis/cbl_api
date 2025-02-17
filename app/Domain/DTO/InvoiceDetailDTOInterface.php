@@ -8,6 +8,8 @@ interface InvoiceDetailDTOInterface
 
     public function getQuantity(): ?float;
 
+    public function getDescription(): string;
+
     public function getUnitPrice(): ?float;
 
     public function getVat(): ?float;
@@ -35,4 +37,8 @@ interface InvoiceDetailDTOInterface
     public function getInventoryId(): ?int;
 
     public function getConceptId(): ?int;
+
+    public function getAccountPlanCode(): string;
+
+    public function getCostCenter(): string;
 }

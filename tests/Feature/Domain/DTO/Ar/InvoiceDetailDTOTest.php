@@ -28,7 +28,7 @@ class InvoiceDetailDTOTest extends TestCase
 
     public function testConstruct()
     {
-        $invoiceDetailDTO = new InvoiceDetailDTO($this->testData);
+        $invoiceDetailDTO = new InvoiceDetailDTO(1, 'ar', $this->testData);
 
         $this->assertEquals($this->testData['id'], $invoiceDetailDTO->getId());
         $this->assertEquals($this->testData['quantity'], $invoiceDetailDTO->getQuantity());
@@ -39,7 +39,7 @@ class InvoiceDetailDTOTest extends TestCase
 
     public function testToArray()
     {
-        $invoiceDetailDTO = new InvoiceDetailDTO($this->testData);
+        $invoiceDetailDTO = new InvoiceDetailDTO(1, 'ar', $this->testData);
         $result = $invoiceDetailDTO->toArray();
 
         $this->assertEquals($this->testData['quantity'], $result['Cantidad']);
@@ -51,7 +51,7 @@ class InvoiceDetailDTOTest extends TestCase
 
     public function testGetUnitPriceWithoutVat_discountApplied()
     {
-        $invoiceDetailDTO = new InvoiceDetailDTO($this->testData);
+        $invoiceDetailDTO = new InvoiceDetailDTO(1, 'ar', $this->testData);
         $expectedValue = $this->testData['unit_price'] - ($this->testData['unit_price'] * $this->testData['discount'] / 100);
 
         $this->assertEquals($expectedValue, $invoiceDetailDTO->getUnitPriceWithoutVat());
@@ -60,14 +60,14 @@ class InvoiceDetailDTOTest extends TestCase
     public function testGetUnitPriceWithoutVat_noDiscountApplied()
     {
         $this->testData['discount'] = 0;
-        $invoiceDetailDTO = new InvoiceDetailDTO($this->testData);
+        $invoiceDetailDTO = new InvoiceDetailDTO(1, 'ar', $this->testData);
 
         $this->assertEquals($this->testData['unit_price'], $invoiceDetailDTO->getUnitPriceWithoutVat());
     }
 
     public function testGetUnitPriceWithVat_discountApplied()
     {
-        $invoiceDetailDTO = new InvoiceDetailDTO($this->testData);
+        $invoiceDetailDTO = new InvoiceDetailDTO(1, 'ar', $this->testData);
         $discount = $this->testData['unit_price'] - $this->testData['unit_price'] * $this->testData['discount'] / 100;
         $expectedValue = $discount + $discount * $this->testData['vat'] / 100;
         $this->assertEquals($expectedValue, $invoiceDetailDTO->getUnitPriceWithVat());
@@ -76,7 +76,7 @@ class InvoiceDetailDTOTest extends TestCase
     public function testGetUnitPriceWithVatWithoutDiscount_noDiscountApplied()
     {
         $this->testData['discount'] = 0;
-        $invoiceDetailDTO = new InvoiceDetailDTO($this->testData);
+        $invoiceDetailDTO = new InvoiceDetailDTO(1, 'ar', $this->testData);
         $actualValue = $invoiceDetailDTO->getUnitPriceWithVatWithoutDiscount();
         $expectedValue = $this->testData['unit_price'] + ($this->testData['unit_price'] * $this->testData['vat'] / 100);
 
@@ -87,7 +87,7 @@ class InvoiceDetailDTOTest extends TestCase
     {
         $this->testData['discount'] = 0;
         $this->testData['vat'] = 0;
-        $invoiceDetailDTO = new InvoiceDetailDTO($this->testData);
+        $invoiceDetailDTO = new InvoiceDetailDTO(1, 'ar', $this->testData);
 
         $this->assertEquals($this->testData['unit_price'], $invoiceDetailDTO->getUnitPriceWithVat());
     }
@@ -95,7 +95,7 @@ class InvoiceDetailDTOTest extends TestCase
     public function testGetTotalWithoutVat_noDiscountApplied()
     {
         $this->testData['discount'] = 0;
-        $invoiceDetailDTO = new InvoiceDetailDTO($this->testData);
+        $invoiceDetailDTO = new InvoiceDetailDTO(1, 'ar', $this->testData);
         $actualValue = $invoiceDetailDTO->getTotalWithoutVat();
         $expectedValue = $this->testData['quantity'] * $invoiceDetailDTO->getUnitPriceWithoutVat();
 
@@ -104,7 +104,7 @@ class InvoiceDetailDTOTest extends TestCase
 
     public function testGetTotalWithoutVat_discountApplied()
     {
-        $invoiceDetailDTO = new InvoiceDetailDTO($this->testData);
+        $invoiceDetailDTO = new InvoiceDetailDTO(1, 'ar', $this->testData);
         $actualValue = $invoiceDetailDTO->getTotalWithoutVat();
         $expectedValue = $this->testData['quantity'] * $invoiceDetailDTO->getUnitPriceWithoutVat();
 
@@ -114,7 +114,7 @@ class InvoiceDetailDTOTest extends TestCase
     public function testGetTotalWithVat_noDiscountApplied()
     {
         $this->testData['discount'] = 0;
-        $invoiceDetailDTO = new InvoiceDetailDTO($this->testData);
+        $invoiceDetailDTO = new InvoiceDetailDTO(1, 'ar', $this->testData);
         $actualValue = $invoiceDetailDTO->getTotalWithVat();
         $expectedValue = $this->testData['quantity'] * $invoiceDetailDTO->getUnitPriceWithVat();
 
@@ -123,7 +123,7 @@ class InvoiceDetailDTOTest extends TestCase
 
     public function testGetTotalWithVat_discountApplied()
     {
-        $invoiceDetailDTO = new InvoiceDetailDTO($this->testData);
+        $invoiceDetailDTO = new InvoiceDetailDTO(1, 'ar', $this->testData);
         $actualValue = $invoiceDetailDTO->getTotalWithVat();
         $expectedValue = $this->testData['quantity'] * $invoiceDetailDTO->getUnitPriceWithVat();
 
@@ -132,7 +132,7 @@ class InvoiceDetailDTOTest extends TestCase
 
     public function testGetApplyPerceptionRG5329()
     {
-        $invoiceDetailDTO = new InvoiceDetailDTO($this->testData);
+        $invoiceDetailDTO = new InvoiceDetailDTO(1, 'ar', $this->testData);
         $this->assertFalse($invoiceDetailDTO->getApplyPerceptionRG5329());
     }
 
@@ -147,17 +147,15 @@ class InvoiceDetailDTOTest extends TestCase
                 ->andReturn($concept);
         });
 
-        $invoiceDetailDTO = new InvoiceDetailDTO($this->testData);
+        $invoiceDetailDTO = new InvoiceDetailDTO(1, 'ar', $this->testData);
         $this->assertTrue($invoiceDetailDTO->getApplyPerceptionRG5329());
     }
     public function testToArrayFilterNullValues()
     {
         $this->item['discount'] = null;
-        $this->invoiceDetailDTO = new InvoiceDetailDTO($this->item);
+        $this->invoiceDetailDTO = new InvoiceDetailDTO(1, 'ar', $this->item);
 
         $expectedArray = [
-            'PrecioUnitario' => '0.00',
-            'Iva' => '0.00',
             'Bonificacion' => '0.00',
         ];
 

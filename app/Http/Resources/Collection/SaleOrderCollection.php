@@ -39,7 +39,9 @@ class SaleOrderCollection extends ResourceCollection
      */
     public function toArray($request)
     {
-        return SaleOrderResource::collection($this->collection);
+        return $this->collection->map(function ($item) {
+            return new SaleOrderResource($item, true);
+        });
     }
 
     /**

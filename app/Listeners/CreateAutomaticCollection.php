@@ -2,8 +2,10 @@
 
 namespace App\Listeners;
 
+use App\Domain\Strategy\CollectionStrategyFactory;
 use App\Enums\ReceiptTypeEnum;
 use App\Events\InvoiceCreatedEvent;
+use App\Models\Receipt;
 use App\Repositories\Mssql\CajasRepository;
 use App\Repositories\Mssql\CollectionDetailRepository;
 use App\Repositories\Mssql\CollectionRepository;
@@ -37,71 +39,34 @@ class CreateAutomaticCollection
             return;
         }
 
-        $salesCondition = $event->saleCondition;
-        $salesPoint = $event->receipt->salePoint;
-
-        if ($this->isValidSalesCondition($event, $salesCondition, $salesPoint)) {
-            $this->collectionRepository->createCollectionWithDetailsAndPaymentMethod([
-                'collection' => $this->buildCollectionData($event, $collectionId),
-                'collectionDetail' => $this->buildCollectionDetailData($event, $salesPoint),
-                'collectionPaymentMethod' => $this->buildCollectionPaymentMethodData($event, $salesCondition),
-            ]);
+        if ($this->isValidSalesCondition($event, $event->saleCondition)) {
+            $this->collectionRepository->createCollectionWithDetailsAndPaymentMethod(CollectionStrategyFactory::create(
+                $event->userId,
+                $event->email,
+                $event->country,
+                $collectionId,
+                $this->buildPayload($event->receipt),
+            ));
         }
     }
 
-    private function buildCollectionData(InvoiceCreatedEvent $event, int $collectionId): array
-    {
-        return [
-            "IDCobranza" => $collectionId,
-            "IDPersona" => $event->receipt->IDPersona,
-            "Tipo" => "RC",
-            "Fecha" => $event->receipt->FechaComprobante,
-            "IDPuntoVenta" => $event->receipt->IDPuntoVenta,
-            "NumeroCobranza" => $this->collectionRepository->getNextCollectionNumber("RC", $event->userId),
-            "Observaciones" => "Cobranza generada automáticamente por " . $event->saleCondition->Nombre,
-            "IDMoneda" => $event->receipt->IDMoneda,
-            "TipoDeCambio" => $event->receipt->TipoDeCambio,
-        ];
-    }
-
-    private function buildCollectionDetailData(InvoiceCreatedEvent $event, $salesPoint): array
-    {
-        return [
-            "Comprobante" => $event->receipt->Tipo . " " . str_pad($salesPoint->Punto, 4, '0', STR_PAD_LEFT) . "-" . str_pad($event->receipt->Numero, 8, '0', STR_PAD_LEFT),
-            "Importe" => $event->receipt->ImporteTotalNeto,
-            "IDComprobante" => $event->receipt->IDComprobante,
-        ];
-    }
-
-    private function buildCollectionPaymentMethodData(InvoiceCreatedEvent $event, $salesCondition): array
-    {
-        return [
-            "IDCaja" => $salesCondition->IDCaja,
-            "Importe" => $event->receipt->ImporteTotalNeto,
-            "FormaDePago" => $salesCondition->FormaDePago ?? null,
-            "IDBanco" => $salesCondition->IDBanco,
-            "NroReferencia" => "",
-        ];
-    }
-
-    private function isValidSalesCondition(InvoiceCreatedEvent $event, $salesCondition, $salesPoint): bool
+    private function isValidSalesCondition(InvoiceCreatedEvent $event, $salesCondition): bool
     {
         return !empty($salesCondition) &&
             !empty($event->receipt) &&
-            !empty($salesPoint) &&
             !empty($salesCondition->IDBanco) &&
-            !empty($salesPoint->IDCaja) &&
+            !empty($salesCondition->IDCaja) &&
             !$this->boxRepository->validateArcheoDate($event->receipt->FechaComprobante, $salesCondition->IDCaja);
     }
 
     private function shouldProcessEvent(InvoiceCreatedEvent $event): bool
     {
-        return $event->channel->notEquals('posoffline') && ReceiptTypeEnum::isCreditNote($event->receipt->Tipo);
+        return !$event->saleCondition->CobranzaAutomatica && $event->channel->equals('posoffline');
     }
 
     private function checkCollections(InvoiceCreatedEvent $event): array
     {
-        $collectionId = 0;
+        $collectionId = null;
         $isCollectionOK = true;
 
         if ($this->hasAssociatedCharges($event->receipt->IDComprobante)) {
@@ -135,5 +100,52 @@ class CreateAutomaticCollection
     {
         $uniqueCollections = $this->receiptRepository->getUniqueCollectionsAssociated($userId, $receiptId);
         return count($uniqueCollections) === 1 ? $uniqueCollections[0]['IDCobranza'] : 0;
+    }
+
+    private function buildPayload(Receipt $receipt): array
+    {
+        return [
+            "personId" => $receipt->IDPersona,
+            "receiptId" => $receipt->IDComprobante,
+            "receiptType" => $receipt->Tipo,
+            "date" => $receipt->FechaComprobante,
+            "salePointId" => $receipt->IDPuntoVenta,
+            "saleConditionName" => $receipt->saleCondition->Nombre,
+            "currencyId" => $receipt->IDMoneda,
+            "exchangeRate" => $receipt->TipoDeCambio,
+            "documentType" => $receipt->person->TipoDocumento,
+            "documentNumber" => $receipt->person->NroDocumento,
+            "destinationType" => $receipt->person->Tipo,
+            "collectionDetails" => [
+                [
+                    "amount" => ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? $receipt->ImporteTotalNeto * -1 : $receipt->ImporteTotalNeto,
+                    "receiptId" => $receipt->IDComprobante,
+                    "exchangeRate" => $receipt->TipoDeCambio,
+                ]
+            ],
+            "collectionPaymentMethods" => [
+                [
+                    "amount" => ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? $receipt->ImporteTotalNeto * -1 : $receipt->ImporteTotalNeto,
+                    "paymentMethod" => $receipt->saleCondition?->FormaDePago ?? null,
+                    "bankId" => $receipt->saleCondition?->IDBanco ?? null,
+                    "cashRegisterId" => $receipt->saleCondition?->IDCaja ?? null,
+                    "referenceNumber" => $this->getReference($receipt),
+                ]
+            ],
+        ];
+    }
+
+    private function getReference(Receipt $receipt): string
+    {
+        $referenceNumber = '';
+        $associatedReceipt = $receipt->associatedReceipt ?? null;
+        if ($associatedReceipt && ReceiptTypeEnum::isCreditNote($receipt->Tipo)) {
+            $type = $associatedReceipt->Tipo;
+            $point = str_pad($associatedReceipt->salePoint->Punto, 4, '0', STR_PAD_LEFT);
+            $number = $associatedReceipt->Numero;
+            $referenceNumber = 'Asociada a ' . $type . ' ' . $point . '-' . $number;
+        }
+
+        return $referenceNumber;
     }
 }
