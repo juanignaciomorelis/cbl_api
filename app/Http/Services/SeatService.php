@@ -66,7 +66,7 @@ class SeatService extends Service
 
                 $currencyId = $user->monedas()->where('PorDefecto', true)->value('IDMoneda');
 
-                $payloadSeat = $this->buildPayloadSeat($user, $receipt);
+                $payloadSeat = $this->buildPayloadSeat($seat, $user, $receipt);
                 $hasTo = !ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? 'D' : 'H';
                 $haveTo = !ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? 'H' : 'D';
 
@@ -325,11 +325,11 @@ class SeatService extends Service
         }
     }
 
-    private function buildPayloadSeat(Usuario $user, Receipt $receipt): array
+    private function buildPayloadSeat(?Seat $seat, Usuario $user, Receipt $receipt): array
     {
         $payload = [];
         $point = str_pad($receipt->salePoint->Punto, 4, '0', STR_PAD_LEFT);
-        if (empty($seat) && empty($seat->detail)) {
+        if (empty($seat)) {
             $payload = [
                 'IDUsuario' => $user->IDUsuario,
                 'IDComprobante' => $receipt->IDComprobante,
