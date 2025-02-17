@@ -7,6 +7,8 @@ use App\Models\UserLimitations;
 use App\Models\PlanLimitations;
 use App\Providers\Addons\Facades\JWTAuth;
 
+use function PHPUnit\Framework\returnSelf;
+
 class LimitationsMongoRepository {
 
     private int $userId;
@@ -119,6 +121,11 @@ class LimitationsMongoRepository {
     }
 
     public function createUserLimitation(int $planId, $userId = null){
+
+        $limitationSearch = UserLimitations::where([['userId', $userId ?? $this->userId], ['country', $this->country]])->first();
+        
+        if($limitationSearch) return $userId ? $limitationSearch : $this->getLimitations(true);
+        
         //Si no existe el plan o no es arg crea uno default
         if ($this->country != 'ar' || !$plan = $this->getPlanLimitation($planId)) $plan = $this->getPlanLimitation(0);
         
@@ -138,12 +145,14 @@ class LimitationsMongoRepository {
                 $limitations[$key] = $value;
             }
         }
+        
+        $parentId = $userId ? $this->userId : (int)JWTAuth::parentId();
 
-        $limitations['cuits']['totals'] = JWTAuth::parentId() ? 0 : 1;
+        $limitations['cuits']['totals'] = $parentId ? 0 : 1;
         $limitations['salesPoints']['totals'] = 1;
 
-        UserLimitations::create(
-            (!is_null(JWTAuth::parentId()) ? ['parentId' => (int)JWTAuth::parentId()] : []) +
+        $object = UserLimitations::create(
+            (($parentId && ($userId != $this->userId)) ? ['parentId' => $parentId] : []) +
             [
                 'userId' => $userId ?? $this->userId,
                 'country' => $this->country,
@@ -152,7 +161,7 @@ class LimitationsMongoRepository {
             ]
         );
 
-        return $this->getLimitations(true);
+        return $userId ? $object : $this->getLimitations(true);
     }
 
     public function getPlanLimitation(int $planId) {
@@ -288,10 +297,8 @@ class LimitationsMongoRepository {
     }
     
     public function synchronizeLimitations($limitationType, $totalCount, $userId, $planId){
-        if(!$userLimitationQuery = $this->getLimitations(false, true)) $userLimitationQuery = $this->createUserLimitation($planId, $userId);
-
-        //$userLimitationQuery = UserLimitations::where([['userId', $userId],['country', $this->country]])->first();
-        //$this->updateTotalsMounth($userLimitationQuery); //Actualizar mes actual
+        if ($userLimitationQuery = UserLimitations::where([['userId', $userId], ['country', $this->country]])->first()) $this->updateTotalsMounth($userLimitationQuery);
+        else $userLimitationQuery = $this->createUserLimitation($planId, $userId);
 
         $userLimitation = $userLimitationQuery->limitations;
 
