@@ -311,9 +311,7 @@ class SeatService extends Service
                     throw new ContabiliumException('DOUBLE_ENTRY_ERROR');
                 }
 
-                if (empty($seat)) {
-                    $seat = Seat::query()->create($payloadSeat);
-                }
+                $seat = $this->createOrUpdateSeat($seat, $payloadSeat);
 
                 $seat->details()->createMany($payloadSeatDetail);
                 DB::commit();
@@ -546,5 +544,15 @@ class SeatService extends Service
                 break;
             }
         }
+    }
+
+    private function createOrUpdateSeat($seat, array $payloadSeat): Seat
+    {
+        if (empty($seat)) {
+            return Seat::create($payloadSeat);
+        }
+
+        $seat->update($payloadSeat);
+        return $seat;
     }
 }
