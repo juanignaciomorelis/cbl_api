@@ -124,7 +124,7 @@ class LimitationsMongoRepository {
 
         $limitationSearch = UserLimitations::where([['userId', $userId ?? $this->userId], ['country', $this->country]])->first();
         
-        if($limitationSearch) return $limitationSearch;
+        if($limitationSearch) return $userId ? $limitationSearch : $this->getLimitations(true);
         
         //Si no existe el plan o no es arg crea uno default
         if ($this->country != 'ar' || !$plan = $this->getPlanLimitation($planId)) $plan = $this->getPlanLimitation(0);
