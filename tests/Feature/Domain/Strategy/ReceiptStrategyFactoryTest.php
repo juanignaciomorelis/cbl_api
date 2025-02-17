@@ -77,7 +77,7 @@ class ReceiptStrategyFactoryTest extends TestCase
             ->once()
             ->andReturn(2.0);
 
-        $strategy = ReceiptStrategyFactory::create($user, $email, $country, now(), $payload);
+        $strategy = ReceiptStrategyFactory::create($user, $email, $country, $payload);
 
         $this->assertInstanceOf(InvoiceDTOInterface::class, $strategy);
         $this->assertInstanceOf(InvoiceDTO::class, $strategy);
@@ -91,7 +91,7 @@ class ReceiptStrategyFactoryTest extends TestCase
         $this->expectException(\InvalidArgumentException::class);
         $this->expectExceptionMessage("Receipt strategy for country '{$country}' not found.");
 
-        ReceiptStrategyFactory::create($user, $email, $country, now());
+        ReceiptStrategyFactory::create($user, $email, $country);
     }
 
     public function mockPayload(

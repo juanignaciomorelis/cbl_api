@@ -3,6 +3,7 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\Inventario;
+use App\Models\Receipt;
 use App\Providers\Addons\Facades\JWTAuth;
 
 class InventariosRepository
@@ -31,7 +32,7 @@ class InventariosRepository
     }
 
     public function getInventoriesByUser(){
-        return Inventario::where('IDUsuario', JWTAuth::id())->active();
+        return Inventario::where('IDUsuario', JWTAuth::id())->active()->orderBy('Nombre', 'ASC');
     }
 
     public function getInventoryByUserAndDefault(int $userId): ?int
@@ -56,5 +57,18 @@ class InventariosRepository
     public function getInventoryById(int $inventoryId): ?Inventario
     {
         return Inventario::find($inventoryId);
+    }
+
+    public function getLastInventoryBilled(){
+
+        $comprobante = Receipt::with('inventory')
+            ->where('IDUsuario', JWTAuth::id())
+            ->whereNotNull('CAE')
+            ->where('CAE', '!=', '')
+            ->orderBy('IDComprobante', 'desc')
+            ->first();
+
+        return !empty($comprobante) && !empty($comprobante->inventory) ? $comprobante->inventory : null;
+
     }
 }

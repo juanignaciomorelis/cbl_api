@@ -5,15 +5,16 @@ namespace App\Repositories\Mssql;
 use App\Enums\AddinsEnum;
 use App\Models\Usuario;
 use App\Models\UsuarioAddin;
-use Carbon\Carbon;
+use App\Utilities\DateParser;
+use DateTime;
 use Illuminate\Database\Eloquent\Builder;
 
 class UsuarioAddinRepository
 {   
-    private int $userId;
-    private string $country;
+    private ?int $userId;
+    private ?string $country;
 
-    public function __construct(int $userId, $country)
+    public function __construct(int $userId = null, $country = null)
     {
         $this->userId = $userId;
         $this->country = $country;
@@ -35,17 +36,23 @@ class UsuarioAddinRepository
         ]);
     }
 
-    public function hasAddin(Usuario $user, AddinsEnum $addinsEnum, Carbon $planEndDate): bool
+    /**
+     * @throws \DateInvalidOperationException
+     */
+    public function hasAddin(Usuario $user, AddinsEnum $addinsEnum, DateTime $planEndDate): bool
     {
         $graceDays =  config($user->TieneDebitoAutomatico ? 'general.grace_days_debit' : 'general.grace_days');
-        $now = now();
+        $now = new DateTime;
+
+        $adjustedPlanEndDate = DateParser::subDays($planEndDate, $graceDays);
+
         return UsuarioAddin::whereHas('usuario', function (Builder $query) {
             $query->whereNull('FechaBaja');
         })
             ->where('IDAddin', $addinsEnum->value)
             ->active()
             ->where('FechaDesde', '<=', $now)
-            ->when($planEndDate->subDays($graceDays)->gte(now()), function (Builder $query) use ($planEndDate, $graceDays, $now) {
+            ->when(DateParser::gte($adjustedPlanEndDate, $now), function (Builder $query) use ($planEndDate, $graceDays, $now) {
                 $query->whereNull('FechaHasta')
                     ->orWhereDate('FechaHasta', '>=', $now)
                     ->orWhereDate('FechaHasta', '>=', $planEndDate);

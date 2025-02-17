@@ -21,6 +21,8 @@ class InvoiceCreatedEvent
     public function __construct(
         public Receipt $receipt,
         public int $userId,
+        public string $email,
+        public string $country,
         public ?CondicionesVenta $saleCondition,
         public ?ChannelEnum $channel
     )

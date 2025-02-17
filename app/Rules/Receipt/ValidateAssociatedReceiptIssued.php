@@ -2,8 +2,19 @@
 
 namespace App\Rules\Receipt;
 
-class ValidateAssociatedReceiptIssued extends ValidateAssociatedReceipt
+use App\Models\Receipt;
+use App\Traits\AssociatedReceiptTrait;
+use Illuminate\Contracts\Validation\Rule;
+
+class ValidateAssociatedReceiptIssued implements Rule
 {
+    use AssociatedReceiptTrait;
+
+    public function __construct(private readonly ?Receipt $receipt = null)
+    {
+
+    }
+
     /**
      * Determine if the validation rule passes.
      *
@@ -13,14 +24,11 @@ class ValidateAssociatedReceiptIssued extends ValidateAssociatedReceipt
      */
     public function passes($attribute, $value): bool
     {
-        if (empty($this->data)) {
-            return true;
-        }
+        return !empty($this->receipt);
+    }
 
-        $spaces = $this->getAssociatedReceiptSpace($value);
-        $hyphens = $this->getAssociatedReceiptHyphen($value);
-        list($point, $number) = $this->extractPointAndNumber($spaces, $hyphens);
-
-        return !empty($this->findReceiptByTypes($point, $number));
+    public function message()
+    {
+        // TODO: Implement message() method.
     }
 }

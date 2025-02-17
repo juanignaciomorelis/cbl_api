@@ -2,11 +2,11 @@
 
 namespace App\Models;
 
-use App\Models\MasterModel;
-use App\Models\Scopes\UserScope;
 use App\Models\Scopes\CountryScope;
+use App\Models\Scopes\UserScope;
 use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Persona extends MasterModel
 {
@@ -57,6 +57,21 @@ class Persona extends MasterModel
     public function usuario()
     {
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
+    }
+
+    public function country(): BelongsTo
+    {
+        return $this->belongsTo(Country::class, 'IDPais', 'IDPais');
+    }
+
+    public function province(): BelongsTo
+    {
+        return $this->belongsTo(Province::class, 'IDProvincia', 'IDProvincia');
+    }
+
+    public function city(): BelongsTo
+    {
+        return $this->belongsTo(City::class, 'IDCiudad', 'IDCiudad');
     }
 
     public function scopeUser($q){

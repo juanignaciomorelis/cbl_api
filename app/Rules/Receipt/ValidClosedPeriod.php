@@ -7,6 +7,10 @@ use Illuminate\Contracts\Validation\Rule;
 
 class ValidClosedPeriod implements Rule
 {
+    public function __construct(private readonly int $userId)
+    {
+
+    }
     /**
      * Determine if the validation rule passes.
      *
@@ -16,7 +20,7 @@ class ValidClosedPeriod implements Rule
      */
     public function passes($attribute, $value): bool
     {
-        return resolve(EntryRepository::class)->validateAccountingClosure($value);
+        return resolve(EntryRepository::class)->validateAccountingClosure($this->userId, $value);
     }
 
     /**

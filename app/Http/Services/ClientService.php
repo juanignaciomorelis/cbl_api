@@ -27,7 +27,7 @@ class ClientService extends Service implements Person
         if ($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
             return $query->paginate($this->limit);
 
-        return $query->limit($this->limit)->get();
+        return $query->get();
     }
 
     /**
