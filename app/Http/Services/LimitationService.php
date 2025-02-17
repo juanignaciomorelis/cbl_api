@@ -18,6 +18,7 @@ use App\Models\Compras;
 use App\Models\Concept;
 use App\Models\Integration;
 use App\Models\IntegrationPubConfig;
+use App\Models\Scopes\UserScope;
 use Carbon\Carbon;
 
 class LimitationService
