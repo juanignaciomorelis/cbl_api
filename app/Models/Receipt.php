@@ -26,6 +26,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property string $Modo
  * @property float $ImporteTotalNeto
  * @property float $ImporteTotalBruto
+ * @property float $TipoDeCambio
  * @property \DateTime $FechaCAE
  * @property \DateTime $FechaAlta
  * @property \DateTime $FechaModificacion
@@ -107,7 +108,7 @@ class Receipt extends MasterModel
 
     public function seller(): BelongsTo
     {
-        return $this->belongsTo(Usuario::class, 'IDVendedor', 'IDUsuario');
+        return $this->belongsTo(UsuariosAdicionales::class, 'IDVendedor', 'IDUsuarioAdicional');
     }
 
     public function receiptDetails(): HasMany
@@ -127,12 +128,17 @@ class Receipt extends MasterModel
 
     public function associatedReceipt(): BelongsTo
     {
-        return $this->belongsTo(Comprobantes::class, 'IDComprobanteAsociado', 'IDComprobante');
+        return $this->belongsTo(Receipt::class, 'IDComprobanteAsociado', 'IDComprobante');
     }
 
     public function receiptDetailPurchaseImportDetail(): HasMany
     {
         return $this->hasMany(ReceiptDetailPurchaseImportDetail::class, 'IDComprobante', 'IDComprobante');
+    }
+
+    public function originPos(): BelongsTo
+    {
+        return $this->belongsTo(OriginPos::class, 'IDOrigenPos', 'ID');
     }
 }
 

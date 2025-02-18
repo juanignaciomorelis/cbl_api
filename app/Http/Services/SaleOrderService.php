@@ -39,6 +39,12 @@ class SaleOrderService
         return $this->repository->delete($id);
     }
 
+    public function getByCustomerId(int $customerId)
+    {
+        return $this->repository->getByCustomerId($customerId);
+    }
+
+
     /**
      * @throws \Throwable
      */

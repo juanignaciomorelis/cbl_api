@@ -4,6 +4,7 @@ namespace App\Rules\Receipt;
 
 use App\Enums\ReceiptTypeEnum;
 use App\Repositories\Mssql\UserRepository;
+use App\Utilities\DateParser;
 use Illuminate\Contracts\Validation\Rule;
 
 class ValidReceiptDate implements Rule
@@ -13,7 +14,7 @@ class ValidReceiptDate implements Rule
      *
      * @return void
      */
-    public function __construct(private readonly ?string $receiptType)
+    public function __construct(private readonly string $dateLimitLoad, private readonly ?string $receiptType)
     {
     }
 
@@ -26,9 +27,19 @@ class ValidReceiptDate implements Rule
      */
     public function passes($attribute, $value): bool
     {
-        return !is_null($this->receiptType) &&
-            (ReceiptTypeEnum::isCotOrNct($this->receiptType) ||
-                resolve(UserRepository::class)->validateLoadLimitDate($value));
+        if (!empty($this->receiptType) && !ReceiptTypeEnum::isCotOrNct($this->receiptType)) {
+
+            if (!empty($this->dateLimitLoad)) {
+                $dateValue = DateParser::parse($value);
+                $dateLimit = DateParser::parse($this->dateLimitLoad);
+
+                if (DateParser::lt($dateValue, $dateLimit)) {
+                    return false;
+                }
+            }
+        }
+
+        return true;
     }
 
     /**

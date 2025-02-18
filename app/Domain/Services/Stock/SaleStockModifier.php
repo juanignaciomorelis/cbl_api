@@ -96,7 +96,7 @@ class SaleStockModifier extends StockModifier
 
     private function getConcept($receiptDetail)
     {
-        return $receiptDetail->concept()->where('Tipo', '!=', 'S')->first();
+        return $receiptDetail->conceptModel()->where('Tipo', '!=', 'S')->first();
     }
 
     private function getOperator($model, bool $isAddition): string

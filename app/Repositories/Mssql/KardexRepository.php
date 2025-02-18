@@ -28,8 +28,7 @@ class KardexRepository{
         }
 
         $userId = $userId ?? JWTAuth::id();
-        $conceptId = $concept->IDConcepto;
-        $currentStock = $this->getTotalStock($conceptId);
+        $currentStock = $this->getTotalStock($concept);
 
         [$quantity, $issueDate] = $this->handleSpecificMovements($moveType, $receiptId, $quantity);
 
@@ -136,9 +135,9 @@ class KardexRepository{
        Kardex::with('concept')->where('IDComprobante', $receiptId)->delete();
     }
 
-    private function getTotalStock(int $conceptId)
+    private function getTotalStock($concept)
     {
-        return resolve(ConceptsStockRepository::class)->getTotalStock($conceptId)['stock'];
+        return resolve(ConceptsStockRepository::class)->getTotalStock($concept)['stock'];
     }
 
     private function handleSpecificMovements(StockMovementTypeEnum $movementType, ?int $receiptId, float $quantity): array
@@ -187,11 +186,11 @@ class KardexRepository{
 
             $weightedAveragePrice = DB::select("SELECT dbo.{$procedure}(?, ?) as pmp", [
                 $concept->IDConcepto,
-                $issueDate->format('Y-m-d H:i:s.u')
+                date("Y-m-d H:i:s")
             ])[0]->pmp ?? $weightedAveragePrice;
         }
 
-        if (StockMovementTypeEnum::ActualizacionCosto->equals($movementType) && $currentStock > 0) {
+        if (StockMovementTypeEnum::ActualizacionCosto->equals($movementType->value) && $currentStock > 0) {
             $weightedAveragePrice = round(
                 ($weightedAveragePrice + $concept->CostoInterno) / 2,
                 $quantityDecimals

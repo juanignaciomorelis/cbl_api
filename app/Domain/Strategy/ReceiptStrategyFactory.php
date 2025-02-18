@@ -6,7 +6,6 @@ use App\Domain\DTO\InvoiceDTOInterface;
 use App\Domain\DTO\ReceiptHandler;
 use App\Domain\DTO\VATCalculator;
 use App\Models\Usuario;
-use Carbon\Carbon;
 
 class ReceiptStrategyFactory
 {
@@ -17,7 +16,6 @@ class ReceiptStrategyFactory
         Usuario $user,
         string $email,
         string $country,
-        Carbon $planEndDate,
         array $payload = [],
         ?int $receiptId = null,
     ): InvoiceDTOInterface
@@ -28,8 +26,8 @@ class ReceiptStrategyFactory
         throw_if(!class_exists($strategy), \InvalidArgumentException::class, "Receipt strategy for country '{$country}' not found.");
         return new $strategy(
             $user,
+            $country,
             $email,
-            $planEndDate,
             $receiptId,
             $payload,
             resolve(VATCalculator::class),

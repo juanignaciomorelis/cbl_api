@@ -193,6 +193,7 @@ class BudgetRepository
                 "Bonificacion" => $item['Bonificacion'],
                 "IDConcepto" => $item['IDConcepto'],
                 "IDMoneda" => $concept ? $concept->IDMoneda : null,
+                "IDTasaIva" => $item['IDTasaIva']
             ]);
         }
         $budget->update([
