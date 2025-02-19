@@ -57,7 +57,7 @@ class PersonaService implements Person
             "IDCiudad" => $cityId,
             "Domicilio" => $this->trimAndUppercaseAddress($data['address'] ?? null),
             "PisoDepto" => $this->trimFloor($data['floor'] ?? null),
-            "CodigoPostal" => $this->trimPostalCode($data['postal_code'] ?? null),
+            "CodigoPostal" => $this->trimPostalCode($data['postalCode'] ?? null),
             "IDListaPrecio" => $data['priceListId'] ?? null && $data['type'] === "C" ? $data['priceListId'] : null,
             "ExentoRetIIBB" => $data['exemptRetIIBB'] ?? null,
             "ExentoPerIIBB" => $data['exemptPerIIBB'] ?? null,
