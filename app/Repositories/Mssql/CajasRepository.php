@@ -3,7 +3,9 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\Caja;
+use App\Utilities\DateParser;
 use Carbon\Carbon;
+use DateTime;
 
 class CajasRepository
 {   
@@ -31,7 +33,7 @@ class CajasRepository
             ['FechaBaja', '=', null]])->orderBy('Nombre','ASC')->get();
     }
 
-    public static function validateArcheoDate(Carbon $date, int $boxId): bool
+    public static function validateArcheoDate(DateTime $date, int $boxId): bool
     {
         $box = Caja::find($boxId);
 
@@ -39,6 +41,6 @@ class CajasRepository
             return false;
         }
 
-        return $date->lt($box->FechaArqueo);
+        return DateParser::lt($date, DateParser::parse($box->FechaArqueo));
     }
 }

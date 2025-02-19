@@ -12,20 +12,20 @@ class UpdateStatusSalesOrderListener
      *
      * @return void
      */
-    public function __construct(private readonly SaleOrderRepository  $salesOrderRepository)
+    public function __construct(private readonly SaleOrderRepository $salesOrderRepository)
     {
     }
 
     /**
      * Handle the event.
      *
-     * @param  \App\Events\InvoiceCreatedEvent  $event
+     * @param \App\Events\InvoiceCreatedEvent $event
      * @return void
      */
     public function handle(InvoiceCreatedEvent $event): void
     {
         if ($event->receipt->IDOrdenVenta) {
-            $this->salesOrderRepository->finalizeSaleOrder($event->userId, $event->receipt->IDOrdenVenta, $event->receipt->IDComprobante);
+            $this->salesOrderRepository->finalizeSaleOrder($event->user->IDUsuario, $event->receipt->IDOrdenVenta, $event->receipt->IDComprobante);
         }
     }
 }

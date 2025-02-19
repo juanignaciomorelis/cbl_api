@@ -5,6 +5,9 @@ namespace App\Listeners;
 use App\Domain\Strategy\CollectionStrategyFactory;
 use App\Enums\ReceiptTypeEnum;
 use App\Events\InvoiceCreatedEvent;
+use App\Exceptions\ContabiliumException;
+use App\Exceptions\ValidationErrorProcessingException;
+use App\Http\Services\CollectionService;
 use App\Models\Receipt;
 use App\Repositories\Mssql\CajasRepository;
 use App\Repositories\Mssql\CollectionDetailRepository;
@@ -22,11 +25,17 @@ class CreateAutomaticCollection
         private readonly CollectionRepository $collectionRepository,
         private readonly CollectionDetailRepository $collectionDetailRepository,
         private readonly ReceiptRepository $receiptRepository,
-        private readonly CajasRepository $boxRepository
+        private readonly CajasRepository $boxRepository,
+        private readonly CollectionService $collectionService
     )
     {
     }
 
+    /**
+     * @throws ValidationErrorProcessingException
+     * @throws \Throwable
+     * @throws ContabiliumException
+     */
     public function handle(InvoiceCreatedEvent $event): void
     {
         if ($this->shouldProcessEvent($event)) {
@@ -40,13 +49,16 @@ class CreateAutomaticCollection
         }
 
         if ($this->isValidSalesCondition($event, $event->saleCondition)) {
-            $this->collectionRepository->createCollectionWithDetailsAndPaymentMethod(CollectionStrategyFactory::create(
-                $event->userId,
+            $collectionDto = CollectionStrategyFactory::create(
+                $event->user->IDUsuario,
                 $event->email,
                 $event->country,
                 $collectionId,
                 $this->buildPayload($event->receipt),
-            ));
+            );
+            $collectionDto->setDefaultCurrencyId($event->user->monedas()->where('PorDefecto', true)->value('IDMoneda'));
+
+            $this->collectionService->registerCollection($event->user, $event->receipt, $collectionDto, $collectionId);
         }
     }
 
@@ -70,8 +82,8 @@ class CreateAutomaticCollection
         $isCollectionOK = true;
 
         if ($this->hasAssociatedCharges($event->receipt->IDComprobante)) {
-            $isCollectionOK = $this->handleAssociatedCharges($event->userId, $event->receipt->IDComprobante);
-            $collectionId = $isCollectionOK ? 0 : $this->getUniqueCollectionIdIfExists($event->userId, $event->receipt->IDComprobante);
+            $isCollectionOK = $this->handleAssociatedCharges($event->user->IDUsuario, $event->receipt->IDComprobante);
+            $collectionId = $isCollectionOK ? 0 : $this->getUniqueCollectionIdIfExists($event->user->IDUsuario, $event->receipt->IDComprobante);
         }
 
         return [$collectionId, $isCollectionOK];

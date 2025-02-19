@@ -2,6 +2,10 @@
 
 namespace App\Domain\DTO\Ar;
 
+use App\Exceptions\ValidationErrorProcessingException;
+use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\Rule;
+
 class CollectionsPaymentMethodDTO
 {
     private ?int $collectionId;
@@ -10,7 +14,13 @@ class CollectionsPaymentMethodDTO
     private ?int $bankId;
     private ?int $cashRegisterId;
     private string $referenceNumber;
+    private ?int $checkId;
+    private ?int $creditNoteId;
+    private ?int $associatedReceiptId;
 
+    /**
+     * @throws ValidationErrorProcessingException
+     */
     public function __construct(array $data, private readonly bool $update = false)
     {
         $this->amount = $data['amount'] ?? null;
@@ -18,11 +28,21 @@ class CollectionsPaymentMethodDTO
         $this->bankId = $data['bankId'] ?? null;
         $this->cashRegisterId = $data['cashRegisterId'] ?? null;
         $this->referenceNumber = $data['referenceNumber'] ?? null;
+        $this->checkId = $data['checkId'] ?? null;
+        $this->creditNoteId = $data['creditNoteId'] ?? null;
+        $this->associatedReceiptId = $data['associatedReceiptId'] ?? null;
+
+        $this->validate();
     }
 
     public function setCollectionId(int $collectionId): void
     {
         $this->collectionId = $collectionId;
+    }
+
+    public function getAmount()
+    {
+        return $this->amount;
     }
 
     public function toArray(): array
@@ -34,27 +54,57 @@ class CollectionsPaymentMethodDTO
             'IDBanco' => $this->bankId,
             'IDCaja' => $this->cashRegisterId,
             'NroReferencia' => $this->referenceNumber,
+            'IDCheque' => $this->checkId,
+            'IDNotaCredito' => $this->creditNoteId,
+            'IDComprobanteAsociado' => $this->associatedReceiptId,
         ];
 
-        /*switch ($this->paymentMethod) {
-            case 'cheque':
-                $this->setChequeData($payload);
-                break;
-            case 'efectivo':
-                $this->setCashData($payload);
-                break;
-            case 'tarjeta':
-                $this->setCardData($payload);
-                break;
-            case 'transferencia':
-                $this->setTransferData($payload);
-                break;
-            case 'deposito':
-                $this->setDepositData($payload);
-                break;
-        }*/
-
-        return $payload;
+        return $this->normalizePaymentPayload($payload);
     }
 
+    private function normalizePaymentPayload(array $payload): array
+    {
+        $data = $payload;
+
+        $paymentMethod = strtolower($data['FormaDePago']);
+
+        $data['FormaDePago'] = match ($paymentMethod) {
+            'debito' => 'Débito',
+            'deposito' => 'Depósito',
+        };
+
+        if ($paymentMethod != 'efectivo') {
+            $data['IDCaja'] = null;
+        } else {
+            $data['IDBanco'] = null;
+        }
+
+        if ($paymentMethod != 'nota de credito') {
+            $data['IDNotaCredito'] = null;
+            $data['IDComprobanteAsociado'] = null;
+        }
+
+        return $data;
+    }
+
+    private function validate(): void
+    {
+        $validator = Validator::make(
+            [
+                'checkId' => $this->checkId,
+            ],
+            [
+                'checkId' => [
+                    Rule::requiredIf(strtolower($this->paymentMethod) == 'cheque'),
+                ],
+            ],
+            [
+                'checkId.required' => "El cheque " . $this->referenceNumber . " no se encuentra correctamente agregado. Eliminelo y vuelvo a ingresarlo",
+            ]
+        );
+
+        if ($validator->fails()) {
+            throw new ValidationErrorProcessingException($validator->errors()->first());
+        }
+    }
 }

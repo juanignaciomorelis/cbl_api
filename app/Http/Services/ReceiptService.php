@@ -125,7 +125,7 @@ class ReceiptService extends Service
 
             event(new InvoiceCreatedEvent(
                 $receipt,
-                $user->IDUsuario,
+                $user,
                 $email,
                 $country,
                 $factory->getSalesCondition(),

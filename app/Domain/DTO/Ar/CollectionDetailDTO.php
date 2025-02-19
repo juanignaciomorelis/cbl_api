@@ -2,6 +2,8 @@
 
 namespace App\Domain\DTO\Ar;
 
+use App\Repositories\Mssql\ReceiptRepository;
+
 class CollectionDetailDTO
 {
     private int $collectionId;
@@ -19,7 +21,7 @@ class CollectionDetailDTO
     {
         $this->receiptId = $payload["receiptId"] ?? null;
         $this->amount = $payload["amount"] ?? null;
-        $this->collectionExchangeRate = $payload["exchangeRate"] ?? null;
+        $this->collectionExchangeRate = $payload["exchangeRate"] ?? 1;
         $this->collectionCurrencyId = $payload["currencyId"] ?? null;
     }
 
@@ -43,6 +45,7 @@ class CollectionDetailDTO
             "TipoDeCambioCobranza" => $this->exchangeRate,
             "DifTipoDeCambio" => $this->collectionExchangeRate,
             "IDMoneda" => $this->collectionCurrencyId,
+            "SaldoPagoACuenta" => !empty($this->receiptId) ? round($this->amount, 2) : null,
         ];
     }
 }
