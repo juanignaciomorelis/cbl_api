@@ -30,7 +30,7 @@ class ExistsCollectionNumber implements Rule
             return true;
         }
 
-        return resolve(CollectionRepository::class)->checkCollectionExistence(
+        return !resolve(CollectionRepository::class)->checkCollectionExistence(
             $this->type,
             $this->salePointId,
             intval($value),

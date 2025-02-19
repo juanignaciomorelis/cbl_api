@@ -8,6 +8,15 @@ use Illuminate\Validation\Rule;
 
 class CollectionsPaymentMethodDTO
 {
+    private const PAYMENT_TYPE_MAP = [
+        'debito' => 'Débito',
+        'deposito' => 'Depósito'
+    ];
+
+    private const CASH_PAYMENT = 'efectivo';
+    private const CREDIT_NOTE_PAYMENT = 'nota de credito';
+
+
     private ?int $collectionId;
     private float $amount;
     private ?string $paymentMethod;
@@ -71,6 +80,7 @@ class CollectionsPaymentMethodDTO
         $data['FormaDePago'] = match ($paymentMethod) {
             'debito' => 'Débito',
             'deposito' => 'Depósito',
+            default => $paymentMethod,
         };
 
         if ($paymentMethod != 'efectivo') {

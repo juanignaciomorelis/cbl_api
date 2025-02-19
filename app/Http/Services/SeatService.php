@@ -352,7 +352,6 @@ class SeatService extends Service
                 }
 
                 $payloadSeat = $this->buildPayloadSeat($seat, $user, $collectionModel, $collectionDetails);
-
                 $accountPlanId = null;
                 foreach ($collectionPaymentMethod as $paymentMethod) {
                     if (in_array(strtolower($paymentMethod->FormaDePago), ['depósito', 'débito', 'transferencia', 'mercado pago', 'payu'])) {
@@ -590,19 +589,18 @@ class SeatService extends Service
 
     private function buildPayloadSeat(?Seat $seat, Usuario $user, Receipt|CollectionModel|null $model, $details = null): array
     {
-        if (empty($seat)) {
-            return $this->buildDefaultPayload($user);
-        }
-
         $payload = match (true) {
-            $model instanceof Receipt => $this->buildPayloadForReceipt($model),
-            $model instanceof CollectionModel => $this->buildPayloadForCollection($model, $details),
+            $model instanceof Receipt => $this->buildPayloadForReceipt($seat, $model),
+            $model instanceof CollectionModel => $this->buildPayloadForCollection($seat, $model, $details),
             default => [],
         };
 
         $payload['TipoDeCambio'] = ($model && $model->TipoDeCambio > 1) ? $model->TipoDeCambio : 1;
 
-        return $payload;
+        return [
+            ...$this->buildDefaultPayload($user),
+            ...$payload,
+        ];
     }
 
     private function buildDefaultPayload(Usuario $user): array
@@ -616,30 +614,39 @@ class SeatService extends Service
         ];
     }
 
-    private function buildPayloadForReceipt(Receipt $receipt): array
+    private function buildPayloadForReceipt(?Seat $seat, Receipt $receipt): array
     {
-        $formattedPoint = str_pad($receipt->salePoint->Punto, 4, '0', STR_PAD_LEFT);
-        return [
-            'IDComprobante' => $receipt->IDComprobante,
-            'Fecha' => $receipt->FechaComprobante,
-            'Leyenda' => 'Venta - Factura ' . $receipt->Tipo . ' ' . $formattedPoint . '-' . $receipt->Numero,
-        ];
-    }
+        $data = [];
+        if (empty($seat)) {
+            $formattedPoint = str_pad($receipt->salePoint->Punto, 4, '0', STR_PAD_LEFT);
 
-    private function buildPayloadForCollection(CollectionModel $collection, $details): array
-    {
-        $receipts = array_map(fn($detail) => $this->formatReceiptLegend($detail), $details);
-
-        $legend = "Cobranza de los comprobantes: " . implode(', ', $receipts);
-        if (strlen($legend) > 150) {
-            $legend = "Cobranza de " . count($details) . " comprobantes";
+            $data['IDComprobante'] = $receipt->IDComprobante;
+            $data['Leyenda'] = 'Venta - Factura ' . $receipt->Tipo . ' ' . $formattedPoint . '-' . $receipt->Numero;
         }
 
-        return [
-            'IDCobranza' => $collection->IDCobranza,
-            'Fecha' => $collection->FechaCobranza,
-            'Leyenda' => $legend,
-        ];
+        $data['Fecha'] = $receipt->FechaComprobante;
+
+        return $data;
+    }
+
+    private function buildPayloadForCollection(?Seat $seat, CollectionModel $collection, $details): array
+    {
+        $data = [];
+
+        if (empty($seat)) {
+            $receipts = array_map(fn($detail) => $this->formatReceiptLegend($detail), $details->toArray());
+
+            $legend = "Cobranza de los comprobantes: " . implode(', ', $receipts);
+            if (strlen($legend) > 150) {
+                $legend = "Cobranza de " . count($details) . " comprobantes";
+            }
+
+            $data['IDCobranza'] = $collection->IDCobranza;
+            $data['Leyenda'] = $legend;
+        }
+        $data['Fecha'] = $collection->FechaCobranza;
+
+        return $data;
     }
 
     private function formatReceiptLegend($detail): string

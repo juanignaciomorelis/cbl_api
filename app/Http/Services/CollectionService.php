@@ -67,7 +67,7 @@ class CollectionService extends Service
         $rules = [
             'personId' => [
                 'required',
-                'exists:Persona,IDPersona',
+                'exists:Personas,IDPersona',
             ],
             'number' => [
                 'required',
@@ -83,6 +83,7 @@ class CollectionService extends Service
 
         $validator = Validator::make(
             [
+                'personId' => $collection['IDPersona'],
                 'number' => $collection['Numero'],
                 'collectionDate' => $collection['FechaCobranza'],
             ],
