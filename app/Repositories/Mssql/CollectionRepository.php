@@ -53,27 +53,47 @@ class CollectionRepository
     /**
      * @throws \Throwable
      */
-    public function createCollectionWithDetailsAndPaymentMethod(Usuario $user, CollectionDTOInterface $collectionDTO): CollectionModel
-    {
-        return DB::transaction(function () use ($collectionDTO) {
-            $collection = CollectionModel::create($collectionDTO->toArray());
-            foreach ($collectionDTO->getCollectionDetail() as $detail) {
-                if ($detail instanceof CollectionDetailDTO) {
-                    $detail->setCollectionId($collection->IDCobranza);
-                    $collection->collectionDetails()->create($detail->toArray());
-                }
-            }
+    public function createCollectionWithDetailsAndPaymentMethod(
+        CollectionDTOInterface $collectionDTO,
+        ?CollectionModel $existingCollection = null
+    ): CollectionModel {
+        return DB::transaction(function () use ($collectionDTO, $existingCollection) {
+            $collection = $this->createOrUpdateCollection($collectionDTO, $existingCollection);
 
-            foreach ($collectionDTO->getCollectionPaymentMethod() as $paymentMethod) {
-                if ($paymentMethod instanceof CollectionsPaymentMethodDTO) {
-                    $paymentMethod->setCollectionId($collection->IDCobranza);
-                    $collection->collectionPaymentMethod()->create($paymentMethod->toArray());
-                }
-            }
+            $this->processCollectionDetails($collection, $collectionDTO->getCollectionDetail());
+            $this->processCollectionPaymentMethods($collection, $collectionDTO->getCollectionPaymentMethod());
 
             return $collection;
         });
     }
+
+    private function createOrUpdateCollection(CollectionDTOInterface $collectionDTO, ?CollectionModel $existingCollection): CollectionModel {
+        if (empty($existingCollection)) {
+            return CollectionModel::create($collectionDTO->toArray());
+        }
+
+        $existingCollection->update($collectionDTO->toArray());
+        return $existingCollection->refresh();
+    }
+
+    private function processCollectionDetails(CollectionModel $collection, array $details): void {
+        foreach ($details as $detail) {
+            if ($detail instanceof CollectionDetailDTO) {
+                $detail->setCollectionId($collection->IDCobranza);
+                $collection->collectionDetails()->create($detail->toArray());
+            }
+        }
+    }
+
+    private function processCollectionPaymentMethods(CollectionModel $collection, array $paymentMethods): void {
+        foreach ($paymentMethods as $paymentMethod) {
+            if ($paymentMethod instanceof CollectionsPaymentMethodDTO) {
+                $paymentMethod->setCollectionId($collection->IDCobranza);
+                $collection->collectionPaymentMethod()->create($paymentMethod->toArray());
+            }
+        }
+    }
+
 
     private function getDefaultNumberForUser(int $userId): string
     {

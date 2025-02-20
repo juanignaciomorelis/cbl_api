@@ -47,8 +47,8 @@ class CollectionService extends Service
         }
 
         $collection = $this->collectionRepository->createCollectionWithDetailsAndPaymentMethod(
-            $user,
-            $collectionDTO
+            $collectionDTO,
+            $collection
         );
 
         $this->seatService->addOrUpdateCollectionSeat(

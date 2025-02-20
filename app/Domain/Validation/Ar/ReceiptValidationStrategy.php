@@ -9,6 +9,7 @@ use App\Enums\ChannelEnum;
 use App\Enums\DocumentTypeEnum;
 use App\Enums\ModeTypeEnum;
 use App\Enums\ReceiptTypeEnum;
+use App\Exceptions\ContabiliumException;
 use App\Models\Persona;
 use App\Models\Receipt;
 use App\Models\Usuario;
@@ -73,6 +74,10 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         $this->data = $data;
         $factory->setItems($data['items'] ?? []);
         $factory->setTaxes($data['taxes'] ?? []);
+
+        $totalNetAmount = $factory->getSubTotalWithVAT() + $factory->getTotalTaxes();
+
+        throw_if($totalNetAmount == 0 && $factory->getSubtotal() == 0, new ContabiliumException('INVOICE_TOTAL_ZERO_NOT_ALLOWED'));
 
         $rules = [
             'id' => [

@@ -44,7 +44,7 @@ class CreateAutomaticCollection
 
         [$collectionId, $isCollectionOK] = $this->checkCollections($event);
 
-        if ($this->collectionRepository->reconciledCollection($this->boxRepository, $collectionId) || !$isCollectionOK) {
+        if ($this->collectionRepository->reconciledCollection($this->boxRepository, $collectionId) && !$isCollectionOK) {
             return;
         }
 

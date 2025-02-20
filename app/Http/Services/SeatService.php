@@ -12,7 +12,6 @@ use App\Models\Usuario;
 use App\Repositories\Mssql\ReceiptDetailRepository;
 use App\Repositories\Mssql\SeatRepository;
 use DateTime;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -33,15 +32,10 @@ class SeatService extends Service
      */
     public function addOrUpdateSaleEntry(Usuario $user, ?Receipt $receipt): void
     {
-        $receipt->load([
-            'receiptDetails:IDDetalle,IDComprobante,IDPlanDeCuenta,PrecioUnitario,Bonificacion,Cantidad,IDConcepto,IDMoneda',
-            'receiptDetails.conceptModel:IDConcepto,Tipo,IDPlanDeCuentaMercaderia,IDMoneda,AplicaRG5329',
-            'receiptTaxes:IDTributo,Descripcion,Iva,Importe'
-        ]);
         $user->load('configuracionplandecuentas');
 
-        $receiptDetail = $receipt->receiptDetails;
-        $receiptTaxes = $receipt->receiptTaxes;
+        $receiptDetail = $receipt->receiptDetails()->with('conceptModel')->get();
+        $receiptTaxes = $receipt->receiptTaxes()->get();
         $hasTo = !ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? 'D' : 'H';
         $haveTo = !ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? 'H' : 'D';
 
@@ -52,15 +46,8 @@ class SeatService extends Service
         $config = $user->configuracionplandecuentas;
         throw_if(empty($config), new ContabiliumException('CONFIG_ACCOUNT_PLAN_NOT_FOUND'));
 
-        $userConfigs = Cache::remember("user_{$user->id}_configs", 600, function () use ($user) {
-            return [
-                'inventory' => $user->config()->where('Nombre', 'ValuacionInventario')->value('Valor'),
-                'currency' => $user->monedas()->where('PorDefecto', true)->value('IDMoneda')
-            ];
-        });
-
-        $userConfig = $userConfigs['inventory'];
-        $currencyId = $userConfigs['currency'];
+        $userConfig = $user->config()->where('Nombre', 'ValuacionInventario')->value('Valor');
+        $currencyId = $user->monedas()->where('PorDefecto', true)->value('IDMoneda');
 
         $payloadSeatDetail = [];
 
@@ -221,7 +208,7 @@ class SeatService extends Service
             $amount = 0;
 
             $details = $receiptDetail->filter(function ($detail) use ($accountPlanId) {
-                return $detail->IDPlanDeCuenta === $accountPlanId;
+                return $detail->IDPlanDeCuenta == $accountPlanId;
             });
 
             foreach ($details as $detail) {
@@ -266,6 +253,7 @@ class SeatService extends Service
                         $listCMV[$merchandiseId] = $itemCMV;
                     }
                 }
+
             }
 
             $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
@@ -583,12 +571,12 @@ class SeatService extends Service
 
             if ($defaultCurrencyId < $currencyId) {
                 return round($amount * $exchangeRate, 2);
-            } else {
-                return round($amount, 2) / $exchangeRate;
             }
+
+            return round($amount, 2) / $exchangeRate;
         }
 
-        return round($amount, 2);
+        return $amount;
     }
 
     private function calculatePerceptionIvaRG5329($receiptDetails): float
@@ -631,9 +619,8 @@ class SeatService extends Service
         } else {
             if ($currencyIdAx == $defaultCurrencyId) {
                 return $amount / $exchangeRate;
-            } else {
-                return $amount * $exchangeRate;
             }
+            return $amount * $exchangeRate;
         }
     }
 

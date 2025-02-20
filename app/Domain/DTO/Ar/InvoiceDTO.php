@@ -203,8 +203,8 @@ class InvoiceDTO implements InvoiceDTOInterface
             "Tipo" => $this->type,
             "FechaComprobante" => $this->receiptDate,
             "FechaVencimiento" => $this->expirationDate,
-            "ImporteTotalNeto" => $totalNetAmount,
-            "ImporteTotalBruto" => $this->getSubtotal(),
+            "ImporteTotalNeto" => round($totalNetAmount, 2),
+            "ImporteTotalBruto" => round($this->getSubtotal(), 2),
             "CondicionVenta" => $this->salesCondition,
             "Numero" => (int)$this->number,
             "TipoConcepto" => $this->typeConcept,
@@ -247,11 +247,10 @@ class InvoiceDTO implements InvoiceDTOInterface
             "PercepcionIVARG53293" => $this->VATPerceptionRG53293,
             "PercepcionIVARG532915" => $this->VATPerceptionRG532915,
             "ObservacionesAFIP" => $this->afipObservations,
+            "Saldo" => 0
         ];
 
-        if (!$this->id) {
-            $payload['Saldo'] = $totalNetAmount;
-        }
+        //$payload['Saldo'] = !empty($this->id) ? $totalNetAmount : 0;
 
         return array_filter($payload, function ($value) {
             return !is_null($value);
