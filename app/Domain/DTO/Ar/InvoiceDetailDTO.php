@@ -94,7 +94,7 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
             'IDConcepto' => $this->conceptId,
             'IDAbono' => $this->subscriptionId,
             'IDPlanDeCuenta' => $this->accountPlanId,
-            'IDMoneda' => $this->currencyId,
+            'IDMoneda' => $this->currencyId ?? $this->fetchCurrencyIdFromConcept(),
             'IDCategoria' => $this->categoryId,
             'IDInventario' => $this->inventoryId,
         ];
@@ -228,4 +228,15 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
     {
         return !empty($item[$key]) ? (int)$item[$key] : (!empty($item[$alternativeKey]) ? (int)$item[$alternativeKey] : null);
     }
+
+    private function fetchCurrencyIdFromConcept(): ?int
+    {
+        if (empty($this->conceptId)) {
+            return null;
+        }
+
+        $repository = resolve(ConceptsRepository::class);
+        return $repository->getConceptById($this->conceptId)?->IDMoneda;
+    }
+
 }

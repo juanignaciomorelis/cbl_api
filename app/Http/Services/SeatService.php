@@ -9,8 +9,10 @@ use App\Models\CollectionModel;
 use App\Models\Receipt;
 use App\Models\Seat;
 use App\Models\Usuario;
+use App\Repositories\Mssql\ReceiptDetailRepository;
 use App\Repositories\Mssql\SeatRepository;
 use DateTime;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -29,295 +31,297 @@ class SeatService extends Service
     /**
      * @throws \Throwable
      */
-    public function addOrUpdateSaleEntry(Usuario $user, Receipt $receipt): void
+    public function addOrUpdateSaleEntry(Usuario $user, ?Receipt $receipt): void
     {
-        DB::beginTransaction();
-        try {
-            if ($user->isCorporatePlan()) {
+        $receipt->load([
+            'receiptDetails:IDDetalle,IDComprobante,IDPlanDeCuenta,PrecioUnitario,Bonificacion,Cantidad,IDConcepto,IDMoneda',
+            'receiptDetails.conceptModel:IDConcepto,Tipo,IDPlanDeCuentaMercaderia,IDMoneda,AplicaRG5329',
+            'receiptTaxes:IDTributo,Descripcion,Iva,Importe'
+        ]);
+        $user->load('configuracionplandecuentas');
 
-                $receiptDetail = $receipt->receiptDetails()->with('conceptModel')->get();
-                $receiptTaxes = $receipt->receiptTaxes()->get();
-                $config = $user->configuracionplandecuentas;
-                $payloadSeatDetail = [];
+        $receiptDetail = $receipt->receiptDetails;
+        $receiptTaxes = $receipt->receiptTaxes;
+        $hasTo = !ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? 'D' : 'H';
+        $haveTo = !ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? 'H' : 'D';
 
-                throw_if(empty($config), new ContabiliumException('CONFIG_ACCOUNT_PLAN_NOT_FOUND'));
+        if (!$user->isCorporatePlan()) {
+            return;
+        }
 
-                if (empty($receipt) && empty($receiptDetail)) {
-                    return;
-                }
+        $config = $user->configuracionplandecuentas;
+        throw_if(empty($config), new ContabiliumException('CONFIG_ACCOUNT_PLAN_NOT_FOUND'));
 
-                $detailsWithoutAccountPlan = $receiptDetail->filter(function ($detail) {
-                    return empty($detail->IDPlanDeCuenta);
-                });
+        $userConfigs = Cache::remember("user_{$user->id}_configs", 600, function () use ($user) {
+            return [
+                'inventory' => $user->config()->where('Nombre', 'ValuacionInventario')->value('Valor'),
+                'currency' => $user->monedas()->where('PorDefecto', true)->value('IDMoneda')
+            ];
+        });
 
-                if ($detailsWithoutAccountPlan->isNotEmpty()) {
+        $userConfig = $userConfigs['inventory'];
+        $currencyId = $userConfigs['currency'];
 
-                    if ($config) {
-                        $detailsWithoutAccountPlan->each(function ($detail) use ($config) {
-                            $detail->IDPlanDeCuenta = $config->IDPlanDeCuenta;
-                            $detail->save();
-                        });
-                    }
-                }
+        $payloadSeatDetail = [];
 
-                $seat = $this->repository->getByReceiptId($receipt->IDComprobante, $user->IDUsuario);
+        if (!$receipt?->receiptDetails?->isNotEmpty()) {
+            return;
+        }
 
-                if (!empty($seat) && !empty($seat->details)) {
-                    $seat->details()->delete();
-                }
+        $seat = $this->repository->getByReceiptId($receipt->IDComprobante, $user->IDUsuario);
 
-                $currencyId = $user->monedas()->where('PorDefecto', true)->value('IDMoneda');
+        if (!empty($seat) && !empty($seat->details)) {
+            $seat->details()->delete();
+        }
 
-                $payloadSeat = $this->buildPayloadSeat($seat, $user, $receipt);
-                $hasTo = !ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? 'D' : 'H';
-                $haveTo = !ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? 'H' : 'D';
+        $payloadSeat = $this->buildPayloadSeat($seat, $user, $receipt);
 
-                $totalPerceptionIva = $receipt->PercepcionIVA > 0 ? ($receipt->PercepcionIVA * $receipt->ImporteTotalBruto) / 100 : 0;
-                $totalIva = round($receipt->ImporteTotalNeto - $receipt->ImporteTotalBruto - $totalPerceptionIva, 2);
+        $totalPerceptionIva = $receipt->PercepcionIVA > 0 ? ($receipt->PercepcionIVA * $receipt->ImporteTotalBruto) / 100 : 0;
+        $totalIva = round($receipt->ImporteTotalNeto - $receipt->ImporteTotalBruto - $totalPerceptionIva, 2);
 
-                $totalTax = $receiptTaxes->filter(function ($tax) {
-                    return !str_contains($tax->Descripcion, self::EXCLUDED_TAX_DESCRIPTION);
-                })->sum('Importe');
+        $totalTax = $receiptTaxes->filter(function ($tax) {
+            return !str_contains($tax->Descripcion, self::EXCLUDED_TAX_DESCRIPTION);
+        })->sum('Importe');
 
-                if ($totalTax > 0) {
-                    $totalIva -= $totalTax;
-                }
+        if ($totalTax > 0) {
+            $totalIva -= $totalTax;
+        }
 
-                $totalPerceptionIIBB = 0;
+        $totalPerceptionIIBB = 0;
 
-                if (!empty($receipt->PercepcionIIBB) && $receipt->PercepcionIIBB > 0) {
-                    $totalPerceptionIIBB = ($receipt->PercepcionIIBB * $receipt->ImporteTotalBruto) / 100;
+        if (!empty($receipt->PercepcionIIBB) && $receipt->PercepcionIIBB > 0) {
+            $totalPerceptionIIBB = ($receipt->PercepcionIIBB * $receipt->ImporteTotalBruto) / 100;
 
-                    if (!empty($receipt->IDJurisdiccion)) {
-                        $configAdditionalAccountPlan = AdditionalAccountPlanConfiguration::getByJurisdictionId($receipt->IDJurisdiccion);
+            if (!empty($receipt->IDJurisdiccion)) {
+                $configAdditionalAccountPlan = AdditionalAccountPlanConfiguration::getByJurisdictionId($receipt->IDJurisdiccion);
 
-                        if (!empty($configAdditionalAccountPlan)) {
-                            $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                                $totalPerceptionIIBB,
-                                $configAdditionalAccountPlan->IDPlanDeCuenta,
-                                $haveTo,
-                                $receipt->IDMoneda,
-                                $currencyId,
-                                $receipt->TipoDeCambio
-                            );
-                        } else {
-                            $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                                $totalPerceptionIIBB,
-                                $config->IDCtaIIBB,
-                                $haveTo,
-                                $receipt->IDMoneda,
-                                $currencyId,
-                                $receipt->TipoDeCambio
-                            );
-                        }
-                    } else {
-                        $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                            $totalPerceptionIIBB,
-                            $config->IDCtaIIBB,
-                            $haveTo,
-                            $receipt->IDMoneda,
-                            $currencyId,
-                            $receipt->TipoDeCambio
-                        );
-                    }
-
-                    $totalIva -= $totalPerceptionIIBB;
-                }
-
-                if ($totalIva > 0) {
-                    $totalPerceptionRG5329 = $this->calculatePerceptionIvaRG5329($receiptDetail);
-
-                    $taxRG5329 = $receiptTaxes->filter(function ($tax) {
-                        return str_contains($tax->Descripcion, self::EXCLUDED_TAX_DESCRIPTION) && in_array($tax->Iva, [3.0, 1.5]);
-                    })->sum('Importe');
-
-                    if ($taxRG5329 > 0) {
-                        $totalPerceptionRG5329 += $taxRG5329;
-                    }
-
-                    if (($receipt->AplicaPercepcionRG5329 || $taxRG5329 > 0) && $totalPerceptionRG5329 > 0) {
-                        $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                            $totalPerceptionRG5329,
-                            $config->IDCtaPercepcionIVA,
-                            $haveTo,
-                            $receipt->IDMoneda,
-                            $currencyId,
-                            $receipt->TipoDeCambio
-                        );
-
-                        $totalIvaDebitTax = $totalIva - $totalPerceptionRG5329;
-
-                        $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                            $totalIvaDebitTax,
-                            $config->IDCtaIVADebitoFiscal,
-                            $haveTo,
-                            $receipt->IDMoneda,
-                            $currencyId,
-                            $receipt->TipoDeCambio
-                        );
-                    } else {
-                        $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                            $totalIva,
-                            $config->IDCtaIVADebitoFiscal,
-                            $haveTo,
-                            $receipt->IDMoneda,
-                            $currencyId,
-                            $receipt->TipoDeCambio
-                        );
-                    }
-                }
-
-                if ($totalTax > 0) {
+                if (!empty($configAdditionalAccountPlan)) {
                     $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                        $totalTax,
-                        $config->IDCtaImpInternos,
+                        $totalPerceptionIIBB,
+                        $configAdditionalAccountPlan->IDPlanDeCuenta,
+                        $haveTo,
+                        $receipt->IDMoneda,
+                        $currencyId,
+                        $receipt->TipoDeCambio
+                    );
+                } else {
+                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
+                        $totalPerceptionIIBB,
+                        $config->IDCtaIIBB,
                         $haveTo,
                         $receipt->IDMoneda,
                         $currencyId,
                         $receipt->TipoDeCambio
                     );
                 }
-
-                $totalNotTaxes = 0;
-
-                if ($totalPerceptionIva > 0) {
-                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                        $totalPerceptionIva,
-                        $config->IDCtaPercepcionIVA,
-                        $haveTo,
-                        $receipt->IDMoneda,
-                        $currencyId,
-                        $receipt->TipoDeCambio
-                    );
-                }
-
-                if ($receipt->ImporteNoGrabado > 0) {
-                    $totalNotTaxes = $receipt->ImporteNoGrabado;
-                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                        $totalNotTaxes,
-                        $config->IDCtaConceptosNoGravadosxVentas,
-                        $haveTo,
-                        $receipt->IDMoneda,
-                        $currencyId,
-                        $receipt->TipoDeCambio
-                    );
-                }
-
-                $totalAmounts = 0;
-                //$totalAmountsWithoutDec = 0;
-                $cmv = 0;
-                $listCMV = [];
-                $userConfig = $user->config()->where('Nombre', 'ValuacionInventario')->first();
-
-                $groupedDetails = $receiptDetail->filter(function ($detail) {
-                    return !is_null($detail->IDPlanDeCuenta);
-                })->groupBy('IDPlanDeCuenta');
-
-                foreach ($groupedDetails as $item) {
-                    $itemCMV = 0;
-                    $accountPlanId = $item->first()->IDPlanDeCuenta;
-                    $amount = 0;
-
-                    $details = $receiptDetail->filter(function ($detail) use ($accountPlanId) {
-                        return $detail->IDPlanDeCuenta === $accountPlanId;
-                    });
-
-                    foreach ($details as $detail) {
-                        $amountItem = $detail->PrecioUnitario;
-
-                        if ($detail->Bonificacion > 0) {
-                            $amountItem = $amountItem - (($amountItem * $detail->Bonificacion) / 100);
-                        }
-
-                        $amountItem *= $detail->Cantidad;
-                        $amount += $amountItem;
-
-                        if (!empty($detail->conceptModel) && $detail->conceptModel->Tipo != "S") {
-                            $merchandiseId = $detail->conceptModel->IDPlanDeCuentaMercaderia ?? $config->IDCtaMercaderia;
-
-                            if ($detail->conceptModel->Tipo == "P") {
-                                if (empty($userConfig) || $userConfig->Valor == 1) {
-                                    $priceMediumWeighted = $this->getWeightedAveragePrice($detail->IDConcepto, $receipt->FechaComprobante);
-                                    $valueAccordingCurrencyProductORpt = $this->getValueAccordingCurrencyProductORpt($priceMediumWeighted * $detail->Cantidad, $receipt->TipoDeCambio, $receipt->IDMoneda, $detail->conceptModel->IDMoneda, $currencyId);
-                                    $itemCMV = !empty($detail->IDMoneda) ? $valueAccordingCurrencyProductORpt : $priceMediumWeighted * $detail->Cantidad;
-                                } else {
-                                    $priceFIFOLIFO = $this->getFIFOLIFOPrice($detail, $receipt->FechaComprobante, $user->IDUsuario, $this->getValuationInventory($userConfig));
-                                    $valueAccordingCurrencyProductORpt = $this->getValueAccordingCurrencyProductORpt($priceFIFOLIFO, $receipt->TipoDeCambio, $receipt->IDMoneda, $detail->conceptModel->IDMoneda, $currencyId);
-                                    $itemCMV = !empty($detail->IDMoneda) ? $valueAccordingCurrencyProductORpt : $priceFIFOLIFO;
-                                }
-                            } elseif ($detail->conceptModel->Tipo == "C") {
-                                if (empty($userConfig) || $userConfig->Valor == 1) {
-                                    $priceMediumWeighted = $this->getWeightedAveragePriceCombo($detail->IDConcepto, $receipt->FechaComprobante);
-                                    $valueAccordingCurrencyProductORpt = $this->getValueAccordingCurrencyProductORpt($priceMediumWeighted * $detail->Cantidad, $receipt->TipoDeCambio, $receipt->IDMoneda, $detail->conceptModel->IDMoneda, $currencyId);
-                                    $itemCMV = !empty($detail->IDMoneda) ? $valueAccordingCurrencyProductORpt : $priceMediumWeighted * $detail->Cantidad;
-                                } else {
-                                    $priceFIFOLIFO = $this->getFIFOLIFOPriceCombo($detail, $receipt->FechaComprobante, $user->IDUsuario, $this->getValuationInventory($userConfig));
-                                    $valueAccordingCurrencyProductORpt = $this->getValueAccordingCurrencyProductORpt($priceFIFOLIFO, $receipt->TipoDeCambio, $receipt->IDMoneda, $detail->conceptModel->IDMoneda, $currencyId);
-                                    $itemCMV = !empty($detail->IDMoneda) ? $valueAccordingCurrencyProductORpt : $priceFIFOLIFO;
-                                }
-                            }
-
-                            $cmv += $itemCMV;
-                            if (!empty($listCMV[$merchandiseId])) {
-                                $listCMV[$merchandiseId] += $itemCMV;
-                            } else {
-                                $listCMV[$merchandiseId] = $itemCMV;
-                            }
-                        }
-                    }
-
-                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                        $amount,
-                        $accountPlanId,
-                        $haveTo,
-                        $receipt->IDMoneda,
-                        $currencyId,
-                        $receipt->TipoDeCambio
-                    );
-
-                    $totalAmounts += $amount;
-                    //$totalAmountsWithoutDec += $amount;
-                }
-
-                if ($cmv > 0 && !empty($listCMV)) {
-                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                        $cmv,
-                        $config->IDCtaCMV,
-                        $hasTo,
-                        $receipt->IDMoneda,
-                        $currencyId,
-                        $receipt->TipoDeCambio
-                    );
-                    foreach ($listCMV as $key => $value) {
-                        $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                            $value,
-                            $key,
-                            $haveTo,
-                            $receipt->IDMoneda,
-                            $currencyId,
-                            $receipt->TipoDeCambio
-                        );
-                    }
-                }
-
-                $totalDebit = $totalAmounts + $totalIva + $totalTax + $totalPerceptionIva + $totalPerceptionIIBB + $totalNotTaxes;
+            } else {
                 $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                    $totalDebit,
-                    $config->IDCtaDeudoresPorVentas,
-                    $hasTo,
+                    $totalPerceptionIIBB,
+                    $config->IDCtaIIBB,
+                    $haveTo,
                     $receipt->IDMoneda,
                     $currencyId,
                     $receipt->TipoDeCambio
                 );
-                if (!$this->validateDoubleEntry($payloadSeatDetail)) {
-                    throw new ContabiliumException('DOUBLE_ENTRY_ERROR');
+            }
+
+            $totalIva -= $totalPerceptionIIBB;
+        }
+
+        if ($totalIva > 0) {
+            $totalPerceptionRG5329 = $this->calculatePerceptionIvaRG5329($receiptDetail);
+
+            $taxRG5329 = $receiptTaxes->filter(function ($tax) {
+                return str_contains($tax->Descripcion, self::EXCLUDED_TAX_DESCRIPTION) && in_array($tax->Iva, [3.0, 1.5]);
+            })->sum('Importe');
+
+            if ($taxRG5329 > 0) {
+                $totalPerceptionRG5329 += $taxRG5329;
+            }
+
+            if (($receipt->AplicaPercepcionRG5329 || $taxRG5329 > 0) && $totalPerceptionRG5329 > 0) {
+                $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
+                    $totalPerceptionRG5329,
+                    $config->IDCtaPercepcionIVA,
+                    $haveTo,
+                    $receipt->IDMoneda,
+                    $currencyId,
+                    $receipt->TipoDeCambio
+                );
+
+                $totalIvaDebitTax = $totalIva - $totalPerceptionRG5329;
+
+                $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
+                    $totalIvaDebitTax,
+                    $config->IDCtaIVADebitoFiscal,
+                    $haveTo,
+                    $receipt->IDMoneda,
+                    $currencyId,
+                    $receipt->TipoDeCambio
+                );
+            } else {
+                $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
+                    $totalIva,
+                    $config->IDCtaIVADebitoFiscal,
+                    $haveTo,
+                    $receipt->IDMoneda,
+                    $currencyId,
+                    $receipt->TipoDeCambio
+                );
+            }
+        }
+
+        if ($totalTax > 0) {
+            $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
+                $totalTax,
+                $config->IDCtaImpInternos,
+                $haveTo,
+                $receipt->IDMoneda,
+                $currencyId,
+                $receipt->TipoDeCambio
+            );
+        }
+
+        $totalNotTaxes = 0;
+
+        if ($totalPerceptionIva > 0) {
+            $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
+                $totalPerceptionIva,
+                $config->IDCtaPercepcionIVA,
+                $haveTo,
+                $receipt->IDMoneda,
+                $currencyId,
+                $receipt->TipoDeCambio
+            );
+        }
+
+        if ($receipt->ImporteNoGrabado > 0) {
+            $totalNotTaxes = $receipt->ImporteNoGrabado;
+            $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
+                $totalNotTaxes,
+                $config->IDCtaConceptosNoGravadosxVentas,
+                $haveTo,
+                $receipt->IDMoneda,
+                $currencyId,
+                $receipt->TipoDeCambio
+            );
+        }
+
+        $totalAmounts = 0;
+        $cmv = 0;
+        $listCMV = [];
+
+        $groupedDetails = $receiptDetail->filter(function ($detail) {
+            return !is_null($detail->IDPlanDeCuenta);
+        })->groupBy('IDPlanDeCuenta');
+
+        foreach ($groupedDetails as $item) {
+            $itemCMV = 0;
+            $accountPlanId = $item->first()->IDPlanDeCuenta;
+            $amount = 0;
+
+            $details = $receiptDetail->filter(function ($detail) use ($accountPlanId) {
+                return $detail->IDPlanDeCuenta === $accountPlanId;
+            });
+
+            foreach ($details as $detail) {
+                $amountItem = $detail->PrecioUnitario;
+
+                if ($detail->Bonificacion > 0) {
+                    $amountItem = $amountItem - (($amountItem * $detail->Bonificacion) / 100);
                 }
 
-                $seat = $this->repository->createOrUpdateSeat($seat, $payloadSeat);
+                $amountItem *= $detail->Cantidad;
+                $amount += $amountItem;
 
-                $seat->details()->createMany($payloadSeatDetail);
-                DB::commit();
+                if (!empty($detail->conceptModel) && $detail->conceptModel->Tipo != "S") {
+                    $merchandiseId = $detail->conceptModel->IDPlanDeCuentaMercaderia ?? $config->IDCtaMercaderia;
+
+                    if ($detail->conceptModel->Tipo == "P") {
+                        if (empty($userConfig) || $userConfig == 1) {
+                            $priceMediumWeighted = $this->getWeightedAveragePrice($detail->IDConcepto, $receipt->FechaAlta);
+                            $valueAccordingCurrencyProductORpt = $this->getValueAccordingCurrencyProductORpt($priceMediumWeighted * $detail->Cantidad, $receipt->TipoDeCambio, $receipt->IDMoneda, $detail->conceptModel->IDMoneda, $currencyId);
+                            $itemCMV = !empty($detail->IDMoneda) ? $valueAccordingCurrencyProductORpt : $priceMediumWeighted * $detail->Cantidad;
+                        } else {
+                            $priceFIFOLIFO = $this->getFIFOLIFOPrice($detail, $receipt->FechaAlta, $user->IDUsuario, $this->getValuationInventory($userConfig));
+                            $valueAccordingCurrencyProductORpt = $this->getValueAccordingCurrencyProductORpt($priceFIFOLIFO, $receipt->TipoDeCambio, $receipt->IDMoneda, $detail->conceptModel->IDMoneda, $currencyId);
+                            $itemCMV = !empty($detail->IDMoneda) ? $valueAccordingCurrencyProductORpt : $priceFIFOLIFO;
+                        }
+                    } elseif ($detail->conceptModel->Tipo == "C") {
+                        if (empty($userConfig) || $userConfig == 1) {
+                            $priceMediumWeighted = $this->getWeightedAveragePriceCombo($detail->IDConcepto, $receipt->FechaAlta);
+                            $valueAccordingCurrencyProductORpt = $this->getValueAccordingCurrencyProductORpt($priceMediumWeighted * $detail->Cantidad, $receipt->TipoDeCambio, $receipt->IDMoneda, $detail->conceptModel->IDMoneda, $currencyId);
+                            $itemCMV = !empty($detail->IDMoneda) ? $valueAccordingCurrencyProductORpt : $priceMediumWeighted * $detail->Cantidad;
+                        } else {
+                            $priceFIFOLIFO = $this->getFIFOLIFOPriceCombo($detail, $receipt->FechaAlta, $user->IDUsuario, $this->getValuationInventory($userConfig));
+                            $valueAccordingCurrencyProductORpt = $this->getValueAccordingCurrencyProductORpt($priceFIFOLIFO, $receipt->TipoDeCambio, $receipt->IDMoneda, $detail->conceptModel->IDMoneda, $currencyId);
+                            $itemCMV = !empty($detail->IDMoneda) ? $valueAccordingCurrencyProductORpt : $priceFIFOLIFO;
+                        }
+                    }
+
+                    $cmv += $itemCMV;
+                    if (!empty($listCMV[$merchandiseId])) {
+                        $listCMV[$merchandiseId] += $itemCMV;
+                    } else {
+                        $listCMV[$merchandiseId] = $itemCMV;
+                    }
+                }
             }
+
+            $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
+                $amount,
+                $accountPlanId,
+                $haveTo,
+                $receipt->IDMoneda,
+                $currencyId,
+                $receipt->TipoDeCambio
+            );
+
+            $totalAmounts += $amount;
+        }
+
+        if ($cmv > 0 && !empty($listCMV)) {
+            $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
+                $cmv,
+                $config->IDCtaCMV,
+                $hasTo,
+                $receipt->IDMoneda,
+                $currencyId,
+                $receipt->TipoDeCambio
+            );
+            foreach ($listCMV as $key => $value) {
+                $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
+                    $value,
+                    $key,
+                    $haveTo,
+                    $receipt->IDMoneda,
+                    $currencyId,
+                    $receipt->TipoDeCambio
+                );
+            }
+        }
+
+        $totalDebit = $totalAmounts + $totalIva + $totalTax + $totalPerceptionIva + $totalPerceptionIIBB + $totalNotTaxes;
+        $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
+            $totalDebit,
+            $config->IDCtaDeudoresPorVentas,
+            $hasTo,
+            $receipt->IDMoneda,
+            $currencyId,
+            $receipt->TipoDeCambio
+        );
+
+        if (!$this->validateDoubleEntry($payloadSeatDetail)) {
+            throw new ContabiliumException('DOUBLE_ENTRY_ERROR');
+        }
+
+        DB::beginTransaction();
+        try {
+            resolve(ReceiptDetailRepository::class)
+                ->updateReceiptDetailsAccountPlan($receipt->IDComprobante, $config->CtasFiltroVentas);
+            $seat = $this->repository->createOrUpdateSeat($seat, $payloadSeat);
+            $seat->details()->createMany($payloadSeatDetail);
+            DB::commit();
         } catch (\Throwable $e) {
             DB::rollBack();
             Log::info('storeSeat_invoice_code_error', [$e->getMessage()]);
@@ -331,253 +335,150 @@ class SeatService extends Service
      */
     public function addOrUpdateCollectionSeat(Usuario $user, CollectionModel $collectionModel, bool $isCreditNote = false): void
     {
-        DB::beginTransaction();
-        try {
-            if ($user->isCorporatePlan()) {
-                $config = $user->configuracionplandecuentas;
-                $currencyId = $user->monedas()->where('PorDefecto', true)->value('IDMoneda');
-                $collectionDetails = $collectionModel->collectionDetails()
-                    ->with('receipt')
-                    ->get();
-                $collectionPaymentMethod = $collectionModel->collectionPaymentMethod()
-                    ->with('bank.bankAccountPlan', 'box.cajaplandecuenta')
-                    ->get();
-                $collectionWithholdings = $collectionModel->collectionWithholdings()->get();
-                $payloadSeatDetail = [];
+        if (!$user->isCorporatePlan()) {
+            return;
+        }
 
-                $seat = $this->repository->getByCollectionId($collectionModel->IDCobranza, $user->IDUsuario);
+        $config = $user->configuracionplandecuentas;
+        $currencyId = $user->monedas()->where('PorDefecto', true)->value('IDMoneda');
+        $collectionDetails = $collectionModel->collectionDetails()->with('receipt')->get();
+        $collectionPaymentMethod = $collectionModel->collectionPaymentMethod()->with('bank.bankAccountPlan', 'box.cajaplandecuenta')->get();
+        $collectionWithholdings = $collectionModel->collectionWithholdings()->get();
+        $payloadSeatDetail = [];
 
-                if (!empty($seat) && !empty($seat->details)) {
-                    $seat->details()->delete();
+        $seat = $this->repository->getByCollectionId($collectionModel->IDCobranza, $user->IDUsuario);
+
+        if (!empty($seat) && !empty($seat->details)) {
+            $seat->details()->delete();
+        }
+
+        $payloadSeat = $this->buildPayloadSeat($seat, $user, $collectionModel, $collectionDetails);
+        $accountPlanId = null;
+
+        foreach ($collectionPaymentMethod as $paymentMethod) {
+            $formaDePago = strtolower($paymentMethod->FormaDePago);
+            $importe = $isCreditNote ? $paymentMethod->Importe * -1 : $paymentMethod->Importe;
+            $tipoAsiento = $isCreditNote ? 'H' : 'D';
+
+            if (in_array($formaDePago, ['depósito', 'débito', 'transferencia', 'mercado pago', 'payu'])) {
+                $bankPlan = $paymentMethod->bank->bankAccountPlan;
+                if (!empty($bankPlan)) {
+                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail($importe, $bankPlan->IDPlanDeCuenta, $tipoAsiento, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
+                    $accountPlanId = $bankPlan->IDPlanDeCuenta;
+                } else {
+                    throw new ContabiliumException('BANK_ACCOUNT_NOT_CREATED');
                 }
-
-                $payloadSeat = $this->buildPayloadSeat($seat, $user, $collectionModel, $collectionDetails);
-                $accountPlanId = null;
-                foreach ($collectionPaymentMethod as $paymentMethod) {
-                    if (in_array(strtolower($paymentMethod->FormaDePago), ['depósito', 'débito', 'transferencia', 'mercado pago', 'payu'])) {
-                        $bankPlan = $paymentMethod->bank->bankAccountPlan;
-                        if (!empty($bankPlan)) {
-                            $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                                $isCreditNote ? $paymentMethod->Importe * -1 : $paymentMethod->Importe,
-                                $bankPlan->IDPlanDeCuenta,
-                                $isCreditNote ? 'H' : 'D',
-                                $collectionModel->IDMoneda,
-                                $currencyId,
-                                $collectionModel->TipoDeCambio
-                            );
-                            $accountPlanId = $bankPlan->IDPlanDeCuenta;
-                        } else {
-                            throw new ContabiliumException('BANK_ACCOUNT_NOT_CREATED');
-                        }
-                    } else if (strtolower($paymentMethod->FormaDePago) == 'cheque') {
-                        $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                            $isCreditNote ? $paymentMethod->Importe * -1 : $paymentMethod->Importe,
-                            $config->IDCtaValoresADepositar,
-                            $isCreditNote ? 'H' : 'D',
-                            $collectionModel->IDMoneda,
-                            $currencyId,
-                            $collectionModel->TipoDeCambio
-                        );
-                        $accountPlanId = $config->IDCtaValoresADepositar;
-                    } else if (strtolower($paymentMethod->FormaDePago) == 'efectivo') {
-                        $planBox = $paymentMethod->box->cajaplandecuenta;
-
-                        if (!empty($planBox)) {
-                            $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                                $isCreditNote ? $paymentMethod->Importe * -1 : $paymentMethod->Importe,
-                                $planBox->IDPlanDeCuenta,
-                                $isCreditNote ? 'H' : 'D',
-                                $collectionModel->IDMoneda,
-                                $currencyId,
-                                $collectionModel->TipoDeCambio
-                            );
-                            $accountPlanId = $planBox->IDPlanDeCuenta;
-                        } else {
-                            throw new ContabiliumException('BOX_ACCOUNT_NOT_CREATED');
-                        }
-                    } else if (!$isCreditNote && strtolower($paymentMethod->FormaDePago) == 'nota de credito') {
-                        $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                            $paymentMethod->Importe,
-                            $config->IDCtaDeudoresPorVentas,
-                            'D',
-                            $collectionModel->IDMoneda,
-                            $currencyId,
-                            $collectionModel->TipoDeCambio
-                        );
-                        $accountPlanId = $config->IDCtaDeudoresPorVentas;
-                    } else if(!$isCreditNote && strtolower($paymentMethod->FormaDePago) == 'saldo a favor') {
-                        $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                            $paymentMethod->Importe,
-                            $config->IDCtaAnticipoCliente,
-                            'D',
-                            $collectionModel->IDMoneda,
-                            $currencyId,
-                            $collectionModel->TipoDeCambio
-                        );
-
-                        if (empty($accountPlanId)) {
-                            $accountPlanId = $config->IDCtaAnticipoCliente;
-                        }
-                    }
+            } elseif ($formaDePago == 'cheque') {
+                $payloadSeatDetail[] = $this->buildPayloadSeatDetail($importe, $config->IDCtaValoresADepositar, $tipoAsiento, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
+                $accountPlanId = $config->IDCtaValoresADepositar;
+            } elseif ($formaDePago == 'efectivo') {
+                $planBox = $paymentMethod->box->cajaplandecuenta;
+                if (!empty($planBox)) {
+                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail($importe, $planBox->IDPlanDeCuenta, $tipoAsiento, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
+                    $accountPlanId = $planBox->IDPlanDeCuenta;
+                } else {
+                    throw new ContabiliumException('BOX_ACCOUNT_NOT_CREATED');
                 }
+            } elseif (!$isCreditNote && $formaDePago == 'nota de credito') {
+                $payloadSeatDetail[] = $this->buildPayloadSeatDetail($paymentMethod->Importe, $config->IDCtaDeudoresPorVentas, 'D', $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
+                $accountPlanId = $config->IDCtaDeudoresPorVentas;
+            } elseif (!$isCreditNote && $formaDePago == 'saldo a favor') {
+                $payloadSeatDetail[] = $this->buildPayloadSeatDetail($paymentMethod->Importe, $config->IDCtaAnticipoCliente, 'D', $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
+                if (empty($accountPlanId)) {
+                    $accountPlanId = $config->IDCtaAnticipoCliente;
+                }
+            }
+        }
 
-                $IIBBAmountGlobal = 0;
+        $IIBBAmountGlobal = 0;
 
-                foreach ($collectionWithholdings as $withholding) {
-                    if ($withholding->Tipo == "Ganancias") {
-                        $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                            $isCreditNote ? $withholding->Importe * -1 : $withholding->Importe,
-                            $config->IDCtaRetGananciasSufrida,
-                            $isCreditNote ? 'H' : 'D',
-                            $collectionModel->IDMoneda,
-                            $currencyId,
-                            $collectionModel->TipoDeCambio
-                        );
-                    } else if ($withholding->Tipo == "IIBB") {
-                        if (!empty($withholding->IDJurisdiccion)) {
-                            $configAdditionalAccountPlan = AdditionalAccountPlanConfiguration::getByJurisdictionId($withholding->IDJurisdiccion, 'Retenciones_IIBB_Sufridas');
-                            if (!empty($configAdditionalAccountPlan)) {
-                                $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                                    $isCreditNote ? $withholding->Importe * -1 : $withholding->Importe,
-                                    $configAdditionalAccountPlan->IDPlanDeCuenta,
-                                    $isCreditNote ? 'H' : 'D',
-                                    $collectionModel->IDMoneda,
-                                    $currencyId,
-                                    $collectionModel->TipoDeCambio
-                                );
-                            } else {
-                                $IIBBAmountGlobal += $withholding->Importe;
-                            }
+        foreach ($collectionWithholdings as $withholding) {
+            $importe = $isCreditNote ? $withholding->Importe * -1 : $withholding->Importe;
+            $tipoAsiento = $isCreditNote ? 'H' : 'D';
+
+            switch ($withholding->Tipo) {
+                case "Ganancias":
+                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail($importe, $config->IDCtaRetGananciasSufrida, $tipoAsiento, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
+                    break;
+                case "IIBB":
+                    if (!empty($withholding->IDJurisdiccion)) {
+                        $configAdditionalAccountPlan = AdditionalAccountPlanConfiguration::getByJurisdictionId($withholding->IDJurisdiccion, 'Retenciones_IIBB_Sufridas');
+                        if (!empty($configAdditionalAccountPlan)) {
+                            $payloadSeatDetail[] = $this->buildPayloadSeatDetail($importe, $configAdditionalAccountPlan->IDPlanDeCuenta, $tipoAsiento, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
                         } else {
                             $IIBBAmountGlobal += $withholding->Importe;
                         }
-                    } else if ($withholding->Tipo == "IVA") {
-                        $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                            $isCreditNote ? $withholding->Importe * -1 : $withholding->Importe,
-                            $config->IDCtaRetIVASufrida,
-                            $isCreditNote ? 'H' : 'D',
-                            $collectionModel->IDMoneda,
-                            $currencyId,
-                            $collectionModel->TipoDeCambio
-                        );
-                    } else if ($withholding->Tipo == "SUSS") {
-                        $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                            $isCreditNote ? $withholding->Importe * -1 : $withholding->Importe,
-                            $config->IDCtaRetSUSSSufrida,
-                            $isCreditNote ? 'H' : 'D',
-                            $collectionModel->IDMoneda,
-                            $currencyId,
-                            $collectionModel->TipoDeCambio
-                        );
                     } else {
-                        $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                            $isCreditNote ? $withholding->Importe * -1 : $withholding->Importe,
-                            $config->IDCtaRetSegHigiene,
-                            $isCreditNote ? 'H' : 'D',
-                            $collectionModel->IDMoneda,
-                            $currencyId,
-                            $collectionModel->TipoDeCambio
-                        );
+                        $IIBBAmountGlobal += $withholding->Importe;
                     }
-                }
+                    break;
+                case "IVA":
+                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail($importe, $config->IDCtaRetIVASufrida, $tipoAsiento, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
+                    break;
+                case "SUSS":
+                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail($importe, $config->IDCtaRetSUSSSufrida, $tipoAsiento, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
+                    break;
+                default:
+                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail($importe, $config->IDCtaRetSegHigiene, $tipoAsiento, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
+                    break;
+            }
+        }
 
-                if ($IIBBAmountGlobal > 0) {
-                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                        $isCreditNote ? $IIBBAmountGlobal * -1 : $IIBBAmountGlobal,
-                        $config->IDCtaRetIIBBSufrida,
-                        $isCreditNote ? 'H' : 'D',
-                        $collectionModel->IDMoneda,
-                        $currencyId,
-                        $collectionModel->TipoDeCambio
-                    );
-                }
+        if ($IIBBAmountGlobal > 0) {
+            $payloadSeatDetail[] = $this->buildPayloadSeatDetail($isCreditNote ? $IIBBAmountGlobal * -1 : $IIBBAmountGlobal, $config->IDCtaRetIIBBSufrida, $isCreditNote ? 'H' : 'D', $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
+        }
 
-                $totalOnAccount = $collectionDetails->filter(function ($detail) {
-                    return !is_null($detail->IDComprobante);
-                })->sum('Importe');
+        $totalOnAccount = $collectionDetails->filter(fn($detail) => !is_null($detail->IDComprobante))->sum('Importe');
+        $total = 0;
+        $totalDiffChange = 0;
+        $totalDiffChangeNegative = 0;
 
-                $total = 0;
-                $totalDiffChange = 0;
-                $totalDiffChangeNegative = 0;
+        foreach ($collectionDetails as $detail) {
+            $total += $detail->Importe;
+            if (!empty($detail->receipt) && $detail->receipt->IDMoneda != $currencyId && $detail->TipoDeCambio > 1) {
+                $total -= $collectionModel->IDMoneda == $currencyId ? $detail->DifTipoDeCambio : $detail->DifTipoDeCambio / $collectionModel->TipoDeCambio;
+                $totalDiffChange += $detail->DifTipoDeCambio;
+            } elseif (!empty($detail->receipt) && $detail->receipt->IDMoneda != $currencyId && $detail->TipoDeCambio < 1) {
+                $total -= $collectionModel->IDMoneda == $currencyId ? $detail->DifTipoDeCambio * -1 : ($detail->DifTipoDeCambio * -1) / $collectionModel->TipoDeCambio;
+                $totalDiffChangeNegative += $detail->DifTipoDeCambio * -1;
+            }
+        }
 
-                foreach ($collectionDetails as $detail) {
-                    $total += $detail->Importe;
-                    if (!empty($detail->receipt) && $detail->receipt->IDMoneda != $currencyId && $detail->TipoDeCambio > 1) {
-                        $total -= $collectionModel->IDMoneda == $currencyId ? $detail->DifTipoDeCambio : $detail->DifTipoDeCambio / $collectionModel->TipoDeCambio;
-                        $totalDiffChange += $detail->DifTipoDeCambio;
-                    } else if (!empty($detail->receipt) && $detail->receipt->IDMoneda != $currencyId && $detail->TipoDeCambio < 1) {
-                        $total -= $collectionModel->IDMoneda == $currencyId ? $detail->DifTipoDeCambio * -1 : ($detail->DifTipoDeCambio * -1) / $collectionModel->TipoDeCambio;
-                        $totalDiffChangeNegative += $detail->DifTipoDeCambio * -1;
-                    }
-                }
+        $total -= $totalOnAccount;
 
-                $total -= $totalOnAccount;
+        if ($total > 0) {
+            $payloadSeatDetail[] = $this->buildPayloadSeatDetail($isCreditNote ? $total * -1 : $total, $config->IDCtaDeudoresPorVentas, $isCreditNote ? 'D' : 'H', $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
+        }
 
-                if ($total > 0) {
-                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                        $isCreditNote? $total * -1 : $total,
-                        $config->IDCtaDeudoresPorVentas,
-                        $isCreditNote? 'D' : 'H',
-                        $collectionModel->IDMoneda,
-                        $currencyId,
-                        $collectionModel->TipoDeCambio
-                    );
-                }
+        if (!$isCreditNote && $totalOnAccount > 0) {
+            $payloadSeatDetail[] = $this->buildPayloadSeatDetail($totalOnAccount, $config->IDCtaAnticipoCliente, 'H', $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
+        }
 
-                if ($totalOnAccount > 0) {
-                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                        $totalOnAccount,
-                        $config->IDCtaAnticipoCliente,
-                        'H',
-                        $collectionModel->IDMoneda,
-                        $currencyId,
-                        $collectionModel->TipoDeCambio
-                    );
-                }
+        if (!$isCreditNote && $totalDiffChange > 0) {
+            $payloadSeatDetail[] = $this->buildPayloadSeatDetail($totalDiffChange, $config->IDDifTipoDeCambio, 'H', $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
+        }
 
-                if (!$isCreditNote && $totalDiffChange > 0) {
-                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                        $totalDiffChange,
-                        $config->IDDifTipoDeCambio,
-                        'H',
-                        $collectionModel->IDMoneda,
-                        $currencyId,
-                        $collectionModel->TipoDeCambio
-                    );
-                }
+        if (!$isCreditNote && $totalDiffChangeNegative > 0) {
+            $payloadSeatDetail[] = $this->buildPayloadSeatDetail($totalDiffChangeNegative, $config->IDDifTipoDeCambio, 'D', $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
+        }
 
-                if (!$isCreditNote && $totalDiffChangeNegative > 0) {
-                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail(
-                        $totalDiffChangeNegative,
-                        $config->IDDifTipoDeCambio,
-                        'D',
-                        $collectionModel->IDMoneda,
-                        $currencyId,
-                        $collectionModel->TipoDeCambio
-                    );
-                }
-
-                if ($this->validateDoubleEntry($payloadSeatDetail)) {
-                    $seat = $this->repository->createOrUpdateSeat($seat, $payloadSeat);
-
-                    $seat->details()->createMany($payloadSeatDetail);
-                    DB::commit();
-                }else {
-                    if ($collectionModel->IDMoneda != $currencyId) {
-
-                        $this->adjustDifferenceToSeatItem($payloadSeatDetail, $accountPlanId);
-
-                        if (!$this->validateDoubleEntry($payloadSeatDetail)) {
-                            throw new ContabiliumException('ACCOUNTING_SEATS_NOT_SAVED');
-                        }
-
-                        $seat = $this->repository->createOrUpdateSeat($seat, $payloadSeat);
-
-                        $seat->details()->createMany($payloadSeatDetail);
-                        DB::commit();
-                    } else {
+        DB::beginTransaction();
+        try {
+            if ($this->validateDoubleEntry($payloadSeatDetail)) {
+                $seat = $this->repository->createOrUpdateSeat($seat, $payloadSeat);
+                $seat->details()->createMany($payloadSeatDetail);
+                DB::commit();
+            } else {
+                if ($collectionModel->IDMoneda != $currencyId) {
+                    $this->adjustDifferenceToSeatItem($payloadSeatDetail, $accountPlanId);
+                    if (!$this->validateDoubleEntry($payloadSeatDetail)) {
                         throw new ContabiliumException('ACCOUNTING_SEATS_NOT_SAVED');
                     }
+                    $seat = $this->repository->createOrUpdateSeat($seat, $payloadSeat);
+                    $seat->details()->createMany($payloadSeatDetail);
+                    DB::commit();
+                } else {
+                    throw new ContabiliumException('ACCOUNTING_SEATS_NOT_SAVED');
                 }
             }
         } catch (\Throwable $e) {
@@ -725,7 +626,7 @@ class SeatService extends Service
 
     private function getValueAccordingCurrencyProductORpt(float $amount, float $exchangeRate, int $currencyIdRequired, int $currencyIdAx, int $defaultCurrencyId): float
     {
-        if ($currencyIdRequired === $currencyIdAx) {
+        if ($currencyIdRequired == $currencyIdAx) {
             return $amount;
         } else {
             if ($currencyIdAx == $defaultCurrencyId) {
@@ -758,7 +659,7 @@ class SeatService extends Service
 
     private function getValuationInventory($userConfig): string
     {
-        return match ((int)$userConfig->Valor) {
+        return match ((int)$userConfig) {
             2 => 'FIFO',
             3 => 'LIFO',
             default => 'PPP',
