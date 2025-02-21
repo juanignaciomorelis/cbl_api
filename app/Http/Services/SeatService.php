@@ -522,9 +522,9 @@ class SeatService extends Service
         $data = [];
 
         if (empty($seat)) {
-            $receipts = array_map(fn($detail) => $this->formatReceiptLegend($detail), $details->toArray());
+            $receipts = $details->map(fn($detail) => $this->formatReceiptLegend($detail));
 
-            $legend = "Cobranza de los comprobantes: " . implode(', ', $receipts);
+            $legend = "Cobranza de los comprobantes: " . implode(', ', $receipts->toArray());
             if (strlen($legend) > 150) {
                 $legend = "Cobranza de " . count($details) . " comprobantes";
             }
