@@ -8,6 +8,7 @@ return [
         '102'   => 'STANDARDNEW',
         '103'   => 'PRONEW',
         '104'   => 'FULLNEW',
+        '105'   => 'ENTERPRISE'
     ],
     'type' => [
         'additionalUsers',
