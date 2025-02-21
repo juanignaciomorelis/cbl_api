@@ -75,9 +75,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         $factory->setItems($data['items'] ?? []);
         $factory->setTaxes($data['taxes'] ?? []);
 
-        $totalNetAmount = $factory->getSubTotalWithVAT() + $factory->getTotalTaxes();
-
-        throw_if($totalNetAmount == 0 && $factory->getSubtotal() == 0, new ContabiliumException('INVOICE_TOTAL_ZERO_NOT_ALLOWED'));
+        throw_if(round($factory->getTotal()) <= 0, new ContabiliumException('INVOICE_TOTAL_ZERO_NOT_ALLOWED'));
 
         $rules = [
             'id' => [
