@@ -120,44 +120,40 @@ class ReceiptController extends Controller
     public function update(int $receiptId, ReceiptRequest $request)
     {
         $userData = $this->getUserData();
-        try {
-            if ($userData['user']->isCorporatePlan()) {
-                resolve(KardexRepository::class)->deleteKardexReg($receiptId);
-            }
-            $factory = $this->createReceiptFactory($request, $userData, $receiptId);
-
-            if (!$request->filled('personId')) {
-                $person = $this->updateOrCreatePerson($userData['user'], $request);
-                $factory->setPersonId($person->IDPersona);
-            }
-            $service = StockServiceFactory::handle(SaleStockServiceFactory::class);
-            $this->updateSalesOrderReservations($service, $userData['user'], $request->input('saleOrderId'), 'Guardar. EsNuevo:N');
-
-            $receipt = $this->receiptService->createOrUpdateReceipt(
-                $factory,
-                ...array_values(array_merge($userData, [
-                    'planEndDate' => JWTAuth::planEndDate(),
-                    $request->input('budgetId'),
-                    $receiptId,
-                    false
-                ]))
-            );
-
-            $conceptChange = $factory->hasReceiptOrItemsChanged($receipt);
-            $salesOrderChange = $factory->hasSaleOrderOrItemsChanged($receipt);
-
-            $this->createStockModifier($service, $userData['user'], $receipt, 'Anulación venta stock', $conceptChange, $salesOrderChange, false, false);
-            $this->createStockModifier($service, $userData['user'], $receipt, 'Modificacion venta stock', $conceptChange, $salesOrderChange, false);
-
-            Transactions::runProcedure("exec dbo.ActualizarSaldosPorComprobante ?", [$receipt->IDComprobante]);
-
-            $this->seatService->addOrUpdateSaleEntry($userData['user'], $receipt);
-
-            //return new ReceiptResource($receipt, ...array_values($userData));
-            return response()->noContent();
-        } catch (\Exception $e) {
-            throw new ContabiliumException($e->getMessage());
+        if ($userData['user']->isCorporatePlan()) {
+            resolve(KardexRepository::class)->deleteKardexReg($receiptId);
         }
+        $factory = $this->createReceiptFactory($request, $userData, $receiptId);
+
+        if (!$request->filled('personId')) {
+            $person = $this->updateOrCreatePerson($userData['user'], $request);
+            $factory->setPersonId($person->IDPersona);
+        }
+        $service = StockServiceFactory::handle(SaleStockServiceFactory::class);
+        $this->updateSalesOrderReservations($service, $userData['user'], $request->input('saleOrderId'), 'Guardar. EsNuevo:N');
+
+        $receipt = $this->receiptService->createOrUpdateReceipt(
+            $factory,
+            ...array_values(array_merge($userData, [
+                'planEndDate' => JWTAuth::planEndDate(),
+                $request->input('budgetId'),
+                $receiptId,
+                false
+            ]))
+        );
+
+        $conceptChange = $factory->hasReceiptOrItemsChanged($receipt);
+        $salesOrderChange = $factory->hasSaleOrderOrItemsChanged($receipt);
+
+        $this->createStockModifier($service, $userData['user'], $receipt, 'Anulación venta stock', $conceptChange, $salesOrderChange, false, false);
+        $this->createStockModifier($service, $userData['user'], $receipt, 'Modificacion venta stock', $conceptChange, $salesOrderChange, false);
+
+        Transactions::runProcedure("exec dbo.ActualizarSaldosPorComprobante ?", [$receipt->IDComprobante]);
+
+        $this->seatService->addOrUpdateSaleEntry($userData['user'], $receipt);
+
+        //return new ReceiptResource($receipt, ...array_values($userData));
+        return response()->noContent();
     }
 
     /**

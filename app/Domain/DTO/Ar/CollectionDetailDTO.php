@@ -2,8 +2,6 @@
 
 namespace App\Domain\DTO\Ar;
 
-use App\Repositories\Mssql\ReceiptRepository;
-
 class CollectionDetailDTO
 {
     private int $collectionId;
@@ -43,7 +41,7 @@ class CollectionDetailDTO
             "Importe" => $this->amount,
             "IDMonedaCobranza" => $this->currencyId,
             "TipoDeCambioCobranza" => $this->exchangeRate,
-            "DifTipoDeCambio" => $this->collectionExchangeRate,
+            "DifTipoDeCambio" => 0,
             "IDMoneda" => $this->collectionCurrencyId,
             "SaldoPagoACuenta" => !empty($this->receiptId) ? round($this->amount, 2) : null,
         ];

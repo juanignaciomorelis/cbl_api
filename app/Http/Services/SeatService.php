@@ -344,33 +344,33 @@ class SeatService extends Service
         $accountPlanId = null;
 
         foreach ($collectionPaymentMethod as $paymentMethod) {
-            $formaDePago = strtolower($paymentMethod->FormaDePago);
-            $importe = $isCreditNote ? $paymentMethod->Importe * -1 : $paymentMethod->Importe;
-            $tipoAsiento = $isCreditNote ? 'H' : 'D';
+            $paymentMethodName = strtolower($paymentMethod->FormaDePago);
+            $paymentAmount = $isCreditNote ? $paymentMethod->Importe * -1 : $paymentMethod->Importe;
+            $seatType = $isCreditNote ? 'H' : 'D';
 
-            if (in_array($formaDePago, ['depósito', 'débito', 'transferencia', 'mercado pago', 'payu'])) {
+            if (in_array($paymentMethodName, ['depósito', 'débito', 'transferencia', 'mercado pago', 'payu'])) {
                 $bankPlan = $paymentMethod->bank->bankAccountPlan;
                 if (!empty($bankPlan)) {
-                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail($importe, $bankPlan->IDPlanDeCuenta, $tipoAsiento, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
+                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail($paymentAmount, $bankPlan->IDPlanDeCuenta, $seatType, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
                     $accountPlanId = $bankPlan->IDPlanDeCuenta;
                 } else {
                     throw new ContabiliumException('BANK_ACCOUNT_NOT_CREATED');
                 }
-            } elseif ($formaDePago == 'cheque') {
-                $payloadSeatDetail[] = $this->buildPayloadSeatDetail($importe, $config->IDCtaValoresADepositar, $tipoAsiento, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
+            } elseif ($paymentMethodName == 'cheque') {
+                $payloadSeatDetail[] = $this->buildPayloadSeatDetail($paymentAmount, $config->IDCtaValoresADepositar, $seatType, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
                 $accountPlanId = $config->IDCtaValoresADepositar;
-            } elseif ($formaDePago == 'efectivo') {
+            } elseif ($paymentMethodName == 'efectivo') {
                 $planBox = $paymentMethod->box->cajaplandecuenta;
                 if (!empty($planBox)) {
-                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail($importe, $planBox->IDPlanDeCuenta, $tipoAsiento, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
+                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail($paymentAmount, $planBox->IDPlanDeCuenta, $seatType, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
                     $accountPlanId = $planBox->IDPlanDeCuenta;
                 } else {
                     throw new ContabiliumException('BOX_ACCOUNT_NOT_CREATED');
                 }
-            } elseif (!$isCreditNote && $formaDePago == 'nota de credito') {
+            } elseif (!$isCreditNote && $paymentMethodName == 'nota de credito') {
                 $payloadSeatDetail[] = $this->buildPayloadSeatDetail($paymentMethod->Importe, $config->IDCtaDeudoresPorVentas, 'D', $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
                 $accountPlanId = $config->IDCtaDeudoresPorVentas;
-            } elseif (!$isCreditNote && $formaDePago == 'saldo a favor') {
+            } elseif (!$isCreditNote && $paymentMethodName == 'saldo a favor') {
                 $payloadSeatDetail[] = $this->buildPayloadSeatDetail($paymentMethod->Importe, $config->IDCtaAnticipoCliente, 'D', $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
                 if (empty($accountPlanId)) {
                     $accountPlanId = $config->IDCtaAnticipoCliente;
@@ -381,18 +381,18 @@ class SeatService extends Service
         $IIBBAmountGlobal = 0;
 
         foreach ($collectionWithholdings as $withholding) {
-            $importe = $isCreditNote ? $withholding->Importe * -1 : $withholding->Importe;
-            $tipoAsiento = $isCreditNote ? 'H' : 'D';
+            $paymentAmount = $isCreditNote ? $withholding->Importe * -1 : $withholding->Importe;
+            $seatType = $isCreditNote ? 'H' : 'D';
 
             switch ($withholding->Tipo) {
                 case "Ganancias":
-                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail($importe, $config->IDCtaRetGananciasSufrida, $tipoAsiento, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
+                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail($paymentAmount, $config->IDCtaRetGananciasSufrida, $seatType, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
                     break;
                 case "IIBB":
                     if (!empty($withholding->IDJurisdiccion)) {
                         $configAdditionalAccountPlan = AdditionalAccountPlanConfiguration::getByJurisdictionId($withholding->IDJurisdiccion, 'Retenciones_IIBB_Sufridas');
                         if (!empty($configAdditionalAccountPlan)) {
-                            $payloadSeatDetail[] = $this->buildPayloadSeatDetail($importe, $configAdditionalAccountPlan->IDPlanDeCuenta, $tipoAsiento, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
+                            $payloadSeatDetail[] = $this->buildPayloadSeatDetail($paymentAmount, $configAdditionalAccountPlan->IDPlanDeCuenta, $seatType, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
                         } else {
                             $IIBBAmountGlobal += $withholding->Importe;
                         }
@@ -401,13 +401,13 @@ class SeatService extends Service
                     }
                     break;
                 case "IVA":
-                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail($importe, $config->IDCtaRetIVASufrida, $tipoAsiento, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
+                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail($paymentAmount, $config->IDCtaRetIVASufrida, $seatType, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
                     break;
                 case "SUSS":
-                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail($importe, $config->IDCtaRetSUSSSufrida, $tipoAsiento, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
+                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail($paymentAmount, $config->IDCtaRetSUSSSufrida, $seatType, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
                     break;
                 default:
-                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail($importe, $config->IDCtaRetSegHigiene, $tipoAsiento, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
+                    $payloadSeatDetail[] = $this->buildPayloadSeatDetail($paymentAmount, $config->IDCtaRetSegHigiene, $seatType, $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
                     break;
             }
         }
@@ -450,30 +450,29 @@ class SeatService extends Service
             $payloadSeatDetail[] = $this->buildPayloadSeatDetail($totalDiffChangeNegative, $config->IDDifTipoDeCambio, 'D', $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
         }
 
-        DB::beginTransaction();
-        try {
-            if ($this->validateDoubleEntry($payloadSeatDetail)) {
-                $seat = $this->repository->createOrUpdateSeat($seat, $payloadSeat);
-                $seat->details()->createMany($payloadSeatDetail);
-                DB::commit();
-            } else {
-                if ($collectionModel->IDMoneda != $currencyId) {
-                    $this->adjustDifferenceToSeatItem($payloadSeatDetail, $accountPlanId);
-                    if (!$this->validateDoubleEntry($payloadSeatDetail)) {
-                        throw new ContabiliumException('ACCOUNTING_SEATS_NOT_SAVED');
-                    }
-                    $seat = $this->repository->createOrUpdateSeat($seat, $payloadSeat);
-                    $seat->details()->createMany($payloadSeatDetail);
-                    DB::commit();
-                } else {
+        if (!$this->validateDoubleEntry($payloadSeatDetail)) {
+            if ((int)$collectionModel->IDMoneda != $currencyId) {
+                $this->adjustDifferenceToSeatItem($payloadSeatDetail, $accountPlanId);
+
+                if (!$this->validateDoubleEntry($payloadSeatDetail)) {
                     throw new ContabiliumException('ACCOUNTING_SEATS_NOT_SAVED');
                 }
             }
+
+            throw new ContabiliumException('ACCOUNTING_SEATS_NOT_SAVED');
+        }
+
+        DB::beginTransaction();
+        try {
+            $seat = $this->repository->createOrUpdateSeat($seat, $payloadSeat);
+            $seat->details()->createMany($payloadSeatDetail);
+            DB::commit();
         } catch (\Throwable $e) {
             DB::rollBack();
             Log::info('storeSeat_collection_code_error', [$e->getMessage()]);
             throw $e;
         }
+
     }
 
     private function buildPayloadSeat(?Seat $seat, Usuario $user, Receipt|CollectionModel|null $model, $details = null): array
@@ -658,7 +657,7 @@ class SeatService extends Service
         $totalDebit = $this->calculateTotal($payloadSeatDetail, 'D');
         $totalCredit = $this->calculateTotal($payloadSeatDetail, 'H');
 
-        if ($totalDebit === $totalCredit) {
+        if ($totalDebit == $totalCredit) {
             return true;
         }
 

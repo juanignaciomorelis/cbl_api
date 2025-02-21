@@ -66,6 +66,10 @@ class Service{
             $result = $callback();
             Transactions::finish();
             return $result;
+        } catch (ContabiliumException $e) {
+            Transactions::kill();
+            Log::error($e->getMessage(), ['exception' => $e]);
+            throw $e;
         } catch (Exception $e) {
             Transactions::kill();
             Log::error($e->getMessage(), ['exception' => $e]);

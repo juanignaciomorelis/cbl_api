@@ -6,7 +6,6 @@ use App\Domain\DTO\Ar\CollectionDetailDTO;
 use App\Domain\DTO\Ar\CollectionsPaymentMethodDTO;
 use App\Domain\DTO\CollectionDTOInterface;
 use App\Models\CollectionModel;
-use App\Models\Usuario;
 use App\Utilities\DateParser;
 use DateTime;
 use Illuminate\Support\Facades\DB;
@@ -71,6 +70,9 @@ class CollectionRepository
         if (empty($existingCollection)) {
             return CollectionModel::create($collectionDTO->toArray());
         }
+
+        $existingCollection->collectionDetails()->delete();
+        $existingCollection->collectionPaymentMethod()->delete();
 
         $existingCollection->update($collectionDTO->toArray());
         return $existingCollection->refresh();
