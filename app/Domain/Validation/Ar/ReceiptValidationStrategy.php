@@ -56,8 +56,8 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
     public function __construct(
         private readonly Usuario $user,
-        private readonly string $email,
-        private readonly string $country,
+        private readonly string  $email,
+        private readonly string  $country,
     )
     {
         $this->receiptDetailValidation = new ReceiptDetailValidationStrategy;
@@ -416,7 +416,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     {
         return [
             Rule::requiredIf(!data_get($data, 'isDraft') && ModeTypeEnum::E->notEquals($data['mode'])),
-            new ValidateCorrelative(Arr::only($data, ['id', 'mode', 'salePointId',  'type', 'fceMiPYME'])),
+            new ValidateCorrelative(Arr::only($data, ['id', 'mode', 'salePointId', 'type', 'fceMiPYME'])),
             new ReceiptTypeAndModeValidatorRule($data['mode'] ?? null, $data['type'] ?? null),
             new CheckReceiptAttributesRule($data),
         ];
@@ -467,7 +467,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     private function getPersonRule(int $userId, array $data): array
     {
         $isRetentionAgent = resolve(UserRepository::class)->isRetentionAgent($userId);
-        return  [
+        return [
             'person.additionalUserId' => 'nullable|integer',
             'person.type' => 'required|string|in:C,P,O',
             'person.socialReason' => 'nullable|string',

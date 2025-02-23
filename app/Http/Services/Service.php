@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Http\Services;
 
 use App\Exceptions\ContabiliumException;
@@ -82,7 +83,7 @@ class Service{
             }
             $conn->rollBack();
             Log::error($e->getMessage(), ['exception' => $e]);
-            throw new ContabiliumException('SQL_FAILED', $e->getMessage());
+            throw new ContabiliumException('INTERNAL_CODE_ERROR', $e->getMessage());
         }
     }
 }

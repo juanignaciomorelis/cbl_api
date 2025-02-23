@@ -50,7 +50,7 @@ class ReceiptService extends Service
         private readonly ReceiptRepository    $receiptRepository,
         private readonly UserConfigRepository $userConfigRepository,
         private readonly SaleOrderService     $saleOrderService,
-        private readonly SeatService      $seatService
+        private readonly SeatService          $seatService
     )
     {
         parent::__construct();
@@ -102,7 +102,8 @@ class ReceiptService extends Service
         ?int                $budgetId = null,
         ?int                $receiptId = null,
         bool                $isNew = true
-    ): Receipt {
+    ): Receipt
+    {
         $invoice = $invoiceDTO->getReceipt();
         event(new InvoiceCreatingEvent(
             userId: $user->IDUsuario,
@@ -155,7 +156,8 @@ class ReceiptService extends Service
     /**
      * @throws Throwable
      */
-    private function processReceipt(array $payload, ?Receipt $invoice, InvoiceDTOInterface $invoiceDTO, DateTime $planEndDate, Usuario $user): Receipt {
+    private function processReceipt(array $payload, ?Receipt $invoice, InvoiceDTOInterface $invoiceDTO, DateTime $planEndDate, Usuario $user): Receipt
+    {
         $shouldReprocess = !empty($invoice) && DateParser::gt($payload['FechaComprobante'], $invoice->FechaComprobante);
         $reprocessDate = $shouldReprocess ? $invoice->FechaComprobante : $payload['FechaComprobante'];
 
@@ -166,11 +168,13 @@ class ReceiptService extends Service
         return $receipt;
     }
 
-    private function handleNewStock($stockService, Usuario $user, Receipt $receipt): void {
+    private function handleNewStock($stockService, Usuario $user, Receipt $receipt): void
+    {
         $this->createStockModifier($stockService, $user, $receipt, 'Venta stock');
     }
 
-    private function handleUpdatedStock($stockService, Usuario $user, InvoiceDTOInterface $invoiceDTO, Receipt $receipt): void {
+    private function handleUpdatedStock($stockService, Usuario $user, InvoiceDTOInterface $invoiceDTO, Receipt $receipt): void
+    {
         $conceptChange = $invoiceDTO->hasReceiptOrItemsChanged($receipt);
         $salesOrderChange = $invoiceDTO->hasSaleOrderOrItemsChanged($receipt);
 
