@@ -2,11 +2,13 @@
 namespace App\Http\Services;
 
 use App\Exceptions\ContabiliumException;
+use App\Providers\Addons\Facades\JWTAuth;
 use App\Providers\Addons\Facades\Transactions;
 use Carbon\Carbon;
 use Closure;
 use Exception;
 use Illuminate\Support\Facades\Config;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 class Service{
@@ -59,19 +61,26 @@ class Service{
     /**
      * @throws \Throwable
      */
-    protected function handleReceiptTransaction(Closure $callback)
+    protected function handleReceiptTransaction(Closure $callback, Closure $onError = null)
     {
-        Transactions::transaction();
+        $conn = DB::connection(JWTAuth::country());
+        $conn->beginTransaction();
         try {
             $result = $callback();
-            Transactions::finish();
+            $conn->commit();
             return $result;
         } catch (ContabiliumException $e) {
-            Transactions::kill();
+            if ($onError) {
+                $onError();
+            }
+            $conn->rollBack();
             Log::error($e->getMessage(), ['exception' => $e]);
             throw $e;
         } catch (Exception $e) {
-            Transactions::kill();
+            if ($onError) {
+                $onError();
+            }
+            $conn->rollBack();
             Log::error($e->getMessage(), ['exception' => $e]);
             throw new ContabiliumException('SQL_FAILED', $e->getMessage());
         }

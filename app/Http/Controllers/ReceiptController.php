@@ -7,6 +7,8 @@ use App\Domain\Services\Stock\SaleStockServiceFactory;
 use App\Domain\Services\Stock\StockServiceFactory;
 use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Enums\StockMovementTypeEnum;
+use App\Events\InvoiceCreatedEvent;
+use App\Events\InvoiceCreatingEvent;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ValidationErrorProcessingException;
 use App\Http\Requests\GetNextReceiptNumberRequest;
@@ -25,7 +27,9 @@ use App\Repositories\Mssql\KardexRepository;
 use App\Repositories\Mssql\PersonaRepository;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 
 class ReceiptController extends Controller
 {
@@ -38,7 +42,7 @@ class ReceiptController extends Controller
     public function __construct(
         private readonly ReceiptService   $receiptService,
         private readonly SaleOrderService $saleOrderService,
-        private readonly SeatService      $seatService
+
     )
     {
         if (JWTAuth::check()) {
@@ -85,10 +89,6 @@ class ReceiptController extends Controller
             $factory->setPersonId($person->IDPersona);
         }
 
-        $service = StockServiceFactory::handle(SaleStockServiceFactory::class);
-
-        $this->updateSalesOrderReservations($service, $userData['user'], $request->input('saleOrderId'), 'Guardar. EsNuevo:S');
-
         $receipt = $this->receiptService->createOrUpdateReceipt(
             $factory,
             ...array_values(array_merge($userData, [
@@ -96,10 +96,6 @@ class ReceiptController extends Controller
                 $request->input('budgetId')
             ]))
         );
-
-        $this->createStockModifier($service, $userData['user'], $receipt, 'Venta stock');
-
-        $this->seatService->addOrUpdateSaleEntry($userData['user'], $receipt);
 
         return response(
         //new ReceiptResource($receipt, ...array_values($userData)),
@@ -129,8 +125,6 @@ class ReceiptController extends Controller
             $person = $this->updateOrCreatePerson($userData['user'], $request);
             $factory->setPersonId($person->IDPersona);
         }
-        $service = StockServiceFactory::handle(SaleStockServiceFactory::class);
-        $this->updateSalesOrderReservations($service, $userData['user'], $request->input('saleOrderId'), 'Guardar. EsNuevo:N');
 
         $receipt = $this->receiptService->createOrUpdateReceipt(
             $factory,
@@ -142,15 +136,7 @@ class ReceiptController extends Controller
             ]))
         );
 
-        $conceptChange = $factory->hasReceiptOrItemsChanged($receipt);
-        $salesOrderChange = $factory->hasSaleOrderOrItemsChanged($receipt);
-
-        $this->createStockModifier($service, $userData['user'], $receipt, 'Anulación venta stock', $conceptChange, $salesOrderChange, false, false);
-        $this->createStockModifier($service, $userData['user'], $receipt, 'Modificacion venta stock', $conceptChange, $salesOrderChange, false);
-
         Transactions::runProcedure("exec dbo.ActualizarSaldosPorComprobante ?", [$receipt->IDComprobante]);
-
-        $this->seatService->addOrUpdateSaleEntry($userData['user'], $receipt);
 
         //return new ReceiptResource($receipt, ...array_values($userData));
         return response()->noContent();

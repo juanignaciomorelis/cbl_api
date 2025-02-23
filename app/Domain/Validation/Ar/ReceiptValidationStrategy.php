@@ -15,6 +15,7 @@ use App\Models\Receipt;
 use App\Models\Usuario;
 use App\Repositories\Mssql\ReceiptRepository;
 use App\Repositories\Mssql\UserRepository;
+use App\Rules\ExistWithConnectionRule;
 use App\Rules\Receipt\CheckCollectionAmount;
 use App\Rules\Receipt\CheckReceiptAttributesRule;
 use App\Rules\Receipt\CreditNoteRule;
@@ -80,12 +81,10 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         $rules = [
             'id' => [
                 'nullable',
-                $this->getIdRule($data),
+                $this->getIdRule(),
                 new CheckCollectionAmount($factory->getTotal()),
             ],
             'salePointId' => $this->getSalesPointIdRule(),
-            'saleCondition' => $this->getSalesConditionRule(),
-            'saleConditionId' => $this->getSalesConditionIdRule(),
             'type' => $this->getTypeRule($data),
             'recipientType' => 'required',
             'person.documentType' => [
@@ -100,6 +99,8 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'currencyId' => ['required', 'numeric', 'exists:Monedas,IDMoneda'],
             'exchangeRate' => ['required', 'decimal:0,2', 'min:0'],
             'personId' => $this->getPersonIdRule($data['id'] ?? null, $factory->getTotal(), $data['type'] ?? null),
+            'saleCondition' => $this->getSalesConditionRule(),
+            'saleConditionId' => $this->getSalesConditionIdRule(),
             'jurisdictionId' => $this->getJurisdictionIdRule($data),
             'associatedReceiptId' => 'nullable',
             'associatedReceipt' => $this->getAssociatedReceiptRule($factory, $data),
@@ -338,9 +339,12 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         return $rule;
     }
 
-    private function getIdRule(array $data): string
+    private function getIdRule(): ?string
     {
-        return (isset($data['id']) && $data['id'] != 0) ? $this->createExistsRule('Comprobantes', 'IDComprobante', ['IDUsuario' => $this->user->IDUsuario]) : 'nullable';
+        if (empty($this->data['id'])) {
+            return null;
+        }
+        return $this->createExistsRule('Comprobantes', 'IDComprobante', ['IDUsuario' => $this->user->IDUsuario]);
     }
 
     private function getSalesPointIdRule(): array
@@ -373,7 +377,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     {
         $personVatCondition = empty($data['personId'])
             ? Arr::get($data, 'person.ivaCondition')
-            : Persona::find($data['personId'])->CondicionIva;
+            : Persona::find($data['personId'])?->CondicionIva;
         return [
             'required',
             Rule::in(ReceiptTypeEnum::values()),

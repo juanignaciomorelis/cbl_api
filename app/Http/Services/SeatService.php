@@ -9,13 +9,14 @@ use App\Models\CollectionModel;
 use App\Models\Receipt;
 use App\Models\Seat;
 use App\Models\Usuario;
+use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\ReceiptDetailRepository;
 use App\Repositories\Mssql\SeatRepository;
 use DateTime;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
-class SeatService extends Service
+class SeatService
 {
     private const EXCLUDED_TAX_DESCRIPTION = 'RG 5329/2023';
     private const DIFFERENCE_THRESHOLD = 4;
@@ -24,7 +25,6 @@ class SeatService extends Service
 
     public function __construct(private readonly SeatRepository $repository)
     {
-        parent::__construct();
     }
 
     /**
@@ -303,16 +303,17 @@ class SeatService extends Service
             throw new ContabiliumException('DOUBLE_ENTRY_ERROR');
         }
 
-        DB::beginTransaction();
+        $conn = DB::connection(JWTAuth::country());
+        $conn->beginTransaction();
         try {
             resolve(ReceiptDetailRepository::class)
                 ->updateReceiptDetailsAccountPlan($receipt->IDComprobante, $config->CtasFiltroVentas);
             $seat = $this->repository->createOrUpdateSeat($seat, $payloadSeat);
             $seat->details()->createMany($payloadSeatDetail);
-            DB::commit();
+            $conn->commit();
         } catch (\Throwable $e) {
-            DB::rollBack();
-            Log::info('storeSeat_invoice_code_error', [$e->getMessage()]);
+            $conn->rollBack();
+            Log::info('storeSeat_invoice_code_error', [$e->get]);
             throw $e;
         }
     }
@@ -461,14 +462,14 @@ class SeatService extends Service
 
             throw new ContabiliumException('ACCOUNTING_SEATS_NOT_SAVED');
         }
-
-        DB::beginTransaction();
+        $conn = DB::connection(JWTAuth::country());
+        $conn->beginTransaction();
         try {
             $seat = $this->repository->createOrUpdateSeat($seat, $payloadSeat);
             $seat->details()->createMany($payloadSeatDetail);
-            DB::commit();
+            $conn->commit();
         } catch (\Throwable $e) {
-            DB::rollBack();
+            $conn->rollBack();
             Log::info('storeSeat_collection_code_error', [$e->getMessage()]);
             throw $e;
         }

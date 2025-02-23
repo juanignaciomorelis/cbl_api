@@ -43,10 +43,10 @@ class ReceiptRequest extends FormRequest
      */
     public function rules(): array
     {
-        $data = $this->only($this->getFields());
-        $data['id'] = $this->route('receipt');
-        $data['inventoryId'] = $this->input('inventoryId') ?? (new InventariosRepository())
-            ->getInventoryByUserAndDefault($this->user->IDUsuario);
+        $data = $this->only([
+            'id',
+            ...$this->getFields(),
+        ]);
         return $this->validationStrategy->getRules($data);
     }
 
@@ -80,19 +80,18 @@ class ReceiptRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $this->merge([
+            'id' => (int)$this->route('receipt'),
+            'inventoryId' => $this->input('inventoryId') ?? resolve(InventariosRepository::class)->getInventoryByUserAndDefault($this->user->IDUsuario),
+            'isDraft' => $this->filled('isDraft') ? $this->input('isDraft') : false,
+        ]);
+
         if ($this->isMethod('PUT')) {
-            $receipt = resolve(ReceiptRepository::class)->getReceiptsById($this->route('receipt'));
+            $receipt = resolve(ReceiptRepository::class)->getReceiptsById((int)$this->route('receipt'));
 
             if ($receipt && !empty($receipt->FechaCAE)) {
                 abort(403, 'No se puede modificar el comprobante.');
             }
-        }
-    }
-
-    public function passedValidation(): void
-    {
-        if (!$this->filled('isDraft')) {
-            $this->merge(['isDraft' => false]);
         }
     }
 

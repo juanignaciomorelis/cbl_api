@@ -13,7 +13,7 @@ class ReceiptValidationRule implements Rule
      *
      * @return void
      */
-    public function __construct(private readonly string $vatConditionEmitter, private readonly string $vatConditionReceiver)
+    public function __construct(private readonly string $vatConditionEmitter, private readonly ?string $vatConditionReceiver)
     {
     }
 
@@ -28,6 +28,10 @@ class ReceiptValidationRule implements Rule
     {
         if (ReceiptTypeEnum::isCotOrNct($value)) {
             return true;
+        }
+
+        if ($this->vatConditionReceiver === null) {
+            return false;
         }
 
         $position = strpos($value, ' ');
