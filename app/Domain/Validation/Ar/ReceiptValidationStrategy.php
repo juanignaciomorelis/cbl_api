@@ -15,7 +15,6 @@ use App\Models\Receipt;
 use App\Models\Usuario;
 use App\Repositories\Mssql\ReceiptRepository;
 use App\Repositories\Mssql\UserRepository;
-use App\Rules\ExistWithConnectionRule;
 use App\Rules\Receipt\CheckCollectionAmount;
 use App\Rules\Receipt\CheckReceiptAttributesRule;
 use App\Rules\Receipt\CreditNoteRule;
@@ -60,7 +59,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         private readonly string  $country,
     )
     {
-        $this->receiptDetailValidation = new ReceiptDetailValidationStrategy;
+        $this->receiptDetailValidation = new ReceiptDetailValidationStrategy($this->user->IDUsuario);
         $this->receiptTaxesValidation = new ReceiptTaxesValidationStrategy;
     }
 
@@ -96,7 +95,11 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'receiptDate' => $this->getReceiptDateRule($data),
             'expirationDate' => ['required', 'date_format:d/m/Y', 'after:receiptDate'],
             'number' => $this->getNumberRule($data),
-            'currencyId' => ['required', 'numeric', 'exists:Monedas,IDMoneda'],
+            'currencyId' => [
+                'required',
+                'numeric',
+                $this->createExistsRule('Monedas', 'IDMoneda', ['IDUsuario' => $this->user->IDUsuario])
+            ],
             'exchangeRate' => ['required', 'decimal:0,2', 'min:0'],
             'personId' => $this->getPersonIdRule($data['id'] ?? null, $factory->getTotal(), $data['type'] ?? null),
             'saleCondition' => $this->getSalesConditionRule(),
