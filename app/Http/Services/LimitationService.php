@@ -29,11 +29,11 @@ class LimitationService
     private $limitationRepository;
     private $stockRepository;
 
-    public function __construct(int $userId, string $country, int $planId) {
+    public function __construct(int $userId, string $country, int $planId, bool $epagos = false) {
         $this->userId = $userId;
         $this->country = $country;
         $this->planId = $planId;
-        $this->limitationRepository = new LimitationsMongoRepository($userId, $country);
+        $this->limitationRepository = new LimitationsMongoRepository($userId, $country, $epagos);
     }
 
     public function showLimitations(int $planId, $queryParams = []){
@@ -95,8 +95,8 @@ class LimitationService
         return response(null, 200);
     }
     
-    public function changePlanLimitations($planId, $restartTotals = false){
-        return $this->limitationRepository->changePlanAccessLimitation($planId, $restartTotals);
+    public function changePlanLimitations($planId, $restartTotals = false, $parentId = null){
+        return $this->limitationRepository->changePlanAccessLimitation($planId, $restartTotals, $parentId);
     }
 
     public function inactivateIntegrationsWithPublications(){
