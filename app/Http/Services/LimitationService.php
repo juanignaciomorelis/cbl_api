@@ -18,6 +18,7 @@ use App\Models\Compras;
 use App\Models\Concept;
 use App\Models\Integration;
 use App\Models\IntegrationPubConfig;
+use App\Models\PlanesPagos;
 use App\Models\Scopes\UserScope;
 use Carbon\Carbon;
 
@@ -29,10 +30,13 @@ class LimitationService
     private $limitationRepository;
     private $stockRepository;
 
+    private bool $epagos;
+
     public function __construct(int $userId, string $country, int $planId, bool $epagos = false) {
         $this->userId = $userId;
         $this->country = $country;
         $this->planId = $planId;
+        $this->epagos = $epagos;
         $this->limitationRepository = new LimitationsMongoRepository($userId, $country, $epagos);
     }
 
@@ -95,8 +99,34 @@ class LimitationService
         return response(null, 200);
     }
     
-    public function changePlanLimitations($planId, $restartTotals = false, $parentId = null){
-        return $this->limitationRepository->changePlanAccessLimitation($planId, $restartTotals, $parentId);
+    public function changePlanLimitations($planId, $restartTotals = false){
+        if ($planId == PlanesPagos::on($this->country)->where('IDUsuario', $this->userId)->select('IDPlan')->latest('IDPlan')->first()->IDPlan)
+            return throw new ContabiliumException('LIMITATIONS_PLAN_SAME');
+
+        $users = [];
+        
+        //Definir si algún usuario u empresa hija llamara al endpoint fuera de epagos
+        if ($this->epagos) {
+            $users = Usuario::on($this->country)
+                ->select(['IDUsuario'])
+                ->where('IDUsuarioPadre', $this->userId)
+                ->pluck('IDUsuario')
+                ->toArray() + [$this->userId];
+
+            $users[] = $this->userId;
+        }
+
+        $response = [];
+        foreach ($users as $id) {
+            $response[] = $this->limitationRepository->changePlanAccessLimitation(
+                $planId,
+                $restartTotals,
+                $id,
+                ($this->epagos ? $this->userId : null)
+            );
+        }
+
+        return $response;
     }
 
     public function inactivateIntegrationsWithPublications(){

@@ -7,7 +7,6 @@ use Illuminate\Support\Facades\Route;
 
 Route::controller(LimitationController::class)->middleware(['auth'])->prefix('limitations')->group(function () {
     Route::post('/addTotalLimitations', 'addTotalLimitations');
-    Route::post('/changePlanLimitAccess', 'changePlanLimitAccess');
     Route::post('inactivate/integrations', 'inactivateIntegrations');
     Route::post('inactivate/salesPoint', 'inactivateSalesPoint');
     Route::post('inactivate/concept', 'inactivateConcept');

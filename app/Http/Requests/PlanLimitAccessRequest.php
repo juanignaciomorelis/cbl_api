@@ -20,6 +20,7 @@ class PlanLimitAccessRequest extends FormRequest
      */
     public function authorize()
     {
+        if ($this->epagos && $this->header('hash') !== env('LIMITATIONS_EPAGOS_AUTH')) throw new ContabiliumException('UNAUTHORIZED');
         //if(JWTAuth::plan() != 6 && JWTAuth::plan() != 100) throw new ContabiliumException('LIMITATIONS_UNAUTHORIZED_PLAN');
         return true;
     }
@@ -45,8 +46,6 @@ class PlanLimitAccessRequest extends FormRequest
     
     public function passedValidation()
     {
-        if ($this->epagos && $this->hash !== env('LIMITATIONS_EPAGOS_AUTH')) throw new ContabiliumException('UNAUTHORIZED');
-
         $plan = $this->epagos ? $this->planId : JWTAuth::plan();
         if($plan == $this->nextPlan) throw new ContabiliumException('LIMITATIONS_PLAN_SAME');
     }
@@ -54,10 +53,8 @@ class PlanLimitAccessRequest extends FormRequest
     private function rulesEpagos() {
         return [
             'userId' => 'required|integer',
-            'parentId' => 'nullable|integer',
             'planId' => 'required|integer',
-            'country' => [Rule::in(config('countries.name_reverse')), 'required', 'string'],
-            'hash' => 'string|required'
+            'country' => [Rule::in(config('countries.name_reverse')), 'required', 'string']
         ];
     }
 

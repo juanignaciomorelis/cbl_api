@@ -12,8 +12,7 @@ class LimitationEpagosController extends Controller
     public function changePlanLimitAccess(PlanLimitAccessRequest $request) {
         return (new LimitationService($request->userId, $request->country, $request->planId, true))->changePlanLimitations(
             $request->nextPlan,
-            $request->restartTotals ?: false,
-            $request->parentId
+            $request->restartTotals ?: false
         );
     }
 }
