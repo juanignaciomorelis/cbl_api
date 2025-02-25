@@ -109,7 +109,7 @@ class InvoiceDTO implements InvoiceDTOInterface
     )
     {
         $this->receipt = $receiptId
-            ? (resolve(ReceiptRepository::class)->getReceiptsById($receiptId) ?? $this->findOrReturnErrorReceipt($payload['type'] ?? null, $payload['number'] ?? null, $payload['personId'] ?? null, $payload['salePointId'] ?? null))
+            ? (resolve(ReceiptRepository::class)->getReceiptsById($receiptId) ?? $this->findOrReturnErrorReceipt($payload['receiptType'] ?? null, $payload['number'] ?? null, $payload['personId'] ?? null, $payload['salePointId'] ?? null))
             : null;
         $this->user = $user;
         $this->vatCalculator = $vatCalculator;
@@ -120,14 +120,14 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->salesPointId = $payload['salePointId'] ?? null;
         $this->salesOrderId = $payload['saleOrderId'] ?? null;
         $this->personId = $payload['personId'] ?? null;
-        $this->type = $payload['type'] ?? null;
+        $this->type = $payload['receiptType'] ?? null;
         $this->recipientType = isset($payload['recipientType']) ? Str::upper($payload['recipientType']) : null;
         $this->initializeDocumentDetails($payload);
-        $this->mode = $this->receiptHandler->getUpdatedMode($payload['type'] ?? null, $payload['mode'] ?? null);
+        $this->mode = $this->receiptHandler->getUpdatedMode($payload['receiptType'] ?? null, $payload['mode'] ?? null);
         $this->receiptDate = isset($payload['receiptDate']) ? DateParser::parse($payload['receiptDate']) : now();
         $this->expirationDate = isset($payload['expirationDate']) ? DateParser::parse($payload['expirationDate']) : now();
         $this->salesCondition = $this->salesConditionModel?->Nombre ?? '';
-        $this->number = $this->receiptHandler->getUpdatedReceiptNumber($this->user->IDUsuario, $this->id, Arr::only($payload, ['number', 'salePointId', 'type', 'status', 'mode']));
+        $this->number = $this->receiptHandler->getUpdatedReceiptNumber($this->user->IDUsuario, $this->id, Arr::only($payload, ['number', 'salePointId', 'receiptType', 'status', 'mode']));
         $this->typeConcept = $payload['typeConcept'] ?? 3;
         $this->highDate = !$receiptId ? now() : null;
         $this->sent = $payload['sent'] ?? false;
@@ -142,7 +142,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->cae = $payload['cae'] ?? null;
         $this->CAEDate = isset($payload['caeDate']) ? DateParser::parse($payload['caeDate']) : null;
         $this->error = $payload['error'] ?? null;
-        $this->processDate = $this->receiptHandler->getUpdatedProcessDate($payload['mode'] ?? null, $payload['type'] ?? null, $payload['processDate'] ?? null);
+        $this->processDate = $this->receiptHandler->getUpdatedProcessDate($payload['mode'] ?? null, $payload['receiptType'] ?? null, $payload['processDate'] ?? null);
         $this->sendDate = isset($payload['sendDate']) ? DateParser::parse($payload['sendDate']) : null;
         $this->shippingError = $payload['shippingError'] ?? null;
         $this->receivedDate = isset($payload['receivedDate']) ? DateParser::parse($payload['receivedDate']) : null;
@@ -157,7 +157,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->purchaseOrderNumber = $payload['purchaseOrderNumber'] ?? null;
         $this->additionalUserId = $additionalUserId;
         $this->commission = $payload['commission'] ?? $this->receiptHandler->getCommission($payload['sellerId'] ?? null, $additionalUserId);
-        $this->associatedReceiptId = $this->receiptHandler->getAssociatedReceiptId($payload['personId'] ?? null, $payload['type'] ?? null, $payload['associatedReceipt'] ?? null);
+        $this->associatedReceiptId = $this->receiptHandler->getAssociatedReceiptId($payload['personId'] ?? null, $payload['receiptType'] ?? null, $payload['associatedReceipt'] ?? null);
         $this->dateServiceSince = isset($payload['dateServiceSince']) ? DateParser::parse($payload['dateServiceSince']) : null;
         $this->dateServiceTo = isset($payload['dateServiceTo']) ? DateParser::parse($payload['dateServiceTo']) : null;
         $this->externalRef = $payload['externalRef'] ?? null;
@@ -435,7 +435,7 @@ class InvoiceDTO implements InvoiceDTOInterface
             return false;
         }
         $receiptConcepts = $receipt->saleOrder?->saleOrderDetails?->pluck('Cantidad', 'IDConcepto');
-        $dataConcepts = collect($this->items)->pluck('quantity', 'concept_id');
+        $dataConcepts = collect($this->items)->pluck('total', 'conceptId');
 
         return !$this->doConceptsMatch($receipt->IDOrdenVenta, $this->salesOrderId, $receiptConcepts, $dataConcepts);
     }
@@ -443,7 +443,7 @@ class InvoiceDTO implements InvoiceDTOInterface
     public function hasReceiptOrItemsChanged(Receipt $receipt): bool
     {
         $receiptConcepts = $receipt->receiptDetails?->pluck('Cantidad', 'IDConcepto');
-        $dataConcepts = collect($this->items)->pluck('quantity', 'concept_id');
+        $dataConcepts = collect($this->items)->pluck('total', 'conceptId');
 
         return !$this->doConceptsMatch($receipt->IDInventario, $this->inventoryId, $receiptConcepts, $dataConcepts);
     }

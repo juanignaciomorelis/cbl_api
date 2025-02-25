@@ -189,7 +189,7 @@ class ReceiptRepository
     {
         $receipt->receiptDetailPurchaseImportDetail()->delete();
         $purchasesImportDetail = resolve(PurchaseImportDetailRepository::class)
-            ->getPurchasesImportDetailByInventoryValuation($userConfig, $receiptDetail['concept_id'], $inventoryId);
+            ->getPurchasesImportDetailByInventoryValuation($userConfig, $receiptDetail['conceptId'], $inventoryId);
 
         return resolve(ReceiptDetailPurchaseImportDetailRepository::class)
             ->calculateDispatchesToUse($receiptDetail, $inventoryId, $purchasesImportDetail);

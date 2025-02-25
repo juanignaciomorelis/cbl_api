@@ -110,7 +110,7 @@ class ReceiptRequest extends FormRequest
             'recipientType',
             'mode',
             'channel',
-            'type',
+            'receiptType',
             'receiptDate',
             'expirationDate',
             'totalNetAmount',

@@ -85,7 +85,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 new CheckCollectionAmount($factory->getTotal()),
             ],
             'salePointId' => $this->getSalesPointIdRule(),
-            'type' => $this->getTypeRule($data),
+            'receiptType' => $this->getTypeRule($data),
             'recipientType' => 'required',
             'person.documentType' => [
                 Rule::requiredIf(empty($data['personId'])),
@@ -102,7 +102,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 $this->createExistsRule('Monedas', 'IDMoneda', ['IDUsuario' => $this->user->IDUsuario])
             ],
             'exchangeRate' => ['required', 'decimal:0,2', 'min:0'],
-            'personId' => $this->getPersonIdRule($data['id'] ?? null, $factory->getTotal(), $data['type'] ?? null),
+            'personId' => $this->getPersonIdRule($data['id'] ?? null, $factory->getTotal(), $data['receiptType'] ?? null),
             'saleCondition' => $this->getSalesConditionRule(),
             'saleConditionId' => $this->getSalesConditionIdRule(),
             'jurisdictionId' => $this->getJurisdictionIdRule($data),
@@ -135,7 +135,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             $rules = array_merge($rules, $this->receiptDetailValidation->getRules($dataItems));
         }
 
-        if (!empty($data['taxes']) && !in_array($data['type'], ReceiptTypeEnum::typeOfExport())) {
+        if (!empty($data['taxes']) && !in_array($data['receiptType'], ReceiptTypeEnum::typeOfExport())) {
             $rules = array_merge($rules, $this->receiptTaxesValidation->getRules($data['taxes']));
         }
 
@@ -157,12 +157,12 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'saleConditionId.requiredWithout' => 'La :attribute es obligatoria.',
             'saleConditionId.numeric' => 'La :attribute tiene que ser un valor numérico.',
             'saleConditionId.exists' => 'La :attribute no se encuentra configurada.',
-            'type.required' => 'Tenés que indicar el :attribute.',
-            'type.in' => 'El :attribute seleccionado no es válido.',
-            'type.App\\Rules\\Receipt\\ExportInvoiceVatRule' => 'Los comprobantes de exportación estan exentos de IVA, por favor modifique el IVA de los productos.',
-            'type.App\\Rules\\Receipt\\ExportInvoicePerceptionRule' => 'Los comprobantes de exportación estan exentos de percepciones, por favor modifique las percepciones de IVA e IIBB.',
-            'type.App\\Rules\\Receipt\\CreditNoteRule' => 'No se puede guardar como nota de crédito porque tiene una cobranza asociada.',
-            'type.App\\Rules\\Receipt\\ReceiptValidationRule' => 'El tipo de comprobante seleccionado no es válido.',
+            'receiptType.required' => 'Tenés que indicar el :attribute.',
+            'receiptType.in' => 'El :attribute seleccionado no es válido.',
+            'receiptType.App\\Rules\\Receipt\\ExportInvoiceVatRule' => 'Los comprobantes de exportación estan exentos de IVA, por favor modifique el IVA de los productos.',
+            'receiptType.App\\Rules\\Receipt\\ExportInvoicePerceptionRule' => 'Los comprobantes de exportación estan exentos de percepciones, por favor modifique las percepciones de IVA e IIBB.',
+            'receiptType.App\\Rules\\Receipt\\CreditNoteRule' => 'No se puede guardar como nota de crédito porque tiene una cobranza asociada.',
+            'receiptType.App\\Rules\\Receipt\\ReceiptValidationRule' => 'El tipo de comprobante seleccionado no es válido.',
             'recipientType.required' => 'El :attribute es obligatorio.',
             'person.documentType.required' => 'Tenés que indicar el :attribute.',
             'person.documentType.in' => 'El :attribute seleccionado no es válido.',
@@ -250,7 +250,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             $messages = array_merge($messages, $this->receiptDetailValidation->getMessages());
         }
 
-        if (!empty($this->data['taxes']) && !in_array($this->data['type'], ReceiptTypeEnum::typeOfExport())) {
+        if (!empty($this->data['taxes']) && !in_array($this->data['receiptType'], ReceiptTypeEnum::typeOfExport())) {
             $messages = array_merge($messages, $this->receiptTaxesValidation->getMessages());
         }
 
@@ -263,7 +263,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     public function getAttributes(): array
     {
         $attributes = [
-            'type' => 'tipo de comprobante',
+            'receiptType' => 'tipo de comprobante',
             'mode' => 'modo',
             'total' => 'monto',
             'typeConcept' => 'tipo de concepto',
@@ -320,7 +320,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             $attributes = array_merge($attributes, $this->receiptDetailValidation->getAttributes());
         }
 
-        if (!empty($this->data['taxes']) && !in_array($this->data['type'], ReceiptTypeEnum::typeOfExport())) {
+        if (!empty($this->data['taxes']) && !in_array($this->data['receiptType'], ReceiptTypeEnum::typeOfExport())) {
             $attributes = array_merge($attributes, $this->receiptTaxesValidation->getAttributes());
         }
 

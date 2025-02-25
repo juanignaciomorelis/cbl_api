@@ -28,7 +28,7 @@ class ValidateStockRule implements Rule
     {
         $sellWithoutStock = (bool) JWTAuth::user()->VenderSinStock;
         $index = explode('.', $attribute)[1];
-        $quantity = $this->data['items'][$index]['quantity'] ?? null;
+        $quantity = $this->data['items'][$index]['total'] ?? null;
         $inventoryId = $this->data['inventoryId'] ?? null;
         $conceptText = $this->data['items'][$index]['concept'] ?? null;
         $receiptId = $this->data['receiptId'] ?? null;

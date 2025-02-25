@@ -200,7 +200,7 @@ class ValidInventory implements Rule
      */
     private function hasValidItems(): bool
     {
-        return $this->items->isEmpty() || $this->items->filter(fn($item) => isset($item['concept_id']))->isEmpty();
+        return $this->items->isEmpty() || $this->items->filter(fn($item) => isset($item['conceptId']))->isEmpty();
     }
 
     /**
