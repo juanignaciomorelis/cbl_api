@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Domain\Validation\ReceiptValidationInterface;
 use App\Domain\Validation\ReceiptValidationStrategyFactory;
+use App\Enums\ReceiptStatusEnum;
 use App\Exceptions\ValidationErrorProcessingException;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
@@ -83,7 +84,7 @@ class ReceiptRequest extends FormRequest
         $this->merge([
             'id' => (int)$this->route('receipt'),
             'inventoryId' => $this->input('inventoryId') ?? resolve(InventariosRepository::class)->getInventoryByUserAndDefault($this->user->IDUsuario),
-            'isDraft' => $this->filled('isDraft') ? $this->input('isDraft') : false,
+            'status' => $this->input('status', ReceiptStatusEnum::Draft->value),
         ]);
 
         if ($this->isMethod('PUT')) {
@@ -161,7 +162,7 @@ class ReceiptRequest extends FormRequest
             'items',
             'taxes',
             'person',
-            'isDraft',
+            'status',
         ];
     }
 }
