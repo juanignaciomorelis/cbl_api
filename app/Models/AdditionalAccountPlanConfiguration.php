@@ -26,4 +26,12 @@ class AdditionalAccountPlanConfiguration extends MasterModel
         static::addGlobalScope(new CountryScope);
         static::addGlobalScope(new UserScope);
     }
+
+    public static function getByJurisdictionId(int $jurisdictionId, string $key = 'Percepciones_IIBB_Efectuadas')
+    {
+        return self::where('IDEntidad', $jurisdictionId)
+            ->where('Clave', $key)
+            ->whereNotNull('IDPlanDeCuenta')
+            ->first();
+    }
 }

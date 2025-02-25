@@ -9,6 +9,7 @@ use App\Enums\ChannelEnum;
 use App\Enums\DocumentTypeEnum;
 use App\Enums\ModeTypeEnum;
 use App\Enums\ReceiptTypeEnum;
+use App\Exceptions\ContabiliumException;
 use App\Models\Persona;
 use App\Models\Receipt;
 use App\Models\Usuario;
@@ -54,11 +55,11 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
     public function __construct(
         private readonly Usuario $user,
-        private readonly string $email,
-        private readonly string $country,
+        private readonly string  $email,
+        private readonly string  $country,
     )
     {
-        $this->receiptDetailValidation = new ReceiptDetailValidationStrategy;
+        $this->receiptDetailValidation = new ReceiptDetailValidationStrategy($this->user->IDUsuario);
         $this->receiptTaxesValidation = new ReceiptTaxesValidationStrategy;
     }
 
@@ -74,15 +75,15 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         $factory->setItems($data['items'] ?? []);
         $factory->setTaxes($data['taxes'] ?? []);
 
+        throw_if(round($factory->getTotal()) <= 0, new ContabiliumException('INVOICE_TOTAL_ZERO_NOT_ALLOWED'));
+
         $rules = [
             'id' => [
                 'nullable',
-                $this->getIdRule($data),
+                $this->getIdRule(),
                 new CheckCollectionAmount($factory->getTotal()),
             ],
             'salePointId' => $this->getSalesPointIdRule(),
-            'saleCondition' => $this->getSalesConditionRule(),
-            'saleConditionId' => $this->getSalesConditionIdRule(),
             'type' => $this->getTypeRule($data),
             'recipientType' => 'required',
             'person.documentType' => [
@@ -94,9 +95,15 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'receiptDate' => $this->getReceiptDateRule($data),
             'expirationDate' => ['required', 'date_format:d/m/Y', 'after:receiptDate'],
             'number' => $this->getNumberRule($data),
-            'currencyId' => ['required', 'numeric', 'exists:Monedas,IDMoneda'],
+            'currencyId' => [
+                'required',
+                'numeric',
+                $this->createExistsRule('Monedas', 'IDMoneda', ['IDUsuario' => $this->user->IDUsuario])
+            ],
             'exchangeRate' => ['required', 'decimal:0,2', 'min:0'],
             'personId' => $this->getPersonIdRule($data['id'] ?? null, $factory->getTotal(), $data['type'] ?? null),
+            'saleCondition' => $this->getSalesConditionRule(),
+            'saleConditionId' => $this->getSalesConditionIdRule(),
             'jurisdictionId' => $this->getJurisdictionIdRule($data),
             'associatedReceiptId' => 'nullable',
             'associatedReceipt' => $this->getAssociatedReceiptRule($factory, $data),
@@ -335,9 +342,12 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         return $rule;
     }
 
-    private function getIdRule(array $data): string
+    private function getIdRule(): ?string
     {
-        return (isset($data['id']) && $data['id'] != 0) ? $this->createExistsRule('Comprobantes', 'IDComprobante', ['IDUsuario' => $this->user->IDUsuario]) : 'nullable';
+        if (empty($this->data['id'])) {
+            return null;
+        }
+        return $this->createExistsRule('Comprobantes', 'IDComprobante', ['IDUsuario' => $this->user->IDUsuario]);
     }
 
     private function getSalesPointIdRule(): array
@@ -370,7 +380,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     {
         $personVatCondition = empty($data['personId'])
             ? Arr::get($data, 'person.ivaCondition')
-            : Persona::find($data['personId'])->CondicionIva;
+            : Persona::find($data['personId'])?->CondicionIva;
         return [
             'required',
             Rule::in(ReceiptTypeEnum::values()),
@@ -409,7 +419,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     {
         return [
             Rule::requiredIf(!data_get($data, 'isDraft') && ModeTypeEnum::E->notEquals($data['mode'])),
-            new ValidateCorrelative(Arr::only($data, ['id', 'mode', 'salePointId',  'type', 'fceMiPYME'])),
+            new ValidateCorrelative(Arr::only($data, ['id', 'mode', 'salePointId', 'type', 'fceMiPYME'])),
             new ReceiptTypeAndModeValidatorRule($data['mode'] ?? null, $data['type'] ?? null),
             new CheckReceiptAttributesRule($data),
         ];
@@ -460,7 +470,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     private function getPersonRule(int $userId, array $data): array
     {
         $isRetentionAgent = resolve(UserRepository::class)->isRetentionAgent($userId);
-        return  [
+        return [
             'person.additionalUserId' => 'nullable|integer',
             'person.type' => 'required|string|in:C,P,O',
             'person.socialReason' => 'nullable|string',

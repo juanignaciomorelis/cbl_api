@@ -5,6 +5,9 @@ namespace App\Http\Services;
 use App\Domain\DTO\Ar\InvoiceTaxesDTO;
 use App\Domain\DTO\InvoiceDetailDTOInterface;
 use App\Domain\DTO\InvoiceDTOInterface;
+use App\Domain\Services\Stock\Contracts\StockServiceFactoryInterface;
+use App\Domain\Services\Stock\SaleStockServiceFactory;
+use App\Domain\Services\Stock\StockServiceFactory;
 use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Enums\AddinsEnum;
 use App\Enums\ReceiptTypeEnum;
@@ -45,7 +48,9 @@ class ReceiptService extends Service
 
     public function __construct(
         private readonly ReceiptRepository    $receiptRepository,
-        private readonly UserConfigRepository $userConfigRepository
+        private readonly UserConfigRepository $userConfigRepository,
+        private readonly SaleOrderService     $saleOrderService,
+        private readonly SeatService          $seatService
     )
     {
         parent::__construct();
@@ -89,52 +94,94 @@ class ReceiptService extends Service
      * @throws Throwable
      */
     public function createOrUpdateReceipt(
-        InvoiceDTOInterface $factory,
+        InvoiceDTOInterface $invoiceDTO,
         Usuario             $user,
         string              $email,
         string              $country,
-        DateTime              $planEndDate,
+        DateTime            $planEndDate,
         ?int                $budgetId = null,
         ?int                $receiptId = null,
         bool                $isNew = true
     ): Receipt
     {
-        return $this->handleReceiptTransaction(function () use ($factory, $user, $email, $country, $planEndDate, $budgetId, $receiptId, $isNew) {
-            $payload = $factory->toArray();
+        $invoice = $invoiceDTO->getReceipt();
+        event(new InvoiceCreatingEvent(
+            userId: $user->IDUsuario,
+            invoiceDTO: $invoiceDTO,
+            receipt: $invoice,
+            afterSalesOrderId: $invoiceDTO->getSaleOrderId(),
+            budgetId: $budgetId,
+            isNew: $isNew
+        ));
 
-            $receipt = $receiptId
-                ? $this->receiptRepository->getReceiptsById($receiptId)
-                : $this->findOrReturnErrorReceipt($payload);
+        $stockService = StockServiceFactory::handle(SaleStockServiceFactory::class);
+        $stockModified = false;
 
-            event(new InvoiceCreatingEvent(
-                userId: $user->IDUsuario,
-                invoiceDTO: $factory,
-                receipt: $receipt,
-                afterSalesOrderId: $payload['IDOrdenVenta'] ?? null,
-                budgetId: $budgetId,
-                isNew: $isNew
-            ));
+        $receipt = $this->handleReceiptTransaction(
+            function () use ($invoiceDTO, $user, $planEndDate, $budgetId, &$invoice, $stockService, $isNew, &$stockModified) {
+                $payload = $invoiceDTO->toArray();
+                $this->updateSalesOrderReservations($stockService, $user, $invoiceDTO->getSaleOrderId(), 'Guardar. EsNuevo:' . ($isNew ? 'S' : 'N'));
 
-            $shouldReprocessToReceiptDate = !empty($receipt) && DateParser::gt($payload['FechaComprobante'], $receipt->FechaComprobante);
-            $reprocessDatePPP = $shouldReprocessToReceiptDate ? $receipt->FechaComprobante : $payload['FechaComprobante'];
-            //$notifyAll = $factory->hasSaleOrderChanged();
-            $receipt = $this->receiptRepository->saveOrUpdate($payload, $receipt);
+                $receipt = $this->processReceipt($payload, $invoice, $invoiceDTO, $planEndDate, $user);
+                $invoice = $receipt;
 
-            $this->processItems(collect($factory->getItems()), $receipt, $planEndDate, $user, $reprocessDatePPP);
-            $this->processTaxes(collect($factory->getTaxes()), $receipt, $factory->getSubtotal());
+                $isNew
+                    ? $this->handleNewStock($stockService, $user, $receipt)
+                    : $this->handleUpdatedStock($stockService, $user, $invoiceDTO, $receipt);
 
-            event(new InvoiceCreatedEvent(
-                $receipt,
-                $user->IDUsuario,
-                $email,
-                $country,
-                $factory->getSalesCondition(),
-                $factory->getChannelEnum()
-            ));
+                $stockModified = true;
+                return $receipt->refresh();
+            },
+            function () use ($stockModified, $stockService, $user, $invoice) {
+                if ($stockModified) {
+                    $this->createStockModifier($stockService, $user, $invoice, 'Reversión movimiento de stock', true, true, false);
+                }
+            }
+        );
 
-            return $receipt->refresh();
-        });
+        $this->seatService->addOrUpdateSaleEntry($user, $receipt);
+
+        event(new InvoiceCreatedEvent(
+            $receipt,
+            $user,
+            $email,
+            $country,
+            $invoiceDTO->getSalesCondition(),
+            $invoiceDTO->getChannelEnum()
+        ));
+
+        return $receipt;
     }
+
+    /**
+     * @throws Throwable
+     */
+    private function processReceipt(array $payload, ?Receipt $invoice, InvoiceDTOInterface $invoiceDTO, DateTime $planEndDate, Usuario $user): Receipt
+    {
+        $shouldReprocess = !empty($invoice) && DateParser::gt($payload['FechaComprobante'], $invoice->FechaComprobante);
+        $reprocessDate = $shouldReprocess ? $invoice->FechaComprobante : $payload['FechaComprobante'];
+
+        $receipt = $this->receiptRepository->saveOrUpdate($payload, $invoice);
+        $this->processItems(collect($invoiceDTO->getItems()), $receipt, $planEndDate, $user, $reprocessDate);
+        $this->processTaxes(collect($invoiceDTO->getTaxes()), $receipt, $invoiceDTO->getSubtotal());
+
+        return $receipt;
+    }
+
+    private function handleNewStock($stockService, Usuario $user, Receipt $receipt): void
+    {
+        $this->createStockModifier($stockService, $user, $receipt, 'Venta stock');
+    }
+
+    private function handleUpdatedStock($stockService, Usuario $user, InvoiceDTOInterface $invoiceDTO, Receipt $receipt): void
+    {
+        $conceptChange = $invoiceDTO->hasReceiptOrItemsChanged($receipt);
+        $salesOrderChange = $invoiceDTO->hasSaleOrderOrItemsChanged($receipt);
+
+        $this->createStockModifier($stockService, $user, $receipt, 'Anulación venta stock', $conceptChange, $salesOrderChange, false);
+        $this->createStockModifier($stockService, $user, $receipt, 'Modificacion venta stock', $conceptChange, $salesOrderChange, false);
+    }
+
 
     public function excelExport(
         array   $queryParams,
@@ -152,7 +199,7 @@ class ReceiptService extends Service
             'originPos',
             'receiptDetails',
         ]);
-        if(isset($queryParams['exportType']) && $queryParams['exportType'] == 'detailed') {
+        if (isset($queryParams['exportType']) && $queryParams['exportType'] == 'detailed') {
             $receipts->with([
                 'receiptDetails.category.parent',
                 'receiptDetails.accountPlan',
@@ -324,45 +371,39 @@ class ReceiptService extends Service
     private function processItems(
         Collection $items,
         Receipt    $receipt,
-        DateTime     $planEndDate,
+        DateTime   $planEndDate,
         Usuario    $user,
-        DateTime     $reprocessDatePPP
+        DateTime   $reprocessDatePPP
     ): void
     {
         $hasCustomsAddin = (new UsuarioAddinRepository)->hasAddin($user, AddinsEnum::CustomsImport, $planEndDate);
         $userConfig = $this->userConfigRepository->getInventoryValuation();
         //$quantityDecimals = $this->userConfigRepository->getQuantityDecimals();
 
-        try {
-            if ($items->isNotEmpty()) {
-                foreach ($items as $item) {
-                    if ($item instanceof InvoiceDetailDTOInterface) {
-                        $receiptDetail = $receipt->receiptDetails()
-                            ->create($item->toArray());
-                        $receiptDetail->load('conceptModel.combo.concept');
+        if ($items->isNotEmpty()) {
+            foreach ($items as $item) {
+                if ($item instanceof InvoiceDetailDTOInterface) {
+                    $receiptDetail = $receipt->receiptDetails()
+                        ->create($item->toArray());
+                    $receiptDetail->load('conceptModel.combo.concept');
 
-                        $this->processCustomsAddin(
-                            $receiptDetail,
-                            $hasCustomsAddin,
-                            $item->getInventoryId(),
-                            $item->getConceptId(),
-                            $userConfig
-                        );
+                    $this->processCustomsAddin(
+                        $receiptDetail,
+                        $hasCustomsAddin,
+                        $item->getInventoryId(),
+                        $item->getConceptId(),
+                        $userConfig
+                    );
 
-                        $this->processCorporatePlan(
-                            $user,
-                            $receipt,
-                            $receiptDetail->conceptModel,
-                            $item->getQuantity(),
-                            $reprocessDatePPP
-                        );
-                    }
+                    $this->processCorporatePlan(
+                        $user,
+                        $receipt,
+                        $receiptDetail->conceptModel,
+                        $item->getQuantity(),
+                        $reprocessDatePPP
+                    );
                 }
             }
-        }
-        catch (Exception $e) {
-            Receipt::destroy($receipt->IDComprobante);
-            throw new $e;
         }
     }
 
@@ -466,5 +507,35 @@ class ReceiptService extends Service
         );
 
         return $existingReceipt?->IDComprobante == -1 ? $existingReceipt : null;
+    }
+
+    private function updateSalesOrderReservations($service, $user, $salesOrderId, $description)
+    {
+        if (!empty($salesOrderId)) {
+            $this->saleOrderService->updateReservations($service, $user, $salesOrderId, $description, false);
+        }
+    }
+
+    private function createStockModifier(
+        StockServiceFactoryInterface $service,
+        Usuario                      $user,
+                                     $model,
+        string                       $description,
+        bool                         $conceptChange = true,
+        bool                         $salesOrderChange = false,
+        bool                         $isAddition = true,
+        bool                         $isNew = true
+    ): void
+    {
+        $service->createStockModifier()->modify(
+            user: $user,
+            model: $model,
+            description: $description,
+            movementType: StockMovementTypeEnum::Comprobante,
+            conceptChange: $conceptChange,
+            salesOrderChange: $salesOrderChange,
+            isAddition: $isAddition,
+            isNew: $isNew
+        );
     }
 }

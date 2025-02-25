@@ -60,4 +60,8 @@ interface InvoiceDTOInterface
     public function getInventoryId(): ?int;
 
     public function sellWithoutStock(): bool;
+
+    public function getReceipt(): ?Receipt;
+
+    public function getSaleOrderId(): ?int;
 }

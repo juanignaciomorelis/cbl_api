@@ -9,7 +9,6 @@ use App\Repositories\Mssql\PlanDeCuentaRepository;
 
 class InvoiceDetailDTO implements InvoiceDetailDTOInterface
 {
-
     private ?int $id;
     private ?float $quantity;
     private ?string $concept;
@@ -94,7 +93,7 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
             'IDConcepto' => $this->conceptId,
             'IDAbono' => $this->subscriptionId,
             'IDPlanDeCuenta' => $this->accountPlanId,
-            'IDMoneda' => $this->currencyId,
+            'IDMoneda' => $this->currencyId ?? $this->fetchCurrencyIdFromConcept(),
             'IDCategoria' => $this->categoryId,
             'IDInventario' => $this->inventoryId,
         ];
@@ -102,7 +101,7 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         return array_merge([
             'Cantidad' => $this->quantity,
             'Concepto' => $this->concept,
-            'PrecioUnitario' => $this->unitPrice,
+            'PrecioUnitario' => $this->getUnitPriceWithoutVat(),
             'Iva' => $this->vat,
             'Bonificacion' => $this->discount,
         ], array_filter($payload, function ($value) {
@@ -112,7 +111,12 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
 
     public function getUnitPriceWithoutVat(): float
     {
-        return $this->applyDiscount($this->unitPrice);
+        if ($this->vat && $this->unitPrice) {
+            $unitPrice = $this->applyDiscount($this->unitPrice);
+            return $unitPrice / (1 + $this->vat / 100);
+        }
+
+        return $this->unitPrice ?? 0.0;
     }
 
     public function getUnitPriceWithVat(): float
@@ -227,5 +231,15 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
     private function getItemValue($item, string $key, string $alternativeKey): ?int
     {
         return !empty($item[$key]) ? (int)$item[$key] : (!empty($item[$alternativeKey]) ? (int)$item[$alternativeKey] : null);
+    }
+
+    private function fetchCurrencyIdFromConcept(): ?int
+    {
+        if (empty($this->conceptId)) {
+            return null;
+        }
+
+        $repository = resolve(ConceptsRepository::class);
+        return $repository->getConceptById($this->conceptId)?->IDMoneda;
     }
 }

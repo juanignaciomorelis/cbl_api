@@ -93,6 +93,8 @@ class InvoiceDTO implements InvoiceDTOInterface
 
     private ?CondicionesVenta $salesConditionModel;
 
+    private ?Receipt $receipt;
+
     /**
      * @throws \Throwable
      */
@@ -106,7 +108,9 @@ class InvoiceDTO implements InvoiceDTOInterface
         ReceiptHandler  $receiptHandler = null
     )
     {
-        $receipt = $receiptId ? resolve(ReceiptRepository::class)->getReceiptsById($receiptId) : null;
+        $this->receipt = $receiptId
+            ? (resolve(ReceiptRepository::class)->getReceiptsById($receiptId) ?? $this->findOrReturnErrorReceipt($payload['type'] ?? null, $payload['number'] ?? null, $payload['personId'] ?? null, $payload['salePointId'] ?? null))
+            : null;
         $this->user = $user;
         $this->vatCalculator = $vatCalculator;
         $this->receiptHandler = $receiptHandler;
@@ -132,7 +136,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->perceptionIIBB = $payload['perceptionIIBB'] ?? 0.00;
         $this->salesConditionId = $this->salesConditionModel?->IDCondicionVenta ?? self::DEFAULT_SALES_CONDITION_ID;
         $this->currencyId = $payload['currencyId'] ?? self::DEFAULT_CURRENCY_ID;
-        $this->exchangeRate = $this->getUpdatedExchangeRate($this->id, $this->user->IDUsuario, $payload['exchangeRate'] ?? null, $payload['currencyId'] ?? null, $receipt?->TipoDeCambio ?? null);
+        $this->exchangeRate = $this->getUpdatedExchangeRate($this->id, $this->user->IDUsuario, $payload['exchangeRate'] ?? null, $payload['currencyId'] ?? null, $this->receipt?->TipoDeCambio ?? null);
         $this->attributes = $payload['attributes'] ?? null;
         $this->applyPerceptionRG5329 = $payload['applyPerceptionRG5329'] ?? false;
         $this->cae = $payload['cae'] ?? null;
@@ -203,8 +207,8 @@ class InvoiceDTO implements InvoiceDTOInterface
             "Tipo" => $this->type,
             "FechaComprobante" => $this->receiptDate,
             "FechaVencimiento" => $this->expirationDate,
-            "ImporteTotalNeto" => $totalNetAmount,
-            "ImporteTotalBruto" => $this->getSubtotal(),
+            "ImporteTotalNeto" => round($totalNetAmount, 2),
+            "ImporteTotalBruto" => round($this->getSubtotal(), 2),
             "CondicionVenta" => $this->salesCondition,
             "Numero" => (int)$this->number,
             "TipoConcepto" => $this->typeConcept,
@@ -247,15 +251,24 @@ class InvoiceDTO implements InvoiceDTOInterface
             "PercepcionIVARG53293" => $this->VATPerceptionRG53293,
             "PercepcionIVARG532915" => $this->VATPerceptionRG532915,
             "ObservacionesAFIP" => $this->afipObservations,
+            "Saldo" => 0
         ];
 
-        if (!$this->id) {
-            $payload['Saldo'] = $totalNetAmount;
-        }
+        //$payload['Saldo'] = !empty($this->id) ? $totalNetAmount : 0;
 
         return array_filter($payload, function ($value) {
             return !is_null($value);
         });
+    }
+
+    public function getSaleOrderId(): ?int
+    {
+        return $this->salesOrderId;
+    }
+
+    public function getReceipt(): ?Receipt
+    {
+        return $this->receipt;
     }
 
     public function sellWithoutStock(): bool
@@ -454,6 +467,22 @@ class InvoiceDTO implements InvoiceDTOInterface
 
         $this->documentType = $person['documentType'] ?? $personRepository?->TipoDocumento ?? null;
         $this->documentNumber = $person['documentNumber'] ?? $personRepository?->NroDocumento ?? null;
+    }
+
+    private function findOrReturnErrorReceipt(?string $type, ?int $number, ?int $personId, ?int $salePointId): ?Receipt
+    {
+        if (empty($type) || empty($number) || empty($personId) || empty($salePointId)) {
+            return null;
+        }
+
+        $existingReceipt = resolve(ReceiptRepository::class)->findExistingInvoice(
+            $type,
+            $number,
+            $personId,
+            $salePointId
+        );
+
+        return $existingReceipt?->IDComprobante == -1 ? $existingReceipt : null;
     }
 
 }

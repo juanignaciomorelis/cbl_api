@@ -6,7 +6,8 @@ use App\Domain\DTO\Ar\CollectionDetailDTO;
 use App\Domain\DTO\Ar\CollectionsPaymentMethodDTO;
 use App\Domain\DTO\CollectionDTOInterface;
 use App\Models\CollectionModel;
-use Carbon\Carbon;
+use App\Utilities\DateParser;
+use DateTime;
 use Illuminate\Support\Facades\DB;
 
 class CollectionRepository
@@ -48,25 +49,53 @@ class CollectionRepository
         return $maxNumber !== null ? str_pad($maxNumber + 1, 8, '0', STR_PAD_LEFT) : $defaultNumber;
     }
 
-    public function createCollectionWithDetailsAndPaymentMethod(CollectionDTOInterface $collectionDTO): void
-    {
-        DB::transaction(function () use ($collectionDTO) {
-            $collection = CollectionModel::create($collectionDTO->toArray());
-            foreach ($collectionDTO->getCollectionDetail() as $detail) {
-                if ($detail instanceof CollectionDetailDTO) {
-                    $detail->setCollectionId($collection->IDCobranza);
-                    $collection->collectionDetails()->create($detail->toArray());
-                }
-            }
+    /**
+     * @throws \Throwable
+     */
+    public function createCollectionWithDetailsAndPaymentMethod(
+        CollectionDTOInterface $collectionDTO,
+        ?CollectionModel $existingCollection = null
+    ): CollectionModel {
+        return DB::transaction(function () use ($collectionDTO, $existingCollection) {
+            $collection = $this->createOrUpdateCollection($collectionDTO, $existingCollection);
 
-            foreach ($collectionDTO->getCollectionPaymentMethod() as $paymentMethod) {
-                if ($paymentMethod instanceof CollectionsPaymentMethodDTO) {
-                    $paymentMethod->setCollectionId($collection->IDCobranza);
-                    $collection->collectionPaymentMethod()->create($paymentMethod->toArray());
-                }
-            }
+            $this->processCollectionDetails($collection, $collectionDTO->getCollectionDetail());
+            $this->processCollectionPaymentMethods($collection, $collectionDTO->getCollectionPaymentMethod());
+
+            return $collection;
         });
     }
+
+    private function createOrUpdateCollection(CollectionDTOInterface $collectionDTO, ?CollectionModel $existingCollection): CollectionModel {
+        if (empty($existingCollection)) {
+            return CollectionModel::create($collectionDTO->toArray());
+        }
+
+        $existingCollection->collectionDetails()->delete();
+        $existingCollection->collectionPaymentMethod()->delete();
+
+        $existingCollection->update($collectionDTO->toArray());
+        return $existingCollection->refresh();
+    }
+
+    private function processCollectionDetails(CollectionModel $collection, array $details): void {
+        foreach ($details as $detail) {
+            if ($detail instanceof CollectionDetailDTO) {
+                $detail->setCollectionId($collection->IDCobranza);
+                $collection->collectionDetails()->create($detail->toArray());
+            }
+        }
+    }
+
+    private function processCollectionPaymentMethods(CollectionModel $collection, array $paymentMethods): void {
+        foreach ($paymentMethods as $paymentMethod) {
+            if ($paymentMethod instanceof CollectionsPaymentMethodDTO) {
+                $paymentMethod->setCollectionId($collection->IDCobranza);
+                $collection->collectionPaymentMethod()->create($paymentMethod->toArray());
+            }
+        }
+    }
+
 
     private function getDefaultNumberForUser(int $userId): string
     {
@@ -80,16 +109,16 @@ class CollectionRepository
     private function validatePaymentMethods(CajasRepository $boxRepository, $collection): bool
     {
         return collect($collection->collectionPaymentMethod)
-            ->filter(fn($paymentMethod) => $this->hasValidCashRegister($boxRepository, $collection->FechaCobranza, $paymentMethod->IDCaja))
+            ->filter(fn($paymentMethod) => $this->hasValidCashRegister($boxRepository, DateParser::parse($collection->FechaCobranza), $paymentMethod->IDCaja))
             ->isNotEmpty();
     }
 
-    private function hasValidCashRegister(CajasRepository $boxRepository, $collectionDate, $boxId): bool
+    private function hasValidCashRegister(CajasRepository $boxRepository, DateTime $collectionDate, $boxId): bool
     {
         return $boxId && $this->isValidCashRegister($boxRepository, $collectionDate, $boxId);
     }
 
-    private function isValidCashRegister(CajasRepository $boxRepository, Carbon $date, int $boxId): bool
+    private function isValidCashRegister(CajasRepository $boxRepository, DateTime $date, int $boxId): bool
     {
         return $boxRepository->validateArcheoDate($date, $boxId);
     }
