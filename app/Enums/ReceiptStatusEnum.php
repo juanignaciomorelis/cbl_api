@@ -6,7 +6,7 @@ enum ReceiptStatusEnum: string
 {
     use EnumValuesTrait;
 
-    case Draft = 'borrador';
+    case Draft = 'BORRADOR';
 
-    case Issued = 'emitido';
+    case Issued = 'EMITIDO';
 }
