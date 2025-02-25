@@ -8,6 +8,7 @@ use App\Domain\Validation\ReceiptValidationInterface;
 use App\Enums\ChannelEnum;
 use App\Enums\DocumentTypeEnum;
 use App\Enums\ModeTypeEnum;
+use App\Enums\ReceiptStatusEnum;
 use App\Enums\ReceiptTypeEnum;
 use App\Exceptions\ContabiliumException;
 use App\Models\Persona;
@@ -418,7 +419,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     private function getNumberRule(array $data): array
     {
         return [
-            Rule::requiredIf(!data_get($data, 'isDraft') && ModeTypeEnum::E->notEquals($data['mode'])),
+            Rule::requiredIf(ReceiptStatusEnum::Issued->equals(data_get($data, 'status')) && ModeTypeEnum::E->notEquals($data['mode'])),
             new ValidateCorrelative(Arr::only($data, ['id', 'mode', 'salePointId', 'type', 'fceMiPYME'])),
             new ReceiptTypeAndModeValidatorRule($data['mode'] ?? null, $data['type'] ?? null),
             new CheckReceiptAttributesRule($data),

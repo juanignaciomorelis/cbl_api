@@ -3,6 +3,7 @@
 namespace App\Domain\DTO;
 
 use App\Enums\ModeTypeEnum;
+use App\Enums\ReceiptStatusEnum;
 use App\Enums\ReceiptTypeEnum;
 use App\Models\CondicionesVenta;
 use App\Repositories\Mssql\CondicionesVentaRepository;
@@ -122,11 +123,11 @@ class ReceiptHandler
      */
     public function getUpdatedReceiptNumber(?int $userId, ?int $receiptId, array $payload): string
     {
-        if (!Arr::has($payload, ['salePointId', 'type',]) || empty($userId)) {
+        if (!Arr::has($payload, ['salePointId', 'type', 'status']) || empty($userId)) {
             return '0';
         }
 
-        if (data_get($payload, 'isDraft')) {
+        if (ReceiptStatusEnum::Draft->equals(data_get($payload, 'status'))) {
             return '0';
         }
 
