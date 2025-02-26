@@ -87,6 +87,8 @@ class ReceiptRequest extends FormRequest
             'isDraft' => ReceiptStatusEnum::Draft->equals($this->input('status', ReceiptStatusEnum::Draft->value)),
             'receiptDate' => $this->input('createdAt'),
             'type' => $this->input('receiptType'),
+            'saleOrderId' => $this->input('saleOrderId') === 0 ? null : $this->input('saleOrderId'),
+            'sellerId' => $this->input('sellerId') === 0 ? null : $this->input('sellerId'),
         ]);
 
         if ($this->isMethod('PUT')) {
