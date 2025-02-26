@@ -9,6 +9,7 @@ use App\Domain\DTO\ReceiptHandler;
 use App\Domain\DTO\VATCalculator;
 use App\Enums\ChannelEnum;
 use App\Models\CondicionesVenta;
+use App\Models\Persona;
 use App\Models\Receipt;
 use App\Models\Usuario;
 use App\Repositories\Mssql\PersonaRepository;
@@ -111,6 +112,14 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->receipt = $receiptId
             ? (resolve(ReceiptRepository::class)->getReceiptsById($receiptId) ?? $this->findOrReturnErrorReceipt($payload['typeReceipt'] ?? null, $payload['number'] ?? null, $payload['personId'] ?? null, $payload['salePointId'] ?? null))
             : null;
+
+        $personRepository = null;
+        if (!empty($payload['personId']) && empty($payload['person'])) {
+            $personRepository = resolve(PersonaRepository::class)
+                ->getById($payload['personId'])
+                ->first();
+        }
+
         $this->user = $user;
         $this->vatCalculator = $vatCalculator;
         $this->receiptHandler = $receiptHandler;
@@ -121,8 +130,10 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->salesOrderId = $payload['saleOrderId'] ?? null;
         $this->personId = $payload['personId'] ?? null;
         $this->type = $payload['typeReceipt'] ?? null;
-        $this->recipientType = isset($payload['recipientType']) ? Str::upper($payload['recipientType']) : null;
-        $this->initializeDocumentDetails($payload);
+        $this->recipientType = (($value = $payload['recipientType'] ?? $personRepository?->Tipo ?? null) !== null)
+            ? Str::upper($value)
+            : null;
+        $this->initializeDocumentDetails($personRepository, $payload);
         $this->mode = $this->receiptHandler->getUpdatedMode($payload['typeReceipt'] ?? null, $payload['mode'] ?? null);
         $this->receiptDate = isset($payload['createdAt']) ? DateParser::parse($payload['createdAt']) : now();
         $this->expirationDate = isset($payload['expirationDate']) ? DateParser::parse($payload['expirationDate']) : now();
@@ -453,20 +464,12 @@ class InvoiceDTO implements InvoiceDTOInterface
         return $receiptValue === $dataValue && !empty($receiptConcepts) && $receiptConcepts->diffAssoc($dataConcepts)->isEmpty();
     }
 
-    private function initializeDocumentDetails(array $payload): void
+    private function initializeDocumentDetails(?Persona $personModel, array $payload): void
     {
-        $personRepository = null;
-
-        if (!empty($payload['personId']) && empty($payload['person'])) {
-            $personRepository = resolve(PersonaRepository::class)
-                ->getById($payload['personId'])
-                ->first();
-        }
-
         $person = $payload['person'] ?? [];
 
-        $this->documentType = $person['documentType'] ?? $personRepository?->TipoDocumento ?? null;
-        $this->documentNumber = $person['documentNumber'] ?? $personRepository?->NroDocumento ?? null;
+        $this->documentType = $person['documentType'] ?? $personModel?->TipoDocumento ?? null;
+        $this->documentNumber = $person['documentNumber'] ?? $personModel?->NroDocumento ?? null;
     }
 
     private function findOrReturnErrorReceipt(?string $type, ?int $number, ?int $personId, ?int $salePointId): ?Receipt
