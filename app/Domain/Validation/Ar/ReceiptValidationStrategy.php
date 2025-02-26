@@ -86,7 +86,6 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             ],
             'salePointId' => $this->getSalesPointIdRule(),
             'typeReceipt' => $this->getTypeRule($data),
-            'recipientType' => 'required',
             'person.documentType' => [
                 Rule::requiredIf(empty($data['personId'])),
                 Rule::in(DocumentTypeEnum::values())
