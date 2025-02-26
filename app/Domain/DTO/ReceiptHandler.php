@@ -123,7 +123,7 @@ class ReceiptHandler
      */
     public function getUpdatedReceiptNumber(?int $userId, ?int $receiptId, array $payload): string
     {
-        if (!Arr::has($payload, ['salePointId', 'receiptType', 'status']) || empty($userId)) {
+        if (!Arr::has($payload, ['salePointId', 'typeReceipt', 'status']) || empty($userId)) {
             return '0';
         }
 
@@ -131,8 +131,8 @@ class ReceiptHandler
             return '0';
         }
 
-        if (empty($receiptId) && ReceiptTypeEnum::isCotOrNct($payload['receiptType']) || ModeTypeEnum::E->equals($payload['mode'])) {
-            return $this->receiptRepository->getNextReceiptNumber($payload['receiptType'], $userId, $payload['salePointId']);
+        if (empty($receiptId) && ReceiptTypeEnum::isCotOrNct($payload['typeReceipt']) || ModeTypeEnum::E->equals($payload['mode'])) {
+            return $this->receiptRepository->getNextReceiptNumber($payload['typeReceipt'], $userId, $payload['salePointId']);
         }
 
         return $payload['number'] ?? '0';

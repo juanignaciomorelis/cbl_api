@@ -85,7 +85,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 new CheckCollectionAmount($factory->getTotal()),
             ],
             'salePointId' => $this->getSalesPointIdRule(),
-            'receiptType' => $this->getTypeRule($data),
+            'typeReceipt' => $this->getTypeRule($data),
             'recipientType' => 'required',
             'person.documentType' => [
                 Rule::requiredIf(empty($data['personId'])),
@@ -102,7 +102,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 $this->createExistsRule('Monedas', 'IDMoneda', ['IDUsuario' => $this->user->IDUsuario])
             ],
             'exchangeRate' => ['required', 'decimal:0,2', 'min:0'],
-            'personId' => $this->getPersonIdRule($data['id'] ?? null, $factory->getTotal(), $data['receiptType'] ?? null),
+            'personId' => $this->getPersonIdRule($data['id'] ?? null, $factory->getTotal(), $data['typeReceipt'] ?? null),
             'saleCondition' => $this->getSalesConditionRule(),
             'saleConditionId' => $this->getSalesConditionIdRule(),
             'jurisdictionId' => $this->getJurisdictionIdRule($data),
@@ -135,7 +135,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             $rules = array_merge($rules, $this->receiptDetailValidation->getRules($dataItems));
         }
 
-        if (!empty($data['taxes']) && !in_array($data['receiptType'], ReceiptTypeEnum::typeOfExport())) {
+        if (!empty($data['taxes']) && !in_array($data['typeReceipt'], ReceiptTypeEnum::typeOfExport())) {
             $rules = array_merge($rules, $this->receiptTaxesValidation->getRules($data['taxes']));
         }
 
@@ -157,12 +157,12 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'saleConditionId.requiredWithout' => 'La :attribute es obligatoria.',
             'saleConditionId.numeric' => 'La :attribute tiene que ser un valor numérico.',
             'saleConditionId.exists' => 'La :attribute no se encuentra configurada.',
-            'receiptType.required' => 'Tenés que indicar el :attribute.',
-            'receiptType.in' => 'El :attribute seleccionado no es válido.',
-            'receiptType.App\\Rules\\Receipt\\ExportInvoiceVatRule' => 'Los comprobantes de exportación estan exentos de IVA, por favor modifique el IVA de los productos.',
-            'receiptType.App\\Rules\\Receipt\\ExportInvoicePerceptionRule' => 'Los comprobantes de exportación estan exentos de percepciones, por favor modifique las percepciones de IVA e IIBB.',
-            'receiptType.App\\Rules\\Receipt\\CreditNoteRule' => 'No se puede guardar como nota de crédito porque tiene una cobranza asociada.',
-            'receiptType.App\\Rules\\Receipt\\ReceiptValidationRule' => 'El tipo de comprobante seleccionado no es válido.',
+            'typeReceipt.required' => 'Tenés que indicar el :attribute.',
+            'typeReceipt.in' => 'El :attribute seleccionado no es válido.',
+            'typeReceipt.App\\Rules\\Receipt\\ExportInvoiceVatRule' => 'Los comprobantes de exportación estan exentos de IVA, por favor modifique el IVA de los productos.',
+            'typeReceipt.App\\Rules\\Receipt\\ExportInvoicePerceptionRule' => 'Los comprobantes de exportación estan exentos de percepciones, por favor modifique las percepciones de IVA e IIBB.',
+            'typeReceipt.App\\Rules\\Receipt\\CreditNoteRule' => 'No se puede guardar como nota de crédito porque tiene una cobranza asociada.',
+            'typeReceipt.App\\Rules\\Receipt\\ReceiptValidationRule' => 'El tipo de comprobante seleccionado no es válido.',
             'recipientType.required' => 'El :attribute es obligatorio.',
             'person.documentType.required' => 'Tenés que indicar el :attribute.',
             'person.documentType.in' => 'El :attribute seleccionado no es válido.',
@@ -263,7 +263,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     public function getAttributes(): array
     {
         $attributes = [
-            'receiptType' => 'tipo de comprobante',
+            'typeReceipt' => 'tipo de comprobante',
             'mode' => 'modo',
             'total' => 'monto',
             'typeConcept' => 'tipo de concepto',

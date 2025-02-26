@@ -27,7 +27,7 @@ class CheckReceiptAttributesRule implements Rule
      */
     public function passes($attribute, $value): bool
     {
-        $keys = ['receiptType', 'personId', 'salePointId', 'personId'];
+        $keys = ['typeReceipt', 'personId', 'salePointId', 'personId'];
         if (!Arr::has($this->payload, $keys) || in_array(null, Arr::only($this->payload, $keys), true)) {
             return true;
         }
@@ -40,7 +40,7 @@ class CheckReceiptAttributesRule implements Rule
 
         $exists = resolve(ReceiptRepository::class)->checkReceiptExistence(
             $this->payload['personId'],
-            $this->payload['receiptType'],
+            $this->payload['typeReceipt'],
             intval($this->payload['salePointId']),
             intval($value),
             $isMiPyME
