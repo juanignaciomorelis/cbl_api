@@ -89,6 +89,34 @@ class ReceiptRequest extends FormRequest
             'type' => $this->input('typeReceipt'),
             'saleOrderId' => $this->input('saleOrderId') === 0 ? null : $this->input('saleOrderId'),
             'sellerId' => $this->input('sellerId') === 0 ? null : $this->input('sellerId'),
+            'items' => array_map(function ($item) {
+                if (isset($item['conceptId']) && $item['conceptId'] === 0) {
+                    $item['conceptId'] = null;
+                }
+
+                if (isset($item['subscriptionId']) && $item['subscriptionId'] === 0) {
+                    $item['subscriptionId'] = null;
+                }
+
+                if (isset($item['accountPlanId']) && $item['accountPlanId'] === 0) {
+                    $item['accountPlanId'] = null;
+                }
+
+                if (isset($item['categoryId']) && $item['categoryId'] === 0) {
+                    $item['categoryId'] = null;
+                }
+
+                if (isset($item['currencyId']) && $item['currencyId'] === 0) {
+                    $item['currencyId'] = null;
+                }
+
+                if (isset($item['inventoryId']) && $item['inventoryId'] === 0) {
+                    $item['inventoryId'] = null;
+                }
+
+                return $item;
+            }, $this->input('items', [])),
+
         ]);
 
         if ($this->isMethod('PUT')) {
