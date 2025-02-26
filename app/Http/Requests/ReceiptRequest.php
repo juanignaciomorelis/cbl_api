@@ -85,6 +85,8 @@ class ReceiptRequest extends FormRequest
             'id' => (int)$this->route('receipt'),
             'inventoryId' => $this->input('inventoryId') ?? resolve(InventariosRepository::class)->getInventoryByUserAndDefault($this->user->IDUsuario),
             'status' => $this->input('status', ReceiptStatusEnum::Draft->value),
+            'saleOrderId' => $this->input('saleOrderId') === 0 ? null : $this->input('saleOrderId'),
+            'sellerId' => $this->input('sellerId') === 0 ? null : $this->input('sellerId'),
         ]);
 
         if ($this->isMethod('PUT')) {
