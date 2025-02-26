@@ -100,8 +100,14 @@ class LimitationService
     }
     
     public function changePlanLimitations($planId, $restartTotals = false){
-        if ($planId == PlanesPagos::on($this->country)->where('IDUsuario', $this->userId)->select('IDPlan')->latest('IDPlan')->first()->IDPlan)
-            return throw new ContabiliumException('LIMITATIONS_PLAN_SAME');
+        $dbPlan = (int) PlanesPagos::on($this->country)
+            ->where([['IDUsuario', $this->userId],['Estado', 'Aceptado']])
+            ->select('IDPlan')
+            ->orderBy('FechaFinPlan', 'DESC')
+            ->value('IDPlan');
+
+        if ($planId == $dbPlan) return throw new ContabiliumException('LIMITATIONS_PLAN_SAME');
+        unset($dbPlan);
 
         $users = [];
         
