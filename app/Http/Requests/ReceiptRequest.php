@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Domain\Validation\ReceiptValidationInterface;
 use App\Domain\Validation\ReceiptValidationStrategyFactory;
+use App\Enums\ReceiptStatusEnum;
 use App\Exceptions\ValidationErrorProcessingException;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
@@ -43,10 +44,10 @@ class ReceiptRequest extends FormRequest
      */
     public function rules(): array
     {
-        $data = $this->only($this->getFields());
-        $data['id'] = $this->route('receipt');
-        $data['inventoryId'] = $this->input('inventoryId') ?? (new InventariosRepository())
-            ->getInventoryByUserAndDefault($this->user->IDUsuario);
+        $data = $this->only([
+            'id',
+            ...$this->getFields(),
+        ]);
         return $this->validationStrategy->getRules($data);
     }
 
@@ -80,19 +81,50 @@ class ReceiptRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $this->merge([
+            'id' => (int)$this->route('receipt'),
+            'inventoryId' => $this->input('inventoryId') ?? resolve(InventariosRepository::class)->getInventoryByUserAndDefault($this->user->IDUsuario),
+            'isDraft' => ReceiptStatusEnum::Draft->equals($this->input('status', ReceiptStatusEnum::Draft->value)),
+            'receiptDate' => $this->input('createdAt'),
+            'type' => $this->input('typeReceipt'),
+            'saleOrderId' => $this->input('saleOrderId') === 0 ? null : $this->input('saleOrderId'),
+            'sellerId' => $this->input('sellerId') === 0 ? null : $this->input('sellerId'),
+            'items' => array_map(function ($item) {
+                if (isset($item['conceptId']) && $item['conceptId'] === 0) {
+                    $item['conceptId'] = null;
+                }
+
+                if (isset($item['subscriptionId']) && $item['subscriptionId'] === 0) {
+                    $item['subscriptionId'] = null;
+                }
+
+                if (isset($item['accountPlanId']) && $item['accountPlanId'] === 0) {
+                    $item['accountPlanId'] = null;
+                }
+
+                if (isset($item['categoryId']) && $item['categoryId'] === 0) {
+                    $item['categoryId'] = null;
+                }
+
+                if (isset($item['currencyId']) && $item['currencyId'] === 0) {
+                    $item['currencyId'] = null;
+                }
+
+                if (isset($item['inventoryId']) && $item['inventoryId'] === 0) {
+                    $item['inventoryId'] = null;
+                }
+
+                return $item;
+            }, $this->input('items', [])),
+
+        ]);
+
         if ($this->isMethod('PUT')) {
-            $receipt = resolve(ReceiptRepository::class)->getReceiptsById($this->route('receipt'));
+            $receipt = resolve(ReceiptRepository::class)->getReceiptsById((int)$this->route('receipt'));
 
             if ($receipt && !empty($receipt->FechaCAE)) {
                 abort(403, 'No se puede modificar el comprobante.');
             }
-        }
-    }
-
-    public function passedValidation(): void
-    {
-        if (!$this->filled('isDraft')) {
-            $this->merge(['isDraft' => false]);
         }
     }
 

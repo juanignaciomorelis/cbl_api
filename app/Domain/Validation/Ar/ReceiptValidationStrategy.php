@@ -89,17 +89,20 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'saleConditionId' => $this->getSalesConditionIdRule(),
             'type' => $this->getTypeRule($data),
             'recipientType' => 'required',
-            'person.documentType' => ['required', Rule::in(DocumentTypeEnum::values())],
+            'person.documentType' => [
+                Rule::requiredIf(empty($data['personId'])),
+                Rule::in(DocumentTypeEnum::values())
+            ],
             'person.documentNumber' => $this->getDocumentNumberRule($data),
             'mode' => ['required', Rule::in(ModeTypeEnum::values())],
             'receiptDate' => $this->getReceiptDateRule($data),
             'expirationDate' => ['required', 'date_format:d/m/Y', 'after:receiptDate'],
             'number' => $this->getNumberRule($data),
-            'typeConcept' => ['numeric'],
-            'amountNotRecorded' => ['required', 'decimal:0,2', 'min:0'],
-            'ivaPerception' => ['required', 'decimal:0,2', 'min:0'],
-            'perceptionIIBB' => ['required', 'decimal:0,2', 'min:0'],
-            'currencyId' => ['required', 'numeric', 'exists:Monedas,IDMoneda'],
+            'currencyId' => [
+                'required',
+                'numeric',
+                $this->createExistsRule('Monedas', 'IDMoneda', ['IDUsuario' => $this->user->IDUsuario])
+            ],
             'exchangeRate' => ['required', 'decimal:0,2', 'min:0'],
             'personId' => $this->getPersonIdRule($data['id'] ?? null, $factory->getTotal(), $data['type'] ?? null),
             'jurisdictionId' => $this->getJurisdictionIdRule($data),
@@ -388,8 +391,11 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
     private function getDocumentNumberRule(array $data): array
     {
+        $personId = $data['personId'] ?? null;
+
         return [
-            'required_with:person.documentType',
+            Rule::requiredIf(empty($personId)),
+            empty($personId) ? 'required_with:person.documentType' : null,
             'numeric',
             new ValidDocumentNumber($this->country, Arr::get($data, 'person.documentType')),
             new ValidCUITRule($data['personId'] ?? null, Arr::get($data, 'person.documentType')),
