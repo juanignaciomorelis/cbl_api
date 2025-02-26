@@ -11,7 +11,7 @@ class ValidateNCPartialRule implements Rule
 {
 
     public function __construct(
-        private readonly array $data = [],
+        private readonly ?int $receiptId = null,
         private readonly ?InvoiceDTOInterface $invoiceDTO = null,
         private readonly ?Receipt $receipt = null
     )
@@ -27,7 +27,11 @@ class ValidateNCPartialRule implements Rule
      */
     public function passes($attribute, $value)
     {
-        $associatedNC = resolve(ReceiptRepository::class)->associatedNCReceipts($this->data['id'] ?? null, $this->receipt->IDComprobante);
+        if (empty($this->receiptId)) {
+            return true;
+        }
+
+        $associatedNC = resolve(ReceiptRepository::class)->associatedNCReceipts($this->receiptId, $this->receipt->IDComprobante);
 
         if (empty($associatedNC)) {
             return true;
