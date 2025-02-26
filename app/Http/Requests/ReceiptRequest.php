@@ -87,6 +87,7 @@ class ReceiptRequest extends FormRequest
             'status' => $this->input('status', ReceiptStatusEnum::Draft->value),
             'saleOrderId' => $this->input('saleOrderId') === 0 ? null : $this->input('saleOrderId'),
             'sellerId' => $this->input('sellerId') === 0 ? null : $this->input('sellerId'),
+            'recipientType' => $this->input('recipientType', 'C'),
             'items' => array_map(function ($item) {
                 if (isset($item['conceptId']) && $item['conceptId'] === 0) {
                     $item['conceptId'] = null;
