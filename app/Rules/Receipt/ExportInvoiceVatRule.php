@@ -12,7 +12,7 @@ class ExportInvoiceVatRule implements Rule
      *
      * @return void
      */
-    public function __construct(private array $data)
+    public function __construct(private array $items = [])
     {
     }
 
@@ -25,14 +25,10 @@ class ExportInvoiceVatRule implements Rule
      */
     public function passes($attribute, $value): bool
     {
-        if (! Arr::has($this->data, ['items'])) {
-            return true;
-        }
-
         $invalidTypes = ["FCE", "NCE", "NDE"];
 
         if (in_array($value, $invalidTypes, true)) {
-            if (! empty($this->data['items']) && collect($this->data['items'])->contains(fn($i) => $i['vat'] > 0)) {
+            if (! empty($this->items) && collect($this->items)->contains(fn($i) => $i['vat'] > 0)) {
                 return false;
             }
         }
