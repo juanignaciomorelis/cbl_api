@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Domain\Validation\ReceiptValidationInterface;
 use App\Domain\Validation\ReceiptValidationStrategyFactory;
+use App\Enums\ReceiptStatusEnum;
 use App\Exceptions\ValidationErrorProcessingException;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
@@ -43,10 +44,10 @@ class ReceiptRequest extends FormRequest
      */
     public function rules(): array
     {
-        $data = $this->only($this->getFields());
-        $data['id'] = $this->route('receipt');
-        $data['inventoryId'] = $this->input('inventoryId') ?? (new InventariosRepository())
-            ->getInventoryByUserAndDefault($this->user->IDUsuario);
+        $data = $this->only([
+            'id',
+            ...$this->getFields(),
+        ]);
         return $this->validationStrategy->getRules($data);
     }
 
@@ -80,19 +81,20 @@ class ReceiptRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        $this->merge([
+            'id' => (int)$this->route('receipt'),
+            'inventoryId' => $this->input('inventoryId') ?? resolve(InventariosRepository::class)->getInventoryByUserAndDefault($this->user->IDUsuario),
+            'isDraft' => ReceiptStatusEnum::Draft->equals($this->input('status', ReceiptStatusEnum::Draft->value)),
+            'receiptDate' => $this->input('createdAt'),
+            'type' => $this->input('receiptType'),
+        ]);
+
         if ($this->isMethod('PUT')) {
-            $receipt = resolve(ReceiptRepository::class)->getReceiptsById($this->route('receipt'));
+            $receipt = resolve(ReceiptRepository::class)->getReceiptsById((int)$this->route('receipt'));
 
             if ($receipt && !empty($receipt->FechaCAE)) {
                 abort(403, 'No se puede modificar el comprobante.');
             }
-        }
-    }
-
-    public function passedValidation(): void
-    {
-        if (!$this->filled('isDraft')) {
-            $this->merge(['isDraft' => false]);
         }
     }
 

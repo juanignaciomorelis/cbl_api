@@ -11,6 +11,7 @@ use App\Enums\ChannelEnum;
 use App\Models\CondicionesVenta;
 use App\Models\Receipt;
 use App\Models\Usuario;
+use App\Repositories\Mssql\PersonaRepository;
 use App\Repositories\Mssql\ReceiptRepository;
 use App\Traits\ExchangeRateTrait;
 use App\Utilities\DateParser;
@@ -126,9 +127,9 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->typeConcept = $payload['typeConcept'] ?? 2;
         $this->highDate = !$receiptId ? now() : null;
         $this->sent = $payload['sent'] ?? false;
-        $this->amountNotRecorded = $payload['amountNotRecorded'] ?? null;
-        $this->VATPerception = $payload['ivaPerception'] ?? null;
-        $this->perceptionIIBB = $payload['perceptionIIBB'] ?? null;
+        $this->amountNotRecorded = $payload['amountNotRecorded'] ?? 0.00;
+        $this->VATPerception = $payload['ivaPerception'] ?? 0.00;
+        $this->perceptionIIBB = $payload['perceptionIIBB'] ?? 0.00;
         $this->salesConditionId = $this->salesConditionModel?->IDCondicionVenta ?? self::DEFAULT_SALES_CONDITION_ID;
         $this->currencyId = $payload['currencyId'] ?? self::DEFAULT_CURRENCY_ID;
         $this->exchangeRate = $this->getUpdatedExchangeRate($this->id, $this->user->IDUsuario, $payload['exchangeRate'] ?? null, $payload['currencyId'] ?? null, $receipt?->TipoDeCambio ?? null);
@@ -441,8 +442,17 @@ class InvoiceDTO implements InvoiceDTOInterface
 
     private function initializeDocumentDetails(array $payload): void
     {
+        $personRepository = null;
+
+        if (!empty($payload['personId']) && empty($payload['person'])) {
+            $personRepository = resolve(PersonaRepository::class)
+                ->getById($payload['personId'])
+                ->first();
+        }
+
         $person = $payload['person'] ?? [];
-        $this->documentType = $person['documentType'] ?? null;
-        $this->documentNumber = $person['documentNumber'] ?? null;
+
+        $this->documentType = $person['documentType'] ?? $personRepository?->TipoDocumento ?? null;
+        $this->documentNumber = $person['documentNumber'] ?? $personRepository?->NroDocumento ?? null;
     }
 }
