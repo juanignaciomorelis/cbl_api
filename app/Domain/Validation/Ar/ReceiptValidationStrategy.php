@@ -101,7 +101,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 $this->createExistsRule('Monedas', 'IDMoneda', ['IDUsuario' => $this->user->IDUsuario, "Activa" => 1]),
             ],
             'exchangeRate' => ['required', 'decimal:0,2', 'min:0'],
-            'personId' => $this->getPersonIdRule((int)$data['id'] ?? null, $factory->getTotal(), $data['typeReceipt'] ?? null),
+            'personId' => $this->getPersonIdRule($data['id'] ?? null, $factory->getTotal(), $data['typeReceipt'] ?? null),
             'saleCondition' => $this->getSalesConditionRule(),
             'saleConditionId' => $this->getSalesConditionIdRule(),
             'jurisdictionId' => $this->getJurisdictionIdRule($data),
@@ -138,7 +138,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         if (!empty($data['items'])) {
             $dataItems = [
                 'items' => $data['items'],
-                'id' => (int)$data['id'] ?? null,
+                'id' => $data['id'] ?? null,
                 'channel' => $data['channel'] ?? ChannelEnum::POS_WEB->value,
                 'inventoryId' => $data['inventoryId'],
             ];
@@ -401,7 +401,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             new ReceiptValidationRule($this->user->CondicionIva, $personVatCondition),
             new ExportInvoiceVatRule($data['items'] ?? []),
             new ExportInvoicePerceptionRule(Arr::only($data, ['ivaPerception', 'perceptionIIBB'])),
-            new CreditNoteRule((int)$data['id'] ?? null),
+            new CreditNoteRule($data['id'] ?? null),
         ];
     }
 
@@ -485,7 +485,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'required',
             'integer',
             $this->createExistsRule('Inventarios', 'IDInventario', ['IDUsuario' => $this->user->IDUsuario, 'Activo' => 1]),
-            new ValidInventory($this->user, (int)$this->data['id'] ?? null, $this->data['items'] ?? [], $this->data['channel'] ?? null, $this->data['type'] ?? null),
+            new ValidInventory($this->user, $this->data['id'] ?? null, $this->data['items'] ?? [], $this->data['channel'] ?? null, $this->data['type'] ?? null),
         ];
     }
 
