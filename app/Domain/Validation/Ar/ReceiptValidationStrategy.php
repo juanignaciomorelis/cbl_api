@@ -80,7 +80,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
         throw_if(round($factory->getTotal()) <= 0, new ContabiliumException('INVOICE_TOTAL_ZERO_NOT_ALLOWED'));
 
-        throw_if(isset($data['id']) && !ctype_digit($data['id']), new \InvalidArgumentException("El ID del comprobante debe ser un número entero válido."));
+        throw_if(isset($data['id']) && !ctype_digit($data['id']), new ContabiliumException("RECEIPT_ID_MUST_BE_VALID_INTEGER"));
 
         $rules = [
             'id' => [
@@ -129,7 +129,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'integer',
                 'min:1',
                 'bail',
-                new ValidAdditionalUserRule,
+                Rule::exists('UsuariosAdicionales', 'IDUsuario')->where('Activo', true),
             ],
         ];
 

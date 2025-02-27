@@ -132,5 +132,6 @@
     "DOUBLE_ENTRY_ERROR": "Invoice generated correctly, but the accounting entries associated with this receipt could not be saved since the Debit and Credit do not match",
     "BANK_ACCOUNT_NOT_CREATED": "The accounting account for the bank is not created. Check the entity's configuration in Treasury -> Banks.",
     "ACCOUNTING_SEATS_NOT_SAVED": "Collection successfully generated, but the accounting entries associated with this receipt could not be saved as Debit and Credit do not match",
-    "INVOICE_TOTAL_ZERO_NOT_ALLOWED": "The total amount of the invoice must be greater than zero"
+    "INVOICE_TOTAL_ZERO_NOT_ALLOWED": "The total amount of the invoice must be greater than zero",
+    "RECEIPT_ID_MUST_BE_VALID_INTEGER": "The receipt ID must be a valid integer."
 }
