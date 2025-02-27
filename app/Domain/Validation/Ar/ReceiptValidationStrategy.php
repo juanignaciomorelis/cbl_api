@@ -129,7 +129,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'integer',
                 'min:1',
                 'bail',
-                Rule::exists('UsuariosAdicionales', 'IDUsuario')->where('Activo', true),
+                new ValidAdditionalUserRule($this->user->IDUsuario),
             ],
         ];
 

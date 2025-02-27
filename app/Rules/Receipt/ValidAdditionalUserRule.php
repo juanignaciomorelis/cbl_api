@@ -3,11 +3,14 @@
 namespace App\Rules\Receipt;
 
 use App\Models\UsuariosAdicionales;
-use App\Repositories\Mssql\UserRepository;
 use Illuminate\Contracts\Validation\Rule;
 
 class ValidAdditionalUserRule implements Rule
 {
+
+    public function __construct(private readonly int $userId)
+    {
+    }
 
     /**
      * Determine if the validation rule passes.
@@ -22,22 +25,15 @@ class ValidAdditionalUserRule implements Rule
             return true;
         }
 
-        $user = resolve(UserRepository::class)->getById($value);
-        if (empty($user)) {
-            return true;
-        }
-
-        return UsuariosAdicionales::where('Email', $user->Email)->exists();
-
+        return UsuariosAdicionales::where('IDUsuario', $this->userId)->where('IDUsuarioAdicional', $value)->exists();
     }
 
     /**
      * Get the validation error message.
      *
-     * @return string
+     * @return void
      */
-    public function message()
+    public function message(): void
     {
-        return 'El vendedor no es válido.';
     }
 }
