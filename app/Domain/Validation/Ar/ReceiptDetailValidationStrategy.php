@@ -94,7 +94,9 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 "integer",
                 'min:1',
                 'bail',
-                Rule::exists('Categorias', 'IDCategoria')->where('IDUsuario', $this->userId),
+                Rule::exists('Categorias', 'IDCategoria')
+                    ->whereNotNull('IDPadre')
+                    ->where('IDUsuario', $this->userId),
             ],
             "items.*.inventoryId" => [
                 "nullable",
