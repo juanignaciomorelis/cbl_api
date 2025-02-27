@@ -80,6 +80,8 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
         throw_if(round($factory->getTotal()) <= 0, new ContabiliumException('INVOICE_TOTAL_ZERO_NOT_ALLOWED'));
 
+        throw_if(!is_null($data['id']) && !ctype_digit($data['id']), new \InvalidArgumentException("El ID del comprobante debe ser un número entero válido."));
+
         $rules = [
             'id' => [
                 'nullable',
