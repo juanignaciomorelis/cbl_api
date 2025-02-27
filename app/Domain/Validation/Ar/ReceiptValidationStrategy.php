@@ -14,6 +14,7 @@ use App\Exceptions\ContabiliumException;
 use App\Models\Persona;
 use App\Models\Receipt;
 use App\Models\Usuario;
+use App\Models\UsuariosAdicionales;
 use App\Repositories\Mssql\ReceiptRepository;
 use App\Repositories\Mssql\UserRepository;
 use App\Rules\Receipt\CheckCollectionAmount;
@@ -24,6 +25,7 @@ use App\Rules\Receipt\DiscoveredLimitRule;
 use App\Rules\Receipt\ExportInvoicePerceptionRule;
 use App\Rules\Receipt\ExportInvoiceVatRule;
 use App\Rules\Receipt\ReceiptValidationRule;
+use App\Rules\Receipt\ValidAdditionalUserRule;
 use App\Rules\Receipt\ValidateAssociatedReceiptFormat;
 use App\Rules\Receipt\ValidateAssociatedReceiptIssued;
 use App\Rules\Receipt\ValidateAssociatedReceiptIssuedE;
@@ -81,42 +83,51 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         $rules = [
             'id' => [
                 'nullable',
+                'integer',
+                'min:1',
+                'bail',
                 $this->getIdRule(),
                 new CheckCollectionAmount($factory->getTotal()),
             ],
             'salePointId' => $this->getSalesPointIdRule(),
             'typeReceipt' => $this->getTypeRule($data),
-            'person.documentType' => [
-                Rule::requiredIf(empty($data['personId'])),
-                Rule::in(DocumentTypeEnum::values())
-            ],
-            'person.documentNumber' => $this->getDocumentNumberRule($data),
             'mode' => ['required', Rule::in(ModeTypeEnum::values())],
             'createdAt' => $this->getReceiptDateRule($data),
             'expirationDate' => ['required', 'date_format:d/m/Y', 'after:createdAt'],
             'number' => $this->getNumberRule($data),
             'currencyId' => [
                 'required',
-                'numeric',
-                $this->createExistsRule('Monedas', 'IDMoneda', ['IDUsuario' => $this->user->IDUsuario])
+                'integer',
+                $this->createExistsRule('Monedas', 'IDMoneda', ['IDUsuario' => $this->user->IDUsuario, "Activa" => 1]),
             ],
             'exchangeRate' => ['required', 'decimal:0,2', 'min:0'],
-            'personId' => $this->getPersonIdRule($data['id'] ?? null, $factory->getTotal(), $data['typeReceipt'] ?? null),
+            'personId' => $this->getPersonIdRule((int)$data['id'] ?? null, $factory->getTotal(), $data['typeReceipt'] ?? null),
             'saleCondition' => $this->getSalesConditionRule(),
             'saleConditionId' => $this->getSalesConditionIdRule(),
             'jurisdictionId' => $this->getJurisdictionIdRule($data),
-            'associatedReceiptId' => 'nullable',
+            //'associatedReceiptId' => ['nullable'],
             'associatedReceipt' => $this->getAssociatedReceiptRule($factory, $data),
             'inventoryId' => $this->getInventoryIdRule(),
             'saleOrderId' => [
                 'nullable',
-                'numeric',
-                Rule::exists('OrdenVenta', 'IDOrdenVenta'),
+                'integer',
+                'min:1',
+                'bail',
+                $this->createExistsRule('OrdenVenta', 'IDOrdenVenta', ['IDUsuario' => $this->user->IDUsuario, 'Estado' => 'Pendiente']),
             ],
             'budgetId' => [
                 'nullable',
-                'numeric',
-                Rule::exists('Presupuestos', 'IDPresupuesto'),
+                'integer',
+                'min:1',
+                'bail',
+                $this->createExistsRule('Presupuestos', 'IDPresupuesto', ['IDUsuario' => $this->user->IDUsuario])
+            ],
+            'sellerId' => [
+                'nullable',
+                'integer',
+                'min:1',
+                'bail',
+                new ValidAdditionalUserRule,
             ],
         ];
 
@@ -127,7 +138,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         if (!empty($data['items'])) {
             $dataItems = [
                 'items' => $data['items'],
-                'id' => $data['id'],
+                'id' => (int)$data['id'] ?? null,
                 'channel' => $data['channel'] ?? ChannelEnum::POS_WEB->value,
                 'inventoryId' => $data['inventoryId'],
             ];
@@ -163,13 +174,8 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'typeReceipt.App\\Rules\\Receipt\\CreditNoteRule' => 'No se puede guardar como nota de crédito porque tiene una cobranza asociada.',
             'typeReceipt.App\\Rules\\Receipt\\ReceiptValidationRule' => 'El tipo de comprobante seleccionado no es válido.',
             'recipientType.required' => 'El :attribute es obligatorio.',
-            'person.documentType.required' => 'Tenés que indicar el :attribute.',
-            'person.documentType.in' => 'El :attribute seleccionado no es válido.',
             'documentNumber.requiredWith' => 'Tenés que :attribute de documento.',
             'documentNumber.numeric' => 'El :attribute tiene que ser un valor numérico.',
-            'person.documentNumber.App\\Rules\\Receipt\\ValidDocumentNumber' => 'El :attribute no es válido.',
-            'person.documentNumber.App\\Rules\\Receipt\\ValidCUITRule' => 'El CUIT ingresado ya se encuentra registrado.',
-            'person.documentNumber.App\\Rules\\Receipt\\ValidateDocument' => 'El cliente ya se encuentra registrado.',
             'mode.required' => 'El :attribute es obligatorio.',
             'mode.in' => 'El :attribute seleccionado no es válido.',
             'createdAt.required' => 'Tenés que ingresar la :attribute.',
@@ -217,6 +223,12 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'inventoryId.required' => 'Por favor, configure su :attribute principal',
             'saleOrderId.exists' => 'No existe una :attribute relacionada a la orden :input.',
             'budgetId.exists' => 'El :attribute seleccionado no existe.',
+            'sellerId.App\\Rules\\Receipt\\ValidAdditionalUserRule' => 'El vendedor seleccionado no es válido.',
+            'person.documentType.required' => 'Tenés que indicar el :attribute.',
+            'person.documentType.in' => 'El :attribute seleccionado no es válido.',
+            'person.documentNumber.App\\Rules\\Receipt\\ValidDocumentNumber' => 'El :attribute no es válido.',
+            'person.documentNumber.App\\Rules\\Receipt\\ValidCUITRule' => 'El CUIT ingresado ya se encuentra registrado.',
+            'person.documentNumber.App\\Rules\\Receipt\\ValidateDocument' => 'El cliente ya se encuentra registrado.',
             'person.type.required' => 'Tenés que indicar el tipo de :attribute.',
             'person.type.string' => 'El tipo de :attribute tiene que ser una cadena de texto.',
             'person.type.in' => 'El tipo de :attribute seleccionado no es válido.',
@@ -290,6 +302,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'saleCondition' => 'condición de venta',
             'saleOrderId' => 'orden de venta',
             'budgetId' => 'presupuesto',
+            'sellerId' => 'vendedor',
             'person.additionalUserId' => 'usuario adicional',
             'person.type' => 'tipo de persona',
             'person.socialReason' => 'razón social',
@@ -344,7 +357,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
     private function getIdRule(): ?string
     {
-        if (empty($this->data['id'])) {
+        if (empty($this->data['id'] ?? null)) {
             return null;
         }
         return $this->createExistsRule('Comprobantes', 'IDComprobante', ['IDUsuario' => $this->user->IDUsuario]);
@@ -354,6 +367,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     {
         return [
             'required',
+            'integer',
             $this->createExistsRule('PuntosDeVenta', 'IDPuntoVenta', ['IDUsuario' => $this->user->IDUsuario]),
         ];
     }
@@ -363,7 +377,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         return [
             'required_without:saleConditionId',
             'string',
-            $this->createExistsRule('CondicionesVentas', 'Nombre', ['IDUsuario' => $this->user->IDUsuario]),
+            $this->createExistsRule('CondicionesVentas', 'Nombre', ['IDUsuario' => $this->user->IDUsuario, 'Activa' => 1]),
         ];
     }
 
@@ -371,14 +385,14 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     {
         return [
             'required_without:saleCondition',
-            'numeric',
+            'integer',
             $this->createExistsRule('CondicionesVentas', 'IDCondicionVenta', ['IDUsuario' => $this->user->IDUsuario]),
         ];
     }
 
     private function getTypeRule(array $data): array
     {
-        $personVatCondition = empty($data['personId'])
+        $personVatCondition = empty($data['personId']) || !ctype_digit($data['personId'])
             ? Arr::get($data, 'person.ivaCondition')
             : Persona::find($data['personId'])?->CondicionIva;
         return [
@@ -387,7 +401,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             new ReceiptValidationRule($this->user->CondicionIva, $personVatCondition),
             new ExportInvoiceVatRule($data['items'] ?? []),
             new ExportInvoicePerceptionRule(Arr::only($data, ['ivaPerception', 'perceptionIIBB'])),
-            new CreditNoteRule($data['id'] ?? 0),
+            new CreditNoteRule((int)$data['id'] ?? null),
         ];
     }
 
@@ -427,18 +441,25 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
     private function getPersonIdRule(?int $receiptId, float $total, ?string $type): array
     {
-        return [
-            'nullable',
-            $this->createExistsRule('Personas', 'IDPersona')->where('IDUsuario', $this->user->IDUsuario),
-            new DiscoveredLimitRule($receiptId, $total, $type),
-        ];
+        if (!empty($this->data['personId'])) {
+            return [
+                'required',
+                'integer',
+                $this->createExistsRule('Personas', 'IDPersona', ['IDUsuario' => $this->user->IDUsuario]),
+                new DiscoveredLimitRule($receiptId, $total, $type),
+            ];
+        }
+        return [];
     }
 
     private function getJurisdictionIdRule(array $data): array
     {
         return [
             'nullable',
-            'exists:Jurisdicciones,IDJurisdiccion',
+            'integer',
+            'min:1',
+            'bail',
+            $this->createExistsRule('Jurisdicciones', 'IDJurisdiccion'),
             Rule::requiredIf(Arr::get($data, 'perceptionIIBB', 0) > 0),
             new ValidJurisdiction(Arr::get($data, 'perceptionIIBB', 0)),
         ];
@@ -462,8 +483,9 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     {
         return [
             'required',
-            $this->createExistsRule('Inventarios', 'IDInventario')->where('IDUsuario', $this->user->IDUsuario),
-            new ValidInventory($this->user, $this->data['id'] ?? null, $this->data['items'] ?? [], $this->data['channel'] ?? null, $this->data['type'] ?? null),
+            'integer',
+            $this->createExistsRule('Inventarios', 'IDInventario', ['IDUsuario' => $this->user->IDUsuario, 'Activo' => 1]),
+            new ValidInventory($this->user, (int)$this->data['id'] ?? null, $this->data['items'] ?? [], $this->data['channel'] ?? null, $this->data['type'] ?? null),
         ];
     }
 
@@ -471,6 +493,11 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     {
         $isRetentionAgent = resolve(UserRepository::class)->isRetentionAgent($userId);
         return [
+            'person.documentType' => [
+                Rule::requiredIf(empty($data['personId'])),
+                Rule::in(DocumentTypeEnum::values())
+            ],
+            'person.documentNumber' => $this->getDocumentNumberRule($data),
             'person.additionalUserId' => 'nullable|integer',
             'person.type' => 'required|string|in:C,P,O',
             'person.socialReason' => 'nullable|string',
@@ -532,7 +559,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             new ValidateAssociatedReceiptIssued($receipt),
             new ValidateAssociatedReceiptIssuedE($receipt),
             new CreditNoteTotalRule($data['currencyId'] ?? null, $invoiceDTO, $receipt),
-            new ValidateNCPartialRule($data['id'], $invoiceDTO, $receipt),
+            new ValidateNCPartialRule((int)$data['id'] ?? null, $invoiceDTO, $receipt),
         ];
     }
 

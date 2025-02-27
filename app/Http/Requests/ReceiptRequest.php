@@ -81,8 +81,12 @@ class ReceiptRequest extends FormRequest
 
     protected function prepareForValidation(): void
     {
+        if ($this->isMethod('PUT')) {
+            $this->merge([
+                'id' => $this->route('receipt'),
+            ]);
+        }
         $this->merge([
-            'id' => (int)$this->route('receipt'),
             'inventoryId' => $this->input('inventoryId') ?? resolve(InventariosRepository::class)->getInventoryByUserAndDefault($this->user->IDUsuario),
             'status' => $this->input('status', ReceiptStatusEnum::Draft->value),
             'saleOrderId' => $this->input('saleOrderId') === 0 ? null : $this->input('saleOrderId'),

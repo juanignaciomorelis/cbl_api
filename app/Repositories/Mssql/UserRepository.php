@@ -3,7 +3,6 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\Usuario;
-use App\Utilities\DateParser;
 
 class UserRepository
 {
@@ -15,5 +14,14 @@ class UserRepository
     public function isRetentionAgent(int $userId): bool
     {
         return (bool)Usuario::find($userId)?->EsAgenteRetencion;
+    }
+
+    /**
+     * @param int $userId
+     * @return Usuario|null
+     */
+    public function getById(int $userId): ?Usuario
+    {
+        return Usuario::find($userId);
     }
 }

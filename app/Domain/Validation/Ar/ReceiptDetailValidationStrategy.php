@@ -25,11 +25,15 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             ],
             "items.*.id" => [
                 "nullable",
+                'min:1',
+                'bail',
                 "integer",
                 Rule::exists('ComprobantesDetalle', 'IDDetalle')->where('IDUsuario', $this->userId),
             ],
             "items.*.receiptId" => [
                 "nullable",
+                'min:1',
+                'bail',
                 "integer",
                 Rule::exists('Comprobantes', 'IDComprobante')->where('IDUsuario', $this->userId),
             ],
@@ -38,7 +42,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 "numeric",
             ],
             "items.*.concept" => [
-                "nullable",
+                "required",
                 "string",
             ],
             "items.*.unitPrice" => [
@@ -56,35 +60,48 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             "items.*.conceptId" => [
                 "nullable",
                 "integer",
-                "bail",
+                'min:1',
+                'bail',
                 Rule::exists('Conceptos', 'IDConcepto')->where('IDUsuario', $this->userId),
                 new ValidateStockRule($data),
             ],
             "items.*.subscriptionId" => [
                 "nullable",
                 "integer",
+                'min:1',
+                'bail',
                 Rule::exists('Abonos', 'IDAbono')->where('IDUsuario', $this->userId),
             ],
             "items.*.accountPlanId" => [
                 "nullable",
                 "integer",
+                'min:1',
+                'bail',
                 Rule::requiredIf(JWTAuth::accountPlan()),
                 Rule::exists('PlanDeCuentas', 'IDPlanDeCuenta')->where('IDUsuario', $this->userId),
             ],
             "items.*.currencyId" => [
                 "nullable",
                 "integer",
-                Rule::exists('Monedas', 'IDMoneda')->where('IDUsuario', $this->userId),
+                'min:1',
+                'bail',
+                Rule::exists('Monedas', 'IDMoneda')
+                    ->where('IDUsuario', $this->userId)
+                    ->where('Activa', 1),
             ],
             "items.*.categoryId" => [
                 "nullable",
                 "integer",
+                'min:1',
+                'bail',
                 Rule::exists('Categorias', 'IDCategoria')->where('IDUsuario', $this->userId),
             ],
             "items.*.inventoryId" => [
                 "nullable",
                 "integer",
-                Rule::exists('Inventarios', 'IDInventario')->where('IDUsuario', $this->userId),
+                'min:1',
+                'bail',
+                Rule::exists('Inventarios', 'IDInventario')->where('Activo', 1),
             ],
         ];
     }
