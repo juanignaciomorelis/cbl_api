@@ -483,7 +483,7 @@ class LimitationService
         if (in_array($limitationsType[6], $type ?? []) || $type == null) {
             $salePointsCount = SalePoint::withoutGlobalScope(UserScope::class)
                     ->where('IDUsuario', $userId)
-                    ->where('FechaBaja', '!=', null)->count();
+                    ->where('FechaBaja', null)->count();
 
             $this->limitationRepository->synchronizeLimitations('salesPoints', $salePointsCount, $userId, $planId);
         }
@@ -498,7 +498,10 @@ class LimitationService
 
         //Cuit adicionales
         if (!$hasChild && in_array($limitationsType[2], $type ?? []) || $type == null) {
-            $aditionalCuitCount = Usuario::on($this->country)->where('IDUsuarioPadre', $userId)->count();
+            $aditionalCuitCount = Usuario::on($this->country)
+                    ->where('IDUsuarioPadre', $userId)
+                    ->where('Activo', true)
+                    ->count();
 
             $this->limitationRepository->synchronizeLimitations('cuits', $aditionalCuitCount, $userId, $planId);
         }
