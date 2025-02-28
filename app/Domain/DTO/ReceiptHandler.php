@@ -123,12 +123,16 @@ class ReceiptHandler
      */
     public function getUpdatedReceiptNumber(?int $userId, ?int $receiptId, array $payload): string
     {
-        if (!Arr::has($payload, ['salePointId', 'typeReceipt', 'status']) || empty($userId)) {
+        if (!Arr::has($payload, ['salePointId', 'typeReceipt', 'status', 'mode']) || empty($userId)) {
             return '0';
         }
 
         if (ReceiptStatusEnum::Draft->equals(data_get($payload, 'status'))) {
             return '0';
+        }
+
+        if (ModeTypeEnum::E->notEquals($payload['mode'])) {
+            return $payload['number'] ?? '0';
         }
 
         if (empty($receiptId) && ReceiptTypeEnum::isCotOrNct($payload['typeReceipt']) || ModeTypeEnum::E->equals($payload['mode'])) {
