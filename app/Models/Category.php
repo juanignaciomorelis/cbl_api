@@ -2,10 +2,12 @@
 
 namespace App\Models;
 
+use App\Models\Scopes\CountryScope;
+use App\Models\Scopes\UserScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
-class Categoria extends Model
+class Category extends Model
 {
     use HasFactory;
 
@@ -46,8 +48,24 @@ class Categoria extends Model
      */
     protected $guarded = [];
 
+    public static function booted(): void
+    {
+        static::addGlobalScope(new CountryScope);
+        static::addGlobalScope(new UserScope);
+    }
+
     public function usuario()
     {
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
+    }
+
+    public function parent()
+    {
+        return $this->belongsTo(Category::class, 'IDPadre', 'IDCategoria');
+    }
+
+    public function subcategories()
+    {
+        return $this->hasMany(Category::class, 'IDPadre');
     }
 }

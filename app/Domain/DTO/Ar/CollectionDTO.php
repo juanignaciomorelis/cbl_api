@@ -1,0 +1,161 @@
+<?php
+
+namespace App\Domain\DTO\Ar;
+
+use App\Domain\DTO\CollectionDTOInterface;
+use App\Enums\ReceiptTypeEnum;
+use App\Models\Persona;
+use App\Models\Receipt;
+use App\Repositories\Mssql\CollectionRepository;
+use App\Traits\ExchangeRateTrait;
+
+class CollectionDTO implements CollectionDTOInterface
+{
+    use ExchangeRateTrait;
+
+    const TYPE = 'RC';
+    const MODO = "T";
+    const IS_SENT = false;
+    private ?int $collectionId;
+    private ?int $personId;
+    private ?string $collectionDate;
+    private ?string $salePointId;
+    private ?int $currencyId;
+    private ?string $documentType;
+    private ?string $documentNumber;
+    private ?string $destinationType;
+    private string $notes;
+    private int $userId;
+    private string $email;
+    private Receipt $receipt;
+    private bool $isCreditNote;
+    private Persona $person;
+    private CollectionRepository $repository;
+    private float $exchangeRate;
+    private array $items;
+    private array $paymentMethod;
+    private bool $update = false;
+
+    /**
+     * Constructor for the CollectionDTO
+     *
+     * @param int $userId
+     * @param string $email
+     * @param ?int $collectionId
+     * @param array $payload
+     */
+    public function __construct(
+        int $userId,
+        string $email,
+        ?int $collectionId,
+        array $payload,
+    )
+    {
+        $this->isCreditNote = ReceiptTypeEnum::isCreditNote($payload['receiptType'] ?? null);
+        $this->userId = $userId;
+        $this->email = $email;
+        $this->collectionId = $collectionId;
+        $this->update = $collectionId !== null;
+        $this->personId = $payload['personId'] ?? $payload['IDPersona'] ?? null;
+        $this->collectionDate = $payload['date'] ?? $payload['FechaCobranza'] ?? null;
+        $this->salePointId = $payload['salePointId'] ?? $payload['IDPuntoVenta'] ?? null;
+        $this->currencyId = $payload['currencyId'] ?? $payload['IDMoneda'] ?? null;
+        $this->documentType = $payload['documentType'] ?? $payload['TipoDocumento'] ?? null;
+        $this->documentNumber = $payload['documentNumber'] ?? $payload['NroDocumento'] ?? null;
+        $this->destinationType = $payload['destinationType'] ?? $payload['TipoDestinatario'] ?? null;
+        $this->notes = $this->isCreditNote ? 'Devolución de cobranza' : 'Cobranza generada automáticamente por ' . $payload['saleConditionName'];
+        $this->repository = resolve(CollectionRepository::class);
+        $collection = $this->repository->getCollectionById($this->collectionId);
+        $this->exchangeRate = $this->getUpdatedExchangeRate(
+            $this->collectionId,
+            $this->userId,
+            $payload['exchangeRate'] ?? $payload['TipoDeCambio'] ?? null,
+            $payload['currencyId'] ?? $payload['IDMoneda'] ?? null,
+            $collection?->TipoDeCambio
+        );
+
+        $this->items = $payload['collectionDetails'] ?? [];
+        $this->paymentMethod = $payload['collectionPaymentMethods'] ?? [];
+    }
+
+    public function setCollectionDetails(array $items): void
+    {
+        $this->items = $items;
+    }
+
+    public function getCollectionDetail(): array
+    {
+        $items = [];
+
+        if (empty($this->items)) {
+            return $this->items;
+        }
+
+        foreach ($this->items as $item) {
+            $items[] = new CollectionDetailDTO($item, $this->currencyId, $this->exchangeRate, $this->update);
+        }
+        return $items;
+    }
+
+    /**
+     * Returns the payment method for the collection.
+     *
+     * @return array
+     */
+    public function getCollectionPaymentMethod(): array
+    {
+        $paymentMethod = [];
+
+        if (empty($this->paymentMethod)) {
+            return $this->paymentMethod;
+        }
+
+        foreach ($this->paymentMethod as $item) {
+            $paymentMethod[] = new CollectionsPaymentMethodDTO($item, $this->update);
+        }
+
+        return $paymentMethod;
+    }
+
+    /**
+     * Converts the DTO into an associative array with keys in Spanish.
+     *
+     * @return array
+     */
+    public function toArray(): array
+    {
+        return [
+            'IDPersona' => $this->personId,
+            'IDUsuario' => $this->userId,
+            'Tipo' => self::TYPE,
+            'FechaCobranza' => $this->collectionDate,
+            'IDPuntoVenta' => $this->salePointId,
+            'Numero' => (int) $this->repository->getNextCollectionNumber(self::TYPE, $this->userId),
+            'Observaciones' => $this->notes,
+            'IDMoneda' => $this->currencyId,
+            'TipoDeCambio' => $this->exchangeRate,
+            "FechaProceso" => now(),
+            "Modo" => self::MODO,
+            "FechaAlta" => now(),
+            "TipoDocumento" => $this->documentType,
+            "NroDocumento" => $this->documentNumber,
+            "ImporteTotal"  => $this->getTotal(),
+            "TipoDestinatario" => $this->destinationType,
+            "Enviada" => self::IS_SENT,
+            $this->getUserFieldKey() => $this->email,
+        ];
+    }
+
+    public function getTotal(): float
+    {
+        return collect($this->getCollectionDetail())->sum(function (CollectionDetailDTO $item) {
+            return $item->getAmount();
+        });
+    }
+
+    private function getUserFieldKey(): string
+    {
+        return $this->collectionId ? 'UsuarioModifica' : 'UsuarioAlta';
+    }
+
+}

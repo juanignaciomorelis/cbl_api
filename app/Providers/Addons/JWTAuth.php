@@ -6,6 +6,7 @@ use App\Http\Services\JwtService;
 use App\Models\Usuario;
 use App\Models\UsuariosAdicionales;
 use Carbon\Carbon;
+use DateTime;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redis;
 
@@ -112,9 +113,12 @@ class JWTAuth
         return $this->decode->account_plan;
     }
 
-    public function planEndDate(): Carbon
+    /**
+     * @throws \DateMalformedStringException
+     */
+    public function planEndDate(): DateTime
     {
-        return Carbon::parse($this->decode->plan_expire_at);
+        return new DateTime($this->decode->plan_expire_at);
     }
 
     public function decode(){

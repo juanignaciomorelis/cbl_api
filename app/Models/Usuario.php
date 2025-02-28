@@ -171,6 +171,21 @@ class Usuario extends Model
         return $this->hasMany(PriceList::class, 'IDUsuario', 'IDUsuario');
     }
 
+    public function city()
+    {
+        return $this->belongsTo(City::class, 'IDCiudad', 'IDCiudad');
+    }
+
+    public function province()
+    {
+        return $this->belongsTo(Province::class, 'IDProvincia', 'IDProvincia');
+    }
+
+    public function country()
+    {
+        return $this->belongsTo(Country::class, 'IDPais', 'IDPais');
+    }
+
     private function allowSaleWithoutStock()
     {
         return $this->VenderSinStock;

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\Collection\SaleConditionCollection;
 use App\Http\Services\SaleConditionService;
 use Illuminate\Http\Request;
 use App\Providers\Addons\Facades\JWTAuth;
@@ -14,7 +15,7 @@ class SaleConditionController extends Controller
 
     public function index(Request $request)
     {
-        return $this->saleConditionService->getSaleCondition(JWTAuth::id(), $request->active ?? false);
+        return new SaleConditionCollection($this->saleConditionService->getSaleCondition(JWTAuth::id(), $request->active ?? false));
     }
 
 }

@@ -1,0 +1,118 @@
+<?php
+
+namespace App\Rules\Receipt;
+
+use App\Domain\Services\Stock\SaleStockServiceFactory;
+use App\Enums\ChannelEnum;
+use App\Providers\Addons\Facades\JWTAuth;
+use App\Repositories\Mssql\ConceptsRepository;
+use Illuminate\Contracts\Validation\Rule;
+use Illuminate\Database\Eloquent\Builder;
+
+class ValidateStockRule implements Rule
+{
+    private array $failingConcepts = [];
+
+    public function __construct(private readonly array $data)
+    {
+    }
+
+    /**
+     * Determine if the validation rule passes.
+     *
+     * @param  string  $attribute
+     * @param  mixed  $value
+     * @return bool
+     */
+    public function passes($attribute, $value): bool
+    {
+        $sellWithoutStock = (bool) JWTAuth::user()->VenderSinStock;
+        $index = explode('.', $attribute)[1];
+        $quantity = $this->data['items'][$index]['quantity'] ?? null;
+        $inventoryId = $this->data['inventoryId'] ?? null;
+        $conceptText = $this->data['items'][$index]['concept'] ?? null;
+        $receiptId = $this->data['receiptId'] ?? null;
+        $channel = $this->data['channel'] ?? ChannelEnum::POS_WEB->value;
+
+        // Verificar venta sin stock en canal offline
+        if ($this->canSellWithoutStock($channel, !$sellWithoutStock)) {
+            return true;
+        }
+
+        $concept = resolve(ConceptsRepository::class)->getNonServiceConceptById($value);
+        if (empty($concept)) {
+            return false;
+        }
+
+        // Construir 'payload'
+        $payload = $this->buildPayload($concept, $inventoryId, $receiptId, $quantity, $conceptText, $value);
+
+        $this->failingConcepts = resolve(SaleStockServiceFactory::class)
+            ->createStockOperator()
+            ->validateStockAvailability($receiptId, $inventoryId, $payload, $sellWithoutStock);
+
+        return empty($this->failingConcepts);
+    }
+
+    /**
+     * Get the validation error message.
+     *
+     * @return string
+     */
+    public function message(): string
+    {
+        if (count($this->failingConcepts) === 1) {
+            return 'El producto ' . $this->failingConcepts[0] . ' no tiene stock suficiente en el inventario seleccionado';
+        }
+        return 'Los productos ' . implode(', ', $this->failingConcepts) . ' no tiene stock suficiente en el inventario seleccionado';
+    }
+
+    private function canSellWithoutStock(string $channel, bool $sellWithoutStock): bool
+    {
+        return ChannelEnum::POS_OFFLINE->equals($channel) && $sellWithoutStock;
+    }
+
+    private function buildPayload($concept, $inventoryId, $receiptId, $quantity, $conceptText, $conceptId): array
+    {
+        $payload = [];
+        $isPhysicalProduct = $concept->Tipo === "P";
+
+        $payload[] = [
+            'inventoryId' => $inventoryId,
+            'receiptId' => $receiptId,
+            'quantity' => $quantity,
+            'conceptId' => $conceptId,
+            'concept' => $conceptText,
+            'type' => $concept->Tipo,
+        ];
+
+        if (!$isPhysicalProduct) {
+            $payload[]['combo'] = $this->buildComboPayload($concept, $inventoryId, $receiptId, $quantity);
+        }
+
+        return $payload;
+    }
+
+    private function buildComboPayload($concept, $inventoryId, $receiptId, $quantity): array
+    {
+        $comboPayload = [];
+        $combos = $concept->combo()
+            ->with('item')
+            ->whereHas('item', function (Builder $query) {
+                $query->where('Tipo', 'P');
+            })->get();
+
+        foreach ($combos as $combo) {
+            $comboPayload[] = [
+                'inventoryId' => $inventoryId,
+                'receiptId' => $receiptId,
+                'quantity' => (int) $combo->Cantidad * $quantity,
+                'conceptId' => $combo->item->IDConcepto,
+                'concept' => $combo->item->Codigo,
+                'type' => $combo->item->Tipo,
+            ];
+        }
+
+        return $comboPayload;
+    }
+}

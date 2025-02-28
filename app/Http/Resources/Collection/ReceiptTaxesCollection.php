@@ -19,15 +19,13 @@ class ReceiptTaxesCollection extends ResourceCollection
     {
         $data = [];
         foreach ($this->collection as $item) {
-            $data[] = array_filter([
-                'id' => $item->IDTributo,
+            $data[] = [
+                'receiptTaxesId' => $item->IDTributo,
                 'description' => $item->Descripcion,
-                'amount' => number_format($item->Importe, self::ROUND_NUMBER, '.', ''),
-                'iva' => number_format($item->Iva, self::ROUND_NUMBER, '.', ''),
+                'amount' => $item->Importe,
+                'iva' => $item->Iva,
                 'type' => $item->Tipo,
-            ], function ($value) {
-                return !is_null($value);
-            });
+            ];
         }
 
         return $data;

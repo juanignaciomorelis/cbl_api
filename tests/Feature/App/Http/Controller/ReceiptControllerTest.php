@@ -13,6 +13,7 @@ use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\CurrencyRepository;
 use Illuminate\Foundation\Testing\WithoutMiddleware;
+use Maatwebsite\Excel\Facades\Excel;
 use Tests\TestCase;
 
 class ReceiptControllerTest extends TestCase
@@ -45,6 +46,82 @@ class ReceiptControllerTest extends TestCase
     public function testIndex()
     {
         $response = $this->get('api/receipt');
+        $response->assertSuccessful();
+    }
+
+    public function testFromDateFilter()
+    {
+        $fromDate = now();
+        $response = $this->get('api/receipt?fromDate=' . $fromDate->format('d/m/Y'));
+        $response->assertSuccessful();
+    }
+
+    public function testToDateFilter()
+    {
+        $fromDate = now();
+        $toDate = now()->addDay();
+        $response = $this->get('api/receipt?fromDate='.$fromDate->format('d/m/Y').'&toDate=' . $toDate->format('d/m/Y'));
+        $response->assertSuccessful();
+    }
+
+    public function testTypeFilter()
+    {
+        $type = 'FCA';
+        $response = $this->get('api/receipt?type='.$type);
+        $response->assertSuccessful();
+    }
+
+    public function testTypeMiPymeFilter()
+    {
+        $type = 'FCA (MiPyme)';
+        $response = $this->get('api/receipt?type='.$type);
+        $response->assertSuccessful();
+    }
+
+    public function testConditionFilterWithDocumentNumber()
+    {
+        $condition = '20370430374';
+        $response = $this->getJson('api/receipt?condition=' . $condition);
+
+        $response->assertSuccessful();
+    }
+
+    public function testConditionFilterWithReceiptNumber()
+    {
+        $condition = '001-00000001';
+        $response = $this->getJson('api/receipt?condition=' . $condition);
+
+        $response->assertSuccessful();
+    }
+
+    public function testSalePointFilter()
+    {
+        $salePointId = 1;
+        $response = $this->getJson('api/receipt?salePointId=' . $salePointId);
+
+        $response->assertSuccessful();
+    }
+
+    public function testClientIdFilter()
+    {
+        $personId = 2;
+        $response = $this->getJson('api/receipt?clientId=' . $personId);
+
+        $response->assertSuccessful();
+    }
+
+    public function testProviderIdFilter()
+    {
+        $personId = 2;
+        $response = $this->getJson('api/receipt?providerId=' . $personId);
+
+        $response->assertSuccessful();
+    }
+
+    public function testModeFilter()
+    {
+        $mode = 'E';
+        $response = $this->getJson('api/receipt?mode=' . $mode);
         $response->assertSuccessful();
     }
 
@@ -81,6 +158,16 @@ class ReceiptControllerTest extends TestCase
                 'CobranzaAutomatica' => 1,
                 'PorDefecto' => 1,
             ]));
+            $receipt->inventory()->associate(new \App\Models\Inventario([
+                'IDInventario' => 1,
+            ]));
+            $receipt->additionalUser()->associate(new Usuario([
+                'IDUsuario' => 2,
+            ]));
+            $receipt->saleOrder()->associate(new \App\Models\SaleOrder([
+                'IDOrdenVenta' => 1,
+            ]));
+            $receipt->associatedReceipt()->associate(new Receipt);
 
             $mock->shouldReceive('getReceiptsById')
                 ->with(1)
@@ -125,12 +212,22 @@ class ReceiptControllerTest extends TestCase
                 'CobranzaAutomatica' => 1,
                 'PorDefecto' => 1,
             ]));
+            $receipt->inventory()->associate(new \App\Models\Inventario([
+                'IDInventario' => 1,
+            ]));
+            $receipt->additionalUser()->associate(new Usuario([
+                'IDUsuario' => 2,
+            ]));
+            $receipt->saleOrder()->associate(new \App\Models\SaleOrder([
+                'IDOrdenVenta' => 1,
+            ]));
 
             $this->mock(CurrencyRepository::class, function ($mock) {
                 $mock->shouldReceive('isActiveCurrency')
                     ->once()
                     ->andReturn(true);
             });
+            $receipt->associatedReceipt()->associate(new Receipt);
 
             $mock->shouldReceive('createOrUpdateReceipt')
                 ->once()
@@ -140,7 +237,7 @@ class ReceiptControllerTest extends TestCase
                     'test@example.com',
                     'ar',
                     \Mockery::type(\Carbon\Carbon::class),
-                   null
+                    null
                 )
                 ->andReturn($receipt);
         });
@@ -191,7 +288,13 @@ class ReceiptControllerTest extends TestCase
                 'document_number' => '20370430374',
             ],
         ]);
-
         $response->assertCreated();
+    }
+
+    public function testExport()
+    {
+        Excel::fake();
+        $this->post('api/receipt/export');
+        Excel::assertDownloaded('receipt.xlsx');
     }
 }

@@ -27,17 +27,21 @@ class UsuarioAdicionalRepository
      */
     public function getCommission(int $additionalUser): ?float
     {
-        return UsuariosAdicionales::where('IDUsuarioAdicional', $additionalUser)
+        return UsuariosAdicionales::on($this->country)
+            ->where('IDUsuarioAdicional', $additionalUser)
             ->value('PorcentajeComision');
     }
 
     /**
      * Get the additional user ID.
      *
-     * @return int|null The additional user ID.
+     * @return UsuariosAdicionales|null The additional user ID.
      */
-    public function getAdditionalUserId(): ?int
+    public function getAdditionalUser(): ?UsuariosAdicionales
     {
-        return UsuariosAdicionales::value('IDUsuarioAdicional');
+        return UsuariosAdicionales::on($this->country)
+            ->where('IDUsuario', $this->user_id)
+            ->orWhere('IDUsuarioAdicional', $this->user_id)
+            ->first();
     }
 }
