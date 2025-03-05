@@ -18,6 +18,7 @@ use App\Models\Compras;
 use App\Models\Concept;
 use App\Models\Integration;
 use App\Models\IntegrationPubConfig;
+use App\Models\PlanesPagos;
 use App\Models\Scopes\UserScope;
 use Carbon\Carbon;
 
@@ -29,11 +30,14 @@ class LimitationService
     private $limitationRepository;
     private $stockRepository;
 
-    public function __construct(int $userId, string $country, int $planId) {
+    private bool $epagos;
+
+    public function __construct(int $userId, string $country, int $planId, bool $epagos = false) {
         $this->userId = $userId;
         $this->country = $country;
         $this->planId = $planId;
-        $this->limitationRepository = new LimitationsMongoRepository($userId, $country);
+        $this->epagos = $epagos;
+        $this->limitationRepository = new LimitationsMongoRepository($userId, $country, $epagos);
     }
 
     public function showLimitations(int $planId, $queryParams = []){
@@ -96,7 +100,39 @@ class LimitationService
     }
     
     public function changePlanLimitations($planId, $restartTotals = false){
-        return $this->limitationRepository->changePlanAccessLimitation($planId, $restartTotals);
+        $dbPlan = (int) PlanesPagos::on($this->country)
+            ->where([['IDUsuario', $this->userId],['Estado', 'Aceptado']])
+            ->select('IDPlan')
+            ->orderBy('FechaFinPlan', 'DESC')
+            ->value('IDPlan');
+
+        if ($planId == $dbPlan) return throw new ContabiliumException('LIMITATIONS_PLAN_SAME');
+        unset($dbPlan);
+
+        $users = [];
+        
+        //Definir si algún usuario u empresa hija llamara al endpoint fuera de epagos
+        if ($this->epagos) {
+            $users = Usuario::on($this->country)
+                ->select(['IDUsuario'])
+                ->where('IDUsuarioPadre', $this->userId)
+                ->pluck('IDUsuario')
+                ->toArray() + [$this->userId];
+
+            $users[] = $this->userId;
+        }
+
+        $response = [];
+        foreach ($users as $id) {
+            $response[] = $this->limitationRepository->changePlanAccessLimitation(
+                $planId,
+                $restartTotals,
+                $id,
+                ($this->epagos ? $this->userId : null)
+            );
+        }
+
+        return $response;
     }
 
     public function inactivateIntegrationsWithPublications(){

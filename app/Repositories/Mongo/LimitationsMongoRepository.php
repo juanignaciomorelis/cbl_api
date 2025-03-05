@@ -12,17 +12,22 @@ class LimitationsMongoRepository {
     private int $userId;
     private string $country;
     private string $date;
+    private int|null $parentId;
 
     private array $relatedUses;
+
+    private bool $epagos;
     
-    public function __construct(int $userId, string $country) {
+    public function __construct(int $userId, string $country, $epagos = false) {
+        $this->epagos = $epagos;
         $this->userId = $userId;
         $this->country = $country;
+        $this->parentId = $epagos ? null : JWTAuth::parentId();
         $this->date = date('Y-m');
     }
 
     public function getLimitations($created = false, $onlyUser = false) {
-        $id = JWTAuth::parentId() ?? $this->userId;
+        $id = $this->parentId ?? $this->userId;
         $this->relatedUses = [];
     
         //Busco los objetos relacionados
@@ -144,13 +149,13 @@ class LimitationsMongoRepository {
             }
         }
         
-        $parentId = $userId ? $this->userId : (int)JWTAuth::parentId();
+        $parentId = $userId ? $this->userId : $this->parentId;
 
         $limitations['cuits']['totals'] = $parentId ? 0 : 1;
         $limitations['salesPoints']['totals'] = 1;
 
         $object = UserLimitations::create(
-            (($parentId && ($userId != $this->userId)) ? ['parentId' => $parentId] : []) +
+            (($parentId && ($userId != $this->userId)) ? ['parentId' => (int)$parentId] : []) +
             [
                 'userId' => $userId ?? $this->userId,
                 'country' => $this->country,
@@ -241,39 +246,42 @@ class LimitationsMongoRepository {
         return $q->limitations[$limitation];
     }
     
-    public function changePlanAccessLimitation($planId, $restartTotals){
+    public function changePlanAccessLimitation($planId, $restartTotals, $userId = null, $parentId = null){
+        $id = $userId ?? $this->userId;
+        if ($this->epagos) $this->parentId = $parentId;
         
-        $mongoUserLimitation = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->first();
+        $mongoUserLimitation = UserLimitations::where([['userId', $id],['country', $this->country]])->first();
         
         if ($mongoUserLimitation) {
-            $action = $this->UpdateUserLimitation($planId, $mongoUserLimitation, $restartTotals);
+            $action = $this->UpdateUserLimitation($planId, $mongoUserLimitation, $restartTotals, $userId);
         } else {
-            $action = $this->createUserLimitation($planId);
+            $action = $this->createUserLimitation($planId, $userId);
         }
 
         return $action;
     }
     
-    private function UpdateUserLimitation($planId, $mongoUserLimitation, $restartTotals = false){
+    private function UpdateUserLimitation($planId, $mongoUserLimitation, $restartTotals = false, $userId = null){
         if (!$plan = $this->getPlanLimitation($planId)) $plan = $this->getPlanLimitation(0);
         
         $limitations = $mongoUserLimitation->limitations;
-
+        
         foreach ($plan->limitations as $key => $value) {
             $limitations[$key] = $value;
             if(is_array($limitations[$key]) && isset($value['isMonthly'])){
                 $limitations[$key]['totals'] = !$restartTotals
-                    ? $mongoUserLimitation->limitations[$key]['totals']
-                    : ($value['isMonthly'] ? [$this->date => 0] : 0);
+                ? $mongoUserLimitation->limitations[$key]['totals']
+                : ($value['isMonthly'] ? [$this->date => 0] : 0);
             }
         }
         
         $mongoUserLimitation->limitations = $limitations;
+        $mongoUserLimitation->planId = $planId;
         
         $mongoUserLimitation->save();
 
         return [
-            'userId' => $this->userId,
+            'userId' => $userId ?? $this->userId,
             'limitations' => $mongoUserLimitation->limitations,
         ];
     }
