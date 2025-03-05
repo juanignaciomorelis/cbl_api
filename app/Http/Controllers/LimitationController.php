@@ -22,10 +22,6 @@ class LimitationController extends Controller
         return $this->limitationService->showLimitations(JWTAuth::plan(), $request->query());
     }
 
-    public function changePlanLimitAccess(PlanLimitAccessRequest $request) {
-        return $this->limitationService->changePlanLimitations($request->nextPlan, $request->restartTotals ?: false);
-    }
-
     public function subtractLimitationUsage(Request $request){
         return $this->limitationService->subtractLimitationUsage($request->query(), JWTAuth::plan());
     }
