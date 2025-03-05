@@ -12,7 +12,7 @@ class LimitationsMongoRepository {
     private int $userId;
     private string $country;
     private string $date;
-    private  $parentId;
+    private int|null $parentId;
 
     private array $relatedUses;
 
@@ -22,7 +22,7 @@ class LimitationsMongoRepository {
         $this->epagos = $epagos;
         $this->userId = $userId;
         $this->country = $country;
-        $this->parentId = $epagos ? null : JWTAuth::parentId();
+        $this->parentId = $epagos ? null : (int)JWTAuth::parentId();
         $this->date = date('Y-m');
     }
 
@@ -155,7 +155,7 @@ class LimitationsMongoRepository {
         $limitations['salesPoints']['totals'] = 1;
 
         $object = UserLimitations::create(
-            (($parentId && ($userId != $this->userId)) ? ['parentId' => $parentId] : []) +
+            (($parentId && ($userId != $this->userId)) ? ['parentId' => (int)$parentId] : []) +
             [
                 'userId' => $userId ?? $this->userId,
                 'country' => $this->country,
