@@ -22,7 +22,7 @@ class LimitationsMongoRepository {
         $this->epagos = $epagos;
         $this->userId = $userId;
         $this->country = $country;
-        $this->parentId = $epagos ? null : (int)JWTAuth::parentId();
+        $this->parentId = $epagos ? null : JWTAuth::parentId();
         $this->date = date('Y-m');
     }
 
