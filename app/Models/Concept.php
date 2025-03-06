@@ -142,4 +142,8 @@ class Concept extends MasterModel
     public function variant(){
         return $this->hasMany(Concept::class, 'IDConceptoPadre', 'IDConcepto');
     }
+
+    public function publications(){
+        return $this->hasMany(IntegrationPubConfig::class, 'IDConcepto', 'IDConcepto');
+    }
 }

@@ -1,6 +1,7 @@
 <?php
 namespace App\Http\Services;
 
+use App\Exceptions\ContabiliumException;
 use App\Models\Concept;
 use App\Models\Heading;
 use App\Models\Persona;
@@ -13,6 +14,7 @@ use App\Http\Services\Service;
 use Illuminate\Support\Facades\DB;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Providers\Addons\Facades\Transactions;
+use App\Repositories\Mongo\LimitationsMongoRepository;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\ConceptsStockRepository;
 Use App\Repositories\Redis\OpnRedis;
@@ -36,6 +38,8 @@ Class ComboService extends Service{
     //TODO: Generar un SOLO metodo para que haga las validaciones de STORE y UPDATE
     
     public function store($payload){
+        $limitation = new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country());
+        if (!$limitation->getLimitationUsages('skus')) throw new ContabiliumException('LIMITATIONS_MAX_USAGE');
   
         $comboItems = null;
         $payload = [...$payload, ...["Tipo" => "C"]];
@@ -85,6 +89,7 @@ Class ComboService extends Service{
         $this->conceptStock->createZeroStock($concept);
         $this->conceptStock->updateComboStock($concept->IDConcepto);
 
+        if ($payload['Estado'] == 'A') $limitation->addLimitationUsage('skus', JWTAuth::plan());
         return ["id" => $concept->IDConcepto];
 
     }
