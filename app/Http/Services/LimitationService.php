@@ -69,7 +69,7 @@ class LimitationService
 
             array_unshift($users, $parentUser);
         } else {
-          $users[] = $this->userId;
+          $users[] = $parentUser;
         }
 
         $userCount = 1;
