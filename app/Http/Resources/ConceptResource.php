@@ -60,6 +60,8 @@ class ConceptResource extends JsonResource
             if ($key == 'IDConceptoPadre' && !$this->{$key}) continue;
             if($map[$key] ?? null) $resource->put($map[$key], $this->{$key});
         }
+        $stock = (float) data_get($this->stock, '0.Stock', 0);
+        $resource->put('stock', $stock);
 
         return $resource;
     }
