@@ -69,7 +69,7 @@ class BudgetRequest extends FormRequest
                             "PrecioUnitario" => $item['unitPrice'],
                             "Iva" => $item['iva'],
                             "Bonificacion" => $item['bonus'],
-                            "IDConcepto" => ($item['conceptId'] ?? null)
+                            "IDConcepto" => ($item['conceptId'] ?? null),
                             "IDTasaIva" => $item['ivaRateId'] ?? null,
                         ];
                 }
