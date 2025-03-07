@@ -30,7 +30,6 @@ class LimitationsMongoRepository {
         $id = $this->parentId ?? $this->userId;
         $this->relatedUses = [];
     
-        //Busco los objetos relacionados
         $getUser = UserLimitations::where([['userId', (int)$this->userId],['country', $this->country]])->whereNull('inactive')->first();
         if (!$getUser) return $getUser;
 
@@ -45,7 +44,8 @@ class LimitationsMongoRepository {
         ->orWhere('parentId', (int)$id)
         ->whereNull('inactive');
         
-        //Si no existe o solo hay un objeto lo retorno
+        //Si solo hay un objeto lo retorno
+        if ($query->count() === 1) return $getUser;
     
         //Selecciono solo los contadores cuando hay mas de un objeto
         $query->select([
