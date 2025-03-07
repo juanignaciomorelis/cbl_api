@@ -30,7 +30,7 @@ class LimitationsMongoRepository {
         $id = $this->parentId ?? $this->userId;
         $this->relatedUses = [];
     
-        $getUser = UserLimitations::where([['userId', (int)$this->userId],['country', $this->country]])->whereNull('inactive')->first();
+        $getUser = UserLimitations::where([['userId', (int)$this->userId],['country', $this->country]])->first();
         if (!$getUser) return $getUser;
 
         //Si existe y no es llamado desde la creación actualizo el mes
