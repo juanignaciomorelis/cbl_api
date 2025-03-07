@@ -426,7 +426,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'required',
             'date_format:d/m/Y',
             new ValidClosedPeriod($this->user->IDUsuario),
-            new ValidReceiptDate($this->user->FechaLimiteCarga, Arr::get($data, 'type')),
+            new ValidReceiptDate($this->user?->FechaLimiteCarga, Arr::get($data, 'type')),
         ];
     }
 
