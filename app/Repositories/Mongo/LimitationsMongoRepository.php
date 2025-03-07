@@ -308,16 +308,19 @@ class LimitationsMongoRepository {
 
         $userLimitation = $userLimitationQuery->limitations;
 
-        $limitation = $this->getSpecificLimitation($limitationType, $userId);
+        if ($limitationType == 'inactive') {
+            $userLimitationQuery->$limitationType = true;
+        } else {
+            $limitation = $this->getSpecificLimitation($limitationType, $userId);
 
-        if ($limitation['isMonthly'])
-            $userLimitation[$limitationType]['totals'][$this->date] = $totalCount != $limitation['totals'][$this->date] ? $totalCount : $limitation['totals'][$this->date];
-        else
-            $userLimitation[$limitationType]['totals'] = $totalCount != $limitation['totals'] ? $totalCount : $limitation['totals'];
+            if ($limitation['isMonthly'])
+                $userLimitation[$limitationType]['totals'][$this->date] = $totalCount != $limitation['totals'][$this->date] ? $totalCount : $limitation['totals'][$this->date];
+            else
+                $userLimitation[$limitationType]['totals'] = $totalCount != $limitation['totals'] ? $totalCount : $limitation['totals'];
 
-        $userLimitationQuery->limitations = $userLimitation;
+            $userLimitationQuery->limitations = $userLimitation;
+        }
 
         $userLimitationQuery->save();
-
     }
 }
