@@ -14,7 +14,6 @@ use App\Exceptions\ContabiliumException;
 use App\Models\Persona;
 use App\Models\Receipt;
 use App\Models\Usuario;
-use App\Models\UsuariosAdicionales;
 use App\Repositories\Mssql\ReceiptRepository;
 use App\Repositories\Mssql\UserRepository;
 use App\Rules\Receipt\CheckCollectionAmount;
@@ -433,8 +432,9 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
     private function getNumberRule(array $data): array
     {
+        $status = data_get($data, 'status');
         return [
-            Rule::requiredIf(ReceiptStatusEnum::Issued->equals(data_get($data, 'status')) && ModeTypeEnum::E->notEquals($data['mode'])),
+            Rule::requiredIf(!empty($status) && ReceiptStatusEnum::Issued->equals($status) && ModeTypeEnum::E->notEquals($data['mode'])),
             new ValidateCorrelative(Arr::only($data, ['id', 'mode', 'salePointId', 'type', 'fceMiPYME'])),
             new ReceiptTypeAndModeValidatorRule($data['mode'] ?? null, $data['type'] ?? null),
             new CheckReceiptAttributesRule($data),
