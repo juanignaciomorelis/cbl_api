@@ -121,13 +121,18 @@ class BudgetPdfService {
 
             return $bd->Cantidad * (($unitPrice * $bd->Bonificacion) / 100);
         });
-
+        //dd($repository->currency->IDMonedaBase);
+        //dd($repository->user->config->firstWhere('Nombre', 'ObservacionesPresupuestoMultiMoneda')->Valor);
         //Revisar
-        $observations =
-            $repository->Observaciones
-                ? $repository->Observaciones
+        $budgetObservations = $repository->currency->IDMonedaBase > 1 
+                ? $repository->user->config->firstWhere('Nombre', 'ObservacionesPresupuestoMultiMoneda')->Valor 
                 : $repository->user->ObservacionesPresupuestos;
         
+        //$observations = $repository->Observaciones ? $repository->Observaciones : $budgetObservations;
+        
+        $observations = $budgetObservations ?? $repository->Observaciones;
+        
+        //TODO, los tags siguientes deben ser remplazados por el valor dentro de la observacion
         if ($observations == '<montopresupuesto>')
             $observations = $repository->ImporteTotalNeto;
 

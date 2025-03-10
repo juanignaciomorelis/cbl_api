@@ -64,6 +64,7 @@ class BudgetRepository
     {
         return Budget::with([
             'user',
+            'user.config',
             'seller',
             'currency',
             'currency.currencybase',
