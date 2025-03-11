@@ -121,35 +121,32 @@ class BudgetPdfService {
 
             return $bd->Cantidad * (($unitPrice * $bd->Bonificacion) / 100);
         });
-        //dd($repository->currency->IDMonedaBase);
-        //dd($repository->user->config->firstWhere('Nombre', 'ObservacionesPresupuestoMultiMoneda')->Valor);
-        //Revisar
-        $budgetObservations = $repository->currency->IDMonedaBase > 1 
+
+        $currencyBudgetDefault = $repository->currency->IDMonedaBase;
+
+        $budgetObservations = $currencyBudgetDefault > 1
                 ? $repository->user->config->firstWhere('Nombre', 'ObservacionesPresupuestoMultiMoneda')->Valor 
                 : $repository->user->ObservacionesPresupuestos;
         
-        //$observations = $repository->Observaciones ? $repository->Observaciones : $budgetObservations;
-        
-        $observations = $budgetObservations ?? $repository->Observaciones;
-        
-        //TODO, los tags siguientes deben ser remplazados por el valor dentro de la observacion
-        if ($observations == '<montopresupuesto>')
-            $observations = $repository->ImporteTotalNeto;
+        $observationMessage = $budgetObservations ?? $repository->Observaciones;
 
-        if ($observations == '<montofc_sec>'){
+        //Pone el monto numerico del presupuesto
+        if (strpos($observationMessage, '<montopresupuesto>')) $montopresupuesto = $repository->ImporteTotalNeto;
+
+        //Agrega el monto en la moneda secundaria
+        if (strpos($observationMessage, '<montofc_sec>')){
             $default = JWTAuth::user()->currencies->where('PorDefecto',1)->first();
-            $currency = $repository->currency->currencybase;
-
-            if ($currency != $default && $currency == 1)
-                $observations = ($repository->ImporteTotalNeto * $repository->TipoDeCambio);
-
-            if ($currency != $default && $currency == 2)
-                $observations = ($repository->ImporteTotalNeto / $repository->TipoDeCambio);
+            if($currencyBudgetDefault != $default->IDMonedaBase) $montofc = $repository->ImporteTotalNeto * $repository->TipoDeCambio;
         }
-
-        if ($observations == '<tipodecambio>') {
-            $observations = $repository->ImporteTotalNeto * $repository->TipoDeCambio;
-        }
+        
+        //Agrega el valor del tipo de cambio que se puso en el presupuesto
+        if (strpos($observationMessage, '<tipodecambio>')) $tipodecambio = $repository->TipoDeCambio;
+        
+        // Reemplazo de los marcadores de la observacion
+        $observations = str_replace(
+                ['<montopresupuesto>', '<montofc_sec>', '<tipodecambio>'],
+                [$montopresupuesto ?? 0, $montofc ?? 0, $tipodecambio ?? 0], $observationMessage
+        );
 
         return [
             'currencySymbol' => $repository->currency->currencyBase->CodigoMoneda,
