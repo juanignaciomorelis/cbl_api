@@ -121,27 +121,28 @@ class BudgetPdfService {
 
             return $bd->Cantidad * (($unitPrice * $bd->Bonificacion) / 100);
         });
-
+        
+        //Monedas en uso
+        $currencyUserDefault = (int)JWTAuth::user()->currencies->where('PorDefecto',1)->first()->IDMonedaBase;
         $currencyBudgetDefault = $repository->currency->IDMonedaBase;
-
-        $budgetObservations = $currencyBudgetDefault > 1
+        
+        //Mensaje de la observacion
+        $budgetObservations = ($currencyUserDefault != $currencyBudgetDefault) 
                 ? $repository->user->config->firstWhere('Nombre', 'ObservacionesPresupuestoMultiMoneda')->Valor 
                 : $repository->user->ObservacionesPresupuestos;
         
         $observationMessage = $budgetObservations ?? $repository->Observaciones;
 
         //Pone el monto numerico del presupuesto
-        if (strpos($observationMessage, '<montopresupuesto>')) $montopresupuesto = $repository->ImporteTotalNeto;
+        if(strpos($observationMessage, '<montopresupuesto>')) $montopresupuesto = $repository->ImporteTotalNeto;
 
         //Agrega el monto en la moneda secundaria
-        if (strpos($observationMessage, '<montofc_sec>')){
-            $default = JWTAuth::user()->currencies->where('PorDefecto',1)->first();
-            if($currencyBudgetDefault != $default->IDMonedaBase) $montofc = $repository->ImporteTotalNeto * $repository->TipoDeCambio;
-        }
-        
+        if(strpos($observationMessage, '<montofc_sec>') && ($currencyUserDefault != $currencyBudgetDefault))
+                $montofc = $repository->ImporteTotalNeto * $repository->TipoDeCambio;
+
         //Agrega el valor del tipo de cambio que se puso en el presupuesto
-        if (strpos($observationMessage, '<tipodecambio>')) $tipodecambio = $repository->TipoDeCambio;
-        
+        if(strpos($observationMessage, '<tipodecambio>')) $tipodecambio = $repository->TipoDeCambio;
+
         // Reemplazo de los marcadores de la observacion
         $observations = str_replace(
                 ['<montopresupuesto>', '<montofc_sec>', '<tipodecambio>'],
