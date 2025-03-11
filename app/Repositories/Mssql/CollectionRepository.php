@@ -17,7 +17,13 @@ class CollectionRepository
         if (!$collectionId) {
             return null;
         }
-        return CollectionModel::with(['collectionDetails', 'collectionPaymentMethod.receipt'])->find($collectionId);
+        return CollectionModel::with([
+            'collectionDetails',
+            'collectionPaymentMethod.receipt',
+            'collectionPaymentMethod.bank.bankAccountPlan',
+            'collectionPaymentMethod.box.cajaplandecuenta',
+            'collectionWithholdings'])
+            ->find($collectionId);
     }
 
     public function checkCollectionExistence(string $type, int $pointOfSaleId, int $number): bool
@@ -67,15 +73,24 @@ class CollectionRepository
     }
 
     private function createOrUpdateCollection(CollectionDTOInterface $collectionDTO, ?CollectionModel $existingCollection): CollectionModel {
+        $relationsToLoad = [
+            'collectionDetails',
+            'collectionPaymentMethod.receipt',
+            'collectionPaymentMethod.bank.bankAccountPlan',
+            'collectionPaymentMethod.box.cajaplandecuenta',
+            'collectionWithholdings'
+        ];
+
         if (empty($existingCollection)) {
-            return CollectionModel::create($collectionDTO->toArray());
+            return CollectionModel::with($relationsToLoad)->create($collectionDTO->toArray());
         }
 
         $existingCollection->collectionDetails()->delete();
         $existingCollection->collectionPaymentMethod()->delete();
 
         $existingCollection->update($collectionDTO->toArray());
-        return $existingCollection->refresh();
+        return $existingCollection->load($relationsToLoad)->refresh();
+
     }
 
     private function processCollectionDetails(CollectionModel $collection, array $details): void {
