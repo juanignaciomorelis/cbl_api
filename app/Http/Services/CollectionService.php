@@ -52,18 +52,6 @@ class CollectionService extends Service
         );
 
         $this->seatService->addCollectionEntryUnified($user, $collection, ReceiptTypeEnum::isCreditNote($receipt->Tipo));
-
-        /*if (ReceiptTypeEnum::isCreditNote($receipt->Tipo)) {
-            $this->seatService->addCollectionEntryByNC(
-                $user,
-                $collection,
-            );
-        } else {
-            $this->seatService->addCollectionEntry(
-                $user,
-                $collection,
-            );
-        }*/
     }
 
 
