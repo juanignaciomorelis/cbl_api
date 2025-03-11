@@ -170,8 +170,8 @@ class BudgetPdfService {
             $iva = 0;
             if(isset($budgetDetails->Iva))$iva = $budgetDetails->Iva;
 
-            if(isset($ivas[$iva])) $ivas[$iva] += $amount ;
-                else $ivas[$iva] = $amount;
+            if(isset($ivas["$iva"])) $ivas["$iva"] += $amount;
+                else $ivas["$iva"] = $amount;
             
             $details[] = [
                 'description' => $budgetDetails->Concepto,
@@ -511,9 +511,8 @@ class BudgetPdfService {
         $netAmount = CalculateService::StrToNumConverter($values['netAmount']);
         
         foreach ($values['ivas'] as $key => $value) {
-            $iva = is_string($key) ? CalculateService::StrToNumConverter($key) : $key;
+            $iva = !is_numeric($key) ? CalculateService::StrToNumConverter($key) : (float)$key;
 
-            
             $totalIva = CalculateService::calculateIva($netAmount, $iva);
             $total = number_format(round($totalIva, $this->decimals), $this->decimals, ',', '.');
             if ($iva == 0) {
