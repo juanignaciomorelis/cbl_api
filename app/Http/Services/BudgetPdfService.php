@@ -121,31 +121,14 @@ class BudgetPdfService {
 
             return $bd->Cantidad * (($unitPrice * $bd->Bonificacion) / 100);
         });
-
-        //Revisar
-        $observations =
-            $repository->Observaciones
-                ? $repository->Observaciones
-                : $repository->user->ObservacionesPresupuestos;
         
-        if ($observations == '<montopresupuesto>')
-            $observations = $repository->ImporteTotalNeto;
-
-        if ($observations == '<montofc_sec>'){
-            $default = JWTAuth::user()->currencies->where('PorDefecto',1)->first();
-            $currency = $repository->currency->currencybase;
-
-            if ($currency != $default && $currency == 1)
-                $observations = ($repository->ImporteTotalNeto * $repository->TipoDeCambio);
-
-            if ($currency != $default && $currency == 2)
-                $observations = ($repository->ImporteTotalNeto / $repository->TipoDeCambio);
-        }
-
-        if ($observations == '<tipodecambio>') {
-            $observations = $repository->ImporteTotalNeto * $repository->TipoDeCambio;
-        }
-
+        $observations = $this->makeObservations(
+                $repository->currency->IDMonedaBase,
+                $repository->user->ObservacionesPresupuestos,
+                $repository->ImporteTotalNeto,
+                $repository->TipoDeCambio
+        );
+        
         return [
             'currencySymbol' => $repository->currency->currencyBase->CodigoMoneda,
             'netAmount' => number_format($netAmount, $this->decimals, ',', '.'),
@@ -730,16 +713,15 @@ class BudgetPdfService {
         $this->theme = (JWTAuth::country() == 'ar') ? $user->TemplateFc : 'default';
         $businessName = $body['header']['person']['businessName']; // Asegúrate de que este valor es correcto
         $person = Persona::where('RazonSocial', $businessName)->first();
-        $observations =
-            isset($body['footer']['observations'])
-                ? $body['footer']['observations']
-                : $user->ObservacionesPresupuestos;
+        $observation = $body['footer']['observations'] ?? '';
+        $currencyBudgetDefault = Currency::where('IDMoneda', $body['footer']['currencyId'])->first()->IDMonedaBase;
 
-        if ($observations == '<montopresupuesto>')
-            $observations = $body['footer']['total'];
-        
-        unset($body['footer']['observations']);
-
+        $observations = $this->makeObservations(
+                $currencyBudgetDefault,
+                $observation,
+                $body['footer']['total'],
+                $body['footer']['exchangeRate']
+        );
 
         $reCalculatedItems = $this->calculateBodyItemsExchangePrice($body['budgets'], $body['footer']['currencyId'], $body['footer']['exchangeRate']);
         return [
@@ -800,5 +782,38 @@ class BudgetPdfService {
         
         return $ivas;
     }
+    
+    private function makeObservations(int $currencyBudgetDefault, ?string $observation, float $ImporteTotalNeto, float $TipoDeCambio){
+
+        //Moneda por defecto
+        $currencyUserDefault = (int)JWTAuth::user()->currencies->where('PorDefecto',1)->first()->IDMonedaBase;
+
+        //Mensaje de la observacion
+
+        if ($currencyBudgetDefault == 1) { //1 == local, >1 == bimoneda
+            $observationMessage = $observation ? $observation : JWTAuth::user()->ObservacionesPresupuestos; //Observacion local
+        } else {
+            $observationMessage = JWTAuth::user()->config->firstWhere('Nombre', 'ObservacionesPresupuestoMultiMoneda')->Valor; //Observacion bimoneda
+        }
+
+        //Pone el monto numerico del presupuesto
+        if(strpos($observationMessage, '<montopresupuesto>')) $montopresupuesto = $ImporteTotalNeto;
+
+        //Agrega el monto en la moneda secundaria
+        if(strpos($observationMessage, '<montofc_sec>') && ($currencyUserDefault != $currencyBudgetDefault))
+                $montofc = $ImporteTotalNeto * $TipoDeCambio;
+
+        //Agrega el valor del tipo de cambio que se puso en el presupuesto
+        if(strpos($observationMessage, '<tipodecambio>')) $tipodecambioObs = $TipoDeCambio;
+
+        // Reemplazo de los marcadores de la observacion
+        $observations = str_replace(
+                ['<montopresupuesto>', '<montofc_sec>', '<tipodecambio>'],
+                [$montopresupuesto ?? 0, $montofc ?? 0, $tipodecambioObs ?? 0],
+                $observationMessage
+        );
+
+        return $observations;
+   }
 
 }

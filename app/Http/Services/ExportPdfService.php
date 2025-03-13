@@ -41,7 +41,7 @@ class ExportPdfService
 
     private function budgetHtml($id = null, $body = []){
         $budgetPreview = new BudgetPdfService;
-        
+
         $data = $id ? $budgetPreview->makeBudget($id) : $budgetPreview->makeBudgetBody($body);
 
         $personalized = isset($data['personalized']) ? $data['personalized'] : false;
