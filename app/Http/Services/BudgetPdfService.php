@@ -148,7 +148,7 @@ class BudgetPdfService {
         foreach ($budgets as $budgetDetails){
             $amount = ($budgetDetails->PrecioUnitario * ($budgetDetails->Iva / 100));
             $bonus = 0;
-            if(isset($budgetDetails->Bonificacion)) $bonus = number_format($budgetDetails->Bonificacion,2, ',', '');
+            if(isset($budgetDetails->Bonificacion)) $bonus = number_format($budgetDetails->Bonificacion,2, '.', '');
 
             $iva = 0;
             if(isset($budgetDetails->Iva))$iva = $budgetDetails->Iva;
@@ -165,6 +165,7 @@ class BudgetPdfService {
                 'iva' => (float)$iva,
             ];
         }
+
         return [ 'details'=> $details, 'ivas'=> $ivas ];
     }
 
@@ -487,20 +488,16 @@ class BudgetPdfService {
 
     private function ivasFooter($values = null) : string {
         // Verifica si no hay valores de IVA
-        if (!$values['ivas']) {
-            return '<td align="right" class="footerTableData"><p></p></td>';
-        }
+        if (!$values['ivas']) return '<td align="right" class="footerTableData"><p></p></td>';
+
         $html = '';
-        $netAmount = CalculateService::StrToNumConverter($values['netAmount']);
         
         foreach ($values['ivas'] as $key => $value) {
             $iva = !is_numeric($key) ? CalculateService::StrToNumConverter($key) : (float)$key;
+            if ($iva == 0) continue; // Omitir este caso
 
-            $totalIva = CalculateService::calculateIva($netAmount, $iva);
-            $total = number_format(round($totalIva, $this->decimals), $this->decimals, ',', '.');
-            if ($iva == 0) {
-                continue; // Omitir este caso
-            }
+            $total = number_format(round($value, $this->decimals), $this->decimals, ',', '.');
+            
             // Generar la fila de IVA
             $html .= '
             <tr>
@@ -767,16 +764,15 @@ class BudgetPdfService {
             if (isset($budget['iva'])) {
                 // Calcula el precio total con IVA
                 $amount = CalculateService::calculatePriceWithIva($budget['unitPrice'], $budget['iva']);
+                $amount = CalculateService::calculateIva($amount, $budget['iva']);
                 
                 // Formatea el IVA
-                $iva = number_format($budget['iva'], 2, ',', '');
+                $iva = number_format($budget['iva'], 2, '.', '');
     
                 // Suma el monto al IVA correspondiente
-                if (isset($ivas[$iva])) {
-                    $ivas[$iva] += $amount;
-                } else {
-                    $ivas[$iva] = $amount;
-                }
+                if (isset($ivas["$iva"])) $ivas["$iva"] += $amount;
+                else $ivas["$iva"] = $amount;
+
             }
         }
         
