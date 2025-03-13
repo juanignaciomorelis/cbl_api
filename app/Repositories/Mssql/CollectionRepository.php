@@ -62,14 +62,20 @@ class CollectionRepository
         CollectionDTOInterface $collectionDTO,
         ?CollectionModel $existingCollection = null
     ): CollectionModel {
-        return DB::transaction(function () use ($collectionDTO, $existingCollection) {
-            $collection = $this->createOrUpdateCollection($collectionDTO, $existingCollection);
+        $collection = $this->createOrUpdateCollection($collectionDTO, $existingCollection);
 
-            $this->processCollectionDetails($collection, $collectionDTO->getCollectionDetail());
-            $this->processCollectionPaymentMethods($collection, $collectionDTO->getCollectionPaymentMethod());
+        $this->processCollectionDetails($collection, $collectionDTO->getCollectionDetail());
+        $this->processCollectionPaymentMethods($collection, $collectionDTO->getCollectionPaymentMethod());
 
-            return $collection;
-        });
+        return $collection;
+    }
+
+    public function getCollectionByReceiptId(int $receiptId): ?CollectionModel
+    {
+        return CollectionModel::query()
+            ->whereHas('collectionDetails', function ($query) use ($receiptId) {
+                $query->where('IDComprobante', $receiptId);
+            })->first();
     }
 
     private function createOrUpdateCollection(CollectionDTOInterface $collectionDTO, ?CollectionModel $existingCollection): CollectionModel {

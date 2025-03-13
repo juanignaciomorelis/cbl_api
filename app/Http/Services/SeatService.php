@@ -32,16 +32,16 @@ class SeatService
      */
     public function addOrUpdateSaleEntry(Usuario $user, ?Receipt $receipt): void
     {
+        if (!$user->isCorporatePlan()) {
+            return;
+        }
+
         $user->load('configuracionplandecuentas');
 
         $receiptDetail = $receipt->receiptDetails()->with('conceptModel')->get();
         $receiptTaxes = $receipt->receiptTaxes()->get();
         $hasTo = !ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? 'D' : 'H';
         $haveTo = !ReceiptTypeEnum::isCreditNote($receipt->Tipo) ? 'H' : 'D';
-
-        if (!$user->isCorporatePlan()) {
-            return;
-        }
 
         $config = $user->configuracionplandecuentas;
         throw_if(empty($config), new ContabiliumException('CONFIG_ACCOUNT_PLAN_NOT_FOUND'));
@@ -319,7 +319,7 @@ class SeatService
      * @throws ContabiliumException
      * @throws \Throwable
      */
-    public function addCollectionEntryUnified(Usuario $user, CollectionModel $collectionModel, bool $isCreditNote = false): void
+    public function addCollectionEntryUnified(Usuario $user, ?CollectionModel $collectionModel, bool $isCreditNote = false): void
     {
         if (!$user->isCorporatePlan()) {
             return;

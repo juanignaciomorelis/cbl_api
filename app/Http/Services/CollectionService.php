@@ -17,7 +17,6 @@ class CollectionService extends Service
 {
     public function __construct(
         private readonly CollectionRepository $collectionRepository,
-        private readonly SeatService $seatService
     ) {
         parent::__construct();
     }
@@ -46,12 +45,11 @@ class CollectionService extends Service
             $collection->collectionDetails()->delete();
         }
 
-        $collection = $this->collectionRepository->createCollectionWithDetailsAndPaymentMethod(
+        $this->collectionRepository->createCollectionWithDetailsAndPaymentMethod(
             $collectionDTO,
             $collection
         );
 
-        $this->seatService->addCollectionEntryUnified($user, $collection, ReceiptTypeEnum::isCreditNote($receipt->Tipo));
     }
 
 

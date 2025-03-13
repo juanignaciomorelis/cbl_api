@@ -17,12 +17,15 @@ use App\Events\InvoiceCreatingEvent;
 use App\Exceptions\ContabiliumException;
 use App\Exports\ReceiptDetailedExport;
 use App\Exports\ReceiptExport;
+use App\Models\CollectionDetail;
 use App\Models\Concept;
 use App\Models\ConfiguracionUsuario;
 use App\Models\Receipt;
 use App\Models\ReceiptDetail;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Repositories\Mssql\CollectionDetailRepository;
+use App\Repositories\Mssql\CollectionRepository;
 use App\Repositories\Mssql\KardexRepository;
 use App\Repositories\Mssql\ReceiptDetailPurchaseImportDetailRepository;
 use App\Repositories\Mssql\ReceiptRepository;
@@ -118,19 +121,29 @@ class ReceiptService extends Service
         $stockModified = false;
 
         $receipt = $this->handleReceiptTransaction(
-            function () use ($invoiceDTO, $user, $planEndDate, $budgetId, &$invoice, $stockService, $isNew, &$stockModified) {
+            function () use ($invoiceDTO, $user, $planEndDate, $budgetId, &$invoice, $stockService, $isNew, &$stockModified, $email, $country) {
                 $payload = $invoiceDTO->toArray();
                 $this->updateSalesOrderReservations($stockService, $user, $invoiceDTO->getSaleOrderId(), 'Guardar. EsNuevo:' . ($isNew ? 'S' : 'N'));
 
                 $receipt = $this->processReceipt($payload, $invoice, $invoiceDTO, $planEndDate, $user);
-                $invoice = $receipt;
+                $invoice = $receipt->refresh();
 
                 $isNew
                     ? $this->handleNewStock($stockService, $user, $receipt)
                     : $this->handleUpdatedStock($stockService, $user, $invoiceDTO, $receipt);
 
                 $stockModified = true;
-                return $receipt->refresh();
+
+                event(new InvoiceCreatedEvent(
+                    $invoice,
+                    $user,
+                    $email,
+                    $country,
+                    $invoiceDTO->getSalesCondition(),
+                    $invoiceDTO->getChannelEnum()
+                ));
+
+                return $invoice;
             },
             function () use ($stockModified, $stockService, $user, $invoice) {
                 if ($stockModified) {
@@ -141,14 +154,10 @@ class ReceiptService extends Service
 
         $this->seatService->addOrUpdateSaleEntry($user, $receipt);
 
-        event(new InvoiceCreatedEvent(
-            $receipt,
-            $user,
-            $email,
-            $country,
-            $invoiceDTO->getSalesCondition(),
-            $invoiceDTO->getChannelEnum()
-        ));
+        if ($invoiceDTO->getSalesCondition()->CobranzaAutomatica && $invoiceDTO->getChannelEnum()->notEquals('posoffline')) {
+            $collection = resolve(CollectionRepository::class)->getCollectionByReceiptId($receipt->IDComprobante);
+            $this->seatService->addCollectionEntryUnified($user, $collection, ReceiptTypeEnum::isCreditNote($receipt->Tipo));
+        }
 
         return $receipt;
     }
