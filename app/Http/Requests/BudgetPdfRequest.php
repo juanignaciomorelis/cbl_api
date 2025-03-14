@@ -86,7 +86,7 @@ class BudgetPdfRequest extends FormRequest
 
     public function passedValidation(){
         if (!isset($this->id) && empty($this->footer['exchangeRate']))
-            $this->merge(['footer' => array_merge($this->input('footer', []), ['exchangeRate' => 1])]);
+            $this->merge(['footer' => array_merge($this->footer, ['exchangeRate' => 1])]);
     }
 
     public function failedValidation(Validator $validator){
