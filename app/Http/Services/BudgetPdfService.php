@@ -9,6 +9,7 @@ use App\Models\Usuario;
 use App\Models\Persona;
 use App\Models\Concept;
 use App\Models\Currency;
+use App\Models\CurrencyBase;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\BudgetRepository;
 use Carbon\Carbon;
@@ -781,12 +782,17 @@ class BudgetPdfService {
     
     private function makeObservations(int $currencyBudgetDefault, ?string $observation, float $ImporteTotalNeto, float $TipoDeCambio){
 
-        //Moneda por defecto
+        //Moneda por defecto del usuario
         $currencyUserDefault = (int)JWTAuth::user()->currencies->where('PorDefecto',1)->first()->IDMonedaBase;
+        
+        //Moneda por defecto por pais
+        $currencyId = CurrencyBase::on(JWTAuth::country())
+                ->where('CodigoMoneda', config('countries.currency.' . JWTAuth::country()))
+                ->first()
+                ->IDMonedaBase;
 
         //Mensaje de la observacion
-
-        if ($currencyBudgetDefault == 1) { //1 == local, >1 == bimoneda
+        if ($currencyBudgetDefault == $currencyId) {
             $observationMessage = $observation ? $observation : JWTAuth::user()->ObservacionesPresupuestos; //Observacion local
         } else {
             $observationMessage = JWTAuth::user()->config->firstWhere('Nombre', 'ObservacionesPresupuestoMultiMoneda')->Valor; //Observacion bimoneda

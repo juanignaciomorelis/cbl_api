@@ -2,6 +2,8 @@
 
 return [
     '$' => 'Pesos',
-    'U$S' => 'Dolares'
+    'U$S' => 'Dolares',
+    'CLP' => 'Pesos Chilenos',
+    'UYU' => 'Pesos Uruguayos'
 ];
 
