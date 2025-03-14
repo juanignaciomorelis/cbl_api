@@ -149,7 +149,12 @@ class BudgetPdfService {
         foreach ($budgets as $budgetDetails){
             $amount = ($budgetDetails->PrecioUnitario * ($budgetDetails->Iva / 100));
             $bonus = 0;
-            if(isset($budgetDetails->Bonificacion)) $bonus = number_format($budgetDetails->Bonificacion,2, '.', '');
+
+            if(isset($budgetDetails->Bonificacion)) {
+                //Calculo la bonificaciòn
+                $amount -= ($amount * ($budgetDetails->Bonificacion / 100));
+                $bonus = number_format($budgetDetails->Bonificacion,2, '.', '');
+            }
 
             $iva = 0;
             if(isset($budgetDetails->Iva))$iva = $budgetDetails->Iva;
@@ -453,7 +458,7 @@ class BudgetPdfService {
         
         $ivaAmount = $this->totalHTMLMake($footer['ivaAmount'], $symbol, 'IVA');
         
-        $nonTaxed = $this->totalHTMLMake($footer['nonTaxed'], $symbol, 'No Gravado/Exento');
+        $nonTaxed = $this->totalHTMLMake(number_format(round($footer['nonTaxed'], $this->decimals), $this->decimals, ',', '.'), $symbol, 'No Gravado/Exento');
         
 
         return '
@@ -765,6 +770,8 @@ class BudgetPdfService {
             if (isset($budget['iva'])) {
                 // Calcula el precio total con IVA
                 $amount = CalculateService::calculateIva($budget['unitPrice'], $budget['iva']);
+
+                if (isset($budget['bonus'])) $amount -= ($amount * ($budget['bonus'] / 100));
                 
                 // Formatea el IVA
                 $iva = number_format($budget['iva'], 2, '.', '');
