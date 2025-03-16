@@ -24,6 +24,7 @@ class SendStockNegativeEmail
     public function handle(InvoiceCreatingEvent $event)
     {
         if ($event->invoiceDTO->getChannelEnum()->equals('posoffline')) {
+            $payload = [];
             if ($event->receipt) {
                 $receiptId = $event->receipt->IDComprobante;
                 $inventoryId = $event->receipt->IDInventario;
@@ -62,10 +63,9 @@ class SendStockNegativeEmail
 
     private function buildPayload($concept, $inventoryId, $receiptId, $quantity, $conceptText, $conceptId): array
     {
-        $payload = [];
         $isPhysicalProduct = $concept->Tipo === "P";
 
-        $payload[] = [
+        $payload = [
             'inventoryId' => $inventoryId,
             'receiptId' => $receiptId,
             'quantity' => $quantity,
@@ -75,10 +75,10 @@ class SendStockNegativeEmail
         ];
 
         if (!$isPhysicalProduct) {
-            $payload[]['combo'] = $this->buildComboPayload($concept, $inventoryId, $receiptId, $quantity);
+            $payload['combo'] = $this->buildComboPayload($concept, $inventoryId, $receiptId, $quantity);
         }
 
-        return $payload;
+        return [$payload];
     }
 
     private function buildComboPayload($concept, $inventoryId, $receiptId, $quantity): array

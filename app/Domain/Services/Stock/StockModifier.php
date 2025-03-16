@@ -41,17 +41,16 @@ abstract class StockModifier implements StockModifierInterface
     protected function generatePayloadCombos(int $inventoryId, $receiptDetail, $concept, $operator): array
     {
         $payloadCombos = [];
-
         if ($concept->Tipo == 'C' && $concept->combo->isNotEmpty()) {
             foreach ($concept->combo as $comboConcept) {
-                if ($comboConcept->concept->Tipo == 'P') {
+                if ($comboConcept->item->Tipo == 'P') {
                     $payloadCombos[] = [
                         'originInventoryId' => $inventoryId,
                         'destinationInventoryId' => null,
-                        'conceptId' => $comboConcept->concept->IDConcepto,
+                        'conceptId' => $comboConcept->item->IDConcepto,
                         'quantity' => (is_array($receiptDetail) ? $receiptDetail['Cantidad'] : $receiptDetail->Cantidad) * $comboConcept->Cantidad,
-                        'name' => $comboConcept->concept->Nombre,
-                        'code' => $comboConcept->concept->Codigo,
+                        'name' => $comboConcept->item->Nombre,
+                        'code' => $comboConcept->item->Codigo,
                         'affectedStockType' => AffectedTypeEnum::STOCK,
                         'originOperator' => $operator,
                         'destinationOperator' => null,

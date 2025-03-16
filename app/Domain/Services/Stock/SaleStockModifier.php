@@ -32,7 +32,7 @@ class SaleStockModifier extends StockModifier
         bool $isNew = true
     ): void
     {
-        foreach ($model->receiptDetails()->get() as $receiptDetail) {
+        foreach ($model->receiptDetails as $receiptDetail) {
             $concept = $this->getConcept($receiptDetail);
             $operator = $this->getOperator($model, $isAddition);
 
