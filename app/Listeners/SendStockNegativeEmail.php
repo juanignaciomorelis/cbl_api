@@ -23,49 +23,76 @@ class SendStockNegativeEmail
      */
     public function handle(InvoiceCreatingEvent $event)
     {
-        if ($event->invoiceDTO->getChannelEnum()->equals('posoffline')) {
-            if ($event->receipt) {
-                $receiptId = $event->receipt->IDComprobante;
-                $inventoryId = $event->receipt->IDInventario;
-                $event->invoiceDTO->setItems($event->receipt->receiptDetails);
-                $sellWithoutStock = $event->invoiceDTO->sellWithoutStock();
-            } else {
-                $receiptId = null;
-                $inventoryId = $event->invoiceDTO->getInventoryId();
-                $sellWithoutStock = $event->invoiceDTO->sellWithoutStock();
-            }
-
-            foreach ($event->invoiceDTO->getItems() as $item) {
-                $detail = $item->toArray();
-                if ($detail['IDConcepto'] === null) {
-                    continue;
-                }
-                $concept = resolve(ConceptsRepository::class)->getNonServiceConceptById($detail['IDConcepto']);
-                if (empty($concept)) {
-                    continue;
-                }
-                $conceptId = $detail['IDConcepto'];
-                $quantity = $detail['Cantidad'];
-                $conceptText = $detail['Concepto'];
-                $payload = $this->buildPayload($concept, $inventoryId, $receiptId, $quantity, $conceptText, $conceptId);
-            }
-
-            $failingConcepts = resolve(SaleStockServiceFactory::class)
-                ->createStockOperator()
-                ->validateStockAvailability($receiptId, $inventoryId, $payload, $sellWithoutStock);
-            $user = JWTAuth::user();
-            if (!empty($failingConcepts)) {
-                Mail::to($user->Email)->send(new StockNegativeMail($failingConcepts, $user->RazonSocial));
-            }
+        if (!$this->isOfflineChannel($event->invoiceDTO->getChannelEnum())) {
+            return;
         }
+
+        $receiptId = $event->receipt?->IDComprobante;
+        $inventoryId = $event->receipt?->IDInventario ?? $event->invoiceDTO->getInventoryId();
+        $sellWithoutStock = $event->invoiceDTO->sellWithoutStock();
+
+        if ($event->receipt) {
+            $event->invoiceDTO->setItems($event->receipt->receiptDetails);
+        }
+
+        $payload = $this->buildPayloadFromItems($event->invoiceDTO->getItems(), $inventoryId, $receiptId);
+
+        $failingConcepts = $this->validateStock($receiptId, $inventoryId, $payload, $sellWithoutStock);
+
+        if (!empty($failingConcepts)) {
+            $this->sendStockNegativeEmail($failingConcepts, JWTAuth::user());
+        }
+    }
+
+    private function isOfflineChannel(ChannelEnum $channelEnum): bool
+    {
+        return $channelEnum->equals('posoffline');
+    }
+
+    private function buildPayloadFromItems(array $items, ?int $inventoryId, ?int $receiptId): array
+    {
+        $payload = [];
+        foreach ($items as $item) {
+            $detail = $item->toArray();
+            if ($detail['IDConcepto'] === null) {
+                continue;
+            }
+
+            $concept = resolve(ConceptsRepository::class)->getNonServiceConceptById($detail['IDConcepto']);
+            if (empty($concept)) {
+                continue;
+            }
+
+            $payload[] = $this->buildPayload(
+                $concept,
+                $inventoryId,
+                $receiptId,
+                $detail['Cantidad'],
+                $detail['Concepto'],
+                $detail['IDConcepto']
+            );
+        }
+
+        return $payload;
+    }
+
+    private function validateStock(?int $receiptId, ?int $inventoryId, array $payload, bool $sellWithoutStock): array
+    {
+        return resolve(SaleStockServiceFactory::class)
+            ->createStockOperator()
+            ->validateStockAvailability($receiptId, $inventoryId, $payload, $sellWithoutStock);
+    }
+
+    private function sendStockNegativeEmail(array $failingConcepts, $user): void
+    {
+        Mail::to($user->Email)->send(new StockNegativeMail($failingConcepts, $user->RazonSocial));
     }
 
     private function buildPayload($concept, $inventoryId, $receiptId, $quantity, $conceptText, $conceptId): array
     {
-        $payload = [];
         $isPhysicalProduct = $concept->Tipo === "P";
 
-        $payload[] = [
+        $payload = [
             'inventoryId' => $inventoryId,
             'receiptId' => $receiptId,
             'quantity' => $quantity,
@@ -75,10 +102,10 @@ class SendStockNegativeEmail
         ];
 
         if (!$isPhysicalProduct) {
-            $payload[]['combo'] = $this->buildComboPayload($concept, $inventoryId, $receiptId, $quantity);
+            $payload['combo'] = $this->buildComboPayload($concept, $inventoryId, $receiptId, $quantity);
         }
 
-        return $payload;
+        return [$payload];
     }
 
     private function buildComboPayload($concept, $inventoryId, $receiptId, $quantity): array
