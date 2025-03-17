@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Http\Requests\BudgetParameterRequest;
 use App\Http\Requests\BudgetRequest;
 use App\Http\Resources\BudgetResource;
+use App\Http\Requests\ElasticMailRequest;
 use App\Http\Resources\Collection\BudgetCollection;
 use App\Http\Services\BudgetService;
 use App\Exceptions\ContabiliumException;
@@ -29,7 +30,8 @@ class BudgetController extends Controller
         return new BudgetResource($this->budgetService->getBudget($budget));
     }
 
-    public function destroy(BudgetParameterRequest $request, $budget){
+    public function destroy(BudgetParameterRequest $request, $budget)
+    {
         $entity = $this->budgetService->delete($budget);
         if (is_null($entity)) {
             return response()->json('', 204);
@@ -50,11 +52,18 @@ class BudgetController extends Controller
         return response()->json($response, 201);
     }
 
-    public function export(BudgetParameterRequest $request){
+    public function export(BudgetParameterRequest $request)
+    {
         return $this->budgetService->excelExport($request->all());
     }
     
-    public function lastNumber(){
+    public function sendMail(ElasticMailRequest $request)
+    {
+        return $this->budgetService->sendMail($request->all());
+    }
+
+    public function lastNumber()
+    {
         return response()->json($this->budgetService->lastNumber(), 200);
     }
 }

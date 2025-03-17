@@ -351,6 +351,7 @@ class VariantService extends Service
 
                     //Guardado de Stock
                     if ($concept->Tipo == 'P') ConceptStock::insert($this->createStock($concept, $stocks[$concept->Codigo]));
+
                 }
 
                 //Resultado de atributos
