@@ -296,7 +296,8 @@ class BudgetPdfService {
         //Hay 3 tipos de datos [user], [person], [budget]
         $logo = '';
         if (!empty($header['user']['logo'])){
-            $logo = $this->getUserLogo($header['user']['logo']);
+            $fileLogo = $this->getUserLogo($header['user']['logo']);
+            $logo = $this->fileToBase64('image', '*', $fileLogo);
         }
 
         $documentType = (JWTAuth::country() == 'cl') ? 'RUT' : 'CUIT';
