@@ -64,11 +64,16 @@ class CreateAutomaticCollection
 
     private function isValidSalesCondition(InvoiceCreatedEvent $event, $salesCondition): bool
     {
-        return !empty($salesCondition) &&
-            !empty($event->receipt) &&
-            !empty($salesCondition->IDBanco) &&
-            !empty($salesCondition->IDCaja) &&
-            !$this->boxRepository->validateArcheoDate($event->receipt->FechaComprobante, $salesCondition->IDCaja);
+        if (empty($salesCondition)) {
+            return false;
+        }
+
+        if (empty($event->receipt)) {
+            return false;
+        }
+
+        return !empty($salesCondition->IDBanco) ||
+            (!empty($salesCondition->IDCaja) && !$this->boxRepository->validateArcheoDate($event->receipt->FechaComprobante, $salesCondition->IDCaja));
     }
 
     private function shouldProcessEvent(InvoiceCreatedEvent $event): bool
