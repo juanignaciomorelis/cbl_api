@@ -47,11 +47,11 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             ],
             "items.*.unitPrice" => [
                 "required",
-                //'decimal:0,'.$this->decimals,
             ],
             "items.*.iva" => [
                 "required",
                 'decimal:0,2',
+                Rule::in(config('iva.ar')),
             ],
             "items.*.bonus" => [
                 "nullable",
