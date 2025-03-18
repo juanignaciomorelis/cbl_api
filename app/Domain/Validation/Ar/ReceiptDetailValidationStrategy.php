@@ -6,6 +6,7 @@ use App\Domain\Validation\ReceiptValidationInterface;
 use App\Enums\ReceiptTypeEnum;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Rules\Receipt\ValidateStockRule;
+use App\Rules\StrictNumeric;
 use Illuminate\Validation\Rule;
 
 class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
@@ -40,6 +41,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             "items.*.total" => [
                 "required",
                 "numeric",
+                new StrictNumeric,
             ],
             "items.*.concept" => [
                 "required",
@@ -47,14 +49,20 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             ],
             "items.*.unitPrice" => [
                 "required",
+                "numeric",
+                new StrictNumeric
             ],
             "items.*.iva" => [
                 "required",
+                "numeric",
+                new StrictNumeric,
                 'decimal:0,2',
                 Rule::in(config('iva.ar')),
             ],
             "items.*.bonus" => [
                 "nullable",
+                "numeric",
+                new StrictNumeric,
                 'decimal:0,2',
             ],
             "items.*.conceptId" => [

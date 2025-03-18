@@ -40,6 +40,7 @@ use App\Rules\Receipt\ValidInventory;
 use App\Rules\Receipt\ValidJurisdiction;
 use App\Rules\Receipt\ValidReceiptDate;
 use App\Rules\Receipt\ReceiptTypeAndModeValidatorRule;
+use App\Rules\StrictNumeric;
 use App\Traits\AssociatedReceiptTrait;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
@@ -101,7 +102,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'integer',
                 $this->createExistsRule('Monedas', 'IDMoneda', ['IDUsuario' => $this->user->IDUsuario, "Activa" => 1]),
             ],
-            'exchangeRate' => ['required', 'decimal:0,2', 'min:0'],
+            'exchangeRate' => ['required', 'decimal:0,2', new StrictNumeric, 'min:0'],
             'personId' => $this->getPersonIdRule($data['id'] ?? null, $factory->getTotal(), $data['typeReceipt'] ?? null),
             'saleCondition' => $this->getSalesConditionRule(),
             'saleConditionId' => $this->getSalesConditionIdRule(),

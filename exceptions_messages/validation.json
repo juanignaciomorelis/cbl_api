@@ -126,5 +126,6 @@
     "CreditNoteTotalRule" : "CREDIT_NOTE_TOTAL_ERROR",
     "ReceiptValidationRule" : "INVALID_TYPE_ERROR",
     "ValidateNCPartialRule" : "VALIDATE_NC_PARTIAL_ERROR",
-    "ValidAdditionalUserRule" : "VALIDATE_SELLER_ERROR"
+    "ValidAdditionalUserRule" : "VALIDATE_SELLER_ERROR",
+    "StrictNumeric": "STRICT_NUMERIC_ERROR"
 }
