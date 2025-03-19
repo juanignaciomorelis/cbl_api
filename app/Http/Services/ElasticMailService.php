@@ -52,7 +52,7 @@ class ElasticMailService extends Service
                             'userId' => $userId,
                             'name' => $headers['name'],
                             'message' => $headers['message'],
-                            'logo' => $this->getUserLogo($headers['logo'])
+                            'logo' => $this->fileToBase64('image', '*', $this->getUserLogo($headers['logo']))
                         ])->render(),
                 'isTransactional' => true,
                 'attachments' => isset($headers['file']) ? $fileID : ''
@@ -60,7 +60,7 @@ class ElasticMailService extends Service
 
             //Envia correo
             $execute = json_decode($this->execCurl(config('elasticmail.endpoint.sendMail'), $post));
-            dd($execute);
+
             return response()->json(['send' => $execute->success, 'message' => $execute->data], 200);
 
         } catch (Exception $ex) {
