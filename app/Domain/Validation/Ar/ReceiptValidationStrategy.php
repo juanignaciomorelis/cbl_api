@@ -3,7 +3,6 @@
 namespace App\Domain\Validation\Ar;
 
 use App\Domain\DTO\InvoiceDTOInterface;
-use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Domain\Validation\ReceiptValidationInterface;
 use App\Enums\ChannelEnum;
 use App\Enums\DocumentTypeEnum;
@@ -15,6 +14,7 @@ use App\Models\Persona;
 use App\Models\Receipt;
 use App\Models\Usuario;
 use App\Repositories\Mssql\ReceiptRepository;
+use App\Repositories\Mssql\UserConfigRepository;
 use App\Repositories\Mssql\UserRepository;
 use App\Rules\Receipt\CheckCollectionAmount;
 use App\Rules\Receipt\CheckReceiptAttributesRule;
@@ -60,9 +60,16 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         private readonly Usuario $user,
         private readonly string  $email,
         private readonly string  $country,
+        private readonly InvoiceDTOInterface $invoiceDTO
     )
     {
-        $this->receiptDetailValidation = new ReceiptDetailValidationStrategy($this->user->IDUsuario);
+        $quantityDecimalPlaces = UserConfigRepository::getQuantityDecimals();
+        $stockDecimalPlaces = UserConfigRepository::getStockDecimalCount();
+        $this->receiptDetailValidation = new ReceiptDetailValidationStrategy(
+            $this->user->IDUsuario,
+            $quantityDecimalPlaces,
+            $stockDecimalPlaces
+        );
         $this->receiptTaxesValidation = new ReceiptTaxesValidationStrategy;
     }
 
@@ -72,13 +79,9 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
      */
     public function getRules(array $data = []): array
     {
-        $factory = ReceiptStrategyFactory::create($this->user, $this->email, $this->country);
-
         $this->data = $data;
-        $factory->setItems($data['items'] ?? []);
-        $factory->setTaxes($data['taxes'] ?? []);
-
-        throw_if(round($factory->getTotal()) <= 0, new ContabiliumException('INVOICE_TOTAL_ZERO_NOT_ALLOWED'));
+        $this->invoiceDTO->setItems($data['items'] ?? []);
+        $this->invoiceDTO->setTaxes($data['taxes'] ?? []);
 
         throw_if(isset($data['id']) && !ctype_digit($data['id']), new ContabiliumException("RECEIPT_ID_MUST_BE_VALID_INTEGER"));
 
@@ -89,7 +92,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'min:1',
                 'bail',
                 $this->getIdRule(),
-                new CheckCollectionAmount($factory->getTotal()),
+                new CheckCollectionAmount($this->invoiceDTO->getTotal()),
             ],
             'salePointId' => $this->getSalesPointIdRule(),
             'typeReceipt' => $this->getTypeRule($data),
@@ -103,12 +106,11 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 $this->createExistsRule('Monedas', 'IDMoneda', ['IDUsuario' => $this->user->IDUsuario, "Activa" => 1]),
             ],
             'exchangeRate' => ['required', 'decimal:0,2', new StrictNumeric, 'min:0'],
-            'personId' => $this->getPersonIdRule($data['id'] ?? null, $factory->getTotal(), $data['typeReceipt'] ?? null),
+            'personId' => $this->getPersonIdRule($data['id'] ?? null, $this->invoiceDTO->getTotal(), $data['typeReceipt'] ?? null),
             'saleCondition' => $this->getSalesConditionRule(),
             'saleConditionId' => $this->getSalesConditionIdRule(),
             'jurisdictionId' => $this->getJurisdictionIdRule($data),
-            //'associatedReceiptId' => ['nullable'],
-            'associatedReceipt' => $this->getAssociatedReceiptRule($factory, $data),
+            'associatedReceipt' => $this->getAssociatedReceiptRule($this->invoiceDTO, $data),
             'inventoryId' => $this->getInventoryIdRule(),
             'saleOrderId' => [
                 'nullable',
@@ -131,6 +133,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'bail',
                 new ValidAdditionalUserRule($this->user->IDUsuario),
             ],
+            'status' => ['nullable', Rule::in(ReceiptStatusEnum::values())],
         ];
 
         if (empty($data['personId'])) {

@@ -111,12 +111,6 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
 
     public function getUnitPriceWithoutVat(): float
     {
-        /*if ($this->vat && $this->unitPrice) {
-            $unitPrice = $this->applyDiscount($this->unitPrice);
-            return $unitPrice / (1 + $this->vat / 100);
-        }
-
-        return $this->unitPrice ?? 0.0;*/
         return $this->applyDiscount($this->unitPrice);
     }
 

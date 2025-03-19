@@ -6,7 +6,7 @@ use App\Models\ConfiguracionUsuario;
 
 class UserConfigRepository
 {
-    public function getStockDecimalCount(): int
+    public static function getStockDecimalCount(): int
     {
         $config = ConfiguracionUsuario::where('Nombre', 'CantidadDecimalesStock')
             ->value('Valor');

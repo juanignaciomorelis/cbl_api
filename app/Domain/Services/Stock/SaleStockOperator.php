@@ -75,6 +75,10 @@ class SaleStockOperator implements SalesStockOperatorInterface
 
     private function addProductStock(int $inventoryId, ?int $receiptId, array $item, array &$productsWithoutStock): void
     {
+        if (empty($item['conceptId']) || empty($item['quantity']) || empty($item['concept']) || empty($item['type'])) {
+            return;
+        }
+
         $productStock = $this->checkProductStock(
             $inventoryId,
             $item['conceptId'],

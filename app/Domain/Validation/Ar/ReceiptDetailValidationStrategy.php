@@ -12,9 +12,12 @@ use Illuminate\Validation\Rule;
 class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
 {
 
-    public function __construct(private readonly int $userId)
+    public function __construct(
+        private readonly int $userId,
+        private readonly int $unitPriceDecimalPlaces,
+        private readonly int $stockDecimalPlaces
+    )
     {
-
     }
 
     public function getRules(array $data = []): array
@@ -41,6 +44,8 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             "items.*.total" => [
                 "required",
                 "numeric",
+                "min:0.01",
+                "decimal:0,{$this->stockDecimalPlaces}",
                 new StrictNumeric,
             ],
             "items.*.concept" => [
@@ -50,6 +55,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             "items.*.unitPrice" => [
                 "required",
                 "numeric",
+                "decimal:0,{$this->unitPriceDecimalPlaces}",
                 new StrictNumeric
             ],
             "items.*.iva" => [
@@ -70,7 +76,9 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 "integer",
                 'min:1',
                 'bail',
-                Rule::exists('Conceptos', 'IDConcepto')->where('IDUsuario', $this->userId),
+                Rule::exists('Conceptos', 'IDConcepto')
+                    ->where('Estado', 'A')
+                    ->where('IDUsuario', $this->userId),
                 new ValidateStockRule($data),
             ],
             "items.*.subscriptionId" => [

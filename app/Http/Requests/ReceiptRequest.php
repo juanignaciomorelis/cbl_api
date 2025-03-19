@@ -2,9 +2,12 @@
 
 namespace App\Http\Requests;
 
+use App\Domain\DTO\InvoiceDTOInterface;
+use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Domain\Validation\ReceiptValidationInterface;
 use App\Domain\Validation\ReceiptValidationStrategyFactory;
 use App\Enums\ReceiptStatusEnum;
+use App\Exceptions\ContabiliumException;
 use App\Exceptions\ValidationErrorProcessingException;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
@@ -20,12 +23,7 @@ class ReceiptRequest extends FormRequest
 
     private Usuario $user;
 
-    public function __construct(array $query = [], array $request = [], array $attributes = [], array $cookies = [], array $files = [], array $server = [], $content = null)
-    {
-        parent::__construct($query, $request, $attributes, $cookies, $files, $server, $content);
-        $this->user = JWTAuth::user();
-        $this->validationStrategy = ReceiptValidationStrategyFactory::create($this->user, JWTAuth::emailJwt(), JWTAuth::country());
-    }
+    private InvoiceDTOInterface $invoiceDTO;
 
     /**
      * Determine if the user is authorized to make this request.
@@ -79,8 +77,12 @@ class ReceiptRequest extends FormRequest
         throw new ValidationErrorProcessingException($validator);
     }
 
+    /**
+     * @throws \Throwable
+     */
     protected function prepareForValidation(): void
     {
+        throw_if(empty($this->all()), new ContabiliumException('REQUEST_EMPTY'));
         if ($this->isMethod('PUT')) {
             $this->merge([
                 'id' => $this->route('receipt'),
@@ -88,9 +90,11 @@ class ReceiptRequest extends FormRequest
         }
         $this->merge([
             'inventoryId' => $this->input('inventoryId') ?? resolve(InventariosRepository::class)->getInventoryByUserAndDefault($this->user->IDUsuario),
-            'status' => $this->input('status', ReceiptStatusEnum::Draft->value),
+            'status' => strtoupper($this->input('status', ReceiptStatusEnum::Draft->value)),
             'saleOrderId' => $this->input('saleOrderId') === 0 ? null : $this->input('saleOrderId'),
             'sellerId' => $this->input('sellerId') === 0 ? null : $this->input('sellerId'),
+            'typeReceipt' => strtoupper($this->input('typeReceipt')),
+            'mode' => strtoupper($this->input('mode')),
             'items' => array_map(function ($item) {
                 if (isset($item['conceptId']) && $item['conceptId'] === 0) {
                     $item['conceptId'] = null;
@@ -120,13 +124,20 @@ class ReceiptRequest extends FormRequest
             }, $this->input('items', [])),
         ]);
 
+        if ($this->has('person')) {
+            $this->merge([
+                'person.documentType' => strtoupper($this->input('person.documentType')),
+            ]);
+        }
+
         if ($this->isMethod('PUT')) {
             $receipt = resolve(ReceiptRepository::class)->getReceiptsById((int)$this->route('receipt'));
-
-            if ($receipt && !empty($receipt->FechaCAE)) {
-                abort(403, 'No se puede modificar el comprobante.');
-            }
+            throw_if($receipt && !empty($receipt->FechaCAE), new ContabiliumException("RECEIPT_MODIFICATION_NOT_ALLOWED"));
         }
+
+        $this->user = JWTAuth::user();
+        $this->invoiceDTO = ReceiptStrategyFactory::create($this->user, JWTAuth::emailJwt(), JWTAuth::country());
+        $this->validationStrategy = ReceiptValidationStrategyFactory::create($this->user, JWTAuth::emailJwt(), JWTAuth::country(), $this->invoiceDTO);
     }
 
     /**
@@ -197,5 +208,13 @@ class ReceiptRequest extends FormRequest
             'person',
             'status',
         ];
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    protected function passedValidation()
+    {
+        throw_if(round($this->invoiceDTO->getTotal()) <= 0, new ContabiliumException('INVOICE_TOTAL_ZERO_NOT_ALLOWED'));
     }
 }
