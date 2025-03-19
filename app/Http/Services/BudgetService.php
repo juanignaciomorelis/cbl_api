@@ -99,6 +99,7 @@ class BudgetService extends Service
         $payload['entity'] = 'budget';
         $payload['filetype'] = 'application/pdf';
         $payload['file'] = $this->exportPdfService->preview($payload['id'], $payload['entity']);
+        $payload['logo'] = JWTAuth::user()->Logo;
         
         return $this->elasticMailService->sendMail($payload, JWTAuth::id(), JWTAuth::country());
     }

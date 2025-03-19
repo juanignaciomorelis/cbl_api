@@ -5,9 +5,12 @@ namespace App\Http\Services;
 use Carbon\Carbon;
 use App\Repositories\Redis\ElasticMailRedis;
 use Illuminate\Support\Facades\Log;
+use App\Traits\fileManagementTrait;
 
 class ElasticMailService extends Service
 {
+    use fileManagementTrait;
+    
     private $emails;
     private $to;
 
@@ -48,7 +51,8 @@ class ElasticMailService extends Service
                         [
                             'userId' => $userId,
                             'name' => $headers['name'],
-                            'message' => $headers['message']
+                            'message' => $headers['message'],
+                            'logo' => $this->getUserLogo($headers['logo'])
                         ])->render(),
                 'isTransactional' => true,
                 'attachments' => isset($headers['file']) ? $fileID : ''
@@ -56,7 +60,7 @@ class ElasticMailService extends Service
 
             //Envia correo
             $execute = json_decode($this->execCurl(config('elasticmail.endpoint.sendMail'), $post));
-
+            dd($execute);
             return response()->json(['send' => $execute->success, 'message' => $execute->data], 200);
 
         } catch (Exception $ex) {
