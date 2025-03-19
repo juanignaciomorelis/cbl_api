@@ -50,7 +50,8 @@ jobs:
         uses: actions/checkout@v4
         with:
           repository: ${{ env.GITOPS_REPO }}
-          token: ${{ secrets.GITHUB_TOKEN }}
+          token: ${{ secrets.GHUB_APP_ACCESS_TOKEN }}
+          ref: master
 
       - name: Configure Git
         run: |
