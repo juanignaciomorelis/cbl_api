@@ -58,16 +58,16 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     private array $data;
 
     public function __construct(
-        private readonly Usuario $user,
-        private readonly string  $email,
-        private readonly string  $country,
+        private readonly Usuario             $user,
+        private readonly string              $email,
+        private readonly string              $country,
         private readonly InvoiceDTOInterface $invoiceDTO
     )
     {
         $this->receiptDetailValidation = new ReceiptDetailValidationStrategy(
             $this->user->IDUsuario,
-            $this->getQuantityDecimals(),
-            $this->getStockDecimalCount()
+            UserConfigRepository::getQuantityDecimals(),
+            UserConfigRepository::getStockDecimalCount()
         );
         $this->receiptTaxesValidation = new ReceiptTaxesValidationStrategy;
     }
@@ -576,28 +576,12 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
      */
     private function findReceiptByTypes(string $point, string $number): ?Receipt
     {
-        $cacheKey = md5("receipt_types_{$this->data['personId']}_{$point}_{$number}_{$this->data['type']}");
-        return Cache::remember($cacheKey, now()->addMinutes(10), function () use ($point, $number) {
-            return resolve(ReceiptRepository::class)->findReceiptByTypes(
-                $this->data['personId'],
-                intval($point),
-                intval($number),
-                $this->getReceiptType($this->data['type'])
-            );
-        });
-    }
 
-    private function getQuantityDecimals(): int
-    {
-        return Cache::remember("user_{$this->user->IDUsuario}_quantity_decimals", now()->addHour(), function () {
-            return UserConfigRepository::getQuantityDecimals();
-        });
-    }
-
-    private function getStockDecimalCount(): int
-    {
-        return Cache::remember("user_{$this->user->IDUsuario}_stock_decimals", now()->addHour(), function () {
-            return UserConfigRepository::getStockDecimalCount();
-        });
+        return resolve(ReceiptRepository::class)->findReceiptByTypes(
+            $this->data['personId'],
+            intval($point),
+            intval($number),
+            $this->getReceiptType($this->data['type'])
+        );
     }
 }
