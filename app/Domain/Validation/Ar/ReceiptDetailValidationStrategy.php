@@ -78,6 +78,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 'bail',
                 Rule::exists('Conceptos', 'IDConcepto')
                     ->where('Estado', 'A')
+                    ->whereNotNull('IDConceptoPadre')
                     ->where('IDUsuario', $this->userId),
                 new ValidateStockRule($data),
             ],
