@@ -25,7 +25,10 @@ class ValidAdditionalUserRule implements Rule
             return true;
         }
 
-        return UsuariosAdicionales::where('IDUsuario', $this->userId)->where('IDUsuarioAdicional', $value)->exists();
+        return UsuariosAdicionales::where('IDUsuario', $this->userId)
+            ->where('IDUsuarioAdicional', $value)
+            ->where('Activo', 1)
+            ->exists();
     }
 
     /**

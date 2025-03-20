@@ -127,5 +127,6 @@
     "ReceiptValidationRule" : "INVALID_TYPE_ERROR",
     "ValidateNCPartialRule" : "VALIDATE_NC_PARTIAL_ERROR",
     "ValidAdditionalUserRule" : "VALIDATE_SELLER_ERROR",
-    "StrictNumeric": "STRICT_NUMERIC_ERROR"
+    "StrictNumeric": "STRICT_NUMERIC_ERROR",
+    "ValidateConceptParentRule": "VALIDATE_CONCEPT_PARENT_ERROR"
 }

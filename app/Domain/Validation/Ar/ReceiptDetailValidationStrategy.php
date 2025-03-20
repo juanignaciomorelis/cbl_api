@@ -5,6 +5,7 @@ namespace App\Domain\Validation\Ar;
 use App\Domain\Validation\ReceiptValidationInterface;
 use App\Enums\ReceiptTypeEnum;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Rules\Receipt\ValidateConceptParentRule;
 use App\Rules\Receipt\ValidateStockRule;
 use App\Rules\StrictNumeric;
 use Illuminate\Validation\Rule;
@@ -79,8 +80,8 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 'bail',
                 Rule::exists('Conceptos', 'IDConcepto')
                     ->where('Estado', 'A')
-                    ->whereNotNull('IDConceptoPadre')
                     ->where('IDUsuario', $this->userId),
+                new ValidateConceptParentRule,
                 new ValidateStockRule($data),
             ],
             "items.*.subscriptionId" => [
@@ -141,12 +142,12 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             'items.*.concept.string' => 'El campo :attribute tiene que ser una cadena de texto.',
             'items.*.unitPrice.required' => 'Tenés que ingresar el :attribute.',
             'items.*.unitPrice.numeric' => 'El campo :attribute tiene que ser un número.',
-            //'items.*.unitPrice.decimal' => 'El campo :attribute tiene que tener hasta :decimal decimales.',
             'items.*.iva.required' => 'Tenés que ingresar el :attribute.',
             'items.*.iva.numeric' => 'El campo :attribute tiene que ser un número.',
             'items.*.bonus.numeric' => 'El campo :attribute tiene que ser un número.',
             'items.*.conceptId.integer' => 'El campo :attribute tiene que ser un número entero.',
             'items.*.conceptId.exists' => 'El campo :attribute no existe.',
+            'items.*.conceptId.App\\Rules\\Receipt\\ValidateConceptParentRule' => 'El :attribute no puede ser un concepto padre.',
             'items.*.subscriptionId.integer' => 'El campo :attribute tiene que ser un número entero.',
             'items.*.subscriptionId.exists' => 'El campo :attribute no existe.',
             'items.*.accountPlanId.integer' => 'El campo :attribute tiene que ser un número entero.',
