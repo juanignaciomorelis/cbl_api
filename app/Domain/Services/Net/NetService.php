@@ -65,6 +65,8 @@ class NetService
             'client_secret' => $authenticatedUser->ApiKey,
         ]);
 
+        dd($response->body());
+
         if ($response->failed()) {
             throw new ContabiliumException('INTERNAL_CODE_ERROR', "Error connecting to .NET service: " . $response->body());
         }
