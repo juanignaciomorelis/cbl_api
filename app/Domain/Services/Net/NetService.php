@@ -41,13 +41,11 @@ class NetService
             throw new ContabiliumException('UNAUTHORIZED', 'User not authenticated.');
         }
 
-        return self::fetchTokenFromNetService($authenticatedUser);
-
-        /*$cacheKey = 'net_service_access_token_user_' . $authenticatedUser->id;
+        $cacheKey = 'net_service_access_token_user_' . $authenticatedUser->id;
 
         return Cache::remember($cacheKey, now()->addMinutes(self::CACHE_EXPIRATION_MINUTES), function () use ($authenticatedUser) {
             return self::fetchTokenFromNetService($authenticatedUser);
-        });*/
+        });
     }
 
     /**
@@ -64,8 +62,6 @@ class NetService
             'client_id' => $authenticatedUser->Email,
             'client_secret' => $authenticatedUser->ApiKey,
         ]);
-
-        dd($response->body());
 
         if ($response->failed()) {
             throw new ContabiliumException('INTERNAL_CODE_ERROR', "Error connecting to .NET service: " . $response->body());
