@@ -11,8 +11,9 @@ use Illuminate\Support\Facades\Http;
 trait fileManagementTrait{
     
     public function getUserLogo($idUserLogo){
-        //En un entorno local si no existe una instancia de .net iniciada con los files este logica no funcionara
-        $logoUrl = Request::root() . '/files/usuarios/' . $idUserLogo;
+        //En ambientes de desarrollo o testing el logo del usuario se debe subir en el entorno productivo
+        $url = env('APP_ENV', 'local') ? 'https://app.contabilium.com' : Request::root();
+        $logoUrl = $url . '/files/usuarios/' . $idUserLogo;
         return $this->SanitizeUrlApi($logoUrl);
     }
     
@@ -24,6 +25,7 @@ trait fileManagementTrait{
      */
     public function fileToBase64($fileType, $params, $file) {
         return 'data:' . $fileType . '/' . $params . ';base64,' . base64_encode(file_get_contents($file));
+        $imageBase64 = "data:image/png;base64," . base64_encode(file_get_contents($imagePath));
     }
     
     public function getFileBudgetTemplatePersonalized($last, $templateNombre){
