@@ -5,6 +5,7 @@ namespace App\Domain\Validation\Ar;
 use App\Domain\Validation\ReceiptValidationInterface;
 use App\Enums\ReceiptTypeEnum;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Rules\DecimalValidation;
 use App\Rules\Receipt\ValidateConceptParentRule;
 use App\Rules\Receipt\ValidateStockRule;
 use App\Rules\StrictNumeric;
@@ -23,7 +24,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
 
     public function getRules(array $data = []): array
     {
-        $minValue = 1 / (10 ** $this->stockDecimalPlaces);
+        $minValue = $this->stockDecimalPlaces == 0 ? 1 : 1 / (10 ** $this->stockDecimalPlaces);
         return [
             "items" => [
                 "required",
@@ -47,7 +48,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 "required",
                 "numeric",
                 "min:{$minValue}",
-                "decimal:0,{$this->stockDecimalPlaces}",
+                new DecimalValidation($this->stockDecimalPlaces),
                 new StrictNumeric,
             ],
             "items.*.concept" => [

@@ -43,7 +43,6 @@ use App\Rules\Receipt\ReceiptTypeAndModeValidatorRule;
 use App\Rules\StrictNumeric;
 use App\Traits\AssociatedReceiptTrait;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 
 class ReceiptValidationStrategy implements ReceiptValidationInterface
@@ -576,7 +575,6 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
      */
     private function findReceiptByTypes(string $point, string $number): ?Receipt
     {
-
         return resolve(ReceiptRepository::class)->findReceiptByTypes(
             $this->data['personId'],
             intval($point),
