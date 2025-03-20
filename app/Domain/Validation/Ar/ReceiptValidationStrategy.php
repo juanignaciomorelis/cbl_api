@@ -43,6 +43,7 @@ use App\Rules\Receipt\ReceiptTypeAndModeValidatorRule;
 use App\Rules\StrictNumeric;
 use App\Traits\AssociatedReceiptTrait;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\Rule;
 
 class ReceiptValidationStrategy implements ReceiptValidationInterface
@@ -63,12 +64,10 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         private readonly InvoiceDTOInterface $invoiceDTO
     )
     {
-        $quantityDecimalPlaces = UserConfigRepository::getQuantityDecimals();
-        $stockDecimalPlaces = UserConfigRepository::getStockDecimalCount();
         $this->receiptDetailValidation = new ReceiptDetailValidationStrategy(
             $this->user->IDUsuario,
-            $quantityDecimalPlaces,
-            $stockDecimalPlaces
+            $this->getQuantityDecimals(),
+            $this->getStockDecimalCount()
         );
         $this->receiptTaxesValidation = new ReceiptTaxesValidationStrategy;
     }
@@ -577,11 +576,28 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
      */
     private function findReceiptByTypes(string $point, string $number): ?Receipt
     {
-        return resolve(ReceiptRepository::class)->findReceiptByTypes(
-            $this->data['personId'],
-            intval($point),
-            intval($number),
-            $this->getReceiptType($this->data['type'])
-        );
+        $cacheKey = md5("receipt_types_{$this->data['personId']}_{$point}_{$number}_{$this->data['type']}");
+        return Cache::remember($cacheKey, now()->addMinutes(10), function () use ($point, $number) {
+            return resolve(ReceiptRepository::class)->findReceiptByTypes(
+                $this->data['personId'],
+                intval($point),
+                intval($number),
+                $this->getReceiptType($this->data['type'])
+            );
+        });
+    }
+
+    private function getQuantityDecimals(): int
+    {
+        return Cache::remember("user_{$this->user->IDUsuario}_quantity_decimals", now()->addHour(), function () {
+            return UserConfigRepository::getQuantityDecimals();
+        });
+    }
+
+    private function getStockDecimalCount(): int
+    {
+        return Cache::remember("user_{$this->user->IDUsuario}_stock_decimals", now()->addHour(), function () {
+            return UserConfigRepository::getStockDecimalCount();
+        });
     }
 }
