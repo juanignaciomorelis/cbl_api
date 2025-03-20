@@ -8,6 +8,7 @@ use App\Domain\DTO\InvoiceTaxesDTOInterface;
 use App\Domain\DTO\ReceiptHandler;
 use App\Domain\DTO\VATCalculator;
 use App\Enums\ChannelEnum;
+use App\Enums\ModeTypeEnum;
 use App\Enums\ReceiptStatusEnum;
 use App\Models\CondicionesVenta;
 use App\Models\Persona;
@@ -273,6 +274,11 @@ class InvoiceDTO implements InvoiceDTOInterface
         return array_filter($payload, function ($value) {
             return !is_null($value);
         });
+    }
+
+    public function getMode(): ModeTypeEnum
+    {
+        return ModeTypeEnum::tryFrom($this->mode);
     }
 
     public function getStatus(): ?ReceiptStatusEnum
