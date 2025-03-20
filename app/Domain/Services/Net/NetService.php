@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Domain\Services\Net;
+
+use App\Exceptions\ContabiliumException;
+use App\Models\Usuario;
+use App\Providers\Addons\Facades\JWTAuth;
+use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Http;
+
+class NetService
+{
+    private const CACHE_EXPIRATION_MINUTES = 55;
+
+    /**
+     * Creates and returns an HTTP client instance with a base URL,
+     * timeout configuration, and SSL verification disabled.
+     *
+     * @return PendingRequest
+     */
+    public static function httpClient(): PendingRequest
+    {
+        return Http::baseUrl(config('general.net.base_uri'))
+            ->timeout((int)config('general.net.timeout'))
+            ->withoutVerifying();
+    }
+
+    /**
+     * Retrieves and caches the access token for the authenticated user from the .NET service.
+     * Throws an exception if the user is not authenticated or if the .NET service request fails.
+     *
+     * @return string The access token fetched from the .NET service.
+     * @throws ContabiliumException
+     */
+    public static function fetchAndCacheUserToken(): string
+    {
+        $authenticatedUser = JWTAuth::user();
+
+        if (!$authenticatedUser) {
+            throw new ContabiliumException('UNAUTHORIZED', 'User not authenticated.');
+        }
+
+        $cacheKey = 'net_service_access_token_user_' . $authenticatedUser->id;
+
+        return Cache::remember($cacheKey, now()->addMinutes(self::CACHE_EXPIRATION_MINUTES), function () use ($authenticatedUser) {
+            return self::fetchTokenFromNetService($authenticatedUser);
+        });
+    }
+
+    /**
+     * Makes a request to the .NET service to fetch an access token for the given user.
+     *
+     * @param Usuario $authenticatedUser
+     * @return string The access token.
+     * @throws ContabiliumException
+     */
+    private static function fetchTokenFromNetService(Usuario $authenticatedUser): string
+    {
+        $response = self::httpClient()->asForm()->post('token', [
+            'grant_type' => 'client_credentials',
+            'client_id' => $authenticatedUser->Email,
+            'client_secret' => $authenticatedUser->ApiKey,
+        ]);
+
+        if ($response->failed()) {
+            throw new ContabiliumException('INTERNAL_CODE_ERROR', "Error connecting to .NET service: " . $response->body());
+        }
+
+        return $response->json('access_token');
+    }
+}

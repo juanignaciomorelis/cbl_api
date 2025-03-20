@@ -41,7 +41,6 @@ class ReceiptController extends Controller
      */
     public function __construct(
         private readonly ReceiptService   $receiptService,
-        private readonly SaleOrderService $saleOrderService,
 
     )
     {
@@ -89,7 +88,7 @@ class ReceiptController extends Controller
             $factory->setPersonId($person->IDPersona);
         }
 
-        $receipt = $this->receiptService->createOrUpdateReceipt(
+        $response = $this->receiptService->createOrUpdateReceipt(
             $factory,
             ...array_values(array_merge($userData, [
                 'planEndDate' => JWTAuth::planEndDate(),
@@ -99,7 +98,7 @@ class ReceiptController extends Controller
 
         return response(
         //new ReceiptResource($receipt, ...array_values($userData)),
-            $receipt->IDComprobante,
+            $response['receipt']->IDComprobante,
             Response::HTTP_CREATED
         );
     }
@@ -109,7 +108,7 @@ class ReceiptController extends Controller
      *
      * @param int $receiptId The ID of the receipt to update.
      * @param ReceiptRequest $request The request object containing the updated receipt data.
-     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\Routing\ResponseFactory|Response The updated receipt wrapped in a resource.
+     * @return Response The updated receipt wrapped in a resource.
      * @throws ContabiliumException if an error occurs while updating the receipt.
      * @throws ValidationErrorProcessingException|\Throwable
      */
@@ -126,17 +125,16 @@ class ReceiptController extends Controller
             $factory->setPersonId($person->IDPersona);
         }
 
-        $receipt = $this->receiptService->createOrUpdateReceipt(
+        $response = $this->receiptService->createOrUpdateReceipt(
             $factory,
             ...array_values(array_merge($userData, [
                 'planEndDate' => JWTAuth::planEndDate(),
                 $request->input('budgetId'),
-                $receiptId,
                 false
             ]))
         );
 
-        Transactions::runProcedure("exec dbo.ActualizarSaldosPorComprobante ?", [$receipt->IDComprobante]);
+        Transactions::runProcedure("exec dbo.ActualizarSaldosPorComprobante ?", [$response['receipt']->IDComprobante]);
 
         //return new ReceiptResource($receipt, ...array_values($userData));
         return response()->noContent();
@@ -181,16 +179,6 @@ class ReceiptController extends Controller
         );
     }
 
-    /**
-     * @throws \Throwable
-     */
-    private function updateSalesOrderReservations($service, $user, $salesOrderId, $description)
-    {
-        if (!empty($salesOrderId)) {
-            $this->saleOrderService->updateReservations($service, $user, $salesOrderId, $description, false);
-        }
-    }
-
     private function updateOrCreatePerson(Usuario $user, Request $request)
     {
         $personService = new PersonaService(
@@ -222,29 +210,6 @@ class ReceiptController extends Controller
             $userData['country'],
             $request->only($request->getFields()),
             $receiptId
-        );
-    }
-
-    private function createStockModifier(
-        StockServiceFactoryInterface $service,
-        Usuario                      $user,
-                                     $model,
-        string                       $description,
-        bool                         $conceptChange = true,
-        bool                         $salesOrderChange = false,
-        bool                         $isAddition = true,
-        bool                         $isNew = true
-    ): void
-    {
-        $service->createStockModifier()->modify(
-            user: $user,
-            model: $model,
-            description: $description,
-            movementType: StockMovementTypeEnum::Comprobante,
-            conceptChange: $conceptChange,
-            salesOrderChange: $salesOrderChange,
-            isAddition: $isAddition,
-            isNew: $isNew
         );
     }
 

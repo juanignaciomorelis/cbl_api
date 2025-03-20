@@ -8,6 +8,7 @@ use App\Domain\DTO\InvoiceTaxesDTOInterface;
 use App\Domain\DTO\ReceiptHandler;
 use App\Domain\DTO\VATCalculator;
 use App\Enums\ChannelEnum;
+use App\Enums\ReceiptStatusEnum;
 use App\Models\CondicionesVenta;
 use App\Models\Persona;
 use App\Models\Receipt;
@@ -85,6 +86,7 @@ class InvoiceDTO implements InvoiceDTOInterface
     private ?float $VATPerceptionRG532915;
     private ?string $afipObservations;
     private ?ChannelEnum $channelEnum;
+    private ?string $status;
     private $items;
     private $taxes;
 
@@ -180,6 +182,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->afipObservations = $payload['afipObservations'] ?? null;
         $this->channelEnum = !empty($payload) && !empty($payload['channel'])
             ? ChannelEnum::tryFrom(strtoupper($payload['channel'])) : ChannelEnum::POS_WEB;
+        $this->status = $payload['status'] ?? null;
 
         $this->items = $payload['items'] ?? [];
         $this->taxes = $payload['taxes'] ?? [];
@@ -270,6 +273,11 @@ class InvoiceDTO implements InvoiceDTOInterface
         return array_filter($payload, function ($value) {
             return !is_null($value);
         });
+    }
+
+    public function getStatus(): ?ReceiptStatusEnum
+    {
+        return !empty($this->status) ? ReceiptStatusEnum::tryFrom($this->status) : null;
     }
 
     public function getSaleOrderId(): ?int

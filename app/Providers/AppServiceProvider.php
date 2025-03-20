@@ -2,7 +2,9 @@
 
 namespace App\Providers;
 
+use App\Domain\Services\Net\NetService;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -64,5 +66,9 @@ class AppServiceProvider extends ServiceProvider
             );
         });
 
+        // This macro is used to connect to the .NET service
+        Http::macro('net', function () {
+            return NetService::httpClient()->withToken(NetService::fetchAndCacheUserToken());
+        });
     }
 }
