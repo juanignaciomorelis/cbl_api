@@ -16,7 +16,8 @@ trait fileManagementTrait{
      * $url = env('APP_ENV', 'local') ? 'https://app.contabilium.com' : Request::root();
      */
     public function getUserLogo($idUserLogo){
-        $url = Request::root();
+        //$url = Request::root();
+        $url = env('APP_ENV', 'local') ? 'https://app.contabilium.com' : Request::root();
         $logoUrl = $url . '/files/usuarios/' . $idUserLogo;
         return $this->SanitizeUrlApi($logoUrl);
     }
