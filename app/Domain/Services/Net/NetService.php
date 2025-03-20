@@ -57,11 +57,13 @@ class NetService
      */
     private static function fetchTokenFromNetService(Usuario $authenticatedUser): string
     {
-        $response = self::httpClient()->asForm()->dd()->post('token', [
+        $response = self::httpClient()->asForm()->post('token', [
             'grant_type' => 'client_credentials',
             'client_id' => $authenticatedUser->Email,
             'client_secret' => $authenticatedUser->ApiKey,
         ]);
+
+        dd($response->body());
 
         if ($response->failed()) {
             throw new ContabiliumException('INTERNAL_CODE_ERROR', "Error connecting to .NET service: " . $response->body());
