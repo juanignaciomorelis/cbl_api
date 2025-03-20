@@ -296,7 +296,7 @@ class BudgetPdfService {
         //Hay 3 tipos de datos [user], [person], [budget]
         $logo = '';
         if (!empty($header['user']['logo'])){
-            $fileLogo = $this->getUserLogo($header['user']['logo']);
+            $fileLogo = $this->getUserLogo($header['user']['logo'], 'pdf');
             $logo = $this->fileToBase64('image', '*', $fileLogo);
         }
 

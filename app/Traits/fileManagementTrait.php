@@ -15,9 +15,14 @@ trait fileManagementTrait{
      * Se recomienda agregar estos valores para testing:
      * $url = env('APP_ENV', 'local') ? 'https://app.contabilium.com' : Request::root();
      */
-    public function getUserLogo($idUserLogo){
-        //$url = Request::root();
-        $url = env('APP_ENV', 'local') ? 'https://app.contabilium.com' : Request::root();
+    public function getUserLogo($idUserLogo, $type = null){
+
+        if($type == 'pdf') {
+            $url = Request::root();
+        } else {
+            $url = env('APP_ENV', 'local') ? 'https://app.contabilium.com' : Request::root();
+        }
+
         $logoUrl = $url . '/files/usuarios/' . $idUserLogo;
         return $this->SanitizeUrlApi($logoUrl);
     }
