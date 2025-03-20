@@ -22,6 +22,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
 
     public function getRules(array $data = []): array
     {
+        $minValue = 1 / (10 ** $this->stockDecimalPlaces);
         return [
             "items" => [
                 "required",
@@ -44,7 +45,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             "items.*.total" => [
                 "required",
                 "numeric",
-                "min:0.01",
+                "min:{$minValue}",
                 "decimal:0,{$this->stockDecimalPlaces}",
                 new StrictNumeric,
             ],
