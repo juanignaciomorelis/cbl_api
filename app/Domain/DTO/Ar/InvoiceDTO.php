@@ -262,7 +262,7 @@ class InvoiceDTO implements InvoiceDTOInterface
             "PercepcionIVARG53293" => $this->VATPerceptionRG53293,
             "PercepcionIVARG532915" => $this->VATPerceptionRG532915,
             "ObservacionesAFIP" => $this->afipObservations,
-            "Saldo" => $this->salesConditionModel->CobranzaAutomatica ? $totalNetAmount : 0,
+            "Saldo" => $this->salesConditionModel->CobranzaAutomatica ? 0 : $totalNetAmount,
         ];
 
         //$payload['Saldo'] = !empty($this->id) ? $totalNetAmount : 0;
