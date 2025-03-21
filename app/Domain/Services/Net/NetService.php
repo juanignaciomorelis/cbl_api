@@ -8,6 +8,7 @@ use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 
 class NetService
 {
@@ -64,6 +65,7 @@ class NetService
         ]);
 
         if ($response->failed()) {
+            Log::error("Error connecting to .NET service: " . $response->body());
             throw new ContabiliumException('INTERNAL_CODE_ERROR', "Error connecting to .NET service: " . $response->body());
         }
 
