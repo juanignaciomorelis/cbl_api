@@ -58,7 +58,7 @@ class NetService
      */
     private static function fetchTokenFromNetService(Usuario $authenticatedUser): string
     {
-        $response = self::httpClient()->asForm()->dd()->post('token', [
+        $response = self::httpClient()->asForm()->dump()->post('token', [
             'grant_type' => 'client_credentials',
             'client_id' => $authenticatedUser->Email,
             'client_secret' => $authenticatedUser->ApiKey,
