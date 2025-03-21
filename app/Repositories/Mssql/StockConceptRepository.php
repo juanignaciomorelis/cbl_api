@@ -3,7 +3,6 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\StockConcept;
-use Illuminate\Database\Eloquent\Model;
 
 class StockConceptRepository
 {
@@ -14,11 +13,13 @@ class StockConceptRepository
      * @param int $conceptId The ID of the concept.
      * @return \Illuminate\Database\Eloquent\Model|null The stock concept model, or null if not found.
      */
-    public function getStock(int $inventoryId, int $conceptId): ?Model
+    public function getStock(int $inventoryId, int $conceptId): ?StockConcept
     {
         return StockConcept::query()->where([
             'IDInventario' => $inventoryId,
-            'IDConcepto' => $conceptId
-        ])->first();
+            'IDConcepto' => $conceptId,
+        ])
+            ->whereRelation('inventory', 'Activo', true)
+            ->first();
     }
 }

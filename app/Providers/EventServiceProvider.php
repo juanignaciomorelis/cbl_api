@@ -2,10 +2,17 @@
 
 namespace App\Providers;
 
+use App\Events\InvoiceCreatedEvent;
+use App\Events\InvoiceCreatingEvent;
+use App\Listeners\CreateAutomaticCollection;
+use App\Listeners\DeleteReceiptDetailsListener;
+use App\Listeners\SendStockNegativeEmail;
+use App\Listeners\UnlinkSaleOrdersListener;
+use App\Listeners\UpdateStatusBudgetListener;
+use App\Listeners\UpdateStatusSalesOrderListener;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Auth\Listeners\SendEmailVerificationNotification;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
-use Illuminate\Support\Facades\Event;
 
 class EventServiceProvider extends ServiceProvider
 {
@@ -17,6 +24,17 @@ class EventServiceProvider extends ServiceProvider
     protected $listen = [
         Registered::class => [
             SendEmailVerificationNotification::class,
+        ],
+        InvoiceCreatingEvent::class => [
+            UnlinkSaleOrdersListener::class,
+            UpdateStatusBudgetListener::class,
+            DeleteReceiptDetailsListener::class,
+            SendStockNegativeEmail::class,
+        ],
+        InvoiceCreatedEvent::class => [
+            UpdateStatusSalesOrderListener::class,
+            CreateAutomaticCollection::class,
+            //ModifyFCCollectionFromNC::class, //This will be used when the entire collection module is migrated.
         ],
     ];
 

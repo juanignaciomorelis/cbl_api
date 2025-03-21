@@ -2,8 +2,17 @@
 
 namespace App\Rules\Receipt;
 
-class ValidateAssociatedReceiptType extends ValidateAssociatedReceipt
+use App\Traits\AssociatedReceiptTrait;
+use Illuminate\Contracts\Validation\Rule;
+
+class ValidateAssociatedReceiptType implements Rule
 {
+    use AssociatedReceiptTrait;
+
+    public function __construct(private ?array $data = [])
+    {
+    }
+
     /**
      * Determine if the validation rule passes.
      *
@@ -13,29 +22,27 @@ class ValidateAssociatedReceiptType extends ValidateAssociatedReceipt
      */
     public function passes($attribute, $value): bool
     {
-        $associatedReceiptSpace = $this->getAssociatedReceiptSpace($value);
-        $manualType = '';
-
-        if (count($associatedReceiptSpace) === 2) {
-            $manualType = $associatedReceiptSpace[0];
+        if (empty($this->data)) {
+            return true;
         }
 
-        [$typeA, $typeB] = $this->getReceiptType($this->data['type']);
-
-        if ($manualType !== '' && $typeA !== $manualType && $typeB !== $manualType) {
-            return false;
+        if ($this->validateAssociatedReceiptSpace($value)) {
+            $receiptSpace = $this->getAssociatedReceiptSpace($value);
+            $allowedReceiptTypes = $this->getReceiptType($this->data['type']);
+            return $this->isReceiptTypeDisallowed($receiptSpace, $allowedReceiptTypes);
         }
-
         return true;
     }
 
-    /**
-     * Get the validation error message.
-     *
-     * @return string
-     */
-    public function message(): string
+    private function isReceiptTypeDisallowed(array $receiptSpace, array $allowedReceiptTypes): bool
     {
-        return '';
+        foreach ($receiptSpace as $type) {
+            return in_array($type, $allowedReceiptTypes);
+        }
+        return false;
+    }
+
+    public function message()
+    {
     }
 }

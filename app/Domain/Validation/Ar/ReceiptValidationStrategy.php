@@ -2,93 +2,141 @@
 
 namespace App\Domain\Validation\Ar;
 
+use App\Domain\DTO\InvoiceDTOInterface;
+use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Domain\Validation\ReceiptValidationInterface;
+use App\Enums\ChannelEnum;
+use App\Enums\DocumentTypeEnum;
+use App\Enums\ModeTypeEnum;
+use App\Enums\ReceiptTypeEnum;
+use App\Models\Persona;
+use App\Models\Receipt;
+use App\Models\Usuario;
+use App\Repositories\Mssql\ReceiptRepository;
+use App\Repositories\Mssql\UserRepository;
+use App\Rules\Receipt\CheckCollectionAmount;
+use App\Rules\Receipt\CheckReceiptAttributesRule;
 use App\Rules\Receipt\CreditNoteRule;
+use App\Rules\Receipt\CreditNoteTotalRule;
+use App\Rules\Receipt\DiscoveredLimitRule;
 use App\Rules\Receipt\ExportInvoicePerceptionRule;
 use App\Rules\Receipt\ExportInvoiceVatRule;
-use App\Rules\Receipt\SequentialValidation;
+use App\Rules\Receipt\ReceiptValidationRule;
 use App\Rules\Receipt\ValidateAssociatedReceiptFormat;
 use App\Rules\Receipt\ValidateAssociatedReceiptIssued;
 use App\Rules\Receipt\ValidateAssociatedReceiptIssuedE;
 use App\Rules\Receipt\ValidateAssociatedReceiptType;
+use App\Rules\Receipt\ValidateCode;
+use App\Rules\Receipt\ValidateCorrelative;
+use App\Rules\Receipt\ValidateDocument;
+use App\Rules\Receipt\ValidateNCPartialRule;
 use App\Rules\Receipt\ValidClosedPeriod;
+use App\Rules\Receipt\ValidCUITRule;
+use App\Rules\Receipt\ValidDocumentNumber;
+use App\Rules\Receipt\ValidInventory;
 use App\Rules\Receipt\ValidJurisdiction;
 use App\Rules\Receipt\ValidReceiptDate;
+use App\Rules\Receipt\ReceiptTypeAndModeValidatorRule;
+use App\Traits\AssociatedReceiptTrait;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 
 class ReceiptValidationStrategy implements ReceiptValidationInterface
 {
 
-    public function __construct(private int $userId, private string $country)
+    use AssociatedReceiptTrait;
+
+    private ReceiptDetailValidationStrategy $receiptDetailValidation;
+
+    private ReceiptTaxesValidationStrategy $receiptTaxesValidation;
+
+    private array $data;
+
+    private int $decimals;
+
+    public function __construct(
+        private readonly Usuario $user,
+        private readonly string $email,
+        private readonly string $country,
+        int $decimals
+    )
     {
+        $this->decimals = $decimals;
+        $this->receiptDetailValidation = new ReceiptDetailValidationStrategy($this->decimals);
+        $this->receiptTaxesValidation = new ReceiptTaxesValidationStrategy($this->decimals);
     }
 
     /**
      * @inheritDoc
+     * @throws \Throwable
      */
     public function getRules(array $data = []): array
     {
-        return [
+        $factory = ReceiptStrategyFactory::create($this->user, $this->email, $this->country);
+
+        $this->data = $data;
+        $factory->setItems($data['items'] ?? []);
+        $factory->setTaxes($data['taxes'] ?? []);
+
+        $rules = [
             'id' => [
                 'nullable',
-                (isset($data['id']) && $data['id'] != 0) ? Rule::exists('Comprobantes', 'IDComprobante')->where('IDUsuario', $this->userId) : 'nullable',
-                //new CheckCollectionAmount($data['total']),
-                new SequentialValidation($this->userId, Arr::only($data, ['mode', 'sales_point_id', 'type', 'number', 'fceMiPYME'])),
+                $this->getIdRule($data),
+                new CheckCollectionAmount($factory->getTotal()),
             ],
-            'sales_point_id' => [
-                'required',
-                Rule::exists('PuntosDeVenta', 'IDPuntoVenta')->where('IDUsuario', $this->userId),
-            ],
-            'type' => [
-                'required',
-                Rule::in(['FCA', 'FCB', 'FCC', 'FCE', 'FCM', 'NCA', 'NCB', 'NCC', 'NCE', 'NCM', 'NCT', 'NDA', 'NDB', 'NDC', 'NDE', 'NDM', 'RCA', 'RCB', 'RCC', 'SIN', 'COT', 'PRE']),
-                new ExportInvoiceVatRule(Arr::only($data, ['items',])),
-                new ExportInvoicePerceptionRule(Arr::only($data, ['vat_perception', 'perception_iibb',])),
-                new CreditNoteRule($data['id'] ?? 0),
-            ],
-            'recipient_type' => 'required',
-            'document_type' => ['required', Rule::in(['CUIT', 'DNI',])],
-            'document_number' => ['required', 'numeric', 'digits_between:7,11'],
-            'mode' => ['required', Rule::in(['E', 'T', 'O',])],
-            'receipt_date' => [
-                'required',
-                'date_format:d/m/Y',
-                new ValidClosedPeriod($this->userId),
-                new ValidReceiptDate($this->userId, $this->country, Arr::get($data, 'type'))
-            ],
-            'expiration_date' => ['required', 'date_format:d/m/Y', 'after:receipt_date'],
-            'number' => ['required', 'string'],
-            'type_concept' => ['required', 'numeric'],
-            'sent' => ['required', 'boolean'],
-            'amount_not_recorded' => ['required', 'decimal:2', 'min:0',],
-            'vat_perception' => ['required', 'decimal:2', 'min:0',],
-            'perception_iibb' => ['required', 'decimal:2', 'min:0',],
-            'currency_id' => ['required', 'numeric', 'exists:Monedas,IDMoneda'],
-            'exchange_rate' => ['required', 'decimal:2', 'min:0',],
-            'apply_perception_rg5329' => ['required', 'boolean'],
-            'person_id' => [
+            'salePointId' => $this->getSalesPointIdRule(),
+            'saleCondition' => $this->getSalesConditionRule(),
+            'saleConditionId' => $this->getSalesConditionIdRule(),
+            'type' => $this->getTypeRule($data),
+            'recipientType' => 'required',
+            'person.documentType' => ['required', Rule::in(DocumentTypeEnum::values())],
+            'person.documentNumber' => $this->getDocumentNumberRule($data),
+            'mode' => ['required', Rule::in(ModeTypeEnum::values())],
+            'receiptDate' => $this->getReceiptDateRule($data),
+            'expirationDate' => ['required', 'date_format:d/m/Y', 'after:receiptDate'],
+            'number' => $this->getNumberRule($data),
+            'typeConcept' => ['numeric'],
+            'amountNotRecorded' => ['required', 'decimal:0,2', 'min:0'],
+            'ivaPerception' => ['required', 'decimal:0,2', 'min:0'],
+            'perceptionIIBB' => ['required', 'decimal:0,2', 'min:0'],
+            'currencyId' => ['required', 'numeric', 'exists:Monedas,IDMoneda'],
+            'exchangeRate' => ['required', 'decimal:0,2', 'min:0'],
+            'personId' => $this->getPersonIdRule($data['id'] ?? null, $factory->getTotal(), $data['type'] ?? null),
+            'jurisdictionId' => $this->getJurisdictionIdRule($data),
+            'associatedReceiptId' => 'nullable',
+            'associatedReceipt' => $this->getAssociatedReceiptRule($factory, $data),
+            'inventoryId' => $this->getInventoryIdRule(),
+            'saleOrderId' => [
                 'nullable',
-                Rule::exists('Personas', 'IDPersona')->where('IDUsuario', $this->userId),
+                'numeric',
+                Rule::exists('OrdenVenta', 'IDOrdenVenta'),
             ],
-            'jurisdiction_id' => [
+            'budgetId' => [
                 'nullable',
-                'exists:Jurisdicciones,IDJurisdiccion',
-                Rule::requiredIf(Arr::get($data, 'perception_iibb', 0) > 0),
-                new ValidJurisdiction(Arr::get($data, 'perception_iibb', 0)),
+                'numeric',
+                Rule::exists('Presupuestos', 'IDPresupuesto'),
             ],
-            'associated_receipt' => [
-                'nullable',
-                'string',
-                'bail',
-                new ValidateAssociatedReceiptFormat,
-                new ValidateAssociatedReceiptType($this->userId, $data),
-                new ValidateAssociatedReceiptIssued($this->userId, $data),
-                new ValidateAssociatedReceiptIssuedE($this->userId, $data),
-            ],
-            //'items' => ['required', 'array'],
-            //'taxes' => ['required', 'array'],
         ];
+
+        if (empty($data['personId'])) {
+            $rules = array_merge($rules, $this->getPersonRule($this->user->IDUsuario, $data['person'] ?? []));
+        }
+
+        if (!empty($data['items'])) {
+            $dataItems = [
+                'items' => $data['items'],
+                'id' => $data['id'],
+                'channel' => $data['channel'] ?? ChannelEnum::POS_WEB->value,
+                'inventoryId' => $data['inventoryId'],
+            ];
+            $rules = array_merge($rules, $this->receiptDetailValidation->getRules($dataItems));
+        }
+
+        if (!empty($data['taxes']) && !in_array($data['type'], ReceiptTypeEnum::typeOfExport())) {
+            $rules = array_merge($rules, $this->receiptTaxesValidation->getRules($data['taxes']));
+        }
+
+        return $rules;
     }
 
     /**
@@ -96,66 +144,114 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
      */
     public function getMessages(): array
     {
-        return [
-            'id.exists' => 'El ID informado no existe.',
-            'id.App\\Rules\\Receipt\\SequentialValidation' => 'El comprobante no respeta la secuencia de comprobantes.',
-            //'id.App\\Rules\\Receipt\\CheckCollectionAmount' => 'El monto total de los items no coincide con el monto total del comprobante.',
-            'sales_point_id.required' => 'El punto de venta es obligatorio.',
-            'sales_point_id.exists' => 'El punto de venta no es válido.',
-            'type.required' => 'Tenés que indicar el tipo de comprobante.',
-            'type.in' => 'El tipo de comprobante seleccionado no es válido.',
+        $messages = [
+            'id.exists' => 'El :attribute informado no existe.',
+            'salePointId.required' => 'El :attribute es obligatorio.',
+            'salePointId.exists' => 'El :attribute no es válido.',
+            'saleCondition.requiredWithout' => 'La :attribute es obligatoria.',
+            'saleCondition.string' => 'La :attribute tiene que ser una cadena de texto.',
+            'saleCondition.exists' => 'La :attribute no se encuentra configurada.',
+            'saleConditionId.requiredWithout' => 'La :attribute es obligatoria.',
+            'saleConditionId.numeric' => 'La :attribute tiene que ser un valor numérico.',
+            'saleConditionId.exists' => 'La :attribute no se encuentra configurada.',
+            'type.required' => 'Tenés que indicar el :attribute.',
+            'type.in' => 'El :attribute seleccionado no es válido.',
             'type.App\\Rules\\Receipt\\ExportInvoiceVatRule' => 'Los comprobantes de exportación estan exentos de IVA, por favor modifique el IVA de los productos.',
             'type.App\\Rules\\Receipt\\ExportInvoicePerceptionRule' => 'Los comprobantes de exportación estan exentos de percepciones, por favor modifique las percepciones de IVA e IIBB.',
             'type.App\\Rules\\Receipt\\CreditNoteRule' => 'No se puede guardar como nota de crédito porque tiene una cobranza asociada.',
-            'recipient_type.required' => 'El tipo de receptor es obligatorio.',
-            'document_type.required' => 'Tenés que indicar el tipo de documento.',
-            'document_type.in' => 'El tipo de documento seleccionado no es válido.',
-            'document_number.required' => 'Tenés que ingresar el número de documento.',
-            'document_number.numeric' => 'El número de documento tiene que ser un valor numérico.',
-            'document_number.digits_between' => 'El número de documento tiene que tener entre 7 y 11 dígitos.',
-            'mode.required' => 'El modo es obligatorio.',
-            'mode.in' => 'El modo seleccionado no es válido.',
-            'receipt_date.required' => 'Tenés que ingresar la fecha de emisión.',
-            'receipt_date.date_format' => 'La fecha de emisión tiene que estar en formato día/mes/año.',
-            'receipt_date.App\\Rules\\Receipt\\ValidClosedPeriod' => 'No puede agregar ni modificar un comprobante que se encuentre en un periodo cerrado.',
-            'receipt_date.App\\Rules\\Receipt\\ValidReceiptDate' => 'No puede agregar ni modificar un comprobante con fecha anterior a la fecha límite de carga. Revisa tu configuración desde Mi cuenta > Datos de mi empresa > Datos impositivos.',
-            'expiration_date.required' => 'Tenés que ingresar la fecha de vencimiento.',
-            'expiration_date.date_format' => 'La fecha de vencimiento tiene que estar en formato día/mes/año.',
-            'expiration_date.after' => 'La fecha de vencimiento tiene que ser posterior a la fecha de emisión.',
-            'number.required' => 'Tenés que ingresar el número.',
-            'number.string' => 'El número tiene que ser una cadena de texto.',
-            'type_concept.required' => 'Tenés que ingresar el tipo de concepto.',
-            'type_concept.numeric' => 'El tipo de concepto tiene que ser un valor numérico.',
-            'sent.required' => 'El campo "enviado" es obligatorio.',
-            'sent.boolean' => 'El campo "enviado" tiene que ser verdadero o falso.',
-            'amount_not_recorded.required' => 'Tenés que ingresar el monto no registrado.',
-            'amount_not_recorded.decimal' => 'El monto no registrado tiene que ser un valor decimal.',
-            'amount_not_recorded.min' => 'El monto no registrado tiene que ser mayor o igual a 0.',
-            'vat_perception.required' => 'Tenés que ingresar la percepción de IVA.',
-            'vat_perception.decimal' => 'La percepción de IVA tiene que ser un valor decimal.',
-            'vat_perception.min' => 'La percepción de IVA tiene que ser mayor o igual a 0.',
-            'perception_iibb.required' => 'Tenés que ingresar la percepción de IIBB.',
-            'perception_iibb.decimal' => 'La percepción de IIBB tiene que ser un valor decimal.',
-            'perception_iibb.min' => 'La percepción de IIBB tiene que ser mayor o igual a 0.',
-            'currency_id.required' => 'Tenés que indicar la moneda.',
-            'currency_id.numeric' => 'La moneda tiene que ser un valor numérico.',
-            'currency_id.exists' => 'La moneda seleccionada no es válida.',
-            'exchange_rate.required' => 'Tenés que ingresar el tipo de cambio.',
-            'exchange_rate.decimal' => 'El tipo de cambio tiene que ser un valor decimal.',
-            'exchange_rate.min' => 'Tenés que ingresar un tipo de cambio válido.',
-            'apply_perception_rg5329.required' => 'El campo "Aplicar percepción RG 5329" es obligatorio.',
-            'apply_perception_rg5329.boolean' => 'El campo "Aplicar percepción RG 5329" tiene que ser verdadero o falso.',
-            'person_id.exists' => 'La persona seleccionada no existe.',
-            'jurisdiction_id.required' => 'Tenés que indicar la jurisdicción cuando hay una percepción de IIBB.',
-            'jurisdiction_id.exists' => 'La jurisdicción seleccionada no existe.',
-            'jurisdiction_id.required_if' => 'Tenés que indicar la jurisdicción cuando hay una percepción de IIBB.',
-            'jurisdiction_id.App\\Rules\\Receipt\\ValidJurisdiction' => 'Si informa la jurisdicción debe informar el IIBB.',
-            'associated_receipt.string' => 'El comprobante asociado tiene que ser una cadena de texto.',
-            'associated_receipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptFormat' => 'El formato del comprobante asociado es incorrecto, debe ingresarlo de la siguiente manera: FCA 0001-00000001 o 0001-00000001.',
-            'associated_receipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptType' => 'El tipo del comprobante asociado es incorrecto.',
-            'associated_receipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptIssued' => 'El comprobante asociado :input NO se encuentra en el sistema.',
-            'associated_receipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptIssuedE' => 'El comprobante asociado :input NO se encuentra emitido electrónicamente.',
+            'type.App\\Rules\\Receipt\\ReceiptValidationRule' => 'El tipo de comprobante seleccionado no es válido.',
+            'recipientType.required' => 'El :attribute es obligatorio.',
+            'person.documentType.required' => 'Tenés que indicar el :attribute.',
+            'person.documentType.in' => 'El :attribute seleccionado no es válido.',
+            'documentNumber.requiredWith' => 'Tenés que :attribute de documento.',
+            'documentNumber.numeric' => 'El :attribute tiene que ser un valor numérico.',
+            'person.documentNumber.App\\Rules\\Receipt\\ValidDocumentNumber' => 'El :attribute no es válido.',
+            'person.documentNumber.App\\Rules\\Receipt\\ValidCUITRule' => 'El CUIT ingresado ya se encuentra registrado.',
+            'person.documentNumber.App\\Rules\\Receipt\\ValidateDocument' => 'El cliente ya se encuentra registrado.',
+            'mode.required' => 'El :attribute es obligatorio.',
+            'mode.in' => 'El :attribute seleccionado no es válido.',
+            'receiptDate.required' => 'Tenés que ingresar la :attribute.',
+            'receiptDate.dateFormat' => 'La :attribute tiene que estar en formato día/mes/año.',
+            'receiptDate.App\\Rules\\Receipt\\ValidClosedPeriod' => 'No puede agregar ni modificar un comprobante que se encuentre en un periodo cerrado.',
+            'receiptDate.App\\Rules\\Receipt\\ValidReceiptDate' => 'No puede agregar ni modificar un comprobante con fecha anterior a la fecha límite de carga. Revisa tu configuración desde Mi cuenta > Datos de mi empresa > Datos impositivos.',
+            'expirationDate.required' => 'Tenés que ingresar la :attribute.',
+            'expirationDate.dateFormat' => 'La :attribute tiene que estar en formato día/mes/año.',
+            'expirationDate.after' => 'La :attribute tiene que ser posterior a la fecha de emisión.',
+            'number.required' => 'Tenés que ingresar el :attribute.',
+            'number.string' => 'El :attribute tiene que ser una cadena de texto.',
+            'number.App\\Rules\\Receipt\\ValidateCorrelative' => 'Ya existe un comprobante con el mismo número cargado.',
+            'number.App\\Rules\\Receipt\\CheckReceiptAttributesRule' => 'Ya existe el tipo de comprobante y :attribute para el proveedor/Cliente seleccionado.',
+            'number.App\\Rules\\Receipt\\ReceiptTypeAndModeValidatorRule' => 'Por favor, informe el :attribute.',
+            'typeConcept.numeric' => 'El :attribute tiene que ser un valor numérico.',
+            'amountNotRecorded.required' => 'Tenés que ingresar el :attribute.',
+            'amountNotRecorded.decimal' => 'El :attribute tiene que ser un valor decimal.',
+            'amountNotRecorded.min' => 'El :attribute tiene que ser mayor o igual a 0.',
+            'ivaPerception.required' => 'Tenés que ingresar la :attribute.',
+            'ivaPerception.decimal' => 'La :attribute tiene que ser un valor decimal.',
+            'ivaPerception.min' => 'La :attribute tiene que ser mayor o igual a 0.',
+            'perceptionIIBB.required' => 'Tenés que ingresar la :attribute.',
+            'perceptionIIBB.decimal' => 'La :attribute tiene que ser un valor decimal.',
+            'perceptionIIBB.min' => 'La :attribute tiene que ser mayor o igual a 0.',
+            'currencyId.required' => 'Tenés que indicar la :attribute.',
+            'currencyId.numeric' => 'La :attribute tiene que ser un valor numérico.',
+            'currencyId.exists' => 'La :attribute seleccionada no es válida.',
+            'exchangeRate.required' => 'Tenés que ingresar el :attribute.',
+            'exchangeRate.decimal' => 'El :attribute tiene que ser un valor decimal.',
+            'exchangeRate.min' => 'El :attribute tiene que ser mayor o igual a 0.',
+            'personId.exists' => 'La :attribute seleccionada no existe.',
+            'personId.App\\Rules\\Receipt\\DiscoveredLimitRule' => 'El límite de descubierto ha sido superado.',
+            'jurisdictionId.required' => 'Tenés que indicar la :attribute cuando hay una percepción de IIBB.',
+            'jurisdictionId.exists' => 'La :attribute seleccionada no existe.',
+            'jurisdictionId.requiredIf' => 'Tenés que indicar la :attribute cuando hay una percepción de IIBB.',
+            'jurisdictionId.App\\Rules\\Receipt\\ValidJurisdiction' => 'Si informa la :attribute debe informar el IIBB.',
+            'associatedReceipt.string' => 'El :attribute tiene que ser una cadena de texto.',
+            'associatedReceipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptFormat' => 'El formato del :attribute es incorrecto, debe ingresarlo de la siguiente manera: FCA 0001-00000001 o 0001-00000001.',
+            'associatedReceipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptType' => 'El tipo de :attribute es incorrecto.',
+            'associatedReceipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptIssued' => 'El :attribute :input no se encuentra en el sistema.',
+            'associatedReceipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptIssuedE' => 'El :attribute :input no se encuentra emitido electrónicamente.',
+            'associatedReceipt.App\\Rules\\Receipt\\CreditNoteTotalRule' => 'El total de la nota de credito debe ser menor o igual al del comprobante.',
+            'associatedReceipt.App\\Rules\\Receipt\\ValidateNCPartialRule' => 'La suma de todas las nota de credito debe ser menor o igual al del comprobante original.',
+            'inventoryId.exists' => 'El :attribute proporcionado no es válido.',
+            'inventoryId.required' => 'Por favor, configure su :attribute principal',
+            'saleOrderId.exists' => 'No existe una :attribute relacionada a la orden :input.',
+            'budgetId.exists' => 'El :attribute seleccionado no existe.',
+            'person.type.required' => 'Tenés que indicar el tipo de :attribute.',
+            'person.type.string' => 'El tipo de :attribute tiene que ser una cadena de texto.',
+            'person.type.in' => 'El tipo de :attribute seleccionado no es válido.',
+            'person.socialReason.string' => 'La :attribute tiene que ser una cadena de texto.',
+            'person.fantasyName.string' => 'El :attribute tiene que ser una cadena de texto.',
+            'person.ivaCondition.required' => 'Tenés que indicar la :attribute.',
+            'person.ivaCondition.string' => 'La :attribute tiene que ser una cadena de texto.',
+            'person.personality.string' => 'La :attribute tiene que ser una cadena de texto.',
+            'person.phone.string' => 'El :attribute tiene que ser una cadena de texto.',
+            'person.phone.max' => 'El :attribute no puede superar los 50 caracteres.',
+            'person.observations.string' => 'Las :attribute tienen que ser una cadena de texto.',
+            'person.code.string' => 'El :attribute tiene que ser una cadena de texto.',
+            'person.countryId.numeric' => 'El :attribute tiene que ser un valor numérico.',
+            'person.provinceId.numeric' => 'El :attribute tiene que ser un valor numérico.',
+            'person.cityId.numeric' => 'El :attribute tiene que ser un valor numérico.',
+            'person.address.string' => 'El :attribute tiene que ser una cadena de texto.',
+            'person.floor.string' => 'El :attribute tiene que ser una cadena de texto.',
+            'person.postalCode.string' => 'El :attribute tiene que ser una cadena de texto.',
+            'person.priceListId.numeric' => 'La :attribute tiene que ser un valor numérico.',
+            'person.exemptRetIIBB.boolean' => 'El :attribute tiene que ser un valor booleano.',
+            'person.exemptPerIIBB.boolean' => 'El :attribute tiene que ser un valor booleano.',
+            'person.exemptRetIIBBArba.boolean' => 'El :attribute tiene que ser un valor booleano.',
+            'person.exemptPerIIBBArba.boolean' => 'El :attribute tiene que ser un valor booleano.',
+            'person.discoveredLimit.decimal' => 'El :attribute tiene que ser un valor decimal.',
+            'person.earningsSituation.string' => 'La :attribute tiene que ser una cadena de texto.',
+            'person.defEarningsRegime.string' => 'El :attribute tiene que ser una cadena de texto.',
         ];
+
+        if (!empty($this->data['items'])) {
+            $messages = array_merge($messages, $this->receiptDetailValidation->getMessages());
+        }
+
+        if (!empty($this->data['taxes']) && !in_array($this->data['type'], ReceiptTypeEnum::typeOfExport())) {
+            $messages = array_merge($messages, $this->receiptTaxesValidation->getMessages());
+        }
+
+        return $messages;
     }
 
     /**
@@ -163,31 +259,288 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
      */
     public function getAttributes(): array
     {
-        return [
-            'type' => 'Tipo de comprobante',
-            'mode' => 'Modo',
-            'total' => 'Monto',
-            'type_concept' => 'Tipo de concepto',
-            'receipt_date' => 'Fecha de emisión',
-            'person_id' => 'Persona',
-            'jurisdiction_id' => 'Jurisdicción',
-            'exchange_rate' => 'Tipo de cambio',
-            'vat_perception' => 'Percepción de IVA',
-            'perception_iibb' => 'Percepción de IIBB',
-            'amount_not_recorded' => 'Monto no registrado',
-            'expiration_date' => 'Fecha de vencimiento',
-            'number' => 'Número',
-            'recipient_type' => 'Tipo de receptor',
-            'document_type' => 'Tipo de documento',
-            'document_number' => 'Número de documento',
-            'currency_id' => 'Moneda',
-            'apply_perception_rg5329' => 'Aplicar percepción RG 5329',
-            'items' => 'Items',
-            'taxes' => 'Impuestos',
-            'sent' => 'Enviado',
-            'sales_point_id' => 'Punto de venta',
+        $attributes = [
+            'type' => 'tipo de comprobante',
+            'mode' => 'modo',
+            'total' => 'monto',
+            'typeConcept' => 'tipo de concepto',
+            'receiptDate' => 'fecha de emisión',
+            'personId' => 'persona',
+            'jurisdictionId' => 'jurisdicción',
+            'exchangeRate' => 'tipo de cambio',
+            'ivaPerception' => 'percepción de IVA',
+            'perceptionIIBB' => 'percepción de IIBB',
+            'amountNotRecorded' => 'monto no registrado',
+            'expirationDate' => 'fecha de vencimiento',
+            'number' => 'número de comprobante',
+            'recipientType' => 'tipo de receptor',
+            'person.documentType' => 'tipo de documento',
+            'person.documentNumber' => 'número de documento',
+            'currencyId' => 'moneda',
+            'items' => 'items',
+            'taxes' => 'impuestos',
+            'sent' => 'enviado',
+            'salePointId' => 'punto de venta',
             'id' => 'ID',
-            'associated_receipt' => 'Comprobante asociado',
+            'associatedReceipt' => 'comprobante asociado',
+            'inventoryId' => 'inventario',
+            'saleConditionId' => 'condición de venta',
+            'saleCondition' => 'condición de venta',
+            'saleOrderId' => 'orden de venta',
+            'budgetId' => 'presupuesto',
+            'person.additionalUserId' => 'usuario adicional',
+            'person.type' => 'tipo de persona',
+            'person.socialReason' => 'razón social',
+            'person.fantasyName' => 'nombre de fantasía',
+            'person.ivaCondition' => 'condición de IVA',
+            'person.personality' => 'personería',
+            'person.phone' => 'teléfono',
+            'person.observations' => 'observaciones',
+            'person.code' => 'código',
+            'person.countryId' => 'país',
+            'person.provinceId' => 'provincia',
+            'person.cityId' => 'ciudad',
+            'person.address' => 'domicilio',
+            'person.floor' => 'piso/depto',
+            'person.postalCode' => 'código postal',
+            'person.priceListId' => 'lista de precios',
+            'person.exemptRetIIBB' => 'exento retención IIBB',
+            'person.exemptPerIIBB' => 'exento percepción IIBB',
+            'person.exemptRetIIBBArba' => 'exento retención IIBB ARBA',
+            'person.exemptPerIIBBArba' => 'exento percepción IIBB ARBA',
+            'person.discoveredLimit' => 'límite descubierto',
+            'person.earningsSituation' => 'situación ganancias',
+            'person.defEarningsRegime' => 'régimen ganancias',
         ];
+
+        if (!empty($this->data['items'])) {
+            $attributes = array_merge($attributes, $this->receiptDetailValidation->getAttributes());
+        }
+
+        if (!empty($this->data['taxes']) && !in_array($this->data['type'], ReceiptTypeEnum::typeOfExport())) {
+            $attributes = array_merge($attributes, $this->receiptTaxesValidation->getAttributes());
+        }
+
+        return $attributes;
+    }
+
+    public function validateUserReceiptType(ReceiptTypeEnum $type): bool
+    {
+        return $this->user->canAccessReceiptType($type);
+    }
+
+    private function createExistsRule(string $table, string $column, array $conditions = []): \Illuminate\Validation\Rules\Exists
+    {
+        $rule = Rule::exists($table, $column);
+
+        foreach ($conditions as $key => $value) {
+            $rule->where($key, $value);
+        }
+
+        return $rule;
+    }
+
+    private function getIdRule(array $data): string
+    {
+        return (isset($data['id']) && $data['id'] != 0) ? $this->createExistsRule('Comprobantes', 'IDComprobante', ['IDUsuario' => $this->user->IDUsuario]) : 'nullable';
+    }
+
+    private function getSalesPointIdRule(): array
+    {
+        return [
+            'required',
+            $this->createExistsRule('PuntosDeVenta', 'IDPuntoVenta', ['IDUsuario' => $this->user->IDUsuario]),
+        ];
+    }
+
+    private function getSalesConditionRule(): array
+    {
+        return [
+            'required_without:saleConditionId',
+            'string',
+            $this->createExistsRule('CondicionesVentas', 'Nombre', ['IDUsuario' => $this->user->IDUsuario]),
+        ];
+    }
+
+    private function getSalesConditionIdRule(): array
+    {
+        return [
+            'required_without:saleCondition',
+            'numeric',
+            $this->createExistsRule('CondicionesVentas', 'IDCondicionVenta', ['IDUsuario' => $this->user->IDUsuario]),
+        ];
+    }
+
+    private function getTypeRule(array $data): array
+    {
+        $personVatCondition = empty($data['personId'])
+            ? Arr::get($data, 'person.ivaCondition')
+            : Persona::find($data['personId'])->CondicionIva;
+        return [
+            'required',
+            Rule::in(ReceiptTypeEnum::values()),
+            new ReceiptValidationRule($this->user->CondicionIva, $personVatCondition),
+            new ExportInvoiceVatRule(Arr::only($data, ['items'])),
+            new ExportInvoicePerceptionRule(Arr::only($data, ['ivaPerception', 'perceptionIIBB'])),
+            new CreditNoteRule($data['id'] ?? 0),
+        ];
+    }
+
+    private function getDocumentNumberRule(array $data): array
+    {
+        return [
+            'required_with:person.documentType',
+            'numeric',
+            new ValidDocumentNumber($this->country, Arr::get($data, 'person.documentType')),
+            new ValidCUITRule($data['personId'] ?? null, Arr::get($data, 'person.documentType')),
+            new ValidateDocument($data['personId'] ?? null, Arr::get($data, 'person.documentType'), Arr::get($data, 'person.ivaCondition')),
+        ];
+    }
+
+    private function getReceiptDateRule(array $data): array
+    {
+        return [
+            'required',
+            'date_format:d/m/Y',
+            new ValidClosedPeriod($this->user->IDUsuario),
+            new ValidReceiptDate($this->user->FechaLimiteCarga, Arr::get($data, 'type')),
+        ];
+    }
+
+    private function getNumberRule(array $data): array
+    {
+        return [
+            Rule::requiredIf(!data_get($data, 'isDraft') && ModeTypeEnum::E->notEquals($data['mode'])),
+            new ValidateCorrelative(Arr::only($data, ['id', 'mode', 'salePointId',  'type', 'fceMiPYME'])),
+            new ReceiptTypeAndModeValidatorRule($data['mode'] ?? null, $data['type'] ?? null),
+            new CheckReceiptAttributesRule($data),
+        ];
+    }
+
+    private function getPersonIdRule(?int $receiptId, float $total, ?string $type): array
+    {
+        return [
+            'nullable',
+            $this->createExistsRule('Personas', 'IDPersona')->where('IDUsuario', $this->user->IDUsuario),
+            new DiscoveredLimitRule($receiptId, $total, $type),
+        ];
+    }
+
+    private function getJurisdictionIdRule(array $data): array
+    {
+        return [
+            'nullable',
+            'exists:Jurisdicciones,IDJurisdiccion',
+            Rule::requiredIf(Arr::get($data, 'perceptionIIBB', 0) > 0),
+            new ValidJurisdiction(Arr::get($data, 'perceptionIIBB', 0)),
+        ];
+    }
+
+    private function getAssociatedReceiptRule(InvoiceDTOInterface $invoiceDTO, array $data): array
+    {
+        $isRequired = ReceiptTypeEnum::isCreditNote($data['type'] ?? null) || ReceiptTypeEnum::isDebitNote($data['type'] ?? null);
+
+        return [
+            'nullable',
+            'string',
+            'bail',
+            Rule::requiredIf($isRequired),
+            ...$this->getConditionalRules($isRequired, $invoiceDTO, $data),
+        ];
+    }
+
+
+    private function getInventoryIdRule(): array
+    {
+        return [
+            'required',
+            $this->createExistsRule('Inventarios', 'IDInventario')->where('IDUsuario', $this->user->IDUsuario),
+            new ValidInventory($this->user, $this->data['id'] ?? null, $this->data['items'] ?? [], $this->data['channel'] ?? null, $this->data['type'] ?? null),
+        ];
+    }
+
+    private function getPersonRule(int $userId, array $data): array
+    {
+        $isRetentionAgent = resolve(UserRepository::class)->isRetentionAgent($userId);
+        return  [
+            'person.additionalUserId' => 'nullable|integer',
+            'person.type' => 'required|string|in:C,P,O',
+            'person.socialReason' => 'nullable|string',
+            'person.fantasyName' => 'nullable|string',
+            'person.ivaCondition' => 'required|string',
+            'person.personality' => 'nullable|string',
+            'person.phone' => 'nullable|string|max:50',
+            'person.observations' => 'nullable|string',
+            'person.code' => [
+                'nullable',
+                'string',
+                new ValidateCode($userId, Arr::get($data, 'type')),
+            ],
+            'person.countryId' => 'nullable|integer',
+            'person.provinceId' => 'nullable|integer',
+            'person.cityId' => 'nullable|integer',
+            'person.address' => 'nullable|string|max:100',
+            'person.floor' => 'nullable|string|max:10',
+            'person.postalCode' => 'nullable|string|max:10',
+            'person.priceListId' => 'nullable|integer',
+            'person.exemptRetIIBB' => 'nullable|boolean',
+            'person.exemptPerIIBB' => 'nullable|boolean',
+            'person.exemptRetIIBBArba' => 'nullable|boolean',
+            'person.exemptPerIIBBArba' => 'nullable|boolean',
+            'person.discoveredLimit' => 'nullable|numeric',
+
+            // Additional conditional rules
+            'person.earningsSituation' => $isRetentionAgent ? 'nullable|string' : '',
+            'person.defEarningsRegime' => $isRetentionAgent ? 'nullable|string' : '',
+        ];
+    }
+
+    /**
+     * Obtiene las reglas condicionales basadas en el resultado del requiredIf.
+     *
+     * @param bool $isRequired
+     * @param InvoiceDTOInterface $invoiceDTO
+     * @param array $data
+     * @return array
+     */
+    private function getConditionalRules(bool $isRequired, InvoiceDTOInterface $invoiceDTO, array $data): array
+    {
+        if (!$isRequired) {
+            return [];
+        }
+
+        $receipt = null;
+        $receiptSpaces = $this->getAssociatedReceiptSpace($data['associatedReceipt'] ?? '');
+        $receiptHyphenForValue = $this->getAssociatedReceiptHyphen($data['associatedReceipt'] ?? '');
+
+        if ($this->checkReceiptSpacesAndHyphens($receiptSpaces, $receiptHyphenForValue)) {
+            list($point, $number) = $this->extractPointAndNumber($receiptSpaces, $receiptHyphenForValue);
+            $receipt = $this->findReceiptByTypes($point, $number);
+        }
+
+        return [
+            new ValidateAssociatedReceiptFormat,
+            new ValidateAssociatedReceiptType($data),
+            new ValidateAssociatedReceiptIssued($receipt),
+            new ValidateAssociatedReceiptIssuedE($receipt),
+            new CreditNoteTotalRule($data, $invoiceDTO, $receipt),
+            new ValidateNCPartialRule($data, $invoiceDTO, $receipt),
+        ];
+    }
+
+
+    /**
+     * @param string $point
+     * @param string $number
+     * @return ?Receipt
+     */
+    private function findReceiptByTypes(string $point, string $number): ?Receipt
+    {
+        return resolve(ReceiptRepository::class)->findReceiptByTypes(
+            $this->data['personId'],
+            intval($point),
+            intval($number),
+            $this->getReceiptType($this->data['type'])
+        );
     }
 }

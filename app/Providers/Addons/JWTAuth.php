@@ -2,11 +2,12 @@
 
 namespace App\Providers\Addons;
 
-use App\Models\Usuario;
-use Illuminate\Support\Arr;
-use Illuminate\Http\Request;
 use App\Http\Services\JwtService;
+use App\Models\Usuario;
 use App\Models\UsuariosAdicionales;
+use Carbon\Carbon;
+use DateTime;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Redis;
 
 class JWTAuth
@@ -110,6 +111,14 @@ class JWTAuth
 
     public function accountPlan(){
         return $this->decode->account_plan;
+    }
+
+    /**
+     * @throws \DateMalformedStringException
+     */
+    public function planEndDate(): DateTime
+    {
+        return new DateTime($this->decode->plan_expire_at);
     }
 
     public function decode(){
@@ -217,13 +226,28 @@ class JWTAuth
 
     public function hasPlan($plan) : bool
     {
-        $response   = true;
-        $payload    = is_array($plan) ? $plan : [$plan];
-        $isNumeric  = $this->validationNumeric($plan);
-
-        if($isNumeric)  $response   = in_array($this->decode->plan_id, $payload);
-        if(!$isNumeric) $response   = in_array($this->decode->plan_name, $payload);
+        $response   = false;
+        if ($this->decode) {
+            $payload    = is_array($plan) ? $plan : [$plan];
+            $isNumeric  = $this->validationNumeric($plan);
+    
+            if($isNumeric)  $response   = in_array($this->decode->plan_id, $payload);
+            if(!$isNumeric) $response   = in_array($this->decode->plan_name, $payload);
+        }
 
         return $response;
+    }
+
+
+    public function plan(){
+        if($this->decode)
+            return $this->decode->plan_id;
+        return null;
+    }
+
+
+    public function hasLimitations() : bool {
+        if ($this->decode->country != 'ar') return false;
+        return isset(config('limitations.plans')[$this->decode->plan_id]);
     }
 }

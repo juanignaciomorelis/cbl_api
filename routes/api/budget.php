@@ -13,5 +13,6 @@ Route::apiResource('budgets', BudgetController::class)->middleware(['auth'])->on
 
 Route::controller(BudgetController::class)->middleware(['auth'])->prefix('budgets')->group(function(){
     Route::post('/export','export');
+    Route::post('/sendmail','sendMail');
     Route::post('/lastNumber','lastNumber');
 });

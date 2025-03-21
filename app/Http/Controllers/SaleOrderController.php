@@ -73,4 +73,9 @@ class SaleOrderController extends Controller
     {
         //
     }
+
+    public function getByCustomerId(int $customerId)
+    {
+        return response()->json($this->service->getByCustomerId($customerId));
+    }
 }

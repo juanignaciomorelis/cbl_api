@@ -3,13 +3,14 @@
 namespace App\Domain\DTO\Ar;
 
 use App\Domain\DTO\InvoiceDetailDTOInterface;
+use App\Repositories\Mssql\CategoriesRepository;
 use App\Repositories\Mssql\ConceptsRepository;
+use App\Repositories\Mssql\PlanDeCuentaRepository;
 
 class InvoiceDetailDTO implements InvoiceDetailDTOInterface
 {
 
     private ?int $id;
-    private ?int $receiptId;
     private ?float $quantity;
     private ?string $concept;
     private ?float $unitPrice;
@@ -21,26 +22,30 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
     private ?int $currencyId;
     private ?int $categoryId;
     private ?int $inventoryId;
-    private ?\App\Models\Concept $cachedConcept;
+    private $conceptModel;
 
-    public function __construct(array $item)
+    private $accountPlanModel;
+
+    private $categoryModel;
+
+    public function __construct(private int $userId, private string $country, $item)
     {
-        $this->id = $item['id'] ?? null;
-        $this->receiptId = $item['receipt_id'] ?? null;
-        $this->quantity = $item['quantity'] ?? null;
-        $this->concept = $item['concept'] ?? null;
-        $this->unitPrice = $item['unit_price'] ?? null;
-        $this->vat = $item['vat'] ?? null;
-        $this->discount = $item['discount'] ?? null;
-        $this->conceptId = $item['concept_id'] ?? null;
-        $this->subscriptionId = $item['subscription_id'] ?? null;
-        $this->accountPlanId = $item['account_plan_id'] ?? null;
-        $this->currencyId = $item['currency_id'] ?? null;
-        $this->categoryId = $item['category_id'] ?? null;
-        $this->inventoryId = $item['inventory_id'] ?? null;
+        $this->id = $item['id'] ?? $item['IDDetalle'] ?? null;
+        $this->quantity = $item['total'] ?? $item['Cantidad'] ?? null;
+        $this->concept = $item['concept'] ?? $item['Concepto'] ?? null;
+        $this->unitPrice = $item['unitPrice'] ?? $item['PrecioUnitario'] ?? null;
+        $this->vat = $item['iva'] ?? $item['Iva'] ?? null;
+        $this->discount = $item['bonus'] ?? $item['Bonificacion'] ?? 0;
+        $this->conceptId = $this->getItemValue($item, 'conceptId', 'IDConcepto');
+        $this->subscriptionId = $this->getItemValue($item, 'subscriptionId', 'IDAbono');
+        $this->accountPlanId = $this->getItemValue($item, 'accountPlanId', 'IDPlanDeCuenta');
+        $this->currencyId = $this->getItemValue($item, 'currencyId', 'IDMoneda');
+        $this->categoryId = $this->getItemValue($item, 'categoryId', 'IDCategoria');
+        $this->inventoryId = $this->getItemValue($item, 'inventoryId', 'IDInventario');
 
-        $this->cachedConcept = null;
-        $this->cachedConcept = $this->getConcept();
+        $this->conceptModel = $item->conceptModel ?? $this->getConcept();
+        $this->accountPlanModel = $item->accountPlan ?? $this->getAccountPlan();
+        $this->categoryModel = $item->categoryModel ?? $this->getCategory();
     }
 
     public function getId(): ?int
@@ -53,12 +58,12 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         return $this->unitPrice;
     }
 
-    public function getQuantity(): float
+    public function getQuantity(): ?float
     {
         return $this->quantity;
     }
 
-    public function getVat(): float
+    public function getVat(): ?float
     {
         return $this->vat;
     }
@@ -73,15 +78,19 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         return $this->currencyId;
     }
 
+    public function getInventoryId(): ?int
+    {
+        return $this->inventoryId;
+    }
+
+    public function getConceptId(): ?int
+    {
+        return $this->conceptId;
+    }
+
     public function toArray(): array
     {
         $payload = [
-            'IDComprobante' => $this->receiptId,
-            'Cantidad' => $this->quantity,
-            'Concepto' => $this->concept,
-            'PrecioUnitario' => $this->unitPrice,
-            'Iva' => $this->vat,
-            'Bonificacion' => $this->discount,
             'IDConcepto' => $this->conceptId,
             'IDAbono' => $this->subscriptionId,
             'IDPlanDeCuenta' => $this->accountPlanId,
@@ -90,9 +99,15 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
             'IDInventario' => $this->inventoryId,
         ];
 
-        return array_filter($payload, function ($value) {
+        return array_merge([
+            'Cantidad' => $this->quantity,
+            'Concepto' => $this->concept,
+            'PrecioUnitario' => $this->unitPrice,
+            'Iva' => $this->vat,
+            'Bonificacion' => $this->discount,
+        ], array_filter($payload, function ($value) {
             return !is_null($value);
-        });
+        }));
     }
 
     public function getUnitPriceWithoutVat(): float
@@ -122,12 +137,27 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
 
     public function getApplyPerceptionRG5329(): bool
     {
-        return $this->cachedConcept ? $this->cachedConcept->AplicaRG5329 : false;
+        return $this->conceptModel?->AplicaRG5329 ?? false;
     }
 
     public function getCode(): string
     {
-        return $this->cachedConcept ? $this->cachedConcept->Codigo : '';
+        return $this->conceptModel?->Codigo ?? '';
+    }
+
+    public function getDescription(): string
+    {
+        return $this->concept;
+    }
+
+    public function getAccountPlanCode(): string
+    {
+        return $this->accountPlanModel?->Codigo ?? '';
+    }
+
+    public function getCostCenter(): string
+    {
+        return trim(($this->categoryModel?->Nombre ?: '') . ($this->categoryModel?->parent ? ' - ' . $this->categoryModel?->parent?->Nombre : ''));
     }
 
     private function getConcept(): ?\App\Models\Concept
@@ -136,14 +166,46 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
             return null;
         }
 
-        if ($this->cachedConcept instanceof \App\Models\Concept) {
-            return $this->cachedConcept;
+        if (!empty($this->conceptModel) && $this->conceptModel instanceof \App\Models\Concept) {
+            return $this->conceptModel;
         }
 
-        $conceptRepository = new ConceptsRepository();
-        $this->cachedConcept = $conceptRepository->getConceptById($this->conceptId);
+        $conceptRepository = resolve(ConceptsRepository::class);
+        $this->conceptModel = $conceptRepository->getConceptById($this->conceptId);
 
-        return $this->cachedConcept;
+        return $this->conceptModel;
+    }
+
+    private function getAccountPlan(): ?\App\Models\PlanDeCuenta
+    {
+        if (!$this->accountPlanId) {
+            return null;
+        }
+
+        if (!empty($this->accountPlanModel) && $this->accountPlanModel instanceof \App\Models\PlanDeCuenta) {
+            return $this->accountPlanModel;
+        }
+
+        $accountPlanRepository = new PlanDeCuentaRepository($this->userId, $this->country);
+        $this->accountPlanModel = $accountPlanRepository->getAccountPlanById($this->accountPlanId);
+
+        return $this->accountPlanModel;
+    }
+
+    private function getCategory()
+    {
+        if (!$this->categoryId) {
+            return null;
+        }
+
+        if (!empty($this->categoryModel) && $this->categoryModel instanceof \App\Models\Category) {
+            return $this->categoryModel;
+        }
+
+        $categoryRepository = resolve(CategoriesRepository::class);
+        $this->categoryModel = $categoryRepository->getCategoryById($this->categoryId);
+
+        return $this->categoryModel;
     }
 
     private function applyDiscount($amount): float
@@ -151,7 +213,7 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         if ($this->discount > 0) {
             $amount = $amount - ($amount * $this->discount / 100);
         }
-        return $amount;
+        return $amount ?? 0;
     }
 
     private function applyVat($amount): float
@@ -159,6 +221,11 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         if ($this->vat > 0) {
             $amount = $amount + ($amount * $this->vat / 100);
         }
-        return $amount;
+        return $amount ?? 0;
+    }
+
+    private function getItemValue($item, string $key, string $alternativeKey): ?int
+    {
+        return !empty($item[$key]) ? (int)$item[$key] : (!empty($item[$alternativeKey]) ? (int)$item[$alternativeKey] : null);
     }
 }

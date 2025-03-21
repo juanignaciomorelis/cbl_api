@@ -5,7 +5,10 @@ namespace App\Http\Requests;
 use App\Domain\Validation\ReceiptValidationInterface;
 use App\Domain\Validation\ReceiptValidationStrategyFactory;
 use App\Exceptions\ValidationErrorProcessingException;
+use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Repositories\Mssql\InventariosRepository;
+use App\Repositories\Mssql\ReceiptRepository;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -14,10 +17,13 @@ class ReceiptRequest extends FormRequest
 
     private ReceiptValidationInterface $validationStrategy;
 
+    private Usuario $user;
+
     public function __construct(array $query = [], array $request = [], array $attributes = [], array $cookies = [], array $files = [], array $server = [], $content = null)
     {
         parent::__construct($query, $request, $attributes, $cookies, $files, $server, $content);
-        $this->validationStrategy = ReceiptValidationStrategyFactory::create(JWTAuth::id(), JWTAuth::country());
+        $this->user = JWTAuth::user();
+        $this->validationStrategy = ReceiptValidationStrategyFactory::create($this->user, JWTAuth::emailJwt(), JWTAuth::country());
     }
 
     /**
@@ -25,7 +31,7 @@ class ReceiptRequest extends FormRequest
      *
      * @return bool
      */
-    public function authorize()
+    public function authorize(): bool
     {
         return true;
     }
@@ -37,8 +43,11 @@ class ReceiptRequest extends FormRequest
      */
     public function rules(): array
     {
-        $this->merge(['id' => $this->route('_id', 0)]);
-        return $this->validationStrategy->getRules($this->all());
+        $data = $this->only($this->getFields());
+        $data['id'] = $this->route('receipt');
+        $data['inventoryId'] = $this->input('inventoryId') ?? (new InventariosRepository())
+            ->getInventoryByUserAndDefault($this->user->IDUsuario);
+        return $this->validationStrategy->getRules($data);
     }
 
     /**
@@ -67,5 +76,93 @@ class ReceiptRequest extends FormRequest
     protected function failedValidation(Validator $validator)
     {
         throw new ValidationErrorProcessingException($validator);
+    }
+
+    protected function prepareForValidation(): void
+    {
+        if ($this->isMethod('PUT')) {
+            $receipt = resolve(ReceiptRepository::class)->getReceiptsById($this->route('receipt'));
+
+            if ($receipt && !empty($receipt->FechaCAE)) {
+                abort(403, 'No se puede modificar el comprobante.');
+            }
+        }
+    }
+
+    public function passedValidation(): void
+    {
+        if (!$this->filled('isDraft')) {
+            $this->merge(['isDraft' => false]);
+        }
+    }
+
+    /**
+     * Obtener los campos requeridos para construir el payload.
+     *
+     * @return array
+     */
+    public function getFields(): array
+    {
+        return [
+            'userId',
+            'salePointId',
+            'personId',
+            'recipientType',
+            'mode',
+            'channel',
+            'type',
+            'receiptDate',
+            'expirationDate',
+            'totalNetAmount',
+            'totalGrossAmount',
+            'number',
+            'typeConcept',
+            'sent',
+            'balance',
+            'amountNotRecorded',
+            'ivaPerception',
+            'perceptionIIBB',
+            'currencyId',
+            'exchangeRate',
+            'applyPerceptionRG5329',
+            'highDate',
+            'processDate',
+            'saleConditionId',
+            'saleCondition',
+            'attributes',
+            'cae',
+            'caeDate',
+            'error',
+            'sendDate',
+            'shippingError',
+            'receivedDate',
+            'observations',
+            'jurisdictionId',
+            'userHigh',
+            'userModify',
+            'saleIntegrationId',
+            'integrationId',
+            'inventoryId',
+            'remittanceNumber',
+            'purchaseOrderNumber',
+            'additionalUserId',
+            'commission',
+            'saleOrderId',
+            'associatedReceipt',
+            'dateServiceSince',
+            'dateServiceTo',
+            'externalRef',
+            'posOriginId',
+            'modificationDate',
+            'sellerId',
+            'ivaPerceptionRG53293',
+            'ivaPerceptionRG532915',
+            'afipObservations',
+            'fceMiPYME',
+            'items',
+            'taxes',
+            'person',
+            'isDraft',
+        ];
     }
 }

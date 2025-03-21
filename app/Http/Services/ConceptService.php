@@ -3,27 +3,26 @@
 namespace App\Http\Services;
 
 use App\Enums\MoveType;
-use App\Models\Concept;
-use App\Models\ComboConcept;
-use App\Traits\ConceptTrait;
-use App\Http\Services\Service;
-use Illuminate\Support\Facades\DB;
+use App\Enums\StockMovementTypeEnum;
 use App\Exceptions\ContabiliumException;
-use App\Providers\Addons\Facades\JWTAuth;
-use App\Http\Services\ConceptPriceService;
-use App\Http\Services\SubscriptionService;
-use App\Repositories\Mssql\KardexRepository;
-use App\Http\Services\PriceHistoricalService;
 use App\Integrations\OpnIntegration;
+use App\Models\ComboConcept;
+use App\Models\Concept;
 use App\Models\PriceHistorical;
+use App\Providers\Addons\Facades\JWTAuth;
 use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Mssql\ConceptsRepository;
-use App\Repositories\Mssql\PriceListRepository;
-use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\ConceptsStockRepository;
-use App\Repositories\Mssql\PriceHistoricalRepository;
 use App\Repositories\Mssql\IntegrationPubConfigRepository;
 use App\Http\Services\CalculateService;
+use App\Models\PaymentsDetail;
+use App\Models\Subscription;
+use App\Repositories\Mongo\LimitationsMongoRepository;
+use App\Repositories\Mssql\InventariosRepository;
+use App\Repositories\Mssql\KardexRepository;
+use App\Repositories\Mssql\PriceHistoricalRepository;
+use App\Repositories\Mssql\PriceListRepository;
+use App\Traits\ConceptTrait;
 
 class ConceptService extends Service
 {
@@ -91,12 +90,12 @@ class ConceptService extends Service
         if ($concept->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($concept->IDConcepto);
     }
 
-    public function update($conceptDb, $payload, $id)
+    public function update($conceptDb, $payload, $id, $variantChild  = false)
     {
-
         foreach ($payload as $key => $value) {
             if ($conceptDb->{$key} != $value) $conceptDb->{$key} = $value;
         }
+
 
         if ($updatePrice = $conceptDb->isDirty('CostoInterno', 'PrecioUnitario', 'Rentabilidad', 'PrecioFinal')) {
             $conceptDb->FechaModificacionPrecio = $this->parseTimestamp(date('Y-m-d H:i:s'));
@@ -113,7 +112,7 @@ class ConceptService extends Service
 
         $this->kardex->saveKardex(
             concept: $conceptDb,
-            moveType: MoveType::ACT->value
+            moveType: StockMovementTypeEnum::ActualizacionCosto,
         );
 
         $this->kardex->reprocessPPP($conceptDb->IDConcepto);
@@ -123,10 +122,26 @@ class ConceptService extends Service
         $this->subscription->recalculateSubscription($conceptDb->IDConcepto, $conceptDb->PrecioUnitario);
         //unset($conceptDb->stock);
 
-        if($payload["Estado"] === "I" && $payload["Tipo"] != "C") $this->disableCombo($id);
+        if($payload["Estado"] === "I" && $payload["Tipo"] != "C") $disableCombos = $this->disableCombo($id) ?? 0;
+
+        
+        //Nueva logica de limitaciones
+        if ($conceptDb->isDirty('Estado') && JWTAuth::hasLimitations()) {
+            $limitations = new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country());
+
+            //Logica para evitar que corte la ejecucion en variantes
+            if ($variantChild && !$limitations->getLimitationUsages('skus') && $payload['Estado'] == 'A')
+                return null;
+
+            if ($payload['Estado'] == 'A') $limitations->addLimitationUsage('skus', JWTAuth::plan());
+            if ($payload['Estado'] == 'I') $limitations->subtractLimitationUsage('skus', JWTAuth::plan());
+            
+            //Si el concepto desactivo combos, agrega usos
+            if (!empty($disableCombos)) $limitations->subtractLimitationUsage('skus', JWTAuth::plan(), $disableCombos);
+        }
 
         $conceptDb->save();
-        
+
         if ($updatePrice) {
             $this->conceptPrice->updateConcept($conceptDb->IDConcepto);
             if ($conceptDb->Tipo != "C") {
@@ -209,6 +224,7 @@ class ConceptService extends Service
         $payload['Descripcion'] = $payload["Descripcion"] ?? "";
         $payload['Foto'] = $payload["Foto"] ?? null;
         $payload['CodigoProveedor'] = $payload["CodigoProveedor"] ?? null;
+        $payload['IDTasaIva'] = $payload["IDTasaIva"] ?? null;
 
         if(JWTAuth::country() !== 'ar')
             unset($payload["AplicaRG5329"]);
@@ -223,7 +239,7 @@ class ConceptService extends Service
 
 
     public function getProductsIdsByCurrency(int $currencyId): \Illuminate\Database\Eloquent\Collection
-    {   
+    {
         return $this->repository->getProductsIdsByCurrency($currencyId);
     }
 
@@ -231,7 +247,7 @@ class ConceptService extends Service
     private function disableCombo($id){
         $combos = ComboConcept::where('IDConceptoItem', $id)->pluck('IDConceptoCombo')->toArray();
         if ($combos) {
-           return Concept::whereIn('IDConcepto', $combos)->update(['Estado' => 'I']);
+           return Concept::whereIn('IDConcepto', $combos)->where('Estado','A')->update(['Estado' => 'I']);
         }
     }
 }

@@ -3,6 +3,7 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\CollectionDetail;
+use Illuminate\Database\Eloquent\Builder;
 
 class CollectionDetailRepository
 {
@@ -12,7 +13,7 @@ class CollectionDetailRepository
      * @param int $receiptId The ID of the receipt.
      * @return float The total amount collected.
      */
-    public static function getTotalCollected(int $receiptId): float
+    public function getTotalCollected(int $receiptId): float
     {
         $total = CollectionDetail::where('IDComprobante', $receiptId)
             ->pluck('Importe')
@@ -27,8 +28,18 @@ class CollectionDetailRepository
      * @param int $invoiceId
      * @return bool $hasCharges
      */
-    public static function hasAssociatedCharges(int $invoiceId): bool
+    public function hasAssociatedCharges(int $invoiceId): bool
     {
         return CollectionDetail::where('IDComprobante', $invoiceId)->exists();
+    }
+
+    public function getAll(int $invoiceId, int $userId): \Illuminate\Database\Eloquent\Collection|array
+    {
+        return CollectionDetail::with(['collection.salesPoint'])
+        ->where('IDComprobante', $invoiceId)
+            ->whereHas('collection', function (Builder $query) use ($userId) {
+                $query->where('IDUsuario', $userId);
+            })
+            ->get();
     }
 }

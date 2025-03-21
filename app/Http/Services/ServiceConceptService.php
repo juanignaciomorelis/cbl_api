@@ -7,6 +7,7 @@ use App\Models\Persona;
 use App\Models\Currency;
 use App\Models\ComboConcept;
 use App\Models\PlanDeCuenta;
+use App\Models\Rate;
 use App\Traits\ConceptTrait;
 use App\Http\Services\Service;
 use Illuminate\Support\Facades\DB;
@@ -14,6 +15,7 @@ use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\ProductRepository;
 use App\Providers\Addons\Facades\Transactions;
+use App\Repositories\Mongo\LimitationsMongoRepository;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\ConceptsStockRepository;
 use App\Repositories\Redis\OpnRedis;
@@ -31,6 +33,11 @@ Class ServiceConceptService extends Service{
     use ConceptTrait;
     
     public function store($payload, $isVariant = false, $isJob = false){
+        $limitation = new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country());
+        if (JWTAuth::hasLimitations() && !$limitation->getLimitationUsages('skus')) {
+            if ($isJob) return  new ContabiliumException(['LIMITATIONS_MAX_USAGE']);
+            else throw new ContabiliumException('LIMITATIONS_MAX_USAGE');
+        }
 
         $errors = [];
         if(!isset($payload['Tipo'])) $payload = [...$payload, ...["Tipo" => "S"]];
@@ -53,7 +60,9 @@ Class ServiceConceptService extends Service{
                 if(($payload['IDPlanDeCuentaVentas'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
                 if(($payload['IDPlanDeCuentaMercaderia'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
             }
-        } 
+
+            if($payload['IDTasaIva'] && !Rate::where('IDTasaIva', $payload['IDTasaIva'])->first()) $errors = [...$errors, 'CONCEPT_RATE_ERROR'];
+        }
 
         if($isJob && !empty($errors))
             return $this->checkErrors($errors, $isJob);
@@ -62,10 +71,11 @@ Class ServiceConceptService extends Service{
 
         $this->conceptService->sanitize($payload);
 
-        $concept = Transactions::createSql(new Concept, $payload);    
+        $concept = Transactions::createSql(new Concept, $payload);
 
         $this->conceptService->store($concept);
 
+        if ($payload['Estado'] == 'A') $limitation->addLimitationUsage('skus', JWTAuth::plan());
         return ["id" => $concept->IDConcepto];
         
     }
@@ -81,7 +91,6 @@ Class ServiceConceptService extends Service{
     }
 
     public function update($payload, $id, $isVariant = false, $isJob = false){
-
         $comboItems = null;
         $errors = [];
         if(!isset($payload['Tipo'])) $payload = [...$payload, ...["Tipo" => "S"]];
@@ -111,9 +120,18 @@ Class ServiceConceptService extends Service{
                 if(($payload['IDPlanDeCuentaVentas'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
                 if(($payload['IDPlanDeCuentaMercaderia'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
             }
+            
+            if($payload['IDTasaIva'] && !Rate::where('IDTasaIva', $payload['IDTasaIva'])->first()) $errors = [...$errors, 'CONCEPT_RATE_ERROR'];
+
+            //Validacion de limitaciones
+            if (JWTAuth::hasLimitations()) {
+                $limitations = (new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country()))->getLimitationUsages('skus');
+                if (!$limitations && $payload['Estado'] == 'A' && $conceptDb->Estado != 'A') $errors = [...$errors, 'LIMITATIONS_MAX_USAGE'];
+            }
+
         } else {
             $conceptDb = $this->repository->getConceptWithRelations($id);
-        }        
+        }
         
         //Condicional que aplica para importacion masiva
         if($isJob && !empty($errors))
@@ -123,6 +141,7 @@ Class ServiceConceptService extends Service{
         
         $this->conceptService->sanitize($payload);
 
+        // ¿Por qué hace esto?
         //DB::connection(JWTAuth::country())->transaction(function() use ($conceptDb, $payload, $id){
 
             ComboConcept::where("IDConceptoCombo", $id)->delete();

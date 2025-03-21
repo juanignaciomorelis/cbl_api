@@ -69,6 +69,7 @@ class VariantRequest extends FormRequest
             'variant.*.profitability' => 'nullable|numeric|min:0|decimal:0,3',
             'variant.*.unitPrice' => 'required|numeric|min:0|decimal:0,3',
             'variant.*.iva' => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
+            'variant.*.ivaRateId' => 'nullable|integer',
             'variant.*.minStock' => 'nullable|integer|min:0|max_digits:10',
             'variant.*.stock' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required', 'nullable'),
             'variant.*.stock.*.stock' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|numeric|min:0|decimal:0,4', 'nullable'),
@@ -85,7 +86,8 @@ class VariantRequest extends FormRequest
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
             'observations' => 'nullable|string',
             //¿Que debería pasar si no es Arg?
-            'providerCode' => 'nullable|string|max:50'
+            'providerCode' => 'nullable|string|max:50',
+            'ivaRateId' => 'nullable|integer'
         ];
     }
 
@@ -118,6 +120,7 @@ class VariantRequest extends FormRequest
             'variant.*.profitability' => 'nullable|numeric|min:0|decimal:0,3',
             'variant.*.unitPrice' => 'required|numeric|min:0|decimal:0,3',
             'variant.*.iva' => [Rule::in($this->ivaByCountry()), 'required', 'numeric', 'min:0', 'decimal:0,3'],
+            'variant.*.ivaRateId' => 'nullable|integer',
             'variant.*.minStock' => 'nullable|integer|min:0|max_digits:10',
             'variant.*.stock' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required', 'nullable'),
             'variant.*.stock.*.stock' => Rule::when($this->type == 'P'&& (JWTAuth::hasRole("INVENTORIES") || JWTAuth::hasPermission("MODIFICATION_STOCK")), 'required|numeric|min:0|decimal:0,4', 'nullable'),
@@ -135,7 +138,8 @@ class VariantRequest extends FormRequest
             'RG5329' => Rule::when((JWTAuth::country() === 'ar') ,'required|boolean', 'nullable'),
             'observations' => 'nullable|string',
             //¿Que debería pasar si no es Arg?
-            'providerCode' => 'nullable|string|max:50'
+            'providerCode' => 'nullable|string|max:50',
+            'ivaRateId' => 'nullable|integer'
         ];
     }
 
@@ -242,13 +246,11 @@ class VariantRequest extends FormRequest
             }
         }
 
-        $this->merge(['variant' => $variants]);      
+        $this->merge(['variant' => $variants]);
     }
     
     private function countVariantsValidate(){
-
         $attributes = [];
-
         foreach($this->input('attribute') as $value) {
             $attributes[$value['id']][] = $value['item'];
         }
@@ -260,7 +262,22 @@ class VariantRequest extends FormRequest
             3 => count($attributes[array_keys($attributes)[0]]) * count($attributes[array_keys($attributes)[1]]) * count($attributes[array_keys($attributes)[2]])
         };
         
-        if($attributeCount != count($this->input('variant'))) throw new ContabiliumException('ATTRIBUTE_AND_VARIANT_COUNT');
+        /* COMENTARIO
+            A tener en cuenta lo siguiente : Cada variante esta formada por la convinación de los items de los Atributos.
+            En base a eso, se estima que la cantidad de variantes es exactamente (if(!=)) el resultado de la multiplicacion de los ItemsAtributos (Ver la logica de arriba)
+            Sin embargo, por la nueva logica de  limitaciones el resultado puede ser menor. Por lo cual se agrega una nueva validacion mas especifica en caso de ser un usuario con limitaciones,
+            Se espera que el resultado sea menor y se valida que esten presentes todos los items esperados ('attribute.*.item') en los items de las variantes formadas ('variant.*.childrenAttributes.*.item')
+        */
+        if($attributeCount != ($variantCount = count($this->input('variant')))){
+                if (!JWTAuth::hasLimitations()
+                    || $variantCount > $attributeCount
+                    || !empty(array_diff(
+                        $this->input('attribute.*.item'),
+                        $this->input('variant.*.childrenAttributes.*.item')
+                    ))
+                ) throw new ContabiliumException('ATTRIBUTE_AND_VARIANT_COUNT');
+        }
+            
 
         //comprueba que en childrenAttributes no se pongan atributos o items que no esten dentro del parametro attribute
         foreach($this->input('variant') as $variant) {
@@ -269,7 +286,6 @@ class VariantRequest extends FormRequest
                     throw new ContabiliumException('ATTRIBUTE_AND_VARIANT_NOT_MATCH');
             }
         }
-        
     }
 
     private function notPermitRG(){
@@ -288,6 +304,6 @@ class VariantRequest extends FormRequest
             if($urlType == 'jpeg') $urlType = substr(htmlspecialchars($this->image), -5);
             
             if( $urlProtocol != 'https' || !in_array($urlType, config('concepts.imageType'))) throw new ContabiliumException('IMAGE_URL_ERROR');
-        }      
+        }
     }
 }

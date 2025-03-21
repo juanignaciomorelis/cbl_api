@@ -1,0 +1,96 @@
+<?php
+
+namespace App\Repositories\Mssql;
+
+use App\Domain\DTO\Ar\CollectionDetailDTO;
+use App\Domain\DTO\Ar\CollectionsPaymentMethodDTO;
+use App\Domain\DTO\CollectionDTOInterface;
+use App\Models\CollectionModel;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\DB;
+
+class CollectionRepository
+{
+    public function getCollectionById(?int $collectionId): ?CollectionModel
+    {
+        if (!$collectionId) {
+            return null;
+        }
+        return CollectionModel::with(['collectionDetails', 'collectionPaymentMethod.receipt'])->find($collectionId);
+    }
+
+    public function checkCollectionExistence(string $type, int $pointOfSaleId, int $number): bool
+    {
+        return CollectionModel::where('Tipo', $type)
+            ->where('IDPuntoVenta', $pointOfSaleId)
+            ->where('Numero', $number)
+            ->exists();
+    }
+    public function reconciledCollection(CajasRepository $boxRepository, ?int $collectionId): bool
+    {
+        if (!$collectionId) {
+            return false;
+        }
+
+        $collection = CollectionModel::with('collectionPaymentMethod')->find($collectionId);
+        if (!$collection) {
+            return false;
+        }
+
+        return $this->validatePaymentMethods($boxRepository, $collection);
+    }
+
+    public function getNextCollectionNumber(string $type, int $userId): string
+    {
+        $defaultNumber = $this->getDefaultNumberForUser($userId);
+        $maxNumber = CollectionModel::where('Tipo', $type)->max('Numero');
+
+        return $maxNumber !== null ? str_pad($maxNumber + 1, 8, '0', STR_PAD_LEFT) : $defaultNumber;
+    }
+
+    public function createCollectionWithDetailsAndPaymentMethod(CollectionDTOInterface $collectionDTO): void
+    {
+        DB::transaction(function () use ($collectionDTO) {
+            $collection = CollectionModel::create($collectionDTO->toArray());
+            foreach ($collectionDTO->getCollectionDetail() as $detail) {
+                if ($detail instanceof CollectionDetailDTO) {
+                    $detail->setCollectionId($collection->IDCobranza);
+                    $collection->collectionDetails()->create($detail->toArray());
+                }
+            }
+
+            foreach ($collectionDTO->getCollectionPaymentMethod() as $paymentMethod) {
+                if ($paymentMethod instanceof CollectionsPaymentMethodDTO) {
+                    $paymentMethod->setCollectionId($collection->IDCobranza);
+                    $collection->collectionPaymentMethod()->create($paymentMethod->toArray());
+                }
+            }
+        });
+    }
+
+    private function getDefaultNumberForUser(int $userId): string
+    {
+        $defaultNumbers = [
+            2157 => "00001000",
+        ];
+
+        return $defaultNumbers[$userId] ?? "00000001";
+    }
+
+    private function validatePaymentMethods(CajasRepository $boxRepository, $collection): bool
+    {
+        return collect($collection->collectionPaymentMethod)
+            ->filter(fn($paymentMethod) => $this->hasValidCashRegister($boxRepository, $collection->FechaCobranza, $paymentMethod))
+            ->isNotEmpty();
+    }
+
+    private function hasValidCashRegister(CajasRepository $boxRepository, $collectionDate, $idCaja): bool
+    {
+        return $idCaja && $this->isValidCashRegister($boxRepository, $collectionDate, $idCaja);
+    }
+
+    private function isValidCashRegister(CajasRepository $boxRepository, Carbon $date, int $cashRegisterId): bool
+    {
+        return $boxRepository->validateArcheoDate($date, $cashRegisterId);
+    }
+}

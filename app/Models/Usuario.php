@@ -2,20 +2,16 @@
 
 namespace App\Models;
 
-use App\Models\Caja;
-use App\Models\Heading;
-use App\Models\Monedas;
-use App\Models\Rounding;
-use App\Models\PlanesPagos;
-use App\Models\PuntosDeVenta;
-use App\Models\CondicionesVenta;
-use App\Models\UsuariosAdicionales;
-use App\Models\ConfiguracionUsuario;
-use App\Models\UsuariosConfirmacion;
-use Illuminate\Database\Eloquent\Model;
+use App\Enums\ReceiptTypeEnum;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 
-
+/**
+ * Class Usuario
+ * @package App\Models
+ *
+ * @property int $IDUsuario
+ */
 class Usuario extends Model
 {
     use HasFactory;
@@ -173,5 +169,50 @@ class Usuario extends Model
     public function priceList()
     {
         return $this->hasMany(PriceList::class, 'IDUsuario', 'IDUsuario');
+    }
+
+    public function city()
+    {
+        return $this->belongsTo(City::class, 'IDCiudad', 'IDCiudad');
+    }
+
+    public function province()
+    {
+        return $this->belongsTo(Province::class, 'IDProvincia', 'IDProvincia');
+    }
+
+    public function country()
+    {
+        return $this->belongsTo(Country::class, 'IDPais', 'IDPais');
+    }
+
+    private function allowSaleWithoutStock()
+    {
+        return $this->VenderSinStock;
+    }
+
+    public function isCorporatePlan()
+    {
+        return $this->UsaPlanCorporativo;
+    }
+
+    public function canAccessReceiptType(ReceiptTypeEnum $receiptType): bool
+    {
+        return in_array($receiptType, $this->getAllowedReceiptTypes());
+    }
+
+    public function getAllowedReceiptTypes(): array
+    {
+        return match (strtoupper($this->CondicionIva)) {
+            'RI' => [ReceiptTypeEnum::FCB, ReceiptTypeEnum::NDB, ReceiptTypeEnum::NCB, ReceiptTypeEnum::COT, ReceiptTypeEnum::NCT],
+            'EX', 'MO' => [ReceiptTypeEnum::FCC, ReceiptTypeEnum::NDC, ReceiptTypeEnum::NCC, ReceiptTypeEnum::COT, ReceiptTypeEnum::NCT],
+            'NI' => [ReceiptTypeEnum::COT, ReceiptTypeEnum::NCT],
+            default => [],
+        };
+    }
+
+    public function isContabiliumUser(): bool
+    {
+        return str_contains($this->Email, '@contabilium.com');
     }
 }

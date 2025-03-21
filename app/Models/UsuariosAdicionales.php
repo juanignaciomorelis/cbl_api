@@ -2,11 +2,14 @@
 
 namespace App\Models;
 
-use App\Models\CustomRoles;
-use Illuminate\Database\Eloquent\Model;
-use App\Models\RolesUsuariosAdicionales;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Model;
 
+/**
+ * @property int $IDUsuarioAdicional
+ * @property int $IDUsuario
+ * @property float $PorcentajeComision
+ */
 class UsuariosAdicionales extends Model
 {
     use HasFactory;
@@ -78,6 +81,6 @@ class UsuariosAdicionales extends Model
 
     public function salePointAdditionalUser()
     {
-        return $this->hasMany(Budget::class, 'IDUsuarioAdicional', 'IDUsuarioAdicional');
+        return $this->hasMany(SalePointsAdditionalUsers::class, 'IDUsuarioAdicional', 'IDUsuarioAdicional');
     }
 }

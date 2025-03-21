@@ -2,19 +2,16 @@
 
 namespace App\Rules\Receipt;
 
-use Arr;
+use App\Models\Receipt;
+use App\Traits\AssociatedReceiptTrait;
+use Illuminate\Contracts\Validation\Rule;
 
-class ValidateAssociatedReceiptIssuedE extends ValidateAssociatedReceipt
+class ValidateAssociatedReceiptIssuedE implements Rule
 {
+    use AssociatedReceiptTrait;
 
-    /**
-     * Create a new rule instance.
-     *
-     * @return void
-     */
-    public function __construct(int $userId, array $data)
+    public function __construct(private readonly ?Receipt $receipt = null)
     {
-        parent::__construct($userId, $data);
     }
 
     /**
@@ -26,21 +23,20 @@ class ValidateAssociatedReceiptIssuedE extends ValidateAssociatedReceipt
      */
     public function passes($attribute, $value): bool
     {
-        if (!Arr::has($this->data, ['person_id'])
-            && $this->validateAssociatedReceiptSpace($value)
-            && $this->validateAssociatedReceiptHyphen($value)) {
+
+        if (empty($this->receipt)) {
             return true;
         }
 
-        $invoice = $this->findReceiptByTypes($value);
-
-        if (empty($invoice)) {
-            return true;
-        }
-        if ($invoice->Modo === 'E' && !$invoice->FechaCAE) {
+        if ($this->receipt->Modo === 'E' && empty($this->receipt->FechaCAE)) {
             return false;
         }
 
         return true;
+    }
+
+    public function message()
+    {
+        // TODO: Implement message() method.
     }
 }

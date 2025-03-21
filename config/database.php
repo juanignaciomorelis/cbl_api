@@ -122,6 +122,11 @@ return [
             // 'encrypt' => env('DB_ENCRYPT', 'yes'),
             // 'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
         ],
+        'limitations' => [
+            'driver' => 'mongodb',
+            'dsn' => env('MONGODB_CONNECTION_STRING'),
+            'database' => 'limitations'
+        ],
 
 
         //BASE DE DATOS PARA CHILE
@@ -229,7 +234,15 @@ return [
             'port' => env('REDIS_PORT_OPN', '6379'),
             'database' => env('REDIS_DB_OPN', '0'),
         ],
-
+        
+        'ttl' => [
+            'url' => env('REDIS_URL'),
+            'host' => env('REDIS_HOST', '127.0.0.1'),
+            'username' => env('REDIS_USERNAME'),
+            'password' => env('REDIS_PASSWORD'),
+            'port' => env('REDIS_PORT', '6379'),
+            'database' => env('REDIS_CACHE_DB', '2'),
+        ]
     ],
 
 ];

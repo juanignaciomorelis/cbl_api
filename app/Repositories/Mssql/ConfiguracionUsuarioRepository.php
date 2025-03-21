@@ -23,7 +23,7 @@ class ConfiguracionUsuarioRepository extends ConfiguracionUsuario
         return ConfiguracionUsuario::on($this->country)->withoutGlobalScope(UserScope::class)->where('IDUsuario', $this->user_id)->where('Nombre', 'TipoDeCambioGlobal')->first();
     }
 
-    public function createChangeType(float $changeTypeValue)
+    public function createChangeType($changeTypeValue)
     {
         return ConfiguracionUsuario::on($this->country)->create(
             [
@@ -34,7 +34,7 @@ class ConfiguracionUsuarioRepository extends ConfiguracionUsuario
         );
     }
 
-    public function updateChangeType(ConfiguracionUsuario $userConfig, float $changeTypeValue)
+    public function updateChangeType(ConfiguracionUsuario $userConfig, $changeTypeValue)
     {
         return $userConfig->update(['Valor' => $changeTypeValue]);
     }
@@ -90,5 +90,10 @@ class ConfiguracionUsuarioRepository extends ConfiguracionUsuario
 
     public function getUserLabelConfig(){
         return ConfiguracionUsuario::on($this->country)->where([['IDUsuario', $this->user_id],['Nombre','ConfiguracionEtiquetas']])->first();
+    }
+
+
+    public function getVPS(){
+        return ConfiguracionUsuario::on($this->country)->where([['IDUsuario', $this->user_id],['Nombre','VPS']])->first();
     }
 }

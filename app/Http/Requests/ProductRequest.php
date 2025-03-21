@@ -60,6 +60,7 @@ class ProductRequest extends FormRequest
             'image' => 'nullable|url|max:150',
             //¿Que debería pasar si no es Arg?
             'providerCode' => 'nullable|string|max:50',
+            'ivaRateId' => 'nullable|integer'
         ];
     }
     
@@ -89,6 +90,7 @@ class ProductRequest extends FormRequest
             'image' => 'nullable|url|max:150',
             //¿Que debería pasar si no es Arg?
             'providerCode' => 'nullable|string|max:50',
+            'ivaRateId' => 'nullable|integer'
         ];
     }
  
@@ -142,7 +144,8 @@ class ProductRequest extends FormRequest
             "RG5329" => "AplicaRG5329",
             "stock" => "stock",
             "image" => "Foto",
-            'providerCode' => 'CodigoProveedor'
+            'providerCode' => 'CodigoProveedor',
+            'ivaRateId' => 'IDTasaIva'
         ];
     }
 
