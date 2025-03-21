@@ -26,12 +26,16 @@ class ValidateCorrelative implements Rule
      * @param  mixed  $value
      * @return bool
      */
-    public function passes($attribute, $value)
+    public function passes($attribute, $value): bool
     {
         foreach (['mode', 'salePointId', 'fceMiPYME', 'personId', 'typeReceipt'] as $key) {
             if (!isset($this->data[$key])) {
                 return true;
             }
+        }
+
+        if (!is_numeric($value)) {
+            return true;
         }
 
         if (empty($this->data['id']) && ReceiptTypeEnum::COT->notEquals($this->data['typeReceipt']) && ModeTypeEnum::E->notEquals($this->data['mode'])) {
@@ -51,10 +55,9 @@ class ValidateCorrelative implements Rule
     /**
      * Get the validation error message.
      *
-     * @return string
+     * @return void
      */
-    public function message()
+    public function message(): void
     {
-        return '';
     }
 }

@@ -436,6 +436,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     {
         $status = data_get($data, 'status');
         return [
+            'numeric',
             Rule::requiredIf(!empty($status) && ReceiptStatusEnum::Issued->equals($status) && ModeTypeEnum::E->notEquals($data['mode'])),
             new ValidateCorrelative(Arr::only($data, ['id', 'mode', 'salePointId', 'typeReceipt', 'fceMiPYME', 'personId'])),
             new ReceiptTypeAndModeValidatorRule($data['mode'] ?? null, $data['typeReceipt'] ?? null),
