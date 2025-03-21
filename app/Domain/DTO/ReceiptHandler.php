@@ -128,7 +128,7 @@ class ReceiptHandler
         }
 
         if (ModeTypeEnum::E->notEquals($payload['mode'])) {
-            return $payload['number'] ?? '0';
+            return $payload['number'] ?? $this->receiptRepository->getNextReceiptNumber($payload['typeReceipt'], $userId, $payload['salePointId']);
         }
 
         if (ReceiptStatusEnum::Draft->equals(data_get($payload, 'status'))) {

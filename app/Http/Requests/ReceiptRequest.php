@@ -6,6 +6,7 @@ use App\Domain\DTO\InvoiceDTOInterface;
 use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Domain\Validation\ReceiptValidationInterface;
 use App\Domain\Validation\ReceiptValidationStrategyFactory;
+use App\Enums\ModeTypeEnum;
 use App\Enums\ReceiptStatusEnum;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ValidationErrorProcessingException;
@@ -90,7 +91,7 @@ class ReceiptRequest extends FormRequest
         }
         $this->merge([
             'inventoryId' => $this->input('inventoryId') ?? resolve(InventariosRepository::class)->getInventoryByUserAndDefault($this->user->IDUsuario),
-            'status' => strtoupper($this->input('status', ReceiptStatusEnum::Draft->value)),
+            'status' => $this->resolveStatus(),
             'saleOrderId' => $this->input('saleOrderId') === 0 ? null : $this->input('saleOrderId'),
             'sellerId' => $this->input('sellerId') === 0 ? null : $this->input('sellerId'),
             'typeReceipt' => strtoupper($this->input('typeReceipt')),
@@ -217,4 +218,21 @@ class ReceiptRequest extends FormRequest
     {
         throw_if($this->invoiceDTO->getTotal() <= 0, new ContabiliumException('INVOICE_TOTAL_ZERO_NOT_ALLOWED'));
     }
+
+    private function resolveStatus(): ?string
+    {
+        if ($this->isCounterfoilMode()) {
+            return null;
+        }
+
+        $statusInputValue = strtoupper($this->input('status', ReceiptStatusEnum::Draft->value));
+        return $statusInputValue;
+    }
+
+    private function isCounterfoilMode(): bool
+    {
+        $mode = strtoupper($this->input('mode'));
+        return ModeTypeEnum::T->equals($mode);
+    }
+
 }
