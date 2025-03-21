@@ -264,7 +264,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             $messages = array_merge($messages, $this->receiptDetailValidation->getMessages());
         }
 
-        if (!empty($this->data['taxes']) && !in_array($this->data['receiptType'], ReceiptTypeEnum::typeOfExport())) {
+        if (!empty($this->data['taxes']) && !in_array($this->data['typeReceipt'], ReceiptTypeEnum::typeOfExport())) {
             $messages = array_merge($messages, $this->receiptTaxesValidation->getMessages());
         }
 
@@ -437,8 +437,8 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         $status = data_get($data, 'status');
         return [
             Rule::requiredIf(!empty($status) && ReceiptStatusEnum::Issued->equals($status) && ModeTypeEnum::E->notEquals($data['mode'])),
-            new ValidateCorrelative(Arr::only($data, ['id', 'mode', 'salePointId', 'type', 'fceMiPYME'])),
-            new ReceiptTypeAndModeValidatorRule($data['mode'] ?? null, $data['type'] ?? null),
+            new ValidateCorrelative(Arr::only($data, ['id', 'mode', 'salePointId', 'typeReceipt', 'fceMiPYME', 'personId'])),
+            new ReceiptTypeAndModeValidatorRule($data['mode'] ?? null, $data['typeReceipt'] ?? null),
             new CheckReceiptAttributesRule($data),
         ];
     }
@@ -471,7 +471,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
     private function getAssociatedReceiptRule(InvoiceDTOInterface $invoiceDTO, array $data): array
     {
-        $isRequired = ReceiptTypeEnum::isCreditNote($data['type'] ?? null) || ReceiptTypeEnum::isDebitNote($data['type'] ?? null);
+        $isRequired = ReceiptTypeEnum::isCreditNote($data['typeReceipt'] ?? null) || ReceiptTypeEnum::isDebitNote($data['typeReceipt'] ?? null);
 
         return [
             'nullable',
@@ -489,7 +489,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'required',
             'integer',
             $this->createExistsRule('Inventarios', 'IDInventario', ['IDUsuario' => $this->user->IDUsuario, 'Activo' => 1]),
-            new ValidInventory($this->user, $this->data['id'] ?? null, $this->data['items'] ?? [], $this->data['channel'] ?? null, $this->data['type'] ?? null),
+            new ValidInventory($this->user, $this->data['id'] ?? null, $this->data['items'] ?? [], $this->data['channel'] ?? null, $this->data['typeReceipt'] ?? null),
         ];
     }
 
@@ -513,7 +513,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'person.code' => [
                 'nullable',
                 'string',
-                new ValidateCode($userId, Arr::get($data, 'type')),
+                new ValidateCode($userId, Arr::get($data, 'typeReceipt')),
             ],
             'person.countryId' => 'nullable|integer',
             'person.provinceId' => 'nullable|integer',
@@ -563,7 +563,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             new ValidateAssociatedReceiptIssued($receipt),
             new ValidateAssociatedReceiptIssuedE($receipt),
             new CreditNoteTotalRule($data['currencyId'] ?? null, $invoiceDTO, $receipt),
-            new ValidateNCPartialRule((int)$data['id'] ?? null, $invoiceDTO, $receipt),
+            new ValidateNCPartialRule(isset($data['id']) ? (int)$data['id'] : null, $invoiceDTO, $receipt),
         ];
     }
 
@@ -579,7 +579,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             $this->data['personId'],
             intval($point),
             intval($number),
-            $this->getReceiptType($this->data['type'])
+            $this->getReceiptType($this->data['typeReceipt'])
         );
     }
 }

@@ -28,7 +28,7 @@ class ValidateAssociatedReceiptType implements Rule
 
         if ($this->validateAssociatedReceiptSpace($value)) {
             $receiptSpace = $this->getAssociatedReceiptSpace($value);
-            $allowedReceiptTypes = $this->getReceiptType($this->data['receiptType']);
+            $allowedReceiptTypes = $this->getReceiptType($this->data['typeReceipt']);
             return $this->isReceiptTypeDisallowed($receiptSpace, $allowedReceiptTypes);
         }
         return true;
