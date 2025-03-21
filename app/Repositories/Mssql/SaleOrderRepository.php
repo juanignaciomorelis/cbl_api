@@ -96,6 +96,19 @@ class SaleOrderRepository
         });
     }
 
+    public function getByCustomerId(int $customerId)
+    {
+        return SaleOrder::select('IDOrdenVenta', 'NroOrden')
+            ->where('IDPersonaComprador', $customerId)
+            ->where('Estado', 'Pendiente')
+            ->orderBy('NroOrden', 'desc')
+            ->get()
+            ->map(fn($saleOrder) => [
+                'id' => (int)$saleOrder->IDOrdenVenta,
+                'number' => $saleOrder->NroOrden,
+            ]);
+    }
+
     /**
      * Set the limit for the query results.
      *

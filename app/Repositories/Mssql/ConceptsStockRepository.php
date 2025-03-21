@@ -2,7 +2,7 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\ConceptStock;
-use App\Models\Inventario;
+use Illuminate\Support\Facades\DB;
 
 class ConceptsStockRepository{
     
@@ -17,8 +17,12 @@ class ConceptsStockRepository{
         return ["stock" => $stock, "reservoir" => $reservoir];
     }
 
-    public function updateAllStocksByConcepts(array $ids) {
+    public function updateAllStocksByConcepts(array $ids){
         return ConceptStock::whereIn('IDConcepto', $ids)
-                           ->update(['Stock' => 0, 'StockMinimo' => null, 'Reserva' => 0]);
+                            ->update([
+                                'Stock' => DB::raw("CASE WHEN Stock > 0 THEN 0 ELSE Stock END"),
+                                'StockMinimo' => DB::raw("CASE WHEN StockMinimo > 0 THEN NULL ELSE StockMinimo END"),
+                                'Reserva' => DB::raw("CASE WHEN Reserva > 0 THEN 0 ELSE Reserva END"),
+                            ]);
     }
 }

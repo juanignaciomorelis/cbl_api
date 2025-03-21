@@ -3,16 +3,15 @@
 namespace App\Models;
 
 use App\Models\Scopes\CountryScope;
-use App\Models\Scopes\UserScope;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 
-class Entry extends MasterModel
+class OriginPos extends MasterModel
 {
     use HasFactory;
 
-    protected $table = 'Asientos';
+    protected $table = 'OrigenPos';
     public $timestamps = false;
-    protected $primaryKey = 'IDAsiento';
+    protected $primaryKey = 'ID';
     public $incrementing = true;
     protected $keyType = 'int';
     protected $guarded = [];
@@ -20,6 +19,5 @@ class Entry extends MasterModel
     public static function booted(): void
     {
         static::addGlobalScope(new CountryScope);
-        static::addGlobalScope(new UserScope);
     }
 }

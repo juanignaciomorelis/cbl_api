@@ -2,8 +2,17 @@
 
 namespace App\Rules\Receipt;
 
-class ValidateAssociatedReceiptType extends ValidateAssociatedReceipt
+use App\Traits\AssociatedReceiptTrait;
+use Illuminate\Contracts\Validation\Rule;
+
+class ValidateAssociatedReceiptType implements Rule
 {
+    use AssociatedReceiptTrait;
+
+    public function __construct(private ?array $data = [])
+    {
+    }
+
     /**
      * Determine if the validation rule passes.
      *
@@ -31,5 +40,9 @@ class ValidateAssociatedReceiptType extends ValidateAssociatedReceipt
             return in_array($type, $allowedReceiptTypes);
         }
         return false;
+    }
+
+    public function message()
+    {
     }
 }

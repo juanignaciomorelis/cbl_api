@@ -19,4 +19,9 @@ class IntegrationPubConfig extends Model
         static::addGlobalScope(new CountryScope);
         static::addGlobalScope(new UserScope);
     }
+    
+    public function integration()
+    {
+        return $this->belongsTo(Integration::class, 'IDIntegracion', 'IDIntegracion');
+    }
 }

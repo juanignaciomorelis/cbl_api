@@ -89,5 +89,6 @@ return [
     'massiveProcess' => [
         'name' => 'ActualizarMasivamenteProductosYServicios',
         'table' => 'LogProcesosMasivos'
-    ]
+    ],
+    'ttl' => 21600
 ];

@@ -50,6 +50,7 @@ class Inventario extends MasterModel
      */
     protected $guarded = [];
 
+    protected $appends = ['isLastBilled'];
 
     public function usuario()
     {
@@ -71,5 +72,20 @@ class Inventario extends MasterModel
     {
         return $query->where('Activo', 1);
     }
-    
+
+    public function receipt()
+    {
+        return $this->hasOne(Receipt::class, 'IDInventario', 'IDInventario');
+    }
+
+    public function getIsLastBilledAttribute()
+    {
+        return $this->attributes['isLastBilled'] ?? "0";
+    }
+
+    public function setIsLastBilledAttribute($value)
+    {
+        $this->attributes['isLastBilled'] = $value;
+    }
+
 }

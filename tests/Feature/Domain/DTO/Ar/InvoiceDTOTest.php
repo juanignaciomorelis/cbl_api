@@ -100,8 +100,8 @@ class InvoiceDTOTest extends TestCase
         // Call the constructor with parameters
         $dto = new InvoiceDTO(
             user: $user,
+            country: 'ar',
             email: $email,
-            planEndDate: $planEndDate,
             payload: $payload,
             vatCalculator: $this->vatCalculator,
             receiptHandler: $this->receiptHandler,
@@ -247,8 +247,8 @@ class InvoiceDTOTest extends TestCase
         // Call the constructor with parameters
         $dto = new InvoiceDTO(
             user: $user,
+            country: 'ar',
             email: $email,
-            planEndDate: $planEndDate,
             payload: $payload,
             vatCalculator: $this->vatCalculator,
             receiptHandler: $this->receiptHandler,
@@ -340,8 +340,8 @@ class InvoiceDTOTest extends TestCase
         // Call the constructor with parameters
         $dto = new InvoiceDTO(
             user: $user,
+            country: 'ar',
             email: $email,
-            planEndDate: $planEndDate,
             payload: $payload,
             vatCalculator: $this->vatCalculator,
             receiptHandler: $this->receiptHandler,
@@ -435,8 +435,8 @@ class InvoiceDTOTest extends TestCase
         // Call the constructor with parameters
         $dto = new InvoiceDTO(
             user: $user,
+            country: 'ar',
             email: $email,
-            planEndDate: $planEndDate,
             payload: $payload,
             vatCalculator: $this->vatCalculator,
             receiptHandler: $this->receiptHandler,
@@ -530,8 +530,8 @@ class InvoiceDTOTest extends TestCase
         // Call the constructor with parameters
         $dto = new InvoiceDTO(
             user: $user,
+            country: 'ar',
             email: $email,
-            planEndDate: $planEndDate,
             payload: $payload,
             vatCalculator: $this->vatCalculator,
             receiptHandler: $this->receiptHandler,
@@ -625,8 +625,8 @@ class InvoiceDTOTest extends TestCase
         // Call the constructor with parameters
         $dto = new InvoiceDTO(
             user: $user,
+            country: 'ar',
             email: $email,
-            planEndDate: $planEndDate,
             payload: $payload,
             vatCalculator: $this->vatCalculator,
             receiptHandler: $this->receiptHandler,
@@ -720,8 +720,8 @@ class InvoiceDTOTest extends TestCase
         // Call the constructor with parameters
         $dto = new InvoiceDTO(
             user: $user,
+            country: 'ar',
             email: $email,
-            planEndDate: $planEndDate,
             payload: $payload,
             vatCalculator: $this->vatCalculator,
             receiptHandler: $this->receiptHandler,
@@ -815,15 +815,15 @@ class InvoiceDTOTest extends TestCase
             ->andReturn('001-00001234');
 
         $this->vatCalculator->shouldReceive('calculateVatAmount')
-            ->with([new InvoiceDetailDTO($items[0], $planEndDate), new InvoiceDetailDTO($items[1], $planEndDate)], 21, 3)
+            ->with([new InvoiceDetailDTO($user->IDUsuario, 'ar', $items[0]), new InvoiceDetailDTO($user->IDUsuario, 'ar', $items[1])], 21, 3)
             ->once()
             ->andReturn(180.00);
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO(
             user: $user,
+            country: 'ar',
             email: $email,
-            planEndDate: $planEndDate,
             payload: $payload,
             vatCalculator: $this->vatCalculator,
             receiptHandler: $this->receiptHandler,
@@ -917,15 +917,15 @@ class InvoiceDTOTest extends TestCase
             ->andReturn('001-00001234');
 
         $this->vatCalculator->shouldReceive('calculateVatAmount')
-            ->with([new InvoiceDetailDTO($items[0], $planEndDate), new InvoiceDetailDTO($items[1], $planEndDate)], 10.5, 1.5)
+            ->with([new InvoiceDetailDTO($user->IDUsuario, 'ar', $items[0]), new InvoiceDetailDTO($user->IDUsuario, 'ar', $items[1])], 10.5, 1.5)
             ->once()
             ->andReturn(90.00);
 
         // Call the constructor with parameters
         $dto = new InvoiceDTO(
             user: $user,
+            country: 'ar',
             email: $email,
-            planEndDate: $planEndDate,
             payload: $payload,
             vatCalculator: $this->vatCalculator,
             receiptHandler: $this->receiptHandler,

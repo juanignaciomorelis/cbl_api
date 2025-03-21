@@ -2,8 +2,12 @@
 
 namespace App\Rules\Receipt;
 
-class ValidateAssociatedReceiptFormat extends ValidateAssociatedReceipt
+use App\Traits\AssociatedReceiptTrait;
+use Illuminate\Contracts\Validation\Rule;
+
+class ValidateAssociatedReceiptFormat implements Rule
 {
+    use AssociatedReceiptTrait;
 
     /**
      * Determine if the validation rule passes.
@@ -14,24 +18,14 @@ class ValidateAssociatedReceiptFormat extends ValidateAssociatedReceipt
      */
     public function passes($attribute, $value): bool
     {
-        if (empty($this->data)) {
-            return true;
-        }
-
         $receiptSpaces = $this->getAssociatedReceiptSpace($value);
         $receiptHyphenForValue = $this->getAssociatedReceiptHyphen($value);
 
         return $this->checkReceiptSpacesAndHyphens($receiptSpaces, $receiptHyphenForValue);
     }
 
-    private function checkReceiptSpacesAndHyphens(array $spaces, array $hyphens): bool
+    public function message()
     {
-        return $this->isSingleSpaceAndDoubleHyphen($spaces, $hyphens) ||
-            $this->isDoubleSpaceAndDoubleHyphen($spaces, $this->getHyphensFromSecondSpace($spaces));
-    }
 
-    private function getHyphensFromSecondSpace(array $spaces): array
-    {
-        return isset($spaces[1]) ? $this->getAssociatedReceiptHyphen($spaces[1]) : [];
     }
 }

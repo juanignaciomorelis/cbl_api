@@ -12,30 +12,99 @@ class LimitationsMongoRepository {
     private int $userId;
     private string $country;
     private string $date;
+    private int|null $parentId;
+
+    private array $relatedUses;
+
+    private bool $epagos;
     
-    public function __construct(int $userId, string $country) {
+    public function __construct(int $userId, string $country, $epagos = false) {
+        $this->epagos = $epagos;
         $this->userId = $userId;
         $this->country = $country;
+        $this->parentId = $epagos ? null : JWTAuth::parentId();
         $this->date = date('Y-m');
     }
 
-    public function getLimitations() {
-        $q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->first();
+    public function getLimitations($created = false, $onlyUser = false) {
+        $id = $this->parentId ?? $this->userId;
+        $this->relatedUses = [];
+    
+        $getUser = UserLimitations::where([['userId', (int)$this->userId],['country', $this->country]])->first();
+        if (!$getUser) return $getUser;
+
+        //Si existe y no es llamado desde la creación actualizo el mes
+        if ($getUser && !$created) {
+            $this->sanatizeParentId($getUser);
+            $this->updateTotalsMounth($getUser);
+            $getUser->refresh();
+        }
+
+        $query = UserLimitations::where([['userId', (int)$id],['country', $this->country]])
+        ->orWhere('parentId', (int)$id)
+        ->whereNull('inactive');
         
-        if ($q) $this->updateTotalsMounth($q);
-        return $q;
+        //Si solo hay un objeto lo retorno
+        if ($query->count() === 1) return $getUser;
+    
+        //Selecciono solo los contadores cuando hay mas de un objeto
+        $query->select([
+            'limitations.invoice.totals',
+            'limitations.integrations.totals',
+            'limitations.publications.totals',
+            'limitations.skus.totals',
+            'limitations.cuits.totals',
+            'limitations.salesPoints.totals',
+            'limitations.additionalUsers.totals'
+        ]);
+
+    
+        $totals = [];
+        
+        //Recorro los objetos para sumar los usos entre si
+        $query->each(function ($q) use (&$totals) {
+            foreach ($q->limitations as $key => $value) {
+                if (is_array($value['totals'])) {
+                    $n = $value['totals'][$this->date] ?? 0;
+                    $totals[$key]['totals'][$this->date] = ($totals[$key]['totals'][$this->date] ?? 0) + $n;
+                } else {
+                    $totals[$key]['totals'] = ($totals[$key]['totals'] ?? 0) + $value['totals'];
+                }
+            }
+        });
+    
+        //Inserto la suma de los valores relacionados en el objeto del usuario actual o lo guardo para el contador
+        if ($onlyUser) $this->relatedUses = $totals;
+        else $getUser->limitations = array_replace_recursive((array) $getUser->limitations ?? [], $totals);
+    
+        return $getUser;
     }
     
     public function addLimitationUsage(string $limitation, $planId, int $usage = 1, $changeTotal = false){
         //Se agrega una validación para evitar que actualice si no es freemium
         if (!$changeTotal && !isset(config('limitations.plans')[$planId])) return 200;
-
-        if(!$query = $this->getLimitations()) $query = $this->createUserLimitation($planId);
+        
+        if(!$query = $this->getLimitations(false, true)) $query = $this->createUserLimitation($planId);
 
         $limitations = $query->limitations;
         throw_if(!isset($limitations[$limitation]['max']), new ContabiliumException('LIMITATION_INCORRECT_PARAM'));
 
         $isMonthly = $limitations[$limitation]['isMonthly'];
+
+        //Agrego los usos relacionados (Padres e hijos)
+        $relatedUses = 0;
+        if ($this->relatedUses) {
+            if ($isMonthly) $relatedUses  = $this->relatedUses[$limitation]['totals'][$this->date] ?? 0;
+            else $relatedUses = $this->relatedUses[$limitation]['totals'] ?? 0;
+
+            //Verifico que no este pasado del maximo
+            throw_if(($relatedUses > $limitations[$limitation]['max']) && !$changeTotal, new ContabiliumException("LIMITATIONS_MAX_USAGE"));
+
+            //Quito la cantidad actual a los usos relacionados
+            if ($isMonthly) $relatedUses = $relatedUses - $limitations[$limitation]['totals'][$this->date];
+            else $relatedUses = $relatedUses - $this->relatedUses[$limitation]['totals'];
+        }
+
         if ($isMonthly){
             !isset($limitations[$limitation]['totals'][$this->date]) ? $limitations[$limitation]['totals'][$this->date] = $usage
                                                                      : $limitations[$limitation]['totals'][$this->date]+= $usage;
@@ -43,7 +112,9 @@ class LimitationsMongoRepository {
             $limitations[$limitation]['totals'] += $usage;
         }
 
+        //Validacion para no pasarnos del maximo
         $count = $isMonthly ? $limitations[$limitation]['totals'][$this->date] : $limitations[$limitation]['totals'];
+        $count = $relatedUses + $count;
         throw_if(($count > $limitations[$limitation]['max']) && !$changeTotal, new ContabiliumException("LIMITATIONS_MAX_USAGE"));
 
         $query->limitations = $limitations;
@@ -55,7 +126,12 @@ class LimitationsMongoRepository {
         }
     }
 
-    public function createUserLimitation(int $planId){
+    public function createUserLimitation(int $planId, $userId = null){
+
+        $limitationSearch = UserLimitations::where([['userId', $userId ?? $this->userId], ['country', $this->country]])->first();
+        
+        if($limitationSearch) return $userId ? $limitationSearch : $this->getLimitations(true);
+        
         //Si no existe el plan o no es arg crea uno default
         if ($this->country != 'ar' || !$plan = $this->getPlanLimitation($planId)) $plan = $this->getPlanLimitation(0);
         
@@ -75,16 +151,23 @@ class LimitationsMongoRepository {
                 $limitations[$key] = $value;
             }
         }
+        
+        $parentId = $userId ? $this->userId : $this->parentId;
 
-        $limitations['cuits']['totals'] = 1;
+        $limitations['cuits']['totals'] = $parentId ? 0 : 1;
         $limitations['salesPoints']['totals'] = 1;
 
-        return UserLimitations::create([
-            'userId' => $this->userId,
-            'country' => $this->country,
-            'planId' => $planId,
-            'limitations' => $limitations,
-        ]);
+        $object = UserLimitations::create(
+            (($parentId && ($userId != $this->userId)) ? ['parentId' => (int)$parentId] : []) +
+            [
+                'userId' => $userId ?? $this->userId,
+                'country' => $this->country,
+                'planId' => $planId,
+                'limitations' => $limitations,
+            ]
+        );
+
+        return $userId ? $object : $this->getLimitations(true);
     }
 
     public function getPlanLimitation(int $planId) {
@@ -95,11 +178,10 @@ class LimitationsMongoRepository {
     public function getLimitationUsages(string $limitation){
        //Siempre retorna 100 usos si el country es distinto a ARG
         if ($this->country != 'ar') return 100;
-       
-        if (!$q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->select('limitations.'.$limitation)->first()){
-           //Si el usuario no tiene limitaciones, se le harcodea la cantidad de usos maximos.
-            return 2147483647;
-       }
+
+        //Si el usuario no tiene limitaciones, se le harcodea la cantidad de usos maximos.
+        if (!$q =  $this->getLimitations()) return 2147483647;
+
        throw_if(!isset($q->limitations[$limitation]['max']), new ContabiliumException('LIMITATION_INCORRECT_PARAM'));
 
         $max = $q->limitations[$limitation]['max'] ?? 0;
@@ -112,12 +194,13 @@ class LimitationsMongoRepository {
         //Se agrega una validación para evitar que actualice si no es freemium
         if (!isset(config('limitations.plans')[$planId])) return 200;
 
-        if(!$query = $this->getLimitations()) $query = $this->createUserLimitation($planId);
+        if(!$query = $this->getLimitations(false, true)) $query = $this->createUserLimitation($planId);
         $limitations = $query->limitations;
 
         throw_if(($usage > $limitations[$limitation]['max']),new ContabiliumException("LIMITATIONS_MAX_USAGE"));
 
         $isMonthly = $limitations[$limitation]['isMonthly'];
+
         if ($isMonthly){
             $count = isset($limitations[$limitation]['totals'][$this->date])
                         ? isset($limitations[$limitation]['totals'][$this->date])
@@ -146,9 +229,7 @@ class LimitationsMongoRepository {
         $update = false;
         
         foreach ($limitations as $key => $limitation) {
-            if (!isset($limitation['totals']) || !is_array($limitation['totals'])) continue;
-            
-            if (empty($limitations[$key]['totals'][$this->date])) {
+            if (isset($limitation['totals']) && is_array($limitation['totals']) && empty($limitations[$key]['totals'][$this->date])){
                 $limitations[$key]['totals'][$this->date] = 0;
                 $update = true;
             }
@@ -160,47 +241,50 @@ class LimitationsMongoRepository {
         }
     }
 
-    public function getSpecificLimitation(string $limitation){
-        if (!$q = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->select('limitations.'.$limitation)->first())
-            $q = $this->createUserLimitation(JWTAuth::plan());
+    public function getSpecificLimitation(string $limitation, $userId = null){
+        if (!$q = UserLimitations::where([['userId', $userId ?? $this->userId],['country', $this->country]])->select('limitations.'.$limitation)->first())
+            $q = $this->createUserLimitation(JWTAuth::plan(), $userId);
         
         
         return $q->limitations[$limitation];
     }
     
-    public function changePlanAccessLimitation($planId, $restartTotals){
+    public function changePlanAccessLimitation($planId, $restartTotals, $userId = null, $parentId = null){
+        $id = $userId ?? $this->userId;
+        if ($this->epagos) $this->parentId = $parentId;
         
-        $mongoUserLimitation = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->first();
+        $mongoUserLimitation = UserLimitations::where([['userId', $id],['country', $this->country]])->first();
         
         if ($mongoUserLimitation) {
-            $action = $this->UpdateUserLimitation($planId, $mongoUserLimitation, $restartTotals);
+            $action = $this->UpdateUserLimitation($planId, $mongoUserLimitation, $restartTotals, $userId);
         } else {
-            $action = $this->createUserLimitation($planId);
+            $action = $this->createUserLimitation($planId, $userId);
         }
 
         return $action;
     }
     
-    private function UpdateUserLimitation($planId, $mongoUserLimitation, $restartTotals = false){
+    private function UpdateUserLimitation($planId, $mongoUserLimitation, $restartTotals = false, $userId = null){
         if (!$plan = $this->getPlanLimitation($planId)) $plan = $this->getPlanLimitation(0);
         
         $limitations = $mongoUserLimitation->limitations;
-
+        
         foreach ($plan->limitations as $key => $value) {
             $limitations[$key] = $value;
             if(is_array($limitations[$key]) && isset($value['isMonthly'])){
                 $limitations[$key]['totals'] = !$restartTotals
-                    ? $mongoUserLimitation->limitations[$key]['totals']
-                    : ($value['isMonthly'] ? [$this->date => 0] : 0);
+                ? $mongoUserLimitation->limitations[$key]['totals']
+                : ($value['isMonthly'] ? [$this->date => 0] : 0);
             }
         }
         
         $mongoUserLimitation->limitations = $limitations;
+        $mongoUserLimitation->planId = $planId;
         
         $mongoUserLimitation->save();
 
         return [
-            'userId' => $this->userId,
+            'userId' => $userId ?? $this->userId,
             'limitations' => $mongoUserLimitation->limitations,
         ];
     }
@@ -221,13 +305,13 @@ class LimitationsMongoRepository {
         $mongoUserLimitation->save();
     }
     
-    public function synchronizeLimitations($limitationType, $totalCount, $planId){
-
-        $limitation = $this->getSpecificLimitation($limitationType);
-
-        $userLimitationQuery = UserLimitations::where([['userId', $this->userId],['country', $this->country]])->first();
+    public function synchronizeLimitations($limitationType, $totalCount, $userId, $planId){
+        if ($userLimitationQuery = UserLimitations::where([['userId', $userId], ['country', $this->country]])->first()) $this->updateTotalsMounth($userLimitationQuery);
+        else $userLimitationQuery = $this->createUserLimitation($planId, $userId);
 
         $userLimitation = $userLimitationQuery->limitations;
+
+        $limitation = $this->getSpecificLimitation($limitationType, $userId);
 
         if ($limitation['isMonthly'])
             $userLimitation[$limitationType]['totals'][$this->date] = $totalCount != $limitation['totals'][$this->date] ? $totalCount : $limitation['totals'][$this->date];
@@ -238,5 +322,9 @@ class LimitationsMongoRepository {
 
         $userLimitationQuery->save();
 
+    }
+
+    private function sanatizeParentId($q) : void {
+        if ($this->parentId && !$q->parentId) $q->update(['parentId' => $this->parentId]);
     }
 }

@@ -104,6 +104,7 @@
     "BUDGET_IN_ERROR": "The field doesn't have an accepted value",
     "BUDGET_STRING_ERROR": "The field must be a string",
     "BUDGET_NUMERIC_ERROR": "The field must be numeric",
+    "BUDGET_ID_REQUIRED_ERROR": "The budget id is required",
     "BARCODE_FORMAT_NOT_FOUND": "This barcode format not exist",
     "LABEL_NO_DATA": "This label has no data",
     "LABEL_IN_ERROR": "The field doesn't have an accepted value",
@@ -125,5 +126,9 @@
     "LIMITATIONS_UNAUTHORIZED_PLANCCESS" : "The plans entered are incorrect to generate the access limit.",
     "LIMITATIONS_MAX_USAGE" : "The user reached the limit of uses",
     "INVENTORY_VALUATION_METHOD_ERROR": "Error in inventory valuation method",
-    "CONCEPT_RATE_ERROR" : "The IVA rate not exist."
+    "MAIL_INVALID" : "The email is not valid",
+    "CONCEPT_RATE_ERROR" : "The IVA rate not exist.",
+    "LIMITATIONS_PLAN_SAME" : "The selected plan is the same as the previous one.",
+    "RECEIPT_NOT_FOUND": "Receipt does not exist",
+    "CREDIT_NOTE_TOTAL_RULE": "The total amount of the credit note must be less than or equal to the total amount of the receipt"
 }

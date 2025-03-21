@@ -13,9 +13,9 @@ class StockConceptConfigurator implements ConceptConfiguratorInterface
      */
     public function configure(array $concept): array
     {
-        if (isset($concept['modification_type']) && $concept['modification_type'] == "M") {
-            $concept['origin_operator'] = isset($concept['entered_value']) && $concept['entered_value'] > 0 ? self::OPERATOR_ADD : self::OPERATOR_SUBTRACT;
-            $concept['affected_stock_type'] = AffectedTypeEnum::STOCK;
+        if (isset($concept['modificationType']) && $concept['modificationType'] == "M") {
+            $concept['originOperator'] = isset($concept['enteredValue']) && $concept['enteredValue'] > 0 ? self::OPERATOR_ADD : self::OPERATOR_SUBTRACT;
+            $concept['affectedStockType'] = AffectedTypeEnum::STOCK;
         }
 
         return $concept;

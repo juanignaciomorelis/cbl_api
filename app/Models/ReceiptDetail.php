@@ -55,7 +55,7 @@ class ReceiptDetail extends MasterModel
         return $this->belongsTo(Receipt::class, 'IDComprobante', 'IDComprobante');
     }
 
-    public function concept(): BelongsTo
+    public function conceptModel(): BelongsTo
     {
         return $this->belongsTo(Concept::class, 'IDConcepto', 'IDConcepto');
     }
@@ -67,7 +67,7 @@ class ReceiptDetail extends MasterModel
 
     public function accountPlan(): BelongsTo
     {
-        return $this->belongsTo(AccountPlan::class, 'IDPlanDeCuenta', 'IDPlanDeCuenta');
+        return $this->belongsTo(PlanDeCuenta::class, 'IDPlanDeCuenta', 'IDPlanDeCuenta');
     }
 
     public function currency(): BelongsTo
@@ -77,7 +77,7 @@ class ReceiptDetail extends MasterModel
 
     public function category(): BelongsTo
     {
-        return $this->belongsTo(Categoria::class, 'IDCategoria', 'IDCategoria');
+        return $this->belongsTo(Category::class, 'IDCategoria', 'IDCategoria');
     }
 
     public function inventory(): BelongsTo
