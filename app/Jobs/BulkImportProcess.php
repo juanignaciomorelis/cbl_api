@@ -29,11 +29,15 @@ class BulkImportProcess implements ShouldQueue
     public function __construct(private $token, private $userId, private $country, private $userMail)
     {
         //Guardado del token desatendido para el job
-        //Recordar setear un REDIS global para los job sin importar el pais del usuario
+        //REDIS global para los job sin importar el pais del usuario
         Redis::connection(config('queue.connections.redis.connection'))->rpush('cbl_bulkimport_queue', json_encode(['userid' => $userId, 'country' => $country, 'token' => $token]));
         
         //Inicio de la bandera en redis [country][userId][status]
-        Redis::connection($country)->hSet('job_notify_' . $country . '_' . $userId, 'status', 1);
+        $redis = Redis::connection($country);
+        
+        $redis->hSet('job_notify_' . $country . '_' . $userId, 'startDate', now()->format('d-m-Y H:i:s'));
+        
+        $redis->expire('job_notify_' . $country . '_' . $userId, config('bulkimport.ttl')); // TTL en segundos
     }
 
     /**

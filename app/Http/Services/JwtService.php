@@ -238,7 +238,7 @@ class JwtService
             }
         }
 
-        $accountingModule = $this->accountingModule($user,$actualPlan->plan);
+        $accountingModule = $this->accountingModule($user);
 
         return [
             'data' => [
@@ -314,9 +314,9 @@ class JwtService
     }
     
 
-    public function accountingModule($user, $plan) : bool
+    public function accountingModule($user) : bool
     {
-        return $plan->Nombre == "Full" && $user->UsaPlanCorporativo ? true : false;
+        return $user->UsaPlanCorporativo ? true : false;
     }
 
 

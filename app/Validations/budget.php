@@ -78,6 +78,7 @@ return [
             "TipoDocumento" => "identificacionType",
             "Domicilio" => "address",
             "EmailsEnvioFc" => "emailsEnvioFc",
+            "PorcentajeDescFijo" => "fixedDiscountPercentage",
             "Email" => "email",
             "country" => [
                 "Nombre" => "country"

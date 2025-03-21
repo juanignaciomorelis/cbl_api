@@ -14,7 +14,7 @@ class Subscription extends MasterModel
     protected $table = 'Abonos';
     protected $guarded = [];
     protected $primaryKey = 'IDAbono';
-    public $timestamps = false; 
+    public $timestamps = false;
 
     public static function booted(): void{
         static::addGlobalScope(new CountryScope);

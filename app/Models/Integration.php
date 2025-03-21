@@ -16,6 +16,8 @@ class Integration extends Model
     protected $table = 'Integraciones';
 
     protected $primaryKey = 'IDIntegracion';
+
+    protected $guarded = [];
     
     public static function booted(){
         static::addGlobalScope(new CountryScope);

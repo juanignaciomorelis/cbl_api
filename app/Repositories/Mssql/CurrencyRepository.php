@@ -77,6 +77,22 @@ class CurrencyRepository extends Currency{
         return $exchangeRate;
     }
 
+    /**
+     * Gets the ID of the secondary currency for a user.
+     *
+     * @return int The ID of the secondary currency or 0 if it does not exist.
+     */
+    public static function getSecondaryCurrencyId(): int
+    {
+        // Search for the secondary currency in the database
+        $secondaryCurrency = Currency::where('PorDefecto', false)
+            ->first();
+
+        // Return the ID of the secondary currency or 0 if it does not exist
+        return $secondaryCurrency ? $secondaryCurrency->IDMoneda : 0;
+    }
+
+
     private function shouldUpdateExchangeRate(?float $lastExchangeRate, float $newExchangeRate): bool
     {
         return !$lastExchangeRate || $lastExchangeRate != $newExchangeRate;

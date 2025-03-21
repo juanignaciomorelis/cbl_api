@@ -5,6 +5,7 @@ namespace App\Repositories\Mssql;
 use App\Models\Budget;
 use App\Models\BudgetDetail;
 use App\Models\Concept;
+use App\Models\Currency;
 use App\Providers\Addons\Facades\JWTAuth;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -163,9 +164,26 @@ class BudgetRepository
         BudgetDetail::where('IDPresupuesto', $budget->IDPresupuesto)->delete();
         foreach ($items as $item) {
             $concept = Concept::find($item['IDConcepto']);
+            
+            //Cambio de divisas si no hay cambios en el precio
+            if (!is_null($item['IDConcepto'])) {
+                //Moneda dif entre presupuesto e item se realiza la modif
+                if ($budget->IDMoneda != $concept->IDMoneda) {
+                    $currencyConcept = Currency::with('currencybase')->find($concept->IDMoneda);
+
+                    //Conversion a tipo de cambio
+                    if ($currencyConcept->currencybase->CodigoMoneda == 'U$S') { //De Dolar a Peso
+                        $item['PrecioUnitario'] = $item['PrecioUnitario'] * $budget->TipoDeCambio;
+                    } else { //De Peso a Dolar
+                        $item['PrecioUnitario'] = $item['PrecioUnitario'] / $budget->TipoDeCambio;
+                    }
+                }
+            }
+            
             $netoGravado = $item['Cantidad'] * ($item['PrecioUnitario'] - ($item['PrecioUnitario'] * $item['Bonificacion'] / 100));
             $totalNetAmount += $netoGravado + ($netoGravado * $item['Iva'] / 100);
             $grossTotalAmount += $netoGravado;
+            
             BudgetDetail::create([
                 "IDPresupuesto" => $budget->IDPresupuesto,
                 "Cantidad" => $item['Cantidad'],
@@ -174,7 +192,8 @@ class BudgetRepository
                 "Iva" => $item['Iva'],
                 "Bonificacion" => $item['Bonificacion'],
                 "IDConcepto" => $item['IDConcepto'],
-                "IDMoneda" => $concept->IDMoneda,
+                "IDMoneda" => $concept ? $concept->IDMoneda : null,
+                "IDTasaIva" => $item['IDTasaIva']
             ]);
         }
         $budget->update([

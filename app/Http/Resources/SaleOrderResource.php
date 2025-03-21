@@ -2,11 +2,19 @@
 
 namespace App\Http\Resources;
 
+use App\Http\Resources\Collection\SaleOrderDetailCollection;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Support\Collection;
 
 class SaleOrderResource extends JsonResource
 {
+    public function __construct(
+        $resource,
+        private readonly bool $isFromCollection = false,
+    ) {
+        parent::__construct($resource);
+    }
+
     /**
      * Transform the resource into an array.
      *
@@ -15,10 +23,16 @@ class SaleOrderResource extends JsonResource
      */
     public function toArray($request)
     {
+        if ($this->isFromCollection) {
+            return $this->mapResource($this->map())->toArray();
+        }
+
         $resource = $this->mapResource(array_merge(
             $this->map(),
             $this->relationsMap(),
-        ));
+        ))->merge([
+            'items' => new SaleOrderDetailCollection($this->saleOrderDetail),
+        ]);
 
         return $resource->toArray();
     }
@@ -64,37 +78,37 @@ class SaleOrderResource extends JsonResource
     {
         return [
             "IDOrdenVenta" => "id",
-            "IDUsuario" => "user_id",
-            "IDPersonaComprador" => "buyer_person_id",
-            "IDIntegracion" => "integration_id",
-            "NroOrden" => "order_number",
-            "FechaCreacion" => "created_at",
-            "FechaVencimiento" => "expiration_date",
-            "FechaModificacion" => "updated_at",
+            "IDUsuario" => "userId",
+            "IDPersonaComprador" => "buyerPersonId",
+            "IDIntegracion" => "integrationId",
+            "NroOrden" => "orderNumber",
+            "FechaCreacion" => "createdAt",
+            "FechaVencimiento" => "expirationDate",
+            "FechaModificacion" => "updatedAt",
             "Estado" => "status",
-            "PrecioTotal" => "total_price",
-            "PrecioEnvio" => "shipping_price",
-            "DescuentoTotal" => "total_discount",
-            "IDComprobante" => "receipt_id",
-            "MetodoPago" => "payment_method",
+            "PrecioTotal" => "totalPrice",
+            "PrecioEnvio" => "shippingPrice",
+            "DescuentoTotal" => "totalDiscount",
+            "IDComprobante" => "receiptId",
+            "MetodoPago" => "paymentMethod",
             "Observaciones" => "observations",
-            "NombreComprador" => "buyer_name",
-            "ApellidoComprador" => "buyer_last_name",
-            "MailComprador" => "buyer_email",
-            "ApodoComprador" => "buyer_nickname",
-            "EstadoEnvio" => "shipping_status",
-            "IDShipping" => "shipping_id",
-            "IDPack" => "pack_id",
-            "FechaAlta" => "high_date",
-            "IDMoneda" => "currency_id",
-            "TipoDeCambio" => "exchange_rate",
-            "TipoEnvio" => "shipping_type",
+            "NombreComprador" => "buyerName",
+            "ApellidoComprador" => "buyerLastName",
+            "MailComprador" => "buyerEmail",
+            "ApodoComprador" => "buyerNickname",
+            "EstadoEnvio" => "shippingStatus",
+            "IDShipping" => "shippingId",
+            "IDPack" => "packId",
+            "FechaAlta" => "highDate",
+            "IDMoneda" => "currencyId",
+            "TipoDeCambio" => "exchangeRate",
+            "TipoEnvio" => "shippingType",
             "Origen" => "origin",
-            "IDInventario" => "inventory_id",
-            "NroRefExterna" => "external_ref_number",
-            "IDVendedor" => "seller_id",
-            "NroOrdenVisible" => "visible_order_number",
-            "EstadoWMS" => "wms_status",
+            "IDInventario" => "inventoryId",
+            "NroRefExterna" => "externalRefNumber",
+            "IDVendedor" => "sellerId",
+            "NroOrdenVisible" => "visibleOrderNumber",
+            "EstadoWMS" => "wmsStatus",
         ];
     }
 
@@ -102,41 +116,41 @@ class SaleOrderResource extends JsonResource
     {
         return [
             'buyerPerson' => [
-                'NombreFantansia' => 'fantasy_name',
-                'RazonSocial' => 'social_reason',
-                'NroDocumento' => 'identification_number',
-                'TipoDocumento' => 'identification_type',
+                'NombreFantansia' => 'fantasyName',
+                'RazonSocial' => 'socialReason',
+                'NroDocumento' => 'identificationNumber',
+                'TipoDocumento' => 'identificationType',
                 'Telefono' => 'phone',
             ],
             'integration' => [
-                "IDIntegracion" => "integration_id",
+                "IDIntegracion" => "integrationId",
             ],
             'receipt' => [
-                'IDUsuario' => 'user_id',
-                'IDPersona' => 'person_id',
-                'IDMoneda' => 'currency_id',
-                'IDPuntoVenta' => 'sale_point_id',
+                'IDUsuario' => 'userId',
+                'IDPersona' => 'personId',
+                'IDMoneda' => "currencyId",
+                'IDPuntoVenta' => "salePointId",
                 'Tipo' => 'type',
                 'Numero' => 'number',
-                'FechaComprobante' => 'receipt_date',
+                'FechaComprobante' => 'receiptDate',
                 'Modo' => 'mode',
-                'ImporteTotalNeto' => 'total_net_amount',
-                'ImporteTotalBruto' => 'total_gross_amount',
-                'FechaCAE' => 'CAE_date',
-                'FechaAlta' => 'created_at',
+                'ImporteTotalNeto' => 'totalNetAmount',
+                'ImporteTotalBruto' => 'totalGrossAmount',
+                'FechaCAE' => 'caeDate',
+                'FechaAlta' => 'createdAt',
             ],
             'inventory' => [
                 "IDInventario" => "id",
-                "IDPuntoVenta" => "sales_point_id",
+                "IDPuntoVenta" => "salePointId",
                 "Nombre" => "name",
-                "IDProvincia" => "province_id",
-                "IDCiudad" => "city_id",
+                "IDProvincia" => "provinceId",
+                "IDCiudad" => "cityId",
                 "Direccion" => "address",
                 "Telefono" => "phone",
-                "FechaAlta" => "created_at",
+                "FechaAlta" => "createdAt",
                 "Activo" => "active",
-                "PorDefectoReservas" => "default_reservation",
-                "FechaUltimoInventarioFisico" => "last_date_physics_inventory",
+                "PorDefectoReservas" => "defaultReservation",
+                "FechaUltimoInventarioFisico" => "lastDatePhysicsInventory",
             ],
         ];
     }

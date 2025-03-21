@@ -10,6 +10,7 @@ use App\Models\Currency;
 use App\Models\Inventario;
 use App\Models\ComboConcept;
 use App\Models\PlanDeCuenta;
+use App\Models\Rate;
 use App\Traits\ConceptTrait;
 use Illuminate\Support\Facades\DB;
 use App\Exceptions\ContabiliumException;
@@ -43,7 +44,7 @@ class ProductService extends Service
     
     public function store($payload, $isVariant = false, $isJob = false){
         $limitation = new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country());
-        if (!$limitation->getLimitationUsages('skus') && $payload['Estado'] == 'A') {
+        if (JWTAuth::hasLimitations() && !$limitation->getLimitationUsages('skus')) {
             if ($isJob) return  new ContabiliumException(['LIMITATIONS_MAX_USAGE']);
             else throw new ContabiliumException('LIMITATIONS_MAX_USAGE');
         }
@@ -73,6 +74,8 @@ class ProductService extends Service
 
             if(count($stock) > 0)
                 if(Inventario::where('IDUsuario', JWTAuth::id())->whereIn('IDInventario', collect($stock)->pluck('inventary'))->active()->count() != count($stock)) $errors = [...$errors, 'INVENTARY_NOT_FOUND'];
+            
+            if($payload['IDTasaIva'] && !Rate::where('IDTasaIva', $payload['IDTasaIva'])->first()) $errors = [...$errors, 'CONCEPT_RATE_ERROR'];
         }
  
         if($isJob && !empty($errors))
@@ -134,6 +137,8 @@ class ProductService extends Service
                 if(($payload['IDPlanDeCuentaVentas'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaVentas'])->first()) $errors = [...$errors, 'SALE_PLAN_NOT_FOUND'];
                 if(($payload['IDPlanDeCuentaMercaderia'] ?? null) && !PlanDeCuenta::where('IDPlanDeCuenta', $payload['IDPlanDeCuentaMercaderia'])->first()) $errors = [...$errors, 'MERCHANDISE_PLAN_NOT_FOUND'];
             }
+            
+            if($payload['IDTasaIva'] && !Rate::where('IDTasaIva', $payload['IDTasaIva'])->first()) $errors = [...$errors, 'CONCEPT_RATE_ERROR'];
 
             //Validacion de limitaciones
             if (JWTAuth::hasLimitations()) {

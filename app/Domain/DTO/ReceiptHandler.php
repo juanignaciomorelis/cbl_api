@@ -2,17 +2,17 @@
 
 namespace App\Domain\DTO;
 
+use App\Enums\ModeTypeEnum;
 use App\Enums\ReceiptTypeEnum;
 use App\Models\CondicionesVenta;
 use App\Repositories\Mssql\CondicionesVentaRepository;
-use App\Repositories\Mssql\CurrencyRepository;
 use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\PersonaRepository;
 use App\Repositories\Mssql\ReceiptRepository;
 use App\Repositories\Mssql\SaleOrderDetailRepository;
 use App\Repositories\Mssql\UsuarioAdicionalRepository;
 use App\Utilities\DateParser;
-use Carbon\Carbon;
+use DateTime;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
@@ -22,8 +22,6 @@ class ReceiptHandler
     private const HYPHEN_SYMBOL = '-';
 
     private ReceiptRepository $receiptRepository;
-
-    private CurrencyRepository $currencyRepository;
 
     private UsuarioAdicionalRepository $usuarioAdicionalRepository;
 
@@ -39,7 +37,6 @@ class ReceiptHandler
         private readonly int       $userId,
         private readonly string    $country,
         ReceiptRepository          $receiptRepository = null,
-        CurrencyRepository         $currencyRepository = null,
         UsuarioAdicionalRepository $additionalUserRepository = null,
         CondicionesVentaRepository $salesConditionsRepository = null,
         InventariosRepository      $inventoryRepository = null,
@@ -48,7 +45,6 @@ class ReceiptHandler
     )
     {
         $this->receiptRepository = $receiptRepository ?? new ReceiptRepository;
-        $this->currencyRepository = $currencyRepository ?? new CurrencyRepository;
         $this->usuarioAdicionalRepository = $additionalUserRepository ?? new UsuarioAdicionalRepository($this->userId, $this->country);
         $this->condicionesVentaRepository = $salesConditionsRepository ?? new CondicionesVentaRepository($this->userId, $this->country);
         $this->inventariosRepository = $inventoryRepository ?? new InventariosRepository(user_id: $this->userId, country: $this->country);
@@ -66,7 +62,7 @@ class ReceiptHandler
      */
     public function getAssociatedReceiptId(?int $personId, ?string $type, ?string $associatedReceipt): ?int
     {
-        if (empty($associatedReceipt)) {
+        if (empty($associatedReceipt) || empty($personId) || empty($type)) {
             return null;
         }
 
@@ -126,12 +122,16 @@ class ReceiptHandler
      */
     public function getUpdatedReceiptNumber(?int $userId, ?int $receiptId, array $payload): string
     {
-        if (!Arr::has($payload, ['sales_point_id', 'type',]) || empty($userId)) {
+        if (!Arr::has($payload, ['salePointId', 'type',]) || empty($userId)) {
             return '0';
         }
 
-        if (empty($receiptId) && ReceiptTypeEnum::isCotOrNct($payload['type'])) {
-            return $this->receiptRepository->getNextReceiptNumber($payload['type'], $userId, $payload['sales_point_id']);
+        if (data_get($payload, 'isDraft')) {
+            return '0';
+        }
+
+        if (empty($receiptId) && ReceiptTypeEnum::isCotOrNct($payload['type']) || ModeTypeEnum::E->equals($payload['mode'])) {
+            return $this->receiptRepository->getNextReceiptNumber($payload['type'], $userId, $payload['salePointId']);
         }
 
         return $payload['number'] ?? '0';
@@ -147,34 +147,6 @@ class ReceiptHandler
     public function getUpdatedMode(?string $type, ?string $mode): ?string
     {
         return ReceiptTypeEnum::isCotOrNct($type) ? 'O' : ($mode ?? null);
-    }
-
-    /**
-     * Retrieves the updated exchange rate for the user
-     *
-     * @param int|null $receiptId
-     * @param int|null $userId
-     * @param float|null $exchangeRate
-     * @param int|null $currencyId
-     * @return float
-     */
-    public function getUpdatedExchangeRate(?int $receiptId, ?int $userId, ?float $exchangeRate, ?int $currencyId): float
-    {
-        $defaultExchangeRate = 1;
-
-        if (empty($currencyId)) {
-            return $defaultExchangeRate;
-        }
-
-        if (!empty($userId) && ($this->currencyRepository->isActiveCurrency($userId, $currencyId) || !empty($receiptId))) {
-            return $exchangeRate;
-        }
-
-        if (empty($receiptId) && $exchangeRate > $defaultExchangeRate) {
-            return $this->currencyRepository->updateLastExchangeRateIfDifferent($userId, $currencyId, $exchangeRate);
-        }
-
-        return $defaultExchangeRate;
     }
 
     /**
@@ -194,9 +166,9 @@ class ReceiptHandler
      * @param string|null $mode
      * @param string|null $type
      * @param string|null $processDate
-     * @return Carbon|null The updated process date or null if not applicable
+     * @return DateTime|null The updated process date or null if not applicable
      */
-    public function getUpdatedProcessDate(?string $mode, ?string $type, ?string $processDate): ?Carbon
+    public function getUpdatedProcessDate(?string $mode, ?string $type, ?string $processDate): ?DateTime
     {
         if ($mode !== 'E' && ReceiptTypeEnum::isCotOrNct($type)) {
             return now();
@@ -214,18 +186,18 @@ class ReceiptHandler
     public function getAdditionalUserId(?int $personId): ?int
     {
         if (empty($personId)) {
-            return $this->usuarioAdicionalRepository->getAdditionalUserId();
+            return $this->usuarioAdicionalRepository->getAdditionalUser()?->IDUsuarioAdicional ?? null;
         }
 
         $additionalUserIdByPerson = $this->personaRepository->getAdditionalUserId($personId);
 
-        return $additionalUserIdByPerson ?: $this->usuarioAdicionalRepository->getAdditionalUserId();
+        return $additionalUserIdByPerson ?: $this->usuarioAdicionalRepository->getAdditionalUser()?->IDUsuarioAdicional;
     }
 
     public function hasSaleOrderChanged(int $saleOrderId, Collection $items): bool
     {
         $saleOrderQuantities = $this->saleOrderDetailRepository->getBySaleOrderId($saleOrderId);
-        $itemQuantities = $items->pluck('quantity', 'concept_id');
+        $itemQuantities = $items->pluck('quantity', 'conceptId');
         return $saleOrderQuantities->diffAssoc($itemQuantities)->isEmpty();
     }
 

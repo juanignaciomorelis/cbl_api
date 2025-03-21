@@ -26,7 +26,8 @@ class BudgetResource extends JsonResource
             ))->merge($this->getItems());
 
         }
-
+        if(isset($resource["person"]["fixedDiscountPercentage"])) $resource["person"] = $this->transformPersonDiscount($resource["person"]);
+        
         return $resource->toArray();
     }
 
@@ -184,6 +185,12 @@ class BudgetResource extends JsonResource
             ];
         }
         return $items;
+    }
+
+    protected function transformPersonDiscount($person)
+    {
+        $person["fixedDiscountPercentage"] = (float) $person["fixedDiscountPercentage"];
+        return $person;
     }
 
 }

@@ -64,10 +64,10 @@ class ValidInventory implements Rule
      */
     private function groupItems(?array $items): Collection
     {
-        return collect($items)->filter(fn($item) => isset($item['concept_id']) && isset($item['concept_type']) && $item['concept_type'] != 'S')
-            ->groupBy('concept_id')
+        return collect($items)->filter(fn($item) => isset($item['conceptId']) && isset($item['conceptType']) && $item['conceptType'] != 'S')
+            ->groupBy('conceptId')
             ->map(fn($group) => [
-                'concept_id' => $group->first()['concept_id'],
+                'conceptId' => $group->first()['conceptId'],
                 'quantity' => $group->sum('quantity'),
                 'concept' => $group->first()['code'],
             ]);
@@ -82,7 +82,7 @@ class ValidInventory implements Rule
         $prodWithoutStock = [];
 
         foreach ($this->items as $item) {
-            $concept = resolve(ConceptsRepository::class)->getConceptById($item['concept_id']);
+            $concept = resolve(ConceptsRepository::class)->getConceptById($item['conceptId']);
 
             if ($concept) {
                 $prodWithoutStock = array_merge($prodWithoutStock, $this->validateConceptStock($inventoryId, $concept, $item['quantity']));

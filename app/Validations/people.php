@@ -46,6 +46,7 @@ return [
         "ExentoPerIIBBArba" => "arbaIibbPerExempt",
         "LimiteDescubierto" => "discoveredLimit",
         "FechaModificacion" => "updatedAt",
+        "PorcentajeDescFijo" => "fixedDiscountPercentage",
     ],
     "aditional-map" =>[
         "IDPersona" => "personId",

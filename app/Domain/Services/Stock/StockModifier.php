@@ -9,6 +9,7 @@ use App\Models\Compras;
 use App\Models\MasterModel;
 use App\Models\Receipt;
 use App\Providers\Addons\Facades\Transactions;
+use App\Repositories\Redis\OpnRedis;
 
 abstract class StockModifier implements StockModifierInterface
 {
@@ -22,15 +23,15 @@ abstract class StockModifier implements StockModifierInterface
     {
         if ($concept->Tipo == 'P') {
             return [
-                'origin_inventory_id' => $inventoryId,
-                'destination_inventory_id' => null,
-                'concept_id' => is_array($detail) ? $detail['IDConcepto'] : $detail->IDConcepto,
+                'originInventoryId' => $inventoryId,
+                'destinationInventoryId' => null,
+                'conceptId' => is_array($detail) ? $detail['IDConcepto'] : $detail->IDConcepto,
                 'quantity' => is_array($detail) ? $detail['Cantidad'] : $detail->Cantidad,
                 'name' => $concept->Nombre,
                 'code' => $concept->Codigo,
-                'affected_stock_type' => AffectedTypeEnum::STOCK,
-                'origin_operator' => $operator,
-                'destination_operator' => null,
+                'affectedStockType' => AffectedTypeEnum::STOCK,
+                'originOperator' => $operator,
+                'destinationOperator' => null,
             ];
         }
 
@@ -45,15 +46,15 @@ abstract class StockModifier implements StockModifierInterface
             foreach ($concept->combo as $comboConcept) {
                 if ($comboConcept->concept->Tipo == 'P') {
                     $payloadCombos[] = [
-                        'origin_inventory_id' => $inventoryId,
-                        'destination_inventory_id' => null,
-                        'concept_id' => $comboConcept->concept->IDConcepto,
+                        'originInventoryId' => $inventoryId,
+                        'destinationInventoryId' => null,
+                        'conceptId' => $comboConcept->concept->IDConcepto,
                         'quantity' => (is_array($receiptDetail) ? $receiptDetail['Cantidad'] : $receiptDetail->Cantidad) * $comboConcept->Cantidad,
                         'name' => $comboConcept->concept->Nombre,
                         'code' => $comboConcept->concept->Codigo,
-                        'affected_stock_type' => AffectedTypeEnum::STOCK,
-                        'origin_operator' => $operator,
-                        'destination_operator' => null,
+                        'affectedStockType' => AffectedTypeEnum::STOCK,
+                        'originOperator' => $operator,
+                        'destinationOperator' => null,
                     ];
                 }
             }
@@ -85,7 +86,7 @@ abstract class StockModifier implements StockModifierInterface
             $quantity = $this->determineQuantity($configuredConcept);
             $affectedStockType = $this->determineAffectedStockType($configuredConcept);
             $procedureParams = [
-                $configuredConcept['concept_id'] ?? 0,
+                $configuredConcept['conceptId'] ?? 0,
                 $inventoryId,
                 $quantity,
                 $operator,
@@ -100,9 +101,7 @@ abstract class StockModifier implements StockModifierInterface
 
             $this->callStockProcedure($procedureParams);
 
-            $this->sendStockUpdateNotification($inventoryId, $isNew, $salesOrderChange);
-
-            //$this->sendStockUpdateNotification($notifierIntegration);
+            $this->sendStockUpdateNotification($inventoryId, $configuredConcept['conceptId'] ?? 0, $isNew, $salesOrderChange);
         }
     }
 
@@ -113,12 +112,12 @@ abstract class StockModifier implements StockModifierInterface
 
     private function getInventoryAndOperator(array $concept, bool $isInventoryDestination): array
     {
-        $inventoryId = $concept['origin_inventory_id'] ?? null;
-        $operator = $concept['origin_operator'] ?? null;
+        $inventoryId = $concept['originInventoryId'] ?? null;
+        $operator = $concept['originOperator'] ?? null;
 
         if ($isInventoryDestination) {
-            $inventoryId = $concept['destination_inventory_id'] ?? null;
-            $operator = $concept['destination_operator'] ?? null;
+            $inventoryId = $concept['destinationInventory_id'] ?? null;
+            $operator = $concept['destinationOperator'] ?? null;
         }
 
         return [$inventoryId, $operator];
@@ -126,27 +125,27 @@ abstract class StockModifier implements StockModifierInterface
 
     private function determineQuantity(array $concept): string
     {
-        return isset($concept['modification_type']) && $concept['modification_type'] === "M"
-            ? number_format(abs($concept['entered_value'] ?? 0), 2, '.', '')
+        return isset($concept['modificationType']) && $concept['modificationType'] === "M"
+            ? number_format(abs($concept['enteredValue'] ?? 0), 2, '.', '')
             : number_format($concept['quantity'] ?? 0, 2, '.', '');
     }
 
     private function determineAffectedStockType(array $concept): string
     {
-        return isset($concept['affected_stock_type']) ? ($concept['affected_stock_type'] === AffectedTypeEnum::STOCK ? 'S' : 'R') : 'null';
+        return isset($concept['affectedStockType']) ? ($concept['affectedStockType'] === AffectedTypeEnum::STOCK ? 'S' : 'R') : 'null';
     }
 
     private function getDescription(array $concept, string $description): string
     {
-        return isset($concept['modification_type']) && $concept['modification_type'] === "N"
+        return isset($concept['modificationType']) && $concept['modificationType'] === "N"
             ? "Reemplazo Stock" : $description;
     }
 
-    private function sendStockUpdateNotification(?int $inventoryId, bool $isNew, bool $salesOrderChange): void
+    private function sendStockUpdateNotification(?int $inventory, ?int $conceptId, bool $isNew, bool $salesOrderChange): void
     {
-        /*if ($this->shouldRecoverStock($inventoryId, $isNew, $salesOrderChange)) {
-            //$this->notifier->sendStockUpdateNotification($notifierConcepts);
-        }*/
+        if ($this->shouldRecoverStock($inventory, $isNew, $salesOrderChange)) {
+            resolve(OpnRedis::class)->notifyChange($conceptId);
+        }
     }
 
     private function shouldRecoverStock(?int $inventoryId, bool $isNew, bool $salesOrderChange): bool
