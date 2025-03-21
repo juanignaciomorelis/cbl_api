@@ -477,7 +477,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'nullable',
             'string',
             'bail',
-            Rule::requiredIf($isRequired),
+            //Rule::requiredIf($isRequired),
             ...$this->getConditionalRules($isRequired, $invoiceDTO, $data),
         ];
     }
