@@ -15,7 +15,7 @@ class DashboardController extends Controller
         $dashboard_service = new DashboardService();
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
-
+        
         $userId = $this->getUser($jwt_decode);
 
         $pendingBills = $dashboard_service->getPendingBills(
@@ -242,8 +242,8 @@ class DashboardController extends Controller
 
     private function getUser($jwt_decode)
     {
-        if ($jwt_decode->additional_id) {      
-            $userId = $jwt_decode->additional_id && $jwt_decode->parent_id ? $jwt_decode->userId : $jwt_decode->additional_id;
+        if ($jwt_decode->additional_id) {
+            $userId = $jwt_decode->additional_id && $jwt_decode->parent_id ? $jwt_decode->additional_id : $jwt_decode->userId;
         } else {
             $userId = $jwt_decode->userId;
         }

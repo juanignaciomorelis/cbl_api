@@ -55,7 +55,7 @@ class DashboardService {
         }
         
         $idUserAndCurrency = $this->getUserAndCurrency($is_additional, $user_id, $is_parent, $db_country);
-        
+
         $user_id = $idUserAndCurrency['userId'];
         
         $moneda = $idUserAndCurrency['currency'];
