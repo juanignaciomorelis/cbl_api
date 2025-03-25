@@ -40,6 +40,7 @@ class DashboardService {
 
     public function getPendingBills(int $user_id, bool $is_additional, string $user_type, $is_parent, string $db_country)
     {
+        //dd($user_id, $is_additional, $is_parent, $user_type);
         if ($is_additional && $user_type != "A") {
 
             $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
@@ -61,6 +62,7 @@ class DashboardService {
         $moneda = $idUserAndCurrency['currency'];
 
         $compras_repository = new ComprasRepository($user_id, $db_country);
+
         $results = $compras_repository->getPendingBillsBuilder();
 
         $pendingBills = new \stdClass();
@@ -571,6 +573,7 @@ class DashboardService {
 
             if ($is_additional && $is_parent) {
                 $moneda = Monedas::on($db_country)->where('IDUsuario', $is_parent)->where('PorDefecto', 1)->first();
+                $user_id = $is_parent;
             } else {
                 $user_id = UsuariosAdicionales::on($db_country)
                         ->select('IDUsuario')
@@ -584,6 +587,6 @@ class DashboardService {
             $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
         }
         
-        return ['userId' => $user_id, 'currency' => $moneda]; 
+        return ['userId' => (int)$user_id, 'currency' => $moneda];
     }
 }
