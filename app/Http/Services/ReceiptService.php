@@ -124,7 +124,7 @@ class ReceiptService extends Service
 
         $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt);
 
-        if ($invoiceDTO->getStatus()?->equals('F') && $invoiceDTO->getMode()->equals('E')) {
+        if ($invoiceDTO->getIssue() && $invoiceDTO->getMode()->equals('E')) {
             $emitted = $this->invoiceService->emitReceipt($receipt);
         }
 

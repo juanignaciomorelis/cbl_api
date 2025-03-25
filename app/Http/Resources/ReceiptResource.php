@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use App\Domain\Strategy\ReceiptStrategyFactory;
+use App\Enums\ReceiptStatusEnum;
 use App\Enums\ReceiptTypeEnum;
 use App\Http\Resources\Collection\ReceiptDetailCollection;
 use App\Http\Resources\Collection\ReceiptTaxesCollection;
@@ -184,6 +185,7 @@ class ReceiptResource extends JsonResource
         }
 
         return [
+            'status' => ReceiptStatusEnum::validateTransition($this->country, $this->resource->toArray()),
             "exchangeRate" => (float)$this->TipoDeCambio,
             "balance" => (float)$this->Saldo,
             "attributes" => $attributes,

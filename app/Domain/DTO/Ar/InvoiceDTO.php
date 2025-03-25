@@ -9,7 +9,6 @@ use App\Domain\DTO\ReceiptHandler;
 use App\Domain\DTO\VATCalculator;
 use App\Enums\ChannelEnum;
 use App\Enums\ModeTypeEnum;
-use App\Enums\ReceiptStatusEnum;
 use App\Models\CondicionesVenta;
 use App\Models\Persona;
 use App\Models\Receipt;
@@ -87,7 +86,7 @@ class InvoiceDTO implements InvoiceDTOInterface
     private ?float $VATPerceptionRG532915;
     private ?string $afipObservations;
     private ?ChannelEnum $channelEnum;
-    private ?string $status;
+    private bool $issue;
     private $items;
     private $taxes;
 
@@ -129,6 +128,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->salesConditionModel = $this->receiptHandler->getSalesCondition($payload['saleConditionId'] ?? $payload['saleCondition'] ?? null);
         $additionalUserId = $payload['additionalUserId'] ?? $this->receiptHandler->getAdditionalUserId($payload['personId'] ?? null);
         $this->id = $receiptId;
+        $this->issue = $payload['issue'] ?? false;
         $this->salesPointId = $payload['salePointId'] ?? null;
         $this->salesOrderId = $payload['saleOrderId'] ?? null;
         $this->personId = $payload['personId'] ?? null;
@@ -141,7 +141,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->receiptDate = isset($payload['createdAt']) ? DateParser::parse($payload['createdAt']) : now();
         $this->expirationDate = isset($payload['expirationDate']) ? DateParser::parse($payload['expirationDate']) : now();
         $this->salesCondition = $this->salesConditionModel?->Nombre ?? '';
-        $this->number = $this->receiptHandler->getUpdatedReceiptNumber($this->user->IDUsuario, $this->id, Arr::only($payload, ['number', 'salePointId', 'typeReceipt', 'status', 'mode']));
+        $this->number = $this->receiptHandler->getUpdatedReceiptNumber($this->user->IDUsuario, $this->id, Arr::only($payload, ['number', 'salePointId', 'typeReceipt', 'issue', 'mode']));
         $this->typeConcept = $payload['typeConcept'] ?? 3;
         $this->highDate = !$receiptId ? now() : null;
         $this->sent = $payload['sent'] ?? false;
@@ -183,7 +183,6 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->afipObservations = $payload['afipObservations'] ?? null;
         $this->channelEnum = !empty($payload) && !empty($payload['channel'])
             ? ChannelEnum::tryFrom(strtoupper($payload['channel'])) : ChannelEnum::POS_WEB;
-        $this->status = $payload['status'] ?? null;
 
         $this->items = $payload['items'] ?? [];
         $this->taxes = $payload['taxes'] ?? [];
@@ -281,9 +280,9 @@ class InvoiceDTO implements InvoiceDTOInterface
         return ModeTypeEnum::tryFrom($this->mode);
     }
 
-    public function getStatus(): ?ReceiptStatusEnum
+    public function getIssue(): bool
     {
-        return !empty($this->status) ? ReceiptStatusEnum::tryFrom($this->status) : null;
+        return $this->issue;
     }
 
     public function getSaleOrderId(): ?int

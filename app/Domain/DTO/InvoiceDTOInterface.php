@@ -4,7 +4,6 @@ namespace App\Domain\DTO;
 
 use App\Enums\ChannelEnum;
 use App\Enums\ModeTypeEnum;
-use App\Enums\ReceiptStatusEnum;
 use App\Models\CondicionesVenta;
 use App\Models\Receipt;
 use Illuminate\Database\Eloquent\Collection;
@@ -67,7 +66,7 @@ interface InvoiceDTOInterface
 
     public function getSaleOrderId(): ?int;
 
-    public function getStatus(): ?ReceiptStatusEnum;
-
     public function getMode(): ModeTypeEnum;
+
+    public function getIssue(): bool;
 }

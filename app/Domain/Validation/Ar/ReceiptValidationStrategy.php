@@ -7,7 +7,6 @@ use App\Domain\Validation\ReceiptValidationInterface;
 use App\Enums\ChannelEnum;
 use App\Enums\DocumentTypeEnum;
 use App\Enums\ModeTypeEnum;
-use App\Enums\ReceiptStatusEnum;
 use App\Enums\ReceiptTypeEnum;
 use App\Exceptions\ContabiliumException;
 use App\Models\Persona;
@@ -23,6 +22,7 @@ use App\Rules\Receipt\CreditNoteTotalRule;
 use App\Rules\Receipt\DiscoveredLimitRule;
 use App\Rules\Receipt\ExportInvoicePerceptionRule;
 use App\Rules\Receipt\ExportInvoiceVatRule;
+use App\Rules\Receipt\NoCreditNoteAssociated;
 use App\Rules\Receipt\ReceiptValidationRule;
 use App\Rules\Receipt\ValidAdditionalUserRule;
 use App\Rules\Receipt\ValidateAssociatedReceiptFormat;
@@ -131,7 +131,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'bail',
                 new ValidAdditionalUserRule($this->user->IDUsuario),
             ],
-            'status' => ['nullable', Rule::in(ReceiptStatusEnum::values())],
+            'issue' => ['nullable', 'bool'],
         ];
 
         if (empty($data['personId'])) {
@@ -220,8 +220,9 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'associatedReceipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptType' => 'El tipo de :attribute es incorrecto.',
             'associatedReceipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptIssued' => 'El :attribute :input no se encuentra en el sistema.',
             'associatedReceipt.App\\Rules\\Receipt\\ValidateAssociatedReceiptIssuedE' => 'El :attribute :input no se encuentra emitido electrónicamente.',
-            'associatedReceipt.App\\Rules\\Receipt\\CreditNoteTotalRule' => 'El total de la nota de credito debe ser menor o igual al del comprobante.',
-            'associatedReceipt.App\\Rules\\Receipt\\ValidateNCPartialRule' => 'La suma de todas las nota de credito debe ser menor o igual al del comprobante original.',
+            'associatedReceipt.App\\Rules\\Receipt\\CreditNoteTotalRule' => 'El total de la nota de crédito debe ser menor o igual al del comprobante.',
+            'associatedReceipt.App\\Rules\\Receipt\\ValidateNCPartialRule' => 'La suma de todas las nota de crédito debe ser menor o igual al del comprobante original.',
+            'associatedReceipt.App\\Rules\\Receipt\\NoCreditNoteAssociated' => 'Lo sentimos! Ya existe una nota de crédito para este comprobante.',
             'inventoryId.exists' => 'El :attribute proporcionado no es válido.',
             'inventoryId.required' => 'Por favor, configure su :attribute principal',
             'saleOrderId.exists' => 'No existe una :attribute relacionada a la orden :input.',
@@ -434,11 +435,11 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
     private function getNumberRule(array $data): array
     {
-        $status = data_get($data, 'status');
+        $issue = data_get($data, 'issue');
         return [
             'numeric',
             'max:8',
-            Rule::requiredIf(!empty($status) && ReceiptStatusEnum::Issued->equals($status) && ModeTypeEnum::E->notEquals($data['mode'])),
+            Rule::requiredIf($issue && ModeTypeEnum::E->notEquals($data['mode'])),
             new ValidateCorrelative(Arr::only($data, ['id', 'mode', 'salePointId', 'typeReceipt', 'fceMiPYME', 'personId'])),
             new ReceiptTypeAndModeValidatorRule($data['mode'] ?? null, $data['typeReceipt'] ?? null),
             new CheckReceiptAttributesRule($data),
@@ -566,6 +567,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             new ValidateAssociatedReceiptIssuedE($receipt),
             new CreditNoteTotalRule($data['currencyId'] ?? null, $invoiceDTO, $receipt),
             new ValidateNCPartialRule(isset($data['id']) ? (int)$data['id'] : null, $invoiceDTO, $receipt),
+            new NoCreditNoteAssociated($receipt),
         ];
     }
 

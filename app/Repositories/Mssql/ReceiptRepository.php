@@ -244,6 +244,11 @@ class ReceiptRepository
             ->get();
     }
 
+    public function hasAssociatedCreditNote()
+    {
+
+    }
+
     private function executeSqlQuery(string $procedure, array $params): array
     {
         $sql = "exec $procedure ?, ?";
