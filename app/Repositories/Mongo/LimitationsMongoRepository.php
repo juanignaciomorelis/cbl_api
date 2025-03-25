@@ -30,19 +30,22 @@ class LimitationsMongoRepository {
         $id = $this->parentId ?? $this->userId;
         $this->relatedUses = [];
     
-        //Busco los objetos relacionados
+        $getUser = UserLimitations::where([['userId', (int)$this->userId],['country', $this->country]])->first();
+        if (!$getUser) return $getUser;
+
+        //Si existe y no es llamado desde la creación actualizo el mes
+        if ($getUser && !$created) {
+            $this->sanatizeParentId($getUser);
+            $this->updateTotalsMounth($getUser);
+            $getUser->refresh();
+        }
+
         $query = UserLimitations::where([['userId', (int)$id],['country', $this->country]])
         ->orWhere('parentId', (int)$id)
         ->whereNull('inactive');
-    
-        //Aparto el objeto del usuario actual
-        $getUser = $query->clone()->where('userId', $this->userId)->first();
         
-        //Si existe y no es llamado desde la creación actualizo el mes
-        if ($getUser && !$created) $this->updateTotalsMounth($getUser);
-        
-        //Si no existe o solo hay un objeto lo retorno
-        if (!$getUser || $query->count() === 1) return $getUser;
+        //Si solo hay un objeto lo retorno
+        if ($query->count() === 1) return $getUser;
     
         //Selecciono solo los contadores cuando hay mas de un objeto
         $query->select([
@@ -322,5 +325,9 @@ class LimitationsMongoRepository {
         }
 
         $userLimitationQuery->save();
+    }
+
+    private function sanatizeParentId($q) : void {
+        if ($this->parentId && !$q->parentId) $q->update(['parentId' => $this->parentId]);
     }
 }
