@@ -58,7 +58,7 @@ class DashboardController extends Controller
             $jwt_decode->userId,
             $jwt_decode->user_type,
             $jwt_decode->is_additional,
-            $jwt_decode->additional_id,
+            $jwt_decode->additional_id ?? 0,
             $jwt_decode->plan_name,
             $jwt_decode->country)
         ];
@@ -103,7 +103,7 @@ class DashboardController extends Controller
         $notifications = $dashboard_service->getNotifications(
                 $jwt_decode->userId,
                 $jwt_decode->is_additional,
-                $jwt_decode->additional_id,
+                $jwt_decode->additional_id ?? 0,
                 $jwt_decode->country
         );
         
@@ -175,8 +175,6 @@ class DashboardController extends Controller
         $dashboard_service = new DashboardService();
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
-        
-        $userId = $this->getUser($jwt_decode);
 
         $annualSales = $dashboard_service->AnnualSales(
                 $jwt_decode->userId,
@@ -229,16 +227,6 @@ class DashboardController extends Controller
         );
 
         return $showNotifications;
-    }
-
-    private function getUser($jwt_decode)
-    {
-        if ($jwt_decode->additional_id) {      
-            $userId = $jwt_decode->additional_id && $jwt_decode->parent_id ? $jwt_decode->userId : $jwt_decode->additional_id;
-        } else {
-            $userId = $jwt_decode->userId;
-        }
-        return $userId;
     }
     
     private function mockJwtService()
