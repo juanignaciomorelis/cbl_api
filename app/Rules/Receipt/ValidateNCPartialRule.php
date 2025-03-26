@@ -4,14 +4,14 @@ namespace App\Rules\Receipt;
 
 use App\Domain\DTO\InvoiceDTOInterface;
 use App\Models\Receipt;
-use App\Repositories\Mssql\ReceiptRepository;
 use Illuminate\Contracts\Validation\Rule;
+use Illuminate\Database\Eloquent\Collection;
 
 class ValidateNCPartialRule implements Rule
 {
 
     public function __construct(
-        private readonly ?int $receiptId = null,
+        private readonly Collection $associatedNC,
         private readonly ?InvoiceDTOInterface $invoiceDTO = null,
         private readonly ?Receipt $receipt = null
     )
@@ -25,21 +25,15 @@ class ValidateNCPartialRule implements Rule
      * @param  mixed  $value
      * @return bool
      */
-    public function passes($attribute, $value)
+    public function passes($attribute, $value): bool
     {
-        if (empty($this->receiptId)) {
-            return true;
-        }
-
-        $associatedNC = resolve(ReceiptRepository::class)->associatedNCReceipts($this->receiptId, $this->receipt->IDComprobante);
-
-        if (empty($associatedNC)) {
+        if (empty($this->associatedNC)) {
             return true;
         }
 
         $totalNetAmount = $this->invoiceDTO->getSubTotalWithVAT() + $this->invoiceDTO->getTotalTaxes();
 
-        if (($associatedNC->sum('ImporteTotalNeto') + $totalNetAmount) > $this->receipt->ImporteTotalNeto) {
+        if (($this->associatedNC->sum('ImporteTotalNeto') + $totalNetAmount) > $this->receipt->ImporteTotalNeto) {
             return false;
         }
 
