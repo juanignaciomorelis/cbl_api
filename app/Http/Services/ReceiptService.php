@@ -132,6 +132,7 @@ class ReceiptService extends Service
             'receipt' => $receipt,
             'emitted' => $emitted ?? null,
             'seat' => $seat ?? null,
+            'invoiceDTO' => $invoiceDTO,
         ];
     }
 

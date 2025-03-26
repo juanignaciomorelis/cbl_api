@@ -21,19 +21,24 @@ class CreateOrUpdateReceiptResource extends JsonResource
      */
     public function toArray($request): array
     {
-        $collection = resolve(CollectionRepository::class)->getCollectionByReceiptId($this->IDComprobante);
-
-        $seats = $this->data['seat'] ?? [];
         $errors = [];
-        $allSuccess = true;
+        $collection = null;
+        $allSuccess = false;
+        $automaticCollection = $this->data['invoiceDTO']->getSalesCondition()->CobranzaAutomatica;
+        if ($automaticCollection) {
+            $collection = resolve(CollectionRepository::class)->getCollectionByReceiptId($this->IDComprobante);
 
-        foreach ($seats as $seat) {
-            if (!$seat['success']) {
-                $allSuccess = false;
-                $errors[] = [
-                    'code' => $seat['type'] === 'invoice' ? 'INVOICE_ERROR' : 'COLLECTION_ERROR',
-                    'message' => $seat['message'] ?? 'Desconocido.',
-                ];
+            $seats = $this->data['seat'] ?? [];
+            $allSuccess = true;
+
+            foreach ($seats as $seat) {
+                if (!$seat['success']) {
+                    $allSuccess = false;
+                    $errors[] = [
+                        'code' => $seat['type'] === 'invoice' ? 'INVOICE_ERROR' : 'COLLECTION_ERROR',
+                        'message' => $seat['message'] ?? 'Desconocido.',
+                    ];
+                }
             }
         }
 
@@ -47,7 +52,7 @@ class CreateOrUpdateReceiptResource extends JsonResource
 
         return [
             'receiptId' => $this->IDComprobante ?? null,
-            'collectionId' => $collection->IDCobranza ?? null,
+            'collectionId' => $collection?->IDCobranza ?? null,
             'isIssued' => !empty($this->data['emitted']),
             'message' => empty($this->IDComprobante) ? null : 'Los datos se han actualizados correctamente.',
             'seat' => $allSuccess ? 'Asientos Contables generados correctamente.' : null,
