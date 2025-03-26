@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Http\Resources;
+
+use App\Repositories\Mssql\CollectionRepository;
+use Illuminate\Http\Resources\Json\JsonResource;
+
+class CreateOrUpdateReceiptResource extends JsonResource
+{
+
+    public function __construct($resource, private readonly array $data)
+    {
+        parent::__construct($resource);
+    }
+
+    /**
+     * Transform the resource into an array.
+     *
+     * @param  \Illuminate\Http\Request  $request
+     * @return array
+     */
+    public function toArray($request): array
+    {
+        $collection = resolve(CollectionRepository::class)->getCollectionByReceiptId($this->IDComprobante);
+
+        $seats = $this->data['seat'] ?? [];
+        $errors = [];
+        $allSuccess = true;
+
+        foreach ($seats as $seat) {
+            if (!$seat['success']) {
+                $allSuccess = false;
+                $errors[] = [
+                    'code' => $seat['type'] === 'invoice' ? 'INVOICE_ERROR' : 'COLLECTION_ERROR',
+                    'message' => $seat['message'] ?? 'Desconocido.',
+                ];
+            }
+        }
+
+        $emitted = $this->data['emitted'] ?? null;
+        if (!empty($emitted['errors'])) {
+            $errors[] = [
+                'code' => 'INVOICE_ERROR',
+                'message' => $emitted['errors'],
+            ];
+        }
+
+        return [
+            'receiptId' => $this->IDComprobante ?? null,
+            'collectionId' => $collection->IDCobranza ?? null,
+            'isIssued' => !empty($this->data['emitted']),
+            'message' => empty($this->IDComprobante) ? null : 'Los datos se han actualizados correctamente.',
+            'seat' => $allSuccess ? 'Asientos Contables generados correctamente.' : null,
+            'errors' => $errors,
+        ];
+    }
+}

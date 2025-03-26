@@ -50,7 +50,7 @@ class InvoiceService
     {
         if ($apiResponse->failed()) {
             $receipt->update(['Numero' => 0]);
-            return self::logErrorAndFormatResponse(new Exception('INTERNAL_CODE_ERROR', [$apiResponse->throw()]), $receipt);
+            return ['errors' => $apiResponse->json('Description')];
         }
         return $apiResponse->json();
     }

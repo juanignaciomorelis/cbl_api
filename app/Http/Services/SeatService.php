@@ -30,10 +30,10 @@ class SeatService
     /**
      * @throws \Throwable
      */
-    public function addOrUpdateSaleEntry(Usuario $user, ?Receipt $receipt): void
+    public function addOrUpdateSaleEntry(Usuario $user, ?Receipt $receipt): array|null
     {
         if (!$user->isCorporatePlan()) {
-            return;
+            return null;
         }
 
         $user->load('configuracionplandecuentas');
@@ -52,7 +52,7 @@ class SeatService
         $payloadSeatDetail = [];
 
         if (!$receipt?->receiptDetails?->isNotEmpty()) {
-            return;
+            return null;
         }
 
         $seat = $this->repository->getByReceiptId($receipt->IDComprobante, $user->IDUsuario);
@@ -300,10 +300,16 @@ class SeatService
         );
 
         if (!$this->validateDoubleEntry($payloadSeatDetail)) {
-            throw new ContabiliumException('DOUBLE_ENTRY_ERROR');
+            return [
+                'errors' => [
+                    'code' => 'DOUBLE_ENTRY_ERROR',
+                    'message' => 'Error en la validación de asientos contables',
+                ]
+            ];
+            //throw new ContabiliumException('DOUBLE_ENTRY_ERROR');
         }
 
-        $this->handleSeatTransaction(
+        $seatId = $this->handleSeatTransaction(
             $seat,
             $payloadSeat,
             $payloadSeatDetail,
@@ -313,16 +319,23 @@ class SeatService
                     ->updateReceiptDetailsAccountPlan($receipt->IDComprobante, $config->CtasFiltroVentas);
             }
         );
+
+        return [
+            'type' => 'invoice',
+            'seatId' => $seatId,
+            'success' => true,
+            'message' => 'Asiento contable creado/actualizado exitosamente.'
+        ];
     }
 
     /**
      * @throws ContabiliumException
      * @throws \Throwable
      */
-    public function addCollectionEntryUnified(Usuario $user, ?CollectionModel $collectionModel, bool $isCreditNote = false): void
+    public function addCollectionEntryUnified(Usuario $user, ?CollectionModel $collectionModel, bool $isCreditNote = false): ?array
     {
         if (!$user->isCorporatePlan()) {
-            return;
+            return null;
         }
 
         $currencyId = $user->monedas()->where('PorDefecto', true)->value('IDMoneda');
@@ -463,8 +476,20 @@ class SeatService
             $payloadSeatDetail[] = $this->buildPayloadSeatDetail($totalDiffChangeNegative, $config->IDDifTipoDeCambio, 'D', $collectionModel->IDMoneda, $currencyId, $collectionModel->TipoDeCambio);
         }
 
-        $this->handleDoubleEntryValidation($payloadSeatDetail, $collectionModel, $currencyId, $accountPlanId);
-        $this->handleSeatTransaction($seat, $payloadSeat, $payloadSeatDetail, 'storeSeat_collection_code_error');
+        $response = $this->handleDoubleEntryValidation($payloadSeatDetail, $collectionModel, $currencyId, $accountPlanId);
+
+        if (!empty($response)) {
+            return $response;
+        }
+
+        $seatId = $this->handleSeatTransaction($seat, $payloadSeat, $payloadSeatDetail, 'storeSeat_collection_code_error');
+
+        return [
+            'type' => 'collection',
+            'seatId' => $seatId,
+            'success' => true,
+            'message' => 'Asiento contable creado/actualizado exitosamente.',
+        ];
     }
 
     private function buildPayloadSeat(?Seat $seat, Usuario $user, Receipt|CollectionModel|null $model, $details = null): array
@@ -716,19 +741,20 @@ class SeatService
         }
     }
 
+
     /**
-     * Maneja la creación o actualización de un asiento (Seat) y sus detalles (payload).
+     * Handles the seat transaction, including creation or update of the seat and its associated details.
+     * Ensures database transaction integrity and proper error logging.
      *
-     * @param Seat|null $seat
-     * @param array $payloadSeat
-     * @param array $payloadSeatDetail
-     * @param string $errorLogMessage Mensaje de error que se registrará en caso de fallo
-     * @param \Closure|null $closure
-     * @return void
+     * @param Seat|null $seat The seat being created or updated, or null if creating a new one.
+     * @param array $payloadSeat The payload data for the seat.
+     * @param array $payloadSeatDetail The details payload for the seat.
+     * @param string $errorLogMessage The message to log in case of an error.
+     * @param \Closure|null $closure An optional closure to execute additional logic within the transaction.
+     * @return ?Seat The created or updated seat instance.
      * @throws \Throwable
      */
-
-    private function handleSeatTransaction(?Seat $seat, array $payloadSeat, array $payloadSeatDetail, string $errorLogMessage, \Closure $closure = null): void
+    private function handleSeatTransaction(?Seat $seat, array $payloadSeat, array $payloadSeatDetail, string $errorLogMessage, \Closure $closure = null): ?int
     {
         $conn = DB::connection(JWTAuth::country());
         $conn->beginTransaction();
@@ -738,6 +764,7 @@ class SeatService
             $seat = $this->repository->createOrUpdateSeat($seat, $payloadSeat);
             $seat->details()->createMany($payloadSeatDetail);
             $conn->commit();
+            return $seat->IDAsiento;
         } catch (\Throwable $e) {
             $conn->rollBack();
             Log::error($errorLogMessage, [$e->getMessage()]);
@@ -752,20 +779,34 @@ class SeatService
      * @param CollectionModel $collectionModel
      * @param int $currencyId
      * @param int $accountPlanId
-     * @throws ContabiliumException
+     * @return array|null
      */
-    private function handleDoubleEntryValidation(array &$payloadSeatDetail, CollectionModel $collectionModel, int $currencyId, int $accountPlanId): void
+    private function handleDoubleEntryValidation(array &$payloadSeatDetail, CollectionModel $collectionModel, int $currencyId, int $accountPlanId): ?array
     {
         if (!$this->validateDoubleEntry($payloadSeatDetail)) {
             if ((int)$collectionModel->IDMoneda != $currencyId) {
                 $this->adjustDifferenceToSeatItem($payloadSeatDetail, $accountPlanId);
 
                 if (!$this->validateDoubleEntry($payloadSeatDetail)) {
-                    throw new ContabiliumException('ACCOUNTING_SEATS_NOT_SAVED');
+                    return [
+                        'errors' => [
+                            'code' => 'DOUBLE_ENTRY_ERROR',
+                            'message' => 'Invoice generated correctly, but the accounting entries associated with this collection could not be saved since the Debit and Credit do not match',
+                        ],
+                    ];
+                    //throw new ContabiliumException('ACCOUNTING_SEATS_NOT_SAVED');
                 }
             } else {
-                throw new ContabiliumException('ACCOUNTING_SEATS_NOT_SAVED');
+                return [
+                    'errors' => [
+                        'code' => 'ACCOUNTING_SEATS_NOT_SAVED',
+                        'message' => 'Collection successfully generated, but the accounting entries associated with this receipt could not be saved as Debit and Credit do not match.',
+                    ],
+                ];
+                //throw new ContabiliumException('ACCOUNTING_SEATS_NOT_SAVED');
             }
         }
+
+        return null;
     }
 }

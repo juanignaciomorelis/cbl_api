@@ -122,7 +122,7 @@ class ReceiptService extends Service
             fn($stockModified) => $this->rollbackStockIfModified($stockModified, $stockService, $user, $invoice)
         );
 
-        $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt);
+        $seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt);
 
         if ($invoiceDTO->getIssue() && $invoiceDTO->getMode()->equals('E')) {
             $emitted = $this->invoiceService->emitReceipt($receipt);
@@ -130,7 +130,8 @@ class ReceiptService extends Service
 
         return [
             'receipt' => $receipt,
-            'emitted' => $emitted ?? null
+            'emitted' => $emitted ?? null,
+            'seat' => $seat ?? null,
         ];
     }
 
@@ -210,14 +211,16 @@ class ReceiptService extends Service
      * @throws ContabiliumException
      * @throws Throwable
      */
-    private function addOrUpdateSaleAndCollections(InvoiceDTOInterface $invoiceDTO, Usuario $user, Receipt $receipt): void
+    private function addOrUpdateSaleAndCollections(InvoiceDTOInterface $invoiceDTO, Usuario $user, Receipt $receipt): ?array
     {
-        $this->seatService->addOrUpdateSaleEntry($user, $receipt);
+        $response[] = $this->seatService->addOrUpdateSaleEntry($user, $receipt);
 
         if ($invoiceDTO->getSalesCondition()->CobranzaAutomatica && $invoiceDTO->getChannelEnum()->notEquals('posoffline')) {
             $collection = resolve(CollectionRepository::class)->getCollectionByReceiptId($receipt->IDComprobante);
-            $this->seatService->addCollectionEntryUnified($user, $collection, ReceiptTypeEnum::isCreditNote($receipt->Tipo));
+            $response[] = $this->seatService->addCollectionEntryUnified($user, $collection, ReceiptTypeEnum::isCreditNote($receipt->Tipo));
         }
+
+        return $response;
     }
 
 

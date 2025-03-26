@@ -15,6 +15,7 @@ use App\Http\Requests\GetNextReceiptNumberRequest;
 use App\Http\Requests\ReceiptParameterRequest;
 use App\Http\Requests\ReceiptRequest;
 use App\Http\Resources\Collection\ReceiptCollection;
+use App\Http\Resources\CreateOrUpdateReceiptResource;
 use App\Http\Resources\ReceiptResource;
 use App\Http\Services\PersonaService;
 use App\Http\Services\ReceiptService;
@@ -27,6 +28,7 @@ use App\Repositories\Mssql\KardexRepository;
 use App\Repositories\Mssql\PersonaRepository;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Log;
@@ -97,10 +99,15 @@ class ReceiptController extends Controller
         );
 
         return response(
+            new CreateOrUpdateReceiptResource($response['receipt'], data: Arr::except($response, 'receipt')),
+            201
+        );
+
+        /*return response(
         //new ReceiptResource($receipt, ...array_values($userData)),
             $response['receipt']->IDComprobante,
             Response::HTTP_CREATED
-        );
+        );*/
     }
 
     /**
