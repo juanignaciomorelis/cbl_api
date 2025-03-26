@@ -155,6 +155,10 @@ class LimitationsMongoRepository {
         $parentId = $userId ? $this->userId : $this->parentId;
 
         $limitations['cuits']['totals'] = $parentId ? 0 : 1;
+        
+        //Nos aseguramos de que si es una empresa padre no ponga el cuit en 0
+        if (!is_null($userId) && $userId == $this->userId) $limitations['cuits']['totals'] = 1;
+
         $limitations['salesPoints']['totals'] = 1;
 
         $object = UserLimitations::create(
