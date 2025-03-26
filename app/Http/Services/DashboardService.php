@@ -38,14 +38,10 @@ class DashboardService {
     const ROL_ACCOUNTING        = 7;
     const ROL_INVENTORIES       = 8;
 
-    public function getPendingBills(int $user_id, bool $is_additional, string $user_type, $is_parent, string $db_country)
+    public function getPendingBills(int $user_id, bool $is_additional, int $additional_id, string $user_type, string $db_country)
     {
-        //dd($user_id, $is_additional, $is_parent, $user_type);
         if ($is_additional && $user_type != "A") {
-
-            $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
-            $rol = json_decode($rol, true);
-
+            $rol = $this->getRoles($additional_id, $db_country);
             if (
                 !in_array(SELF::ROL_PROVIDERS_SALES, $rol) ||
                 !in_array(SELF::ROL_CUSTOMERS_SALES, $rol) ||
@@ -54,15 +50,13 @@ class DashboardService {
                 return response(null, 403);
             }
         }
-        
-        $idUserAndCurrency = $this->getUserAndCurrency($is_additional, $user_id, $is_parent, $db_country);
+
+        $idUserAndCurrency = $this->getUserAndCurrency($is_additional, $additional_id, $user_id, $db_country);
 
         $user_id = $idUserAndCurrency['userId'];
-        
         $moneda = $idUserAndCurrency['currency'];
 
         $compras_repository = new ComprasRepository($user_id, $db_country);
-
         $results = $compras_repository->getPendingBillsBuilder();
 
         $pendingBills = new \stdClass();
@@ -88,22 +82,18 @@ class DashboardService {
     }
 
 
-    public function getPendingPayment(int $user_id, bool $is_additional, string $user_type, $is_parent, string $db_country)
+    public function getPendingPayment(int $user_id, bool $is_additional, int $additional_id, string $user_type, string $db_country)
     { 
         if ($is_additional && $user_type != "A") {
-
-            $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
-            $rol = json_decode($rol, true);
-
+            $rol = $this->getRoles($additional_id, $db_country);
             if (!in_array(SELF::ROL_CUSTOMERS_SALES, $rol)){
                 return ['Error'];
             }
         }
-        
-        $idUserAndCurrency = $this->getUserAndCurrency($is_additional, $user_id, $is_parent, $db_country);
+
+        $idUserAndCurrency = $this->getUserAndCurrency($is_additional, $additional_id, $user_id, $db_country);
         
         $user_id = $idUserAndCurrency['userId'];
-        
         $moneda = $idUserAndCurrency['currency'];
 
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
@@ -119,11 +109,11 @@ class DashboardService {
             'Currency' => $currencySymbol]
         ];
 
-        return $response;        
+        return $response;
 
     }
 
-    public function getSavingBanks(int $user_id, string $user_type, bool $is_additional, $additional_id, string $plan_name, $is_parent, string $db_country)
+    public function getSavingBanks(int $user_id, string $user_type, bool $is_additional, int $additional_id, string $plan_name, string $db_country)
     {
         
         if ($plan_name == "Lite") {
@@ -131,8 +121,7 @@ class DashboardService {
         }
         
         if ($is_additional && $user_type === "B") {
-            $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
-            $rol = json_decode($rol, true);
+            $rol = $this->getRoles($additional_id, $db_country);
         }
 
         if ($is_additional && $user_type != "A") 
@@ -144,36 +133,28 @@ class DashboardService {
 
         }
 
-        $user = $user_id;
         $keyBank = [];
+        
+        if ($is_additional)
+        {
+            $user_id = UsuariosAdicionales::on($db_country)
+                    ->select('IDUsuario')
+                    ->where('IDUsuarioAdicional', $additional_id)
+                    ->first()->IDUsuario;
 
-        if ($is_additional) 
-        {   
-            if ($is_additional && $is_parent) {
-                $user = $user_id;
-                $user_id = $additional_id;
-            } else {
-                $user = UsuariosAdicionales::on($db_country)
-                        ->select('IDUsuario')
-                        ->where('IDUsuarioAdicional', $user_id)
-                        ->first()->IDUsuario;
-            }
-            
-            $bankAdditionalUser = new CajasUsuariosAdicionalesRepository($user_id, $db_country);
+            $bankAdditionalUser = new CajasUsuariosAdicionalesRepository($additional_id, $db_country);
             $banksList = $bankAdditionalUser->getSavingBanks();
-
+            
             foreach ($banksList as $bank) {
                 $keyBank[] = $bank->IDCaja;
-                
             }
         }
 
-        $cajas_repository = new CajasRepository($user, $db_country);
+        $cajas_repository = new CajasRepository($user_id, $db_country);
         $results = $cajas_repository->getActiveSavingBanks();
         $savingBanks = array();
 
         foreach ($results as $savingBank) {
-
             if ($is_additional && !in_array($savingBank->IDCaja, $keyBank)) {
                 continue;
             }
@@ -182,7 +163,7 @@ class DashboardService {
             $data->ID = $savingBank->IDCaja;
             $data->Nombre = $savingBank->Nombre;
             $data->Currency = $savingBank->moneda->monedabase->CodigoMoneda;
-            $data->Total = $this->getTotalFromSavingBank($user, $savingBank->IDCaja, $savingBank->moneda->IDMoneda, $db_country);
+            $data->Total = $this->getTotalFromSavingBank($user_id, $savingBank->IDCaja, $savingBank->moneda->IDMoneda, $db_country);
             array_push($savingBanks, $data);
         }
 
@@ -263,16 +244,15 @@ class DashboardService {
         return true;
     }
 
-    public function getNotifications(int $user_id, bool $is_additional, string $db_country) {
+    public function getNotifications(int $user_id, bool $is_additional, int $additional_id, string $db_country) {
 
         $pagosplanes_repository = new PlanesPagosRepository($user_id, $db_country);
 
         if($is_additional) {
-            $user_id = (int) UsuarioView::on($db_country)->where('IDUsuarioAdicional', $user_id)->first()->IDUsuario;
+            $user_id = (int) UsuarioView::on($db_country)->where('IDUsuarioAdicional', $additional_id)->first()->IDUsuario;
         }
 
         $alertasgeneradas_repository = new AlertasGeneradasRepository($user_id, $db_country);
-        
 
         $results = $alertasgeneradas_repository->getGeneratedAlerts($user_id, $db_country);
         $response = new \stdClass();
@@ -322,11 +302,10 @@ class DashboardService {
     }
 
 
-    public function ComparativeSales(int $user_id, string $user_type, bool $is_additional, $is_parent, string $db_country)
+    public function ComparativeSales(int $user_id, string $user_type, bool $is_additional, int $additional_id, string $db_country)
     {
         if ($is_additional && $user_type == "B") {
-            $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
-            $rol = json_decode($rol, true);
+            $rol = $this->getRoles($additional_id, $db_country);
         }
 
         if ($is_additional && $user_type != "A") 
@@ -337,10 +316,9 @@ class DashboardService {
             }
         }
 
-        $idUserAndCurrency = $this->getUserAndCurrency($is_additional, $user_id, $is_parent, $db_country);
+        $idUserAndCurrency = $this->getUserAndCurrency($is_additional, $additional_id, $user_id, $db_country);
         
         $user_id = $idUserAndCurrency['userId'];
-        
         $moneda = $idUserAndCurrency['currency'];
 
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
@@ -373,13 +351,10 @@ class DashboardService {
         return $response;
     }
 
-    public function salesVsBuys(int $user_id, string $user_type, bool $is_additional, $is_parent, string $db_country)
+    public function salesVsBuys(int $user_id, string $user_type, bool $is_additional, int $additional_id, string $db_country)
     {
         if ($is_additional && $user_type === "B") {
-            $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')
-                    ->where('IDUsuarioAdicional', $user_id)
-                    ->pluck('IDRol');
-            $rol = json_decode($rol, true);
+            $rol = $this->getRoles($additional_id, $db_country);
         }
 
         if ($is_additional && $user_type != "A") 
@@ -390,10 +365,9 @@ class DashboardService {
             }
         }
 
-        $idUserAndCurrency = $this->getUserAndCurrency($is_additional, $user_id, $is_parent, $db_country);
+        $idUserAndCurrency = $this->getUserAndCurrency($is_additional, $additional_id, $user_id, $db_country);
         
         $user_id = $idUserAndCurrency['userId'];
-        
         $moneda = $idUserAndCurrency['currency'];
 
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
@@ -403,7 +377,6 @@ class DashboardService {
 
         $salesIncome = $comprobantesRepository->salesVsBuys($moneda->IDMoneda);
         $buysExpense = $comprasRepository->salesVsBuys($moneda->IDMoneda);
-
 
         return
         [
@@ -423,11 +396,10 @@ class DashboardService {
 
     }
 
-    public function AnnualSales(int $user_id, string $user_type, bool $is_additional, $is_parent, string $db_country)
+    public function AnnualSales(int $user_id, string $user_type, bool $is_additional, int $additional_id, string $db_country)
     {
         if ($is_additional && $user_type === "B") {
-            $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $user_id)->pluck('IDRol');
-            $rol = json_decode($rol, true);
+            $rol = $this->getRoles($additional_id, $db_country);
         }
 
         if ($is_additional && $user_type != "A") 
@@ -437,11 +409,10 @@ class DashboardService {
                 return ["Error"];
             }
         }
-        
-        $idUserAndCurrency = $this->getUserAndCurrency($is_additional, $user_id, $is_parent, $db_country);
+
+        $idUserAndCurrency = $this->getUserAndCurrency($is_additional, $additional_id, $user_id, $db_country);
         
         $user_id = $idUserAndCurrency['userId'];
-        
         $moneda = $idUserAndCurrency['currency'];
 
         $IDMoneda = $moneda->IDMoneda;
@@ -566,27 +537,27 @@ class DashboardService {
     {
         return CajaView::on($db_country)->where('IDUsuario', $user_id)->where('IDCajas', $id_saving_bank)->get();
     }
-    
-    private function getUserAndCurrency($is_additional, $user_id, $is_parent, $db_country) 
-    { 
+
+    private function getRoles($additional_id, $db_country)
+    {
+        $rol = RolesUsuariosAdicionales::on($db_country)->select('IDRol')->where('IDUsuarioAdicional', $additional_id)->pluck('IDRol');
+        return json_decode($rol, true);
+    }
+
+    private function getUserAndCurrency($is_additional, $additional_id, $user_id, $db_country) 
+    {
         if($is_additional) {
+            $user_id  = UsuariosAdicionales::on($db_country)
+                            ->select('IDUsuario')
+                            ->where('IDUsuarioAdicional', $additional_id)
+                            ->first()->IDUsuario;
 
-            if ($is_additional && $is_parent) {
-                $moneda = Monedas::on($db_country)->where('IDUsuario', $is_parent)->where('PorDefecto', 1)->first();
-                $user_id = $is_parent;
-            } else {
-                $user_id = UsuariosAdicionales::on($db_country)
-                        ->select('IDUsuario')
-                        ->where('IDUsuarioAdicional', $user_id)
-                        ->first()->IDUsuario;
-
-                $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
-            }
+            $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
 
         } else {
             $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
         }
         
-        return ['userId' => (int)$user_id, 'currency' => $moneda];
+        return ['userId' => $user_id, 'currency' => $moneda];
     }
 }
