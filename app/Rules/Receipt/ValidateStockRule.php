@@ -36,7 +36,7 @@ class ValidateStockRule implements Rule
 
         $concept = resolve(ConceptsRepository::class)->getNonServiceConceptById($value);
         if (empty($concept)) {
-            return false;
+            return true;
         }
 
         $payload = $this->buildPayload(
