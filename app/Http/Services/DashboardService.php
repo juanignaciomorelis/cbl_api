@@ -51,10 +51,7 @@ class DashboardService {
             }
         }
 
-        $idUserAndCurrency = $this->getUserAndCurrency($is_additional, $additional_id, $user_id, $db_country);
-
-        $user_id = $idUserAndCurrency['userId'];
-        $moneda = $idUserAndCurrency['currency'];
+        $moneda = $this->getUserAndCurrency($is_additional, $additional_id, $user_id, $db_country);
 
         $compras_repository = new ComprasRepository($user_id, $db_country);
         $results = $compras_repository->getPendingBillsBuilder();
@@ -91,10 +88,7 @@ class DashboardService {
             }
         }
 
-        $idUserAndCurrency = $this->getUserAndCurrency($is_additional, $additional_id, $user_id, $db_country);
-        
-        $user_id = $idUserAndCurrency['userId'];
-        $moneda = $idUserAndCurrency['currency'];
+        $moneda = $this->getUserAndCurrency($is_additional, $additional_id, $user_id, $db_country);
 
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
@@ -249,7 +243,7 @@ class DashboardService {
         $pagosplanes_repository = new PlanesPagosRepository($user_id, $db_country);
 
         if($is_additional) {
-            $user_id = (int) UsuarioView::on($db_country)->where('IDUsuarioAdicional', $additional_id)->first()->IDUsuario;
+            $user_id = (int)UsuarioView::on($db_country)->where('IDUsuarioAdicional', $additional_id)->first()->IDUsuario;
         }
 
         $alertasgeneradas_repository = new AlertasGeneradasRepository($user_id, $db_country);
@@ -316,10 +310,7 @@ class DashboardService {
             }
         }
 
-        $idUserAndCurrency = $this->getUserAndCurrency($is_additional, $additional_id, $user_id, $db_country);
-        
-        $user_id = $idUserAndCurrency['userId'];
-        $moneda = $idUserAndCurrency['currency'];
+        $moneda = $this->getUserAndCurrency($is_additional, $additional_id, $user_id, $db_country);
 
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
@@ -365,10 +356,7 @@ class DashboardService {
             }
         }
 
-        $idUserAndCurrency = $this->getUserAndCurrency($is_additional, $additional_id, $user_id, $db_country);
-        
-        $user_id = $idUserAndCurrency['userId'];
-        $moneda = $idUserAndCurrency['currency'];
+        $moneda = $this->getUserAndCurrency($is_additional, $additional_id, $user_id, $db_country);
 
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
@@ -410,10 +398,7 @@ class DashboardService {
             }
         }
 
-        $idUserAndCurrency = $this->getUserAndCurrency($is_additional, $additional_id, $user_id, $db_country);
-        
-        $user_id = $idUserAndCurrency['userId'];
-        $moneda = $idUserAndCurrency['currency'];
+        $moneda = $this->getUserAndCurrency($is_additional, $additional_id, $user_id, $db_country);
 
         $IDMoneda = $moneda->IDMoneda;
 
@@ -558,6 +543,6 @@ class DashboardService {
             $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
         }
         
-        return ['userId' => $user_id, 'currency' => $moneda];
+        return  $moneda;
     }
 }
