@@ -26,19 +26,21 @@ class CreateOrUpdateReceiptResource extends JsonResource
         $collection = null;
         $allSuccess = false;
         $automaticCollection = $this->data['invoiceDTO']->getSalesCondition()->CobranzaAutomatica;
-        if ($automaticCollection && JWTAuth::user()->isCorporatePlan()) {
+        if ($automaticCollection) {
             $collection = resolve(CollectionRepository::class)->getCollectionByReceiptId($this->IDComprobante);
 
-            $seats = $this->data['seat'] ?? [];
-            $allSuccess = true;
+            if (JWTAuth::user()->isCorporatePlan()) {
+                $allSuccess = true;
 
-            foreach ($seats as $seat) {
-                if (!$seat['success']) {
-                    $allSuccess = false;
-                    $errors[] = [
-                        'code' => $seat['type'] === 'invoice' ? 'INVOICE_ERROR' : 'COLLECTION_ERROR',
-                        'message' => $seat['message'] ?? 'Desconocido.',
-                    ];
+                $seats = $this->data['seat'] ?? [];
+                foreach ($seats as $seat) {
+                    if (!$seat['success']) {
+                        $allSuccess = false;
+                        $errors[] = [
+                            'code' => $seat['type'] === 'invoice' ? 'INVOICE_ERROR' : 'COLLECTION_ERROR',
+                            'message' => $seat['message'] ?? 'Desconocido.',
+                        ];
+                    }
                 }
             }
         }
