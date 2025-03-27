@@ -103,7 +103,12 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'integer',
                 $this->createExistsRule('Monedas', 'IDMoneda', ['IDUsuario' => $this->user->IDUsuario, "Activa" => 1]),
             ],
-            'exchangeRate' => ['required', 'decimal:0,2', new StrictNumeric, 'min:0'],
+            'exchangeRate' => [
+                Rule::requiredIf($this->user->isMultiCurrencyUser()),
+                'decimal:0,2',
+                new StrictNumeric,
+                'min:0'
+            ],
             'personId' => $this->getPersonIdRule($data['id'] ?? null, $this->invoiceDTO->getTotal(), $data['typeReceipt'] ?? null),
             'saleCondition' => $this->getSalesConditionRule(),
             'saleConditionId' => $this->getSalesConditionIdRule(),
@@ -336,7 +341,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             $attributes = array_merge($attributes, $this->receiptDetailValidation->getAttributes());
         }
 
-        if (!empty($this->data['taxes']) && !in_array($this->data['receiptType'], ReceiptTypeEnum::typeOfExport())) {
+        if (!empty($this->data['taxes']) && !in_array($this->data['typeReceipt'], ReceiptTypeEnum::typeOfExport())) {
             $attributes = array_merge($attributes, $this->receiptTaxesValidation->getAttributes());
         }
 
@@ -429,7 +434,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'required',
             'date_format:d/m/Y',
             new ValidClosedPeriod($this->user->IDUsuario),
-            new ValidReceiptDate($this->user?->FechaLimiteCarga, Arr::get($data, 'type')),
+            new ValidReceiptDate($this->user?->FechaLimiteCarga, Arr::get($data, 'typeReceipt')),
         ];
     }
 

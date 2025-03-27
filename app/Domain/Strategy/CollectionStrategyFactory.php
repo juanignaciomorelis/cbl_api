@@ -4,6 +4,7 @@ namespace App\Domain\Strategy;
 
 use App\Domain\DTO\CollectionDTOInterface;
 use App\Models\Receipt;
+use App\Models\Usuario;
 
 class CollectionStrategyFactory
 {
@@ -11,7 +12,7 @@ class CollectionStrategyFactory
      * @throws \Throwable
      */
     public static function create(
-        int $userId,
+        Usuario $user,
         string $email,
         string $country,
         ?int $collectionId,
@@ -22,6 +23,6 @@ class CollectionStrategyFactory
         $strategy = "App\\Domain\\DTO\\{$strategy}\\CollectionDTO";
 
         throw_if(!class_exists($strategy), \InvalidArgumentException::class, "Collection strategy for country '{$country}' not found.");
-        return new $strategy($userId, $email, $collectionId, $payload);
+        return new $strategy($user, $email, $collectionId, $payload);
     }
 }

@@ -6,6 +6,7 @@ use App\Domain\DTO\CollectionDTOInterface;
 use App\Enums\ReceiptTypeEnum;
 use App\Models\Persona;
 use App\Models\Receipt;
+use App\Models\Usuario;
 use App\Repositories\Mssql\CollectionRepository;
 use App\Traits\ExchangeRateTrait;
 
@@ -46,14 +47,14 @@ class CollectionDTO implements CollectionDTOInterface
      * @param array $payload
      */
     public function __construct(
-        int $userId,
+        Usuario $user,
         string $email,
         ?int $collectionId,
         array $payload,
     )
     {
         $this->isCreditNote = ReceiptTypeEnum::isCreditNote($payload['receiptType'] ?? null);
-        $this->userId = $userId;
+        $this->userId = $user->IDUsuario;
         $this->email = $email;
         $this->collectionId = $collectionId;
         $this->update = $collectionId !== null;
@@ -69,7 +70,7 @@ class CollectionDTO implements CollectionDTOInterface
         $collection = $this->repository->getCollectionById($this->collectionId);
         $this->exchangeRate = $this->getUpdatedExchangeRate(
             $this->collectionId,
-            $this->userId,
+            $user,
             $payload['exchangeRate'] ?? $payload['TipoDeCambio'] ?? null,
             $payload['currencyId'] ?? $payload['IDMoneda'] ?? null,
             $collection?->TipoDeCambio

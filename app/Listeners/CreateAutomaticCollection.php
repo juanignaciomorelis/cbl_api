@@ -50,7 +50,7 @@ class CreateAutomaticCollection
 
         if ($this->isValidSalesCondition($event, $event->saleCondition)) {
             $collectionDto = CollectionStrategyFactory::create(
-                $event->user->IDUsuario,
+                $event->user,
                 $event->email,
                 $event->country,
                 $collectionId,

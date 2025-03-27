@@ -215,4 +215,11 @@ class Usuario extends Model
     {
         return str_contains($this->Email, '@contabilium.com');
     }
+
+    public function isMultiCurrencyUser(): bool
+    {
+        return $this->monedas()
+                ->where('Activa', 1)
+                ->count() > 1;
+    }
 }

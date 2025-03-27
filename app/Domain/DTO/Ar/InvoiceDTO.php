@@ -150,7 +150,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->perceptionIIBB = $payload['perceptionIIBB'] ?? 0.00;
         $this->salesConditionId = $this->salesConditionModel?->IDCondicionVenta ?? self::DEFAULT_SALES_CONDITION_ID;
         $this->currencyId = $payload['currencyId'] ?? self::DEFAULT_CURRENCY_ID;
-        $this->exchangeRate = $this->getUpdatedExchangeRate($this->id, $this->user->IDUsuario, $payload['exchangeRate'] ?? null, $payload['currencyId'] ?? null, $this->receipt?->TipoDeCambio ?? null);
+        $this->exchangeRate = $this->getUpdatedExchangeRate($this->id, $this->user, $payload['exchangeRate'] ?? null, $payload['currencyId'] ?? null, $this->receipt?->TipoDeCambio ?? null);
         $this->attributes = $payload['attributes'] ?? null;
         $this->applyPerceptionRG5329 = $payload['applyPerceptionRG5329'] ?? false;
         $this->cae = $payload['cae'] ?? null;
