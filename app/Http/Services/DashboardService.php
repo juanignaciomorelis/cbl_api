@@ -131,11 +131,6 @@ class DashboardService {
         
         if ($is_additional)
         {
-            $user_id = UsuariosAdicionales::on($db_country)
-                    ->select('IDUsuario')
-                    ->where('IDUsuarioAdicional', $additional_id)
-                    ->first()->IDUsuario;
-
             $bankAdditionalUser = new CajasUsuariosAdicionalesRepository($additional_id, $db_country);
             $banksList = $bankAdditionalUser->getSavingBanks();
             
