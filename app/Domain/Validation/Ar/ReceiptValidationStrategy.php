@@ -103,12 +103,18 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'integer',
                 $this->createExistsRule('Monedas', 'IDMoneda', ['IDUsuario' => $this->user->IDUsuario, "Activa" => 1]),
             ],
-            'exchangeRate' => [
-                Rule::requiredIf($this->user->isMultiCurrencyUser()),
-                'decimal:0,2',
-                new StrictNumeric,
-                'min:0'
-            ],
+            'exchangeRate' => array_merge(
+                [
+                    Rule::requiredIf($this->user->isMultiCurrencyUser())
+                ],
+                $this->user->isMultiCurrencyUser() ? [
+                    'decimal:0,2',
+                    new StrictNumeric,
+                    'min:0'
+                ] : [
+                    'nullable',
+                ],
+            ),
             'personId' => $this->getPersonIdRule($data['id'] ?? null, $this->invoiceDTO->getTotal(), $data['typeReceipt'] ?? null),
             'saleCondition' => $this->getSalesConditionRule(),
             'saleConditionId' => $this->getSalesConditionIdRule(),
