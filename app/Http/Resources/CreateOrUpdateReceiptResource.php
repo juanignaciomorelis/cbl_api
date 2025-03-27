@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\CollectionRepository;
 use Illuminate\Http\Resources\Json\JsonResource;
 
@@ -25,7 +26,7 @@ class CreateOrUpdateReceiptResource extends JsonResource
         $collection = null;
         $allSuccess = false;
         $automaticCollection = $this->data['invoiceDTO']->getSalesCondition()->CobranzaAutomatica;
-        if ($automaticCollection) {
+        if ($automaticCollection && JWTAuth::user()->isCorporatePlan()) {
             $collection = resolve(CollectionRepository::class)->getCollectionByReceiptId($this->IDComprobante);
 
             $seats = $this->data['seat'] ?? [];
