@@ -28,5 +28,6 @@ class InvoiceCreatedEvent
         public ?ChannelEnum $channel
     )
     {
+        dd($this->receipt->fresh());
     }
 }
