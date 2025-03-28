@@ -39,7 +39,7 @@ class ElasticMailService extends Service
                 }
             }
 
-            $logoUrl = $this->getUserLogo($headers['logo']);
+            $logoUrl = $this->getUserLogo($headers['logo'], $country);
             $logoHeaders = @get_headers($logoUrl);
 
             //Header del correo

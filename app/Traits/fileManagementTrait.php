@@ -10,12 +10,7 @@ use Illuminate\Support\Facades\Http;
 
 trait fileManagementTrait{
     
-    /*
-     * En ambientes de desarrollo o testing el logo del usuario se debe subir en el entorno productivo (publico)
-     * Se recomienda agregar estos valores para testing:
-     * $url = env('APP_ENV', 'local') ? 'https://app.contabilium.com' : Request::root();
-     */
-    public function getUserLogo($idUserLogo, $type = null){
+    public function getUserLogo($idUserLogo, $country, $type = null){
 
         if($type == 'pdf') {
             $url = Request::root();
@@ -24,7 +19,8 @@ trait fileManagementTrait{
         }
 
         $logoUrl = $url . '/files/usuarios/' . $idUserLogo;
-        return $this->SanitizeUrlApi($logoUrl);
+
+        return $this->SanitizeUrlApi($logoUrl, $country);
     }
     
     /*
@@ -59,9 +55,12 @@ trait fileManagementTrait{
 
     }
     
-    private function SanitizeUrlApi($url){
+    private function SanitizeUrlApi($url, $country){
         //Sanitiza la URL
-        return str_replace("-api", "", $url);
+        $parsedUrl = parse_url($url);
+        $filteredUrl = (env('APP_ENV', 'local') && $parsedUrl['scheme'] == 'https') ? str_replace('https', 'http', $url) : $url;
+        $urlCountry = str_replace(".com", config('countries.url.' . $country), $filteredUrl);
+        return str_replace("-api", "", $urlCountry);
     }
 
 }
