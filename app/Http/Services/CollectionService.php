@@ -44,7 +44,7 @@ class CollectionService extends Service
         if (!empty($collection) && !empty($collection->collectionDetails)) {
             $collection->collectionDetails()->delete();
         }
-        dd($receipt->refresh());
+
         $this->collectionRepository->createCollectionWithDetailsAndPaymentMethod(
             $collectionDTO,
             $collection
