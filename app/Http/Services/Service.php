@@ -79,6 +79,7 @@ class Service{
             Log::error($e->getMessage(), ['exception' => $e]);
             throw $e;
         } catch (Exception $e) {
+            dd($e);
             if ($onError) {
                 $onError($stockModified);
             }
