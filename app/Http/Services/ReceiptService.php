@@ -122,7 +122,7 @@ class ReceiptService extends Service
             fn($stockModified) => $this->rollbackStockIfModified($stockModified, $stockService, $user, $invoice)
         );
 
-        $seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt);
+        $seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $invoice);
 
         if ($invoiceDTO->getIssue() && $invoiceDTO->getMode()->equals('E')) {
             $emitted = $this->invoiceService->emitReceipt($receipt);
@@ -177,14 +177,14 @@ class ReceiptService extends Service
 
         $this->handleStockModification($isNew, $stockService, $user, $invoiceDTO, $receipt, $stockModified);
 
-        event(new InvoiceCreatedEvent(
+        /*event(new InvoiceCreatedEvent(
             $invoice,
             $user,
             $email,
             $country,
             $invoiceDTO->getSalesCondition(),
             $invoiceDTO->getChannelEnum()
-        ));
+        ));*/
 
         return $invoice;
     }
