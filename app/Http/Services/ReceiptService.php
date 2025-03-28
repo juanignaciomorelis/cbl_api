@@ -117,15 +117,15 @@ class ReceiptService extends Service
 
         $stockService = StockServiceFactory::handle(SaleStockServiceFactory::class);
 
-        $this->handleReceiptTransaction(
+        $receipt = $this->handleReceiptTransaction(
             fn(&$stockModified) => $this->processReceiptTransaction($invoiceDTO, $user, $email, $country, $planEndDate, $isNew, $invoice, $stockService, $stockModified),
             fn($stockModified) => $this->rollbackStockIfModified($stockModified, $stockService, $user, $invoice)
         );
 
-        $seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $invoice);
+        $seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt);
 
         if ($invoiceDTO->getIssue() && $invoiceDTO->getMode()->equals('E')) {
-            $emitted = $this->invoiceService->emitReceipt($invoice);
+            $emitted = $this->invoiceService->emitReceipt($receipt);
         }
 
         return [
@@ -167,7 +167,7 @@ class ReceiptService extends Service
         ?Receipt            &$invoice,
                             $stockService,
         bool                &$stockModified
-    ): void
+    ): Receipt
     {
         $payload = $invoiceDTO->toArray();
         $this->updateSalesOrderReservations($stockService, $user, $invoiceDTO->getSaleOrderId(), 'Guardar. EsNuevo:' . ($isNew ? 'S' : 'N'));
@@ -185,6 +185,8 @@ class ReceiptService extends Service
             $invoiceDTO->getSalesCondition(),
             $invoiceDTO->getChannelEnum()
         ));
+
+        return $receipt;
     }
 
     private function handleStockModification(
