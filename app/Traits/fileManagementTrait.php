@@ -38,7 +38,7 @@ trait fileManagementTrait{
         $fileUrl = $last ? Request::root() . '/fe/Template' . $templateNombre . 'Final.pdf'
                          : Request::root() . '/fe/Template' . $templateNombre . '.pdf';
 
-        $fileUrl = $this->SanitizeUrlApi($fileUrl, $country);
+        $fileUrl = $this->SanitizeUrlApi($fileUrl, $country, 'pdf');
         
         //Crea un archivo temporal para almacenar el PDF ////
         $response = Http::get($fileUrl);
