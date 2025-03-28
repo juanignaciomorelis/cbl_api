@@ -118,7 +118,10 @@ class ReceiptService extends Service
         $stockService = StockServiceFactory::handle(SaleStockServiceFactory::class);
 
         $receipt = $this->handleReceiptTransaction(
-            fn(&$stockModified) => $this->processReceiptTransaction($invoiceDTO, $user, $email, $country, $planEndDate, $isNew, $invoice, $stockService, $stockModified),
+            function(&$stockModified) use ($invoiceDTO, $user, $email, $country, $planEndDate, $isNew, &$invoice, $stockService) {
+                $receipt = $this->processReceiptTransaction($invoiceDTO, $user, $email, $country, $planEndDate, $isNew, $invoice, $stockService, $stockModified);
+                dd($receipt);
+            } ,
             fn($stockModified) => $this->rollbackStockIfModified($stockModified, $stockService, $user, $invoice)
         );
 
@@ -174,10 +177,6 @@ class ReceiptService extends Service
 
         $receipt = $this->processReceipt($payload, $invoice, $invoiceDTO, $planEndDate, $user);
         $invoice = $receipt->refresh();
-
-        dd($invoice);
-
-        throw_if(empty($invoice), new ContabiliumException('RECEIPT_NOT_FOUND'));
 
         $this->handleStockModification($isNew, $stockService, $user, $invoiceDTO, $invoice, $stockModified);
 
