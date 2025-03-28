@@ -83,6 +83,7 @@ class ReceiptRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         throw_if(empty($this->all()), new ContabiliumException('REQUEST_EMPTY'));
+        $this->user = JWTAuth::user();
         if ($this->isMethod('PUT')) {
             $this->merge([
                 'id' => $this->route('receipt'),
@@ -96,6 +97,10 @@ class ReceiptRequest extends FormRequest
             'typeReceipt' => strtoupper($this->input('typeReceipt')),
             'mode' => strtoupper($this->input('mode')),
             'items' => array_map(function ($item) {
+                if ($this->user->usesFinalPriceWithVAT() && $item['iva'] && $item['unitPrice']) {
+                    $item['unitPrice'] = $item['unitPrice'] / (1 + $item['iva'] / 100);
+                }
+
                 if (isset($item['conceptId']) && $item['conceptId'] === 0) {
                     $item['conceptId'] = null;
                 }
@@ -135,7 +140,6 @@ class ReceiptRequest extends FormRequest
             throw_if($receipt && !empty($receipt->FechaCAE), new ContabiliumException("RECEIPT_MODIFICATION_NOT_ALLOWED"));
         }
 
-        $this->user = JWTAuth::user();
         $this->invoiceDTO = ReceiptStrategyFactory::create($this->user, JWTAuth::emailJwt(), JWTAuth::country());
         $this->validationStrategy = ReceiptValidationStrategyFactory::create($this->user, JWTAuth::emailJwt(), JWTAuth::country(), $this->invoiceDTO);
     }
