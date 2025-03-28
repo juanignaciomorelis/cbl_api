@@ -110,8 +110,8 @@ abstract class StockModifier implements StockModifierInterface
     private function callStockProcedure($model, array $params): void
     {
         try {
-            dd($model->refresh());
             DB::statement(self::PROCEDURE_CALL_QUERY, $params);
+            dd($model->refresh());
             //Transactions::runProcedure(self::PROCEDURE_CALL_QUERY, $params);
         } catch (\Throwable $th) {
             dd($th);
