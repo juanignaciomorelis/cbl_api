@@ -12,15 +12,14 @@ trait fileManagementTrait{
     
     public function getUserLogo($idUserLogo, $country, $type = null){
 
-        if($type == 'pdf') {
+        if ($type == 'pdf')
             $url = Request::root();
-        } else {
+        else
             $url = env('APP_ENV', 'local') ? 'https://app.contabilium.com' : Request::root();
-        }
 
         $logoUrl = $url . '/files/usuarios/' . $idUserLogo;
 
-        return $this->SanitizeUrlApi($logoUrl, $country);
+        return $this->SanitizeUrlApi($logoUrl, $country, $type);
     }
     
     /*
@@ -34,12 +33,12 @@ trait fileManagementTrait{
         $imageBase64 = "data:image/png;base64," . base64_encode(file_get_contents($imagePath));
     }
     
-    public function getFileBudgetTemplatePersonalized($last, $templateNombre){
+    public function getFileBudgetTemplatePersonalized($last, $templateNombre, $country){
 
         $fileUrl = $last ? Request::root() . '/fe/Template' . $templateNombre . 'Final.pdf'
                          : Request::root() . '/fe/Template' . $templateNombre . '.pdf';
 
-        $fileUrl = $this->SanitizeUrlApi($fileUrl);
+        $fileUrl = $this->SanitizeUrlApi($fileUrl, $country);
         
         //Crea un archivo temporal para almacenar el PDF ////
         $response = Http::get($fileUrl);
@@ -55,11 +54,16 @@ trait fileManagementTrait{
 
     }
     
-    private function SanitizeUrlApi($url, $country){
+    private function SanitizeUrlApi($url, $country, $type = null){
         //Sanitiza la URL
         $parsedUrl = parse_url($url);
-        $filteredUrl = (env('APP_ENV', 'local') && $parsedUrl['scheme'] == 'https') ? str_replace('https', 'http', $url) : $url;
+
+        $filteredUrl = (env('APP_ENV', 'local') && $type && $parsedUrl['scheme'] == 'https')
+                ? str_replace('https', 'http', $url)
+                : $url;
+
         $urlCountry = str_replace(".com", config('countries.url.' . $country), $filteredUrl);
+
         return str_replace("-api", "", $urlCountry);
     }
 
