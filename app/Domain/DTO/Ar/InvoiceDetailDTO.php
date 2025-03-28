@@ -55,6 +55,9 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
 
     public function getUnitPrice(): float
     {
+        if ($this->user->usesFinalPriceWithVAT() && $this->vat && $this->unitPrice) {
+            return $this->unitPrice / (1 + $this->vat / 100);
+        }
         return $this->unitPrice;
     }
 
@@ -102,7 +105,7 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         return array_merge([
             'Cantidad' => $this->quantity,
             'Concepto' => $this->concept,
-            'PrecioUnitario' => $this->unitPrice,
+            'PrecioUnitario' => $this->getUnitPrice(),
             'Iva' => $this->vat,
             'Bonificacion' => $this->discount,
         ], array_filter($payload, function ($value) {
@@ -112,12 +115,7 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
 
     public function getUnitPriceWithoutVat(): float
     {
-        if ($this->user->usesFinalPriceWithVAT() && $this->vat && $this->unitPrice) {
-            $unitPrice = $this->applyDiscount($this->unitPrice);
-            return $unitPrice / (1 + $this->vat / 100);
-        }
-
-        return $this->applyDiscount($this->unitPrice);
+        return $this->applyDiscount($this->getUnitPrice());
     }
 
     public function getUnitPriceWithVat(): float
