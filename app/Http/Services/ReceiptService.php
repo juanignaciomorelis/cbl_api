@@ -174,7 +174,7 @@ class ReceiptService extends Service
 
         $receipt = $this->processReceipt($payload, $invoice, $invoiceDTO, $planEndDate, $user);
         $invoice = $receipt->refresh();
-        dd($invoice->refresh());
+
         $this->handleStockModification($isNew, $stockService, $user, $invoiceDTO, $invoice, $stockModified);
 
         event(new InvoiceCreatedEvent(
