@@ -101,15 +101,16 @@ abstract class StockModifier implements StockModifierInterface
                 $email
             ];
 
-            $this->callStockProcedure($procedureParams);
+            $this->callStockProcedure($model, $procedureParams);
 
             $this->sendStockUpdateNotification($inventoryId, $configuredConcept['conceptId'] ?? 0, $isNew, $salesOrderChange);
         }
     }
 
-    private function callStockProcedure(array $params): void
+    private function callStockProcedure($model, array $params): void
     {
         try {
+            dd($model->refresh());
             DB::statement(self::PROCEDURE_CALL_QUERY, $params);
             //Transactions::runProcedure(self::PROCEDURE_CALL_QUERY, $params);
         } catch (\Throwable $th) {
