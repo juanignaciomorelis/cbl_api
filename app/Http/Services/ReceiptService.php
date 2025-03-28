@@ -178,7 +178,7 @@ class ReceiptService extends Service
         $this->handleStockModification($isNew, $stockService, $user, $invoiceDTO, $invoice, $stockModified);
 
         event(new InvoiceCreatedEvent(
-            $invoice,
+            $receipt,
             $user,
             $email,
             $country,
@@ -604,8 +604,6 @@ class ReceiptService extends Service
         if (empty($model)) {
             return;
         }
-
-        dd($model->refresh());
 
         $service->createStockModifier()->modify(
             user: $user,
