@@ -109,7 +109,31 @@ abstract class StockModifier implements StockModifierInterface
 
     private function callStockProcedure(array $params): void
     {
-        Transactions::runProcedure(self::PROCEDURE_CALL_QUERY, $params);
+        try {
+            DB::statement("
+        BEGIN TRY
+            EXEC dbo.ProcesarStockConceptos ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?;
+        END TRY
+        BEGIN CATCH
+            SELECT 
+                ERROR_NUMBER() AS ErrorNumber,
+                ERROR_MESSAGE() AS ErrorMessage,
+                ERROR_LINE() AS ErrorLine;
+        END CATCH
+    ", $params);
+
+            echo "Procedimiento ejecutado correctamente.";
+        } catch (\Throwable $th) {
+            dd("Error detectado: " . $th->getMessage());
+        }
+
+
+        /*try {
+            DB::statement(self::PROCEDURE_CALL_QUERY, $params);
+            //Transactions::runProcedure(self::PROCEDURE_CALL_QUERY, $params);
+        } catch (\Throwable $th) {
+            dd($th);
+        }*/
     }
 
     private function getInventoryAndOperator(array $concept, bool $isInventoryDestination): array
