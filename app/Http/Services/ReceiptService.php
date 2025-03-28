@@ -605,6 +605,8 @@ class ReceiptService extends Service
             return;
         }
 
+        dd($model->refresh());
+
         $service->createStockModifier()->modify(
             user: $user,
             model: $model,
