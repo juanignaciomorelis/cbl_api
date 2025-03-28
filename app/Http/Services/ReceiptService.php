@@ -178,7 +178,7 @@ class ReceiptService extends Service
         $this->handleStockModification($isNew, $stockService, $user, $invoiceDTO, $invoice, $stockModified);
 
         event(new InvoiceCreatedEvent(
-            $receipt,
+            $invoice,
             $user,
             $email,
             $country,

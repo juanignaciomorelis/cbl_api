@@ -79,6 +79,7 @@ class CreateAutomaticCollection
 
     private function shouldProcessEvent(InvoiceCreatedEvent $event): bool
     {
+        dd($event->receipt->fresh());
         return !$event->saleCondition->CobranzaAutomatica && $event->channel->equals('posoffline');
     }
 
