@@ -33,6 +33,7 @@ class CollectionService extends Service
         ?int $collectionId = null
     ): void
     {
+        dd($receipt);
         $payload = $collectionDTO->toArray();
         $this->validateCollectionDate($user, $receipt, $payload);
         $collection = null;
