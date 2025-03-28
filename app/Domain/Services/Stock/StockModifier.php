@@ -102,10 +102,10 @@ abstract class StockModifier implements StockModifierInterface
                 $email
             ];
 
-            $dd['noCombo'] = $procedureParams;
+            $dd['noCombo'] = $configuredConcept;
 
             if ($isCombo) {
-                $dd['combo'] = $procedureParams;
+                $dd['combo'] = $configuredConcept;
                 dd($dd);
             }
 
