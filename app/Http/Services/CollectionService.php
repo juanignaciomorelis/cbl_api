@@ -33,7 +33,6 @@ class CollectionService extends Service
         ?int $collectionId = null
     ): void
     {
-        dd($receipt);
         $payload = $collectionDTO->toArray();
         $this->validateCollectionDate($user, $receipt, $payload);
         $collection = null;
@@ -45,7 +44,7 @@ class CollectionService extends Service
         if (!empty($collection) && !empty($collection->collectionDetails)) {
             $collection->collectionDetails()->delete();
         }
-
+        dd(Receipt::find($receipt->IDComprobante));
         $this->collectionRepository->createCollectionWithDetailsAndPaymentMethod(
             $collectionDTO,
             $collection
