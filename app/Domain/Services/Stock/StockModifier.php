@@ -77,9 +77,10 @@ abstract class StockModifier implements StockModifierInterface
         bool   $isNew = true,
         bool   $salesOrderChange = false,
         bool   $isInventoryDestination = false,
+        bool   $isCombo = false
     ): void
     {
-
+        $dd = [];
         if ($conceptChange) {
             $configuredConcept = $this->factory->createConceptConfigurator()->configure($concept);
             list($inventoryId, $operator) = $this->getInventoryAndOperator($configuredConcept, $isInventoryDestination);
@@ -101,6 +102,13 @@ abstract class StockModifier implements StockModifierInterface
                 $email
             ];
 
+            $dd['noCombo'] = $procedureParams;
+
+            if ($isCombo) {
+                $dd['combo'] = $procedureParams;
+                dd($dd);
+            }
+
             $this->callStockProcedure($procedureParams);
 
             $this->sendStockUpdateNotification($inventoryId, $configuredConcept['conceptId'] ?? 0, $isNew, $salesOrderChange);
@@ -109,31 +117,7 @@ abstract class StockModifier implements StockModifierInterface
 
     private function callStockProcedure(array $params): void
     {
-        try {
-            DB::statement("
-        BEGIN TRY
-            EXEC dbo.ProcesarStockConceptos ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?;
-        END TRY
-        BEGIN CATCH
-            SELECT 
-                ERROR_NUMBER() AS ErrorNumber,
-                ERROR_MESSAGE() AS ErrorMessage,
-                ERROR_LINE() AS ErrorLine;
-        END CATCH
-    ", $params);
-
-            echo "Procedimiento ejecutado correctamente.";
-        } catch (\Throwable $th) {
-            dd("Error detectado: " . $th->getMessage());
-        }
-
-
-        /*try {
-            DB::statement(self::PROCEDURE_CALL_QUERY, $params);
-            //Transactions::runProcedure(self::PROCEDURE_CALL_QUERY, $params);
-        } catch (\Throwable $th) {
-            dd($th);
-        }*/
+        Transactions::runProcedure(self::PROCEDURE_CALL_QUERY, $params);
     }
 
     private function getInventoryAndOperator(array $concept, bool $isInventoryDestination): array
