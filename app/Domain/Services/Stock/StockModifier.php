@@ -75,7 +75,8 @@ abstract class StockModifier implements StockModifierInterface
         MasterModel $model,
         bool $isNew = true,
         bool $salesOrderChange = false,
-        bool $isInventoryDestination = false
+        bool $isInventoryDestination = false,
+        bool $isCombo = false
     ): void
     {
         if ($conceptChange) {
@@ -84,6 +85,19 @@ abstract class StockModifier implements StockModifierInterface
 
             $quantity = $this->determineQuantity($configuredConcept);
             $affectedStockType = $this->determineAffectedStockType($configuredConcept);
+            if ($isCombo) {
+                dd($configuredConcept['conceptId'] ?? 0,
+                    $inventoryId,
+                    $quantity,
+                    $operator,
+                    $affectedStockType,
+                    $userId,
+                    $movementType,
+                    is_a($model, Receipt::class) ? $model->IDComprobante : null,
+                    is_a($model, Compras::class) ? $model->IDCompra : null,
+                    $this->getDescription($configuredConcept, $description),
+                    $email);
+            }
             $procedureParams = [
                 $configuredConcept['conceptId'] ?? 0,
                 $inventoryId,
