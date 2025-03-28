@@ -206,7 +206,7 @@ class ReceiptService extends Service
 
     private function rollbackStockIfModified(bool $stockModified, $stockService, Usuario $user, ?Receipt $invoice): void
     {
-        if ($stockModified) {
+        if ($stockModified && !empty($invoice)) {
             $this->createStockModifier($stockService, $user, $invoice, 'Reversión movimiento de stock', true, true, false);
         }
     }
