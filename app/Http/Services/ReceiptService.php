@@ -118,7 +118,7 @@ class ReceiptService extends Service
         $stockService = StockServiceFactory::handle(SaleStockServiceFactory::class);
 
         $receipt = $this->handleReceiptTransaction(
-            fn() => $this->processReceiptTransaction($invoiceDTO, $user, $email, $country, $planEndDate, $isNew, $invoice, $stockService),
+            fn(&$stockModified) => $this->processReceiptTransaction($invoiceDTO, $user, $email, $country, $planEndDate, $isNew, $invoice, $stockService, $stockModified),
             fn($stockModified) => $this->rollbackStockIfModified($stockModified, $stockService, $user, $invoice)
         );
 
@@ -165,7 +165,8 @@ class ReceiptService extends Service
         DateTime            $planEndDate,
         bool                $isNew,
         ?Receipt            &$invoice,
-                            $stockService
+                            $stockService,
+        bool               &$stockModified
     ): Receipt
     {
         $payload = $invoiceDTO->toArray();
@@ -174,7 +175,7 @@ class ReceiptService extends Service
         $receipt = $this->processReceipt($payload, $invoice, $invoiceDTO, $planEndDate, $user);
         $invoice = $receipt->refresh();
 
-        $this->handleStockModification($isNew, $stockService, $user, $invoiceDTO, $receipt);
+        $this->handleStockModification($isNew, $stockService, $user, $invoiceDTO, $receipt, $stockModified);
 
         event(new InvoiceCreatedEvent(
             $invoice,
@@ -193,12 +194,14 @@ class ReceiptService extends Service
                             $stockService,
         Usuario             $user,
         InvoiceDTOInterface $invoiceDTO,
-        Receipt             $receipt
+        Receipt             $receipt,
+        bool               &$stockModified
     ): void
     {
         $isNew
             ? $this->handleNewStock($stockService, $user, $receipt)
             : $this->handleUpdatedStock($stockService, $user, $invoiceDTO, $receipt);
+        $stockModified = true;
     }
 
     private function rollbackStockIfModified(bool $stockModified, $stockService, Usuario $user, ?Receipt $invoice): void
