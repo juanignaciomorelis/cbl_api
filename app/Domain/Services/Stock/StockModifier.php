@@ -107,7 +107,7 @@ abstract class StockModifier implements StockModifierInterface
         }
     }
 
-    private function callStockProcedure($model, array $params): void
+    private function callStockProcedure(array $params): void
     {
         Transactions::runProcedure(self::PROCEDURE_CALL_QUERY, $params);
     }
