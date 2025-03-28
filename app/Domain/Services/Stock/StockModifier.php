@@ -76,10 +76,9 @@ abstract class StockModifier implements StockModifierInterface
                $model,
         bool   $isNew = true,
         bool   $salesOrderChange = false,
-        bool   $isInventoryDestination = false,
+        bool   $isInventoryDestination = false
     ): void
     {
-
         if ($conceptChange) {
             $configuredConcept = $this->factory->createConceptConfigurator()->configure($concept);
             list($inventoryId, $operator) = $this->getInventoryAndOperator($configuredConcept, $isInventoryDestination);
