@@ -3,6 +3,7 @@
 namespace App\Domain\DTO\Ar;
 
 use App\Domain\DTO\InvoiceDetailDTOInterface;
+use App\Models\Usuario;
 use App\Repositories\Mssql\CategoriesRepository;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\PlanDeCuentaRepository;
@@ -27,7 +28,7 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
 
     private $categoryModel;
 
-    public function __construct(private int $userId, private string $country, $item)
+    public function __construct(private readonly Usuario $user, private readonly string $country, $item)
     {
         $this->id = $item['id'] ?? $item['IDDetalle'] ?? null;
         $this->quantity = $item['total'] ?? $item['Cantidad'] ?? null;
@@ -111,6 +112,11 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
 
     public function getUnitPriceWithoutVat(): float
     {
+        if ($this->user->usesFinalPriceWithVAT() && $this->vat && $this->unitPrice) {
+            $unitPrice = $this->applyDiscount($this->unitPrice);
+            return $unitPrice / (1 + $this->vat / 100);
+        }
+
         return $this->applyDiscount($this->unitPrice);
     }
 
@@ -185,7 +191,7 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
             return $this->accountPlanModel;
         }
 
-        $accountPlanRepository = new PlanDeCuentaRepository($this->userId, $this->country);
+        $accountPlanRepository = new PlanDeCuentaRepository($this->user->IDUsuario, $this->country);
         $this->accountPlanModel = $accountPlanRepository->getAccountPlanById($this->accountPlanId);
 
         return $this->accountPlanModel;

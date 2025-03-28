@@ -434,7 +434,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         }
 
         foreach ($this->items as $item) {
-            $items[] = new InvoiceDetailDTO($this->user->IDUsuario, $this->country, $item);
+            $items[] = new InvoiceDetailDTO($this->user, $this->country, $item);
         }
         return $items;
     }

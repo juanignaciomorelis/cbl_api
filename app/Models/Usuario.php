@@ -222,4 +222,9 @@ class Usuario extends Model
                 ->where('Activa', 1)
                 ->count() > 1;
     }
+
+    public function usesFinalPriceWithVAT(): bool
+    {
+        return (bool) $this->UsaPrecioFinalConIVA;
+    }
 }
