@@ -175,16 +175,18 @@ class ReceiptService extends Service
         $receipt = $this->processReceipt($payload, $invoice, $invoiceDTO, $planEndDate, $user);
         $invoice = $receipt->refresh();
 
+        throw_if(!$invoice, new ContabiliumException('RECEIPT_NOT_FOUND'));
+
         $this->handleStockModification($isNew, $stockService, $user, $invoiceDTO, $receipt, $stockModified);
 
-        /*event(new InvoiceCreatedEvent(
+        event(new InvoiceCreatedEvent(
             $invoice,
             $user,
             $email,
             $country,
             $invoiceDTO->getSalesCondition(),
             $invoiceDTO->getChannelEnum()
-        ));*/
+        ));
 
         return $invoice;
     }
