@@ -36,7 +36,7 @@ class SaleStockModifier extends StockModifier
             $concept = $this->getConcept($receiptDetail);
             $operator = $this->getOperator($model, $isAddition);
 
-            if ($concept) {
+            if (!empty($concept)) {
                 $payloadConcept = $this->generatePayloadConcept($model->IDInventario, $receiptDetail, $concept, $operator);
                 $payloadCombos = $this->generatePayloadCombos($model->IDInventario, $receiptDetail, $concept, $operator);
 
