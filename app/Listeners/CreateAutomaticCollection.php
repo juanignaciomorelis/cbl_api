@@ -67,7 +67,8 @@ class CreateAutomaticCollection
         if (empty($salesCondition)) {
             return false;
         }
-
+        $event->receipt->fresh();
+        dd($event->receipt);
         if (empty($event->receipt)) {
             return false;
         }

@@ -118,10 +118,7 @@ class ReceiptService extends Service
         $stockService = StockServiceFactory::handle(SaleStockServiceFactory::class);
 
         $receipt = $this->handleReceiptTransaction(
-            function(&$stockModified) use ($invoiceDTO, $user, $email, $country, $planEndDate, $isNew, &$invoice, $stockService) {
-                $receipt = $this->processReceiptTransaction($invoiceDTO, $user, $email, $country, $planEndDate, $isNew, $invoice, $stockService, $stockModified);
-                dd($receipt);
-            } ,
+            fn(&$stockModified) => $this->processReceiptTransaction($invoiceDTO, $user, $email, $country, $planEndDate, $isNew, $invoice, $stockService, $stockModified),
             fn($stockModified) => $this->rollbackStockIfModified($stockModified, $stockService, $user, $invoice)
         );
 
