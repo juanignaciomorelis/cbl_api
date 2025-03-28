@@ -66,20 +66,21 @@ class Service{
     {
         $conn = DB::connection(JWTAuth::country());
         $conn->beginTransaction();
+        $stockModified = false;
         try {
-            $result = $callback();
+            $result = $callback($stockModified);
             $conn->commit();
             return $result;
         } catch (ContabiliumException $e) {
             if ($onError) {
-                $onError();
+                $onError($stockModified);
             }
             $conn->rollBack();
             Log::error($e->getMessage(), ['exception' => $e]);
             throw $e;
         } catch (Exception $e) {
             if ($onError) {
-                $onError();
+                $onError($stockModified);
             }
             $conn->rollBack();
             Log::error($e->getMessage(), ['exception' => $e]);

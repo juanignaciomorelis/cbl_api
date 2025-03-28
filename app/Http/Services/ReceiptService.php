@@ -117,19 +117,19 @@ class ReceiptService extends Service
 
         $stockService = StockServiceFactory::handle(SaleStockServiceFactory::class);
 
-        $receipt = $this->handleReceiptTransaction(
-            fn() => $this->processReceiptTransaction($invoiceDTO, $user, $email, $country, $planEndDate, $isNew, $invoice, $stockService),
+        $this->handleReceiptTransaction(
+            fn(&$stockModified) => $this->processReceiptTransaction($invoiceDTO, $user, $email, $country, $planEndDate, $isNew, $invoice, $stockService, $stockModified),
             fn($stockModified) => $this->rollbackStockIfModified($stockModified, $stockService, $user, $invoice)
         );
 
-        $seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt);
+        $seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $invoice);
 
         if ($invoiceDTO->getIssue() && $invoiceDTO->getMode()->equals('E')) {
-            $emitted = $this->invoiceService->emitReceipt($receipt);
+            $emitted = $this->invoiceService->emitReceipt($invoice);
         }
 
         return [
-            'receipt' => $receipt,
+            'receipt' => $invoice,
             'emitted' => $emitted ?? null,
             'seat' => $seat ?? null,
             'invoiceDTO' => $invoiceDTO,
@@ -165,8 +165,9 @@ class ReceiptService extends Service
         DateTime            $planEndDate,
         bool                $isNew,
         ?Receipt            &$invoice,
-                            $stockService
-    ): Receipt
+                            $stockService,
+        bool                &$stockModified
+    ): void
     {
         $payload = $invoiceDTO->toArray();
         $this->updateSalesOrderReservations($stockService, $user, $invoiceDTO->getSaleOrderId(), 'Guardar. EsNuevo:' . ($isNew ? 'S' : 'N'));
@@ -174,7 +175,7 @@ class ReceiptService extends Service
         $receipt = $this->processReceipt($payload, $invoice, $invoiceDTO, $planEndDate, $user);
         $invoice = $receipt->refresh();
 
-        $this->handleStockModification($isNew, $stockService, $user, $invoiceDTO, $receipt);
+        $this->handleStockModification($isNew, $stockService, $user, $invoiceDTO, $receipt, $stockModified);
 
         event(new InvoiceCreatedEvent(
             $invoice,
@@ -184,8 +185,6 @@ class ReceiptService extends Service
             $invoiceDTO->getSalesCondition(),
             $invoiceDTO->getChannelEnum()
         ));
-
-        return $invoice;
     }
 
     private function handleStockModification(
@@ -193,12 +192,14 @@ class ReceiptService extends Service
                             $stockService,
         Usuario             $user,
         InvoiceDTOInterface $invoiceDTO,
-        Receipt             $receipt
+        Receipt             $receipt,
+        bool                &$stockModified
     ): void
     {
         $isNew
             ? $this->handleNewStock($stockService, $user, $receipt)
             : $this->handleUpdatedStock($stockService, $user, $invoiceDTO, $receipt);
+        $stockModified = true;
     }
 
     private function rollbackStockIfModified(bool $stockModified, $stockService, Usuario $user, ?Receipt $invoice): void
@@ -223,7 +224,6 @@ class ReceiptService extends Service
 
         return $response;
     }
-
 
     /**
      * @throws Throwable
@@ -609,5 +609,74 @@ class ReceiptService extends Service
             isAddition: $isAddition,
             isNew: $isNew
         );
+    }
+
+    public function receiptDateValidator(?Receipt $associatedReceipt, $type, $issue, $isFceMiPYME, $receiptDate): bool
+    {
+        $currentDate = new DateTime();
+        $providedDate = DateParser::parse($receiptDate);
+        $providedDate->setTime(0, 0);
+
+        $isCreditDebitNote = in_array(ReceiptTypeEnum::tryFrom($type), [
+            ReceiptTypeEnum::NDA,
+            ReceiptTypeEnum::NCA,
+        ]);
+
+        if ($isFceMiPYME && $issue) {
+
+            // MiPyME - Factura
+            if (ReceiptTypeEnum::FCA->equals($type)) {
+                $from = (clone $currentDate)->modify('-5 days');
+                $to = (clone $currentDate)->modify('+1 day');
+                $from->setTime(0, 0);
+                $to->setTime(0, 0);
+
+                if ($providedDate < $from || $providedDate > $to) {
+                    return false;
+                }
+            }
+
+            // MiPyME - Nota de Crédito / Débito
+            if ($isCreditDebitNote) {
+                $from = (clone $currentDate)->modify('-5 days');
+                $from->setTime(0, 0);
+
+                if (empty($associatedReceipt)) {
+                    return true;
+                }
+
+                $associatedReceiptDate = DateTime::createFromFormat('d/m/Y', $associatedReceipt->FechaComprobante);
+
+                $associatedReceiptDate->setTime(0, 0);
+
+                if ($providedDate < $from || $providedDate < $associatedReceiptDate) {
+                    $this->validateErrorDate = $providedDate < $from
+                        ? "anterior al " . $from->format('d/m/Y')
+                        : "superior a la fecha del comprobante asociado" . $associatedReceiptDate->format('d/m/Y');
+                    return false;
+                }
+            }
+        }
+
+        if ($issue && (ReceiptTypeEnum::FCA->equals($type) || $isCreditDebitNote)) {
+            $lowerLimit = (clone $currentDate)->modify('-10 days');
+            //$upperLimit = (clone $currentDate)->modify('+10 days');
+            $lowerLimit->setTime(0, 0);
+            //$upperLimit->setTime(0, 0);
+            //TODO: Se desabilita la validacion de fecha posterior a la fecha actual + 10 dias por espera de definiciones por parte de PO
+            /*if ($providedDate < $lowerLimit || $providedDate > $upperLimit) {
+                $this->validateErrorDate = $providedDate < $lowerLimit
+                    ? "anterior al " . $lowerLimit->format('d/m/Y')
+                    : "superior al " . $upperLimit->format('d/m/Y');
+                return false;
+            }*/
+
+            if ($providedDate < $lowerLimit) {
+                $this->validateErrorDate = "anterior al " . $lowerLimit->format('d/m/Y');
+                return false;
+            }
+        }
+
+        return true;
     }
 }
