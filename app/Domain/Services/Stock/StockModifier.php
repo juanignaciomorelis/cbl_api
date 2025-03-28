@@ -86,6 +86,7 @@ abstract class StockModifier implements StockModifierInterface
             $quantity = $this->determineQuantity($configuredConcept);
             $affectedStockType = $this->determineAffectedStockType($configuredConcept);
             if ($isCombo) {
+                dd($model->refresh());
                 dd($configuredConcept['conceptId'] ?? 0,
                     $inventoryId,
                     $quantity,
