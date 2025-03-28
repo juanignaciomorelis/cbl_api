@@ -49,6 +49,7 @@ class CreateAutomaticCollection
         }
 
         if ($this->isValidSalesCondition($event, $event->saleCondition)) {
+            dd($event->receipt);
             $collectionDto = CollectionStrategyFactory::create(
                 $event->user,
                 $event->email,
