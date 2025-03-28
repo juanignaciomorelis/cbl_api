@@ -63,7 +63,7 @@ class CollectionRepository
         ?CollectionModel $existingCollection = null
     ): CollectionModel {
         $collection = $this->createOrUpdateCollection($collectionDTO, $existingCollection);
-
+        dd($collectionDTO->getCollectionDetail());
         $this->processCollectionDetails($collection, $collectionDTO->getCollectionDetail());
         $this->processCollectionPaymentMethods($collection, $collectionDTO->getCollectionPaymentMethod());
 
