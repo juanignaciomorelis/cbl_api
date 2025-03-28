@@ -102,13 +102,13 @@ class InvoiceDTO implements InvoiceDTOInterface
      * @throws \Throwable
      */
     public function __construct(
-        Usuario         $user = null,
-        private ?string $country = null,
-        string          $email = null,
-        int             $receiptId = null,
-        array           $payload = [],
-        VATCalculator   $vatCalculator = null,
-        ReceiptHandler  $receiptHandler = null
+        Usuario                  $user = null,
+        private readonly ?string $country = null,
+        string                   $email = null,
+        int                      $receiptId = null,
+        array                    $payload = [],
+        VATCalculator            $vatCalculator = null,
+        ReceiptHandler           $receiptHandler = null
     )
     {
         $this->receipt = $receiptId
@@ -166,7 +166,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->integrationId = $payload['integrationId'] ?? null;
         $this->userHigh = !$receiptId ? $email : null;
         $this->userModify = $receiptId ? $email : null;
-        $this->inventoryId = $payload['inventoryId'] ?? $this->receiptHandler->getUpdatedInventory($user->IDUsuario);
+        $this->inventoryId = $payload['inventoryId'] ?? null;
         $this->remittanceNumber = $payload['remittanceNumber'] ?? null;
         $this->purchaseOrderNumber = $payload['purchaseOrderNumber'] ?? null;
         $this->additionalUserId = $additionalUserId;

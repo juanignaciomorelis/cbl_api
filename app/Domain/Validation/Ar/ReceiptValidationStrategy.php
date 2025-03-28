@@ -12,6 +12,7 @@ use App\Exceptions\ContabiliumException;
 use App\Models\Persona;
 use App\Models\Receipt;
 use App\Models\Usuario;
+use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\ReceiptRepository;
 use App\Repositories\Mssql\UserConfigRepository;
 use App\Repositories\Mssql\UserRepository;
@@ -42,12 +43,12 @@ use App\Rules\Receipt\ValidReceiptDate;
 use App\Rules\Receipt\ReceiptTypeAndModeValidatorRule;
 use App\Rules\StrictNumeric;
 use App\Traits\AssociatedReceiptTrait;
+use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
 use Illuminate\Validation\Rule;
 
 class ReceiptValidationStrategy implements ReceiptValidationInterface
 {
-
     use AssociatedReceiptTrait;
 
     private ReceiptDetailValidationStrategy $receiptDetailValidation;
@@ -64,7 +65,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     )
     {
         $this->receiptDetailValidation = new ReceiptDetailValidationStrategy(
-            $this->user->IDUsuario,
+            $this->user,
             UserConfigRepository::getQuantityDecimals(),
             UserConfigRepository::getStockDecimalCount()
         );
@@ -77,6 +78,10 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
      */
     public function getRules(array $data = []): array
     {
+        if (empty($data)) {
+            return [];
+        }
+
         $this->data = $data;
         $this->invoiceDTO->setItems($data['items'] ?? []);
         $this->invoiceDTO->setTaxes($data['taxes'] ?? []);
@@ -357,6 +362,48 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     public function validateUserReceiptType(ReceiptTypeEnum $type): bool
     {
         return $this->user->canAccessReceiptType($type);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function prepareForValidation(FormRequest $request): void
+    {
+        if ($request->isMethod('PUT')) {
+            $request->merge([
+                'id' => $request->route('receipt'),
+            ]);
+        }
+        $request->merge([
+            'inventoryId' => $request->input('inventoryId') ?? resolve(InventariosRepository::class)->getInventoryByUserAndDefault($this->user->IDUsuario),
+            'issue' => $request->input('issue', false),
+            'saleOrderId' => $request->input('saleOrderId') === 0 ? null : $request->input('saleOrderId'),
+            'sellerId' => $request->input('sellerId') === 0 ? null : $request->input('sellerId'),
+            'typeReceipt' => strtoupper($request->input('typeReceipt')),
+            'mode' => strtoupper($request->input('mode')),
+        ]);
+
+        if ($request->has('person')) {
+            $request->merge([
+                'person.documentType' => strtoupper($request->input('person.documentType')),
+            ]);
+        }
+
+        $this->receiptDetailValidation->prepareForValidation($request);
+        $this->receiptTaxesValidation->prepareForValidation($request);
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function authorize(FormRequest $request): bool
+    {
+        if ($request->isMethod('PUT')) {
+            $receipt = resolve(ReceiptRepository::class)->getReceiptsById((int)$request->route('receipt'));
+            return !($receipt && !empty($receipt->FechaCAE));
+        }
+
+        return true;
     }
 
     private function createExistsRule(string $table, string $column, array $conditions = []): \Illuminate\Validation\Rules\Exists

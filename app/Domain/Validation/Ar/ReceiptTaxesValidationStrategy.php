@@ -4,6 +4,7 @@ namespace App\Domain\Validation\Ar;
 
 use App\Domain\Validation\ReceiptValidationInterface;
 use App\Enums\ReceiptTypeEnum;
+use Illuminate\Foundation\Http\FormRequest;
 
 class ReceiptTaxesValidationStrategy implements ReceiptValidationInterface
 {
@@ -68,6 +69,16 @@ class ReceiptTaxesValidationStrategy implements ReceiptValidationInterface
     }
 
     public function validateUserReceiptType(ReceiptTypeEnum $type): bool
+    {
+        return true;
+    }
+
+    public function prepareForValidation(FormRequest $request): void
+    {
+        // TODO: Implement prepareForValidation() method.
+    }
+
+    public function authorize(FormRequest $request): bool
     {
         return true;
     }

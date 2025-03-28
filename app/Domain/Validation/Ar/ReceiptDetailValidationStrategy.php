@@ -4,18 +4,20 @@ namespace App\Domain\Validation\Ar;
 
 use App\Domain\Validation\ReceiptValidationInterface;
 use App\Enums\ReceiptTypeEnum;
+use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Rules\DecimalValidation;
 use App\Rules\Receipt\ValidateConceptParentRule;
 use App\Rules\Receipt\ValidateStockRule;
 use App\Rules\StrictNumeric;
+use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
 {
 
     public function __construct(
-        private readonly int $userId,
+        private readonly Usuario $user,
         private readonly int $unitPriceDecimalPlaces,
         private readonly int $stockDecimalPlaces
     )
@@ -35,14 +37,14 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 'min:1',
                 'bail',
                 "integer",
-                Rule::exists('ComprobantesDetalle', 'IDDetalle')->where('IDUsuario', $this->userId),
+                Rule::exists('ComprobantesDetalle', 'IDDetalle')->where('IDUsuario', $this->user->IDUsuario),
             ],
             "items.*.receiptId" => [
                 "nullable",
                 'min:1',
                 'bail',
                 "integer",
-                Rule::exists('Comprobantes', 'IDComprobante')->where('IDUsuario', $this->userId),
+                Rule::exists('Comprobantes', 'IDComprobante')->where('IDUsuario', $this->user->IDUsuario),
             ],
             "items.*.total" => [
                 "required",
@@ -81,7 +83,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 'bail',
                 Rule::exists('Conceptos', 'IDConcepto')
                     ->where('Estado', 'A')
-                    ->where('IDUsuario', $this->userId),
+                    ->where('IDUsuario', $this->user->IDUsuario),
                 new ValidateConceptParentRule,
                 new ValidateStockRule($data),
             ],
@@ -90,7 +92,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 "integer",
                 'min:1',
                 'bail',
-                Rule::exists('Abonos', 'IDAbono')->where('IDUsuario', $this->userId),
+                Rule::exists('Abonos', 'IDAbono')->where('IDUsuario', $this->user->IDUsuario),
             ],
             "items.*.accountPlanId" => [
                 "nullable",
@@ -98,7 +100,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 'min:1',
                 'bail',
                 Rule::requiredIf(JWTAuth::accountPlan()),
-                Rule::exists('PlanDeCuentas', 'IDPlanDeCuenta')->where('IDUsuario', $this->userId),
+                Rule::exists('PlanDeCuentas', 'IDPlanDeCuenta')->where('IDUsuario', $this->user->IDUsuario),
             ],
             "items.*.currencyId" => [
                 "nullable",
@@ -106,7 +108,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 'min:1',
                 'bail',
                 Rule::exists('Monedas', 'IDMoneda')
-                    ->where('IDUsuario', $this->userId)
+                    ->where('IDUsuario', $this->user->IDUsuario)
                     ->where('Activa', 1),
             ],
             "items.*.categoryId" => [
@@ -116,7 +118,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 'bail',
                 Rule::exists('Categorias', 'IDCategoria')
                     ->whereNotNull('IDPadre')
-                    ->where('IDUsuario', $this->userId),
+                    ->where('IDUsuario', $this->user->IDUsuario),
             ],
             "items.*.inventoryId" => [
                 "nullable",
@@ -182,6 +184,48 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
     }
 
     public function validateUserReceiptType(ReceiptTypeEnum $type): bool
+    {
+        return true;
+    }
+
+    public function prepareForValidation(FormRequest $request): void
+    {
+        $request->merge([
+            'items' => array_map(function ($item) {
+                if ($this->user->usesFinalPriceWithVAT() && $item['iva'] && $item['unitPrice']) {
+                    $item['unitPrice'] = $item['unitPrice'] / (1 + $item['iva'] / 100);
+                }
+
+                if (isset($item['conceptId']) && $item['conceptId'] === 0) {
+                    $item['conceptId'] = null;
+                }
+
+                if (isset($item['subscriptionId']) && $item['subscriptionId'] === 0) {
+                    $item['subscriptionId'] = null;
+                }
+
+                if (isset($item['accountPlanId']) && $item['accountPlanId'] === 0) {
+                    $item['accountPlanId'] = null;
+                }
+
+                if (isset($item['categoryId']) && $item['categoryId'] === 0) {
+                    $item['categoryId'] = null;
+                }
+
+                if (isset($item['currencyId']) && $item['currencyId'] === 0) {
+                    $item['currencyId'] = null;
+                }
+
+                if (isset($item['inventoryId']) && $item['inventoryId'] === 0) {
+                    $item['inventoryId'] = null;
+                }
+
+                return $item;
+            }, $request->input('items', [])),
+        ]);
+    }
+
+    public function authorize(FormRequest $request): bool
     {
         return true;
     }
