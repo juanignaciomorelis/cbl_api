@@ -118,7 +118,7 @@ class ReceiptService extends Service
         $stockService = StockServiceFactory::handle(SaleStockServiceFactory::class);
 
         $receipt = $this->handleReceiptTransaction(
-            fn(&$stockModified) => $this->processReceiptTransaction($invoiceDTO, $user, $email, $country, $planEndDate, $isNew, $invoice, $stockService, $stockModified),
+            fn() => $this->processReceiptTransaction($invoiceDTO, $user, $email, $country, $planEndDate, $isNew, $invoice, $stockService),
             fn($stockModified) => $this->rollbackStockIfModified($stockModified, $stockService, $user, $invoice)
         );
 
@@ -129,7 +129,7 @@ class ReceiptService extends Service
         }
 
         return [
-            'receipt' => $invoice,
+            'receipt' => $receipt,
             'emitted' => $emitted ?? null,
             'seat' => $seat ?? null,
             'invoiceDTO' => $invoiceDTO,
@@ -165,8 +165,7 @@ class ReceiptService extends Service
         DateTime            $planEndDate,
         bool                $isNew,
         ?Receipt            &$invoice,
-                            $stockService,
-        bool                &$stockModified
+                            $stockService
     ): Receipt
     {
         $payload = $invoiceDTO->toArray();
@@ -175,7 +174,7 @@ class ReceiptService extends Service
         $receipt = $this->processReceipt($payload, $invoice, $invoiceDTO, $planEndDate, $user);
         $invoice = $receipt->refresh();
 
-        $this->handleStockModification($isNew, $stockService, $user, $invoiceDTO, $receipt, $stockModified);
+        $this->handleStockModification($isNew, $stockService, $user, $invoiceDTO, $receipt);
 
         event(new InvoiceCreatedEvent(
             $invoice,
@@ -186,7 +185,7 @@ class ReceiptService extends Service
             $invoiceDTO->getChannelEnum()
         ));
 
-        return $receipt;
+        return $invoice;
     }
 
     private function handleStockModification(
@@ -194,19 +193,17 @@ class ReceiptService extends Service
                             $stockService,
         Usuario             $user,
         InvoiceDTOInterface $invoiceDTO,
-        Receipt             $receipt,
-        bool                &$stockModified
+        Receipt             $receipt
     ): void
     {
         $isNew
             ? $this->handleNewStock($stockService, $user, $receipt)
             : $this->handleUpdatedStock($stockService, $user, $invoiceDTO, $receipt);
-        $stockModified = true;
     }
 
     private function rollbackStockIfModified(bool $stockModified, $stockService, Usuario $user, ?Receipt $invoice): void
     {
-        if ($stockModified && !empty($invoice)) {
+        if ($stockModified) {
             $this->createStockModifier($stockService, $user, $invoice, 'Reversión movimiento de stock', true, true, false);
         }
     }
