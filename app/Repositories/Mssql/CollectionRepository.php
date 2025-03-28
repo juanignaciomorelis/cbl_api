@@ -6,6 +6,7 @@ use App\Domain\DTO\Ar\CollectionDetailDTO;
 use App\Domain\DTO\Ar\CollectionsPaymentMethodDTO;
 use App\Domain\DTO\CollectionDTOInterface;
 use App\Models\CollectionModel;
+use App\Models\Receipt;
 use App\Utilities\DateParser;
 use DateTime;
 use Illuminate\Support\Facades\DB;
@@ -63,7 +64,7 @@ class CollectionRepository
         ?CollectionModel $existingCollection = null
     ): CollectionModel {
         $collection = $this->createOrUpdateCollection($collectionDTO, $existingCollection);
-        dd($collectionDTO->getCollectionDetail());
+
         $this->processCollectionDetails($collection, $collectionDTO->getCollectionDetail());
         $this->processCollectionPaymentMethods($collection, $collectionDTO->getCollectionPaymentMethod());
 
@@ -103,6 +104,7 @@ class CollectionRepository
         foreach ($details as $detail) {
             if ($detail instanceof CollectionDetailDTO) {
                 $detail->setCollectionId($collection->IDCobranza);
+                dd(Receipt::find($detail->toArray()['IDComprobante']));
                 $collection->collectionDetails()->create($detail->toArray());
             }
         }
