@@ -118,11 +118,14 @@ class SaleStockModifier extends StockModifier
         array   $payloadCombos
     ): void
     {
-        dd($payloadConcept, $payloadCombos);
-        $this->operateStock($user->IDUsuario, $movementType, $description, $user->Email, $payloadConcept, $conceptChange, $model, $salesOrderChange);
+        if (!empty($payloadConcept)) {
+            $this->operateStock($user->IDUsuario, $movementType, $description, $user->Email, $payloadConcept, $conceptChange, $model, $salesOrderChange);
+        }
 
-        foreach ($payloadCombos as $combo) {
-            $this->operateStock($user->IDUsuario, $movementType, $description, $user->Email, $combo, $conceptChange, $model, $salesOrderChange, false, false, true);
+        if (!empty($payloadCombos)) {
+            foreach ($payloadCombos as $combo) {
+                $this->operateStock($user->IDUsuario, $movementType, $description, $user->Email, $combo, $conceptChange, $model, $salesOrderChange);
+            }
         }
     }
 }
