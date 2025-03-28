@@ -32,7 +32,6 @@ class SaleStockModifier extends StockModifier
         bool $isNew = true
     ): void
     {
-        dd($model->refresh());
         foreach ($model->receiptDetails as $receiptDetail) {
             $concept = $this->getConcept($receiptDetail);
             $operator = $this->getOperator($model, $isAddition);
@@ -119,10 +118,14 @@ class SaleStockModifier extends StockModifier
         array $payloadCombos
     ): void
     {
-        $this->operateStock($user->IDUsuario, $movementType, $description, $user->Email, $payloadConcept, $conceptChange, $model, $salesOrderChange);
+        try {
+            $this->operateStock($user->IDUsuario, $movementType, $description, $user->Email, $payloadConcept, $conceptChange, $model, $salesOrderChange);
 
-        foreach ($payloadCombos as $combo) {
-            $this->operateStock($user->IDUsuario, $movementType, $description, $user->Email, $combo, $conceptChange, $model, $salesOrderChange);
+            foreach ($payloadCombos as $combo) {
+                $this->operateStock($user->IDUsuario, $movementType, $description, $user->Email, $combo, $conceptChange, $model, $salesOrderChange);
+            }
+        } catch (\Throwable $th) {
+            dd($th);
         }
     }
 }
