@@ -66,39 +66,29 @@ abstract class StockModifier implements StockModifierInterface
      * @throws \Throwable
      */
     protected function operateStock(
-        int $userId,
+        int    $userId,
         string $movementType,
         string $description,
         string $email,
-        array $concept,
-        bool $conceptChange,
-        MasterModel $model,
-        bool $isNew = true,
-        bool $salesOrderChange = false,
-        bool $isInventoryDestination = false,
-        bool $isCombo = false
+        array  $concept,
+        bool   $conceptChange,
+               $model,
+        bool   $isNew = true,
+        bool   $salesOrderChange = false,
+        bool   $isInventoryDestination = false,
+        bool   $isCombo = false
     ): void
     {
+        if ($isCombo) {
+            dd($model->refresh());
+        }
         if ($conceptChange) {
             $configuredConcept = $this->factory->createConceptConfigurator()->configure($concept);
             list($inventoryId, $operator) = $this->getInventoryAndOperator($configuredConcept, $isInventoryDestination);
 
             $quantity = $this->determineQuantity($configuredConcept);
             $affectedStockType = $this->determineAffectedStockType($configuredConcept);
-            if ($isCombo) {
-                dd($model->refresh());
-                dd($configuredConcept['conceptId'] ?? 0,
-                    $inventoryId,
-                    $quantity,
-                    $operator,
-                    $affectedStockType,
-                    $userId,
-                    $movementType,
-                    is_a($model, Receipt::class) ? $model->IDComprobante : null,
-                    is_a($model, Compras::class) ? $model->IDCompra : null,
-                    $this->getDescription($configuredConcept, $description),
-                    $email);
-            }
+
             $procedureParams = [
                 $configuredConcept['conceptId'] ?? 0,
                 $inventoryId,
