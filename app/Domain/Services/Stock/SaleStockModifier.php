@@ -119,7 +119,7 @@ class SaleStockModifier extends StockModifier
     ): void
     {
         $this->operateStock($user->IDUsuario, $movementType, $description, $user->Email, $payloadConcept, $conceptChange, $model, $salesOrderChange);
-        dd($model->refresh());
+
         foreach ($payloadCombos as $combo) {
             $this->operateStock($user->IDUsuario, $movementType, $description, $user->Email, $combo, $conceptChange, $model, $salesOrderChange);
         }

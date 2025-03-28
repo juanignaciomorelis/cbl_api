@@ -102,7 +102,7 @@ abstract class StockModifier implements StockModifierInterface
 
             $this->callStockProcedure($procedureParams);
 
-            $this->sendStockUpdateNotification($inventoryId, $configuredConcept['conceptId'] ?? 0, $isNew, $salesOrderChange);
+            //$this->sendStockUpdateNotification($inventoryId, $configuredConcept['conceptId'] ?? 0, $isNew, $salesOrderChange);
         }
     }
 
