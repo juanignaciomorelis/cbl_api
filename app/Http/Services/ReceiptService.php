@@ -603,6 +603,10 @@ class ReceiptService extends Service
         bool                         $isNew = true
     ): void
     {
+        if (empty($model)) {
+            return;
+        }
+
         $service->createStockModifier()->modify(
             user: $user,
             model: $model,
