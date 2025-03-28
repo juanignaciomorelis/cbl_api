@@ -10,6 +10,7 @@ use App\Models\MasterModel;
 use App\Models\Receipt;
 use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Redis\OpnRedis;
+use Illuminate\Support\Facades\DB;
 
 abstract class StockModifier implements StockModifierInterface
 {
@@ -102,13 +103,18 @@ abstract class StockModifier implements StockModifierInterface
 
             $this->callStockProcedure($procedureParams);
 
-            //$this->sendStockUpdateNotification($inventoryId, $configuredConcept['conceptId'] ?? 0, $isNew, $salesOrderChange);
+            $this->sendStockUpdateNotification($inventoryId, $configuredConcept['conceptId'] ?? 0, $isNew, $salesOrderChange);
         }
     }
 
     private function callStockProcedure(array $params): void
     {
-        Transactions::runProcedure(self::PROCEDURE_CALL_QUERY, $params);
+        try {
+            DB::statement(self::PROCEDURE_CALL_QUERY, $params);
+            //Transactions::runProcedure(self::PROCEDURE_CALL_QUERY, $params);
+        } catch (\Throwable $th) {
+            dd($th);
+        }
     }
 
     private function getInventoryAndOperator(array $concept, bool $isInventoryDestination): array
