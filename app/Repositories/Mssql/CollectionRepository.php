@@ -104,7 +104,6 @@ class CollectionRepository
         foreach ($details as $detail) {
             if ($detail instanceof CollectionDetailDTO) {
                 $detail->setCollectionId($collection->IDCobranza);
-                dd(Receipt::find($detail->toArray()['IDComprobante']));
                 $collection->collectionDetails()->create($detail->toArray());
             }
         }
