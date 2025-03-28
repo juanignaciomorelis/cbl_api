@@ -121,7 +121,7 @@ class SaleStockModifier extends StockModifier
         $this->operateStock($user->IDUsuario, $movementType, $description, $user->Email, $payloadConcept, $conceptChange, $model, $salesOrderChange);
 
         foreach ($payloadCombos as $combo) {
-            $this->operateStock($user->IDUsuario, $movementType, $description, $user->Email, $combo, $conceptChange, $model, $salesOrderChange, true);
+            $this->operateStock($user->IDUsuario, $movementType, $description, $user->Email, $combo, $conceptChange, $model, $salesOrderChange, false, false, true);
         }
     }
 }
