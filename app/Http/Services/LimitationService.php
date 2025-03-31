@@ -537,9 +537,11 @@ class LimitationService
         //Cuit adicionales
         if (!$hasChild && in_array($limitationsType[2], $type ?? []) || $type == null) {
             $aditionalCuitCount = Usuario::on($this->country)
-                    ->where('IDUsuarioPadre', $userId)
-                    ->where('Activo', true)
-                    ->count();
+                ->where(function ($query) use ($userId) {
+                    $query->where('IDUsuario', $userId)->orWhere('IDUsuarioPadre', $userId);
+                })
+                ->where('Activo', true)
+                ->count();
 
             $this->limitationRepository->synchronizeLimitations('cuits', $aditionalCuitCount, $userId, $planId);
         }

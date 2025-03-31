@@ -320,14 +320,15 @@ class LimitationsMongoRepository {
         } else {
             $limitation = $this->getSpecificLimitation($limitationType, $userId);
 
-            if ($limitation['isMonthly'])
+            if ($limitation['isMonthly']){
                 $userLimitation[$limitationType]['totals'][$this->date] = $totalCount != $limitation['totals'][$this->date] ? $totalCount : $limitation['totals'][$this->date];
-            else
+            } else {
                 $userLimitation[$limitationType]['totals'] = $totalCount != $limitation['totals'] ? $totalCount : $limitation['totals'];
+            }
 
             $userLimitationQuery->limitations = $userLimitation;
         }
-
+        
         $userLimitationQuery->save();
     }
 
