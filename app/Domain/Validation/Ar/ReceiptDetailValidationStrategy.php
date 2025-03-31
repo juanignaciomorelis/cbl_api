@@ -57,12 +57,16 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 "required",
                 "string",
             ],
-            "items.*.unitPrice" => [
-                "required",
-                "numeric",
-                "decimal:0,{$this->unitPriceDecimalPlaces}",
-                new StrictNumeric
-            ],
+            "items.*.unitPrice" => array_merge(
+                [
+                    "required",
+                    "numeric",
+                    new StrictNumeric
+                ],
+                $this->user->usesFinalPriceWithVAT()
+                    ? []
+                    : ["decimal:0,{$this->unitPriceDecimalPlaces}",]
+            ),
             "items.*.iva" => [
                 "required",
                 "numeric",
@@ -193,7 +197,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
         $request->merge([
             'items' => array_map(function ($item) {
                 if ($this->user->usesFinalPriceWithVAT() && $item['iva'] && $item['unitPrice']) {
-                    $item['unitPrice'] = round($item['unitPrice'] / (1 + $item['iva'] / 100), $this->unitPriceDecimalPlaces);
+                    $item['unitPrice'] = $item['unitPrice'] / (1 + $item['iva'] / 100);
                 }
 
                 if (isset($item['conceptId']) && $item['conceptId'] === 0) {
