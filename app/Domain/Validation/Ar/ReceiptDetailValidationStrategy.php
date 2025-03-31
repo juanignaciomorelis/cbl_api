@@ -193,7 +193,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
         $request->merge([
             'items' => array_map(function ($item) {
                 if ($this->user->usesFinalPriceWithVAT() && $item['iva'] && $item['unitPrice']) {
-                    $item['unitPrice'] = $item['unitPrice'] / (1 + $item['iva'] / 100);
+                    $item['unitPrice'] = round($item['unitPrice'] / (1 + $item['iva'] / 100), $this->unitPriceDecimalPlaces);
                 }
 
                 if (isset($item['conceptId']) && $item['conceptId'] === 0) {
