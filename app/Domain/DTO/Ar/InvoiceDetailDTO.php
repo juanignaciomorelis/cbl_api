@@ -30,6 +30,9 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
 
     public function __construct(private readonly Usuario $user, private readonly string $country, $item)
     {
+        if ($user->usesFinalPriceWithVAT() && isset($item['unitPrice']) && isset($item['iva'])) {
+            $item['unitPrice'] = $item['unitPrice'] / (1 + $item['iva'] / 100);
+        }
         $this->id = $item['id'] ?? $item['IDDetalle'] ?? null;
         $this->quantity = $item['total'] ?? $item['Cantidad'] ?? null;
         $this->concept = $item['concept'] ?? $item['Concepto'] ?? null;
