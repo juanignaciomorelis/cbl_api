@@ -5,9 +5,12 @@ namespace App\Http\Services;
 use Carbon\Carbon;
 use App\Repositories\Redis\ElasticMailRedis;
 use Illuminate\Support\Facades\Log;
+use App\Traits\fileManagementTrait;
 
 class ElasticMailService extends Service
 {
+    use fileManagementTrait;
+    
     private $emails;
     private $to;
 
@@ -36,19 +39,23 @@ class ElasticMailService extends Service
                 }
             }
 
+            $logoUrl = $this->getUserLogo($headers['logo']);
+            $logoHeaders = @get_headers($logoUrl);
+
             //Header del correo
             $post = [
                 'from' => config('elasticmail.from'),
                 'fromName' => $headers['name'],
                 'apikey' => config('elasticmail.key'),
                 'subject' => $headers['subject'],
-                'to' => implode(", ", $this->to), //$headers['to'],
+                'to' => implode(", ", $this->to), //$headers['to']
                 //'bodyText' => $headers['message'],
                 'bodyHtml' => view(config('elasticmail.view'),
                         [
                             'userId' => $userId,
                             'name' => $headers['name'],
-                            'message' => $headers['message']
+                            'message' => $headers['message'],
+                            'logo' => ($logoHeaders && strpos($logoHeaders[0], '200') !== false) ? $logoUrl : ''
                         ])->render(),
                 'isTransactional' => true,
                 'attachments' => isset($headers['file']) ? $fileID : ''

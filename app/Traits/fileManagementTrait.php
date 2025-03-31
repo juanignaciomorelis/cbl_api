@@ -5,15 +5,37 @@ use Illuminate\Support\Facades\Request;
 use Illuminate\Support\Facades\Http;
 
 /*
- * Trait para traer archivos que se encuentran en el dominio .NET
+ * Trait para manipular archivos
  */
 
 trait fileManagementTrait{
     
-    public function getUserLogo($userLogo){
-        //En un entorno local si no existe una instancia de .net iniciada con los files este logica no funcionara
-        $logoUrl = Request::root() . '/files/usuarios/' . $userLogo;
+    /*
+     * En ambientes de desarrollo o testing el logo del usuario se debe subir en el entorno productivo (publico)
+     * Se recomienda agregar estos valores para testing:
+     * $url = env('APP_ENV', 'local') ? 'https://app.contabilium.com' : Request::root();
+     */
+    public function getUserLogo($idUserLogo, $type = null){
+
+        if($type == 'pdf') {
+            $url = Request::root();
+        } else {
+            $url = env('APP_ENV', 'local') ? 'https://app.contabilium.com' : Request::root();
+        }
+
+        $logoUrl = $url . '/files/usuarios/' . $idUserLogo;
         return $this->SanitizeUrlApi($logoUrl);
+    }
+    
+    /*
+     * Ex
+     * fileType: 'image', //Tipo de imagen
+     * params: jpg, png, gif o * //Extencion de la imagen
+     * file: //ruta del archivo (path o url)
+     */
+    public function fileToBase64($fileType, $params, $file) {
+        return 'data:' . $fileType . '/' . $params . ';base64,' . base64_encode(file_get_contents($file));
+        $imageBase64 = "data:image/png;base64," . base64_encode(file_get_contents($imagePath));
     }
     
     public function getFileBudgetTemplatePersonalized($last, $templateNombre){
