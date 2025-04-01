@@ -9,13 +9,15 @@ use Illuminate\Support\Facades\Http;
  */
 
 trait fileManagementTrait{
-    
+
+    //La version 8.1 de PHP no permite declarar constantes dentro de los traits
+
     public function getUserLogo($idUserLogo, $country, $type = null){
 
         if ($type == 'pdf')
-            $url = Request::root();
+            $url = env('APP_ENV', 'local') ? Request::root() : config('app.prod_url');
         else
-            $url = env('APP_ENV', 'local') ? 'https://app.contabilium.com' : Request::root();
+            $url = config('app.prod_url');
 
         $logoUrl = $url . '/files/usuarios/' . $idUserLogo;
 
@@ -59,8 +61,8 @@ trait fileManagementTrait{
         $parsedUrl = parse_url($url);
 
         $filteredUrl = (env('APP_ENV', 'local') && $type && $parsedUrl['scheme'] == 'https')
-                ? str_replace('https', 'http', $url)
-                : $url;
+                     ? str_replace('https', 'http', $url)
+                     : $url;
 
         $urlCountry = str_replace(".com", config('countries.url.' . $country), $filteredUrl);
 
