@@ -299,12 +299,17 @@ class BudgetPdfService {
             $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
             $logo = $this->fileToBase64('image', '*', $fileLogo);
         }
-
-        $documentType = (JWTAuth::country() == 'cl') ? 'RUT' : 'CUIT';
-        $budgetName = (JWTAuth::country() == 'cl') ? 'Cotizaciones' : 'Presupuesto';
         
+        $squareLetter = (JWTAuth::country() == 'cl') ? 'C' : 'X';
+
+        $documentType = (JWTAuth::country() != 'ar') ? 'RUT' : 'CUIT';
+        $budgetName = (JWTAuth::country() == 'cl') ? 'Cotizaciones' : 'Presupuesto';
+        $startActivities = (JWTAuth::country() == 'ar') ? "<p>Inicio de actividades: ".$header['user']['startActivities']."</p>": '';
+        
+        //Person
         $city = $header['person']['city'] != 'SIN IDENTIFICAR' ? $header['person']['city'] : '';
         $floor = isset($header['person']['floor']) ? $header['person']['floor'] : '';
+        $documentLine = $header['person']['documentNº'] ? '<p>'.$header['person']['documentType'].' : '.$header['person']['documentNº'].'</p>' : '';
         
         $html = '
             <table height="5" cellspacing="0" cellpadding="0">
@@ -328,7 +333,7 @@ class BudgetPdfService {
                                         </tr>
                                         <tr align="center">
                                             <td width="2" align="center" class="noSpacing"></td>
-                                            <td align="center" width="32"><p style="font-size: 18px; line-height: 1">X</p></td>
+                                            <td align="center" width="32"><p style="font-size: 18px; line-height: 1">'.$squareLetter.'</p></td>
                                             <td width="7" align="center" class="noSpacing"></td>
                                         </tr>
                                         <tr height="5" align="center">
@@ -393,7 +398,7 @@ class BudgetPdfService {
                             <tr class="headerTableRow">
                                 <td class="noSpacing" width="4"></td>
                                 <td class="headerTableData"><p>'.$header['user']['ivaCondition'].'</p></td>
-                                <td align="right" class="headerTableData"><p>Inicio de actividades: '.$header['user']['startActivities'].'</p></td>
+                                <td align="right" class="headerTableData">'.$startActivities.'</td>
                                 <td class="noSpacing" width="5"></td>
                             </tr>
                             <tr class="noSpacing" margin="0" height="5">
@@ -423,7 +428,7 @@ class BudgetPdfService {
                 </tr>
                 <tr class="infoTableRow">
                     <td class="infoTableData"><p>Ubicación '.$header['person']['province'].' '.$city.'</p></td>
-                     <td class="infoTableData"><p>'.$header['person']['documentType'].' : '.$header['person']['documentNº'].'</p></td>
+                     <td class="infoTableData">'.$documentLine.'</td>
                 </tr>
                 <tr class="infoTableRow">
                     <td class="infoTableData"><p>Condición de venta '.$header['person']['salesCondition'].'</p></td>

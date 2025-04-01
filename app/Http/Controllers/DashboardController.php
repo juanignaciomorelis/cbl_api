@@ -16,15 +16,13 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
-
         $pendingBills = $dashboard_service->getPendingBills(
-            $userId,
-            $jwt_decode->is_additional,
-            $jwt_decode->user_type,
-            $jwt_decode->country
+                $jwt_decode->userId,
+                $jwt_decode->is_additional,
+                $jwt_decode->additional_id ?? 0,
+                $jwt_decode->user_type,
+                $jwt_decode->country
         );
-
 
         return $pendingBills;
     }
@@ -35,13 +33,12 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
-
         $pendingPayment = $dashboard_service->getPendingPayment(
-            $userId,
-            $jwt_decode->is_additional,
-            $jwt_decode->user_type,
-            $jwt_decode->country
+                $jwt_decode->userId,
+                $jwt_decode->is_additional,
+                $jwt_decode->additional_id ?? 0,
+                $jwt_decode->user_type,
+                $jwt_decode->country
         );
 
         if ( in_array("Error", $pendingPayment)) {
@@ -57,14 +54,13 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
-
         $savingBanks = ['savingBanks' => $dashboard_service->getSavingBanks(
-            $userId,
+            $jwt_decode->userId,
             $jwt_decode->user_type,
             $jwt_decode->is_additional,
-            $jwt_decode->plan_name, 
-            $jwt_decode->country,)
+            $jwt_decode->additional_id ?? 0,
+            $jwt_decode->plan_name,
+            $jwt_decode->country)
         ];
 
         if (in_array("Error", $savingBanks['savingBanks'])) {
@@ -104,9 +100,12 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
-
-        $notifications = $dashboard_service->getNotifications($userId, $jwt_decode->is_additional, $jwt_decode->country);
+        $notifications = $dashboard_service->getNotifications(
+                $jwt_decode->userId,
+                $jwt_decode->is_additional,
+                $jwt_decode->additional_id ?? 0,
+                $jwt_decode->country
+        );
         
         $notifications = ['getNotifications' => $notifications];
 
@@ -118,7 +117,6 @@ class DashboardController extends Controller
         $dashboardService = new DashboardService();
         $jwtService = $this->mockJwtService();
         $jwtDecode  = $jwtService->decode($request->header('Authorization'));
-        
 
         $updateAlert = $dashboardService->readNotifications(
             $jwtDecode->userId,
@@ -136,14 +134,13 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
-
         $comparativeSales = $dashboard_service->ComparativeSales(
-                    $userId,
-                    $jwt_decode->user_type,
-                    $jwt_decode->is_additional,
-                    $jwt_decode->country
-                );
+                $jwt_decode->userId,
+                $jwt_decode->user_type,
+                $jwt_decode->is_additional,
+                $jwt_decode->additional_id ?? 0,
+                $jwt_decode->country
+        );
 
         if (in_array("Error", $comparativeSales)) {
             return response(null,403);
@@ -158,14 +155,13 @@ class DashboardController extends Controller
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
-        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
-
         $salesVsBuys = $dashboard_service->salesVsBuys(
-                    $userId,
-                    $jwt_decode->user_type,
-                    $jwt_decode->is_additional,
-                    $jwt_decode->country
-                );
+                $jwt_decode->userId,
+                $jwt_decode->user_type,
+                $jwt_decode->is_additional,
+                $jwt_decode->additional_id ?? 0,
+                $jwt_decode->country
+        );
 
         if (in_array("Error", $salesVsBuys)) {
             return response(null,403);
@@ -179,15 +175,14 @@ class DashboardController extends Controller
         $dashboard_service = new DashboardService();
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
-        
-        $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
 
         $annualSales = $dashboard_service->AnnualSales(
-                    $userId,
-                    $jwt_decode->user_type,
-                    $jwt_decode->is_additional,
-                    $jwt_decode->country
-                );
+                $jwt_decode->userId,
+                $jwt_decode->user_type,
+                $jwt_decode->is_additional,
+                $jwt_decode->additional_id ?? 0,
+                $jwt_decode->country
+        );
             
         if (in_array("Error", $annualSales)) {
             return response(null,403);
@@ -233,7 +228,6 @@ class DashboardController extends Controller
 
         return $showNotifications;
     }
-
     
     private function mockJwtService()
     {

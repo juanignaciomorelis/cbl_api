@@ -6,7 +6,11 @@ return [
         'MO' => 'Monotributo',
         'EX' => 'Exento',
         'NA' => 'IVA No Alcanzado',
-        'CF' => 'Consumidor Final'
+        'CF' => 'Consumidor Final',
+        'EXT' => 'Exterior',
+        'EMPCL' => 'Empresa', // Empresa cl
+        'EMPUY' => 'Empresa', // Empresa uy
+        'PEQUY' => 'Pequeña empresa', // UY
     ],
     'budget' => [
         'itemsHeight' => 515,
