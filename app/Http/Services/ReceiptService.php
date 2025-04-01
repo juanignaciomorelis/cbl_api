@@ -652,7 +652,7 @@ class ReceiptService extends Service
         // Validación general para facturas y notas de crédito/débito
         if ($invoiceDTO->getIssue()) {
 
-            if (!$this->validateGeneralLimits($invoiceDTO->getSalePointId(), $invoiceDTO->getReceiptType(), $currentDate, $receiptDate)) {
+            if (!$this->validateGeneralLimits($invoiceDTO->getReceiptType(), $currentDate, $receiptDate)) {
                 return false;
             }
         }
@@ -707,14 +707,13 @@ class ReceiptService extends Service
 
     // Validación de límites generales para Facturas y Notas de Crédito/Débito
     private function validateGeneralLimits(
-        int $salePointId,
         string $receiptType,
         DateTime $currentDate,
         DateTime $providedDate,
     ): bool
     {
         $lowerLimit = (clone $currentDate)->modify('-10 days');
-        $receipt = $this->receiptRepository->getLastReceiptBySalesPointAndType($salePointId, $receiptType);
+        $receipt = $this->receiptRepository->getLastReceiptBySalesPointAndType($receiptType);
         if (!empty($receipt)) {
             $lowerLimit = DateParser::parse($receipt->FechaComprobante);
         }

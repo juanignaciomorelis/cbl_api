@@ -315,11 +315,10 @@ class ReceiptRepository
         $query->configQuery($queryParams);
     }
 
-    public function getLastReceiptBySalesPointAndType(int $salePointId, string $receiptType): ?Receipt
+    public function getLastReceiptBySalesPointAndType(string $receiptType): ?Receipt
     {
         $tenDaysAgo = now()->subDays(10);
-        return Receipt::where('IDPuntoVenta', $salePointId)
-            ->where('Tipo', $receiptType)
+        return Receipt::where('Tipo', $receiptType)
             ->whereDate('FechaComprobante', '>=', $tenDaysAgo)
             ->whereNotNull('FechaCAE')
             ->orderBy('FechaComprobante', 'DESC')
