@@ -66,6 +66,10 @@ class ReceiptHandler
             return null;
         }
 
+        if (!(ReceiptTypeEnum::isCreditNote($type) || ReceiptTypeEnum::isDebitNote($type))) {
+            return null;
+        }
+
         $associatedReceiptHyphen = explode(self::HYPHEN_SYMBOL, $associatedReceipt);
 
         $receipt = $this->receiptRepository->findReceiptByTypes(
