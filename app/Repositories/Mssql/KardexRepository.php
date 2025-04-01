@@ -69,11 +69,11 @@ class KardexRepository{
             $historicalPrice = PriceHistorical::where('IDConcepto', $conceptId)->user()->get();
             $internalCost = Concept::where('IDConcepto', $conceptId)->first()?->CostoInterno;
 
-            $pmp = null;
-            $total = null;
-            $quantity = null;
-            $unitPrice = null;
-            $totalAux = null;
+            $pmp = 0;
+            $total = 0;
+            $quantity = 0;
+            $unitPrice = 0;
+            $totalAux = 0;
                    
             $previousKardex = Kardex::where('IDConcepto', $conceptId)
                 ->where('Fecha', '<', $date ?? date('Y-m-d H:i:s'))
