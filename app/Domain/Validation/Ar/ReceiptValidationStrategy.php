@@ -110,6 +110,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             ],
             'exchangeRate' => array_merge(
                 [
+                    'numeric',
                     Rule::requiredIf($this->user->isMultiCurrencyUser())
                 ],
                 $this->user->isMultiCurrencyUser() ? [
