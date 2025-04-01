@@ -112,6 +112,7 @@ class ReceiptService extends Service
         bool                $isNew = true
     ): array
     {
+        $errors = [];
         $invoice = $invoiceDTO->getReceipt();
         $this->dispatchInvoiceCreatingEvent($invoiceDTO, $user, $invoice, $budgetId, $isNew);
 
@@ -125,7 +126,16 @@ class ReceiptService extends Service
         $seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt);
 
         if ($invoiceDTO->getIssue() && $invoiceDTO->getMode()->equals('E')) {
-            $emitted = $this->invoiceService->emitReceipt($receipt);
+            $validateDate = $this->validateReceiptDate($invoiceDTO, DateParser::parse($receipt->FechaComprobante), $receipt->associatedReceipt);
+            if (!$validateDate) {
+                $receipt->update(['Numero' => 0]);
+                $errors[] = [
+                    'code'=> 'VALID_RECEIPT_DATE_ERROR',
+                    'error' => 'No se puede emitir la factura con la fecha ingresada ya que existe otra factura emitida con fecha posterior.'
+                ];
+            } else {
+                $emitted = $this->invoiceService->emitReceipt($receipt);
+            }
         }
 
         return [
@@ -133,7 +143,87 @@ class ReceiptService extends Service
             'emitted' => $emitted ?? null,
             'seat' => $seat ?? null,
             'invoiceDTO' => $invoiceDTO,
+            'errors' => $errors,
         ];
+    }
+
+    public function excelExport(
+        array   $queryParams,
+        Usuario $user,
+        string  $email,
+        string  $country,
+    )
+    {
+        $receipts = $this->receiptRepository->getReceipts(Arr::except($queryParams, 'exportType'))->with([
+            'person.province',
+            'person.city',
+            'seller',
+            'saleCondition',
+            'inventory',
+            'originPos',
+            'receiptDetails',
+        ]);
+        if (isset($queryParams['exportType']) && $queryParams['exportType'] == 'detailed') {
+            $receipts->with([
+                'receiptDetails.category.parent',
+                'receiptDetails.accountPlan',
+                'receiptDetails.conceptModel',
+            ]);
+            return Excel::download(new ReceiptDetailedExport(
+                $receipts->get(),
+                $user,
+                $country,
+                $email,
+            ),
+                'receiptsDetailed.xlsx',
+                \Maatwebsite\Excel\Excel::XLSX
+            );
+        }
+        return Excel::download(
+            new ReceiptExport(
+                $receipts->get(),
+                $user,
+                $country,
+                $email,
+            ),
+            'receipt.xlsx',
+            \Maatwebsite\Excel\Excel::XLSX
+        );
+    }
+
+    /**
+     * @throws Exception|Throwable
+     */
+    public function pdfExport(int $id, Usuario $user, string $email, string $country)
+    {
+        $receipt = $this->receiptRepository->getReceiptsById($id);
+
+        throw_if(!$receipt, new ContabiliumException('RECEIPT_NOT_FOUND'));
+
+        $attribute = $this->getReceiptAttributes($receipt);
+        $factory = $this->createReceiptStrategyFactory($user, $email, $country, $receipt);
+
+        $html = $this->generateReceiptHtml($receipt, $factory, $attribute['isMiPyme']);
+
+        $dompdf = new Dompdf();
+        $dompdf->loadHtml($html);
+        $dompdf->setPaper('A4');
+        $dompdf->render();
+
+        return [
+            'content' => $dompdf->output(),
+            'filename' => $attribute['filename'],
+        ];
+    }
+
+    public function delete(int $id): void
+    {
+        $this->receiptRepository->delete($id);
+    }
+
+    public function getNextReceiptNumber(string $type, int $userId, int $salePointId): string
+    {
+        return $this->receiptRepository->getNextReceiptNumber($type, $userId, $salePointId);
     }
 
     private function dispatchInvoiceCreatingEvent(
@@ -256,85 +346,6 @@ class ReceiptService extends Service
         $this->createStockModifier($stockService, $user, $receipt, 'Modificacion venta stock', $conceptChange, $salesOrderChange, false);
     }
 
-
-    public function excelExport(
-        array   $queryParams,
-        Usuario $user,
-        string  $email,
-        string  $country,
-    )
-    {
-        $receipts = $this->receiptRepository->getReceipts(Arr::except($queryParams, 'exportType'))->with([
-            'person.province',
-            'person.city',
-            'seller',
-            'saleCondition',
-            'inventory',
-            'originPos',
-            'receiptDetails',
-        ]);
-        if (isset($queryParams['exportType']) && $queryParams['exportType'] == 'detailed') {
-            $receipts->with([
-                'receiptDetails.category.parent',
-                'receiptDetails.accountPlan',
-                'receiptDetails.conceptModel',
-            ]);
-            return Excel::download(new ReceiptDetailedExport(
-                $receipts->get(),
-                $user,
-                $country,
-                $email,
-            ),
-                'receiptsDetailed.xlsx',
-                \Maatwebsite\Excel\Excel::XLSX
-            );
-        }
-        return Excel::download(
-            new ReceiptExport(
-                $receipts->get(),
-                $user,
-                $country,
-                $email,
-            ),
-            'receipt.xlsx',
-            \Maatwebsite\Excel\Excel::XLSX
-        );
-    }
-
-    /**
-     * @throws Exception|Throwable
-     */
-    public function pdfExport(int $id, Usuario $user, string $email, string $country)
-    {
-        $receipt = $this->receiptRepository->getReceiptsById($id);
-
-        throw_if(!$receipt, new ContabiliumException('RECEIPT_NOT_FOUND'));
-
-        $attribute = $this->getReceiptAttributes($receipt);
-        $factory = $this->createReceiptStrategyFactory($user, $email, $country, $receipt);
-
-        $html = $this->generateReceiptHtml($receipt, $factory, $attribute['isMiPyme']);
-
-        $dompdf = new Dompdf();
-        $dompdf->loadHtml($html);
-        $dompdf->setPaper('A4');
-        $dompdf->render();
-
-        return [
-            'content' => $dompdf->output(),
-            'filename' => $attribute['filename'],
-        ];
-    }
-
-    public function delete(int $id): void
-    {
-        $this->receiptRepository->delete($id);
-    }
-
-    public function getNextReceiptNumber(string $type, int $userId, int $salePointId): string
-    {
-        return $this->receiptRepository->getNextReceiptNumber($type, $userId, $salePointId);
-    }
 
     private function getReceiptAttributes(Receipt $receipt): array
     {
@@ -617,72 +628,105 @@ class ReceiptService extends Service
         );
     }
 
-    public function receiptDateValidator(?Receipt $associatedReceipt, $type, $issue, $isFceMiPYME, $receiptDate): bool
-    {
-        $currentDate = new DateTime();
-        $providedDate = DateParser::parse($receiptDate);
-        $providedDate->setTime(0, 0);
+    private function validateReceiptDate(
+        InvoiceDTOInterface $invoiceDTO,
+        DateTime $receiptDate,
+        ?Receipt $associatedReceipt
+    ): bool {
+        $currentDate = new DateTime;
+        $receiptDate->setTime(0, 0);
 
-        $isCreditDebitNote = in_array(ReceiptTypeEnum::tryFrom($type), [
-            ReceiptTypeEnum::NDA,
-            ReceiptTypeEnum::NCA,
-        ]);
+        $associatedReceiptDate = $associatedReceipt?->FechaComprobante ?? null;
 
-        if ($isFceMiPYME && $issue) {
-
-            // MiPyME - Factura
-            if (ReceiptTypeEnum::FCA->equals($type)) {
-                $from = (clone $currentDate)->modify('-5 days');
-                $to = (clone $currentDate)->modify('+1 day');
-                $from->setTime(0, 0);
-                $to->setTime(0, 0);
-
-                if ($providedDate < $from || $providedDate > $to) {
-                    return false;
-                }
+        // Validaciones para MiPyME
+        if ($invoiceDTO->isMiPyME() && $invoiceDTO->getIssue()) {
+            if (!$this->validateInvoiceMiPyME($invoiceDTO->getReceiptType(), $currentDate, $receiptDate)) {
+                return false;
             }
 
-            // MiPyME - Nota de Crédito / Débito
-            if ($isCreditDebitNote) {
-                $from = (clone $currentDate)->modify('-5 days');
-                $from->setTime(0, 0);
-
-                if (empty($associatedReceipt)) {
-                    return true;
-                }
-
-                $associatedReceiptDate = DateTime::createFromFormat('d/m/Y', $associatedReceipt->FechaComprobante);
-
-                $associatedReceiptDate->setTime(0, 0);
-
-                if ($providedDate < $from || $providedDate < $associatedReceiptDate) {
-                    $this->validateErrorDate = $providedDate < $from
-                        ? "anterior al " . $from->format('d/m/Y')
-                        : "superior a la fecha del comprobante asociado" . $associatedReceiptDate->format('d/m/Y');
-                    return false;
-                }
+            if (!$this->validateMiPyMEDeCreditDebitNote($invoiceDTO->getReceiptType(), $currentDate, $receiptDate, $associatedReceiptDate)) {
+                return false;
             }
         }
 
-        if ($issue && (ReceiptTypeEnum::FCA->equals($type) || $isCreditDebitNote)) {
-            $lowerLimit = (clone $currentDate)->modify('-10 days');
-            //$upperLimit = (clone $currentDate)->modify('+10 days');
-            $lowerLimit->setTime(0, 0);
-            //$upperLimit->setTime(0, 0);
-            //TODO: Se desabilita la validacion de fecha posterior a la fecha actual + 10 dias por espera de definiciones por parte de PO
-            /*if ($providedDate < $lowerLimit || $providedDate > $upperLimit) {
-                $this->validateErrorDate = $providedDate < $lowerLimit
-                    ? "anterior al " . $lowerLimit->format('d/m/Y')
-                    : "superior al " . $upperLimit->format('d/m/Y');
-                return false;
-            }*/
+        // Validación general para facturas y notas de crédito/débito
+        if ($invoiceDTO->getIssue()) {
 
-            if ($providedDate < $lowerLimit) {
-                $this->validateErrorDate = "anterior al " . $lowerLimit->format('d/m/Y');
+            if (!$this->validateGeneralLimits($invoiceDTO->getSalePointId(), $invoiceDTO->getReceiptType(), $currentDate, $receiptDate)) {
                 return false;
             }
         }
 
         return true;
+    }
+
+    // Validaciones específicas para MiPyME Factura
+    private function validateInvoiceMiPyME(string $receiptType, DateTime $currentDate, DateTime $providedDate): bool
+    {
+        if (ReceiptTypeEnum::FCA->equals($receiptType)) {
+            $from = (clone $currentDate)->modify('-5 days');
+            $to = (clone $currentDate)->modify('+1 day');
+            $from->setTime(0, 0);
+            $to->setTime(0, 0);
+
+            if ($providedDate < $from || $providedDate > $to) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // Validaciones específicas para MiPyME Nota de Crédito/Débito
+    private function validateMiPyMEDeCreditDebitNote(
+        string $receiptType,
+        DateTime $currentDate,
+        DateTime $providedDate,
+        ?DateTime $associatedReceiptDate
+    ): bool {
+        if (in_array(ReceiptTypeEnum::tryFrom($receiptType), [
+            ReceiptTypeEnum::NDA,
+            ReceiptTypeEnum::NCA,
+        ])) {
+            $from = (clone $currentDate)->modify('-5 days');
+            $from->setTime(0, 0);
+
+            if (empty($associatedReceiptDate)) {
+                return true;
+            }
+
+            $associatedReceiptDate->setTime(0, 0);
+
+            if (DateParser::lt($providedDate, $from) || DateParser::lt($providedDate, $associatedReceiptDate)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    // Validación de límites generales para Facturas y Notas de Crédito/Débito
+    private function validateGeneralLimits(
+        int $salePointId,
+        string $receiptType,
+        DateTime $currentDate,
+        DateTime $providedDate,
+    ): bool
+    {
+        $lowerLimit = (clone $currentDate)->modify('-10 days');
+        $receipt = $this->receiptRepository->getLastReceiptBySalesPointAndType($salePointId, $receiptType);
+        if (!empty($receipt)) {
+            $lowerLimit = DateParser::parse($receipt->FechaComprobante);
+        }
+        $lowerLimit->setTime(0, 0);
+
+        // TODO: Validación de la fecha superior deshabilitada por definiciones del PO
+        /*$upperLimit = (clone $currentDate)->modify('+10 days');
+        $upperLimit->setTime(0, 0);
+
+        if ($providedDate < $lowerLimit || $providedDate > $upperLimit) {
+            return false;
+        }*/
+        return !DateParser::lt($providedDate, $lowerLimit);
     }
 }

@@ -53,6 +53,11 @@ class CreateOrUpdateReceiptResource extends JsonResource
             ];
         }
 
+        $errors = [
+            ...$errors,
+            ...($this->data['errors'] ?? []),
+        ];
+
         return [
             'receiptId' => $this->IDComprobante ?? null,
             'collectionId' => $collection?->IDCobranza ?? null,

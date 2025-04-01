@@ -131,5 +131,6 @@
     "ValidateConceptParentRule": "VALIDATE_CONCEPT_PARENT_ERROR",
     "DecimalValidation": "DECIMAL_VALIDATION_ERROR",
     "ReceiptTypeAndModeValidatorRule": "RECEIPT_TYPE_AND_MODE_VALIDATOR_ERROR",
-    "NoCreditNoteAssociated": "NO_CREDIT_NOTE_ASSOCIATED_ERROR"
+    "NoCreditNoteAssociated": "NO_CREDIT_NOTE_ASSOCIATED_ERROR",
+    "ValidReceiptDateRule": "VALID_RECEIPT_DATE_ERROR"
 }

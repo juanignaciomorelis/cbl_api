@@ -69,4 +69,10 @@ interface InvoiceDTOInterface
     public function getMode(): ModeTypeEnum;
 
     public function getIssue(): bool;
+
+    public function getSalePointId(): ?int;
+
+    public function getReceiptType(): ?string;
+
+    public function isMiPyME(): bool;
 }

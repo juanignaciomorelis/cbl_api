@@ -7,6 +7,7 @@ use App\Enums\ReceiptTypeEnum;
 use App\Models\Receipt;
 use App\Traits\DocumentNumberTrait;
 use App\Utilities\DateParser;
+use DateTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -244,11 +245,6 @@ class ReceiptRepository
             ->get();
     }
 
-    public function hasAssociatedCreditNote()
-    {
-
-    }
-
     private function executeSqlQuery(string $procedure, array $params): array
     {
         $sql = "exec $procedure ?, ?";
@@ -317,5 +313,16 @@ class ReceiptRepository
 
         $query->orderBy('FechaComprobante', 'DESC');
         $query->configQuery($queryParams);
+    }
+
+    public function getLastReceiptBySalesPointAndType(int $salePointId, string $receiptType): ?Receipt
+    {
+        $tenDaysAgo = now()->subDays(10);
+        return Receipt::where('IDPuntoVenta', $salePointId)
+            ->where('Tipo', $receiptType)
+            ->whereDate('FechaComprobante', '>=', $tenDaysAgo)
+            ->whereNotNull('FechaCAE')
+            ->orderBy('FechaComprobante', 'DESC')
+            ->first();
     }
 }

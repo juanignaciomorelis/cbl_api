@@ -87,6 +87,7 @@ class InvoiceDTO implements InvoiceDTOInterface
     private ?string $afipObservations;
     private ?ChannelEnum $channelEnum;
     private bool $issue;
+    private bool $isMiPyME;
     private $items;
     private $taxes;
 
@@ -129,6 +130,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $additionalUserId = $payload['additionalUserId'] ?? $this->receiptHandler->getAdditionalUserId($payload['personId'] ?? null);
         $this->id = $receiptId;
         $this->issue = $payload['issue'] ?? false;
+        $this->isMiPyME = $payload['isMiPyME'] ?? false;
         $this->salesPointId = $payload['salePointId'] ?? null;
         $this->salesOrderId = $payload['saleOrderId'] ?? null;
         $this->personId = $payload['personId'] ?? null;
@@ -288,6 +290,21 @@ class InvoiceDTO implements InvoiceDTOInterface
     public function getSaleOrderId(): ?int
     {
         return $this->salesOrderId;
+    }
+
+    public function getSalePointId(): ?int
+    {
+        return $this->salesPointId;
+    }
+
+    public function getReceiptType(): ?string
+    {
+        return $this->type;
+    }
+
+    public function isMiPyME(): bool
+    {
+        return $this->isMiPyME;
     }
 
     public function getReceipt(): ?Receipt
