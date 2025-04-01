@@ -1,6 +1,7 @@
 <?php
 namespace App\Repositories\Mssql;
 
+use App\Enums\MoveType;
 use App\Enums\ReceiptTypeEnum;
 use App\Enums\StockMovementTypeEnum;
 use App\Models\Concept;
@@ -19,7 +20,7 @@ class KardexRepository{
         $concept,
         StockMovementTypeEnum $moveType,
         ?int $userId = null,
-        ?float $quantity = null,
+        ?float $quantity = 0,
         ?int $receiptId = null,
         int $quantityDecimals = 2
     ): void {
@@ -41,18 +42,20 @@ class KardexRepository{
             $quantityDecimals
         );
 
-        $payload = $this->preparePayload(
-            $userId,
-            $receiptId,
-            $quantity,
-            $currentStock,
-            $issueDate,
-            $moveType,
-            $concept,
-            $weightedAveragePrice
-        );
+        if (StockMovementTypeEnum::ActualizacionCosto->name === $moveType->name) {
+            $payload = $this->preparePayload(
+                $userId,
+                $receiptId,
+                $quantity,
+                $currentStock,
+                $issueDate,
+                $moveType,
+                $concept,
+                $weightedAveragePrice
+            );
 
-        Transactions::createSql(new Kardex, $payload);
+            Transactions::createSql(new Kardex, $payload);
+        }
     }
 
     public function reprocessPPP($conceptId, $date = null){
@@ -190,19 +193,16 @@ class KardexRepository{
             ])[0]->pmp ?? $weightedAveragePrice;
         }
 
-        if (StockMovementTypeEnum::ActualizacionCosto->equals($movementType->value) && $currentStock > 0) {
-            $weightedAveragePrice = round(
-                ($weightedAveragePrice + $concept->CostoInterno) / 2,
-                $quantityDecimals
-            );
-        }
-
         return $weightedAveragePrice;
     }
 
     private function preparePayload($userId, $receiptId, $quantity, $currentStock, $issueDate, $movementType, $concept, $weightedAveragePrice): array
     {
-        $payload = [
+        $pmpFinal = $concept->CostoInterno;
+        if ($currentStock > 0) {
+            $pmpFinal = round(($weightedAveragePrice + $concept->CostoInterno) / 2, JWTAuth::user()->config()->where("Nombre", "CantidadDecimalesImporte")->value('Valor'));
+        }
+        return [
             'Fecha' => $issueDate,
             'IDUsuario' => $userId,
             'IDConcepto' => $concept->IDConcepto,
@@ -210,12 +210,8 @@ class KardexRepository{
             'IDComprobante' => $receiptId,
             'Cantidad' => $quantity,
             'StockGlobal' => $currentStock,
-            'PrecioUnitario' => $movementType->is(StockMovementTypeEnum::ActualizacionCosto)
-                ? $concept->CostoInterno
-                : ($quantity > 0 ? $concept->CostoInterno : $weightedAveragePrice),
-            'PPP' => $weightedAveragePrice === 0 ? $concept->CostoInterno : $weightedAveragePrice,
+            'PrecioUnitario' => $concept->CostoInterno,
+            'PPP' => $pmpFinal,
         ];
-
-        return $payload;
     }
 }
