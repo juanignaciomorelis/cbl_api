@@ -1,7 +1,6 @@
 <?php
 namespace App\Repositories\Mssql;
 
-use App\Enums\MoveType;
 use App\Enums\ReceiptTypeEnum;
 use App\Enums\StockMovementTypeEnum;
 use App\Models\Concept;
