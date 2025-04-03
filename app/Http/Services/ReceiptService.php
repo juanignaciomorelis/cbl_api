@@ -125,7 +125,7 @@ class ReceiptService extends Service
 
         $seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt);
 
-        if ($invoiceDTO->getIssue() && $invoiceDTO->getMode()->equals('E')) {
+        if ($receipt->Numero > 0 && $invoiceDTO->getIssue() && $invoiceDTO->getMode()->equals('E')) {
             $validateDate = $this->validateReceiptDate($invoiceDTO, DateParser::parse($receipt->FechaComprobante), $receipt->associatedReceipt);
             if (!$validateDate) {
                 $receipt->update(['Numero' => 0]);
