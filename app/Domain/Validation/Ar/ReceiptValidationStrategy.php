@@ -494,11 +494,13 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
     private function getNumberRule(array $data): array
     {
-        $issue = data_get($data, 'issue');
+        if (ModeTypeEnum::E->equals($data['mode'] ?? null)) {
+            return [];
+        }
+
         return [
-            'numeric',
-            'max:8',
-            Rule::requiredIf($issue && ModeTypeEnum::E->notEquals($data['mode'])),
+            'digits:8',
+            'nullable',
             new ValidateCorrelative(Arr::only($data, ['id', 'mode', 'salePointId', 'typeReceipt', 'fceMiPYME', 'personId'])),
             new ReceiptTypeAndModeValidatorRule($data['mode'] ?? null, $data['typeReceipt'] ?? null),
             new CheckReceiptAttributesRule($data),
