@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Traits;
 
 use Illuminate\Support\Facades\Request;
@@ -14,16 +15,13 @@ trait fileManagementTrait{
 
     public function getUserLogo($idUserLogo, $country, $type = null){
 
-        if ($type == 'pdf')
-            $url = env('APP_ENV', 'local') ? Request::root() : config('app.prod_url');
-        else
-            $url = config('app.prod_url');
+        $url = $this->getUrl($type);
 
         $logoUrl = $url . '/files/usuarios/' . $idUserLogo;
 
         return $this->SanitizeUrlApi($logoUrl, $country, $type);
     }
-    
+
     /*
      * Ex
      * fileType: 'image', //Tipo de imagen
@@ -34,11 +32,13 @@ trait fileManagementTrait{
         return 'data:' . $fileType . '/' . $params . ';base64,' . base64_encode(file_get_contents($file));
         $imageBase64 = "data:image/png;base64," . base64_encode(file_get_contents($imagePath));
     }
-    
+
     public function getFileBudgetTemplatePersonalized($last, $templateNombre, $country){
 
-        $fileUrl = $last ? Request::root() . '/fe/Template' . $templateNombre . 'Final.pdf'
-                         : Request::root() . '/fe/Template' . $templateNombre . '.pdf';
+        $url = $this->getUrl('pdf');
+
+        $fileUrl = $last ? $url . '/fe/Template' . $templateNombre . 'Final.pdf'
+                         : $url . '/fe/Template' . $templateNombre . '.pdf';
 
         $fileUrl = $this->SanitizeUrlApi($fileUrl, $country, 'pdf');
         
@@ -55,7 +55,16 @@ trait fileManagementTrait{
         return $tempFile;
 
     }
-    
+
+    private function getUrl($type){
+        if ($type)
+            $url = env('APP_ENV', 'local') ? Request::root() : config('app.prod_url');
+        else
+            $url = config('app.prod_url');
+
+        return $url;
+    }
+
     private function SanitizeUrlApi($url, $country, $type = null){
         //Sanitiza la URL
         $parsedUrl = parse_url($url);
@@ -66,7 +75,7 @@ trait fileManagementTrait{
 
         $urlCountry = str_replace(".com", config('countries.url.' . $country), $filteredUrl);
 
-        return str_replace("-api", "", $urlCountry);
+        return strpos($urlCountry, '-api') ? str_replace('-api', '', $urlCountry) : $urlCountry;
     }
 
 }
