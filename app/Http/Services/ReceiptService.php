@@ -130,7 +130,7 @@ class ReceiptService extends Service
             if (!$validateDate) {
                 $receipt->update(['Numero' => 0]);
                 $errors[] = [
-                    'code'=> 'VALID_RECEIPT_DATE_ERROR',
+                    'code' => 'VALID_RECEIPT_DATE_ERROR',
                     'error' => 'No se puede emitir la factura con la fecha ingresada ya que existe otra factura emitida con fecha posterior.'
                 ];
             } else {
@@ -256,7 +256,7 @@ class ReceiptService extends Service
         bool                $isNew,
         ?Receipt            &$invoice,
                             $stockService,
-        bool               &$stockModified
+        bool                &$stockModified
     ): Receipt
     {
         $payload = $invoiceDTO->toArray();
@@ -285,7 +285,7 @@ class ReceiptService extends Service
         Usuario             $user,
         InvoiceDTOInterface $invoiceDTO,
         Receipt             $receipt,
-        bool               &$stockModified
+        bool                &$stockModified
     ): void
     {
         $isNew
@@ -630,9 +630,10 @@ class ReceiptService extends Service
 
     private function validateReceiptDate(
         InvoiceDTOInterface $invoiceDTO,
-        DateTime $receiptDate,
-        ?Receipt $associatedReceipt
-    ): bool {
+        DateTime            $receiptDate,
+        ?Receipt            $associatedReceipt
+    ): bool
+    {
         $currentDate = new DateTime;
         $receiptDate->setTime(0, 0);
 
@@ -679,11 +680,12 @@ class ReceiptService extends Service
 
     // Validaciones específicas para MiPyME Nota de Crédito/Débito
     private function validateMiPyMEDeCreditDebitNote(
-        string $receiptType,
-        DateTime $currentDate,
-        DateTime $providedDate,
+        string    $receiptType,
+        DateTime  $currentDate,
+        DateTime  $providedDate,
         ?DateTime $associatedReceiptDate
-    ): bool {
+    ): bool
+    {
         if (in_array(ReceiptTypeEnum::tryFrom($receiptType), [
             ReceiptTypeEnum::NDA,
             ReceiptTypeEnum::NCA,
@@ -707,7 +709,7 @@ class ReceiptService extends Service
 
     // Validación de límites generales para Facturas y Notas de Crédito/Débito
     private function validateGeneralLimits(
-        string $receiptType,
+        string   $receiptType,
         DateTime $currentDate,
         DateTime $providedDate,
     ): bool
