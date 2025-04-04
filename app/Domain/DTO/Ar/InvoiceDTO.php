@@ -99,6 +99,8 @@ class InvoiceDTO implements InvoiceDTOInterface
 
     private ?Receipt $receipt;
 
+    private ?Persona $person;
+
     /**
      * @throws \Throwable
      */
@@ -116,9 +118,9 @@ class InvoiceDTO implements InvoiceDTOInterface
             ? (resolve(ReceiptRepository::class)->getReceiptsById($receiptId) ?? $this->findOrReturnErrorReceipt($payload['typeReceipt'] ?? null, $payload['number'] ?? null, $payload['personId'] ?? null, $payload['salePointId'] ?? null))
             : null;
 
-        $personRepository = null;
+        $this->person = null;
         if (!empty($payload['personId']) && empty($payload['person'])) {
-            $personRepository = resolve(PersonaRepository::class)
+            $this->person = resolve(PersonaRepository::class)
                 ->getById($payload['personId'])
                 ->first();
         }
@@ -135,10 +137,10 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->salesOrderId = $payload['saleOrderId'] ?? null;
         $this->personId = $payload['personId'] ?? null;
         $this->type = $payload['typeReceipt'] ?? null;
-        $this->recipientType = (($value = $payload['recipientType'] ?? $personRepository?->Tipo ?? null) !== null)
+        $this->recipientType = (($value = $payload['recipientType'] ?? $this->person?->Tipo ?? null) !== null)
             ? Str::upper($value)
             : null;
-        $this->initializeDocumentDetails($personRepository, $payload);
+        $this->initializeDocumentDetails($this->person, $payload);
         $this->mode = $this->receiptHandler->getUpdatedMode($payload['typeReceipt'] ?? null, $payload['mode'] ?? null);
         $this->receiptDate = isset($payload['createdAt']) ? DateParser::parse($payload['createdAt']) : now();
         $this->expirationDate = isset($payload['expirationDate']) ? DateParser::parse($payload['expirationDate']) : now();
@@ -456,7 +458,12 @@ class InvoiceDTO implements InvoiceDTOInterface
         }
 
         foreach ($this->items as $item) {
-            $items[] = new InvoiceDetailDTO($this->user, $this->country, $item);
+            $items[] = new InvoiceDetailDTO(
+                $this->user,
+                $this->person,
+                $this->country,
+                $item
+            );
         }
         return $items;
     }

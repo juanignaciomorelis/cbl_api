@@ -3,6 +3,7 @@
 namespace App\Domain\DTO\Ar;
 
 use App\Domain\DTO\InvoiceDetailDTOInterface;
+use App\Models\Persona;
 use App\Models\Usuario;
 use App\Repositories\Mssql\CategoriesRepository;
 use App\Repositories\Mssql\ConceptsRepository;
@@ -28,7 +29,12 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
 
     private $categoryModel;
 
-    public function __construct(private readonly Usuario $user, private readonly string $country, $item)
+    public function __construct(
+        private readonly Usuario $user,
+        private readonly ?Persona $person,
+        private readonly string $country,
+        $item
+    )
     {
         if ($user->usesFinalPriceWithVAT() && isset($item['unitPrice']) && isset($item['iva'])) {
             $item['unitPrice'] = $item['unitPrice'] / (1 + $item['iva'] / 100);
@@ -38,7 +44,7 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         $this->concept = $item['concept'] ?? $item['Concepto'] ?? null;
         $this->unitPrice = $item['unitPrice'] ?? $item['PrecioUnitario'] ?? null;
         $this->vat = $item['iva'] ?? $item['Iva'] ?? null;
-        $this->discount = $item['bonus'] ?? $item['Bonificacion'] ?? 0;
+        $this->discount = $item['bonus'] ?? $item['Bonificacion'] ?? $this->person?->PorcentajeDescFijo ?? 0;
         $this->conceptId = $this->getItemValue($item, 'conceptId', 'IDConcepto');
         $this->subscriptionId = $this->getItemValue($item, 'subscriptionId', 'IDAbono');
         $this->accountPlanId = $this->getItemValue($item, 'accountPlanId', 'IDPlanDeCuenta');
