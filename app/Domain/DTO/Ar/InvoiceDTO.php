@@ -194,21 +194,6 @@ class InvoiceDTO implements InvoiceDTOInterface
         }
     }
 
-    public function setItems($items): void
-    {
-        $this->items = $items;
-    }
-
-    public function setTaxes($taxes): void
-    {
-        $this->taxes = $taxes;
-    }
-
-    public function setPersonId(int $personId): void
-    {
-        $this->personId = $personId;
-    }
-
     public function toArray(): array
     {
         $totalNetAmount = $this->getSubTotalWithVAT() + $this->getTotalTaxes();
@@ -275,6 +260,26 @@ class InvoiceDTO implements InvoiceDTOInterface
         return array_filter($payload, function ($value) {
             return !is_null($value);
         });
+    }
+
+    public function getReceiptDate(): ?DateTime
+    {
+        return $this->receiptDate;
+    }
+
+    public function setItems($items): void
+    {
+        $this->items = $items;
+    }
+
+    public function setTaxes($taxes): void
+    {
+        $this->taxes = $taxes;
+    }
+
+    public function setPersonId(int $personId): void
+    {
+        $this->personId = $personId;
     }
 
     public function getMode(): ModeTypeEnum

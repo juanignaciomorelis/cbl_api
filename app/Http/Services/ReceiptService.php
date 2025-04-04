@@ -259,10 +259,9 @@ class ReceiptService extends Service
         bool                &$stockModified
     ): Receipt
     {
-        $payload = $invoiceDTO->toArray();
         $this->updateSalesOrderReservations($stockService, $user, $invoiceDTO->getSaleOrderId(), 'Guardar. EsNuevo:' . ($isNew ? 'S' : 'N'));
 
-        $receipt = $this->processReceipt($payload, $invoice, $invoiceDTO, $planEndDate, $user);
+        $receipt = $this->processReceipt($invoice, $invoiceDTO, $planEndDate, $user);
         $invoice = $receipt->refresh();
 
         $this->handleStockModification($isNew, $stockService, $user, $invoiceDTO, $invoice, $stockModified);
@@ -320,12 +319,12 @@ class ReceiptService extends Service
     /**
      * @throws Throwable
      */
-    private function processReceipt(array $payload, ?Receipt $invoice, InvoiceDTOInterface $invoiceDTO, DateTime $planEndDate, Usuario $user): Receipt
+    private function processReceipt(?Receipt $invoice, InvoiceDTOInterface $invoiceDTO, DateTime $planEndDate, Usuario $user): Receipt
     {
-        $shouldReprocess = !empty($invoice) && DateParser::gt($payload['FechaComprobante'], $invoice->FechaComprobante);
-        $reprocessDate = $shouldReprocess ? $invoice->FechaComprobante : $payload['FechaComprobante'];
+        $shouldReprocess = !empty($invoice) && DateParser::gt($invoiceDTO->getReceiptDate(), DateParser::parse($invoice->FechaComprobante));
+        $reprocessDate = $shouldReprocess ? DateParser::parse($invoice->FechaComprobante) : $invoiceDTO->getReceiptDate();
 
-        $receipt = $this->receiptRepository->saveOrUpdate($payload, $invoice);
+        $receipt = $this->receiptRepository->saveOrUpdate($invoiceDTO->toArray(), $invoice);
         $this->processItems(collect($invoiceDTO->getItems()), $receipt, $planEndDate, $user, $reprocessDate);
         $this->processTaxes(collect($invoiceDTO->getTaxes()), $receipt, $invoiceDTO->getSubtotal());
 

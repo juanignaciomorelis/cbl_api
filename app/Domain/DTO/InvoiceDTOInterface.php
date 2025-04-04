@@ -6,6 +6,7 @@ use App\Enums\ChannelEnum;
 use App\Enums\ModeTypeEnum;
 use App\Models\CondicionesVenta;
 use App\Models\Receipt;
+use DateTime;
 use Illuminate\Database\Eloquent\Collection;
 
 interface InvoiceDTOInterface
@@ -75,4 +76,6 @@ interface InvoiceDTOInterface
     public function getReceiptType(): ?string;
 
     public function isMiPyME(): bool;
+
+    public function getReceiptDate(): ?DateTime;
 }
