@@ -16,7 +16,9 @@ use Illuminate\Support\Arr;
 class ConceptsRepository {
 
     public function getConcepts($queryParams){
-        $query = Concept::query();
+
+        $mandatoryRelations = ['stock', 'saleAccount'];
+        $query = Concept::with($mandatoryRelations);
 
         $query->configQuery($queryParams);
         if(!isset($queryParams['all']))$query->cleanList();
@@ -44,7 +46,7 @@ class ConceptsRepository {
         $query->when($queryParams["heading"] ?? null, fn($q) => $q->where('IDRubro', $queryParams["heading"]));
         
         $query->when(!Arr::exists($queryParams,'select') ,
-            fn($q) => $q->with('combo')
+            fn($q) => $q->with(array_merge($mandatoryRelations, ['combo']))
         );
         
         return $query->orderBy('Nombre', 'ASC');
