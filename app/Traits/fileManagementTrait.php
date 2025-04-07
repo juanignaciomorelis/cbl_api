@@ -1,4 +1,5 @@
 <?php
+
 namespace App\Traits;
 
 use Illuminate\Support\Facades\Request;
@@ -9,24 +10,18 @@ use Illuminate\Support\Facades\Http;
  */
 
 trait fileManagementTrait{
-    
-    /*
-     * En ambientes de desarrollo o testing el logo del usuario se debe subir en el entorno productivo (publico)
-     * Se recomienda agregar estos valores para testing:
-     * $url = env('APP_ENV', 'local') ? 'https://app.contabilium.com' : Request::root();
-     */
-    public function getUserLogo($idUserLogo, $type = null){
 
-        if($type == 'pdf') {
-            $url = Request::root();
-        } else {
-            $url = env('APP_ENV', 'local') ? 'https://app.contabilium.com' : Request::root();
-        }
+    //La version 8.1 de PHP no permite declarar constantes dentro de los traits
+
+    public function getUserLogo($idUserLogo, $country, $type = null){
+
+        $url = $this->getUrl($type);
 
         $logoUrl = $url . '/files/usuarios/' . $idUserLogo;
-        return $this->SanitizeUrlApi($logoUrl);
+
+        return $this->SanitizeUrlApi($logoUrl, $country, $type);
     }
-    
+
     /*
      * Ex
      * fileType: 'image', //Tipo de imagen
@@ -37,13 +32,15 @@ trait fileManagementTrait{
         return 'data:' . $fileType . '/' . $params . ';base64,' . base64_encode(file_get_contents($file));
         $imageBase64 = "data:image/png;base64," . base64_encode(file_get_contents($imagePath));
     }
-    
-    public function getFileBudgetTemplatePersonalized($last, $templateNombre){
 
-        $fileUrl = $last ? Request::root() . '/fe/Template' . $templateNombre . 'Final.pdf'
-                         : Request::root() . '/fe/Template' . $templateNombre . '.pdf';
+    public function getFileBudgetTemplatePersonalized($last, $templateNombre, $country){
 
-        $fileUrl = $this->SanitizeUrlApi($fileUrl);
+        $url = $this->getUrl('pdf');
+
+        $fileUrl = $last ? $url . '/fe/Template' . $templateNombre . 'Final.pdf'
+                         : $url . '/fe/Template' . $templateNombre . '.pdf';
+
+        $fileUrl = $this->SanitizeUrlApi($fileUrl, $country, 'pdf');
         
         //Crea un archivo temporal para almacenar el PDF ////
         $response = Http::get($fileUrl);
@@ -58,10 +55,27 @@ trait fileManagementTrait{
         return $tempFile;
 
     }
-    
-    private function SanitizeUrlApi($url){
+
+    private function getUrl($type){
+        if ($type)
+            $url = env('APP_ENV', 'local') ? Request::root() : config('app.prod_url');
+        else
+            $url = config('app.prod_url');
+
+        return $url;
+    }
+
+    private function SanitizeUrlApi($url, $country, $type = null){
         //Sanitiza la URL
-        return str_replace("-api", "", $url);
+        $parsedUrl = parse_url($url);
+
+        $filteredUrl = (env('APP_ENV', 'local') && $type && $parsedUrl['scheme'] == 'https')
+                     ? str_replace('https', 'http', $url)
+                     : $url;
+
+        $urlCountry = str_replace(".com", config('countries.url.' . $country), $filteredUrl);
+
+        return strpos($urlCountry, '-api') ? str_replace('-api', '', $urlCountry) : $urlCountry;
     }
 
 }
