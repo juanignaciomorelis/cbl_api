@@ -6,7 +6,7 @@ use App\Repositories\Mssql\RemittanceRepository;
 
 class RemittanceService extends Service
 {
-    public function __construct(private readonly RemittanceRepository $remittanceRepository)
+    public function __construct(private RemittanceRepository $remittanceRepository)
     {
         parent::__construct();
     }
