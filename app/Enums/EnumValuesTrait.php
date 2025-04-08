@@ -16,12 +16,12 @@ trait EnumValuesTrait
 
     public function equals(string $type): bool
     {
-        return $this->value === strtoupper($type);
+        return strtoupper($this->value) === strtoupper($type);
     }
 
     public function notEquals(string $type): bool
     {
-        return $this->value !== strtoupper($type);
+        return strtoupper($this->value) !== strtoupper($type);
     }
 
     public static function exists(?string $type): bool

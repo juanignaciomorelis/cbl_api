@@ -3,7 +3,6 @@
 namespace App\Http\Services;
 
 use App\Enums\MoveType;
-use App\Enums\StockMovementTypeEnum;
 use App\Exceptions\ContabiliumException;
 use App\Integrations\OpnIntegration;
 use App\Models\ComboConcept;
@@ -14,9 +13,6 @@ use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\ConceptsStockRepository;
 use App\Repositories\Mssql\IntegrationPubConfigRepository;
-use App\Http\Services\CalculateService;
-use App\Models\PaymentsDetail;
-use App\Models\Subscription;
 use App\Repositories\Mongo\LimitationsMongoRepository;
 use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\KardexRepository;
@@ -112,7 +108,7 @@ class ConceptService extends Service
 
         $this->kardex->saveKardex(
             concept: $conceptDb,
-            moveType: StockMovementTypeEnum::ActualizacionCosto,
+            moveType: MoveType::ACT,
         );
 
         $this->kardex->reprocessPPP($conceptDb->IDConcepto);
