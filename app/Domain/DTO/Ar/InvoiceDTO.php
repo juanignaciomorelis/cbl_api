@@ -430,6 +430,18 @@ class InvoiceDTO implements InvoiceDTOInterface
             + ($this->applyPerceptionRG5329 && $totalRG5329 >= config('general.perception_iva_rg5329_min') ? $totalRG5329 : 0);
     }
 
+    public function getNonTaxableAmount(): float
+    {
+        return collect($this->getItems())
+            ->filter(function (InvoiceDetailDTOInterface $item) {
+                return $item->getVat() == 0;
+            })
+            ->sum(function (InvoiceDetailDTOInterface $item) {
+                return $item->getTotalWithoutVat();
+            });
+
+    }
+
     public function hasSaleOrderChanged(): bool
     {
         if (empty($this->salesOrderId) || empty($this->getItems())) {

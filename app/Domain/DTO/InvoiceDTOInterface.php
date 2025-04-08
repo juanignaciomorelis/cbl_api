@@ -45,6 +45,8 @@ interface InvoiceDTOInterface
 
     public function getTotalPerceptions(): float;
 
+    public function getNonTaxableAmount(): float;
+
     public function getItems(): array;
 
     public function getTaxes(): array;
