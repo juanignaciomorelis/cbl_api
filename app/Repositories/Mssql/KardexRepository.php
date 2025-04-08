@@ -219,11 +219,11 @@ class KardexRepository{
 
     private function handleSpecificMovements(MoveType $movementType, ?int $receiptId, float $quantity): array
     {
-        if (MoveType::Purchase->value == $movementType->value) {
+        if (MoveType::Purchase->equals($movementType->value)) {
             return $this->handlePurchaseMovement($receiptId, $quantity);
         }
 
-        if (MoveType::Receipt->value == $movementType->value) {
+        if (MoveType::Receipt->equals($movementType->value)) {
             return $this->handleReceiptMovement($receiptId, $quantity);
         }
 
