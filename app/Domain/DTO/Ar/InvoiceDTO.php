@@ -124,7 +124,7 @@ class InvoiceDTO implements InvoiceDTOInterface
                 ->getById($payload['personId'])
                 ->first();
         }
-
+        logger()->info('InvoiceDTO.payload', $payload);
         $this->user = $user;
         $this->vatCalculator = $vatCalculator;
         $this->receiptHandler = $receiptHandler;
