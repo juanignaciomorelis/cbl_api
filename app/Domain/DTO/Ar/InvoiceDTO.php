@@ -128,7 +128,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->user = $user;
         $this->vatCalculator = $vatCalculator;
         $this->receiptHandler = $receiptHandler;
-        $this->salesConditionModel = $this->receiptHandler->getSalesCondition(intval($payload['saleConditionId']) ?? $payload['saleCondition'] ?? null);
+        $this->salesConditionModel = $this->receiptHandler->getSalesCondition($payload['saleConditionId'] ?? $payload['saleCondition'] ?? null);
         $additionalUserId = $payload['additionalUserId'] ?? $this->receiptHandler->getAdditionalUserId($payload['personId'] ?? null);
         $this->id = $receiptId;
         $this->issue = $payload['issue'] ?? false;

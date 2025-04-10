@@ -93,10 +93,10 @@ class CondicionesVentaRepository
      */
     public function getCondition(int|string $condition): ?CondicionesVenta
     {
-        return CondicionesVenta::when(is_int($condition), function(Builder $query) use ($condition) {
+        return CondicionesVenta::when(is_numeric($condition), function(Builder $query) use ($condition) {
                 $query->where('IDCondicionVenta', $condition);
             })
-            ->when(is_string($condition), function(Builder $query) use ($condition) {
+            ->when(!is_numeric($condition), function(Builder $query) use ($condition) {
                 $query->where('Nombre', Str::ucfirst($condition));
             })
             ->first();
