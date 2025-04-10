@@ -205,6 +205,10 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                     $item['total'] = (float) $item['total'];
                 }
 
+                if (is_string($item['unitPrice'] ?? null)) {
+                    $item['unitPrice'] = (float) $item['unitPrice'];
+                }
+
                 if (isset($item['conceptId']) && $item['conceptId'] === 0) {
                     $item['conceptId'] = null;
                 }
