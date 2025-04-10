@@ -308,7 +308,7 @@ class ReceiptService extends Service
     {
         $response[] = $this->seatService->addOrUpdateSaleEntry($user, $receipt);
 
-        if ($invoiceDTO->getSalesCondition()->CobranzaAutomatica && $invoiceDTO->getChannelEnum()->notEquals('posoffline')) {
+        if (($invoiceDTO->getSalesCondition()?->CobranzaAutomatica ?? false) && $invoiceDTO->getChannelEnum()->notEquals('posoffline')) {
             $collection = resolve(CollectionRepository::class)->getCollectionByReceiptId($receipt->IDComprobante);
             $response[] = $this->seatService->addCollectionEntryUnified($user, $collection, ReceiptTypeEnum::isCreditNote($receipt->Tipo));
         }

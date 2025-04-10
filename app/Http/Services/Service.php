@@ -84,7 +84,7 @@ class Service{
             }
             $conn->rollBack();
             Log::error($e->getMessage(), ['exception' => $e]);
-            throw new ContabiliumException('INTERNAL_CODE_ERROR', $e->getMessage());
+            throw new ContabiliumException($e->getMessage(), "Error in transaction", [$e]);
         }
     }
 }
