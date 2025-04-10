@@ -375,7 +375,6 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'id' => $request->route('receipt'),
             ]);
         }
-        logger()->info("request", $request->all());
         $request->merge([
             'inventoryId' => $request->input('inventoryId') ?? resolve(InventariosRepository::class)->getInventoryByUserAndDefault($this->user->IDUsuario),
             'issue' => boolval($request->input('issue', false)),
