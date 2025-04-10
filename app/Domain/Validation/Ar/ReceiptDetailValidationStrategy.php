@@ -193,6 +193,18 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
         $request->merge([
             'items' => array_map(function ($item) {
 
+                if (is_string($item['iva'] ?? null)) {
+                    $item['iva'] = (float) $item['iva'];
+                }
+
+                if (is_string($item['bonus'] ?? null)) {
+                    $item['bonus'] = (float) $item['bonus'];
+                }
+
+                if (is_string($item['total'] ?? null)) {
+                    $item['total'] = (float) $item['total'];
+                }
+
                 if (isset($item['conceptId']) && $item['conceptId'] === 0) {
                     $item['conceptId'] = null;
                 }

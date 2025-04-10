@@ -382,6 +382,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'sellerId' => $request->input('sellerId') === 0 ? null : $request->input('sellerId'),
             'typeReceipt' => strtoupper($request->input('typeReceipt')),
             'mode' => strtoupper($request->input('mode')),
+            'exchangeRate' => is_string($request->input('exchangeRate')) ? (float)$request->input('exchangeRate') : $request->input('exchangeRate'),
         ]);
 
         if ($request->has('person')) {
