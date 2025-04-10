@@ -257,6 +257,8 @@ class InvoiceDTO implements InvoiceDTOInterface
             "Saldo" => $this->salesConditionModel?->CobranzaAutomatica ? 0 : $totalNetAmount,
         ];
 
+        logger()->info('payload', [$payload]);
+
         //$payload['Saldo'] = !empty($this->id) ? $totalNetAmount : 0;
 
         return array_filter($payload, function ($value) {
