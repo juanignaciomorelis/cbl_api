@@ -126,7 +126,10 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'saleConditionId' => $this->getSalesConditionIdRule(),
             'jurisdictionId' => $this->getJurisdictionIdRule($data),
             'associatedReceipt' => $this->getAssociatedReceiptRule($this->invoiceDTO, $data),
-            'associatedReceiptId' => $this->getAssociatedReceiptRule($this->invoiceDTO, $data),
+            'associatedReceiptId' => [
+                $this->createExistsRule('Comprobantes', 'IDComprobante', ['IDUsuario' => $this->user->IDUsuario]),
+                ...$this->getAssociatedReceiptRule($this->invoiceDTO, $data)
+            ],
             'inventoryId' => $this->getInventoryIdRule(),
             'saleOrderId' => [
                 'nullable',
