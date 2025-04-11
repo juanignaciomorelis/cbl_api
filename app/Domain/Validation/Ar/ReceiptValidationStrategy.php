@@ -533,7 +533,6 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         return [
             'nullable',
             'integer',
-            'min:1',
             'bail',
             $this->createExistsRule('Jurisdicciones', 'IDJurisdiccion'),
             Rule::requiredIf(Arr::get($data, 'perceptionIIBB', 0) > 0),
@@ -621,6 +620,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         }
 
         $receipt = null;
+        $rules = [];
         if (!isset($data['associatedReceiptId'])) {
             $receiptSpaces = $this->getAssociatedReceiptSpace($data['associatedReceipt'] ?? '');
             $receiptHyphenForValue = $this->getAssociatedReceiptHyphen($data['associatedReceipt'] ?? '');
@@ -628,6 +628,15 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             if ($this->checkReceiptSpacesAndHyphens($receiptSpaces, $receiptHyphenForValue)) {
                 list($point, $number) = $this->extractPointAndNumber($receiptSpaces, $receiptHyphenForValue);
                 $receipt = $this->findReceiptByTypes($point, $number);
+            }
+
+            if ($receipt) {
+                $rules = [
+                    new ValidateAssociatedReceiptFormat,
+                    new ValidateAssociatedReceiptType($data),
+                    new ValidateAssociatedReceiptIssued($receipt),
+                    new ValidateAssociatedReceiptIssuedE($receipt),
+                ];
             }
         }
 
@@ -637,10 +646,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         );
 
         return [
-            new ValidateAssociatedReceiptFormat,
-            new ValidateAssociatedReceiptType($data),
-            new ValidateAssociatedReceiptIssued($receipt),
-            new ValidateAssociatedReceiptIssuedE($receipt),
+            ...$rules,
             new CreditNoteTotalRule($data['currencyId'] ?? null, $invoiceDTO, $receipt),
             new ValidateNCPartialRule($associatedNC, $invoiceDTO, $receipt),
             new NoCreditNoteAssociated($associatedNC, $invoiceDTO, $receipt),
