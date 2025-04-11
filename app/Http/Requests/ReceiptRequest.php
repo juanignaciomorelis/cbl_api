@@ -122,6 +122,7 @@ class ReceiptRequest extends FormRequest
             'additionalUserId',
             'saleOrderId',
             'associatedReceipt',
+            'associatedReceiptId',
             'dateServiceSince',
             'dateServiceTo',
             'externalRef',

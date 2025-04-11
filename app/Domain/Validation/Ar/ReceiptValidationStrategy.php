@@ -126,6 +126,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'saleConditionId' => $this->getSalesConditionIdRule(),
             'jurisdictionId' => $this->getJurisdictionIdRule($data),
             'associatedReceipt' => $this->getAssociatedReceiptRule($this->invoiceDTO, $data),
+            'associatedReceiptId' => $this->getAssociatedReceiptRule($this->invoiceDTO, $data),
             'inventoryId' => $this->getInventoryIdRule(),
             'saleOrderId' => [
                 'nullable',
@@ -318,6 +319,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'salePointId' => 'punto de venta',
             'id' => 'ID',
             'associatedReceipt' => 'comprobante asociado',
+            'associatedReceiptId' => 'comprobante asociado',
             'inventoryId' => 'inventario',
             'saleConditionId' => 'condición de venta',
             'saleCondition' => 'condición de venta',
@@ -615,12 +617,16 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         }
 
         $receipt = null;
-        $receiptSpaces = $this->getAssociatedReceiptSpace($data['associatedReceipt'] ?? '');
-        $receiptHyphenForValue = $this->getAssociatedReceiptHyphen($data['associatedReceipt'] ?? '');
+        if (!isset($data['associatedReceiptId'])) {
+            $receiptSpaces = $this->getAssociatedReceiptSpace($data['associatedReceipt'] ?? '');
+            $receiptHyphenForValue = $this->getAssociatedReceiptHyphen($data['associatedReceipt'] ?? '');
 
-        if ($this->checkReceiptSpacesAndHyphens($receiptSpaces, $receiptHyphenForValue)) {
-            list($point, $number) = $this->extractPointAndNumber($receiptSpaces, $receiptHyphenForValue);
-            $receipt = $this->findReceiptByTypes($point, $number);
+            if ($this->checkReceiptSpacesAndHyphens($receiptSpaces, $receiptHyphenForValue)) {
+                list($point, $number) = $this->extractPointAndNumber($receiptSpaces, $receiptHyphenForValue);
+                $receipt = $this->findReceiptByTypes($point, $number);
+            }
+        } else {
+            $receipt = resolve(ReceiptRepository::class)->getReceiptsById((int)$data['associatedReceiptId']);
         }
 
         $associatedNC = resolve(ReceiptRepository::class)->associatedNCReceipts(
