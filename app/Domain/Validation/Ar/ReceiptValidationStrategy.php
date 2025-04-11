@@ -628,13 +628,11 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 list($point, $number) = $this->extractPointAndNumber($receiptSpaces, $receiptHyphenForValue);
                 $receipt = $this->findReceiptByTypes($point, $number);
             }
-        } else {
-            $receipt = resolve(ReceiptRepository::class)->getReceiptsById((int)$data['associatedReceiptId']);
         }
 
         $associatedNC = resolve(ReceiptRepository::class)->associatedNCReceipts(
             isset($data['id']) ? (int)$data['id'] : null,
-            $receipt?->IDComprobante
+            $data['associatedReceiptId'] ?? $receipt?->IDComprobante
         );
 
         return [
