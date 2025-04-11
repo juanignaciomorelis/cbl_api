@@ -630,19 +630,19 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 $receipt = $this->findReceiptByTypes($point, $number);
             }
 
-            if ($receipt) {
-                $rules = [
-                    new ValidateAssociatedReceiptFormat,
-                    new ValidateAssociatedReceiptType($data),
-                    new ValidateAssociatedReceiptIssued($receipt),
-                    new ValidateAssociatedReceiptIssuedE($receipt),
-                ];
-            }
+            $rules = [
+                new ValidateAssociatedReceiptFormat,
+                new ValidateAssociatedReceiptType($data),
+                new ValidateAssociatedReceiptIssued($receipt),
+                new ValidateAssociatedReceiptIssuedE($receipt),
+            ];
+        } else {
+            $receipt = resolve(ReceiptRepository::class)->getReceiptsById($data['associatedReceiptId']);
         }
 
         $associatedNC = resolve(ReceiptRepository::class)->associatedNCReceipts(
             isset($data['id']) ? (int)$data['id'] : null,
-            $data['associatedReceiptId'] ?? $receipt?->IDComprobante
+            $receipt?->IDComprobante
         );
 
         return [
