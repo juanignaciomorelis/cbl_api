@@ -384,6 +384,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'inventoryId' => $request->input('inventoryId') ?? resolve(InventariosRepository::class)->getInventoryByUserAndDefault($this->user->IDUsuario),
             'issue' => boolval($request->input('issue', false)),
             'saleOrderId' => $request->input('saleOrderId') === 0 ? null : $request->input('saleOrderId'),
+            'jurisdictionId' => $request->input('jurisdictionId') === 0 ? null : $request->input('jurisdictionId'),
             'sellerId' => $request->input('sellerId') === 0 ? null : $request->input('sellerId'),
             'typeReceipt' => strtoupper($request->input('typeReceipt')),
             'mode' => strtoupper($request->input('mode')),
