@@ -16,5 +16,5 @@ Route::controller(BulkImportController::class)->middleware(['auth'])->prefix('bu
 });
 
 Route::controller(BulkImportJobController::class)->middleware(['auth'])->prefix('import')->group(function() {
-    Route::post('createImport','createImport');
+    Route::post('','createImport');
 });
