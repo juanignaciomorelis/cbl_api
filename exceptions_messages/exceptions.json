@@ -130,5 +130,8 @@
     "CONCEPT_RATE_ERROR" : "The IVA rate not exist.",
     "LIMITATIONS_PLAN_SAME" : "The selected plan is the same as the previous one.",
     "RECEIPT_NOT_FOUND": "Receipt does not exist",
-    "CREDIT_NOTE_TOTAL_RULE": "The total amount of the credit note must be less than or equal to the total amount of the receipt"
+    "CREDIT_NOTE_TOTAL_RULE": "The total amount of the credit note must be less than or equal to the total amount of the receipt",
+    "BICURRENCY_PARENT_NOT_FOUND" : "The user doesn't have parents.",
+    "BICURRENCY_PENDING_ACTIVATION" : "The user has a pending currency activation.",
+    "BICURRENCY_PREVIOUSLY_ACTIVE" : "Bicurrency was activated previously."
 }
