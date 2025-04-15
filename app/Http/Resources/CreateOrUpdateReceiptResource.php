@@ -52,7 +52,9 @@ class CreateOrUpdateReceiptResource extends JsonResource
                 'code' => 'INVOICE_ERROR',
                 'message' => $emitted['errors'],
             ];
-        } else {
+        }
+
+        if (!empty($emitted) && empty($emitted['errors'])){
             $responseArca = [
                 'observation' => $emitted['ObservacionesAFIP'] ?? null,
                 'pdfUrl' => $emitted['LinkPublico'] ?? null,
