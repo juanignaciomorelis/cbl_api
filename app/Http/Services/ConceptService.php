@@ -106,12 +106,14 @@ class ConceptService extends Service
             $conceptDb->stock()->upsert([$upsertStock], ["IDConcepto"]);
         }
 
-        $this->kardex->saveKardex(
-            concept: $conceptDb,
-            moveType: MoveType::ACT,
-        );
+        if ($updatePrice) {
+            $this->kardex->saveKardex(
+                concept: $conceptDb,
+                moveType: MoveType::ACT,
+            );
 
-        $this->kardex->reprocessPPP($conceptDb->IDConcepto);
+            $this->kardex->reprocessPPP($conceptDb->IDConcepto);
+        }
 
         if ($conceptDb->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($conceptDb->IDConcepto);
 
