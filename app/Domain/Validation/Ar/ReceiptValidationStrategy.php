@@ -468,6 +468,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             : Persona::find($data['personId'])?->CondicionIva;
         return [
             'required',
+            'bail',
             Rule::in(ReceiptTypeEnum::values()),
             new ReceiptValidationRule($this->user->CondicionIva, $personVatCondition),
             new ExportInvoiceVatRule($data['items'] ?? []),

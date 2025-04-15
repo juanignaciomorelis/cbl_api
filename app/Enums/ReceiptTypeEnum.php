@@ -65,6 +65,7 @@ enum ReceiptTypeEnum: string
             self::NDC => [self::FCC->value, self::NCC->value],
             self::NDE => [self::FCE->value, self::NCE->value],
             self::NDM => [self::FCM->value, self::NCM->value],
+            self::NCT => [self::COT->value, self::NCT->value],
             default => ['', ''],
         };
     }

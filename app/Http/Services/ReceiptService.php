@@ -104,43 +104,35 @@ class ReceiptService extends Service
      */
     public function createOrUpdateReceipt(
         InvoiceDTOInterface $invoiceDTO,
-        Usuario             $user,
-        string              $email,
-        string              $country,
-        DateTime            $planEndDate,
-        ?int                $budgetId = null,
-        bool                $isNew = true
-    ): array
-    {
+        Usuario $user,
+        string $email,
+        string $country,
+        DateTime $planEndDate,
+        ?int $budgetId = null,
+        bool $isNew = true
+    ): array {
         $errors = [];
         $invoice = $invoiceDTO->getReceipt();
+
         $this->dispatchInvoiceCreatingEvent($invoiceDTO, $user, $invoice, $budgetId, $isNew);
 
         $stockService = StockServiceFactory::handle(SaleStockServiceFactory::class);
-
         $receipt = $this->handleReceiptTransaction(
-            fn(&$stockModified) => $this->processReceiptTransaction($invoiceDTO, $user, $email, $country, $planEndDate, $isNew, $invoice, $stockService, $stockModified),
+            fn(&$stockModified) => $this->processReceiptTransaction(
+                $invoiceDTO, $user, $email, $country, $planEndDate, $isNew, $invoice, $stockService, $stockModified
+            ),
             fn($stockModified) => $this->rollbackStockIfModified($stockModified, $stockService, $user, $invoice)
         );
 
         $seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt);
 
         if ($receipt->Numero > 0 && $invoiceDTO->getIssue() && $invoiceDTO->getMode()->equals('E')) {
-            $validateDate = $this->validateReceiptDate($invoiceDTO, DateParser::parse($receipt->FechaComprobante), $receipt->associatedReceipt);
-            if (!$validateDate) {
-                $receipt->update(['Numero' => 0]);
-                $errors[] = [
-                    'code' => 'VALID_RECEIPT_DATE_ERROR',
-                    'error' => 'No se puede emitir la factura con la fecha ingresada ya que existe otra factura emitida con fecha posterior.'
-                ];
-            } else {
-                $emitted = $this->invoiceService->emitReceipt($receipt);
-            }
+            return $this->validateAndHandleReceiptDate($invoiceDTO, $receipt, $errors, $seat);
         }
 
         return [
             'receipt' => $receipt,
-            'emitted' => $emitted ?? null,
+            'emitted' => null,
             'seat' => $seat ?? null,
             'invoiceDTO' => $invoiceDTO,
             'errors' => $errors,
@@ -224,6 +216,44 @@ class ReceiptService extends Service
     public function getNextReceiptNumber(string $type, int $userId, int $salePointId): string
     {
         return $this->receiptRepository->getNextReceiptNumber($type, $userId, $salePointId);
+    }
+
+    private function validateAndHandleReceiptDate(InvoiceDTOInterface $invoiceDTO, $receipt, array &$errors, $seat): array
+    {
+        $isReceiptDateValid = $this->validateReceiptDate(
+            $invoiceDTO,
+            DateParser::parse($receipt->FechaComprobante),
+            $receipt->associatedReceipt
+        );
+
+        if (!$isReceiptDateValid) {
+            $errors[] = $this->handleInvalidReceiptDate($receipt, $errors);
+            return [
+                'receipt' => $receipt,
+                'emitted' => null,
+                'seat' => $seat ?? null,
+                'invoiceDTO' => $invoiceDTO,
+                'errors' => $errors,
+            ];
+        }
+
+        return [
+            'receipt' => $receipt,
+            'emitted' => $this->invoiceService->emitReceipt($receipt),
+            'seat' => $seat ?? null,
+            'invoiceDTO' => $invoiceDTO,
+            'errors' => $errors,
+        ];
+    }
+
+
+    private function handleInvalidReceiptDate(Receipt $receipt, array &$errors): array
+    {
+        $receipt->update(['Numero' => 0]);
+        return [
+            'code' => 'VALID_RECEIPT_DATE_ERROR',
+            'error' => 'No se puede emitir la factura con la fecha ingresada ya que existe otra factura emitida con fecha posterior.'
+        ];
     }
 
     private function dispatchInvoiceCreatingEvent(
