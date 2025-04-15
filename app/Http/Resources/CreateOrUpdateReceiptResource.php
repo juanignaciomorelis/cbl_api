@@ -70,8 +70,8 @@ class CreateOrUpdateReceiptResource extends JsonResource
             'isIssued' => !empty($emitted['CAE']),
             'message' => empty($this->IDComprobante) ? null : 'Los datos se han actualizados correctamente.',
             'seat' => $allSuccess ? 'Asientos Contables generados correctamente.' : null,
-            'receipt_observation' => $this->Observaciones ?? null,
-            'response_arca' => $responseArca,
+            'receiptObservation' => $this->Observaciones ?? null,
+            'responseArca' => $responseArca,
             'errors' => $errors,
         ];
     }
