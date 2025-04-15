@@ -3,14 +3,15 @@
 namespace App\Http\Services;
 
 use App\Repositories\Mssql\CurrencyRepository;
-use Illuminate\Support\Facades\Redis;
+use App\Repositories\Redis\BicurrencyRedis;
 use App\Exceptions\ContabiliumException;
 
 class CurrencyService{
     
-    const BICURRENCY_KEY = 'cbl_bicurrency_service';
-
-    public function __construct(public CurrencyRepository $repository){}
+    public function __construct(
+            public CurrencyRepository $repository,
+            public BicurrencyRedis $bicurrencyRepository
+    ){}
 
     public function getCurrencies()
     {
@@ -34,28 +35,33 @@ class CurrencyService{
     public function activeBicurrency($userId, $country, $email)
     {
         $this->checkBicurrencyActive();
-        
-        $redis = Redis::connection('currencyService');
 
-        $elements = $redis->lRange(self::BICURRENCY_KEY, 0, -1);
+        $activations = $this->bicurrencyRepository->lrange();
 
-        if ($elements) {
+        if ($activations) {
             //Verifica si el usuario tiene una activacion en marcha
-            $existActivation = array_filter($elements, function ($item) use ($userId) {
-                $decodedItem = json_decode($item, true);
-                return $decodedItem['userid'] === $userId;
-            });
+            $existActivation = $this->existActivation($activations, $userId);
 
             if ($existActivation) {
                 return throw new ContabiliumException("BICURRENCY_PENDING_ACTIVATION");
             } else {
                 //No hay ninguna activacion para el usuario
-                return $this->createBicurrencyKey($redis, $userId, $country, $email);
+                return $this->bicurrencyRepository->rpush($userId, $country, $email);
             }
         } else {
             //No existe ninguna key para activacion, la creo
-            return $this->createBicurrencyKey($redis, $userId, $country, $email);
+            return $this->bicurrencyRepository->rpush($userId, $country, $email);
         }
+    }
+    
+    public function statusBicurrency($userId)
+    {
+        $activations = $this->bicurrencyRepository->lrange();
+
+        $existActivation = $this->existActivation($activations, $userId);
+        
+        return $existActivation ? throw new ContabiliumException("BICURRENCY_PENDING_ACTIVATION")
+                                : response()->noContent();
     }
 
     private function checkBicurrencyActive()
@@ -71,15 +77,14 @@ class CurrencyService{
             return throw new ContabiliumException("BICURRENCY_PREVIOUSLY_ACTIVE");
     }
     
-    private function createBicurrencyKey($redis, $userId, $country, $email)
+    private function existActivation($activations, $userId)
     {
-        return $redis->rpush(self::BICURRENCY_KEY, json_encode(
-                [
-                    'userid' => $userId,
-                    'country' => $country,
-                    'email' => $email
-                ]
-        ));
+        $existActivation = array_filter($activations, function ($item) use ($userId) {
+            $decodedItem = json_decode($item, true);
+            return $decodedItem['userid'] === $userId;
+        });
+
+        return $existActivation;
     }
 
 }

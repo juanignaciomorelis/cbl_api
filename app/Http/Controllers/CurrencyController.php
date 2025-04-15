@@ -30,8 +30,8 @@ class CurrencyController extends Controller
        return $this->currencyService->activeBicurrency(JWTAuth::id(), JWTAuth::country(), JWTAuth::emailJwt());
     }
     
-    public function bicurrencyActivationStatus()
+    public function bicurrencyActivationStatus(CurrencyActivation $request)
     {
-        //TODO: endpoint para chequear el status de activacion
+        return $this->currencyService->statusBicurrency(JWTAuth::id());
     }
 }
