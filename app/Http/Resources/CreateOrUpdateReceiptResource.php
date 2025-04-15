@@ -23,6 +23,7 @@ class CreateOrUpdateReceiptResource extends JsonResource
     public function toArray($request): array
     {
         $errors = [];
+        $responseArca = [];
         $collection = null;
         $allSuccess = false;
         $automaticCollection = $this->data['invoiceDTO']->getSalesCondition()->CobranzaAutomatica;
@@ -51,6 +52,11 @@ class CreateOrUpdateReceiptResource extends JsonResource
                 'code' => 'INVOICE_ERROR',
                 'message' => $emitted['errors'],
             ];
+        } else {
+            $responseArca = [
+                'observation' => $emitted['ObservacionesAFIP'] ?? null,
+                'pdfUrl' => $emitted['LinkPublico'] ?? null,
+            ];
         }
 
         $errors = [
@@ -64,10 +70,7 @@ class CreateOrUpdateReceiptResource extends JsonResource
             'isIssued' => !empty($emitted['CAE']),
             'message' => empty($this->IDComprobante) ? null : 'Los datos se han actualizados correctamente.',
             'seat' => $allSuccess ? 'Asientos Contables generados correctamente.' : null,
-            'response_arca' => [
-                'observation' => $emitted['ObservacionesAFIP'] ?? null,
-                'pdfUrl' => $emitted['LinkPublico'] ?? null,
-            ],
+            'response_arca' => $responseArca,
             'errors' => $errors,
         ];
     }
