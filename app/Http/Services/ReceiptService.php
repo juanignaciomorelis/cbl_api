@@ -224,7 +224,7 @@ class ReceiptService extends Service
      */
     public function createCreditNote(
         int $associatedReceiptId,
-        string $reason,
+        ?string $reason,
         Usuario $user,
         string $email,
         string $country,

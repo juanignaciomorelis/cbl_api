@@ -182,7 +182,7 @@ class ReceiptController extends Controller
     {
         $response = $this->receiptService->createCreditNote(
             $associatedReceiptId,
-            $request->input('observations', ''),
+            $request->input('observations'),
             JWTAuth::user(),
             JWTAuth::emailJwt(),
             JWTAuth::country(),

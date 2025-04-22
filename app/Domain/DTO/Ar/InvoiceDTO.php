@@ -319,9 +319,9 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->issue = $issue;
     }
 
-    public function setObservations(string $observations): void
+    public function setObservations(?string $observations): void
     {
-        $this->observations = $observations;
+        $this->observations = $observations ?? '';
     }
 
     public function getReceiptDate(): ?DateTime
