@@ -10,6 +10,7 @@ use App\Utilities\DateParser;
 use DateTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class ReceiptRepository
 {
@@ -47,14 +48,10 @@ class ReceiptRepository
      * @param int|null $id The ID of the receipt
      * @return Receipt|null The receipt
      */
-    public function getReceiptsById(?int $id, array $with = []): ?Receipt
+    public function getReceiptsById(?int $id): ?Receipt
     {
         if (is_null($id)) {
             return null;
-        }
-
-        if (!empty($with)) {
-            return Receipt::with($with)->find($id);
         }
 
         return Receipt::with([
@@ -80,12 +77,11 @@ class ReceiptRepository
      * Get a receipt by its ID
      *
      * @param int $id The ID of the receipt
-     * @param array $with The relationships to load
      * @return Receipt|null The receipt
      */
-    public function getAssociatedReceipt($id, $with = []): ?Receipt
+    public function getAssociatedReceipt(int $id): ?Receipt
     {
-        return Receipt::with($with)->where("IDComprobanteAsociado", $id)->first();
+        return Receipt::where("IDComprobanteAsociado", $id)->first();
     }
 
     /**
@@ -118,7 +114,7 @@ class ReceiptRepository
      * @param array $payload
      * @param Receipt|null $receipt
      * @return Receipt|null
-     * @throws \Throwable
+     * @throws Throwable
      */
     public function saveOrUpdate(array $payload, ?Receipt $receipt): ?Receipt
     {
@@ -184,7 +180,7 @@ class ReceiptRepository
     }
 
     /**
-     * @throws \Throwable
+     * @throws Throwable
      */
     public function linkReceiptDetailPurchasesImportDetail(?Receipt $receipt, $receiptDetail, $userConfig, int $inventoryId): array
     {

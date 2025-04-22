@@ -2,13 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Domain\Services\Stock\Contracts\StockServiceFactoryInterface;
-use App\Domain\Services\Stock\SaleStockServiceFactory;
-use App\Domain\Services\Stock\StockServiceFactory;
 use App\Domain\Strategy\ReceiptStrategyFactory;
-use App\Enums\StockMovementTypeEnum;
-use App\Events\InvoiceCreatedEvent;
-use App\Events\InvoiceCreatingEvent;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ValidationErrorProcessingException;
 use App\Http\Requests\GetNextReceiptNumberRequest;
@@ -19,19 +13,17 @@ use App\Http\Resources\CreateOrUpdateReceiptResource;
 use App\Http\Resources\ReceiptResource;
 use App\Http\Services\PersonaService;
 use App\Http\Services\ReceiptService;
-use App\Http\Services\SaleOrderService;
-use App\Http\Services\SeatService;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Mssql\KardexRepository;
 use App\Repositories\Mssql\PersonaRepository;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
-use Illuminate\Support\Facades\Log;
+use Throwable;
 
 class ReceiptController extends Controller
 {
@@ -39,7 +31,7 @@ class ReceiptController extends Controller
     private const PERMISSIONS = [2, [35, 36, 37]];
 
     /**
-     * @throws \Throwable
+     * @throws Throwable
      */
     public function __construct(
         private readonly ReceiptService   $receiptService,
@@ -52,7 +44,7 @@ class ReceiptController extends Controller
     }
 
     /**
-     * @throws \Throwable
+     * @throws Throwable
      */
     public function index(ReceiptParameterRequest $request): ReceiptCollection
     {
@@ -65,7 +57,7 @@ class ReceiptController extends Controller
      *
      * @param int $id The ID of the receipt.
      * @return ReceiptResource A collection of receipts.
-     * @throws \Throwable
+     * @throws Throwable
      */
     public function show(int $id): ReceiptResource
     {
@@ -78,7 +70,7 @@ class ReceiptController extends Controller
      *
      * @param ReceiptRequest $request The request object containing the receipt data.
      * @throws ContabiliumException if an error occurs while creating the receipt.
-     * @throws ValidationErrorProcessingException|\Throwable
+     * @throws ValidationErrorProcessingException|Throwable
      */
     public function store(ReceiptRequest $request)
     {
@@ -117,7 +109,7 @@ class ReceiptController extends Controller
      * @param ReceiptRequest $request The request object containing the updated receipt data.
      * @return Response The updated receipt wrapped in a resource.
      * @throws ContabiliumException if an error occurs while updating the receipt.
-     * @throws ValidationErrorProcessingException|\Throwable
+     * @throws ValidationErrorProcessingException|Throwable
      */
     public function update(int $receiptId, ReceiptRequest $request)
     {
@@ -163,7 +155,7 @@ class ReceiptController extends Controller
      * Export receipts to a PDF.
      *
      * @param ReceiptParameterRequest $request The incoming request containing receipt parameters.
-     * @throws \Throwable
+     * @throws Throwable
      */
     public function exportToPdf(ReceiptParameterRequest $request, int $id)
     {
@@ -172,7 +164,7 @@ class ReceiptController extends Controller
             return response($pdf['content'])
                 ->header('Content-Type', 'application/pdf')
                 ->header('Content-Disposition', 'attachment; filename="' . $pdf['filename'] . '"');
-        } catch (\Exception $e) {
+        } catch (Exception $e) {
             return response()->json(['message' => $e->getMessage()], 404);
         }
     }
@@ -183,6 +175,24 @@ class ReceiptController extends Controller
             $request->input('typeReceipt'),
             JWTAuth::id(),
             $request->input('salePointId')
+        );
+    }
+
+    public function createCreditNote(int $associatedReceiptId, Request $request)
+    {
+        $response = $this->receiptService->createCreditNote(
+            $associatedReceiptId,
+            $request->input('observations'),
+            JWTAuth::user(),
+            JWTAuth::emailJwt(),
+            JWTAuth::country(),
+            JWTAuth::planEndDate(),
+            $request->boolean('issue'),
+        );
+
+        return response(
+            new CreateOrUpdateReceiptResource($response['receipt'], data: Arr::except($response, 'receipt')),
+            201
         );
     }
 
@@ -209,7 +219,10 @@ class ReceiptController extends Controller
         ];
     }
 
-    private function createReceiptFactory(ReceiptRequest $request, array $userData, ?int $receiptId = null)
+    /**
+     * @throws Throwable
+     */
+    private function createReceiptFactory(ReceiptRequest $request, array $userData, ?int $receiptId = null): \App\Domain\DTO\InvoiceDTOInterface
     {
         return ReceiptStrategyFactory::create(
             $userData['user'],
@@ -217,11 +230,11 @@ class ReceiptController extends Controller
             $userData['country'],
             $request->only($request->getFields()),
             $receiptId
-        );
+        )->buildPayload();
     }
 
     /**
-     * @throws \Throwable
+     * @throws Throwable
      */
     private function authorizeUser($user): void
     {

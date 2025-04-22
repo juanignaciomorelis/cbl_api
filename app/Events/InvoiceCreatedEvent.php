@@ -3,8 +3,8 @@
 namespace App\Events;
 
 use App\Enums\ChannelEnum;
-use App\Models\CondicionesVenta;
 use App\Models\Receipt;
+use App\Models\SaleCondition;
 use App\Models\Usuario;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Foundation\Events\Dispatchable;
@@ -24,7 +24,7 @@ class InvoiceCreatedEvent
         public Usuario $user,
         public string $email,
         public string $country,
-        public ?CondicionesVenta $saleCondition,
+        public ?SaleCondition $saleCondition,
         public ?ChannelEnum $channel
     )
     {

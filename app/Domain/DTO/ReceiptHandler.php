@@ -5,6 +5,7 @@ namespace App\Domain\DTO;
 use App\Enums\ModeTypeEnum;
 use App\Enums\ReceiptTypeEnum;
 use App\Models\CondicionesVenta;
+use App\Models\SaleCondition;
 use App\Repositories\Mssql\CondicionesVentaRepository;
 use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\PersonaRepository;
@@ -89,7 +90,7 @@ class ReceiptHandler
      * @return CondicionesVenta|null
      * @throws \Throwable
      */
-    public function getSalesCondition(int|string $salesCondition = null): ?CondicionesVenta
+    public function getSalesCondition(int|string $salesCondition = null): ?SaleCondition
     {
         if ($salesCondition === null) {
             return null;

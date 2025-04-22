@@ -2,6 +2,9 @@
 
 namespace App\Enums;
 
+use App\Exceptions\ContabiliumException;
+use ValueError;
+
 enum ReceiptTypeEnum: string
 {
     use EnumValuesTrait;
@@ -45,7 +48,7 @@ enum ReceiptTypeEnum: string
         }
         try {
             $enumType = self::from(strtoupper($type));
-        } catch (\ValueError $e) {
+        } catch (ValueError $e) {
             return false;
         }
 
@@ -78,5 +81,33 @@ enum ReceiptTypeEnum: string
     public static function isDebitNote(?string $type): bool
     {
         return $type && str_starts_with(strtoupper($type), 'ND');
+    }
+
+    /**
+     * @throws ContabiliumException
+     */
+    public static function getCreditNoteTypeForSaleInvoice(string $type, bool $abbreviated = false, bool $isMiPyME = false): string
+    {
+        if ($abbreviated) {
+            return match (self::from(strtoupper($type))) {
+                self::FCA => self::NCA->value,
+                self::FCB => self::NCB->value,
+                self::FCC => self::NCC->value,
+                self::FCE => self::NCE->value,
+                self::FCM => self::NCM->value,
+                self::COT => self::NCT->value,
+                default => throw new ContabiliumException('INVALID_RECEIPT_TYPE'),
+            };
+        }
+
+        return match (self::from(strtoupper($type))) {
+            self::FCA => $isMiPyME ? "Nota crédito eletrónica A" : "Nota crédito A",
+            self::FCB => $isMiPyME ? "Nota crédito eletrónica B" : "Nota crédito B",
+            self::FCC => $isMiPyME ? "Nota crédito eletrónica C" : "Nota crédito C",
+            self::FCE => "Nota crédito por operaciones con el Exterior",
+            self::FCM => "Nota crédito M",
+            self::COT => "Nota crédito cot",
+            default => throw new ContabiliumException('INVALID_RECEIPT_TYPE'),
+        };
     }
 }

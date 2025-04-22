@@ -6,6 +6,7 @@ use App\Enums\ChannelEnum;
 use App\Enums\ModeTypeEnum;
 use App\Models\CondicionesVenta;
 use App\Models\Receipt;
+use App\Models\SaleCondition;
 use DateTime;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -16,6 +17,8 @@ interface InvoiceDTOInterface
     public function setTaxes(Collection $taxes): void;
 
     public function setPersonId(int $personId): void;
+
+    public function setObservations(string $observations): void;
 
     public function toArray(): array;
 
@@ -53,7 +56,7 @@ interface InvoiceDTOInterface
 
     public function hasSaleOrderChanged(): bool;
 
-    public function getSalesCondition(): ?CondicionesVenta;
+    public function getSalesCondition(): ?SaleCondition;
 
     public function getChannelEnum(): ChannelEnum;
 
@@ -80,4 +83,10 @@ interface InvoiceDTOInterface
     public function isMiPyME(): bool;
 
     public function getReceiptDate(): ?DateTime;
+
+    public function buildPayload(): self;
+
+    public function buildPayloadCreditNote(): self;
+
+    public function setIssue(bool $issue): void;
 }

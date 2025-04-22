@@ -11,6 +11,7 @@ use App\Domain\Services\Stock\SaleStockServiceFactory;
 use App\Domain\Services\Stock\StockServiceFactory;
 use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Enums\AddinsEnum;
+use App\Enums\InvoiceCodeEnum;
 use App\Enums\ReceiptTypeEnum;
 use App\Enums\StockMovementTypeEnum;
 use App\Events\InvoiceCreatedEvent;
@@ -218,6 +219,41 @@ class ReceiptService extends Service
         return $this->receiptRepository->getNextReceiptNumber($type, $userId, $salePointId);
     }
 
+    /**
+     * @throws Throwable
+     */
+    public function createCreditNote(
+        int $associatedReceiptId,
+        string $reason,
+        Usuario $user,
+        string $email,
+        string $country,
+        DateTime $planEndDate,
+        bool $issue = false
+    ): array
+    {
+        $associatedReceipt = $this->receiptRepository->getAssociatedReceipt($associatedReceiptId);
+        throw_if($associatedReceipt, new ContabiliumException('NC_ALREADY_EXISTS'));
+
+        $factory = ReceiptStrategyFactory::create(
+            user: $user,
+            email: $email,
+            country: $country,
+            receiptId: $associatedReceiptId
+        );
+        $factory->setObservations($reason);
+        $factory->setIssue($issue);
+        $factory->buildPayloadCreditNote();
+
+        return $this->createOrUpdateReceipt(
+            $factory,
+            $user,
+            $email,
+            $country,
+            $planEndDate
+        );
+    }
+
     private function validateAndHandleReceiptDate(InvoiceDTOInterface $invoiceDTO, $receipt, array &$errors, $seat): array
     {
         $isReceiptDateValid = $this->validateReceiptDate(
@@ -407,7 +443,7 @@ class ReceiptService extends Service
         $toText = (new NumeroALetras)->toMoney($total, $decimals);
         $logoFooter = $this->getLogoFooter();
         $logo = $this->getLogo($receipt->user->Logo);
-        $code = \App\Enums\InvoiceCodeEnum::getCode($receipt->Tipo, $isMiPyme);
+        $code = InvoiceCodeEnum::getCode($receipt->Tipo, $isMiPyme);
         $receiptType = ReceiptTypeEnum::isCotOrNct($receipt->Tipo) ? 'X' : substr($receipt->Tipo, -1);
         //$qr = $this->getQrCode();
 

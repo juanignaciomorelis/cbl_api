@@ -4,6 +4,7 @@ namespace App\Repositories\Mssql;
 
 use App\Models\CondicionesVenta;
 use App\Models\Bank;
+use App\Models\SaleCondition;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
@@ -89,11 +90,11 @@ class CondicionesVentaRepository
      * it defaults to "Cuenta Corriente".
      *
      * @param int|string $condition
-     * @return CondicionesVenta|null The retrieved condition of sale
+     * @return SaleCondition|null The retrieved condition of sale
      */
-    public function getCondition(int|string $condition): ?CondicionesVenta
+    public function getCondition(int|string $condition): ?SaleCondition
     {
-        return CondicionesVenta::when(is_numeric($condition), function(Builder $query) use ($condition) {
+        return SaleCondition::when(is_numeric($condition), function(Builder $query) use ($condition) {
                 $query->where('IDCondicionVenta', $condition);
             })
             ->when(!is_numeric($condition), function(Builder $query) use ($condition) {
