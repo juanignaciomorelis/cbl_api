@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers;
 
-use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ValidationErrorProcessingException;
 use App\Http\Requests\GetNextReceiptNumberRequest;
@@ -75,15 +74,15 @@ class ReceiptController extends Controller
     public function store(ReceiptRequest $request)
     {
         $userData = $this->getUserData();
-        $factory = $this->createReceiptFactory($request, $userData);
+        $payload = $request->only($request->getFields());
 
         if (!$request->filled('personId')) {
             $person = $this->updateOrCreatePerson($userData['user'], $request);
-            $factory->setPersonId($person->IDPersona);
+            $payload['personId'] = $person->IDPersona;
         }
 
-        $response = $this->receiptService->createOrUpdateReceipt(
-            $factory,
+        $response = $this->receiptService->updateOrCreateReceipt(
+            $payload,
             ...array_values(array_merge($userData, [
                 'planEndDate' => JWTAuth::planEndDate(),
                 $request->input('budgetId')
@@ -94,12 +93,6 @@ class ReceiptController extends Controller
             new CreateOrUpdateReceiptResource($response['receipt'], data: Arr::except($response, 'receipt')),
             201
         );
-
-        /*return response(
-        //new ReceiptResource($receipt, ...array_values($userData)),
-            $response['receipt']->IDComprobante,
-            Response::HTTP_CREATED
-        );*/
     }
 
     /**
@@ -117,25 +110,37 @@ class ReceiptController extends Controller
         if ($userData['user']->isCorporatePlan()) {
             resolve(KardexRepository::class)->deleteKardexReg($receiptId);
         }
-        $factory = $this->createReceiptFactory($request, $userData, $receiptId);
+        $payload = $request->only($request->getFields());
+        $receipt = $this->receiptService->getReceiptsById($receiptId);
 
         if (!$request->filled('personId')) {
             $person = $this->updateOrCreatePerson($userData['user'], $request);
-            $factory->setPersonId($person->IDPersona);
+            $payload['personId'] = $person->IDPersona;
         }
 
-        $response = $this->receiptService->createOrUpdateReceipt(
-            $factory,
+        if (empty($receipt)) {
+            $receipt = $this->receiptService->findExistingOrNullReceipt(
+                $request->input('typeReceipt'),
+                $request->input('number'),
+                $payload['personId'],
+                $request->input('salePointId'),
+            );
+        }
+
+        throw_if(empty($receipt), ContabiliumException::class, 'RECEIPT_NOT_FOUND');
+
+        $response = $this->receiptService->updateOrCreateReceipt(
+            $payload,
             ...array_values(array_merge($userData, [
                 'planEndDate' => JWTAuth::planEndDate(),
                 $request->input('budgetId'),
-                false
+                false,
+                $receipt
             ]))
         );
 
         Transactions::runProcedure("exec dbo.ActualizarSaldosPorComprobante ?", [$response['receipt']->IDComprobante]);
 
-        //return new ReceiptResource($receipt, ...array_values($userData));
         return response()->noContent();
     }
 
@@ -217,20 +222,6 @@ class ReceiptController extends Controller
             'email' => JWTAuth::emailJwt(),
             'country' => JWTAuth::country(),
         ];
-    }
-
-    /**
-     * @throws Throwable
-     */
-    private function createReceiptFactory(ReceiptRequest $request, array $userData, ?int $receiptId = null): \App\Domain\DTO\InvoiceDTOInterface
-    {
-        return ReceiptStrategyFactory::create(
-            $userData['user'],
-            $userData['email'],
-            $userData['country'],
-            $request->only($request->getFields()),
-            $receiptId
-        )->buildPayload();
     }
 
     /**

@@ -5,6 +5,8 @@ namespace App\Http\Services;
 use App\Domain\DTO\Ar\InvoiceTaxesDTO;
 use App\Domain\DTO\InvoiceDetailDTOInterface;
 use App\Domain\DTO\InvoiceDTOInterface;
+use App\Domain\DTO\ReceiptHandler;
+use App\Domain\DTO\VATCalculator;
 use App\Domain\Services\Net\InvoiceService;
 use App\Domain\Services\Stock\Contracts\StockServiceFactoryInterface;
 use App\Domain\Services\Stock\SaleStockServiceFactory;
@@ -27,6 +29,7 @@ use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\CollectionRepository;
 use App\Repositories\Mssql\KardexRepository;
+use App\Repositories\Mssql\PersonaRepository;
 use App\Repositories\Mssql\ReceiptDetailPurchaseImportDetailRepository;
 use App\Repositories\Mssql\ReceiptRepository;
 use App\Repositories\Mssql\UserConfigRepository;
@@ -52,9 +55,12 @@ class ReceiptService extends Service
     public function __construct(
         private readonly ReceiptRepository    $receiptRepository,
         private readonly UserConfigRepository $userConfigRepository,
+        private readonly PersonaRepository    $personaRepository,
         private readonly SaleOrderService     $saleOrderService,
         private readonly SeatService          $seatService,
         private readonly InvoiceService       $invoiceService,
+        private readonly ReceiptHandler       $receiptHandler,
+        private readonly VATCalculator      $vatCalculator,
     )
     {
         parent::__construct();
@@ -91,38 +97,38 @@ class ReceiptService extends Service
      * operation to ensure data consistency, dispatches necessary events, and updates sales
      * or collections data as required. If the invoice status equals 'F', the receipt is emitted.
      *
-     * @param InvoiceDTOInterface $invoiceDTO The DTO containing invoice-related data.
+     * @param array $payload
      * @param Usuario $user The user performing the operation.
      * @param string $email The email address associated with the operation.
      * @param string $country The country associated with the operation.
      * @param DateTime $planEndDate The end date of the plan associated with the invoice.
      * @param int|null $budgetId Optional budget ID related to the operation.
-     * @param bool $isNew Indicates whether the receipt is for a new entity or an update.
-     *
+     * @param Receipt|null $receipt
      * @return array The created or updated receipt.
      * @throws ContabiliumException
      * @throws Throwable
      */
-    public function createOrUpdateReceipt(
-        InvoiceDTOInterface $invoiceDTO,
+    public function updateOrCreateReceipt(
+        //InvoiceDTOInterface $invoiceDTO,
+        array $payload,
         Usuario $user,
         string $email,
         string $country,
         DateTime $planEndDate,
         ?int $budgetId = null,
-        bool $isNew = true
+        ?Receipt $receipt = null,
     ): array {
+        $isNew = empty($receipt);
         $errors = [];
-        $invoice = $invoiceDTO->getReceipt();
-
-        $this->dispatchInvoiceCreatingEvent($invoiceDTO, $user, $invoice, $budgetId, $isNew);
+        $invoiceDTO = $this->createReceiptFactory($payload, compact('user', 'email', 'country'), $receipt);
+        $this->dispatchInvoiceCreatingEvent($invoiceDTO, $user, $receipt, $budgetId, $isNew);
 
         $stockService = StockServiceFactory::handle(SaleStockServiceFactory::class);
         $receipt = $this->handleReceiptTransaction(
             fn(&$stockModified) => $this->processReceiptTransaction(
-                $invoiceDTO, $user, $email, $country, $planEndDate, $isNew, $invoice, $stockService, $stockModified
+                $invoiceDTO, $user, $email, $country, $planEndDate, $isNew, $receipt, $stockService, $stockModified
             ),
-            fn($stockModified) => $this->rollbackStockIfModified($stockModified, $stockService, $user, $invoice)
+            fn($stockModified) => $this->rollbackStockIfModified($stockModified, $stockService, $user, $receipt)
         );
 
         $seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt);
@@ -234,24 +240,90 @@ class ReceiptService extends Service
     {
         $associatedReceipt = $this->receiptRepository->getAssociatedReceipt($associatedReceiptId);
         throw_if($associatedReceipt, new ContabiliumException('NC_ALREADY_EXISTS'));
+        $receipt = $this->receiptRepository->getReceiptsById($associatedReceiptId);
+        $type = ReceiptTypeEnum::getCreditNoteTypeForSaleInvoice($receipt->Tipo, true);
+        $payload = [
+            "salePointId" => $receipt->IDPuntoVenta,
+            "personId" => $receipt->IDPersona,
+            "typeReceipt" => $type,
+            "recipientType" => $receipt->TipoDestinatario,
+            "documentType" => $receipt->TipoDocumento,
+            "documentNumber" => $receipt->NroDocumento,
+            "mode" => $receipt->Modo,
+            "typeConcept" => $receipt->TipoConcepto,
+            "amountNotRecorded" => $receipt->ImporteNoGrabado,
+            "VATPerception" => $receipt->PercepcionIVA,
+            "perceptionIIBB" => $receipt->PercepcionIIBB,
+            "saleConditionId" => $receipt->IDCondicionVenta,
+            "saleCondition" => $receipt->CondicionVenta,
+            "currencyId" => $receipt->IDMoneda,
+            "exchangeRate" => $receipt->TipoDeCambio,
+            "applyPerceptionRG5329" => $receipt->AplicaPercepcionRG5329,
+            "jurisdictionId" => $receipt->IDJurisdiccion,
+            "saleIntegrationId" => $receipt->IDIntegracionVenta,
+            "integrationId" => $receipt->IDIntegracion,
+            "inventoryId" => $receipt->IDInventario,
+            "associatedReceiptId" => $associatedReceiptId,
+            "sellerId" => $receipt->IDVendedor,
+            "commission" => $receipt->Comision,
+            "additionalUserId" => $receipt->IDUsuarioAdicional,
+            "observations" => $reason,
+            "issue" => $issue,
+            "items" => $receipt->receiptDetails->toArray(),
+            "taxes" => $receipt->receiptTaxes->toArray(),
+        ];
 
-        $factory = ReceiptStrategyFactory::create(
-            user: $user,
-            email: $email,
-            country: $country,
-            receiptId: $associatedReceiptId
-        );
-        $factory->setObservations($reason);
-        $factory->setIssue($issue);
-        $factory->buildPayloadCreditNote();
-
-        return $this->createOrUpdateReceipt(
-            $factory,
+        return $this->updateOrCreateReceipt(
+            $payload,
             $user,
             $email,
             $country,
             $planEndDate
         );
+    }
+
+    public function findExistingOrNullReceipt(?string $type, ?int $number, ?int $personId, ?int $salePointId): ?Receipt
+    {
+        if (empty($type) || empty($number) || empty($personId) || empty($salePointId)) {
+            return null;
+        }
+
+        $existingReceipt = resolve(ReceiptRepository::class)->findExistingInvoice(
+            $type,
+            $number,
+            $personId,
+            $salePointId
+        );
+
+        return $existingReceipt?->IDComprobante == -1 ? $existingReceipt : null;
+    }
+
+    /**
+     * @throws Throwable
+     */
+    private function createReceiptFactory(array $payload, array $userData, ?Receipt $receipt): \App\Domain\DTO\InvoiceDTOInterface
+    {
+        $person = null;
+        if (isset($payload['personId']) && !isset($payload['person'])) {
+            $person = $this->personaRepository
+                ->getById($payload['personId'])
+                ->first();
+        }
+
+        $saleCondition = $this->receiptHandler->getSalesCondition($payload['saleConditionId'] ?? $payload['saleCondition'] ?? null);
+
+        $factory = ReceiptStrategyFactory::create(
+            user: $userData['user'],
+            email: $userData['email'],
+            country: $userData['country'],
+            payload: $payload,
+            saleCondition: $saleCondition,
+            person: $person,
+            receipt: $receipt,
+            receiptHandler: $this->receiptHandler,
+        );
+        $factory->setVatCalculator($this->vatCalculator);
+        return $factory->buildPayload();
     }
 
     private function validateAndHandleReceiptDate(InvoiceDTOInterface $invoiceDTO, $receipt, array &$errors, $seat): array
@@ -310,9 +382,6 @@ class ReceiptService extends Service
         ));
     }
 
-    /**
-     * @throws Throwable
-     */
     private function processReceiptTransaction(
         InvoiceDTOInterface $invoiceDTO,
         Usuario             $user,
@@ -557,15 +626,6 @@ class ReceiptService extends Service
         }
     }
 
-    /**
-     * Process taxes for a receipt
-     *
-     * @param Collection $taxes
-     * @param Receipt $receipt
-     * @param float|null $subtotal
-     * @return void
-     * @throws Exception
-     */
     private function processTaxes(Collection $taxes, Receipt $receipt, ?float $subtotal): void
     {
         $taxes->isNotEmpty() && $taxes->each(function (InvoiceTaxesDTO $tax) use ($receipt, $subtotal) {

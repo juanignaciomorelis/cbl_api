@@ -52,13 +52,14 @@ class SendStockNegativeEmail
     private function buildPayloadFromItems(array $items, ?int $inventoryId, ?int $receiptId): array
     {
         $payload = [];
+        $conceptsRepository = resolve(ConceptsRepository::class);
         foreach ($items as $item) {
             $detail = $item->toArray();
             if ($detail['IDConcepto'] === null) {
                 continue;
             }
 
-            $concept = resolve(ConceptsRepository::class)->getNonServiceConceptById($detail['IDConcepto']);
+            $concept = $conceptsRepository->getNonServiceConceptById($detail['IDConcepto']);
             if (empty($concept)) {
                 continue;
             }

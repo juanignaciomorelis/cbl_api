@@ -6,6 +6,7 @@ use App\Enums\ModeTypeEnum;
 use App\Enums\ReceiptTypeEnum;
 use App\Models\CondicionesVenta;
 use App\Models\SaleCondition;
+use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\CondicionesVentaRepository;
 use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\PersonaRepository;
@@ -22,6 +23,10 @@ class ReceiptHandler
     private const SPACE_SYMBOL = ' ';
     private const HYPHEN_SYMBOL = '-';
 
+    private int $userId;
+
+    private string $country;
+
     private ReceiptRepository $receiptRepository;
 
     private UsuarioAdicionalRepository $usuarioAdicionalRepository;
@@ -35,8 +40,6 @@ class ReceiptHandler
     private SaleOrderDetailRepository $saleOrderDetailRepository;
 
     public function __construct(
-        private readonly int       $userId,
-        private readonly string    $country,
         ReceiptRepository          $receiptRepository = null,
         UsuarioAdicionalRepository $additionalUserRepository = null,
         CondicionesVentaRepository $salesConditionsRepository = null,
@@ -45,6 +48,8 @@ class ReceiptHandler
         SaleOrderDetailRepository  $saleOrderDetailRepository = null,
     )
     {
+        $this->userId = JWTAuth::id();
+        $this->country = JWTAuth::country();
         $this->receiptRepository = $receiptRepository ?? new ReceiptRepository;
         $this->usuarioAdicionalRepository = $additionalUserRepository ?? new UsuarioAdicionalRepository($this->userId, $this->country);
         $this->condicionesVentaRepository = $salesConditionsRepository ?? new CondicionesVentaRepository($this->userId, $this->country);
@@ -108,7 +113,7 @@ class ReceiptHandler
      */
     public function getCommission(?int $sellerId, ?int $additionalUserId): ?float
     {
-        if ($sellerId === null && $additionalUserId === null) {
+        if (empty($sellerId) && empty($additionalUserId)) {
             return null;
         }
 
