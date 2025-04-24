@@ -23,9 +23,9 @@ class ReceiptHandler
     private const SPACE_SYMBOL = ' ';
     private const HYPHEN_SYMBOL = '-';
 
-    private int $userId;
+    private ?int $userId;
 
-    private string $country;
+    private ?string $country;
 
     private ReceiptRepository $receiptRepository;
 
