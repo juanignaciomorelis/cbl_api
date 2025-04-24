@@ -364,7 +364,7 @@ class ReceiptService extends Service
         $receipt->update(['Numero' => 0]);
         return [
             'code' => 'VALID_RECEIPT_DATE_ERROR',
-            'error' => 'No se puede emitir la factura con la fecha ingresada ya que existe otra factura emitida con fecha posterior.'
+            'message' => 'No se puede emitir la factura con la fecha ingresada ya que existe otra factura emitida con fecha posterior.'
         ];
     }
 
