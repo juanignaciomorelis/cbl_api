@@ -326,7 +326,6 @@ class ReceiptService extends Service
             receipt: $receipt,
             receiptHandler: $this->receiptHandler,
         );
-        $factory->setVatCalculator($this->vatCalculator);
         return $factory->buildPayload();
     }
 
