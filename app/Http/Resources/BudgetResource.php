@@ -26,7 +26,7 @@ class BudgetResource extends JsonResource
             ))->merge($this->getItems());
 
             //Por definición , el valor total siempre se devuelve con 2 decimales.
-            if ($resource["totalNetAmount"]) $resource["totalNetAmount"] = number_format($resource["totalNetAmount"], 2, '.', '');
+            if ($resource["totalNetAmount"]) $resource["totalNetAmount"] = round($resource["totalNetAmount"], 2, PHP_ROUND_HALF_UP);
         }
         if(isset($resource["person"]["fixedDiscountPercentage"])) $resource["person"] = $this->transformPersonDiscount($resource["person"]);
         
@@ -183,7 +183,7 @@ class BudgetResource extends JsonResource
                     }
                     return $bd->Cantidad * $subtotal;
                 }),
-                "total" => number_format($this->ImporteTotalNeto, 2, '.', ''),
+                "total" => $this->ImporteTotalNeto
             ];
         }
         return $items;
