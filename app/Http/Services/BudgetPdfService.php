@@ -21,6 +21,8 @@ class BudgetPdfService {
     private int $decimals;
     private string $theme;
     private $logoFooter = '';
+
+    private string $ivaCondition = '';
     
     use fileManagementTrait;
     
@@ -35,6 +37,8 @@ class BudgetPdfService {
         $this->decimals = $repository->user->CantidadDecimales ?? 2;
         $this->theme = (JWTAuth::country() == 'ar') ? $repository->user->TemplateFc : 'default';
         
+        $this->ivaCondition = $repository->user->CondicionIva ?? '';
+
         $budgetDetails = $this->makeBudgetDetails($repository->budgetDetails);
         return [
             'personalized' => !in_array($this->theme, array_keys(config('previewpdf.budget.template'))),
@@ -146,25 +150,29 @@ class BudgetPdfService {
     private function makeBudgetDetails($budgets) : array {
         $details = [];
         $ivas = [];
+
         foreach ($budgets as $budgetDetails){
             $amount = ($budgetDetails->PrecioUnitario * ($budgetDetails->Iva / 100));
             $bonus = 0;
-
+            
             if(isset($budgetDetails->Bonificacion)) {
                 //Calculo la bonificaciòn
                 $amount -= ($amount * ($budgetDetails->Bonificacion / 100));
                 $bonus = number_format($budgetDetails->Bonificacion,2, '.', '');
             }
-
+            
             $iva = 0;
-            if(isset($budgetDetails->Iva))$iva = $budgetDetails->Iva;
+            if(isset($budgetDetails->Iva)) $iva = $budgetDetails->Iva;
 
             if(isset($ivas["$iva"])) $ivas["$iva"] += $amount;
                 else $ivas["$iva"] = $amount;
-            
+
             $details[] = [
                 'description' => $budgetDetails->Concepto,
-                'unitPrice' => $budgetDetails->PrecioUnitario,
+                'unitPrice' => //Al precio unitario se le quita el IVA
+                    (JWTAuth::country() == 'cl' || !in_array($this->ivaCondition, ['MO', 'EX', 'PEQUY']))
+                        ? ($budgetDetails->PrecioUnitario / (1 + ($iva / 100)))
+                        : $budgetDetails->PrecioUnitario,
                 'quantity' => $budgetDetails->Cantidad,
                 'bonus' => (float)$bonus,
                 'code' => $budgetDetails->concept->Codigo ?? '',
@@ -295,10 +303,14 @@ class BudgetPdfService {
 
         //Hay 3 tipos de datos [user], [person], [budget]
         $logo = '';
+
+        /*
         if (!empty($header['user']['logo'])){
             $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
             $logo = $this->fileToBase64('image', '*', $fileLogo);
         }
+        */
+        
         
         $squareLetter = (JWTAuth::country() == 'cl') ? 'C' : 'X';
 
