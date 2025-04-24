@@ -359,12 +359,12 @@ class ReceiptService extends Service
     }
 
 
-    private function handleInvalidReceiptDate(Receipt $receipt, array &$errors): array
+    private function handleInvalidReceiptDate(Receipt $receipt): array
     {
         $receipt->update(['Numero' => 0]);
         return [
             'code' => 'VALID_RECEIPT_DATE_ERROR',
-            'message' => 'No se puede emitir la factura con la fecha ingresada ya que existe otra factura emitida con fecha posterior.'
+            'message' => 'No se puede emitir el comprobante con la fecha indicada porque existe una factura posterior.\nEl comprobante se ha guardado como borrador.'
         ];
     }
 
