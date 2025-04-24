@@ -2,6 +2,7 @@
 
 namespace App\Http\Resources;
 
+use App\Domain\DTO\VATCalculator;
 use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Enums\ReceiptStatusEnum;
 use App\Enums\ReceiptTypeEnum;
@@ -47,7 +48,6 @@ class ReceiptResource extends JsonResource
             "hasAssociatedCollection" => resolve(CollectionDetailRepository::class)->hasAssociatedCharges($this->IDComprobante),
             ...$this->constructReceiptResource($request),
         ]);
-
         return $resource->toArray();
     }
 
@@ -174,6 +174,7 @@ class ReceiptResource extends JsonResource
             $this->email,
             $this->country,
         );
+        $factory->setVatCalculator(new VATCalculator);
         $factory->setItems($request->input('items', $this->receiptDetails->toArray()));
         $factory->setTaxes($request->input('taxes', $this->receiptTaxes->toArray()));
 
