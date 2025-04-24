@@ -267,11 +267,15 @@ class ReceiptService extends Service
             "sellerId" => $receipt->IDVendedor,
             "commission" => $receipt->Comision,
             "additionalUserId" => $receipt->IDUsuarioAdicional,
-            "observations" => $reason,
+            "observations" => $reason ?? "",
             "issue" => $issue,
             "items" => $receipt->receiptDetails->toArray(),
             "taxes" => $receipt->receiptTaxes->toArray(),
         ];
+
+        if (!empty($receipt->Atributos)) {
+            $payload['fceMiPYME'] = json_decode($receipt->Atributos, true)['esMiPyME'];
+        }
 
         return $this->updateOrCreateReceipt(
             $payload,

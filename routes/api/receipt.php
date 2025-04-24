@@ -10,7 +10,7 @@ Route::middleware('auth')->group(function () {
         Route::post('receipt/export', [ReceiptController::class, 'export']);
         Route::post('receipt/{id}/export-pdf', [ReceiptController::class, 'exportToPdf']);
         Route::get('receipt/next-number', [ReceiptController::class, 'getNextNumber']);
-        Route::post('receipt/{id}/create-credit-note', [ReceiptController::class, 'createCreditNote']);
+        Route::post('receipt/{id}/quick-credit-note', [ReceiptController::class, 'createCreditNote']);
     });
 
     Route::apiResource('receipt',  ReceiptController::class)->only([
