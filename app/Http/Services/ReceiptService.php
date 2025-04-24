@@ -364,7 +364,7 @@ class ReceiptService extends Service
         $receipt->update(['Numero' => 0]);
         return [
             'code' => 'VALID_RECEIPT_DATE_ERROR',
-            'message' => 'No se puede emitir el comprobante con la fecha indicada porque existe una factura posterior.\nEl comprobante se ha guardado como borrador.'
+            'message' => 'No se puede emitir el comprobante con la fecha indicada porque existe una factura posterior. El comprobante se ha guardado como borrador.'
         ];
     }
 
