@@ -38,7 +38,8 @@ class ReceiptStrategyFactory
             $person,
             $receipt,
             $payload,
-            $receiptHandler
+            $receiptHandler,
+            new VATCalculator,
         );
     }
 }

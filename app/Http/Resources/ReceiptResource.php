@@ -174,7 +174,6 @@ class ReceiptResource extends JsonResource
             $this->email,
             $this->country,
         );
-        $factory->setVatCalculator(new VATCalculator);
         $factory->setItems($request->input('items', $this->receiptDetails->toArray()));
         $factory->setTaxes($request->input('taxes', $this->receiptTaxes->toArray()));
 

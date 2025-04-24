@@ -3,6 +3,7 @@
 namespace App\Http\Requests;
 
 use App\Domain\DTO\InvoiceDTOInterface;
+use App\Domain\DTO\VATCalculator;
 use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Domain\Validation\ReceiptValidationInterface;
 use App\Domain\Validation\ReceiptValidationStrategyFactory;

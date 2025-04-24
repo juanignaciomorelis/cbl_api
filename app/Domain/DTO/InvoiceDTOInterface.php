@@ -57,6 +57,4 @@ interface InvoiceDTOInterface
     public function hasReceiptOrItemsChanged(Receipt $receipt): bool;
     public function sellWithoutStock(): bool;
     public function buildPayload(): self;
-    public function setVatCalculator(VATCalculator $vatCalculator): self;
-    //public function buildPayloadCreditNote(): self;
 }

@@ -97,8 +97,6 @@ class InvoiceDTO implements InvoiceDTOInterface
     private array $items;
     private array $taxes;
 
-    private ?VATCalculator $vatCalculator = null;
-
     /**
      * @throws Throwable
      */
@@ -110,7 +108,8 @@ class InvoiceDTO implements InvoiceDTOInterface
         private readonly ?Persona        $person,
         private readonly ?Receipt        $receipt = null,
         private readonly array           $payload = [],
-        private readonly ?ReceiptHandler $receiptHandler = null
+        private readonly ?ReceiptHandler $receiptHandler = null,
+        private readonly ?VATCalculator $vatCalculator = null
     )
     {
     }
@@ -346,17 +345,11 @@ class InvoiceDTO implements InvoiceDTOInterface
 
     public function getPerceptionIvaRG5329_15(): float
     {
-        if (!$this->vatCalculator) {
-            throw new \RuntimeException('Debe setearse un VATCalculator con setVatCalculator() antes de llamar a este método.');
-        }
         return $this->vatCalculator->calculateVatAmount($this->getItems(), self::VAT_RATE_10_5, self::VAT_RATE_1_5);
     }
 
     public function getPerceptionIvaRG5329_3(): float
     {
-        if (!$this->vatCalculator) {
-            throw new \RuntimeException('Debe setearse un VATCalculator con setVatCalculator() antes de llamar a este método.');
-        }
         return $this->vatCalculator->calculateVatAmount($this->getItems(), self::VAT_RATE_21, self::VAT_RATE_3);
     }
 
@@ -525,13 +518,6 @@ class InvoiceDTO implements InvoiceDTOInterface
 
         return !$this->doConceptsMatch($receipt->IDOrdenVenta, $this->salesOrderId, $receiptConcepts, $dataConcepts);
     }
-
-    public function setVatCalculator(VATCalculator $vatCalculator): self
-    {
-        $this->vatCalculator = $vatCalculator;
-        return $this;
-    }
-
 
     public function hasReceiptOrItemsChanged(Receipt $receipt): bool
     {
