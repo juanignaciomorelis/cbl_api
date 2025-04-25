@@ -36,7 +36,8 @@ class CurrencyService{
     {
         $this->checkBicurrencyActive();
 
-        $activations = $this->bicurrencyRepository->lrange();
+        //$activations = $this->bicurrencyRepository->lrange();
+        $activations = $this->bicurrencyRepository->smembers();
 
         if ($activations) {
             //Verifica si el usuario tiene una activacion en marcha
@@ -46,17 +47,17 @@ class CurrencyService{
                 return throw new ContabiliumException("BICURRENCY_PENDING_ACTIVATION");
             } else {
                 //No hay ninguna activacion para el usuario
-                return $this->bicurrencyRepository->rpush($userId, $country, $email);
+                return $this->bicurrencyRepository->sadd($userId, $country, $email);
             }
         } else {
             //No existe ninguna key para activacion, la creo
-            return $this->bicurrencyRepository->rpush($userId, $country, $email);
+            return $this->bicurrencyRepository->sadd($userId, $country, $email);
         }
     }
     
     public function statusBicurrency($userId)
     {
-        $activations = $this->bicurrencyRepository->lrange();
+        $activations = $this->bicurrencyRepository->smembers();
 
         $existActivation = $this->existActivation($activations, $userId);
         

@@ -14,10 +14,10 @@ class BicurrencyRedis
     {
         $this->redis = Redis::connection('currencyService');
     }
-
-    public function rpush($userId, $country, $email)
+    
+    public function sadd($userId, $country, $email)
     {
-        return $this->redis->rpush(self::BICURRENCY_KEY, json_encode(
+        return $this->redis->sadd(self::BICURRENCY_KEY, json_encode(
                 [
                     'userid' => $userId,
                     'country' => $country,
@@ -25,9 +25,9 @@ class BicurrencyRedis
                 ]
         ));
     }
-
-    public function lrange()
+    
+    public function smembers()
     {
-        return $this->redis->lRange(self::BICURRENCY_KEY, 0, -1);
+        return $this->redis->smembers(self::BICURRENCY_KEY);
     }
 }
