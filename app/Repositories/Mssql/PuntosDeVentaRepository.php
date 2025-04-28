@@ -87,4 +87,12 @@ class PuntosDeVentaRepository
         return $query;
     }
 
+    public function getSalePointById($id)
+    {
+        return SalePoint::on($this->country)
+            ->where('IDUsuario', $this->user_id)
+            ->where('IDPunto', $id)
+            ->value('Punto');
+    }
+
 }
