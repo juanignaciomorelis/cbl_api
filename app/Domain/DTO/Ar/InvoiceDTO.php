@@ -529,7 +529,7 @@ class InvoiceDTO implements InvoiceDTOInterface
     public function getPdfFilename(): string
     {
         $companyName = str_replace(" ", "_", $this->person?->RazonSocial ?? '');
-        $pointOfSale = str_pad($this->receipt->salePoint->Punto, 4, '0', STR_PAD_LEFT);
+        $pointOfSale = str_pad($this->receipt?->salePoint->Punto, 4, '0', STR_PAD_LEFT);
         $receiptNumber = str_pad($this->number, 8, '0', STR_PAD_LEFT);
         return $companyName . '_' .$this->type . '-' . $pointOfSale . '-' . $receiptNumber . '.pdf';
     }
@@ -537,7 +537,7 @@ class InvoiceDTO implements InvoiceDTOInterface
     public function getRemittanceFilename(): string
     {
         $companyName = str_replace(" ", "_", $this->person?->RazonSocial ?? '');
-        $pointOfSale = str_pad($this->receipt->salePoint->Punto, 4, '0', STR_PAD_LEFT);
+        $pointOfSale = str_pad($this->receipt?->salePoint->Punto, 4, '0', STR_PAD_LEFT);
         $receiptNumber = str_pad($this->number, 8, '0', STR_PAD_LEFT);
         return $companyName . '_R-' . $pointOfSale . '-' . $receiptNumber . '.pdf';
     }
