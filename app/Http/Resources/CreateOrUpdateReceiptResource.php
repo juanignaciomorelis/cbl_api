@@ -58,6 +58,8 @@ class CreateOrUpdateReceiptResource extends JsonResource
             $responseArca = [
                 'observation' => $this->ObservacionesAfip ?? null,
                 'pdfUrl' => $emitted['LinkPublico'] ?? null,
+                'receipt' => $this->data['invoiceDTO']->getPdfFilename(),
+                'remittance' => $this->data['invoiceDTO']->getRemittanceFilename(),
             ];
         }
 

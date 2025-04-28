@@ -527,6 +527,22 @@ class InvoiceDTO implements InvoiceDTOInterface
         return !$this->doConceptsMatch($receipt->IDInventario, $this->inventoryId, $receiptConcepts, $dataConcepts);
     }
 
+    public function getPdfFilename(): string
+    {
+        $companyName = str_replace(" ", "_", $this->person?->RazonSocial ?? '');
+        $pointOfSale = str_pad($this->salesPointId, 4, '0', STR_PAD_LEFT);
+        $receiptNumber = str_pad($this->number, 8, '0', STR_PAD_LEFT);
+        return $companyName . '_' .$this->type . '_' . $pointOfSale . '_' . $receiptNumber . '.pdf';
+    }
+
+    public function getRemittanceFilename(): string
+    {
+        $companyName = str_replace(" ", "_", $this->person?->RazonSocial ?? '');
+        $pointOfSale = str_pad($this->salesPointId, 4, '0', STR_PAD_LEFT);
+        $receiptNumber = str_pad($this->number, 8, '0', STR_PAD_LEFT);
+        return $companyName . '_R-' . $pointOfSale . '-' . $receiptNumber . '.pdf';
+    }
+
     private function doConceptsMatch($receiptValue, $dataValue, $receiptConcepts, $dataConcepts): bool
     {
         return $receiptValue === $dataValue && !empty($receiptConcepts) && $receiptConcepts->diffAssoc($dataConcepts)->isEmpty();
