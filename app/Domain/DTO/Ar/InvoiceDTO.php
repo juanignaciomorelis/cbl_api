@@ -538,7 +538,7 @@ class InvoiceDTO implements InvoiceDTOInterface
 
     private function buildFilename(string $typePrefix): string
     {
-        $salePointNumber = resolve(PuntosDeVentaRepository::class)->getSalePointById($this->salesPointId);
+        $salePointNumber = (new PuntosDeVentaRepository($this->user->IDUsuario, $this->country))->getSalePointById($this->salesPointId);
         $companyName = str_replace(' ', '_', $this->person?->RazonSocial ?? '');
         $formattedSalePoint = str_pad($salePointNumber, 4, '0', STR_PAD_LEFT);
         $formattedNumber = str_pad($this->number, 8, '0', STR_PAD_LEFT);
