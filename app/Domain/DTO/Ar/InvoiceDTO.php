@@ -545,7 +545,6 @@ class InvoiceDTO implements InvoiceDTOInterface
         return $companyName . '_' . $typePrefix . '-' . $formattedSalePoint . '-' . $formattedNumber . '.pdf';
     }
 
-
     private function doConceptsMatch($receiptValue, $dataValue, $receiptConcepts, $dataConcepts): bool
     {
         return $receiptValue === $dataValue && !empty($receiptConcepts) && $receiptConcepts->diffAssoc($dataConcepts)->isEmpty();

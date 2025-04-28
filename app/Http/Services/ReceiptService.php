@@ -347,10 +347,12 @@ class ReceiptService extends Service
                 'errors' => $errors,
             ];
         }
+        $emitted = $this->invoiceService->emitReceipt($receipt);
+        $this->invoiceService->downloadPdf($receipt);
 
         return [
             'receipt' => $receipt,
-            'emitted' => $this->invoiceService->emitReceipt($receipt),
+            'emitted' => $emitted,
             'seat' => $seat ?? null,
             'invoiceDTO' => $invoiceDTO,
             'errors' => $errors,

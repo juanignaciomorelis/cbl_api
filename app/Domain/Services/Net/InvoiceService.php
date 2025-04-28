@@ -26,21 +26,31 @@ class InvoiceService
         }
 
         try {
-            $apiResponse = self::fetchApiResponse($receipt->IDComprobante);
+            $apiResponse = Http::net()->get("api/comprobantes/emitirFE?id={$receipt->IDComprobante}");
             return self::handleResponse($apiResponse, $receipt);
         } catch (\Throwable $exception) {
             return self::logErrorAndFormatResponse($exception, $receipt);
         }
     }
 
+    public function downloadPdf(Receipt $receipt): ?string
+    {
+        if (self::isReceiptAlreadyEmitted($receipt)) {
+            return null;
+        }
+
+        $apiResponse = Http::net()->get("api/comprobantes/obtenerPdf?id={$receipt->IDComprobante}");
+
+        if ($apiResponse->successful()) {
+            return $apiResponse->body();
+        }
+
+        return null;
+    }
+
     private static function isReceiptAlreadyEmitted(Receipt $receipt): bool
     {
         return !empty($receipt->FechaCAE);
-    }
-
-    private static function fetchApiResponse(int $receiptId): \Illuminate\Http\Client\Response
-    {
-        return Http::net()->get("api/comprobantes/emitirFE?id={$receiptId}");
     }
 
     /**
