@@ -250,4 +250,10 @@ class JWTAuth
         if ($this->decode->country != 'ar') return false;
         return isset(config('limitations.plans')[$this->decode->plan_id]);
     }
+    
+    public function type() {
+        if ($this->decode)
+            return $this->decode->user_type;
+        return null;
+    }
 }
