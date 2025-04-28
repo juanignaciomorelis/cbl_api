@@ -9,15 +9,14 @@ use App\Domain\DTO\ReceiptHandler;
 use App\Domain\DTO\VATCalculator;
 use App\Enums\ChannelEnum;
 use App\Enums\ModeTypeEnum;
-use App\Exceptions\ContabiliumException;
 use App\Models\Persona;
 use App\Models\Receipt;
 use App\Models\SaleCondition;
 use App\Models\Usuario;
+use App\Repositories\Mssql\PuntosDeVentaRepository;
 use App\Traits\ExchangeRateTrait;
 use App\Utilities\DateParser;
 use DateTime;
-use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Throwable;
@@ -530,7 +529,7 @@ class InvoiceDTO implements InvoiceDTOInterface
     public function getPdfFilename(): string
     {
         $companyName = str_replace(" ", "_", $this->person?->RazonSocial ?? '');
-        $pointOfSale = str_pad($this->receipt->salePoint->Numero, 4, '0', STR_PAD_LEFT);
+        $pointOfSale = str_pad($this->receipt->salePoint->Punto, 4, '0', STR_PAD_LEFT);
         $receiptNumber = str_pad($this->number, 8, '0', STR_PAD_LEFT);
         return $companyName . '_' .$this->type . '-' . $pointOfSale . '-' . $receiptNumber . '.pdf';
     }
@@ -538,7 +537,7 @@ class InvoiceDTO implements InvoiceDTOInterface
     public function getRemittanceFilename(): string
     {
         $companyName = str_replace(" ", "_", $this->person?->RazonSocial ?? '');
-        $pointOfSale = str_pad($this->receipt->salePoint->Numero, 4, '0', STR_PAD_LEFT);
+        $pointOfSale = str_pad($this->receipt->salePoint->Punto, 4, '0', STR_PAD_LEFT);
         $receiptNumber = str_pad($this->number, 8, '0', STR_PAD_LEFT);
         return $companyName . '_R-' . $pointOfSale . '-' . $receiptNumber . '.pdf';
     }
