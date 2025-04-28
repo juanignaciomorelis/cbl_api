@@ -532,7 +532,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $companyName = str_replace(" ", "_", $this->person?->RazonSocial ?? '');
         $pointOfSale = str_pad($this->salesPointId, 4, '0', STR_PAD_LEFT);
         $receiptNumber = str_pad($this->number, 8, '0', STR_PAD_LEFT);
-        return $companyName . '_' .$this->type . '_' . $pointOfSale . '_' . $receiptNumber . '.pdf';
+        return $companyName . '_' .$this->type . '-' . $pointOfSale . '-' . $receiptNumber . '.pdf';
     }
 
     public function getRemittanceFilename(): string
