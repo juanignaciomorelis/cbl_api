@@ -131,5 +131,8 @@
     "LIMITATIONS_PLAN_SAME" : "The selected plan is the same as the previous one.",
     "RECEIPT_NOT_FOUND": "Receipt does not exist",
     "CREDIT_NOTE_TOTAL_RULE": "The total amount of the credit note must be less than or equal to the total amount of the receipt",
-    "LIMITATIONS_CUIT_MAX_USAGE" : "The user reached the limit of cuit uses"
+    "LIMITATIONS_CUIT_MAX_USAGE" : "The user reached the limit of cuit uses",
+    "USER_IN_ERROR": "The field doesn't have an accepted value",
+    "CUIT_LENGTH_ERROR": "This cuit is not correct length",
+    "USER_DIGITS_ERROR": "The field doesn't have a correct length"
 }
