@@ -33,6 +33,12 @@ class InvoiceService
         }
     }
 
+    /**
+     * Downloads a PDF for the specified receipt ID.
+     *
+     * @param int $receiptId
+     * @return string|null The PDF content as a string if the request is successful, or null otherwise.
+     */
     public function downloadPdf(int $receiptId): ?string
     {
         $apiResponse = Http::net()->get("api/comprobantes/obtenerPdf?id={$receiptId}");

@@ -347,14 +347,14 @@ class ReceiptService extends Service
                 'errors' => $errors,
             ];
         }
-        $emitted = $this->invoiceService->emitReceipt($receipt);
+        /*$emitted = $this->invoiceService->emitReceipt($receipt);
         if (!empty($emitted) && !empty($emitted['CAE'])) {
             $this->invoiceService->downloadPdf($receipt->IDComprobante);
-        }
+        }*/
 
         return [
             'receipt' => $receipt,
-            'emitted' => $emitted,
+            'emitted' => $this->invoiceService->emitReceipt($receipt),
             'seat' => $seat ?? null,
             'invoiceDTO' => $invoiceDTO,
             'errors' => $errors,
