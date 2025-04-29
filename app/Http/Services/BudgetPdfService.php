@@ -303,13 +303,10 @@ class BudgetPdfService {
 
         //Hay 3 tipos de datos [user], [person], [budget]
         $logo = '';
-
-        /*
         if (!empty($header['user']['logo'])){
             $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
             $logo = $this->fileToBase64('image', '*', $fileLogo);
         }
-        */
         
         
         $squareLetter = (JWTAuth::country() == 'cl') ? 'C' : 'X';
