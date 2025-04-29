@@ -349,7 +349,7 @@ class ReceiptService extends Service
         }
         $emitted = $this->invoiceService->emitReceipt($receipt);
         if (!empty($emitted) && !empty($emitted['CAE'])) {
-            $this->invoiceService->downloadPdf($receipt);
+            $this->invoiceService->downloadPdf($receipt->IDComprobante);
         }
 
         return [

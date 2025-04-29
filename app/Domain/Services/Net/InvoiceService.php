@@ -33,13 +33,9 @@ class InvoiceService
         }
     }
 
-    public function downloadPdf(Receipt $receipt): ?string
+    public function downloadPdf(int $receiptId): ?string
     {
-        if (self::isReceiptAlreadyEmitted($receipt)) {
-            return null;
-        }
-
-        $apiResponse = Http::net()->get("api/comprobantes/obtenerPdf?id={$receipt->IDComprobante}");
+        $apiResponse = Http::net()->get("api/comprobantes/obtenerPdf?id={$receiptId}");
 
         if ($apiResponse->successful()) {
             return $apiResponse->body();
