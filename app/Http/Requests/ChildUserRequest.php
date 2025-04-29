@@ -87,16 +87,16 @@ class ChildUserRequest extends FormRequest
     
     private function map(){      
         return [
-            'bussinesName' => 'RazonSocial',
-            'cuit' => 'CUIT',
-            'taxCategory' => 'CondicionIva',
-            'personality' => 'Personeria',
-            'email' => 'Email',
-            'password' => 'Pwd',
-            'state' => 'IDProvincia',
-            'city' => 'IDCiudad',
-            'address' => 'Domicilio',
-            'floor' => 'PisoDepto'
+            'bussinesName' => 'razonSocial',
+            'cuit' => 'cuit',
+            'taxCategory' => 'condicionIva',
+            'personality' => 'personeria',
+            'email' => 'email',
+            'password' => 'pwd',
+            'state' => 'idProvincia',
+            'city' => 'idCiudad',
+            'address' => 'domicilio',
+            'floor' => 'pisoDepto'
         ];      
     }
 }

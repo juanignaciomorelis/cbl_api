@@ -2,37 +2,50 @@
 
 namespace App\Http\Services;
 
-use App\Models\Usuario;
-use App\Models\Permisos;
-use App\Models\UsuarioView;
-use Illuminate\Support\Str;
-use App\Models\UsuarioAddin;
-use Illuminate\Http\Request;
+// Modelos
 use App\Models\FormulariosRoles;
-use App\Http\Services\HubSpotApi;
-use Illuminate\Support\Facades\DB;
-use App\Models\UsuariosAdicionales;
-use Illuminate\Support\Facades\App;
-use App\Models\RolesUsuariosAdicionales;
+use App\Models\Permisos;
 use App\Models\PermisosUsuariosAdicionales;
-use App\Repositories\Mssql\CajasRepository;
+use App\Models\RolesPersonalizadosUsuariosAdicionales;
+use App\Models\RolesUsuariosAdicionales;
+use App\Models\Usuario;
+use App\Models\UsuarioAddin;
+use App\Models\UsuarioView;
+use App\Models\UsuariosAdicionales;
+
+// Repositories MSSQL
 use App\Repositories\Mssql\BancosRepository;
+use App\Repositories\Mssql\CajasRepository;
+use App\Repositories\Mssql\CategoriesRepository;
+use App\Repositories\Mssql\CodigoPromocionRepository;
+use App\Repositories\Mssql\CondicionesVentaRepository;
+use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
+use App\Repositories\Mssql\CurrencyRepository;
+use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\MonedasRepository;
 use App\Repositories\Mssql\PersonaRepository;
-use App\Repositories\Mssql\UsuariosRepository;
-use App\Repositories\Mssql\CategoriesRepository;
-use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\PlanesPagosRepository;
-use App\Repositories\Mssql\UsuarioAddinRepository;
 use App\Repositories\Mssql\PuntosDeVentaRepository;
-use App\Repositories\Mssql\CodigoPromocionRepository;
-use App\Models\RolesPersonalizadosUsuariosAdicionales;
-use App\Repositories\Mssql\CondicionesVentaRepository;
+use App\Repositories\Mssql\UserRepository;
+use App\Repositories\Mssql\UsuarioAddinRepository;
 use App\Repositories\Mssql\UsuariosAdicionalesRepository;
-use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mssql\UsuariosConfirmacionRepository;
-use App\Exceptions\ContabiliumException;
+use App\Repositories\Mssql\UsuariosRepository;
+
+// Repositories Mongo
 use App\Repositories\Mongo\LimitationsMongoRepository;
+
+// Servicios / Soportes
+use App\Http\Services\HubSpotApi;
+
+// Laravel Facades y Helpers
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\DB;
+
+// Excepciones
+use App\Exceptions\ContabiliumException;
 
 class UserService
 {
@@ -596,9 +609,75 @@ class UserService
                 ->where('IDUsuario', $user)
                 ->first();
     }
+    
+    public function createChildUser($request)
+    {
+        //Validaciones
+        if($this->mailExists($request->email, $request->country))
+                return ['code'=>'email_exists','message'=>'An account with that email, already exists.']; //TODO MODIFICAR
+
+        if (Usuario::on($request->country)->where('CUIT', $request->cuit)->first())
+                return ['code'=>'cuit_exists','message'=>'An account with that cuit, already exists.']; //TODO MODIFICAR
+               
+        $companyLimit = $this->exceedsCompanyLimit($request->country, $request->userId, $request->parentId, $request->planId);
+        
+        if ($companyLimit)
+            return ['code'=>'company_limit','message'=>'Superó el máximo de empresas permitidas. Si desea obtener más comuníquese con nosotros al (11) 5263-2062.']; //TODO MODIFICAR
+        
+        try {
+            DB::beginTransaction();
+            //Usuario
+            $currentUser = Usuario::on($request->country)->where('IDUsuario', $request->userId)->first();
+            $userRepository = new UserRepository();
+            $user = $userRepository->create($request, $currentUser);
+
+            //Moneda
+            $currencyRepository = new CurrencyRepository(); 
+            $currencyBaseId = $currencyRepository->getCurrencies()->where('PorDefecto', true)->first()->IDMonedaBase;
+            $currencyRepository->createCurrencyByUserId($user->IDUsuario, $currencyBaseId);
+
+            //Punto de venta
+            $salesPointRepository = new PuntosDeVentaRepository($user->IDUsuario, $request->country);
+            $salesPointRepository->createFromRegister(1);
+            if (str_starts_with($cuit, '30')) {
+                $salesPointRepository->createFromRegister(2, false);
+            }
+
+            //Rubros
+            /*
+             * Rubros rubro = new Rubros();
+               rubro.Nombre = "General";
+               rubro.Activo = true;
+               entity.Rubros.Add(rubro);
+             */
+            
+            DB::commit();
+            
+            return true;
+
+        } catch (Exception $ex) {
+            DB::rollBack();
+            Log::info('storeBudget_code_error', [$ex->getMessage()]); //TODO: modificar
+            return false;
+        }
+    }
 
     private function isFromLandingTelecom(Request $request)
     {
         return isset($request->promotion_code) && $request->promotion_code == "standard|partners|Lead|abierta|Telecom-arg";
+    }
+    
+    private function exceedsCompanyLimit($country, $userId, $parentId, $planId)
+    {
+        if (!$parentId && $planId < 100) {
+            $numCompanies = Usuario::on($country)->where('IDUsuarioPadre', $userId)->where('Activo', true)->get();
+            $NumberAuthorizedCompanies = Usuario::on($country)->where('IDUsuario', $userId)->where('Activo', true)
+                                         ->first()
+                                         ->CantidadEmpresas;
+
+            if ($numCompanies->count() >= (int)$NumberAuthorizedCompanies)
+                return true;
+        }
+        return false;
     }
 }

@@ -142,6 +142,14 @@ class UserController extends Controller
     
     public function addChildUsers(ChildUserRequest $request)
     {
-        dd($request->all());
+        $datosUsuario = $request->merge([
+            'country'  => JWTAuth::country(),
+            'userId'   => JWTAuth::id(),
+            'parentId' => JWTAuth::parentId(),
+            'planId'   => JWTAuth::plan()
+        ]);
+
+        $userService = new UserService();
+        return $userService->createChildUser($datosUsuario);
     }
 }
