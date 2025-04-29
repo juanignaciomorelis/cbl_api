@@ -528,6 +528,7 @@ class InvoiceDTO implements InvoiceDTOInterface
 
     public function getPdfFilename(): string
     {
+        $type = $this->isMiPyME ? $this->type . "_MIPYME-" : $this->type;
         return $this->buildFilename($this->type);
     }
 
