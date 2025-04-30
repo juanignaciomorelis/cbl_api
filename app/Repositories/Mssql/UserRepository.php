@@ -20,7 +20,7 @@ class UserRepository
         return (bool)Usuario::find($userId)?->EsAgenteRetencion;
     }
     
-    public function create($params, $currentUser)
+    public function createChildUser($params, $currentUser)
     {
         $user = Usuario::on($params->country)->create([
             'FechaAlta' => Carbon::now(),

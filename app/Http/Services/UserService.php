@@ -31,6 +31,7 @@ use App\Repositories\Mssql\UsuarioAddinRepository;
 use App\Repositories\Mssql\UsuariosAdicionalesRepository;
 use App\Repositories\Mssql\UsuariosConfirmacionRepository;
 use App\Repositories\Mssql\UsuariosRepository;
+use App\Repositories\Mssql\HeadingRepository;
 
 // Repositories Mongo
 use App\Repositories\Mongo\LimitationsMongoRepository;
@@ -629,28 +630,40 @@ class UserService
             //Usuario
             $currentUser = Usuario::on($request->country)->where('IDUsuario', $request->userId)->first();
             $userRepository = new UserRepository();
-            $user = $userRepository->create($request, $currentUser);
+            $user = $userRepository->createChildUser($request, $currentUser);
 
             //Moneda
             $currencyRepository = new CurrencyRepository(); 
             $currencyBaseId = $currencyRepository->getCurrencies()->where('PorDefecto', true)->first()->IDMonedaBase;
-            $currencyRepository->createCurrencyByUserId($user->IDUsuario, $currencyBaseId);
+            $currency = $currencyRepository->createCurrencyByUserId($user->IDUsuario, $currencyBaseId);
 
             //Punto de venta
             $salesPointRepository = new PuntosDeVentaRepository($user->IDUsuario, $request->country);
             $salesPointRepository->createFromRegister(1);
 
-            if (str_starts_with($request->cuit, '30')) {
+            if (str_starts_with((string)$request->cuit, '30')) {
                 $salesPointRepository->createFromRegister(2, false);
             }
 
             //Rubros
-            /*
-             * Rubros rubro = new Rubros();
-               rubro.Nombre = "General";
-               rubro.Activo = true;
-               entity.Rubros.Add(rubro);
-             */
+            $headingRepository = new HeadingRepository();
+            $headingRepository->createHeadingWithIdUser($user->IDUsuario, $request->userId);
+
+            //Inventarios
+            $inventoriesRepository = new InventariosRepository($user->IDUsuario, null, $request->country);
+            $inventoriesRepository->create($currentUser->IDProvincia, $currentUser->IDCiudad, $user->Telefono);
+
+            //Cajas
+            $checkoutRepository = new CajasRepository($user->IDUsuario, $request->country);
+            $checkouts = $checkoutRepository->create($currency->IDMoneda);
+
+            //Bancos
+            $banksRepository = new BancosRepository($user->IDUsuario, $request->country);
+            $banksRepository->createInitial($currency->IDMoneda);
+
+            //Condiciones de venta
+            $saleConditionsRepository = new CondicionesVentaRepository($user->IDUsuario, $request->country);
+            $saleConditionsRepository->createInitial($checkouts->IDCaja);
             
             DB::commit();
             
