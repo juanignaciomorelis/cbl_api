@@ -639,7 +639,8 @@ class UserService
             //Punto de venta
             $salesPointRepository = new PuntosDeVentaRepository($user->IDUsuario, $request->country);
             $salesPointRepository->createFromRegister(1);
-            if (str_starts_with($cuit, '30')) {
+
+            if (str_starts_with($request->cuit, '30')) {
                 $salesPointRepository->createFromRegister(2, false);
             }
 
