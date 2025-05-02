@@ -32,6 +32,10 @@ use App\Repositories\Mssql\UsuariosAdicionalesRepository;
 use App\Repositories\Mssql\UsuariosConfirmacionRepository;
 use App\Repositories\Mssql\UsuariosRepository;
 use App\Repositories\Mssql\HeadingRepository;
+use App\Repositories\Mssql\UsuarioEmpresaRepository;
+use App\Repositories\Mssql\SalePointsAdditionalUsersRepository;
+use App\Repositories\Mssql\CajasUsuariosAdicionalesRepository;
+use App\Repositories\Mssql\InventoriesAdditionalUsersRepository;
 
 // Repositories Mongo
 use App\Repositories\Mongo\LimitationsMongoRepository;
@@ -639,10 +643,12 @@ class UserService
 
             //Punto de venta
             $salesPointRepository = new PuntosDeVentaRepository($user->IDUsuario, $request->country);
-            $salesPointRepository->createFromRegister(1);
+            $salesPoint = $salesPointRepository->createFromRegister(1);
+
+            $salePointTwo = false;
 
             if (str_starts_with((string)$request->cuit, '30')) {
-                $salesPointRepository->createFromRegister(2, false);
+                $salePointTwo = $salesPointRepository->createFromRegister(2, false);
             }
 
             //Rubros
@@ -651,7 +657,7 @@ class UserService
 
             //Inventarios
             $inventoriesRepository = new InventariosRepository($user->IDUsuario, null, $request->country);
-            $inventoriesRepository->create($currentUser->IDProvincia, $currentUser->IDCiudad, $user->Telefono);
+            $inventory = $inventoriesRepository->create($currentUser->IDProvincia, $currentUser->IDCiudad, $user->Telefono);
 
             //Cajas
             $checkoutRepository = new CajasRepository($user->IDUsuario, $request->country);
@@ -664,8 +670,30 @@ class UserService
             //Condiciones de venta
             $saleConditionsRepository = new CondicionesVentaRepository($user->IDUsuario, $request->country);
             $saleConditionsRepository->createInitial($checkouts->IDCaja);
-            
+
+            //Usuarios Adicionales
+            $additionalUsersRepository = new UsuariosAdicionalesRepository($user->IDUsuario, $request->country);
+            $additionalUser = $additionalUsersRepository->createAdditionalUser($request->email, $request->pwd);
+
+            $userCompanyRepository = new UsuarioEmpresaRepository($user->IDUsuario, $request->country);
+            $userCompanyRepository->createUserCompany($additionalUser->IDUsuarioAdicional);
+
+            $salePointsAdditionalUserRepository = new SalePointsAdditionalUsersRepository($request->country);
+            $salePointsAdditionalUserRepository->createSalePointAdditionalUser($salesPoint->IDPuntoVenta, $additionalUser->IDUsuarioAdicional);
+
+            if ($salePointTwo)
+                $salePointsAdditionalUserRepository->createSalePointAdditionalUser($salePointTwo->IDPuntoVenta, $additionalUser->IDUsuarioAdicional);
+
+            $savingAdditionalUserBankRepository = new CajasUsuariosAdicionalesRepository($user->IDUsuario, $request->country);
+            $savingAdditionalUserBankRepository->createSavingBanks($checkouts->IDCaja, $additionalUser->IDUsuarioAdicional);
+
+            $inventoriesAdditionalUser = new InventoriesAdditionalUsersRepository($request->country);
+            $inventoriesAdditionalUser->createSalePointAdditionalUser($inventory->IDInventario, $additionalUser->IDUsuarioAdicional);
+
             DB::commit();
+            
+            $limitations = new LimitationsMongoRepository($currentUser->IDUsuario, $request->country);
+            $limitations->addLimitationUsage('cuits', $request->planId);
             
             return true;
 

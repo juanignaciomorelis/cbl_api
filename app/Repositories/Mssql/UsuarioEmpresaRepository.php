@@ -59,4 +59,12 @@ class UsuarioEmpresaRepository
         
         return DB::connection($this->country)->select($query);
     }
+    
+    public function createUserCompany($additionalUserId)
+    {
+        UsuariosEmpresa::on()->create([
+            'IDUsuario' => $this->user_id,
+            'IDUsuarioAdicional' => $additionalUserId
+        ]);
+    }
 }
