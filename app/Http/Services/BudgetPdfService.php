@@ -123,9 +123,13 @@ class BudgetPdfService {
             return $bd->Cantidad * (($unitPrice * $bd->Bonificacion) / 100);
         });
         
+        $observation = str_contains(($repository?->Observaciones ?? ''), ($repository->user?->ObservacionesPresupuestos ?? ''))
+                     ? $repository?->Observaciones
+                     : trim(($repository?->Observaciones ?? '') . PHP_EOL . ($repository->user?->ObservacionesPresupuestos ?? ''));
+
         $observations = $this->makeObservations(
                 $repository->currency->IDMonedaBase,
-                $repository->user->ObservacionesPresupuestos,
+                $observation,
                 $repository->ImporteTotalNeto,
                 $repository->TipoDeCambio
         );
