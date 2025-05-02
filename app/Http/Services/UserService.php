@@ -9,7 +9,6 @@ use App\Models\PermisosUsuariosAdicionales;
 use App\Models\RolesPersonalizadosUsuariosAdicionales;
 use App\Models\RolesUsuariosAdicionales;
 use App\Models\Usuario;
-use App\Models\UsuarioAddin;
 use App\Models\UsuarioView;
 use App\Models\UsuariosAdicionales;
 
@@ -689,13 +688,16 @@ class UserService
 
             $inventoriesAdditionalUser = new InventoriesAdditionalUsersRepository($request->country);
             $inventoriesAdditionalUser->createSalePointAdditionalUser($inventory->IDInventario, $additionalUser->IDUsuarioAdicional);
-
-            DB::commit();
             
             $limitations = new LimitationsMongoRepository($currentUser->IDUsuario, $request->country);
             $limitations->addLimitationUsage('cuits', $request->planId);
             
-            return true;
+            $categoriesRepository = new CategoriesRepository($currentUser->IDUsuario, $request->country);
+            $categoriesRepository->createInitial();
+
+            DB::commit();
+
+            return response()->json(['userId' => $user->IDUsuario])->setStatusCode(201);
 
         } catch (Exception $ex) {
             DB::rollBack();
