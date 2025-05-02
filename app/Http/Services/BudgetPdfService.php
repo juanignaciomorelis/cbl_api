@@ -303,7 +303,7 @@ class BudgetPdfService {
         $squareLetter = (JWTAuth::country() == 'cl') ? 'C' : 'X';
 
         $documentType = (JWTAuth::country() != 'ar') ? 'RUT' : 'CUIT';
-        $budgetName = (JWTAuth::country() == 'cl') ? 'Cotizaciones' : 'Presupuesto';
+        $budgetName = (JWTAuth::country() == 'cl') ? 'Cotización' : 'Presupuesto';
         $startActivities = (JWTAuth::country() == 'ar') ? "<p>Inicio de actividades: ".$header['user']['startActivities']."</p>": '';
         
         //Person
