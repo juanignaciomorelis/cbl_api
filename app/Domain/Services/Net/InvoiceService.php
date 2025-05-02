@@ -46,8 +46,7 @@ class InvoiceService
                     return [];
                 }
 
-                // Configurar un timeout para la solicitud HTTP para evitar bloqueos indefinidos
-                $apiResponse = Http::timeout(30)->net()->get("api/comprobantes/emitirFE?id={$lockedReceipt->IDComprobante}");
+                $apiResponse = Http::net()->get("api/comprobantes/emitirFE?id={$lockedReceipt->IDComprobante}");
 
                 if ($apiResponse->failed()) {
                     // Si la solicitud falla, asegurarse de que el número se establezca a 0
