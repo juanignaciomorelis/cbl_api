@@ -169,10 +169,7 @@ class BudgetPdfService {
 
             $details[] = [
                 'description' => $budgetDetails->Concepto,
-                'unitPrice' => //Al precio unitario se le quita el IVA
-                    (JWTAuth::country() == 'cl' || !in_array($this->ivaCondition, ['MO', 'EX', 'PEQUY']))
-                        ? ($budgetDetails->PrecioUnitario / (1 + ($iva / 100)))
-                        : $budgetDetails->PrecioUnitario,
+                'unitPrice' => $budgetDetails->PrecioUnitario,
                 'quantity' => $budgetDetails->Cantidad,
                 'bonus' => (float)$bonus,
                 'code' => $budgetDetails->concept->Codigo ?? '',
@@ -307,7 +304,6 @@ class BudgetPdfService {
             $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
             $logo = $this->fileToBase64('image', '*', $fileLogo);
         }
-        
         
         $squareLetter = (JWTAuth::country() == 'cl') ? 'C' : 'X';
 
@@ -604,6 +600,11 @@ class BudgetPdfService {
             $unitPriceNumber = number_format(round($unitPrice, $this->decimals), $this->decimals, ',', '.');
             if (is_numeric($total)) $totalNumber = number_format(round($total, $this->decimals),$this->decimals, ',', '.');
             
+            // Para usuarios de Chile o cuando la condición de IVA no es 'MO', 'EX' o 'PEQUY',
+            // se debe mostrar el precio unitario sin IVA y el importe total con IVA
+            if (JWTAuth::country() == 'cl' || !in_array($this->ivaCondition, ['MO', 'EX', 'PEQUY']))
+                [$unitPriceNumber, $totalNumber] = [$totalNumber, $unitPriceNumber];
+
             $html .= '
                 <tr height="'.$item['itemHeight'].'" valign="middle"  class="itemsTableRow">
                     <td height="'.$item['itemHeight'].'" width="70" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$item['quantity'].'</td>
