@@ -11,6 +11,7 @@ use App\Models\RolesUsuariosAdicionales;
 use App\Models\Usuario;
 use App\Models\UsuarioView;
 use App\Models\UsuariosAdicionales;
+use App\Models\TokenV2;
 
 // Repositories MSSQL
 use App\Repositories\Mssql\BancosRepository;
@@ -688,12 +689,22 @@ class UserService
 
             $inventoriesAdditionalUser = new InventoriesAdditionalUsersRepository($request->country);
             $inventoriesAdditionalUser->createSalePointAdditionalUser($inventory->IDInventario, $additionalUser->IDUsuarioAdicional);
-            
+
             $limitations = new LimitationsMongoRepository($currentUser->IDUsuario, $request->country);
             $limitations->addLimitationUsage('cuits', $request->planId);
-            
+
             $categoriesRepository = new CategoriesRepository($currentUser->IDUsuario, $request->country);
             $categoriesRepository->createInitial();
+
+            $userTokenV2 = TokenV2::on($request->country)
+                    ->where('IDUsuario', $currentUser->IDUsuario)
+                    ->orderBy('IDToken', 'desc')
+                    ->first();
+
+            if ($userTokenV2 && $userTokenV2->FechaExpiracionTokenV2 >= date('Y-m-d H:i:s')) {
+                $userTokenV2->FechaExpiracionTokenV2 = date('Y-m-d H:i:s');
+                $userTokenV2->save();
+            }
 
             DB::commit();
 

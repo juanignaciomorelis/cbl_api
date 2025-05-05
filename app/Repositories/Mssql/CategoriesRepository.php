@@ -23,9 +23,7 @@ class CategoriesRepository
             'Nivel'     => $level,
             'IDPadre'   => $parent_id
         ]);
-        
     }
-
 
     public function createInitial() : void
     {
@@ -36,7 +34,6 @@ class CategoriesRepository
             'IDPadre'   => null
         ]);
 
-        
         $categorias_child = ['General', 'Honorarios', 'Gastos varios', 'Nafta', 'Equipamiento'];
         foreach($categorias_child as $categoria_child) {
             Category::on($this->country)->create([
