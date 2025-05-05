@@ -509,7 +509,7 @@ class BudgetPdfService {
             if ($iva == 0) continue; // Omitir este caso
 
             $total = number_format(round($value, $this->decimals), $this->decimals, ',', '.');
-            
+            $iva = number_format($iva, 1, ',', '');
             // Generar la fila de IVA
             $html .= '
             <tr>
@@ -594,7 +594,8 @@ class BudgetPdfService {
             
             $unitPriceNumber = number_format(round($unitPrice, $this->decimals), $this->decimals, ',', '.');
             if (is_numeric($total)) $totalNumber = number_format(round($total, $this->decimals),$this->decimals, ',', '.');
-            
+           
+            $bonusHtml = rtrim(rtrim(number_format($item['bonus'], 2, ',', ''),'0'), ',');
             $html .= '
                 <tr height="'.$item['itemHeight'].'" valign="middle"  class="itemsTableRow">
                     <td height="'.$item['itemHeight'].'" width="70" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$item['quantity'].'</td>
@@ -602,7 +603,7 @@ class BudgetPdfService {
                     <td width="188" height="'.$item['itemHeight'].'" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$item['description'].'</td>
                     <td width="94" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$unitPriceNumber.'</td>
                     <td width="40" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.number_format($item['iva'], 1, ',', '').' % </td>
-                    <td width="35" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$item['bonus'].' %</td>
+                    <td width="35" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$bonusHtml.' %</td>
                     <td width="65" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData last">'.$totalNumber.'</td>
                 </tr>
                 ';
