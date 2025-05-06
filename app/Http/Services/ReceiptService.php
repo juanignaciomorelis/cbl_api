@@ -238,7 +238,10 @@ class ReceiptService extends Service
     {
         $associatedReceipt = $this->receiptRepository->getAssociatedReceipt($associatedReceiptId);
         throw_if($associatedReceipt, new ContabiliumException('NC_ALREADY_EXISTS'));
-        $receipt = $this->receiptRepository->getReceiptsById($associatedReceiptId);
+        $receipt = $this->receiptRepository->getIssuedReceiptById($associatedReceiptId);
+        if (empty($receipt)) {
+            return [];
+        }
         $type = ReceiptTypeEnum::getCreditNoteTypeForSaleInvoice($receipt->Tipo, true);
         $payload = [
             "salePointId" => $receipt->IDPuntoVenta,

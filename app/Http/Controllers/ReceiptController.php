@@ -200,6 +200,10 @@ class ReceiptController extends Controller
             $request->boolean('issue'),
         );
 
+        if (empty($response)) {
+            return response()->json(['message' => 'El comprobante no se encuentra emitido.'], 422);
+        }
+
         return response(
             new CreateOrUpdateReceiptResource($response['receipt'], data: Arr::except($response, 'receipt')),
             201

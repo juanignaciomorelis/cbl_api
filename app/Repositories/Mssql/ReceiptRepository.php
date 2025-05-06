@@ -244,6 +244,11 @@ class ReceiptRepository
             ->get();
     }
 
+    public function getIssuedReceiptById(int $id): ?Receipt
+    {
+        return Receipt::whereNotNull('CAE')->find($id);
+    }
+
     private function executeSqlQuery(string $procedure, array $params): array
     {
         $sql = "exec $procedure ?, ?";
