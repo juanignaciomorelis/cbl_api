@@ -133,5 +133,12 @@
     "CREDIT_NOTE_TOTAL_RULE": "The total amount of the credit note must be less than or equal to the total amount of the receipt",
     "BICURRENCY_PARENT_NOT_FOUND" : "The user doesn't have parents.",
     "BICURRENCY_PENDING_ACTIVATION" : "The user has a pending currency activation.",
-    "BICURRENCY_PREVIOUSLY_ACTIVE" : "Bicurrency was activated previously."
+    "BICURRENCY_PREVIOUSLY_ACTIVE" : "Bicurrency was activated previously.",
+    "LIMITATIONS_CUIT_MAX_USAGE" : "The user reached the limit of cuit uses",
+    "USER_IN_ERROR": "The field doesn't have an accepted value",
+    "CUIT_LENGTH_ERROR": "This cuit is not correct length",
+    "USER_DIGITS_ERROR": "The field doesn't have a correct length",
+    "USER_EMAIL_EXIST": "The email entered already exists",
+    "USER_CUIT_EXIST": "The cuit entered already exists",
+    "USER_COMPANY_LIMIT": "You have exceeded the maximum number of companies allowed. If you would like more information, please contact us at (11) 5263-2062."
 }

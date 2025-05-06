@@ -2,37 +2,55 @@
 
 namespace App\Http\Services;
 
-use App\Models\Usuario;
-use App\Models\Permisos;
-use App\Models\UsuarioView;
-use Illuminate\Support\Str;
-use App\Models\UsuarioAddin;
-use Illuminate\Http\Request;
+// Modelos
 use App\Models\FormulariosRoles;
-use App\Http\Services\HubSpotApi;
-use Illuminate\Support\Facades\DB;
-use App\Models\UsuariosAdicionales;
-use Illuminate\Support\Facades\App;
-use App\Models\RolesUsuariosAdicionales;
+use App\Models\Permisos;
 use App\Models\PermisosUsuariosAdicionales;
-use App\Repositories\Mssql\CajasRepository;
+use App\Models\RolesPersonalizadosUsuariosAdicionales;
+use App\Models\RolesUsuariosAdicionales;
+use App\Models\Usuario;
+use App\Models\UsuarioView;
+use App\Models\UsuariosAdicionales;
+use App\Models\TokenV2;
+
+// Repositories MSSQL
 use App\Repositories\Mssql\BancosRepository;
+use App\Repositories\Mssql\CajasRepository;
+use App\Repositories\Mssql\CategoriesRepository;
+use App\Repositories\Mssql\CodigoPromocionRepository;
+use App\Repositories\Mssql\CondicionesVentaRepository;
+use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
+use App\Repositories\Mssql\CurrencyRepository;
+use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\MonedasRepository;
 use App\Repositories\Mssql\PersonaRepository;
-use App\Repositories\Mssql\UsuariosRepository;
-use App\Repositories\Mssql\CategoriesRepository;
-use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\PlanesPagosRepository;
-use App\Repositories\Mssql\UsuarioAddinRepository;
 use App\Repositories\Mssql\PuntosDeVentaRepository;
-use App\Repositories\Mssql\CodigoPromocionRepository;
-use App\Models\RolesPersonalizadosUsuariosAdicionales;
-use App\Repositories\Mssql\CondicionesVentaRepository;
+use App\Repositories\Mssql\UserRepository;
+use App\Repositories\Mssql\UsuarioAddinRepository;
 use App\Repositories\Mssql\UsuariosAdicionalesRepository;
-use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mssql\UsuariosConfirmacionRepository;
-use App\Exceptions\ContabiliumException;
+use App\Repositories\Mssql\UsuariosRepository;
+use App\Repositories\Mssql\HeadingRepository;
+use App\Repositories\Mssql\UsuarioEmpresaRepository;
+use App\Repositories\Mssql\SalePointsAdditionalUsersRepository;
+use App\Repositories\Mssql\CajasUsuariosAdicionalesRepository;
+use App\Repositories\Mssql\InventoriesAdditionalUsersRepository;
+
+// Repositories Mongo
 use App\Repositories\Mongo\LimitationsMongoRepository;
+
+// Servicios / Soportes
+use App\Http\Services\HubSpotApi;
+
+// Laravel Facades y Helpers
+use Illuminate\Http\Request;
+use Illuminate\Support\Str;
+use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\DB;
+
+// Excepciones
+use App\Exceptions\ContabiliumException;
 
 class UserService
 {
@@ -596,9 +614,124 @@ class UserService
                 ->where('IDUsuario', $user)
                 ->first();
     }
+    
+    public function createChildUser($request)
+    {
+        //Validaciones
+        if($this->mailExists($request->email, $request->country))
+                throw new ContabiliumException('USER_EMAIL_EXIST');
+
+        if (Usuario::on($request->country)->where('CUIT', $request->cuit)->first())
+                throw new ContabiliumException('USER_CUIT_EXIST');
+               
+        $companyLimit = $this->exceedsCompanyLimit($request->country, $request->userId, $request->parentId, $request->planId);
+        
+        if ($companyLimit) throw new ContabiliumException('USER_COMPANY_LIMIT');
+        
+        try {
+            DB::beginTransaction();
+            //Usuario
+            $currentUser = Usuario::on($request->country)->where('IDUsuario', $request->userId)->first();
+            $userRepository = new UserRepository();
+            $user = $userRepository->createChildUser($request, $currentUser);
+
+            //Moneda
+            $currencyRepository = new CurrencyRepository(); 
+            $currencyBaseId = $currencyRepository->getCurrencies()->where('PorDefecto', true)->first()->IDMonedaBase;
+            $currency = $currencyRepository->createCurrencyByUserId($user->IDUsuario, $currencyBaseId);
+
+            //Punto de venta
+            $salesPointRepository = new PuntosDeVentaRepository($user->IDUsuario, $request->country);
+            $salesPoint = $salesPointRepository->createFromRegister(1);
+
+            $salePointTwo = false;
+
+            if (str_starts_with((string)$request->cuit, '30')) {
+                $salePointTwo = $salesPointRepository->createFromRegister(2, false);
+            }
+
+            //Rubros
+            $headingRepository = new HeadingRepository();
+            $headingRepository->createHeadingWithIdUser($user->IDUsuario, $request->userId);
+
+            //Inventarios
+            $inventoriesRepository = new InventariosRepository($user->IDUsuario, null, $request->country);
+            $inventory = $inventoriesRepository->create($currentUser->IDProvincia, $currentUser->IDCiudad, $user->Telefono);
+
+            //Cajas
+            $checkoutRepository = new CajasRepository($user->IDUsuario, $request->country);
+            $checkouts = $checkoutRepository->create($currency->IDMoneda);
+
+            //Bancos
+            $banksRepository = new BancosRepository($user->IDUsuario, $request->country);
+            $banksRepository->createInitial($currency->IDMoneda);
+
+            //Condiciones de venta
+            $saleConditionsRepository = new CondicionesVentaRepository($user->IDUsuario, $request->country);
+            $saleConditionsRepository->createInitial($checkouts->IDCaja);
+
+            //Usuarios Adicionales
+            $additionalUsersRepository = new UsuariosAdicionalesRepository($user->IDUsuario, $request->country);
+            $additionalUser = $additionalUsersRepository->createAdditionalUser($request->email, $request->pwd);
+
+            $userCompanyRepository = new UsuarioEmpresaRepository($user->IDUsuario, $request->country);
+            $userCompanyRepository->createUserCompany($additionalUser->IDUsuarioAdicional);
+
+            $salePointsAdditionalUserRepository = new SalePointsAdditionalUsersRepository($request->country);
+            $salePointsAdditionalUserRepository->createSalePointAdditionalUser($salesPoint->IDPuntoVenta, $additionalUser->IDUsuarioAdicional);
+
+            if ($salePointTwo)
+                $salePointsAdditionalUserRepository->createSalePointAdditionalUser($salePointTwo->IDPuntoVenta, $additionalUser->IDUsuarioAdicional);
+
+            $savingAdditionalUserBankRepository = new CajasUsuariosAdicionalesRepository($user->IDUsuario, $request->country);
+            $savingAdditionalUserBankRepository->createSavingBanks($checkouts->IDCaja, $additionalUser->IDUsuarioAdicional);
+
+            $inventoriesAdditionalUser = new InventoriesAdditionalUsersRepository($request->country);
+            $inventoriesAdditionalUser->createSalePointAdditionalUser($inventory->IDInventario, $additionalUser->IDUsuarioAdicional);
+
+            $limitations = new LimitationsMongoRepository($currentUser->IDUsuario, $request->country);
+            $limitations->addLimitationUsage('cuits', $request->planId);
+
+            $categoriesRepository = new CategoriesRepository($currentUser->IDUsuario, $request->country);
+            $categoriesRepository->createInitial();
+
+            $userTokenV2 = TokenV2::on($request->country)
+                    ->where('IDUsuario', $currentUser->IDUsuario)
+                    ->orderBy('IDToken', 'desc')
+                    ->first();
+
+            if ($userTokenV2 && $userTokenV2->FechaExpiracionTokenV2 >= date('Y-m-d H:i:s')) {
+                $userTokenV2->FechaExpiracionTokenV2 = date('Y-m-d H:i:s');
+                $userTokenV2->save();
+            }
+
+            DB::commit();
+
+            return response()->json(['userId' => $user->IDUsuario])->setStatusCode(201);
+
+        } catch (Exception $ex) {
+            DB::rollBack();
+            Log::info('storeBudget_code_error', [$ex->getMessage()]); //TODO: modificar
+            return false;
+        }
+    }
 
     private function isFromLandingTelecom(Request $request)
     {
         return isset($request->promotion_code) && $request->promotion_code == "standard|partners|Lead|abierta|Telecom-arg";
+    }
+    
+    private function exceedsCompanyLimit($country, $userId, $parentId, $planId)
+    {
+        if (!$parentId && $planId < 100) {
+            $numCompanies = Usuario::on($country)->where('IDUsuarioPadre', $userId)->where('Activo', true)->get();
+            $NumberAuthorizedCompanies = Usuario::on($country)->where('IDUsuario', $userId)->where('Activo', true)
+                                         ->first()
+                                         ->CantidadEmpresas;
+
+            if ($numCompanies->count() >= (int)$NumberAuthorizedCompanies)
+                return true;
+        }
+        return false;
     }
 }

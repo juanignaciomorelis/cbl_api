@@ -11,6 +11,8 @@ use App\Http\Resources\AuthResource;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Http\Services\ValidationCodeService;
 
+use App\Http\Requests\ChildUserRequest;
+
 
 class UserController extends Controller
 {
@@ -136,5 +138,18 @@ class UserController extends Controller
     public function showObservations() {
         $userService = new UserService();
         return $userService->getObservations(JWTAuth::country(), JWTAuth::id());
+    }
+    
+    public function addChildUsers(ChildUserRequest $request)
+    {
+        $datosUsuario = $request->merge([
+            'country'  => JWTAuth::country(),
+            'userId'   => JWTAuth::id(),
+            'parentId' => JWTAuth::parentId(),
+            'planId'   => JWTAuth::plan()
+        ]);
+
+        $userService = new UserService();
+        return $userService->createChildUser($datosUsuario);
     }
 }

@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Exceptions\ContabiliumException;
+use App\Exceptions\ContabiliumValidatorException;
+use App\Providers\Addons\Facades\JWTAuth;
+use App\Repositories\Mongo\LimitationsMongoRepository;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Contracts\Validation\Validator;
+use Illuminate\Validation\Rule;
+use App\Repositories\Mssql\UsuarioAddinRepository;
+use App\Enums\AddinsEnum;
+use \App\Traits\CuitTrait;
+
+class ChildUserRequest extends FormRequest
+{
+    use CuitTrait;
+
+    public function authorize()
+    {
+        if (!JWTAuth::parentId() && JWTAuth::type() === 'A' 
+            && (JWTAuth::hasPlan("Enterprise")
+            || JWTAuth::hasPlan("Full")
+            || JWTAuth::hasPlan("Pro")))
+            return true;
+    }
+    
+    protected function failedAuthorization()
+    {
+        throw new ContabiliumException('UNAUTHORIZED');
+    }
+
+    public function prepareForValidation()
+    {
+        //Limitaciones
+        $limitation = new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country());
+        $addin = new UsuarioAddinRepository(JWTAuth::id(), JWTAuth::country());
+        
+        if (!$limitation->getLimitationUsages('cuits') &&
+            !$addin->hasAddin(JWTAuth::user(), AddinsEnum::OneExtraCUIT, JWTAuth::planEndDate())){
+            throw new ContabiliumException('LIMITATIONS_CUIT_MAX_USAGE');
+        }
+    }
+
+    public function rules()
+    {
+        return [
+            'bussinesName' => 'required|string|max:128',
+            'cuit' => 'required|digits:11',
+            'taxCategory' => [Rule::in(config('user.taxCategory')), 'required', 'string'],
+            'personality' => [Rule::in(config('user.personality')), 'required', 'string', 'max:1'],
+            'email' => 'required|email',
+            'password' => 'required|string|max:20',
+            'state' => 'required|int',
+            'city' => 'required|int',
+            'address' => 'required|string|max:100',
+            'floor' => 'nullable|string|max:10'
+        ];
+    }
+
+    public function passedValidation()
+    {
+        if(!$this->cuitValidation($this->cuit)) throw new ContabiliumException('CUIT_LENGTH_ERROR');
+        
+        $newMap = [];
+
+        foreach($this->map() as $key => $value){
+            if($this?->{$key} !== null){
+                $newMap[$value] = $this->{$key};
+            }else{
+                $newMap[$value] = null;
+            }
+        }
+
+        $this->request->replace([]);
+        $this->json->replace([]);
+
+        $this->request->replace($newMap);
+        $this->json->replace($newMap);
+    }
+
+    public function failedValidation(Validator $validator)
+    {
+        throw new ContabiliumValidatorException($validator);
+    }
+    
+    private function map(){      
+        return [
+            'bussinesName' => 'razonSocial',
+            'cuit' => 'cuit',
+            'taxCategory' => 'condicionIva',
+            'personality' => 'personeria',
+            'email' => 'email',
+            'password' => 'pwd',
+            'state' => 'idProvincia',
+            'city' => 'idCiudad',
+            'address' => 'domicilio',
+            'floor' => 'pisoDepto'
+        ];      
+    }
+}
