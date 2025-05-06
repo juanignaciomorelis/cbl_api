@@ -44,7 +44,7 @@ class CurrencyService{
             $existActivation = $this->existActivation($activations, $userId);
 
             if ($existActivation) {
-                return throw new ContabiliumException("BICURRENCY_PENDING_ACTIVATION");
+                throw new ContabiliumException("BICURRENCY_PENDING_ACTIVATION");
             } else {
                 //No hay ninguna activacion para el usuario
                 return $this->bicurrencyRepository->sadd($userId, $country, $email);
@@ -75,7 +75,7 @@ class CurrencyService{
         });
 
         if (!empty($bicurrency) && isset($bicurrency[0]['enabled']) && $bicurrency[0]['enabled'])
-            return throw new ContabiliumException("BICURRENCY_PREVIOUSLY_ACTIVE");
+            throw new ContabiliumException("BICURRENCY_PREVIOUSLY_ACTIVE");
     }
     
     private function existActivation($activations, $userId)
