@@ -323,4 +323,15 @@ class ReceiptRepository
             ->orderBy('FechaComprobante', 'DESC')
             ->first();
     }
+
+    public function getLockedReceipt(int $receiptId): ?Receipt
+    {
+        return DB::transaction(function () use ($receiptId) {
+            return Receipt::query()
+                ->where('id', $receiptId)
+                ->lockForUpdate()
+                ->first();
+        });
+    }
+
 }
