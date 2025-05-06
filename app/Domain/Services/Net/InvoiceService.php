@@ -91,7 +91,7 @@ class InvoiceService
 
         $lockedReceipt->update(['Numero' => 0]);
         Log::error("Error al intentar emitir la FE: " . $exception->getMessage(), [
-            'receiptId' => $receipt->IDComprobante,
+            'receiptId' => $lockedReceipt->IDComprobante,
             'error' => $exception
         ]);
         return ['error' => 'Error al intentar emitir la FE: ' . $exception->getMessage()];

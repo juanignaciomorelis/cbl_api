@@ -328,7 +328,7 @@ class ReceiptRepository
     {
         return DB::transaction(function () use ($receiptId) {
             return Receipt::query()
-                ->where('id', $receiptId)
+                ->where('IDComprobante', $receiptId)
                 ->lockForUpdate()
                 ->first();
         });
