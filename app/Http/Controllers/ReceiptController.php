@@ -185,6 +185,11 @@ class ReceiptController extends Controller
 
     public function createCreditNote(int $associatedReceiptId, Request $request)
     {
+        $request->validate([
+            'observations' => 'string|max:255',
+            'issue' => 'boolean',
+        ]);
+
         $response = $this->receiptService->createCreditNote(
             $associatedReceiptId,
             $request->input('observations'),
