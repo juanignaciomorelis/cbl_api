@@ -3,16 +3,19 @@
 namespace App\Domain\Services\Net;
 
 use App\Models\Receipt;
-use Dompdf\Exception;
+use App\Repositories\Mssql\ReceiptRepository;
 use GuzzleHttp\Promise\PromiseInterface;
 use Illuminate\Http\Client\RequestException;
 use Illuminate\Http\Client\Response;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 
 class InvoiceService
 {
+
+    public function __construct(private readonly ReceiptRepository $receiptRepository)
+    {
+    }
 
     /**
      * Sends a request to emit a receipt using the specified receipt ID.
@@ -26,52 +29,17 @@ class InvoiceService
             return [];
         }
 
-        /*try {
+        try {
             $apiResponse = Http::net()->get("api/comprobantes/emitirFE?id={$receipt->IDComprobante}");
-            return self::handleResponse($apiResponse, $receipt);
+            return $this->handleResponse($apiResponse, $receipt);
         } catch (\Throwable $exception) {
-            return self::logErrorAndFormatResponse($exception, $receipt);
-        }*/
+            return $this->logErrorAndFormatResponse($exception, $receipt);
+        }
+    }
 
-        return DB::transaction(function () use ($receipt) {
-            try {
-                // Obtener el comprobante con bloqueo para actualización
-                $lockedReceipt = Receipt::query()->lockForUpdate()->find($receipt->IDComprobante);
-
-                if (!$lockedReceipt) {
-                    return ['error' => 'No se pudo obtener el comprobante para actualización'];
-                }
-
-                if (self::isReceiptAlreadyEmitted($lockedReceipt)) {
-                    return [];
-                }
-
-                $apiResponse = Http::net()->get("api/comprobantes/emitirFE?id={$lockedReceipt->IDComprobante}");
-
-                if ($apiResponse->failed()) {
-                    // Si la solicitud falla, asegurarse de que el número se establezca a 0
-                    $lockedReceipt->update(['Numero' => 0]);
-                    Log::warning("Error al emitir comprobante: " . $apiResponse->body(), [
-                        'receiptId' => $lockedReceipt->IDComprobante,
-                        'status' => $apiResponse->status()
-                    ]);
-                    return ['errors' => $apiResponse->json('Description') ?? 'Error en la emisión del comprobante'];
-                }
-
-                // Si la emisión es exitosa, retornar la respuesta
-                return $apiResponse->json();
-
-            } catch (\Throwable $exception) {
-                // Si ocurre cualquier error, asegurarse de que el número se establezca a 0
-                $receipt->update(['Numero' => 0]);
-                Log::error("Error al intentar emitir la FE: " . $exception->getMessage(), [
-                    'receiptId' => $receipt->IDComprobante,
-                    'error' => $exception
-                ]);
-                return ['error' => 'Error al intentar emitir la FE: ' . $exception->getMessage()];
-            }
-        }, 3);
-
+    public function delete(int $id): void
+    {
+        Http::net()->delete("api/comprobantes/{$id}");
     }
 
     /**
@@ -99,23 +67,33 @@ class InvoiceService
     /**
      * @throws RequestException
      */
-    private static function handleResponse(Response|PromiseInterface $apiResponse, Receipt $receipt): array
+    private function handleResponse(Response|PromiseInterface $apiResponse, Receipt $receipt): array
     {
         if ($apiResponse->failed()) {
-            $receipt->update(['Numero' => 0]);
+
+            $lockedReceipt = $this->receiptRepository->getLockedReceipt($receipt->IDComprobante);
+            if (!$lockedReceipt) {
+                return ['errors' => 'Receipt not found'];
+            }
+
+            $lockedReceipt->update(['Numero' => 0]);
             return ['errors' => $apiResponse->json('Description')];
         }
         return $apiResponse->json();
     }
 
-    private static function logErrorAndFormatResponse(\Throwable $exception, Receipt $receipt): array
+    private function logErrorAndFormatResponse(\Throwable $exception, Receipt $receipt): array
     {
-        $receipt->update(['Numero' => 0]);
+        $lockedReceipt = $this->receiptRepository->getLockedReceipt($receipt->IDComprobante);
+        if (!$lockedReceipt) {
+            return ['errors' => 'Receipt not found'];
+        }
+
+        $lockedReceipt->update(['Numero' => 0]);
         Log::error("Error al intentar emitir la FE: " . $exception->getMessage(), [
             'receiptId' => $receipt->IDComprobante,
             'error' => $exception
         ]);
         return ['error' => 'Error al intentar emitir la FE: ' . $exception->getMessage()];
     }
-
 }

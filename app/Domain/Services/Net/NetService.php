@@ -43,9 +43,10 @@ class NetService
         }
 
         $cacheKey = 'net_service_access_token_user_' . $authenticatedUser->IDUsuario;
+        $tokenData = self::fetchTokenFromNetService($authenticatedUser);
 
-        return Cache::remember($cacheKey, now()->addMinutes(self::CACHE_EXPIRATION_MINUTES), function () use ($authenticatedUser) {
-            return self::fetchTokenFromNetService($authenticatedUser);
+        return Cache::remember($cacheKey, now()->addMinutes($tokenData['expires_in']), function () use ($authenticatedUser, $tokenData) {
+            return $tokenData['access_token'];
         });
     }
 
@@ -53,10 +54,10 @@ class NetService
      * Makes a request to the .NET service to fetch an access token for the given user.
      *
      * @param Usuario $authenticatedUser
-     * @return string The access token.
+     * @return array The access token.
      * @throws ContabiliumException
      */
-    private static function fetchTokenFromNetService(Usuario $authenticatedUser): string
+    private static function fetchTokenFromNetService(Usuario $authenticatedUser): array
     {
         $response = self::httpClient()->asForm()->post('token', [
             'grant_type' => 'client_credentials',
@@ -69,6 +70,9 @@ class NetService
             throw new ContabiliumException('INTERNAL_CODE_ERROR', "Error connecting to .NET service: " . $response->body());
         }
 
-        return $response->json('access_token');
+        return [
+            'access_token' => $response->json('access_token'),
+            'expires_in' => $response->json('expires_in')
+        ];
     }
 }

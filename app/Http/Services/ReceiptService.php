@@ -6,7 +6,6 @@ use App\Domain\DTO\Ar\InvoiceTaxesDTO;
 use App\Domain\DTO\InvoiceDetailDTOInterface;
 use App\Domain\DTO\InvoiceDTOInterface;
 use App\Domain\DTO\ReceiptHandler;
-use App\Domain\DTO\VATCalculator;
 use App\Domain\Services\Net\InvoiceService;
 use App\Domain\Services\Stock\Contracts\StockServiceFactoryInterface;
 use App\Domain\Services\Stock\SaleStockServiceFactory;
@@ -60,7 +59,6 @@ class ReceiptService extends Service
         private readonly SeatService          $seatService,
         private readonly InvoiceService       $invoiceService,
         private readonly ReceiptHandler       $receiptHandler,
-        private readonly VATCalculator      $vatCalculator,
     )
     {
         parent::__construct();
