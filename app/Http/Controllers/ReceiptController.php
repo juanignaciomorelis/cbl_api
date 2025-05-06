@@ -43,7 +43,10 @@ class ReceiptController extends Controller
     }
 
     /**
-     * @throws Throwable
+     * Retrieve and return a collection of receipts based on the request parameters.
+     *
+     * @param ReceiptParameterRequest $request The incoming request containing query parameters for receipt retrieval.
+     * @return ReceiptCollection A collection of receipts with additional user data.
      */
     public function index(ReceiptParameterRequest $request): ReceiptCollection
     {
@@ -174,7 +177,13 @@ class ReceiptController extends Controller
         }
     }
 
-    public function getNextNumber(GetNextReceiptNumberRequest $request)
+    /**
+     * Retrieve the next receipt number based on the provided request parameters.
+     *
+     * @param GetNextReceiptNumberRequest $request The incoming request containing receipt type and sale point ID.
+     * @return string The next available receipt number.
+     */
+    public function getNextNumber(GetNextReceiptNumberRequest $request): string
     {
         return $this->receiptService->getNextReceiptNumber(
             $request->input('typeReceipt'),
@@ -183,6 +192,16 @@ class ReceiptController extends Controller
         );
     }
 
+    /**
+     * Create a credit note for the specified associated receipt.
+     *
+     * Validates the request data before processing. Ensures the associated receipt is properly issued.
+     * If the creation of the credit note fails, a response with an appropriate error message is returned.
+     *
+     * @param int $associatedReceiptId The ID of the associated receipt for which to create the credit note.
+     * @param Request $request The incoming request containing necessary data to create the credit note.
+     * @throws Throwable
+     */
     public function createCreditNote(int $associatedReceiptId, Request $request)
     {
         $request->validate([
@@ -200,9 +219,7 @@ class ReceiptController extends Controller
             $request->boolean('issue'),
         );
 
-        if (empty($response)) {
-            return response()->json(['message' => 'El comprobante no se encuentra emitido.'], 422);
-        }
+        throw_if(empty($response), ContabiliumException::class, 'ELECTRONIC_RECEIPT_MISSING');
 
         return response(
             new CreateOrUpdateReceiptResource($response['receipt'], data: Arr::except($response, 'receipt')),

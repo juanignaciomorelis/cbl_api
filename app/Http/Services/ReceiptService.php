@@ -215,7 +215,8 @@ class ReceiptService extends Service
 
     public function delete(int $id): void
     {
-        $this->receiptRepository->delete($id);
+        $this->invoiceService->delete($id);
+        //$this->receiptRepository->delete($id);
     }
 
     public function getNextReceiptNumber(string $type, int $userId, int $salePointId): string
