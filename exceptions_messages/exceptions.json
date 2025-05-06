@@ -140,5 +140,6 @@
     "RECEIPT_MODIFICATION_NOT_ALLOWED": "The receipt cannot be modified.",
     "REQUEST_EMPTY": "The request is empty.",
     "NC_ALREADY_EXISTS": "The credit note already exists.",
-    "INVALID_RECEIPT_TYPE": "The receipt type is invalid."
+    "INVALID_RECEIPT_TYPE": "The receipt type is invalid.",
+    "ELECTRONIC_RECEIPT_MISSING": "The associated receipt is NOT electronically issued."
 }
