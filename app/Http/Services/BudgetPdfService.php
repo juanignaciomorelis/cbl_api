@@ -599,7 +599,7 @@ class BudgetPdfService {
                 <tr height="'.$item['itemHeight'].'" valign="middle"  class="itemsTableRow">
                     <td height="'.$item['itemHeight'].'" width="70" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$item['quantity'].'</td>
                     <td width="60" height="'.$item['itemHeight'].'" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$code.'</td>
-                    <td width="188" height="'.$item['itemHeight'].'" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$item['description'].'</td>
+                    <td width="188" height="'.$item['itemHeight'].'" valign="middle" align="left" class="noSpacingItem itemsTableData">'.$item['description'].'</td>
                     <td width="94" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$unitPriceNumber.'</td>
                     <td width="40" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$item['iva'].' % </td>
                     <td width="35" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$item['bonus'].' %</td>
