@@ -79,7 +79,12 @@ class InvoiceService
             $lockedReceipt->update(['Numero' => 0]);
             return ['errors' => $apiResponse->json('Description')];
         }
-        return $apiResponse->json();
+
+        $responseJson = $apiResponse->json();
+
+        $receipt->update(['ObservacionesAfip' => $responseJson['ObservacionesAFIP'] ?? null]);
+
+        return $responseJson;
     }
 
     private function logErrorAndFormatResponse(\Throwable $exception, Receipt $receipt): array
