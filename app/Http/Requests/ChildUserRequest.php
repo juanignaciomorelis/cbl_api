@@ -19,13 +19,19 @@ class ChildUserRequest extends FormRequest
 
     public function authorize()
     {
-        if (!JWTAuth::parentId() && JWTAuth::type() === 'A' 
+        if (!JWTAuth::parentId() && JWTAuth::type() === 'A'
             && (JWTAuth::hasPlan("Enterprise")
             || JWTAuth::hasPlan("Full")
-            || JWTAuth::hasPlan("Pro")))
+            || JWTAuth::hasPlan("FullNew")
+            || JWTAuth::hasPlan("Pro")
+            || JWTAuth::hasPlan("ProNew")
+            || JWTAuth::hasPlan("Contable")
+            || JWTAuth::hasPlan("Free")
+            || JWTAuth::hasPlan("Standard")
+            || JWTAuth::hasPlan("Basic"))) //TODO: Validar plan basic
             return true;
     }
-    
+
     protected function failedAuthorization()
     {
         throw new ContabiliumException('UNAUTHORIZED');
@@ -52,8 +58,8 @@ class ChildUserRequest extends FormRequest
             'personality' => [Rule::in(config('user.personality')), 'required', 'string', 'max:1'],
             'email' => 'required|email',
             'password' => 'required|string|max:20',
-            'state' => 'required|int',
-            'city' => 'required|int',
+            'stateId' => 'required|int',
+            'cityId' => 'required|int',
             'address' => 'required|string|max:100',
             'floor' => 'nullable|string|max:10'
         ];
@@ -84,7 +90,7 @@ class ChildUserRequest extends FormRequest
     {
         throw new ContabiliumValidatorException($validator);
     }
-    
+
     private function map(){      
         return [
             'bussinesName' => 'razonSocial',
@@ -93,8 +99,8 @@ class ChildUserRequest extends FormRequest
             'personality' => 'personeria',
             'email' => 'email',
             'password' => 'pwd',
-            'state' => 'idProvincia',
-            'city' => 'idCiudad',
+            'stateId' => 'idProvincia',
+            'cityId' => 'idCiudad',
             'address' => 'domicilio',
             'floor' => 'pisoDepto'
         ];      
