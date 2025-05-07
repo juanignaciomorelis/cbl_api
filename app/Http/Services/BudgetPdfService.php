@@ -122,14 +122,10 @@ class BudgetPdfService {
 
             return $bd->Cantidad * (($unitPrice * $bd->Bonificacion) / 100);
         });
-        
-        $observation = str_contains(($repository?->Observaciones ?? ''), ($repository->user?->ObservacionesPresupuestos ?? ''))
-                     ? $repository?->Observaciones
-                     : trim(($repository?->Observaciones ?? '') . PHP_EOL . ($repository->user?->ObservacionesPresupuestos ?? ''));
 
         $observations = $this->makeObservations(
                 $repository->currency->IDMonedaBase,
-                $observation,
+                $repository->Observaciones ?? '',
                 $repository->ImporteTotalNeto,
                 $repository->TipoDeCambio
         );
@@ -797,7 +793,6 @@ class BudgetPdfService {
     }
     
     private function makeObservations(int $currencyBudgetDefault, ?string $observation, float $ImporteTotalNeto, float $TipoDeCambio){
-
         //Moneda por defecto del usuario
         $currencyUserDefault = (int)JWTAuth::user()->currencies->where('PorDefecto',1)->first()->IDMonedaBase;
         
@@ -807,12 +802,18 @@ class BudgetPdfService {
                 ->first()
                 ->IDMonedaBase;
 
-        //Mensaje de la observacion
-        if ($currencyBudgetDefault == $currencyId) {
-            $observationMessage = $observation ? $observation : JWTAuth::user()->ObservacionesPresupuestos; //Observacion local
+        //Observación multimoneda
+        if ($currencyBudgetDefault !== $currencyId) {
+            $multyCurrencyObservation = JWTAuth::user()->config->firstWhere('Nombre', 'ObservacionesPresupuestoMultiMoneda')?->Valor ?? '';
+            
+            $observationMessage = str_contains(($observation ?? ''), ($multyCurrencyObservation ?? ''))
+                                ? $observation
+                                : trim(($multyCurrencyObservation ?? '') . PHP_EOL . ($observation ?? ''));
         } else {
-            $observationMessage = JWTAuth::user()->config->firstWhere('Nombre', 'ObservacionesPresupuestoMultiMoneda')->Valor; //Observacion bimoneda
+            $observationMessage = $observation;
         }
+
+        if (empty($observationMessage)) return '';
 
         //Pone el monto numerico del presupuesto
         if(strpos($observationMessage, '<montopresupuesto>')) $montopresupuesto = $ImporteTotalNeto;
@@ -825,13 +826,11 @@ class BudgetPdfService {
         if(strpos($observationMessage, '<tipodecambio>')) $tipodecambioObs = $TipoDeCambio;
 
         // Reemplazo de los marcadores de la observacion
-        $observations = str_replace(
+        return str_replace(
                 ['<montopresupuesto>', '<montofc_sec>', '<tipodecambio>'],
                 [$montopresupuesto ?? 0, $montofc ?? 0, $tipodecambioObs ?? 0],
                 $observationMessage
         );
-
-        return $observations;
    }
 
 }
