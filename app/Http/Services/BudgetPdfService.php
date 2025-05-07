@@ -603,7 +603,8 @@ class BudgetPdfService {
             // Para usuarios de Chile o cuando la condición de IVA no es 'MO', 'EX' o 'PEQUY',
             // se debe mostrar el precio unitario sin IVA y el importe total con IVA
             if (JWTAuth::country() == 'cl' || !in_array($this->ivaCondition, ['MO', 'EX', 'PEQUY']))
-                [$unitPriceNumber, $totalNumber] = [$totalNumber, $unitPriceNumber];
+                $unitPriceNumber = number_format(round($item['unitPrice'], $this->decimals), $this->decimals, ',', '.');
+                
 
             $html .= '
                 <tr height="'.$item['itemHeight'].'" valign="middle"  class="itemsTableRow">
