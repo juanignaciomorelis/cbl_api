@@ -711,7 +711,7 @@ class UserService
 
         } catch (Exception $ex) {
             DB::rollBack();
-            Log::info('storeBudget_code_error', [$ex->getMessage()]); //TODO: modificar
+            Log::info('storeChildUser_code_error', [$ex->getMessage()]);
             return false;
         }
     }

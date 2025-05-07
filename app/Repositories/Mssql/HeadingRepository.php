@@ -50,7 +50,7 @@ class HeadingRepository extends Heading{
         $query = Heading::create([
             'Nombre' => 'General',
             'Activo' => true,
-            'IDRubroPadre' => $parentId,
+            'IDRubroPadre' => null,
             'IDUsuario' => $userId
         ]);
         
