@@ -23,6 +23,8 @@ return [
             'rojo' => '#FF4B21',
             'verde' => '#B6DF89',
             'minimal' => '#FFF', //Blanco 100%
-        ]
+        ],
+        'conceptWidth' => 60,
+        'descriptionWidth' => 188,
     ],
 ];

@@ -14,10 +14,14 @@ class ExportPdfService
 
     protected $pdf;
     protected int $budgetHeight;
+    protected int $conceptWidth;
+    protected int $descriptionWidth;
     protected int $tableHeight;
 
     public function __construct(){
         $this->budgetHeight = config('previewpdf.budget.itemsHeight');
+        $this->conceptWidth = config('previewpdf.budget.conceptWidth');
+        $this->descriptionWidth = config('previewpdf.budget.descriptionWidth');
         $this->pdf  = new Fpdi();
 
         $this->pdf->setAutoPageBreak(true, 0);
@@ -50,11 +54,11 @@ class ExportPdfService
         $header = $budgetPreview->htmlHeader($data['header']);
         $footer = $budgetPreview->htmlFooter($data['footer'], $personalized);
 
-        $budgets = $this->arrayChunky($data['budgets'], $this->budgetHeight, 188, 60);
+        $budgets = $this->arrayChunky($data['budgets'], $this->budgetHeight, $this->conceptWidth, $this->descriptionWidth);
         $this->tableHeight = $budgets[1];
         unset($budgets[1]);
         $budgets = $budgets[0];
-        
+
         $last = 0;
         foreach ($budgets as $budget){
             $this->pdf->AddPage('P', 'A4');
