@@ -602,7 +602,7 @@ class BudgetPdfService {
             if (JWTAuth::country() == 'cl' || !in_array($this->ivaCondition, ['MO', 'EX', 'PEQUY']))
                 $unitPriceNumber = number_format(round($item['unitPrice'], $this->decimals), $this->decimals, ',', '.');
                 
-
+            $bonusHtml = rtrim(rtrim(number_format($item['bonus'], 2, ',', ''),'0'), ',');
             $html .= '
                 <tr height="'.$item['itemHeight'].'" valign="middle"  class="itemsTableRow">
                     <td height="'.$item['itemHeight'].'" width="70" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$item['quantity'].'</td>
@@ -802,6 +802,7 @@ class BudgetPdfService {
     
     private function makeObservations(int $currencyBudgetDefault, ?string $observation, float $ImporteTotalNeto, float $TipoDeCambio){
         if ($observation) $observation = substr($observation, 0,500);
+        
         //Moneda por defecto del usuario
         $currencyUserDefault = (int)JWTAuth::user()->currencies->where('PorDefecto',1)->first()->IDMonedaBase;
         
@@ -813,7 +814,8 @@ class BudgetPdfService {
 
         //Observación multimoneda
         if ($currencyBudgetDefault !== $currencyId) {
-            $multyCurrencyObservation = JWTAuth::user()->config->firstWhere('Nombre', 'ObservacionesPresupuestoMultiMoneda')?->Valor ?? '';
+            $multyCurrencyObservation = (JWTAuth::user()->config->firstWhere('Nombre', 'ObservacionesPresupuestoMultiMoneda')?->Valor ?? '');
+            $multyCurrencyObservation = substr($multyCurrencyObservation, 0,500);
             
             $observationMessage = str_contains(($observation ?? ''), ($multyCurrencyObservation ?? ''))
                                 ? $observation
@@ -835,11 +837,13 @@ class BudgetPdfService {
         if(strpos($observationMessage, '<tipodecambio>')) $tipodecambioObs = $TipoDeCambio;
 
         // Reemplazo de los marcadores de la observacion
-        return str_replace(
+        $observation = str_replace(
                 ['<montopresupuesto>', '<montofc_sec>', '<tipodecambio>'],
                 [$montopresupuesto ?? 0, $montofc ?? 0, $tipodecambioObs ?? 0],
                 $observationMessage
         );
+
+        return substr($observation, 0,500);
    }
 
 }
