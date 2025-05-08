@@ -57,6 +57,17 @@ return [
     'url' => env('APP_URL', 'http://localhost'),
 
     'asset_url' => env('ASSET_URL'),
+    
+    'prod_url' => 'https://app.contabilium.com',
+    
+     /*
+    |--------------------------------------------------------------------------
+    | Countries Code
+    |--------------------------------------------------------------------------
+    |
+    */
+    
+    'countries' => ['ar', 'cl', 'uy'],
 
     /*
     |--------------------------------------------------------------------------
@@ -225,6 +236,4 @@ return [
         'Excel' => Maatwebsite\Excel\Facades\Excel::class,
     ])->toArray(),
 
-
-    'countries' => ['ar', 'cl', 'uy']
 ];

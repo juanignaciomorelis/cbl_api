@@ -5,6 +5,7 @@ namespace App\Http\Services;
 use App\Traits\PreviewPDFTrait;
 use App\Traits\fileManagementTrait;
 use setasign\Fpdi\Tcpdf\Fpdi;
+use App\Providers\Addons\Facades\JWTAuth;
 
 class ExportPdfService
 {
@@ -126,7 +127,7 @@ class ExportPdfService
 
     private function personalizedPreview($last = 0, $templateNombre){
 
-        $tempFile = $this->getFileBudgetTemplatePersonalized($last, $templateNombre);
+        $tempFile = $this->getFileBudgetTemplatePersonalized($last, $templateNombre, JWTAuth::country());
 
         $this->pdf->setSourceFile($tempFile);
         $tplId = $this->pdf->importPage(1);
