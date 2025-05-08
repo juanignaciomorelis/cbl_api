@@ -500,8 +500,8 @@ class BudgetPdfService {
     }
     
     private function totalHTMLMake($footer, $symbol, $title){
-        return !(int)$footer ? '' 
-                             : '<tr><td height="12" align="right" class="footerTableNumber"><p>'. $title .': '. $symbol . $footer .'</p></td></tr>';
+        return !(int)$footer ? ''
+                             : '<tr><td height="12" align="right" class="footerTableNumber"><p>'. $title .': '. $symbol.' '. $footer .'</p></td></tr>';
     }
 
     private function ivasFooter($values = null) : string {
