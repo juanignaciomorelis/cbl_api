@@ -72,8 +72,14 @@ class KardexRepository{
         $internalCost = Concept::where('IDConcepto', $conceptId)->value('CostoInterno');
         [$quantity, $total, $ppp] = $this->getPreviousValues($conceptId, $startDate);
 
+        // Variables para almacenar los valores calculados sin actualizar los registros
+        $lastItem = null;
+        $finalPPP = $ppp;
+        $finalTotal = $total;
+        $finalUnitPrice = $ppp;
+
         foreach ($kardexItems as $item) {
-            [$ppp, $total, $unitPrice] = $this->calculateValues(
+            [$calculatedPPP, $calculatedTotal, $calculatedUnitPrice] = $this->calculateValues(
                 $item,
                 $quantity,
                 $total,
@@ -83,8 +89,18 @@ class KardexRepository{
                 $internalCost
             );
 
-            $this->updateKardexItem($item, $total, $unitPrice, $ppp);
             $quantity = $item->Cantidad;
+
+            // Guardar referencia al último ítem
+            $lastItem = $item;
+            $finalPPP = $calculatedPPP;
+            $finalTotal = $calculatedTotal;
+            $finalUnitPrice = $calculatedUnitPrice;
+        }
+
+        if ($lastItem) {
+            // Actualizar el último ítem con los valores calculados
+            $this->updateKardexItem($lastItem, $finalTotal, $finalUnitPrice, $finalPPP);
         }
     }
 
@@ -232,7 +248,7 @@ class KardexRepository{
 
     private function calculateNewTotal($item, $total): float
     {
-        if (in_array($item->TipoMovimiento, [MoveType::Purchase->value, MoveType::Receipt->value])) {
+        if (MoveType::valueIn($item->TipoMovimiento, [MoveType::Purchase, MoveType::Receipt])) {
             return $total + $item->Cantidad;
         }
         return $item->Cantidad;
@@ -274,5 +290,4 @@ class KardexRepository{
             'PPP' => $ppp
         ]);
     }
-
 }

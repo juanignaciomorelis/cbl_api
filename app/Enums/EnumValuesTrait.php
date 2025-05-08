@@ -31,4 +31,13 @@ trait EnumValuesTrait
         }
         return in_array(strtoupper($type), self::values());
     }
+
+    public static function valueIn(string $value, array $enums): bool
+    {
+        if (empty($enums)) {
+            return false;
+        }
+
+        return in_array($value, array_map(fn($enum) => $enum->value, $enums));
+    }
 }
