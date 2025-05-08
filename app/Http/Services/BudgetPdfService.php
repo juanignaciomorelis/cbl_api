@@ -635,7 +635,7 @@ class BudgetPdfService {
             }
             
             if (!$personalized) {
-                if ($item == end($items) && !isset($item['isLast'])){
+                if ($item == end($items) && !isset($item['isBeforeLast']) && !isset($item['isLast'])){
                     $html .='
                          <tr height="15" class="noSpacing">
                             <td align="center" colspan="7" height="15" class="noSpacing">
