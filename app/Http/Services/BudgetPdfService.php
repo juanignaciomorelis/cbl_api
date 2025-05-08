@@ -804,6 +804,7 @@ class BudgetPdfService {
     }
     
     private function makeObservations(int $currencyBudgetDefault, ?string $observation, float $ImporteTotalNeto, float $TipoDeCambio){
+        if ($observation) $observation = substr($observation, 0,500);
 
         //Moneda por defecto del usuario
         $currencyUserDefault = (int)JWTAuth::user()->currencies->where('PorDefecto',1)->first()->IDMonedaBase;
