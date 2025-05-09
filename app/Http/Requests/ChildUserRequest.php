@@ -9,6 +9,7 @@ use App\Repositories\Mongo\LimitationsMongoRepository;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\Rules\Password;
 use App\Repositories\Mssql\UsuarioAddinRepository;
 use App\Enums\AddinsEnum;
 use \App\Traits\CuitTrait;
@@ -57,7 +58,7 @@ class ChildUserRequest extends FormRequest
             'taxCategory' => [Rule::in(config('user.taxCategory')), 'required', 'string'],
             'personality' => [Rule::in(config('user.personality')), 'required', 'string', 'max:1'],
             'email' => 'required|email',
-            'password' => 'required|string|max:20',
+            'password' => ['required', 'string', 'min:8', 'max:20', 'regex:/^(?=.*[a-z])(?=.*[A-Z])(?=.*[\W_]).+$/'],
             'stateId' => 'required|int',
             'cityId' => 'required|int',
             'address' => 'required|string|max:100',
