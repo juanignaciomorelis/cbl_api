@@ -617,33 +617,33 @@ class UserService
                 ->first();
     }
     
-    public function createChildUser($request)
+    public function createChildUser($payload)
     {
         //Validaciones
-        if($this->mailExists($request->email, $request->country))
+        if($this->mailExists($payload->email, $payload->country))
                 throw new ContabiliumException('USER_EMAIL_EXIST');
 
-        if(Usuario::on($request->country)->where('CUIT', $request->cuit)->first())
+        if(Usuario::on($payload->country)->where('CUIT', $payload->cuit)->first())
                 throw new ContabiliumException('USER_CUIT_EXIST');
 
-        if(!$this->exceedsCompanyLimit($request->country, $request->userId, $request->parentId, $request->planId))
+        if(!$this->exceedsCompanyLimit($payload->country, $payload->userId, $payload->parentId, $payload->planId))
                 throw new ContabiliumException('USER_COMPANY_LIMIT');
 
-        if(!City::on($request->country)->where('IDCiudad', $request->idCiudad)->first())
+        if(!City::on($payload->country)->where('IDCiudad', $payload->idCiudad)->first())
                 throw new ContabiliumException('USER_CITY_NOT_EXIST');
 
-        if(!Province::on($request->country)->where('IDProvincia', $request->idProvincia)->first())
+        if(!Province::on($payload->country)->where('IDProvincia', $payload->idProvincia)->first())
                 throw new ContabiliumException('USER_STATE_NOT_EXIST');
 
-        if(City::on($request->country)->where('IDCiudad', $request->idCiudad)->first()->IDProvincia != $request->idProvincia)
+        if(City::on($payload->country)->where('IDCiudad', $payload->idCiudad)->first()->IDProvincia != $payload->idProvincia)
                 throw new ContabiliumException('USER_CITYANDSTATE_NOT_MATCH');
 
         try {
             DB::beginTransaction();
             //Usuario
-            $currentUser = Usuario::on($request->country)->where('IDUsuario', $request->userId)->first();
+            $currentUser = Usuario::on($payload->country)->where('IDUsuario', $payload->userId)->first();
             $userRepository = new UserRepository();
-            $user = $userRepository->createChildUser($request, $currentUser);
+            $user = $userRepository->createChildUser($payload, $currentUser);
 
             //Moneda
             $currencyRepository = new CurrencyRepository(); 
@@ -651,61 +651,61 @@ class UserService
             $currency = $currencyRepository->createCurrencyByUserId($user->IDUsuario, $currencyBaseId);
 
             //Punto de venta
-            $salesPointRepository = new PuntosDeVentaRepository($user->IDUsuario, $request->country);
+            $salesPointRepository = new PuntosDeVentaRepository($user->IDUsuario, $payload->country);
             $salesPoint = $salesPointRepository->createFromRegister(1);
 
             $salePointTwo = false;
 
-            if (str_starts_with((string)$request->cuit, '30')) {
+            if (str_starts_with((string)$payload->cuit, '30')) {
                 $salePointTwo = $salesPointRepository->createFromRegister(2, false);
             }
 
             //Rubros
             $headingRepository = new HeadingRepository();
-            $headingRepository->createHeadingWithIdUser($user->IDUsuario, $request->userId);
+            $headingRepository->createHeadingWithIdUser($user->IDUsuario, $payload->userId);
 
             //Inventarios
-            $inventoriesRepository = new InventariosRepository($user->IDUsuario, null, $request->country);
+            $inventoriesRepository = new InventariosRepository($user->IDUsuario, null, $payload->country);
             $inventory = $inventoriesRepository->create($currentUser->IDProvincia, $currentUser->IDCiudad, $user->Telefono);
 
             //Cajas
-            $checkoutRepository = new CajasRepository($user->IDUsuario, $request->country);
+            $checkoutRepository = new CajasRepository($user->IDUsuario, $payload->country);
             $checkouts = $checkoutRepository->create($currency->IDMoneda);
 
             //Bancos
-            $banksRepository = new BancosRepository($user->IDUsuario, $request->country);
+            $banksRepository = new BancosRepository($user->IDUsuario, $payload->country);
             $banksRepository->createInitial($currency->IDMoneda);
 
             //Condiciones de venta
-            $saleConditionsRepository = new CondicionesVentaRepository($user->IDUsuario, $request->country);
+            $saleConditionsRepository = new CondicionesVentaRepository($user->IDUsuario, $payload->country);
             $saleConditionsRepository->createInitial($checkouts->IDCaja);
 
             //Usuarios Adicionales
-            $additionalUsersRepository = new UsuariosAdicionalesRepository($user->IDUsuario, $request->country);
-            $additionalUser = $additionalUsersRepository->createAdditionalUser($request->email, $request->pwd);
+            $additionalUsersRepository = new UsuariosAdicionalesRepository($user->IDUsuario, $payload->country);
+            $additionalUser = $additionalUsersRepository->createAdditionalUser($payload->email, $payload->pwd);
 
-            $userCompanyRepository = new UsuarioEmpresaRepository($user->IDUsuario, $request->country);
+            $userCompanyRepository = new UsuarioEmpresaRepository($user->IDUsuario, $payload->country);
             $userCompanyRepository->createUserCompany($additionalUser->IDUsuarioAdicional);
 
-            $salePointsAdditionalUserRepository = new SalePointsAdditionalUsersRepository($request->country);
+            $salePointsAdditionalUserRepository = new SalePointsAdditionalUsersRepository($payload->country);
             $salePointsAdditionalUserRepository->createSalePointAdditionalUser($salesPoint->IDPuntoVenta, $additionalUser->IDUsuarioAdicional);
 
             if ($salePointTwo)
                 $salePointsAdditionalUserRepository->createSalePointAdditionalUser($salePointTwo->IDPuntoVenta, $additionalUser->IDUsuarioAdicional);
 
-            $savingAdditionalUserBankRepository = new CajasUsuariosAdicionalesRepository($user->IDUsuario, $request->country);
+            $savingAdditionalUserBankRepository = new CajasUsuariosAdicionalesRepository($user->IDUsuario, $payload->country);
             $savingAdditionalUserBankRepository->createSavingBanks($checkouts->IDCaja, $additionalUser->IDUsuarioAdicional);
 
-            $inventoriesAdditionalUser = new InventoriesAdditionalUsersRepository($request->country);
+            $inventoriesAdditionalUser = new InventoriesAdditionalUsersRepository($payload->country);
             $inventoriesAdditionalUser->createSalePointAdditionalUser($inventory->IDInventario, $additionalUser->IDUsuarioAdicional);
 
-            $limitations = new LimitationsMongoRepository($currentUser->IDUsuario, $request->country);
-            $limitations->addLimitationUsage('cuits', $request->planId);
+            $limitations = new LimitationsMongoRepository($currentUser->IDUsuario, $payload->country);
+            $limitations->addLimitationUsage('cuits', $payload->planId);
 
-            $categoriesRepository = new CategoriesRepository($currentUser->IDUsuario, $request->country);
+            $categoriesRepository = new CategoriesRepository($currentUser->IDUsuario, $payload->country);
             $categoriesRepository->createInitial();
 
-            $userTokenV2 = TokenV2::on($request->country)
+            $userTokenV2 = TokenV2::on($payload->country)
                     ->where('IDUsuario', $currentUser->IDUsuario)
                     ->orderBy('IDToken', 'desc')
                     ->first();
@@ -724,6 +724,25 @@ class UserService
             Log::info('storeChildUser_code_error', [$ex->getMessage()]);
             return false;
         }
+    }
+    
+    public function desactivateChildUser($payload)
+    {
+        $childUserDB = Usuario::on($payload->country)->where('IDUsuario', $payload->putUserId)->first();
+
+        if(!$childUserDB)
+            throw new ContabiliumException('USER_CHILDUSER_NOT_EXIST');
+
+        if($childUserDB->Activo == false)
+                throw new ContabiliumException('USER_CHILDUSER_DESACTIVATE_EXIST');
+
+        if($childUserDB->IDUsuarioPadre != $payload->userId)
+                throw new ContabiliumException('USER_PARENT_DISTINCT');
+
+        $status = false;
+        $date = date('Y-m-d H:i:s');
+        
+        return true;
     }
 
     private function isFromLandingTelecom(Request $request)

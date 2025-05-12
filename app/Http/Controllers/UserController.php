@@ -10,8 +10,8 @@ use App\Http\Services\UserService;
 use App\Http\Resources\AuthResource;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Http\Services\ValidationCodeService;
-
-use App\Http\Requests\ChildUserRequest;
+use App\Http\Requests\ChildUserCreateRequest;
+use App\Http\Requests\ChildUserDesactivateRequest;
 
 
 class UserController extends Controller
@@ -140,9 +140,9 @@ class UserController extends Controller
         return $userService->getObservations(JWTAuth::country(), JWTAuth::id());
     }
     
-    public function addChildUsers(ChildUserRequest $request)
+    public function createChildUser(ChildUserCreateRequest $request)
     {
-        $datosUsuario = $request->merge([
+        $payload = $request->merge([
             'country'  => JWTAuth::country(),
             'userId'   => JWTAuth::id(),
             'parentId' => JWTAuth::parentId(),
@@ -150,6 +150,18 @@ class UserController extends Controller
         ]);
 
         $userService = new UserService();
-        return $userService->createChildUser($datosUsuario);
+        return $userService->createChildUser($payload);
+    }
+    
+    public function desactivateChildUser(ChildUserDesactivateRequest $request, $userId)
+    {
+        $payload = $request->merge([
+            'userId'   => JWTAuth::id(),
+            'country'  => JWTAuth::country(),
+            'putUserId' => $userId
+        ]);
+        
+        $userService = new UserService();
+        return $userService->desactivateChildUser($payload);
     }
 }

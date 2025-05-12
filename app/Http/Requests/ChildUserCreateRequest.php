@@ -14,7 +14,7 @@ use App\Repositories\Mssql\UsuarioAddinRepository;
 use App\Enums\AddinsEnum;
 use \App\Traits\CuitTrait;
 
-class ChildUserRequest extends FormRequest
+class ChildUserCreateRequest extends FormRequest
 {
     use CuitTrait;
 

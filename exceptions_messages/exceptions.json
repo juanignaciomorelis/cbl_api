@@ -147,5 +147,10 @@
     "USER_CITY_NOT_EXIST": "The city does'nt exist.",
     "USER_STATE_NOT_EXIST": "The state does'nt exist.",
     "USER_CITYANDSTATE_NOT_MATCH": "the city and state do'nt match.",
-    "USER_REQUIRED_ERROR": "The field must be required"
+    "USER_REQUIRED_ERROR": "The field must be required.",
+    "USER_ID_NOT_EXIST": "User don't exist.",
+    "USER_CHILDUSERANDPARENTUSER_EQUAL": "The child user is equal to the parent user.",
+    "USER_CHILDUSER_NOT_EXIST": "The child user does not exist.",
+    "USER_CHILDUSER_DESACTIVATE_EXIST": "The child user is currently disabled.",
+    "USER_PARENT_DISTINCT": "This child user does not belong to the user of the logged-in session."
 }
