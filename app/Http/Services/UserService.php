@@ -12,6 +12,8 @@ use App\Models\Usuario;
 use App\Models\UsuarioView;
 use App\Models\UsuariosAdicionales;
 use App\Models\TokenV2;
+use App\Models\City;
+use App\Models\Province;
 
 // Repositories MSSQL
 use App\Repositories\Mssql\BancosRepository;
@@ -621,13 +623,21 @@ class UserService
         if($this->mailExists($request->email, $request->country))
                 throw new ContabiliumException('USER_EMAIL_EXIST');
 
-        if (Usuario::on($request->country)->where('CUIT', $request->cuit)->first())
+        if(Usuario::on($request->country)->where('CUIT', $request->cuit)->first())
                 throw new ContabiliumException('USER_CUIT_EXIST');
-               
-        $companyLimit = $this->exceedsCompanyLimit($request->country, $request->userId, $request->parentId, $request->planId);
-        
-        if ($companyLimit) throw new ContabiliumException('USER_COMPANY_LIMIT');
-        
+
+        if(!$this->exceedsCompanyLimit($request->country, $request->userId, $request->parentId, $request->planId))
+                throw new ContabiliumException('USER_COMPANY_LIMIT');
+
+        if(!City::on($request->country)->where('IDCiudad', $request->idCiudad)->first())
+                throw new ContabiliumException('USER_CITY_NOT_EXIST');
+
+        if(!Province::on($request->country)->where('IDProvincia', $request->idProvincia)->first())
+                throw new ContabiliumException('USER_STATE_NOT_EXIST');
+
+        if(City::on($request->country)->where('IDCiudad', $request->idCiudad)->first()->IDProvincia != $request->idProvincia)
+                throw new ContabiliumException('USER_CITYANDSTATE_NOT_MATCH');
+
         try {
             DB::beginTransaction();
             //Usuario

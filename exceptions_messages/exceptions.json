@@ -143,5 +143,8 @@
     "USER_COMPANY_LIMIT": "You have exceeded the maximum number of companies allowed. If you would like more information, please contact us at (11) 5263-2062.",
     "USER_MIN_ERROR": "Minimum characters required.",
     "USER_MAX_ERROR": "You have exceeded the maximum number of characters allowed.",
-    "USER_REGEX_ERROR": "The password must contain at least 8 characters. At least one number. At least an upper letter. At least lower letter."
+    "USER_REGEX_ERROR": "The password must contain at least 8 characters. At least one number. At least an upper letter. At least lower letter.",
+    "USER_CITY_NOT_EXIST": "The city does'nt exist.",
+    "USER_STATE_NOT_EXIST": "The state does'nt exist.",
+    "USER_CITYANDSTATE_NOT_MATCH": "the city and state do'nt match."
 }
