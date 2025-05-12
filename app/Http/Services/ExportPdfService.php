@@ -21,7 +21,7 @@ class ExportPdfService
 
     public function __construct(){
         $this->budgetHeight = config('previewpdf.budget.itemsHeight');
-        $this->personalizedBudgetHeight = config('previewpdf.budget.ItemsHeight');
+        $this->personalizedBudgetHeight = config('previewpdf.budget.personalizedItemsHeight');
         $this->conceptWidth = config('previewpdf.budget.conceptWidth');
         $this->descriptionWidth = config('previewpdf.budget.descriptionWidth');
         $this->pdf  = new Fpdi();
