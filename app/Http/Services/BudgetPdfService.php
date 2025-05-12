@@ -519,7 +519,7 @@ class BudgetPdfService {
             // Generar la fila de IVA
             $html .= '
             <tr>
-                <td height="12" align="right" class="footerTableData"><p>IVA '.$iva.'%: '.$values['currencySymbol'].''.$total.'</p></td>
+                <td height="12" align="right" class="footerTableData"><p>IVA '.$iva.'%: '.$values['currencySymbol'].' '.$total.'</p></td>
             </tr>';
         }
     
@@ -528,54 +528,57 @@ class BudgetPdfService {
 
 
     public function htmlItems($items, $personalized){
-
+        $tableWidth = $personalized
+                    ? config('previewpdf.budget.tableWidth.personalized') 
+                    : config('previewpdf.budget.tableWidth.default');
+        
         $html = $personalized ? '
         <table cellpadding="3" class="itemsTable itemsTableBody">
             <thead class="itemsTableHead">
                 <tr class="itemsTableRow">
-                    <th width="70" color="white" align="center" class="itemsTableHeader"></th>
-                    <th width="60" color="white" align="center" class="itemsTableHeader"></th>
-                    <th width="188" color="white" align="center" class="itemsTableHeader"></th>
-                    <th width="94" color="white" align="center" class="itemsTableHeader"></th>
-                    <th width="40" color="white" align="center" class="itemsTableHeader"></th>
-                    <th width="35" color="white" align="center" class="itemsTableHeader"></th>
-                    <th width="65" color="white" align="center" class="itemsTableHeader"></th>
+                    <th width="'.$tableWidth['quantityWidth'].'" color="white" align="center" class="itemsTableHeader"></th>
+                    <th width="'.$tableWidth['codeWidth'].'" color="white" align="center" class="itemsTableHeader"></th>
+                    <th width="'.$tableWidth['descriptionWidth'].'" color="white" align="center" class="itemsTableHeader"></th>
+                    <th width="'.$tableWidth['unitPriceWidth'].'" color="white" align="center" class="itemsTableHeader"></th>
+                    <th width="'.$tableWidth['ivaWidth'].'" color="white" align="center" class="itemsTableHeader"></th>
+                    <th width="'.$tableWidth['bonusWidth'].'" color="white" align="center" class="itemsTableHeader"></th>
+                    <th width="'.$tableWidth['totalWidth'].'" color="white" align="center" class="itemsTableHeader"></th>
                 </tr>
             </thead>
             <tbody height="650" class="itemsTableBody">
                  <tr class="noSpacing itemsTableRow" margin="0" height="10">
-                    <td width="70" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="188" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="94" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="35" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="65" class="noSpacing itemsTableData last" margin="0" height="10"></td>
+                    <td width='.$tableWidth['quantityWidth'].' class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width='.$tableWidth['codeWidth'].' class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width='.$tableWidth['descriptionWidth'].' class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width='.$tableWidth['unitPriceWidth'].' class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width='.$tableWidth['ivaWidth'].' class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width='.$tableWidth['bonusWidth'].' class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width='.$tableWidth['totalWidth'].' class="noSpacing itemsTableData last" margin="0" height="10"></td>
                 </tr>
         ' : '
             <table cellpadding="3" class="itemsTable itemsTableBody">
                 <thead class="itemsTableHead">
                     <tr class="itemsTableRow">
-                        <th width="70" color="white" align="center" class="itemsTableHeader">Cantidad</th>
-                        <th width="60" color="white" align="center" class="itemsTableHeader">Código</th>
-                        <th width="188" color="white" align="center" class="itemsTableHeader">Descripción</th>
-                        <th width="94" color="white" align="center" class="itemsTableHeader">Precio unitario</th>
-                        <th width="40" color="white" align="center" class="itemsTableHeader">IVA</th>
-                        <th width="35" color="white" align="center" class="itemsTableHeader">Bonif.</th>
-                        <th width="65" color="white" align="center" class="itemsTableHeader">Importe</th>
+                        <th width='.$tableWidth['quantityWidth'].' color="white" align="center" class="itemsTableHeader">Cantidad</th>
+                        <th width='.$tableWidth['codeWidth'].' color="white" align="center" class="itemsTableHeader">Código</th>
+                        <th width='.$tableWidth['descriptionWidth'].' color="white" align="center" class="itemsTableHeader">Descripción</th>
+                        <th width='.$tableWidth['unitPriceWidth'].' color="white" align="center" class="itemsTableHeader">Precio unitario</th>
+                        <th width='.$tableWidth['ivaWidth'].' color="white" align="center" class="itemsTableHeader">IVA</th>
+                        <th width='.$tableWidth['bonusWidth'].' color="white" align="center" class="itemsTableHeader">Bonif.</th>
+                        <th width='.$tableWidth['totalWidth'].' color="white" align="center" class="itemsTableHeader">Importe</th>
                     </tr>
                 </thead>
             <tbody height="650" class="itemsTableBody">
                  <tr class="noSpacing itemsTableRow" margin="0" height="10">
-                    <td width="70" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="188" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="94" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="35" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="65" class="noSpacing itemsTableData last" margin="0" height="10"></td>
+                    <td width='.$tableWidth['quantityWidth'].' class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width='.$tableWidth['codeWidth'].' class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width='.$tableWidth['descriptionWidth'].' class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width='.$tableWidth['unitPriceWidth'].' class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width='.$tableWidth['ivaWidth'].' class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width='.$tableWidth['bonusWidth'].' class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width='.$tableWidth['totalWidth'].' class="noSpacing itemsTableData last" margin="0" height="10"></td>
                 </tr>';
-        
+
         $noTable = isset($items['noTable']) ? $items['noTable'] : 0;
         unset($items['noTable']);
         foreach ($items as $item) {
@@ -605,13 +608,13 @@ class BudgetPdfService {
             $bonusHtml = rtrim(rtrim(number_format($item['bonus'], 2, ',', ''),'0'), ',');
             $html .= '
                 <tr height="'.$item['itemHeight'].'" valign="middle"  class="itemsTableRow">
-                    <td height="'.$item['itemHeight'].'" width="70" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$item['quantity'].'</td>
-                    <td width="60" height="'.$item['itemHeight'].'" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$code.'</td>
-                    <td width="188" height="'.$item['itemHeight'].'" valign="middle" align="left" class="noSpacingItem itemsTableData">'.$item['description'].'</td>
-                    <td width="94" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$unitPriceNumber.'</td>
-                    <td width="40" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.number_format($item['iva'], 1, ',', '').' % </td>
-                    <td width="35" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$bonusHtml.' %</td>
-                    <td width="65" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData last">'.$totalNumber.'</td>
+                    <td width='.$tableWidth['quantityWidth'].' height="'.$item['itemHeight'].'" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$item['quantity'].'</td>
+                    <td width='.$tableWidth['codeWidth'].' height="'.$item['itemHeight'].'" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$code.'</td>
+                    <td width='.$tableWidth['descriptionWidth'].' height="'.$item['itemHeight'].'" valign="middle" align="left" class="noSpacingItem itemsTableData">'.$item['description'].'</td>
+                    <td width='.$tableWidth['unitPriceWidth'].' height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$unitPriceNumber.'</td>
+                    <td width='.$tableWidth['ivaWidth'].' height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.number_format($item['iva'], 1, ',', '').' % </td>
+                    <td width='.$tableWidth['bonusWidth'].' height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$bonusHtml.' %</td>
+                    <td width='.$tableWidth['totalWidth'].' height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData last">'.$totalNumber.'</td>
                 </tr>
                 ';
 
