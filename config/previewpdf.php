@@ -13,7 +13,8 @@ return [
         'PEQUY' => 'Pequeña empresa', // UY
     ],
     'budget' => [
-        'itemsHeight' => 515,
+        'itemsHeight' => 485,
+        'personalizedItemsHeight' => 440,
         //Colores Exadecimales para el style html
         'template' => [
             'default' => '#EBF2F9',

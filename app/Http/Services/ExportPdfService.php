@@ -14,12 +14,14 @@ class ExportPdfService
 
     protected $pdf;
     protected int $budgetHeight;
+    protected int $personalizedBudgetHeight;
     protected int $conceptWidth;
     protected int $descriptionWidth;
     protected int $tableHeight;
 
     public function __construct(){
         $this->budgetHeight = config('previewpdf.budget.itemsHeight');
+        $this->personalizedBudgetHeight = config('previewpdf.budget.ItemsHeight');
         $this->conceptWidth = config('previewpdf.budget.conceptWidth');
         $this->descriptionWidth = config('previewpdf.budget.descriptionWidth');
         $this->pdf  = new Fpdi();
@@ -54,7 +56,7 @@ class ExportPdfService
         $header = $budgetPreview->htmlHeader($data['header']);
         $footer = $budgetPreview->htmlFooter($data['footer'], $personalized);
 
-        $budgets = $this->arrayChunky($data['budgets'], $this->budgetHeight, $this->conceptWidth, $this->descriptionWidth);
+        $budgets = $this->arrayChunky($data['budgets'], ($personalized ? $this->personalizedBudgetHeight : $this->budgetHeight), $this->conceptWidth, $this->descriptionWidth);
         $this->tableHeight = $budgets[1];
         unset($budgets[1]);
         $budgets = $budgets[0];
