@@ -11,6 +11,7 @@ use App\Models\UsuariosConfirmacion;
 use App\Http\Services\LoginService;
 use App\Http\Services\HubSpotApi;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\Cache;
 
 class LoginController extends Controller
 {
@@ -25,23 +26,23 @@ class LoginController extends Controller
     {
         $loginService = new LoginService($request);
         $login = $loginService->login();
-        
+
         return response()->json($login['body'], $login['http_code']);
     }
 
     /**
      * Validate Code
-     * 
+     *
      * @param \Illuminate\Http\Request $request
-     * @return \Illuminate\Http\Response 
+     * @return \Illuminate\Http\Response
      */
     public function validateCode(Request $request)
     {
         $jwt  = $request->header('Authorization');
-        
+
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($jwt);
-        
+
         if(is_null($jwt_decode) || !isset($jwt_decode->userId) || !isset($jwt_decode->country))
         {
             return response()->json(['code'=>'jwt_invalid','message'=>'Invalid jwt.'], 401);
@@ -59,7 +60,7 @@ class LoginController extends Controller
                 return response()->json(['code'=>'code_len','message'=>'The code len must be 6.'], 400);
             }
         }
-        
+
         $user_code = $request->input('code');
 
         if(!ValidateCountryService::validate($jwt_decode->country))
@@ -67,7 +68,7 @@ class LoginController extends Controller
             return response()->json(['code'=>'country_invalid','message'=>'Invalid country.'], 400);
         }
 
-        
+
         //TODO: TENER EN CUENTA USUARIOS ADICIONALES, ES NECESARIA LA CONFIRMACIÓN?
         $user_id = $jwt_decode->userId;
 
@@ -77,15 +78,15 @@ class LoginController extends Controller
         $usuario_confirmacion = UsuariosConfirmacion::on($jwt_decode->country)->where(['IDUsuario' => $user_id])->first();
 
         if($validate_code === false)
-        {    
+        {
             $intentos = $usuario_confirmacion->Intentos + 1;
 
             $usuario_confirmacion->update(['Intentos' => $intentos]);
-            
+
             return response()->json(['code'=>'code_invalid','message'=>'The user code is invalid.'], 400);
         } else {
             $usuario_confirmacion->update(['Confirmacion' => 1, 'FechaConfirmacion' => date('Y-m-d H:i:s')]);
-            
+
             if ( App::environment() != 'local' ) {
                 $hubSpotApi = new HubSpotApi();
                 $hubSpotApi->accountVerifiedNotification($jwt_decode->email);
@@ -121,13 +122,13 @@ class LoginController extends Controller
         {
             $jwtServiceObj = $this->mockJwtService();
             $user_id = $jwtServiceObj->returnUserId($request->input('country'), $jwt);
-            
+
             if($user_id) {
                 $body =  ["id" => (int) $user_id];
                 $httpCode = 200;
-            } 
+            }
         }
-        
+
 
         return response()->json($body, $httpCode);
     }
@@ -165,7 +166,7 @@ class LoginController extends Controller
      * @return \Illuminate\Http\Response
      */
     public function logout(Request $request)
-    {   
+    {
         $jwt = $request->header('Authorization');
 
         $jwtServiceObj = $this->mockJwtService();
@@ -173,6 +174,8 @@ class LoginController extends Controller
         $decoded = $jwtServiceObj->decode($jwt);
 
         $jwtServiceObj->deleteJwtRedisByUSer($jwt, $decoded->country);
+
+        $this->clearCache($decoded);
 
         return response(['code' => 'logout', 'message' => 'Success Logout'], 200);
     }
@@ -202,5 +205,12 @@ class LoginController extends Controller
     private function mockUserService()
     {
         return new UserService();
+    }
+
+    private function clearCache($decoded): void
+    {
+        if (Cache::has('net_service_access_token_user_' . $decoded->country . '_' . $decoded->userId)){
+            Cache::forget('net_service_access_token_user_' . $decoded->country . '_' . $decoded->userId);
+        }
     }
 }
