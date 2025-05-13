@@ -158,6 +158,7 @@ class UserController extends Controller
         $payload = $request->merge([
             'userId'   => JWTAuth::id(),
             'country'  => JWTAuth::country(),
+            'userName' => JWTAuth::name(),
             'putUserId' => $userId
         ]);
         

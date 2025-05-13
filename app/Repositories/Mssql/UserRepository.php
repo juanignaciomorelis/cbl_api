@@ -81,4 +81,13 @@ class UserRepository
         
         return $user;
     }
+    
+    public function desactivateChildUser($childUserDB, $params)
+    {
+        $childUserDB->categoriaBaja = $params->CategoriaBaja;
+        $childUserDB->MotivoBaja = $params->MotivoBaja;
+        $childUserDB->Activo = false;
+        $childUserDB->FechaBaja = Carbon::now();
+        $childUserDB->save();
+    }
 }

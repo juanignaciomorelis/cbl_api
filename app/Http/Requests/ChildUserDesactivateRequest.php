@@ -49,6 +49,7 @@ class ChildUserDesactivateRequest extends FormRequest
     public function rules()
     {
         return [
+            'category' => 'required|string',
             'reason' => 'required|string'
         ];
     }
@@ -79,7 +80,8 @@ class ChildUserDesactivateRequest extends FormRequest
 
     private function map(){      
         return [
+            'category' => 'CategoriaBaja',
             'reason' => 'MotivoBaja'
-        ];      
+        ];
     }
 }

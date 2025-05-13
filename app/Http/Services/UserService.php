@@ -38,6 +38,7 @@ use App\Repositories\Mssql\UsuarioEmpresaRepository;
 use App\Repositories\Mssql\SalePointsAdditionalUsersRepository;
 use App\Repositories\Mssql\CajasUsuariosAdicionalesRepository;
 use App\Repositories\Mssql\InventoriesAdditionalUsersRepository;
+use App\Repositories\Mssql\AdminTasksRepository;
 
 // Repositories Mongo
 use App\Repositories\Mongo\LimitationsMongoRepository;
@@ -722,7 +723,7 @@ class UserService
         } catch (Exception $ex) {
             DB::rollBack();
             Log::info('storeChildUser_code_error', [$ex->getMessage()]);
-            return false;
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
     
@@ -738,11 +739,28 @@ class UserService
 
         if($childUserDB->IDUsuarioPadre != $payload->userId)
                 throw new ContabiliumException('USER_PARENT_DISTINCT');
-
-        $status = false;
-        $date = date('Y-m-d H:i:s');
         
-        return true;
+        try{
+            
+            DB::beginTransaction();
+
+            //Usuario
+            $userRepository = new UserRepository();
+            $user = $userRepository->desactivateChildUser($childUserDB, $payload);
+            
+            //TareasAdmin
+            $adminTasksRepository = new AdminTasksRepository;
+            $adminTasks = $adminTasksRepository->create($payload->country, $payload->userName, $childUserDB);
+
+            DB::commit();
+
+            return response()->json(['userId' => $payload->putUserId])->setStatusCode(200);
+            
+        } catch (Exception $ex) {
+            DB::rollBack();
+            Log::info('desactivateChildUser_code_error', [$ex->getMessage()]);
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
     }
 
     private function isFromLandingTelecom(Request $request)
