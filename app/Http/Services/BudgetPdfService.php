@@ -315,7 +315,7 @@ class BudgetPdfService {
         $city = $header['person']['city'] != 'SIN IDENTIFICAR' ? $header['person']['city'] : '';
         $floor = isset($header['person']['floor']) ? $header['person']['floor'] : '';
         $documentLine = $header['person']['documentNº'] ? '<p>'.$header['person']['documentType'].' : '.$header['person']['documentNº'].'</p>' : '';
-        $seller = $header['person']['seller'] ? "Vendedor : ".$header['person']['seller'] : '';
+        $seller = $header['person']['seller'] ? "Vendedor: ".$header['person']['seller'] : '';
 
         $html = '
             <table height="5" cellspacing="0" cellpadding="0">
