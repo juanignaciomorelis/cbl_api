@@ -18,6 +18,7 @@ class ReceiptDetailCollection extends ResourceCollection
     public function toArray($request)
     {
         $data = [];
+        $decimal = UserConfigRepository::getQuantityDecimals();
         foreach ($this->collection as $item) {
             $data[] = [
                 'receiptDetailId' => $item->IDDetalle,
@@ -25,7 +26,7 @@ class ReceiptDetailCollection extends ResourceCollection
                 'code' => $item->conceptModel?->Codigo ?? null,
                 'description' => $item->Concepto,
                 'total' => (float) $item->Cantidad,
-                'unitPrice' => round($item->PrecioUnitario, UserConfigRepository::getQuantityDecimals()),
+                'unitPrice' => round($item->PrecioUnitario, $decimal),
                 'iva' => (float) $item->Iva,
                 'bonus' => (float) $item->Bonificacion,
                 'conceptId' => $item->IDConcepto,

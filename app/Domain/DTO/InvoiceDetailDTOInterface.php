@@ -4,41 +4,41 @@ namespace App\Domain\DTO;
 
 interface InvoiceDetailDTOInterface
 {
+    // Métodos de identificación básica
     public function getId(): ?int;
-
-    public function getQuantity(): ?float;
-
-    public function getDescription(): string;
-
-    public function getUnitPrice(): ?float;
-
-    public function getVat(): ?float;
-
-    public function getDiscount(): ?float;
-
+    public function getConceptId(): ?int;
+    public function getSubscriptionId(): ?int;
+    public function getAccountPlanId(): ?int;
+    public function getCategoryId(): ?int;
+    public function getInventoryId(): ?int;
     public function getCurrencyId(): ?int;
 
-    public function toArray(): array;
+    // Métodos de datos principales del detalle
+    public function getQuantity(): ?float;
+    public function getDescription(): string;
+    public function getUnitPrice(): ?float;
+    public function getVat(): ?float;
+    public function getDiscount(): ?float;
+    public function getInternalCost(): ?float;
 
-    public function getUnitPriceWithoutVat(): ?float;
+    // Métodos de configuración de valores
+    public function setInternalCost(?float $internalCost): void;
+    public function setCurrencyId(int $currencyId): void;
 
-    public function getUnitPriceWithVat(): ?float;
+    // Métodos para modelos relacionados
+    public function getConceptModel();
+    public function getAccountPlanModel();
+    public function getCategoryModel();
+    public function setConceptModel($conceptModel): void;
+    public function setAccountPlanModel($accountPlanModel): void;
+    public function setCategoryModel($categoryModel): void;
 
-    public function getUnitPriceWithVatWithoutDiscount(): ?float;
-
-    public function getTotalWithoutVat(): ?float;
-
-    public function getTotalWithVat(): ?float;
-
+    // Métodos de información derivada
+    public function getCode(): ?string;
+    public function getAccountPlanCode(): string;
+    public function getCostCenter(): string;
     public function getApplyPerceptionRG5329(): ?bool;
 
-    public function getCode(): ?string;
-
-    public function getInventoryId(): ?int;
-
-    public function getConceptId(): ?int;
-
-    public function getAccountPlanCode(): string;
-
-    public function getCostCenter(): string;
+    // Método de serialización
+    public function toArray(): array;
 }

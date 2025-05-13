@@ -12,22 +12,24 @@ trait ExchangeRateTrait
      * Retrieves the updated exchange rate for the user
      *
      * @param int|null $id
-     * @param Usuario $user
+     * @param int $userId
      * @param float|null $exchangeRate
      * @param int|null $currencyId
      * @param float|null $previousExchangeRate
+     * @param bool $isMultiCurrency
      * @return float
      */
     public function getUpdatedExchangeRate(
         ?int $id,
-        Usuario $user,
+        int $userId,
         ?float $exchangeRate,
         ?int $currencyId,
-        ?float $previousExchangeRate
+        ?float $previousExchangeRate,
+        bool $isMultiCurrency = false
     ): float {
         $defaultExchangeRate = 1;
 
-        if (!$user->isMultiCurrencyUser()) {
+        if (!$isMultiCurrency) {
             return $defaultExchangeRate;
         }
 
@@ -35,7 +37,7 @@ trait ExchangeRateTrait
             return $defaultExchangeRate;
         }
 
-        if (resolve(CurrencyRepository::class)->isActiveCurrency($user->IDUsuario, $currencyId)) {
+        if (resolve(CurrencyRepository::class)->isActiveCurrency($userId, $currencyId)) {
             return $exchangeRate;
         }
 

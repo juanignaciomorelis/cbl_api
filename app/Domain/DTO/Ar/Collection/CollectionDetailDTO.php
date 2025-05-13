@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Domain\DTO\Ar;
+namespace App\Domain\DTO\Ar\Collection;
 
 class CollectionDetailDTO
 {

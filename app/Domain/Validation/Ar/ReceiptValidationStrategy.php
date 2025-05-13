@@ -61,6 +61,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         private readonly Usuario             $user,
         private readonly string              $email,
         private readonly string              $country,
+        private readonly bool                $isMultiCurrency,
         private readonly InvoiceDTOInterface $invoiceDTO
     )
     {
@@ -111,9 +112,9 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'exchangeRate' => array_merge(
                 [
                     'numeric',
-                    Rule::requiredIf($this->user->isMultiCurrencyUser())
+                    Rule::requiredIf($this->isMultiCurrency)
                 ],
-                $this->user->isMultiCurrencyUser() ? [
+                $this->isMultiCurrency ? [
                     'decimal:0,2',
                     new StrictNumeric,
                     'min:0'

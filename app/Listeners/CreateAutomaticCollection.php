@@ -54,6 +54,7 @@ class CreateAutomaticCollection
                 $event->user,
                 $event->email,
                 $event->country,
+                $event->isMultiCurrency,
                 $collectionId,
                 $this->buildPayload($event->receipt),
             );

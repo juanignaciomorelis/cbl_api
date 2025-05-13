@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Domain\DTO\Ar;
+namespace App\Domain\DTO\Ar\Invoice;
 
 use App\Domain\DTO\InvoiceTaxesDTOInterface;
 

@@ -76,7 +76,7 @@ class Usuario extends Model
     {
         return $this->hasMany(PlanesPagos::class, 'IDUsuario', 'IDUsuario');
     }
-    
+
 
     public function puntosDeVenta()
     {
@@ -226,5 +226,13 @@ class Usuario extends Model
     public function usesFinalPriceWithVAT(): bool
     {
         return (bool) $this->UsaPrecioFinalConIVA;
+    }
+
+    public function getDefaultCurrency()
+    {
+        return $this->monedas()
+            ->where('Activa', 1)
+            ->where('PorDefecto', 1)
+            ->first();
     }
 }

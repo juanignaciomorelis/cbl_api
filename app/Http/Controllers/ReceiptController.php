@@ -87,6 +87,7 @@ class ReceiptController extends Controller
         $response = $this->receiptService->updateOrCreateReceipt(
             $payload,
             ...array_values(array_merge($userData, [
+                'isMultiCurrency' => JWTAuth::isMultiCurrency(),
                 'planEndDate' => JWTAuth::planEndDate(),
                 $request->input('budgetId')
             ]))
@@ -94,7 +95,7 @@ class ReceiptController extends Controller
 
         return response(
             new CreateOrUpdateReceiptResource($response['receipt'], data: Arr::except($response, 'receipt')),
-            201
+            Response::HTTP_CREATED
         );
     }
 
@@ -135,6 +136,7 @@ class ReceiptController extends Controller
         $response = $this->receiptService->updateOrCreateReceipt(
             $payload,
             ...array_values(array_merge($userData, [
+                'isMultiCurrency' => JWTAuth::isMultiCurrency(),
                 'planEndDate' => JWTAuth::planEndDate(),
                 $request->input('budgetId'),
                 false,
@@ -215,6 +217,7 @@ class ReceiptController extends Controller
             JWTAuth::user(),
             JWTAuth::emailJwt(),
             JWTAuth::country(),
+            JWTAuth::isMultiCurrency(),
             JWTAuth::planEndDate(),
             $request->boolean('issue'),
         );
@@ -241,7 +244,7 @@ class ReceiptController extends Controller
         );
     }
 
-    private function getUserData()
+    private function getUserData(): array
     {
         return [
             'user' => JWTAuth::user(),

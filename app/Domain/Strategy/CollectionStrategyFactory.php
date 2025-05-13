@@ -15,14 +15,15 @@ class CollectionStrategyFactory
         Usuario $user,
         string $email,
         string $country,
+        bool $isMultiCurrency,
         ?int $collectionId,
         array $payload,
     ): CollectionDTOInterface
     {
         $strategy = ucfirst($country);
-        $strategy = "App\\Domain\\DTO\\{$strategy}\\CollectionDTO";
+        $strategy = "App\\Domain\\DTO\\{$strategy}\\Collection\\CollectionDTO";
 
         throw_if(!class_exists($strategy), \InvalidArgumentException::class, "Collection strategy for country '{$country}' not found.");
-        return new $strategy($user, $email, $collectionId, $payload);
+        return new $strategy($user, $email, $isMultiCurrency, $collectionId, $payload);
     }
 }

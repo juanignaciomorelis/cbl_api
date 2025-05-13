@@ -2,7 +2,7 @@
 
 namespace App\Http\Services;
 
-use App\Domain\DTO\Ar\InvoiceTaxesDTO;
+use App\Domain\DTO\Ar\Invoice\InvoiceTaxesDTO;
 use App\Domain\DTO\InvoiceDetailDTOInterface;
 use App\Domain\DTO\InvoiceDTOInterface;
 use App\Domain\DTO\ReceiptHandler;
@@ -99,6 +99,7 @@ class ReceiptService extends Service
      * @param Usuario $user The user performing the operation.
      * @param string $email The email address associated with the operation.
      * @param string $country The country associated with the operation.
+     * @param bool $isMultiCurrency
      * @param DateTime $planEndDate The end date of the plan associated with the invoice.
      * @param int|null $budgetId Optional budget ID related to the operation.
      * @param Receipt|null $receipt
@@ -112,19 +113,20 @@ class ReceiptService extends Service
         Usuario $user,
         string $email,
         string $country,
+        bool $isMultiCurrency,
         DateTime $planEndDate,
         ?int $budgetId = null,
         ?Receipt $receipt = null,
     ): array {
         $isNew = empty($receipt);
         $errors = [];
-        $invoiceDTO = $this->createReceiptFactory($payload, compact('user', 'email', 'country'), $receipt);
+        $invoiceDTO = $this->createReceiptFactory($payload, compact('user', 'email', 'country'), $isMultiCurrency, $receipt);
         $this->dispatchInvoiceCreatingEvent($invoiceDTO, $user, $receipt, $budgetId, $isNew);
 
         $stockService = StockServiceFactory::handle(SaleStockServiceFactory::class);
         $receipt = $this->handleReceiptTransaction(
             fn(&$stockModified) => $this->processReceiptTransaction(
-                $invoiceDTO, $user, $email, $country, $planEndDate, $isNew, $receipt, $stockService, $stockModified
+                $invoiceDTO, $user, $email, $country, $isMultiCurrency, $planEndDate, $isNew, $receipt, $stockService, $stockModified
             ),
             fn($stockModified) => $this->rollbackStockIfModified($stockModified, $stockService, $user, $receipt)
         );
@@ -232,6 +234,7 @@ class ReceiptService extends Service
         Usuario $user,
         string $email,
         string $country,
+        bool $isMultiCurrency,
         DateTime $planEndDate,
         bool $issue = false
     ): array
@@ -283,6 +286,7 @@ class ReceiptService extends Service
             $user,
             $email,
             $country,
+            $isMultiCurrency,
             $planEndDate
         );
     }
@@ -306,7 +310,7 @@ class ReceiptService extends Service
     /**
      * @throws Throwable
      */
-    private function createReceiptFactory(array $payload, array $userData, ?Receipt $receipt): \App\Domain\DTO\InvoiceDTOInterface
+    private function createReceiptFactory(array $payload, array $userData, bool $isMultiCurrency, ?Receipt $receipt): \App\Domain\DTO\InvoiceDTOInterface
     {
         $person = null;
         if (isset($payload['personId']) && !isset($payload['person'])) {
@@ -321,6 +325,7 @@ class ReceiptService extends Service
             user: $userData['user'],
             email: $userData['email'],
             country: $userData['country'],
+            isMultiCurrency: $isMultiCurrency,
             payload: $payload,
             saleCondition: $saleCondition,
             person: $person,
@@ -395,6 +400,7 @@ class ReceiptService extends Service
         Usuario             $user,
         string              $email,
         string              $country,
+        bool                $isMultiCurrency,
         DateTime            $planEndDate,
         bool                $isNew,
         ?Receipt            &$invoice,
@@ -414,6 +420,7 @@ class ReceiptService extends Service
             $user,
             $email,
             $country,
+            $isMultiCurrency,
             $invoiceDTO->getSalesCondition(),
             $invoiceDTO->getChannelEnum()
         ));
