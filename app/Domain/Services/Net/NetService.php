@@ -44,8 +44,8 @@ class NetService
 
         $cacheKey = 'net_service_access_token_user_' . JWTAuth::country() . '_' . $authenticatedUser->userId;
         $tokenData = self::fetchTokenFromNetService($authenticatedUser);
-
-        return Cache::remember($cacheKey, now()->addMinutes($tokenData['expires_in']), function () use ($authenticatedUser, $tokenData) {
+        $cacheDuration = 28800;
+        return Cache::remember($cacheKey, now()->addSeconds($cacheDuration), function () use ($authenticatedUser, $tokenData) {
             return $tokenData['access_token'];
         });
     }
