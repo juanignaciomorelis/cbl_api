@@ -93,6 +93,7 @@ class InvoiceDTO implements InvoiceDTOInterface
     private ?ChannelEnum $channelEnum = null;
     private bool $issue = false;
     private bool $isMiPyME = false;
+    private bool $applyVat = false;
     private array $items;
     private array $taxes;
 
@@ -122,6 +123,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $additionalUserId = $payload['additionalUserId'] ?? $this->receiptHandler->getAdditionalUserId($payload['personId'] ?? null);
         $this->id = $receiptId;
         $this->issue = $payload['issue'] ?? false;
+        $this->applyVat = $payload['applyVat'] ?? false;
         $this->isMiPyME = $payload['isMiPyME'] ?? false;
         $this->salesPointId = $payload['salePointId'] ?? null;
         $this->salesOrderId = $payload['saleOrderId'] ?? null;
@@ -487,6 +489,7 @@ class InvoiceDTO implements InvoiceDTOInterface
                 $this->user,
                 $this->person,
                 $this->country,
+                $this->applyVat,
                 $item
             );
         }

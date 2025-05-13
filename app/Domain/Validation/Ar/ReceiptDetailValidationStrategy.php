@@ -192,50 +192,28 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
     {
         $request->merge([
             'items' => array_map(function ($item) {
-
-                if (is_string($item['iva'] ?? null)) {
-                    $item['iva'] = (float) str_replace(',', '.', $item['iva']);
+                $numericFields = ['iva', 'bonus', 'unitPrice'];
+                foreach ($numericFields as $field) {
+                    if (isset($item[$field]) && is_string($item[$field])) {
+                        $item[$field] = (float) str_replace(',', '.', $item[$field]);
+                    }
                 }
 
-                if (is_string($item['bonus'] ?? null)) {
-                    $item['bonus'] = (float) str_replace(',', '.', $item['bonus']);
-                }
-
-                if (is_string($item['total'] ?? null)) {
+                if (isset($item['total']) && is_string($item['total'])) {
                     $item['total'] = (float) $item['total'];
                 }
 
-                if (is_string($item['unitPrice'] ?? null)) {
-                    $item['unitPrice'] = (float) str_replace(',', '.', $item['unitPrice']);
-                }
-
-                if (isset($item['conceptId']) && $item['conceptId'] === 0) {
-                    $item['conceptId'] = null;
-                }
-
-                if (isset($item['subscriptionId']) && $item['subscriptionId'] === 0) {
-                    $item['subscriptionId'] = null;
-                }
-
-                if (isset($item['accountPlanId']) && $item['accountPlanId'] === 0) {
-                    $item['accountPlanId'] = null;
-                }
-
-                if (isset($item['categoryId']) && $item['categoryId'] === 0) {
-                    $item['categoryId'] = null;
-                }
-
-                if (isset($item['currencyId']) && $item['currencyId'] === 0) {
-                    $item['currencyId'] = null;
-                }
-
-                if (isset($item['inventoryId']) && $item['inventoryId'] === 0) {
-                    $item['inventoryId'] = null;
+                $idFields = ['conceptId', 'subscriptionId', 'accountPlanId', 'categoryId', 'currencyId', 'inventoryId'];
+                foreach ($idFields as $field) {
+                    if (isset($item[$field]) && $item[$field] === 0) {
+                        $item[$field] = null;
+                    }
                 }
 
                 return $item;
             }, $request->input('items', [])),
         ]);
+
     }
 
     public function authorize(FormRequest $request): bool

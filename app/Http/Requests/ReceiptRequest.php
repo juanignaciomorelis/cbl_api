@@ -137,6 +137,7 @@ class ReceiptRequest extends FormRequest
             'taxes',
             'person',
             'issue',
+            'applyVat',
         ];
     }
 

@@ -33,16 +33,19 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         private readonly Usuario $user,
         private readonly ?Persona $person,
         private readonly string $country,
+        private readonly bool $applyVat = false,
         $item
     )
     {
-        if ($user->usesFinalPriceWithVAT() && isset($item['unitPrice']) && isset($item['iva'])) {
-            $item['unitPrice'] = $item['unitPrice'] / (1 + $item['iva'] / 100);
-        }
+        $unitPrice = $this->calculateAdjustedUnitPrice(
+            $item['unitPrice']  ?? null,
+            $item['iva'] ?? null
+        );
+
         $this->id = $item['id'] ?? $item['IDDetalle'] ?? null;
         $this->quantity = $item['total'] ?? $item['Cantidad'] ?? null;
         $this->concept = $item['concept'] ?? $item['Concepto'] ?? null;
-        $this->unitPrice = $item['unitPrice'] ?? $item['PrecioUnitario'] ?? null;
+        $this->unitPrice = $unitPrice ?? $item['PrecioUnitario'] ?? null;
         $this->vat = $item['iva'] ?? $item['Iva'] ?? null;
         $this->discount = $item['bonus'] ?? $item['Bonificacion'] ?? $this->person?->PorcentajeDescFijo ?? 0;
         $this->conceptId = $this->getItemValue($item, 'conceptId', 'IDConcepto');
@@ -246,5 +249,18 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
 
         $repository = resolve(ConceptsRepository::class);
         return $repository->getConceptById($this->conceptId)?->IDMoneda;
+    }
+
+    private function calculateAdjustedUnitPrice(?float $unitPrice, ?float $iva): ?float
+    {
+        if ($unitPrice === null || $iva === null) {
+            return $unitPrice;
+        }
+
+        if ($this->applyVat && $this->user->usesFinalPriceWithVAT()) {
+            return $unitPrice / (1 + $iva / 100);
+        }
+
+        return $unitPrice;
     }
 }
