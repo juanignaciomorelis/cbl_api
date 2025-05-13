@@ -194,11 +194,11 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             'items' => array_map(function ($item) {
 
                 if (is_string($item['iva'] ?? null)) {
-                    $item['iva'] = (float) $item['iva'];
+                    $item['iva'] = (float) str_replace(',', '.', $item['iva']);
                 }
 
                 if (is_string($item['bonus'] ?? null)) {
-                    $item['bonus'] = (float) $item['bonus'];
+                    $item['bonus'] = (float) str_replace(',', '.', $item['bonus']);
                 }
 
                 if (is_string($item['total'] ?? null)) {
@@ -206,7 +206,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 }
 
                 if (is_string($item['unitPrice'] ?? null)) {
-                    $item['unitPrice'] = (float) $item['unitPrice'];
+                    $item['unitPrice'] = (float) str_replace(',', '.', $item['unitPrice']);
                 }
 
                 if (isset($item['conceptId']) && $item['conceptId'] === 0) {
