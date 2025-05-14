@@ -13,7 +13,7 @@ use App\Http\Services\ValidationCodeService;
 use App\Http\Requests\ChildUserCreateRequest;
 use App\Http\Requests\ChildUserInactivateRequest;
 use App\Http\Services\LimitationService;
-
+use App\Http\Services\UsuarioAdicionalService;
 
 class UserController extends Controller
 {
@@ -164,13 +164,16 @@ class UserController extends Controller
             'userName' => JWTAuth::name(),
             'putUserId' => $userId
         ]);
-        
+
         $userService = new UserService();
         $userService->inactivateChildUser($payload);
-        
+
         $limitations = new LimitationService($userId, JWTAuth::country(), JWTAuth::plan());
         $limitations->inactivateChildUser(JWTAuth::id());
-        
+
+        $additionalUserService = new UsuarioAdicionalService(JWTAuth::country());
+        $additionalUserService->inactivateAdditionalUsers($userId);
+
         return response()->json(['userId' => $userId])->setStatusCode(200);
     }
 }
