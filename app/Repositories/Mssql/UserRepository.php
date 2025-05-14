@@ -82,7 +82,7 @@ class UserRepository
         return $user;
     }
     
-    public function desactivateChildUser($childUserDB, $params)
+    public function inactivateChildUser($childUserDB, $params)
     {
         $childUserDB->categoriaBaja = $params->CategoriaBaja;
         $childUserDB->MotivoBaja = $params->MotivoBaja;

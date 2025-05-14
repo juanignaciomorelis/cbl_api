@@ -11,7 +11,8 @@ use App\Http\Resources\AuthResource;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Http\Services\ValidationCodeService;
 use App\Http\Requests\ChildUserCreateRequest;
-use App\Http\Requests\ChildUserDesactivateRequest;
+use App\Http\Requests\ChildUserInactivateRequest;
+use App\Http\Services\LimitationService;
 
 
 class UserController extends Controller
@@ -150,10 +151,12 @@ class UserController extends Controller
         ]);
 
         $userService = new UserService();
-        return $userService->createChildUser($payload);
+        $createChildUser = $userService->createChildUser($payload);
+
+        return response()->json(['userId' => $createChildUser])->setStatusCode(201);
     }
     
-    public function desactivateChildUser(ChildUserDesactivateRequest $request, $userId)
+    public function inactivateChildUser(ChildUserInactivateRequest $request, int $userId)
     {
         $payload = $request->merge([
             'userId'   => JWTAuth::id(),
@@ -163,6 +166,11 @@ class UserController extends Controller
         ]);
         
         $userService = new UserService();
-        return $userService->desactivateChildUser($payload);
+        $userService->inactivateChildUser($payload);
+        
+        $limitations = new LimitationService($userId, JWTAuth::country(), JWTAuth::plan());
+        $limitations->inactivateChildUser(JWTAuth::id());
+        
+        return response()->json(['userId' => $userId])->setStatusCode(200);
     }
 }

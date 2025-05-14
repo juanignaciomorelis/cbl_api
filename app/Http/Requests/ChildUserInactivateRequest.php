@@ -15,7 +15,7 @@ use App\Enums\AddinsEnum;
 use \App\Traits\CuitTrait;
 use Illuminate\Support\Str;
 
-class ChildUserDesactivateRequest extends FormRequest
+class ChildUserInactivateRequest extends FormRequest
 {
     use CuitTrait;
 
@@ -49,8 +49,8 @@ class ChildUserDesactivateRequest extends FormRequest
     public function rules()
     {
         return [
-            'category' => 'required|string',
-            'reason' => 'required|string'
+            'category' => 'required|string|max:255',
+            'reason' => 'required|string|max:255'
         ];
     }
 

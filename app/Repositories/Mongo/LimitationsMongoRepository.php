@@ -25,6 +25,11 @@ class LimitationsMongoRepository {
         $this->parentId = $epagos ? null : JWTAuth::parentId();
         $this->date = date('Y-m');
     }
+    
+    public function getLimitationWhitUserId($userId)
+    {
+        return $query = UserLimitations::where([['userId', $userId],['country', $this->country]])->first();
+    }
 
     public function getLimitations($created = false, $onlyUser = false) {
         $id = $this->parentId ?? $this->userId;

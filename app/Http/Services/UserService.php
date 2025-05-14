@@ -618,7 +618,7 @@ class UserService
                 ->first();
     }
     
-    public function createChildUser($payload)
+    public function createChildUser(object $payload)
     {
         //Validaciones
         if($this->mailExists($payload->email, $payload->country))
@@ -718,7 +718,7 @@ class UserService
 
             DB::commit();
 
-            return response()->json(['userId' => $user->IDUsuario])->setStatusCode(201);
+            return $user->IDUsuario;
 
         } catch (Exception $ex) {
             DB::rollBack();
@@ -727,7 +727,7 @@ class UserService
         }
     }
     
-    public function desactivateChildUser($payload)
+    public function inactivateChildUser(object $payload)
     {
         $childUserDB = Usuario::on($payload->country)->where('IDUsuario', $payload->putUserId)->first();
 
@@ -746,7 +746,7 @@ class UserService
 
             //Usuario
             $userRepository = new UserRepository();
-            $user = $userRepository->desactivateChildUser($childUserDB, $payload);
+            $user = $userRepository->inactivateChildUser($childUserDB, $payload);
             
             //TareasAdmin
             $adminTasksRepository = new AdminTasksRepository;
@@ -754,7 +754,7 @@ class UserService
 
             DB::commit();
 
-            return response()->json(['userId' => $payload->putUserId])->setStatusCode(200);
+            return true;
             
         } catch (Exception $ex) {
             DB::rollBack();
