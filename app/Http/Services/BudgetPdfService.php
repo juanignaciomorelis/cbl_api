@@ -647,14 +647,23 @@ class BudgetPdfService {
                         </tr>';
                 }
             }
-        
 
-            if (isset($item['isBeforeLast']) && $item['isBeforeLast'] == true){
+            if (isset($item['isBeforeLast']) && $item['isBeforeLast'] == true) {
                 $total = 155;
-                $html .='
-                    <tr bgcolor="#F2F2F2" height="'.$total.'" class="noSpacing">
-                        <td colspan="7" height="'.$total.'"></td>
+                $html .= '
+                    <tr bgcolor="#F2F2F2" height="' . $total . '" class="noSpacing">
+                        <td colspan="7" height="' . $total . '"></td>
                     </tr>';
+
+                //Se agrega el logo de CBL
+                if (!$personalized) {
+                    $html .= '
+                    <tr height="15" class="noSpacing">
+                       <td align="center" colspan="7" height="15" class="noSpacing">
+                           <img bgcolor="#F2F2F2" width="65" height="15" style="max-height: 12" src="' . $this->logoFooter . '" alt="footer 2" />
+                       </td>
+                   </tr>';
+                }
             }
         }
         
