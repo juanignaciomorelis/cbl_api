@@ -14,30 +14,34 @@ trait EnumValuesTrait
         return in_array($value, self::values());
     }
 
-    public function equals(string $type): bool
+    public function equals(string|self $type): bool
     {
+        if ($type instanceof self) {
+            return $this->value === $type->value;
+        }
+
         return strtoupper($this->value) === strtoupper($type);
     }
 
-    public function notEquals(string $type): bool
+    public function notEquals(string|self $type): bool
     {
+        if ($type instanceof self) {
+            return $this->value !== $type->value;
+        }
+
         return strtoupper($this->value) !== strtoupper($type);
     }
 
-    public static function exists(?string $type): bool
+    public static function exists(string|self|null $type): bool
     {
-        if (!$type) {
+        if ($type === null) {
             return false;
         }
+
+        if ($type instanceof self) {
+            return in_array($type->value, self::values());
+        }
+
         return in_array(strtoupper($type), self::values());
-    }
-
-    public static function valueIn(string $value, array $enums): bool
-    {
-        if (empty($enums)) {
-            return false;
-        }
-
-        return in_array($value, array_map(fn($enum) => $enum->value, $enums));
     }
 }

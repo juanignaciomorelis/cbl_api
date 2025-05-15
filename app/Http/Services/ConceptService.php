@@ -38,7 +38,7 @@ class ConceptService extends Service
         public CalculateService $calculateService,
         public Concept $concept,
         ){}
-        
+
 
     public function filter($queryParams)
     {
@@ -50,12 +50,12 @@ class ConceptService extends Service
 
         return $query->limit($this->limit)->get();
     }
-    
+
     public function deleteConcept($id){
-        
+
         if(!$concept = $this->repository->getConceptToDelete($id)) throw new ContabiliumException('ENTITY_NOT_FOUND');
         $errors = [];
-        
+
         if($concept->purchaseRetail->count() > 0) $errors = [...$errors, 'PURCHASE_RETAIL_COUNT'];
         if($concept->budgetDetail->count() > 0) $errors = [...$errors, 'BUDGET_DETAIL_COUNT'];
         if($concept->vouchersDetail->count() > 0) $errors = [...$errors, 'VOUCHERS_DETAIL_COUNT'];
@@ -64,9 +64,9 @@ class ConceptService extends Service
         if($concept->combo->count() > 0) $errors = [...$errors, 'COMBO_COUNT'];
         if($concept->deliveryNoteDetail->count() > 0) $errors = [...$errors, 'DELIVERY_NOTE_DETAIL_COUNT'];
         if($concept->purchaseOrdersDetail->count() > 0) $errors = [...$errors, 'PURCHASE_ORDERS_DETAIL_COUNT'];
-        
+
         if(count($errors) > 0) throw new ContabiliumException($errors);
-        
+
         $this->repository->deleteConcept($concept);
     }
 
@@ -80,7 +80,7 @@ class ConceptService extends Service
     public function store($concept)
     {
         $this->priceList->insertConceptProcedure($concept->IDConcepto);
-        
+
         Transactions::createSql(new PriceHistorical(), PriceHistoricalService::setPriceHistorical($concept));
 
         if ($concept->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($concept->IDConcepto);
@@ -112,7 +112,7 @@ class ConceptService extends Service
                 moveType: MoveType::ACT,
             );
 
-            $this->kardex->reprocessPPP($conceptDb->IDConcepto);
+            $this->kardex->reprocessPPP($conceptDb);
         }
 
         if ($conceptDb->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($conceptDb->IDConcepto);
@@ -122,7 +122,7 @@ class ConceptService extends Service
 
         if($payload["Estado"] === "I" && $payload["Tipo"] != "C") $disableCombos = $this->disableCombo($id) ?? 0;
 
-        
+
         //Nueva logica de limitaciones
         if ($conceptDb->isDirty('Estado') && JWTAuth::hasLimitations()) {
             $limitations = new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country());
@@ -133,7 +133,7 @@ class ConceptService extends Service
 
             if ($payload['Estado'] == 'A') $limitations->addLimitationUsage('skus', JWTAuth::plan());
             if ($payload['Estado'] == 'I') $limitations->subtractLimitationUsage('skus', JWTAuth::plan());
-            
+
             //Si el concepto desactivo combos, agrega usos
             if (!empty($disableCombos)) $limitations->subtractLimitationUsage('skus', JWTAuth::plan(), $disableCombos);
         }
@@ -154,7 +154,7 @@ class ConceptService extends Service
                 $combos->each(fn ($combo) => $this->conceptPrice->updateConcept($combo->IDConceptoCombo));
             }
             //REFACTOR (INJECTION NEEDED)
-            
+
             (new OpnIntegration(MoveType::ACT->value))->queueIntegrationSimple($id, $payload["Tipo"] === "C" ? true : false);
         }
     }
@@ -164,7 +164,7 @@ class ConceptService extends Service
         if ($concepts->count() > 0) {
 
             $IDConceptoCombo = [];
-            
+
             foreach($concepts as $value) {
                 $IDConceptoCombo[] = $value->IDConceptoCombo;
             }
@@ -176,7 +176,7 @@ class ConceptService extends Service
                 Transactions::runProcedure("exec $store ?,?,?", [JWTAuth::id(), $ids, $rounding]);
                 return;
             }
-            
+
             $store = (JWTAuth::country() == 'ar') ? 'dbo.ActualizarPreciosCombosMasivo':'dbo.ActualizarPreciosCombos';
             Transactions::runProcedure("exec $store ?,?", [JWTAuth::id(), $ids]);
         }
@@ -187,7 +187,7 @@ class ConceptService extends Service
         $withIva = JWTAuth::user()->UsaPrecioFinalConIVA; //precio unitario con el IVA incluído
         $payload["PrecioAutomatico"] = ($payload["PrecioAutomatico"] ?? null && $payload["Tipo"] === "C") ? true : false;
         $payload["MostrarDetallado"] = ($payload["MostrarDetallado"] ?? null && $payload["Tipo"] === "C")  ? true : false;
-        $payload["Visible"] = $payload["Visible"] ?? true; 
+        $payload["Visible"] = $payload["Visible"] ?? true;
         $payload["CostoInterno"] = $payload["CostoInterno"] ?? 0;
         $payload["Rentabilidad"] = $payload["Rentabilidad"] ?? 0;
 
