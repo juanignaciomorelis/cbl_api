@@ -124,7 +124,7 @@ class KardexRepository{
             return $this->handleReceiptMovement($receiptId, $quantity);
         }
 
-        return [$quantity, now()];
+        return [0, now()];
     }
 
     private function handlePurchaseMovement(?int $receiptId, float $quantity): array
