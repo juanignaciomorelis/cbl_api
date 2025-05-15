@@ -15,16 +15,23 @@ class UsuariosRepository
         $this->country = $country;
     }
 
-    public function companiesList( $parentID )
+    public function companiesList($parentID, $status, $view)
     {
         $IdParent = $parentID ? $parentID : $this->user_id;
 
         $query = Usuario::on($this->country)
-                ->select('IDUsuario', 'RazonSocial')
-                ->where('IDUsuario', $IdParent)
+                ->select('IDUsuario', 'IDUsuarioPadre', 'LOGO',
+                         'Activo', 'RazonSocial', 'Domicilio',
+                         'IDCiudad', 'IDProvincia', 'CUIT',
+                         'CondicionIva')
+                //->where('IDUsuario', $IdParent)
+                ->when($view, function ($q) use ($IdParent) {
+                    $q->where('IDUsuario', $IdParent);
+                })
                 ->orWhere('IDUsuarioPadre', $IdParent);
 
-        return $query->where([['Activo', 1],['EstaBloqueado', 0]])->orderBy('FechaAlta', 'asc')
+        return $query->where([['Activo', $status],['EstaBloqueado', 0]])
+                ->orderBy('FechaAlta', 'asc')
                 ->get();
     }
 

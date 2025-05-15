@@ -735,7 +735,7 @@ class UserService
             throw new ContabiliumException('USER_CHILDUSER_NOT_EXIST');
 
         if($childUserDB->Activo == false)
-                throw new ContabiliumException('USER_CHILDUSER_DESACTIVATE_EXIST');
+                throw new ContabiliumException('USER_CHILDUSER_INACTIVATE_EXIST');
 
         if($childUserDB->IDUsuarioPadre != $payload->userId)
                 throw new ContabiliumException('USER_PARENT_DISTINCT');

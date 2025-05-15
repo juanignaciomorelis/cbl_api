@@ -11,9 +11,9 @@ use App\Repositories\Mssql\UsuarioEmpresaRepository;
 class CompanyService
 {
 
-    public function CompaniesList( int $userID, mixed $parentID, int $additionalId, string $dbCountry)
-    {           
-        if($additionalId > 0) 
+    public function CompaniesList( int $userID, mixed $parentID, int $additionalId, string $dbCountry, bool $status = true, bool $view = true)
+    {
+        if($additionalId > 0)
         {
 
             $userRepositoryRepository = new UsuarioEmpresaRepository($additionalId, $dbCountry);
@@ -24,7 +24,7 @@ class CompanyService
 
             $userRepository = new UsuariosRepository($userID, $dbCountry);
 
-            $companiesList = $userRepository->companiesList( $parentID );
+            $companiesList = $userRepository->companiesList($parentID, $status, $view);
 
         }
 
@@ -32,8 +32,16 @@ class CompanyService
 
         foreach ($companiesList as $company) {
             $response[] = (object) [
-                'userId'    => (int) $company->IDUsuario,
-                'name'      => (string) $company->RazonSocial
+                'userId'    => (int)$company->IDUsuario,
+                'parentId' => (int)$company->IDUsuarioPadre,
+                'logo' => (string)$company->LOGO,
+                'status' => (bool)$company->Activo,
+                'companyName' => (string)$company->RazonSocial,
+                'address' => (string)$company->Domicilio,
+                'city' => $company->IDCiudad,
+                'state' => $company->IDProvincia,
+                'cuit' => (int)$company->CUIT,
+                'taxConditon' => (string)$company->CondicionIva
             ];
         }
 

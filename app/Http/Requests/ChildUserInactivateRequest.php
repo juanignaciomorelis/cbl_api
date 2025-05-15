@@ -43,7 +43,7 @@ class ChildUserInactivateRequest extends FormRequest
     {
         if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
         if(!$this->userId) throw new ContabiliumException("USER_ID_NOT_EXIST");
-        if($this->userId == JWTAuth::id())throw new ContabiliumException('USER_CHILDUSERANDPARENTUSER_EQUAL');
+        if($this->userId == JWTAuth::id())throw new ContabiliumException('USER_CHILD_USER_AND_PARENTUSER_EQUAL');
     }
 
     public function rules()
