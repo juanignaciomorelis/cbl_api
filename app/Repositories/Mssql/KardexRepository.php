@@ -19,12 +19,12 @@ class KardexRepository
     use CrudTrait;
 
     public function saveKardex(
-        Concept $concept,
+        Concept  $concept,
         MoveType $moveType,
-        ?int $userId = null,
-        ?float $quantity = 0,
-        ?int $receiptId = null,
-        int $quantityDecimals = 2
+        ?int     $userId = null,
+        ?float   $quantity = 0,
+        ?int     $receiptId = null,
+        int      $quantityDecimals = 2
     ): void
     {
         if (MoveType::Booking->equals($moveType)) {
@@ -60,7 +60,7 @@ class KardexRepository
         // Preparar datos para el registro
         $payload = $this->preparePersistenceData(
             $moveType,
-            $userId,
+            $userId ?? JWTAuth::id(),
             $concept,
             $adjustedQuantity,
             $currentStock,
@@ -82,7 +82,6 @@ class KardexRepository
      */
     public function reprocessPPP(Concept $concept, DateTime $date = null, int $decimal = 2): void
     {
-        $userId = JWTAuth::user()->id;
         $date = $date ?? now();
 
         // Obtener todos los registros de kardex desde la fecha indicada
@@ -226,7 +225,7 @@ class KardexRepository
     private function preparePersistenceData(
         MoveType $moveType,
         ?int     $userId,
-                 $concept,
+        Concept  $concept,
         float    $quantity,
         float    $stockGlobal,
         float    $ppp,
