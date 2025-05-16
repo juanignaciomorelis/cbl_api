@@ -23,13 +23,11 @@ class KardexPriceService
     ): float {
         $ppp = $this->getBaseWeightedAveragePrice($concept);
 
-        if (MoveType::Purchase->equals($moveType)) {
-            $ppp = $this->calculatePurchasePPP($concept, $quantity, $stockGlobal, $ppp, $quantityDecimals);
-        } elseif (MoveType::ACT->equals($moveType)) {
-            $ppp = $this->calculateActPPP($concept, $stockGlobal, $ppp, $quantityDecimals);
-        }
-
-        return $ppp;
+        return match ($moveType) {
+            MoveType::Purchase => $this->calculatePurchasePPP($concept, $quantity, $stockGlobal, $ppp, $quantityDecimals),
+            MoveType::ACT => $this->calculateActPPP($concept, $stockGlobal, $ppp, $quantityDecimals),
+            default => $ppp,
+        };
     }
 
     private function getBaseWeightedAveragePrice(Concept $concept): float
