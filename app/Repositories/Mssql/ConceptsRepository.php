@@ -185,6 +185,40 @@ class ConceptsRepository {
             ->first();
     }
 
+    /**
+     * Obtiene el precio medio ponderado para un producto
+     *
+     * @param int $conceptId ID del concepto para calcular el precio
+     * @param DateTime|null $date Fecha hasta la cual calcular el precio (por defecto: fecha actual)
+     * @return array Resultado completo de la consulta
+     */
+    public function getWeightedAveragePrice(int $conceptId, ?DateTime $date = null): array
+    {
+        $currentDate = $date ? $date->format("Y-m-d H:i:s") : date("Y-m-d H:i:s");
+
+        return DB::select("SELECT dbo.ObtenerPrecioMedioPonderado(?, ?) as wap", [
+            $conceptId,
+            $currentDate
+        ]);
+    }
+
+    /**
+     * Obtiene el precio medio ponderado para un combo
+     *
+     * @param int $conceptId ID del combo para calcular el precio
+     * @param DateTime|null $date Fecha hasta la cual calcular el precio (por defecto: fecha actual)
+     * @return array Resultado completo de la consulta
+     */
+    public function getWeightedAverageComboPrice(int $conceptId, ?DateTime $date = null): array
+    {
+        $currentDate = $date ? $date->format("Y-m-d H:i:s") : date("Y-m-d H:i:s");
+
+        return DB::select("SELECT dbo.ObtenerPrecioMedioPonderadoCombo(?, ?) as wap", [
+            $conceptId,
+            $currentDate
+        ]);
+    }
+
     public function executeFIFOorLIFOQuery(string $procedureName, $item, string $dateCreated, int $userId, string $inventoryValuationMethod): float
     {
         DB::statement("CREATE TABLE ##TempResult (Precio DECIMAL(18, 2));");
