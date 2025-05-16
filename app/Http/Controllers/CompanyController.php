@@ -11,8 +11,8 @@ class CompanyController extends Controller
 {
     public function CompaniesList(Request $request) {
 
-        $status = filter_var($request->query('status'), FILTER_VALIDATE_BOOLEAN);
-        $view = filter_var($request->query('view'), FILTER_VALIDATE_BOOLEAN);
+        $status = !is_null($request->query('status')) ? filter_var($request->query('status'), FILTER_VALIDATE_BOOLEAN) : true;
+        $parent = !is_null($request->query('parent')) ? filter_var($request->query('parent'), FILTER_VALIDATE_BOOLEAN) : true;
         $limit = filter_var($request->query('limit'), FILTER_VALIDATE_INT);
 
         $companyService = new CompanyService();
@@ -27,14 +27,14 @@ class CompanyController extends Controller
                 $additionalId,
                 $jwtDecode->country,
                 $status,
-                $view
+                $parent
         );
 
         /*
          * Se despagina en caso de no tener limit para no modificar el front en partes donde se
          * usa este metodo y no se necesita paginar
          */
-        $paginateCompanyList = $limit ? collect($companiesList)->paginate($limit ? $limit : PHP_INT_MAX)
+        $paginateCompanyList = $limit ? collect($companiesList)->paginate($limit)
                                       : $companiesList;
 
         return response()->json($paginateCompanyList, 200);

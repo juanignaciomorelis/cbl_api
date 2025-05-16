@@ -15,17 +15,16 @@ class UsuariosRepository
         $this->country = $country;
     }
 
-    public function companiesList($parentID, $status, $view)
+    public function companiesList($parentID, $status, $parent)
     {
         $IdParent = $parentID ? $parentID : $this->user_id;
 
         $query = Usuario::on($this->country)
-                ->select('IDUsuario', 'IDUsuarioPadre', 'LOGO',
+                ->select('IDUsuario', 'IDUsuarioPadre', 'Logo',
                          'Activo', 'RazonSocial', 'Domicilio',
                          'IDCiudad', 'IDProvincia', 'CUIT',
                          'CondicionIva')
-                //->where('IDUsuario', $IdParent)
-                ->when($view, function ($q) use ($IdParent) {
+                ->when($parent, function ($q) use ($IdParent) {
                     $q->where('IDUsuario', $IdParent);
                 })
                 ->orWhere('IDUsuarioPadre', $IdParent);
