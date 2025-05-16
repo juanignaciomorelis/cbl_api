@@ -34,7 +34,6 @@ class ReceiptController extends Controller
      */
     public function __construct(
         private readonly ReceiptService   $receiptService,
-        private readonly SaleOrderService $saleOrderService,
         private readonly KardexRepository $kardexRepository,
     )
     {
