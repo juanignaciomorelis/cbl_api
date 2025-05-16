@@ -24,6 +24,7 @@ class KardexRepository
         private readonly PriceHistoricalRepository $historicalRepository,
         private readonly KardexPriceCalculator     $calculator,
         private readonly ConceptsRepository        $conceptsRepository,
+        private readonly ConceptsStockRepository   $conceptsStockRepository,
     )
     {
     }
@@ -118,7 +119,7 @@ class KardexRepository
 
     private function getTotalStock($concept)
     {
-        return resolve(ConceptsStockRepository::class)->getTotalStock($concept)['stock'];
+        return $this->conceptsStockRepository->getTotalStock($concept)['stock'];
     }
 
     private function processMoveTypeSpecifics(MoveType $moveType, Receipt|Purchase|null $model, float $quantity, $date): array

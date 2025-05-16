@@ -16,20 +16,12 @@ trait EnumValuesTrait
 
     public function equals(string|self $type): bool
     {
-        if ($type instanceof self) {
-            return $this->value === $type->value;
-        }
-
-        return strtoupper($this->value) === strtoupper($type);
+        return $this->compareValues($type, true);
     }
 
     public function notEquals(string|self $type): bool
     {
-        if ($type instanceof self) {
-            return $this->value !== $type->value;
-        }
-
-        return strtoupper($this->value) !== strtoupper($type);
+        return $this->compareValues($type, false);
     }
 
     public static function exists(string|self|null $type): bool
@@ -43,5 +35,14 @@ trait EnumValuesTrait
         }
 
         return in_array(strtoupper($type), self::values());
+    }
+
+    private function compareValues(string|self $type, bool $checkEqual): bool
+    {
+        $isEqual = ($type instanceof self)
+            ? $this->value === $type->value
+            : strtoupper($this->value) === strtoupper($type);
+
+        return $checkEqual ? $isEqual : !$isEqual;
     }
 }
