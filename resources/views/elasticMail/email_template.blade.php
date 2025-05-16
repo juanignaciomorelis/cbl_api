@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html>
 <head>
-    <title>Barcode PDF</title>
+    <title></title>
 </head>
 <body>
     <table cellpadding="0" cellspacing="0" border="0" align="center" style="background:#fff;line-height:100%!important;margin:0;padding:0;width:100%!important" bgcolor="#fff">
@@ -34,7 +34,7 @@
                                                             <tr>
                                                                 <td>
                                                                     <div style="border: solid thin #ddd; padding: 20px; background-color: #fff;border-bottom: none;text-align: center;">
-                                                                        <img src="https://app.contabilium.com/files/usuarios/{{ $userId }}.png" alt='Logo' style="max-width:250px" />
+                                                                        <img src="{{ $logo }}" alt='' style="max-width:250px" />
                                                                     </div>
                                                                 </td>
                                                             </tr>
