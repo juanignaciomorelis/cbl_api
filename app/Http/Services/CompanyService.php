@@ -47,7 +47,7 @@ class CompanyService
                     'city' => (string)$company->city->Nombre,
                     'state' => (string)$company->province->Nombre,
                     'cuit' => (int)$company->CUIT,
-                    'taxConditon' => (string)$company->CondicionIva
+                    'taxCondition' => (string)$company->CondicionIva
                 ];
             }
         }
