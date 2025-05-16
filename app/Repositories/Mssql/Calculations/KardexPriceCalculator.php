@@ -14,6 +14,30 @@ class KardexPriceCalculator
     {
     }
 
+    /**
+     * Calculate the unit price based on the move type and quantity.
+     *
+     * @param MoveType $moveType
+     * @param float    $quantity
+     * @param float    $ppp
+     * @param Concept  $concept
+     * @return float
+     */
+    public function calculateUnitPrice(MoveType $moveType, float $quantity, float $ppp, Concept $concept): float
+    {
+        return MoveType::Purchase->equals($moveType) ? ($quantity > 0 ? $concept->CostoInterno : $ppp) : $ppp;
+    }
+
+    /**
+     * Calculate the weighted average price based on the concept, move type, quantity, stock, and quantity decimals.
+     *
+     * @param Concept $concept
+     * @param MoveType $moveType
+     * @param float $quantity
+     * @param float $stockGlobal
+     * @param int $quantityDecimals
+     * @return float
+     */
     public function calculateWeightedAveragePrice(
         Concept  $concept,
         MoveType $moveType,
