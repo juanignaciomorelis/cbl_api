@@ -57,7 +57,7 @@ class ChildUserCreateRequest extends FormRequest
             'cuit' => 'required|digits:11',
             'taxCategory' => [Rule::in(config('user.taxCategory')), 'required', 'string'],
             'personality' => [Rule::in(config('user.personality')), 'required', 'string', 'max:1'],
-            'email' => 'required|email',
+            'email' => 'required|email|max:128',
             'password' => ['required', 'string', 'min:8', 'max:20', 'regex:' . config('user.validation.pwdRegex')],
             'stateId' => 'required|int',
             'cityId' => 'required|int',
