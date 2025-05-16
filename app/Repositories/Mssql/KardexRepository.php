@@ -2,15 +2,15 @@
 
 namespace App\Repositories\Mssql;
 
-use App\Enums\ReceiptTypeEnum;
-use App\Http\Services\KardexPriceService;
-use App\Models\Kardex;
 use App\Enums\MoveType;
+use App\Enums\ReceiptTypeEnum;
 use App\Models\Concept;
+use App\Models\Kardex;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Providers\Addons\Facades\Transactions;
+use App\Repositories\Mssql\Calculations\KardexPriceCalculator;
 use App\Traits\CrudTrait;
 use DateTime;
-use App\Providers\Addons\Facades\Transactions;
 
 class KardexRepository
 {
@@ -19,7 +19,7 @@ class KardexRepository
 
     public function __construct(
         private readonly PriceHistoricalRepository $historicalRepository,
-        private readonly KardexPriceService        $kardexPriceService,
+        private readonly KardexPriceCalculator     $kardexPriceService,
         private readonly ReceiptRepository         $receiptRepository,
         private readonly PurchaseRepository        $purchaseRepository,
         private readonly ConceptsRepository        $conceptsRepository,

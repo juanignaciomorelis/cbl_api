@@ -1,12 +1,12 @@
 <?php
 
-namespace App\Http\Services;
+namespace App\Repositories\Mssql\Calculations;
 
 use App\Enums\MoveType;
 use App\Models\Concept;
 use App\Repositories\Mssql\ConceptsRepository;
 
-class KardexPriceService
+class KardexPriceCalculator
 {
     public function __construct(
         private readonly ConceptsRepository $conceptsRepository
