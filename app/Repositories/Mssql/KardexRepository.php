@@ -19,10 +19,10 @@ class KardexRepository
 
     public function __construct(
         private readonly PriceHistoricalRepository $historicalRepository,
-        private readonly KardexPriceService $kardexPriceService,
-        private readonly ReceiptRepository $receiptRepository,
-        private readonly PurchaseRepository $purchaseRepository,
-        private readonly ConceptsRepository $conceptsRepository,
+        private readonly KardexPriceService        $kardexPriceService,
+        private readonly ReceiptRepository         $receiptRepository,
+        private readonly PurchaseRepository        $purchaseRepository,
+        private readonly ConceptsRepository        $conceptsRepository,
     )
     {
     }
@@ -144,15 +144,16 @@ class KardexRepository
     }
 
     private function prepareKardexPayload(
-        Concept $concept,
+        Concept  $concept,
         MoveType $moveType,
-        $date,
-        ?int $userId,
-        ?int $receiptId,
-        float $quantity,
-        float $stockGlobal,
-        float $ppp
-    ): array {
+                 $date,
+        ?int     $userId,
+        ?int     $receiptId,
+        float    $quantity,
+        float    $stockGlobal,
+        float    $ppp
+    ): array
+    {
         $userId = $userId ?? JWTAuth::id();
 
         if (MoveType::ACT->equals($moveType)) {
@@ -206,13 +207,14 @@ class KardexRepository
 
     private function recalculateKardexItem(
         Kardex $item,
-        float $quantity,
-        float $total,
-        float $ppp,
+        float  $quantity,
+        float  $total,
+        float  $ppp,
                $historicalPrices,
-        float $internalCost,
-        int $decimal
-    ): array {
+        float  $internalCost,
+        int    $decimal
+    ): array
+    {
         $unitPrice = $ppp;
 
         // Si estamos en estado inicial, usamos los valores del ítem actual
@@ -225,7 +227,7 @@ class KardexRepository
             $auxTot = $total + $item->Cantidad;
             if ($item->Cantidad > 0) {
                 $ppp = $total > 0
-                    ? round((($total* $ppp) + ($item->Cantidad * $item->PrecioUnitario) / $auxTot), $decimal)
+                    ? round((($total * $ppp) + ($item->Cantidad * $item->PrecioUnitario) / $auxTot), $decimal)
                     : round($item->PrecioUnitario, $decimal);
                 $unitPrice = $item->PrecioUnitario;
             }

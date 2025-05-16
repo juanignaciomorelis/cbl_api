@@ -15,12 +15,13 @@ class KardexPriceService
     }
 
     public function calculateWeightedAveragePrice(
-        Concept $concept,
+        Concept  $concept,
         MoveType $moveType,
-        float $quantity,
-        float $stockGlobal,
-        int $quantityDecimals
-    ): float {
+        float    $quantity,
+        float    $stockGlobal,
+        int      $quantityDecimals
+    ): float
+    {
         $ppp = $this->getBaseWeightedAveragePrice($concept);
 
         return match ($moveType) {
@@ -45,11 +46,12 @@ class KardexPriceService
 
     private function calculatePurchasePPP(
         Concept $concept,
-        float $quantity,
-        float $stockGlobal,
-        float $ppp,
-        int $quantityDecimals
-    ): float {
+        float   $quantity,
+        float   $stockGlobal,
+        float   $ppp,
+        int     $quantityDecimals
+    ): float
+    {
         $qOld = $stockGlobal - $quantity;
 
         if ($qOld > 0) {
@@ -64,10 +66,11 @@ class KardexPriceService
 
     private function calculateActPPP(
         Concept $concept,
-        float $stockGlobal,
-        float $ppp,
-        int $quantityDecimals
-    ): float {
+        float   $stockGlobal,
+        float   $ppp,
+        int     $quantityDecimals
+    ): float
+    {
         if ($stockGlobal > 0) {
             return round((($ppp + $concept->CostoInterno) / 2), $quantityDecimals);
         }
