@@ -29,7 +29,6 @@ class ConceptService extends Service
         public ConceptsRepository $repository,
         public InventariosRepository $inventories,
         public PriceListRepository $priceList,
-        public PriceHistoricalRepository $priceHistorical,
         public IntegrationPubConfigRepository $integrationPubConfig,
         public ConceptsStockRepository $conceptsStockRepository,
         public KardexRepository $kardex,
@@ -112,7 +111,7 @@ class ConceptService extends Service
                 moveType: MoveType::ACT,
             );
 
-            $this->kardex->reprocessPPP($conceptDb);
+            $this->kardex->reprocessWeightedAveragePrice($conceptDb);
         }
 
         if ($conceptDb->Estado != "A")  $this->integrationPubConfig->updateIntegrationByConcept($conceptDb->IDConcepto);

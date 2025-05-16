@@ -3,20 +3,211 @@
 namespace App\Repositories\Mssql;
 
 use App\Enums\ReceiptTypeEnum;
+use App\Http\Services\KardexPriceService;
 use App\Models\Kardex;
 use App\Enums\MoveType;
 use App\Models\Concept;
-use App\Traits\CrudTrait;
-use App\Models\PriceHistorical;
-use DateTime;
-use Illuminate\Support\Facades\DB;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Traits\CrudTrait;
+use DateTime;
 use App\Providers\Addons\Facades\Transactions;
 
 class KardexRepository
 {
 
     use CrudTrait;
+
+    public function __construct(
+        private readonly PriceHistoricalRepository $historicalRepository,
+        private readonly KardexPriceService $kardexPriceService,
+        private readonly ReceiptRepository $receiptRepository,
+        private readonly PurchaseRepository $purchaseRepository,
+        private readonly ConceptsRepository $conceptsRepository,
+    )
+    {
+    }
+
+//    public function saveKardex(
+//        Concept  $concept,
+//        MoveType $moveType,
+//        ?int     $userId = null,
+//        ?float   $quantity = 0,
+//        ?int     $receiptId = null,
+//        int      $quantityDecimals = 2
+//    ): void
+//    {
+//        if (MoveType::Booking->notEquals($moveType)) {
+//            $date = now();
+//
+//            if (MoveType::Purchase->equals($moveType)) {
+//                $purchase = resolve(PurchaseRepository::class)->getById($receiptId);
+//                if ($purchase) {
+//                    $date = $purchase->FechaEmision;
+//                    if (ReceiptTypeEnum::isCreditNote($purchase->Tipo)) {
+//                        $quantity = -$quantity;
+//                    }
+//                }
+//            } elseif (MoveType::Receipt->equals($moveType)) {
+//                $receipt = resolve(ReceiptRepository::class)->getReceiptsById($receiptId);
+//                if ($receipt) {
+//                    $date = $receipt->FechaComprobante;
+//                    if (!ReceiptTypeEnum::isCreditNote($receipt->TipoComprobante)) {
+//                        $quantity = -$quantity;
+//                    }
+//                }
+//            }
+//
+//            $ppp = 1;
+//
+//            if (in_array($concept->Tipo, ['P', 'C'])) {
+//                if ($concept->Tipo == 'P') {
+//                    $result = resolve(ConceptsRepository::class)->getWeightedAveragePrice($concept->IDConcepto);
+//                } else {
+//                    $result = resolve(ConceptsRepository::class)->getWeightedAverageComboPrice($concept->IDConcepto);
+//                }
+//
+//                $ppp = !empty($result) && isset($result[0]->wap) ? $result[0]->wap : 1;
+//            }
+//
+//            $stockGlobal = $this->getTotalStock($concept);
+//
+//            if (MoveType::Purchase->equals($moveType)) {
+//                $QOld = $stockGlobal - $quantity;
+//
+//                if ($QOld > 0) {
+//                    $ppp = round(((($QOld * $ppp) + ($quantity * $concept->CostoInterno) / ($stockGlobal != 0 ? $stockGlobal : 1))), $quantityDecimals);
+//                } else {
+//                    $ppp = $concept->CostoInterno;
+//                }
+//            } elseif (MoveType::ACT->equals($moveType)) {
+//                if ($stockGlobal > 0) {
+//                    $ppp = round((($ppp + $concept->CostoInterno) / 2), $quantityDecimals);
+//                } else {
+//                    $ppp = $concept->CostoInterno;
+//                }
+//            }
+//
+//            if (MoveType::ACT->equals($moveType)) {
+//                $payload = [
+//                    'Fecha' => $date,
+//                    'IDUsuario' => $userId ?? JWTAuth::id(),
+//                    'IDConcepto' => $concept->IDConcepto,
+//                    'TipoMovimiento' => $moveType->value,
+//                    'IDComprobante' => $receiptId,
+//                    'Cantidad' => $quantity,
+//                    'StockGlobal' => $stockGlobal,
+//                    'PrecioUnitario' => $concept->CostoInterno,
+//                    'PPP' => $ppp
+//                ];
+//            } else {
+//                $payload = [
+//                    'Fecha' => $date,
+//                    'IDUsuario' => $userId ?? JWTAuth::id(),
+//                    'IDConcepto' => $concept->IDConcepto,
+//                    'TipoMovimiento' => $moveType->value,
+//                    'IDComprobante' => $receiptId,
+//                    'Cantidad' => $quantity,
+//                    'StockGlobal' => $stockGlobal,
+//                    'PrecioUnitario' => MoveType::Purchase->equals($moveType) ? (($quantity > 0) ? $concept->CostoInterno : $ppp) : $ppp,
+//                    'PPP' => ($stockGlobal == 0 ? $concept->CostoInterno : $ppp)
+//                ];
+//            }
+//
+//            Transactions::createSql(new Kardex, $payload);
+//        }
+//    }
+//
+//    /**
+//     * Reprocesa el Precio Promedio Ponderado (PPP) para un concepto desde una fecha determinada
+//     *
+//     * @param Concept $concept Concepto a reprocesar
+//     * @param DateTime|null $date Fecha desde la cual se realizará el reproceso
+//     * @param int $decimal Cantidad de decimales para los cálculos
+//     * @return void
+//     */
+//    public function reprocessWeightedAveragePrice(Concept $concept, DateTime $date = null, int $decimal = 2): void
+//    {
+//        $date = $date ?? now();
+//
+//        // Obtener todos los registros de kardex desde la fecha indicada
+//        $kardexItems = Kardex::where("IDConcepto", $concept->IDConcepto)
+//            ->where('Fecha', '>=', $date->toDateTimeString())
+//            ->orderBy('Fecha')
+//            ->get();;
+//        if (!empty($kardexItems)) {
+//            $historicalPrices = $this->getHistoricalPrices($concept->IDConcepto, $date);
+//            $internalCost = $concept->CostoInterno;
+//
+//            $ppp = 0;
+//            $quantity = 0;
+//            $total = 0;
+//            $unitPrice = 0;
+//            $auxTot = 0;
+//
+//            $previousRecord = Kardex::where('IDConcepto', $concept->IDConcepto)
+//                ->where('Fecha', '<', $date->toDateTimeString())
+//                ->orderBy('Fecha', 'DESC')
+//                ->first();
+//            if ($previousRecord) {
+//                $quantity = $previousRecord->Cantidad;
+//                $total = $previousRecord->StockGlobal;
+//                $ppp = $previousRecord->PPP;
+//            }
+//
+//            foreach ($kardexItems as $item) {
+//                if ($this->isInitialState($quantity, $total, $ppp)) {
+//                    $quantity = $item->Cantidad;
+//                    $total = $item->StockGlobal;
+//                    $ppp = $item->PPP;
+//                } else {
+//                    $unitPrice = $ppp;
+//                    if (MoveType::Purchase->equals($item->TipoMovimiento)) {
+//                        $auxTot = $total + $item->Cantidad;
+//                        if ($item->Cantidad > 0) {
+//                            $ppp = $total > 0
+//                                ? round((($total* $ppp) + ($item->Cantidad * $item->PrecioUnitario) / $auxTot), $decimal)
+//                                : round($item->PrecioUnitario, $decimal);
+//                            $unitPrice = $item->PrecioUnitario;
+//                        }
+//                    } elseif (MoveType::Receipt->equals($item->TipoMovimiento)) {
+//                        $auxTot = $total + $item->Cantidad;
+//                    } else {
+//                        $auxTot = $item->Cantidad;
+//                    }
+//
+//                    $total = $auxTot;
+//                }
+//                $quantity = $item->Cantidad;
+//
+//                if ($total == 0) {
+//                    if ($historicalPrices->isNotEmpty()) {
+//                        $aux = $historicalPrices
+//                            ->where('Fecha', '<=', $item->Fecha)
+//                            ->sortByDesc('Fecha')
+//                            ->first();
+//
+//                        if ($aux) {
+//                            $ppp = $aux->CostoInterno ?? $internalCost;
+//                            $unitPrice = $aux->CostoInterno ?? $internalCost;
+//                        } else {
+//                            $ppp = $internalCost;
+//                            $unitPrice = $internalCost;
+//                        }
+//                    } else {
+//
+//                        $ppp = $internalCost;
+//                        $unitPrice = $internalCost;
+//                    }
+//                }
+//
+//                $item->update([
+//                    'StockGlobal' => $total,
+//                    'PrecioUnitario' => $unitPrice,
+//                    'PPP' => $ppp
+//                ]);
+//            }
+//        }
+//    }
 
     public function saveKardex(
         Concept  $concept,
@@ -31,94 +222,78 @@ class KardexRepository
             return;
         }
 
-        // Obtener fecha y ajustar cantidad según el tipo de movimiento
-        [$adjustedQuantity, $issueDate] = $this->handleSpecificMovements($moveType, $receiptId, $quantity);
+        $date = now();
+        $originalQuantity = $quantity;
 
-        // Calcular precio medio ponderado (PPP)
-        $weightedAveragePrice = $this->calculateWeightedAveragePrice($concept);
+        // Procesamiento de fechas y ajuste de cantidad según el tipo de movimiento
+        list($date, $quantity) = $this->processMoveTypeSpecifics($moveType, $receiptId, $quantity, $date);
 
-        // Obtener stock global actual
-        $currentStock = $this->getTotalStock($concept);
+        // Cálculo del precio promedio ponderado
+        $stockGlobal = $this->getTotalStock($concept);
+        $ppp = $this->kardexPriceService->calculateWeightedAveragePrice($concept, $moveType, $quantity, $stockGlobal, $quantityDecimals);
 
-        $weightedAveragePrice = match ($moveType) {
-            MoveType::Purchase => $this->calculatePPPForPurchase(
-                $currentStock,
-                $adjustedQuantity,
-                $weightedAveragePrice,
-                $concept->CostoInterno,
-                $quantityDecimals
-            ),
-            MoveType::ACT => $this->calculatePPPForCostUpdate(
-                $currentStock,
-                $weightedAveragePrice,
-                $concept->CostoInterno,
-                $quantityDecimals
-            ),
-            default => $weightedAveragePrice
-        };
-
-        // Preparar datos para el registro
-        $payload = $this->preparePersistenceData(
-            $moveType,
-            $userId ?? JWTAuth::id(),
+        // Preparación de payload según el tipo de movimiento
+        $payload = $this->prepareKardexPayload(
             $concept,
-            $adjustedQuantity,
-            $currentStock,
-            $weightedAveragePrice,
+            $moveType,
+            $date,
+            $userId,
             $receiptId,
-            $issueDate
+            $quantity,
+            $stockGlobal,
+            $ppp
         );
 
         Transactions::createSql(new Kardex, $payload);
     }
 
-    /**
-     * Reprocesa el Precio Promedio Ponderado (PPP) para un concepto desde una fecha determinada
-     *
-     * @param Concept $concept
-     * @param DateTime|null $date Fecha desde la cual se realizará el reproceso
-     * @param int $decimal
-     * @return void
-     */
-    public function reprocessPPP(Concept $concept, DateTime $date = null, int $decimal = 2): void
+    public function reprocessWeightedAveragePrice(Concept $concept, ?DateTime $date = null, int $decimal = 2): void
     {
         $date = $date ?? now();
 
         // Obtener todos los registros de kardex desde la fecha indicada
-        $kardexItems = $this->getKardexItems($concept->IDConcepto, $date);
+        $kardexItems = Kardex::where("IDConcepto", $concept->IDConcepto)
+            ->where('Fecha', '>=', $date->toDateTimeString())
+            ->orderBy('Fecha')
+            ->get();
 
         if ($kardexItems->isEmpty()) {
             return;
         }
 
-        // Obtener el historial de precios y el costo interno actual
-        $historicalPrices = $this->getHistoricalPrices($concept->IDConcepto, $date);
+        $historicalPrices = $this->historicalRepository->getHistoricalPrices($concept->IDConcepto, $date);
         $internalCost = $concept->CostoInterno;
 
-        // Verificar si hay algún registro anterior para usarlo como base
-        [$quantity, $total, $ppp] = $this->getPreviousValues($concept->IDConcepto, $date);
+        // Estado inicial (del registro anterior a la fecha de reproceso)
+        $initialState = $this->getInitialState($concept, $date);
+        $quantity = $initialState['quantity'];
+        $total = $initialState['total'];
+        $ppp = $initialState['ppp'];
 
-        // Procesar cada registro de kardex
         foreach ($kardexItems as $item) {
-            [$ppp, $total, $unitPrice] = $this->calculateValues(
+            list($total, $ppp, $unitPrice) = $this->recalculateKardexItem(
                 $item,
                 $quantity,
                 $total,
                 $ppp,
-                $decimal,
                 $historicalPrices,
-                $internalCost
+                $internalCost,
+                $decimal
             );
 
             $quantity = $item->Cantidad;
 
-            // Actualizar el registro de kardex
-            $this->updateKardexItem($item, $total, $unitPrice, $ppp);
+            $item->update([
+                'StockGlobal' => $total,
+                'PrecioUnitario' => $unitPrice,
+                'PPP' => $ppp
+            ]);
         }
-
     }
 
-    public function deleteKardexReg(int $receiptId): void
+
+
+    public function deleteKardex(int $receiptId): void
     {
         Kardex::with('concept')->where('IDComprobante', $receiptId)->delete();
     }
@@ -130,112 +305,44 @@ class KardexRepository
         return resolve(ConceptsStockRepository::class)->getTotalStock($concept)['stock'];
     }
 
-    /**
-     * Calcula el PPP para un movimiento de compra
-     */
-    private function calculatePPPForPurchase(
-        float $stockGlobal,
-        float $quantity,
-        float $precioMedioPonderado,
-        float $internalCost,
-        int   $quantityDecimals
-    ): float
+    private function processMoveTypeSpecifics(MoveType $moveType, ?int $receiptId, float $quantity, $date): array
     {
-        $QOld = $stockGlobal - $quantity;
-
-        if ($QOld > 0 && $stockGlobal != 0) {
-            return round(
-                (($QOld * $precioMedioPonderado) + ($quantity * $internalCost)) / $stockGlobal,
-                $quantityDecimals
-            );
+        if (MoveType::Purchase->equals($moveType) && $receiptId) {
+            $purchase = $this->purchaseRepository->getById($receiptId);
+            if ($purchase) {
+                $date = $purchase->FechaEmision;
+                if (ReceiptTypeEnum::isCreditNote($purchase->Tipo)) {
+                    $quantity = -$quantity;
+                }
+            }
+        } elseif (MoveType::Receipt->equals($moveType) && $receiptId) {
+            $receipt = $this->receiptRepository->getReceiptsById($receiptId);
+            if ($receipt) {
+                $date = $receipt->FechaComprobante;
+                if (!ReceiptTypeEnum::isCreditNote($receipt->TipoComprobante)) {
+                    $quantity = -$quantity;
+                }
+            }
         }
 
-        return $internalCost;
+        return [$date, $quantity];
     }
 
-    /**
-     * Calcula el PPP para un movimiento de actualización de costo
-     */
-    private function calculatePPPForCostUpdate(
-        float $stockGlobal,
-        float $precioMedioPonderado,
-        float $internalCost,
-        int   $quantityDecimals
-    ): float
-    {
-        if ($stockGlobal > 0) {
-            return round(
-                (($precioMedioPonderado + $internalCost) / 2),
-                $quantityDecimals
-            );
-        }
-
-        return $internalCost;
-    }
-
-    private function handleSpecificMovements(MoveType $movementType, ?int $receiptId, float $quantity): array
-    {
-        return match ($movementType) {
-            MoveType::Purchase => $this->handlePurchaseMovement($receiptId, $quantity),
-            MoveType::Receipt => $this->handleReceiptMovement($receiptId, $quantity),
-            default => [$quantity, now()]
-        };
-    }
-
-    private function handlePurchaseMovement(?int $receiptId, float $quantity): array
-    {
-        $purchase = resolve(PurchaseRepository::class)->getById($receiptId);
-        $issueDate = $purchase->FechaEmision ?? now();
-
-        if ($purchase && ReceiptTypeEnum::isCreditNote($purchase->Tipo)) {
-            $quantity = -$quantity;
-        }
-
-        return [$quantity, $issueDate];
-    }
-
-    private function handleReceiptMovement(?int $receiptId, float $quantity): array
-    {
-        $receipt = resolve(ReceiptRepository::class)->getReceiptsById($receiptId);
-        $issueDate = $receipt->FechaComprobante ?? now();
-
-        if ($receipt && ReceiptTypeEnum::isCreditNote($receipt->TipoComprobante)) {
-            $quantity = -$quantity;
-        }
-
-        return [$quantity, $issueDate];
-    }
-
-    private function calculateWeightedAveragePrice($concept): float
-    {
-        $weightedAveragePrice = 1;
-
-        if (in_array($concept->Tipo, ['P', 'C'])) {
-            $conceptRepository = resolve(ConceptsRepository::class);
-            $result = $concept->Tipo === 'P'
-                ? $conceptRepository->getWeightedAveragePrice($concept->IDConcepto)
-                : $conceptRepository->getWeightedAverageComboPrice($concept->IDConcepto);
-
-            $weightedAveragePrice = !empty($result) && isset($result[0]->wap) ? $result[0]->wap : 1;
-        }
-
-        return $weightedAveragePrice;
-    }
-
-    private function preparePersistenceData(
+    private function prepareKardexPayload(
+        Concept $concept,
         MoveType $moveType,
-        ?int     $userId,
-        Concept  $concept,
-        float    $quantity,
-        float    $stockGlobal,
-        float    $ppp,
-        ?int     $receiptId,
-                 $issueDate
-    ): array
-    {
+        $date,
+        ?int $userId,
+        ?int $receiptId,
+        float $quantity,
+        float $stockGlobal,
+        float $ppp
+    ): array {
+        $userId = $userId ?? JWTAuth::id();
+
         if (MoveType::ACT->equals($moveType)) {
             return [
-                'Fecha' => $issueDate,
+                'Fecha' => $date,
                 'IDUsuario' => $userId,
                 'IDConcepto' => $concept->IDConcepto,
                 'TipoMovimiento' => $moveType->value,
@@ -245,150 +352,108 @@ class KardexRepository
                 'PrecioUnitario' => $concept->CostoInterno,
                 'PPP' => $ppp
             ];
+        } else {
+            return [
+                'Fecha' => $date,
+                'IDUsuario' => $userId,
+                'IDConcepto' => $concept->IDConcepto,
+                'TipoMovimiento' => $moveType->value,
+                'IDComprobante' => $receiptId,
+                'Cantidad' => $quantity,
+                'StockGlobal' => $stockGlobal,
+                'PrecioUnitario' => MoveType::Purchase->equals($moveType) ? (($quantity > 0) ? $concept->CostoInterno : $ppp) : $ppp,
+                'PPP' => ($stockGlobal == 0 ? $concept->CostoInterno : $ppp)
+            ];
         }
-
-        $unitPrice = MoveType::Purchase->equals($moveType) && $quantity > 0
-            ? $concept->CostoInterno
-            : $ppp;
-
-        return [
-            'Fecha' => $issueDate,
-            'IDUsuario' => $userId,
-            'IDConcepto' => $concept->IDConcepto,
-            'TipoMovimiento' => $moveType->value,
-            'IDComprobante' => $receiptId,
-            'Cantidad' => $quantity,
-            'StockGlobal' => $stockGlobal,
-            'PrecioUnitario' => $unitPrice,
-            'PPP' => ($stockGlobal == 0 ? $concept->CostoInterno : $ppp)
-        ];
     }
 
-    //----------------- End Save Kardex ----------------
-
-    /**
-     * Obtiene los registros de kardex para un concepto desde una fecha determinada
-     */
-    private function getKardexItems(int $conceptId, DateTime $startDate)
+    private function getInitialState(Concept $concept, DateTime $date): array
     {
-        return Kardex::where("IDConcepto", $conceptId)
-            ->where('IDUsuario', JWTAuth::user()->id)
-            ->whereDate('Fecha', '>=', $startDate)
-            ->orderBy('Fecha')
-            ->get();
-    }
-
-    /**
-     * Obtiene el historial de precios para un concepto desde una fecha determinada
-     */
-    private function getHistoricalPrices(int $conceptId, DateTime $startDate)
-    {
-        return PriceHistorical::where('IDConcepto', $conceptId)
-            ->where('IDUsuario', JWTAuth::user()->id)
-            ->whereDate('Fecha', '>=', $startDate)
-            ->get();
-    }
-
-    /**
-     * Obtiene los valores previos (cantidad, total y PPP) para un concepto antes de la fecha indicada
-     */
-    private function getPreviousValues(int $conceptId, DateTime $startDate): array
-    {
-        $previousRecord = Kardex::where('IDConcepto', $conceptId)
-            ->where('IDUsuario', JWTAuth::user()->id)
-            ->whereDate('Fecha', '<', $startDate)
+        $previousRecord = Kardex::where('IDConcepto', $concept->IDConcepto)
+            ->where('Fecha', '<', $date->format('Y-m-d H:i:s'))
             ->orderBy('Fecha', 'DESC')
             ->first();
 
-        return $previousRecord
-            ? [$previousRecord->Cantidad, $previousRecord->StockGlobal, $previousRecord->PPP]
-            : [0, 0, 0];
-    }
-
-    /**
-     * Calcula los nuevos valores (PPP, total y precio unitario) para un registro de kardex
-     */
-    private function calculateValues($item, $quantity, $total, $ppp, $decimal, $historicalPrices, $internalCost): array
-    {
-        // Si no hay registros anteriores, usar valores del registro actual
-        if ($this->isInitialState($quantity, $total, $ppp)) {
-            return [$item->PPP, $item->StockGlobal, $item->PrecioUnitario];
+        if ($previousRecord) {
+            return [
+                'quantity' => $previousRecord->Cantidad,
+                'total' => $previousRecord->StockGlobal,
+                'ppp' => $previousRecord->PPP
+            ];
         }
 
+        return [
+            'quantity' => 0,
+            'total' => 0,
+            'ppp' => 0
+        ];
+    }
+
+    private function recalculateKardexItem(
+        Kardex $item,
+        float $quantity,
+        float $total,
+        float $ppp,
+               $historicalPrices,
+        float $internalCost,
+        int $decimal
+    ): array {
         $unitPrice = $ppp;
 
-        // Calcular según el tipo de movimiento
-        if (MoveType::Purchase->equals($item->TipoMovimiento)) {
-            $auxTotal = $total + $item->Cantidad;
+        // Si estamos en estado inicial, usamos los valores del ítem actual
+        if ($this->isInitialState($quantity, $total, $ppp)) {
+            return [$item->StockGlobal, $item->PPP, $item->PPP];
+        }
 
-            if ($item->Cantidad > 0 && $total > 0) {
-                $ppp = round(
-                    (($total * $ppp) + ($item->Cantidad * $item->PrecioUnitario)) / $auxTotal,
-                    $decimal
-                );
+        // Cálculo según el tipo de movimiento
+        if (MoveType::Purchase->equals($item->TipoMovimiento)) {
+            $auxTot = $total + $item->Cantidad;
+            if ($item->Cantidad > 0) {
+                $ppp = $total > 0
+                    ? round((($total* $ppp) + ($item->Cantidad * $item->PrecioUnitario) / $auxTot), $decimal)
+                    : round($item->PrecioUnitario, $decimal);
                 $unitPrice = $item->PrecioUnitario;
             }
         } elseif (MoveType::Receipt->equals($item->TipoMovimiento)) {
-            $auxTotal = $total + $item->Cantidad;
-        } elseif (MoveType::ACT->equals($item->TipoMovimiento)) {
-            $auxTotal = 0;
+            $auxTot = $total + $item->Cantidad;
         } else {
-            $auxTotal = $item->Cantidad;
+            $auxTot = $item->Cantidad;
         }
 
-        $total = $auxTotal;
+        $total = $auxTot;
 
-        // Si el stock es cero, determinar el precio desde el historial o usar el costo interno
+        // Manejo de stock en cero
         if ($total == 0) {
-            [$ppp, $unitPrice] = $this->determinePriceForZeroStock(
+            list($ppp, $unitPrice) = $this->handleZeroStock(
                 $historicalPrices,
-                $internalCost,
-                $item->Fecha
+                $item->Fecha,
+                $internalCost
             );
         }
 
-        return [$ppp, $total, $unitPrice];
+        return [$total, $ppp, $unitPrice];
     }
 
-    /**
-     * Verifica si es el estado inicial (sin registros previos)
-     */
-    private function isInitialState($quantity, $total, $ppp): bool
+    private function handleZeroStock($historicalPrices, $date, float $internalCost): array
     {
-        return $quantity == 0 && $total == 0 && $ppp == 0;
-    }
+        if ($historicalPrices->isNotEmpty()) {
+            $aux = $historicalPrices
+                ->where('Fecha', '<=', $date)
+                ->sortByDesc('Fecha')
+                ->first();
 
-    /**
-     * Determina el precio para cuando el stock es cero
-     */
-    private function determinePriceForZeroStock($historicalPrices, $internalCost, $date): array
-    {
-        if ($historicalPrices->isEmpty()) {
-            return [$internalCost, $internalCost];
-        }
-
-        $lastPrice = $historicalPrices
-            ->where('Fecha', '<=', $date)
-            ->sortByDesc('Fecha')
-            ->first();
-
-        if ($lastPrice) {
-            $price = $lastPrice->CostoInterno ?? $internalCost;
-            return [$price, $price];
+            if ($aux) {
+                $ppp = $aux->CostoInterno ?? $internalCost;
+                $unitPrice = $aux->CostoInterno ?? $internalCost;
+                return [$ppp, $unitPrice];
+            }
         }
 
         return [$internalCost, $internalCost];
     }
 
-    /**
-     * Actualiza un registro de kardex
-     */
-    private function updateKardexItem($item, $total, $unitPrice, $ppp): void
+    private function isInitialState(float $quantity, float $total, float $ppp): bool
     {
-        $item->update([
-            'StockGlobal' => $total,
-            'PrecioUnitario' => $unitPrice,
-            'PPP' => $ppp
-        ]);
+        return $quantity == 0 && $total == 0 && $ppp == 0;
     }
 }

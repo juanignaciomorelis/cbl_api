@@ -37,6 +37,7 @@ class ReceiptController extends Controller
     public function __construct(
         private readonly ReceiptService   $receiptService,
         private readonly SaleOrderService $saleOrderService,
+        private readonly KardexRepository $kardexRepository,
     )
     {
         if (JWTAuth::check()) {
@@ -118,7 +119,7 @@ class ReceiptController extends Controller
         $userData = $this->getUserData();
         try {
             if ($userData['user']->isCorporatePlan()) {
-                resolve(KardexRepository::class)->deleteKardexReg($receiptId);
+                $this->kardexRepository->deleteKardex($receiptId);
             }
             $factory = $this->createReceiptFactory($request, $userData, $receiptId);
 
