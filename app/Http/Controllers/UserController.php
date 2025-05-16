@@ -14,6 +14,9 @@ use App\Http\Requests\ChildUserCreateRequest;
 use App\Http\Requests\ChildUserInactivateRequest;
 use App\Http\Services\LimitationService;
 use App\Http\Services\UsuarioAdicionalService;
+use App\Repositories\Mongo\LimitationsMongoRepository;
+use App\Repositories\Mssql\UsuarioAddinRepository;
+use App\Enums\AddinsEnum;
 
 class UserController extends Controller
 {
@@ -175,5 +178,18 @@ class UserController extends Controller
         $additionalUserService->inactivateAdditionalUsers($userId);
 
         return response()->json(['userId' => $userId])->setStatusCode(200);
+    }
+    
+    public function viewAddins()
+    {
+        $limitation = new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country());
+        $addin = new UsuarioAddinRepository(JWTAuth::id(), JWTAuth::country());
+
+        $hasAddin = false;
+        
+        if ($limitation->getLimitationUsages('cuits') || $addin->hasAddin(JWTAuth::user(), AddinsEnum::OneExtraCUIT, JWTAuth::planEndDate()))
+            $hasAddin = true;
+        
+        return response()->json(['hasAddin' => $hasAddin])->setStatusCode(200);
     }
 }
