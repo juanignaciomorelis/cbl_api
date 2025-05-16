@@ -16,6 +16,7 @@ class CurrencyActivation extends FormRequest
     {
         //Solo para los planes Enterprise, Full o Pro pueden ejecutar este endpoint.
         if (JWTAuth::country() === config('countries.name_reverse.Argentina')
+                && JWTAuth::type() === 'A'
                 && (JWTAuth::hasPlan("ProNew")
                 || JWTAuth::hasPlan("Full") 
                 || JWTAuth::hasPlan("FullNew")
