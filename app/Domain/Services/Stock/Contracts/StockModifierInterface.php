@@ -2,7 +2,7 @@
 
 namespace App\Domain\Services\Stock\Contracts;
 
-use App\Enums\StockMovementTypeEnum;
+use App\Enums\MoveType;
 use App\Models\Compras;
 use App\Models\Receipt;
 use App\Models\Usuario;
@@ -13,7 +13,7 @@ interface StockModifierInterface
      * @param Usuario $user
      * @param Receipt|Compras $model
      * @param string $description
-     * @param StockMovementTypeEnum $movementType
+     * @param MoveType $movementType
      * @param bool $conceptChange
      * @param bool $salesOrderChange
      * @param bool $isAddition
@@ -24,7 +24,7 @@ interface StockModifierInterface
         Usuario               $user,
         Receipt|Compras       $model,
         string                $description,
-        StockMovementTypeEnum $movementType,
+        MoveType $movementType,
         bool                  $conceptChange = true,
         bool                  $salesOrderChange = false,
         bool                  $isAddition = true,

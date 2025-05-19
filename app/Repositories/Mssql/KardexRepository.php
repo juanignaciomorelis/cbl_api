@@ -42,7 +42,7 @@ class KardexRepository
             return;
         }
 
-        $date = now();
+        $date = date('Y-m-d');
 
         // Procesamiento de fechas y ajuste de cantidad según el tipo de movimiento
         list($date, $quantity) = $this->processMoveTypeSpecifics($moveType, $model, $quantity, $date);
@@ -72,7 +72,7 @@ class KardexRepository
 
         // Obtener todos los registros de kardex desde la fecha indicada
         $kardexItems = Kardex::where("IDConcepto", $concept->IDConcepto)
-            ->where('Fecha', '>=', $date->toDateTimeString())
+            ->where('Fecha', '>=', $date->format('Y-m-d'))
             ->orderBy('Fecha')
             ->get();
 

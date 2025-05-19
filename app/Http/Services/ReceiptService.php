@@ -13,8 +13,8 @@ use App\Domain\Services\Stock\StockServiceFactory;
 use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Enums\AddinsEnum;
 use App\Enums\InvoiceCodeEnum;
+use App\Enums\MoveType;
 use App\Enums\ReceiptTypeEnum;
-use App\Enums\StockMovementTypeEnum;
 use App\Events\InvoiceCreatedEvent;
 use App\Events\InvoiceCreatingEvent;
 use App\Exceptions\ContabiliumException;
@@ -59,6 +59,7 @@ class ReceiptService extends Service
         private readonly SeatService          $seatService,
         private readonly InvoiceService       $invoiceService,
         private readonly ReceiptHandler       $receiptHandler,
+        private readonly KardexRepository     $kardexRepository,
     )
     {
         parent::__construct();
@@ -672,16 +673,15 @@ class ReceiptService extends Service
     private function processCorporatePlan(Usuario $user, Receipt $receipt, ?Concept $concept, ?float $quantity, DateTime $reprocessDatePPP): void
     {
         if ($user->isCorporatePlan()) {
-            $kardexRepository = resolve(KardexRepository::class);
-            $kardexRepository->saveKardex(
+            $this->kardexRepository->saveKardex(
                 $concept,
-                StockMovementTypeEnum::Comprobante,
+                MoveType::Receipt,
                 $user->IDUsuario,
                 $quantity,
-                $receipt->IDComprobante
+                $receipt
             );
 
-            $kardexRepository->reprocessPPP($concept?->IDConcepto, $reprocessDatePPP->format('Y-m-d'));
+            $this->kardexRepository->reprocessWeightedAveragePrice($concept, $reprocessDatePPP);
         }
     }
 
@@ -760,7 +760,7 @@ class ReceiptService extends Service
             user: $user,
             model: $model,
             description: $description,
-            movementType: StockMovementTypeEnum::Comprobante,
+            movementType: MoveType::Receipt,
             conceptChange: $conceptChange,
             salesOrderChange: $salesOrderChange,
             isAddition: $isAddition,
