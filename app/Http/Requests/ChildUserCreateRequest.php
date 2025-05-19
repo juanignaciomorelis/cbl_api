@@ -20,7 +20,9 @@ class ChildUserCreateRequest extends FormRequest
 
     public function authorize()
     {
-        if (!JWTAuth::parentId() && JWTAuth::type() === 'A'
+        if (!JWTAuth::parentId()
+            && JWTAuth::type() === 'A'
+            && !JWTAuth::isAditional()
             && (JWTAuth::hasPlan("Enterprise")
             || JWTAuth::hasPlan("Full")
             || JWTAuth::hasPlan("FullNew")
