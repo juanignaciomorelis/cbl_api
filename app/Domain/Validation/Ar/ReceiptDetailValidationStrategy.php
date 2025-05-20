@@ -209,6 +209,16 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                     $item['unitPrice'] = (float) str_replace(',', '.', $item['unitPrice']);
                 }
 
+                if (isset($item['unitPrice'])) {
+                    $parts = explode('.', (string) $item['unitPrice']);
+                    $decimalPart = $parts[1] ?? '';
+                    $decimalCount = strlen($decimalPart);
+
+                    if ($decimalCount > $this->unitPriceDecimalPlaces) {
+                        $item['unitPrice'] = round($item['unitPrice'], $this->unitPriceDecimalPlaces);
+                    }
+                }
+
                 if (isset($item['conceptId']) && $item['conceptId'] === 0) {
                     $item['conceptId'] = null;
                 }
