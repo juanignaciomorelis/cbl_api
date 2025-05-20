@@ -112,9 +112,9 @@ trait PreviewPDFTrait{
      * @return int The calculated height of the text.
      */
     private function calculateTextHeight($text, $width, $fontSize) : float|int{
-        $avergateCharWhitd = $fontSize * 0.55;
-        $textWhitd = strlen($text) * $avergateCharWhitd;
-        $lines = ceil($textWhitd / $width);
+        $avergateCharWidth = $fontSize * 0.55;
+        $textWidth = strlen($text) * $avergateCharWidth;
+        $lines = ceil($textWidth / $width);
 
         return $lines * ($fontSize + 2);
     }

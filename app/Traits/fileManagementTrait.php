@@ -37,8 +37,8 @@ trait fileManagementTrait{
 
         $url = $this->getUrl('pdf');
 
-        $fileUrl = $last ? $url . '/fe/Template' . $templateNombre . 'Final.pdf'
-                         : $url . '/fe/Template' . $templateNombre . '.pdf';
+        $fileUrl = $last ? $url . '/fe/TemplateFactura_' . $templateNombre . 'Final.pdf'
+                         : $url . '/fe/TemplateFactura_' . $templateNombre . '.pdf';
 
         $fileUrl = $this->SanitizeUrlApi($fileUrl, $country, 'pdf');
         

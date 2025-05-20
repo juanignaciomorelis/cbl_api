@@ -13,7 +13,8 @@ return [
         'PEQUY' => 'Pequeña empresa', // UY
     ],
     'budget' => [
-        'itemsHeight' => 515,
+        'itemsHeight' => 485,
+        'personalizedItemsHeight' => 439,
         //Colores Exadecimales para el style html
         'template' => [
             'default' => '#EBF2F9',
@@ -23,6 +24,28 @@ return [
             'rojo' => '#FF4B21',
             'verde' => '#B6DF89',
             'minimal' => '#FFF', //Blanco 100%
+        ],
+        'conceptWidth' => 60,
+        'descriptionWidth' => 188,
+        'tableWidth' => [
+            'personalized' => [
+                'quantityWidth' => 58,
+                'codeWidth' => 61,
+                'descriptionWidth' => 210,
+                'unitPriceWidth' => 82,
+                'ivaWidth' => 43,
+                'bonusWidth' => 36,
+                'totalWidth' => 67,
+            ],
+            'default' => [
+                'quantityWidth' => 70,
+                'codeWidth' => 60,
+                'descriptionWidth' => 188,
+                'unitPriceWidth' => 94,
+                'ivaWidth' => 40,
+                'bonusWidth' => 35,
+                'totalWidth' => 65,
+            ]
         ]
     ],
 ];

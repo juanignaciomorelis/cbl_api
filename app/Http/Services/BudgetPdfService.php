@@ -21,6 +21,8 @@ class BudgetPdfService {
     private int $decimals;
     private string $theme;
     private $logoFooter = '';
+
+    private string $ivaCondition = '';
     
     use fileManagementTrait;
     
@@ -35,6 +37,8 @@ class BudgetPdfService {
         $this->decimals = $repository->user->CantidadDecimales ?? 2;
         $this->theme = (JWTAuth::country() == 'ar') ? $repository->user->TemplateFc : 'default';
         
+        $this->ivaCondition = $repository->user->CondicionIva ?? '';
+
         $budgetDetails = $this->makeBudgetDetails($repository->budgetDetails);
         return [
             'personalized' => !in_array($this->theme, array_keys(config('previewpdf.budget.template'))),
@@ -122,10 +126,10 @@ class BudgetPdfService {
 
             return $bd->Cantidad * (($unitPrice * $bd->Bonificacion) / 100);
         });
-        
+
         $observations = $this->makeObservations(
                 $repository->currency->IDMonedaBase,
-                $repository->user->ObservacionesPresupuestos,
+                $repository->Observaciones ?? '',
                 $repository->ImporteTotalNeto,
                 $repository->TipoDeCambio
         );
@@ -146,22 +150,23 @@ class BudgetPdfService {
     private function makeBudgetDetails($budgets) : array {
         $details = [];
         $ivas = [];
+
         foreach ($budgets as $budgetDetails){
             $amount = ($budgetDetails->PrecioUnitario * ($budgetDetails->Iva / 100));
             $bonus = 0;
-
+            
             if(isset($budgetDetails->Bonificacion)) {
                 //Calculo la bonificaciòn
                 $amount -= ($amount * ($budgetDetails->Bonificacion / 100));
                 $bonus = number_format($budgetDetails->Bonificacion,2, '.', '');
             }
-
+            
             $iva = 0;
-            if(isset($budgetDetails->Iva))$iva = $budgetDetails->Iva;
+            if(isset($budgetDetails->Iva)) $iva = $budgetDetails->Iva;
 
             if(isset($ivas["$iva"])) $ivas["$iva"] += $amount;
                 else $ivas["$iva"] = $amount;
-            
+
             $details[] = [
                 'description' => $budgetDetails->Concepto,
                 'unitPrice' => $budgetDetails->PrecioUnitario,
@@ -303,14 +308,15 @@ class BudgetPdfService {
         $squareLetter = (JWTAuth::country() == 'cl') ? 'C' : 'X';
 
         $documentType = (JWTAuth::country() != 'ar') ? 'RUT' : 'CUIT';
-        $budgetName = (JWTAuth::country() == 'cl') ? 'Cotizaciones' : 'Presupuesto';
+        $budgetName = (JWTAuth::country() == 'cl') ? 'Cotización' : 'Presupuesto';
         $startActivities = (JWTAuth::country() == 'ar') ? "<p>Inicio de actividades: ".$header['user']['startActivities']."</p>": '';
         
         //Person
         $city = $header['person']['city'] != 'SIN IDENTIFICAR' ? $header['person']['city'] : '';
         $floor = isset($header['person']['floor']) ? $header['person']['floor'] : '';
         $documentLine = $header['person']['documentNº'] ? '<p>'.$header['person']['documentType'].' : '.$header['person']['documentNº'].'</p>' : '';
-        
+        $seller = $header['person']['seller'] ? "Vendedor: ".$header['person']['seller'] : '';
+
         $html = '
             <table height="5" cellspacing="0" cellpadding="0">
                 <tr height="5" class="noSpacing"><td height="5" class="noSpacing"></td></tr>
@@ -418,7 +424,7 @@ class BudgetPdfService {
                     <td align="right" class="infoTableData noSpacing" height="5" colspan="2"></td>
                 </tr>
                  <tr class="infoTableRow">
-                    <td align="right" class="infoTableData" colspan="2"><p>'.$header['person']['seller'].'</p></td>
+                    <td align="right" class="infoTableData" colspan="2"><p>'.$seller.'</p></td>
                 </tr>
                 <tr class="infoTableRow">
                     <td class="infoTableData" colspan="2"><p>Razón social '.$header['person']['businessName'].'</p></td>
@@ -494,8 +500,8 @@ class BudgetPdfService {
     }
     
     private function totalHTMLMake($footer, $symbol, $title){
-        return !(int)$footer ? '' 
-                             : '<tr><td height="12" align="right" class="footerTableNumber"><p>'. $title .': '. $symbol . $footer .'</p></td></tr>';
+        return !(int)$footer ? ''
+                             : '<tr><td height="12" align="right" class="footerTableNumber"><p>'. $title .': '. $symbol.' '. $footer .'</p></td></tr>';
     }
 
     private function ivasFooter($values = null) : string {
@@ -509,11 +515,11 @@ class BudgetPdfService {
             if ($iva == 0) continue; // Omitir este caso
 
             $total = number_format(round($value, $this->decimals), $this->decimals, ',', '.');
-            
+            $iva = number_format($iva, 1, ',', '');
             // Generar la fila de IVA
             $html .= '
             <tr>
-                <td height="12" align="right" class="footerTableData"><p>IVA '.$iva.'%: '.$values['currencySymbol'].''.$total.'</p></td>
+                <td height="12" align="right" class="footerTableData"><p>IVA '.$iva.'%: '.$values['currencySymbol'].' '.$total.'</p></td>
             </tr>';
         }
     
@@ -522,88 +528,93 @@ class BudgetPdfService {
 
 
     public function htmlItems($items, $personalized){
-
+        $tableWidth = $personalized
+                    ? config('previewpdf.budget.tableWidth.personalized') 
+                    : config('previewpdf.budget.tableWidth.default');
+        
         $html = $personalized ? '
         <table cellpadding="3" class="itemsTable itemsTableBody">
             <thead class="itemsTableHead">
                 <tr class="itemsTableRow">
-                    <th width="70" color="white" align="center" class="itemsTableHeader"></th>
-                    <th width="60" color="white" align="center" class="itemsTableHeader"></th>
-                    <th width="188" color="white" align="center" class="itemsTableHeader"></th>
-                    <th width="94" color="white" align="center" class="itemsTableHeader"></th>
-                    <th width="40" color="white" align="center" class="itemsTableHeader"></th>
-                    <th width="35" color="white" align="center" class="itemsTableHeader"></th>
-                    <th width="65" color="white" align="center" class="itemsTableHeader"></th>
+                    <th width="'.$tableWidth['quantityWidth'].'" color="white" align="center" class="itemsTableHeader"></th>
+                    <th width="'.$tableWidth['codeWidth'].'" color="white" align="center" class="itemsTableHeader"></th>
+                    <th width="'.$tableWidth['descriptionWidth'].'" color="white" align="center" class="itemsTableHeader"></th>
+                    <th width="'.$tableWidth['unitPriceWidth'].'" color="white" align="center" class="itemsTableHeader"></th>
+                    <th width="'.$tableWidth['ivaWidth'].'" color="white" align="center" class="itemsTableHeader"></th>
+                    <th width="'.$tableWidth['bonusWidth'].'" color="white" align="center" class="itemsTableHeader"></th>
+                    <th width="'.$tableWidth['totalWidth'].'" color="white" align="center" class="itemsTableHeader"></th>
                 </tr>
             </thead>
             <tbody height="650" class="itemsTableBody">
                  <tr class="noSpacing itemsTableRow" margin="0" height="10">
-                    <td width="70" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="188" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="94" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="35" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="65" class="noSpacing itemsTableData last" margin="0" height="10"></td>
+                    <td width="'.$tableWidth['quantityWidth'].'" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="'.$tableWidth['codeWidth'].'" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="'.$tableWidth['descriptionWidth'].'" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="'.$tableWidth['unitPriceWidth'].'" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="'.$tableWidth['ivaWidth'].'" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="'.$tableWidth['bonusWidth'].'" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="'.$tableWidth['totalWidth'].'" class="noSpacing itemsTableData last" margin="0" height="10"></td>
                 </tr>
         ' : '
             <table cellpadding="3" class="itemsTable itemsTableBody">
                 <thead class="itemsTableHead">
                     <tr class="itemsTableRow">
-                        <th width="70" color="white" align="center" class="itemsTableHeader">Cantidad</th>
-                        <th width="60" color="white" align="center" class="itemsTableHeader">Código</th>
-                        <th width="188" color="white" align="center" class="itemsTableHeader">Descripción</th>
-                        <th width="94" color="white" align="center" class="itemsTableHeader">Precio unitario</th>
-                        <th width="40" color="white" align="center" class="itemsTableHeader">IVA</th>
-                        <th width="35" color="white" align="center" class="itemsTableHeader">Bonif.</th>
-                        <th width="65" color="white" align="center" class="itemsTableHeader">Importe</th>
+                        <th width="'.$tableWidth['quantityWidth'].'" color="white" align="center" class="itemsTableHeader">Cantidad</th>
+                        <th width="'.$tableWidth['codeWidth'].'" color="white" align="center" class="itemsTableHeader">Código</th>
+                        <th width="'.$tableWidth['descriptionWidth'].'" color="white" align="center" class="itemsTableHeader">Descripción</th>
+                        <th width="'.$tableWidth['unitPriceWidth'].'" color="white" align="center" class="itemsTableHeader">Precio unitario</th>
+                        <th width="'.$tableWidth['ivaWidth'].'" color="white" align="center" class="itemsTableHeader">IVA</th>
+                        <th width="'.$tableWidth['bonusWidth'].'" color="white" align="center" class="itemsTableHeader">Bonif.</th>
+                        <th width="'.$tableWidth['totalWidth'].'" color="white" align="center" class="itemsTableHeader">Importe</th>
                     </tr>
                 </thead>
             <tbody height="650" class="itemsTableBody">
                  <tr class="noSpacing itemsTableRow" margin="0" height="10">
-                    <td width="70" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="60" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="188" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="94" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="40" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="35" class="noSpacing itemsTableData" margin="0" height="10"></td>
-                    <td width="65" class="noSpacing itemsTableData last" margin="0" height="10"></td>
+                    <td width="'.$tableWidth['quantityWidth'].'" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="'.$tableWidth['codeWidth'].'" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="'.$tableWidth['descriptionWidth'].'" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="'.$tableWidth['unitPriceWidth'].'" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="'.$tableWidth['ivaWidth'].'" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="'.$tableWidth['bonusWidth'].'" class="noSpacing itemsTableData" margin="0" height="10"></td>
+                    <td width="'.$tableWidth['totalWidth'].'" class="noSpacing itemsTableData last" margin="0" height="10"></td>
                 </tr>';
-        
+
         $noTable = isset($items['noTable']) ? $items['noTable'] : 0;
         unset($items['noTable']);
         foreach ($items as $item) {
-            //if (is_numeric($item['unitPrice']) && is_numeric($item['quantity'])) $total = CalculateService::calculatePriceWithIva($item['unitPrice'], $item['iva']) * $item['quantity'];
             
-            if(isset($item['iva']) && $item['iva'] > 0) {
-                $unitPrice =  CalculateService::calculatePriceWithIva($item['unitPrice'], $item['iva']) * $item['quantity'];
-            }else {
-                $unitPrice = $item['unitPrice'];
-            }
+            //Se caulcula el precio unitario en base al iva
+            $unitPrice  = ($item['iva'] ?? 0)
+                        //Si el producto tiene IVA > 0
+                        ? CalculateService::calculatePriceWithIva($item['unitPrice'], $item['iva']) * $item['quantity']
+                        //Si el producto no tiene IVA o IVA es 0
+                        : $item['unitPrice'];
 
-            //$unitPrice = number_format(round($item['unitPrice'],$this->decimals),$this->decimals, ',', '.');
             $code = $item['code'] ?? '';
 
             $bonus = CalculateService::calculateBonus($unitPrice, $item['bonus']);
             
-            if($item['bonus'] > 0) {
-                $total = ($unitPrice * $item['quantity']) - $bonus;
-            } else {
-                $total = (is_numeric($item['unitPrice']) && is_numeric($item['quantity'])) ? $item['unitPrice'] * $item['quantity'] : '';
-            }
+            //Se calcula el importe en base a el bonus
+            $total  = ($item['bonus'] > 0) ? ($unitPrice - $bonus) : $unitPrice;
             
             $unitPriceNumber = number_format(round($unitPrice, $this->decimals), $this->decimals, ',', '.');
             if (is_numeric($total)) $totalNumber = number_format(round($total, $this->decimals),$this->decimals, ',', '.');
             
+            // Para usuarios de Chile o cuando la condición de IVA no es 'MO', 'EX' o 'PEQUY',
+            // se debe mostrar el precio unitario sin IVA y el importe total con IVA
+            if (JWTAuth::country() == 'cl' || !in_array($this->ivaCondition, ['MO', 'EX', 'PEQUY']))
+                $unitPriceNumber = number_format(round($item['unitPrice'], $this->decimals), $this->decimals, ',', '.');
+                
+            $bonusHtml = rtrim(rtrim(number_format($item['bonus'], 2, ',', ''),'0'), ',');
             $html .= '
                 <tr height="'.$item['itemHeight'].'" valign="middle"  class="itemsTableRow">
-                    <td height="'.$item['itemHeight'].'" width="70" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$item['quantity'].'</td>
-                    <td width="60" height="'.$item['itemHeight'].'" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$code.'</td>
-                    <td width="188" height="'.$item['itemHeight'].'" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$item['description'].'</td>
-                    <td width="94" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$unitPriceNumber.'</td>
-                    <td width="40" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$item['iva'].' % </td>
-                    <td width="35" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$item['bonus'].' %</td>
-                    <td width="65" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData last">'.$totalNumber.'</td>
+                    <td width="'.$tableWidth['quantityWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$item['quantity'].'</td>
+                    <td width="'.$tableWidth['codeWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$code.'</td>
+                    <td width="'.$tableWidth['descriptionWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="left" class="noSpacingItem itemsTableData">'.$item['description'].'</td>
+                    <td width="'.$tableWidth['unitPriceWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$unitPriceNumber.'</td>
+                    <td width="'.$tableWidth['ivaWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.number_format($item['iva'], 1, ',', '').' % </td>
+                    <td width="'.$tableWidth['bonusWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$bonusHtml.' %</td>
+                    <td width="'.$tableWidth['totalWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData last">'.$totalNumber.'</td>
                 </tr>
                 ';
 
@@ -627,7 +638,7 @@ class BudgetPdfService {
             }
             
             if (!$personalized) {
-                if ($item == end($items) && !isset($item['isLast'])){
+                if ($item == end($items) && !isset($item['isBeforeLast']) && !isset($item['isLast'])){
                     $html .='
                          <tr height="15" class="noSpacing">
                             <td align="center" colspan="7" height="15" class="noSpacing">
@@ -636,14 +647,23 @@ class BudgetPdfService {
                         </tr>';
                 }
             }
-        
 
-            if (isset($item['isBeforeLast']) && $item['isBeforeLast'] == true){
+            if (isset($item['isBeforeLast']) && $item['isBeforeLast'] == true) {
                 $total = 155;
-                $html .='
-                    <tr bgcolor="#F2F2F2" height="'.$total.'" class="noSpacing">
-                        <td colspan="7" height="'.$total.'"></td>
+                $html .= '
+                    <tr bgcolor="#F2F2F2" height="' . $total . '" class="noSpacing">
+                        <td colspan="7" height="' . $total . '"></td>
                     </tr>';
+
+                //Se agrega el logo de CBL
+                if (!$personalized) {
+                    $html .= '
+                    <tr height="15" class="noSpacing">
+                       <td align="center" colspan="7" height="15" class="noSpacing">
+                           <img bgcolor="#F2F2F2" width="65" height="15" style="max-height: 12" src="' . $this->logoFooter . '" alt="footer 2" />
+                       </td>
+                   </tr>';
+                }
             }
         }
         
@@ -793,7 +813,8 @@ class BudgetPdfService {
     }
     
     private function makeObservations(int $currencyBudgetDefault, ?string $observation, float $ImporteTotalNeto, float $TipoDeCambio){
-
+        if ($observation) $observation = substr($observation, 0,500);
+        
         //Moneda por defecto del usuario
         $currencyUserDefault = (int)JWTAuth::user()->currencies->where('PorDefecto',1)->first()->IDMonedaBase;
         
@@ -803,12 +824,19 @@ class BudgetPdfService {
                 ->first()
                 ->IDMonedaBase;
 
-        //Mensaje de la observacion
-        if ($currencyBudgetDefault == $currencyId) {
-            $observationMessage = $observation ? $observation : JWTAuth::user()->ObservacionesPresupuestos; //Observacion local
+        //Observación multimoneda
+        if ($currencyBudgetDefault !== $currencyId) {
+            $multyCurrencyObservation = (JWTAuth::user()->config->firstWhere('Nombre', 'ObservacionesPresupuestoMultiMoneda')?->Valor ?? '');
+            $multyCurrencyObservation = substr($multyCurrencyObservation, 0,500);
+            
+            $observationMessage = str_contains(($observation ?? ''), ($multyCurrencyObservation ?? ''))
+                                ? $observation
+                                : trim(($multyCurrencyObservation ?? '') . PHP_EOL . ($observation ?? ''));
         } else {
-            $observationMessage = JWTAuth::user()->config->firstWhere('Nombre', 'ObservacionesPresupuestoMultiMoneda')->Valor; //Observacion bimoneda
+            $observationMessage = $observation;
         }
+
+        if (empty($observationMessage)) return '';
 
         //Pone el monto numerico del presupuesto
         if(strpos($observationMessage, '<montopresupuesto>')) $montopresupuesto = $ImporteTotalNeto;
@@ -821,13 +849,13 @@ class BudgetPdfService {
         if(strpos($observationMessage, '<tipodecambio>')) $tipodecambioObs = $TipoDeCambio;
 
         // Reemplazo de los marcadores de la observacion
-        $observations = str_replace(
+        $observation = str_replace(
                 ['<montopresupuesto>', '<montofc_sec>', '<tipodecambio>'],
                 [$montopresupuesto ?? 0, $montofc ?? 0, $tipodecambioObs ?? 0],
                 $observationMessage
         );
 
-        return $observations;
+        return substr($observation, 0,500);
    }
 
 }
