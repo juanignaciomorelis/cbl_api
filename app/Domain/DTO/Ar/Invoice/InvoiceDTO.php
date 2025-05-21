@@ -93,6 +93,7 @@ class InvoiceDTO implements InvoiceDTOInterface
     private ?ChannelEnum $channelEnum = null;
     private bool $issue = false;
     private bool $isMiPyME = false;
+    private bool $cancelInSameCurrency = false;
     private bool $usesFinalPriceWithVAT;
     private ReceiptDetailFactory $detailFactory;
     private array $items;
@@ -147,6 +148,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->id = $receiptId;
         $this->issue = $payload['issue'] ?? false;
         $this->isMiPyME = $payload['isMiPyME'] ?? false;
+        $this->cancelInSameCurrency = $payload['cancelInSameCurrency'] ?? false;
         $this->salesPointId = $payload['salePointId'] ?? null;
         $this->salesOrderId = $payload['saleOrderId'] ?? null;
         $this->personId = $payload['personId'] ?? null;
@@ -278,9 +280,8 @@ class InvoiceDTO implements InvoiceDTOInterface
             "PercepcionIVARG532915" => $this->VATPerceptionRG532915,
             "ObservacionesAFIP" => $this->afipObservations,
             "Saldo" => $this->salesConditionModel?->CobranzaAutomatica ? 0 : $totalNetAmount,
+            "CancelaEnMismaMoneda" => $this->cancelInSameCurrency,
         ];
-
-        //$payload['Saldo'] = !empty($this->id) ? $totalNetAmount : 0;
 
         return array_filter($payload, function ($value) {
             return !is_null($value);
@@ -345,6 +346,11 @@ class InvoiceDTO implements InvoiceDTOInterface
     public function isMiPyME(): bool
     {
         return $this->isMiPyME;
+    }
+
+    public function isCancelInSameCurrency(): bool
+    {
+        return $this->cancelInSameCurrency;
     }
 
     public function getReceipt(): ?Receipt

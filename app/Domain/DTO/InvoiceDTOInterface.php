@@ -49,7 +49,7 @@ interface InvoiceDTOInterface
     public function isMiPyME(): bool;
     public function getReceiptDate(): ?DateTime;
     public function getAmountNotRecorded(): float;
-
+    public function isCancelInSameCurrency(): bool;
 
     //other methods
     public function toArray(): array;

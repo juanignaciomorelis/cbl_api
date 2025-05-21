@@ -141,6 +141,7 @@ class ReceiptRequest extends FormRequest
             'taxes',
             'person',
             'issue',
+            'cancelInSameCurrency',
         ];
     }
 
