@@ -623,7 +623,12 @@ class BudgetPdfService {
                 $isLast = isset($item['isLast']) && $item['isLast'] == true;
             
                 $footerItemHeight = ($isBeforeLast || $isLast) ? 155 : 0;
-                $total = (515 - ($item['tableHeight'] + $footerItemHeight));
+                
+                //El usuario de CBL tiene un template con un tamaño distinto a los pdfs de los
+                //usuarios productivos, por esto se le fuerza el alto.
+                //Se debería quitar a futuro
+                $totalItemHeight = ($personalized && JWTAuth::id() != 26) ? 535 : 515;
+                $total = ($totalItemHeight - ($item['tableHeight'] + $footerItemHeight));
 
                 $html .='
                     <tr height="'.$total.'" class="itemsTableRow">
@@ -648,22 +653,19 @@ class BudgetPdfService {
                 }
             }
 
-            if (isset($item['isBeforeLast']) && $item['isBeforeLast'] == true) {
+            if (!$personalized && isset($item['isBeforeLast']) && $item['isBeforeLast'] == true) {
                 $total = 155;
                 $html .= '
                     <tr bgcolor="#F2F2F2" height="' . $total . '" class="noSpacing">
                         <td colspan="7" height="' . $total . '"></td>
                     </tr>';
 
-                //Se agrega el logo de CBL
-                if (!$personalized) {
-                    $html .= '
+                $html .= '
                     <tr height="15" class="noSpacing">
                        <td align="center" colspan="7" height="15" class="noSpacing">
                            <img bgcolor="#F2F2F2" width="65" height="15" style="max-height: 12" src="' . $this->logoFooter . '" alt="footer 2" />
                        </td>
                    </tr>';
-                }
             }
         }
         
