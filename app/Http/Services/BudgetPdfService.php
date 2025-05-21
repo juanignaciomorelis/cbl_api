@@ -623,7 +623,12 @@ class BudgetPdfService {
                 $isLast = isset($item['isLast']) && $item['isLast'] == true;
             
                 $footerItemHeight = ($isBeforeLast || $isLast) ? 155 : 0;
-                $total = (515 - ($item['tableHeight'] + $footerItemHeight));
+                
+                //El usuario de CBL tiene un template con un tamaño distinto a los pdfs de los
+                //usuarios productivos, por esto se le fuerza el alto.
+                //Se debería quitar a futuro
+                $totalItemHeight = ($personalized && JWTAuth::id() != 26) ? 535 : 515;
+                $total = ($totalItemHeight - ($item['tableHeight'] + $footerItemHeight));
 
                 $html .='
                     <tr height="'.$total.'" class="itemsTableRow">
