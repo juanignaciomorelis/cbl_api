@@ -14,7 +14,7 @@ return [
     ],
     'budget' => [
         'itemsHeight' => 485,
-        'personalizedItemsHeight' => 439,
+        'personalizedItemsHeight' => 480,
         //Colores Exadecimales para el style html
         'template' => [
             'default' => '#EBF2F9',
