@@ -274,6 +274,7 @@ class ReceiptService extends Service
             "additionalUserId" => $receipt->IDUsuarioAdicional,
             "observations" => $reason ?? "",
             "issue" => $issue,
+            "cancelInSameCurrency" => $receipt->CancelaEnMismaMoneda,
             "items" => $receipt->receiptDetails->toArray(),
             "taxes" => $receipt->receiptTaxes->toArray(),
         ];
