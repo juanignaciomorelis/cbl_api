@@ -58,7 +58,7 @@ trait fileManagementTrait{
 
     private function getUrl($type){
         if ($type)
-            $url = env('APP_ENV', 'local') ? Request::root() : config('app.prod_url');
+            $url = (env('APP_ENV') == 'local') ? Request::root() : config('app.prod_url');
         else
             $url = config('app.prod_url');
 
@@ -69,7 +69,7 @@ trait fileManagementTrait{
         //Sanitiza la URL
         $parsedUrl = parse_url($url);
 
-        $filteredUrl = (env('APP_ENV', 'local') && $type && $parsedUrl['scheme'] == 'https')
+        $filteredUrl = (env('APP_ENV') == 'local' && $type && $parsedUrl['scheme'] == 'https')
                      ? str_replace('https', 'http', $url)
                      : $url;
 
