@@ -7,6 +7,7 @@ use App\Domain\DTO\InvoiceDetailDTOInterface;
 use App\Domain\DTO\InvoiceDTOInterface;
 use App\Domain\DTO\ReceiptHandler;
 use App\Domain\Services\Net\InvoiceService;
+use App\Domain\Services\Receipt\ReceiptValidationService;
 use App\Domain\Services\Stock\Contracts\StockServiceFactoryInterface;
 use App\Domain\Services\Stock\SaleStockServiceFactory;
 use App\Domain\Services\Stock\StockServiceFactory;
@@ -60,6 +61,7 @@ class ReceiptService extends Service
         private readonly InvoiceService       $invoiceService,
         private readonly ReceiptHandler       $receiptHandler,
         private readonly KardexRepository     $kardexRepository,
+        private readonly ReceiptValidationService $receiptValidationService,
     )
     {
         parent::__construct();
@@ -93,7 +95,7 @@ class ReceiptService extends Service
      *
      * This method handles the creation or update of a receipt by processing
      * the given InvoiceDTO, user, and other parameters. It performs a transaction-based
-     * operation to ensure data consistency, dispatches necessary events, and updates sales
+     * operation to ensure data consistency, dispatches the necessary events, and updates sales
      * or collections data as required. If the invoice status equals 'F', the receipt is emitted.
      *
      * @param array $payload
@@ -135,7 +137,7 @@ class ReceiptService extends Service
         $seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt);
 
         if ($receipt->Numero > 0 && $invoiceDTO->getIssue() && $invoiceDTO->getMode()->equals('E')) {
-            return $this->validateAndHandleReceiptDate($invoiceDTO, $receipt, $errors, $seat);
+            return $this->validateAndProcessReceipt($invoiceDTO, $receipt, $errors, $seat);
         }
 
         return [
@@ -337,16 +339,28 @@ class ReceiptService extends Service
         return $factory->buildPayload();
     }
 
-    private function validateAndHandleReceiptDate(InvoiceDTOInterface $invoiceDTO, $receipt, array &$errors, $seat): array
+    private function validateAndProcessReceipt(InvoiceDTOInterface $invoiceDTO, $receipt, array &$errors, $seat): array
     {
-        $isReceiptDateValid = $this->validateReceiptDate(
+        $exchangeRateError = $this->receiptValidationService->validateExchangeRate($receipt->TipoDeCambio);
+
+        if ($exchangeRateError) {
+            $receipt->update(['Numero' => 0]);
+            $errors[] = $exchangeRateError;
+        }
+
+
+        $receiptDateError = $this->receiptValidationService->validateReceiptDate(
             $invoiceDTO,
             DateParser::parse($receipt->FechaComprobante),
             $receipt->associatedReceipt
         );
 
-        if (!$isReceiptDateValid) {
-            $errors[] = $this->handleInvalidReceiptDate($receipt, $errors);
+        if ($receiptDateError) {
+            $receipt->update(['Numero' => 0]);
+            $errors[] = $receiptDateError;
+        }
+
+        if (!empty($errors)) {
             return [
                 'receipt' => $receipt,
                 'emitted' => null,
@@ -355,6 +369,7 @@ class ReceiptService extends Service
                 'errors' => $errors,
             ];
         }
+
         /*$emitted = $this->invoiceService->emitReceipt($receipt);
         if (!empty($emitted) && !empty($emitted['CAE'])) {
             $this->invoiceService->downloadPdf($receipt->IDComprobante);
@@ -366,16 +381,6 @@ class ReceiptService extends Service
             'seat' => $seat ?? null,
             'invoiceDTO' => $invoiceDTO,
             'errors' => $errors,
-        ];
-    }
-
-
-    private function handleInvalidReceiptDate(Receipt $receipt): array
-    {
-        $receipt->update(['Numero' => 0]);
-        return [
-            'code' => 'VALID_RECEIPT_DATE_ERROR',
-            'message' => 'No se puede emitir el comprobante con la fecha indicada porque existe una factura posterior. El comprobante se ha guardado como borrador.'
         ];
     }
 
@@ -769,106 +774,4 @@ class ReceiptService extends Service
         );
     }
 
-    private function validateReceiptDate(
-        InvoiceDTOInterface $invoiceDTO,
-        DateTime            $receiptDate,
-        ?Receipt            $associatedReceipt
-    ): bool
-    {
-        $currentDate = new DateTime;
-        $receiptDate->setTime(0, 0);
-
-        $associatedReceiptDate = $associatedReceipt?->FechaComprobante ?? null;
-
-        // Validaciones para MiPyME
-        if ($invoiceDTO->isMiPyME() && $invoiceDTO->getIssue()) {
-            if (!$this->validateInvoiceMiPyME($invoiceDTO->getReceiptType(), $currentDate, $receiptDate)) {
-                return false;
-            }
-
-            if (!$this->validateMiPyMEDeCreditDebitNote($invoiceDTO->getReceiptType(), $currentDate, $receiptDate, $associatedReceiptDate)) {
-                return false;
-            }
-        }
-
-        // Validación general para facturas y notas de crédito/débito
-        if ($invoiceDTO->getIssue()) {
-
-            if (!$this->validateGeneralLimits($invoiceDTO->getReceiptType(), $currentDate, $receiptDate)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    // Validaciones específicas para MiPyME Factura
-    private function validateInvoiceMiPyME(string $receiptType, DateTime $currentDate, DateTime $providedDate): bool
-    {
-        if (ReceiptTypeEnum::FCA->equals($receiptType)) {
-            $from = (clone $currentDate)->modify('-5 days');
-            $to = (clone $currentDate)->modify('+1 day');
-            $from->setTime(0, 0);
-            $to->setTime(0, 0);
-
-            if ($providedDate < $from || $providedDate > $to) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    // Validaciones específicas para MiPyME Nota de Crédito/Débito
-    private function validateMiPyMEDeCreditDebitNote(
-        string    $receiptType,
-        DateTime  $currentDate,
-        DateTime  $providedDate,
-        ?DateTime $associatedReceiptDate
-    ): bool
-    {
-        if (in_array(ReceiptTypeEnum::tryFrom($receiptType), [
-            ReceiptTypeEnum::NDA,
-            ReceiptTypeEnum::NCA,
-        ])) {
-            $from = (clone $currentDate)->modify('-5 days');
-            $from->setTime(0, 0);
-
-            if (empty($associatedReceiptDate)) {
-                return true;
-            }
-
-            $associatedReceiptDate->setTime(0, 0);
-
-            if (DateParser::lt($providedDate, $from) || DateParser::lt($providedDate, $associatedReceiptDate)) {
-                return false;
-            }
-        }
-
-        return true;
-    }
-
-    // Validación de límites generales para Facturas y Notas de Crédito/Débito
-    private function validateGeneralLimits(
-        string   $receiptType,
-        DateTime $currentDate,
-        DateTime $providedDate,
-    ): bool
-    {
-        $lowerLimit = (clone $currentDate)->modify('-10 days');
-        $receipt = $this->receiptRepository->getLastReceiptBySalesPointAndType($receiptType);
-        if (!empty($receipt)) {
-            $lowerLimit = DateParser::parse($receipt->FechaComprobante);
-        }
-        $lowerLimit->setTime(0, 0);
-
-        // TODO: Validación de la fecha superior deshabilitada por definiciones del PO
-        /*$upperLimit = (clone $currentDate)->modify('+10 days');
-        $upperLimit->setTime(0, 0);
-
-        if ($providedDate < $lowerLimit || $providedDate > $upperLimit) {
-            return false;
-        }*/
-        return !DateParser::lt($providedDate, $lowerLimit);
-    }
 }
