@@ -4,7 +4,7 @@ namespace App\Traits;
 
 trait CuitTrait
 {
-    public function cuitValidation($cuit)
+    public function cuitValidation(string $cuit)
     {
         if (is_null($cuit)) {
             return false;

@@ -153,6 +153,8 @@ class UserController extends Controller
             'planId'   => JWTAuth::plan()
         ]);
 
+        $payload->cuit = (string)$payload->cuit;
+        
         $userService = new UserService();
         $createChildUser = $userService->createChildUser($payload);
 

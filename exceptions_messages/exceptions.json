@@ -152,5 +152,6 @@
     "USER_CHILD_USER_AND_PARENTUSER_EQUAL": "The child user is equal to the parent user.",
     "USER_CHILDUSER_NOT_EXIST": "The child user doesn't exist.",
     "USER_CHILDUSER_INACTIVATE_EXIST": "The child user is currently disabled.",
-    "USER_PARENT_DISTINCT": "This child user does not belong to the user of the logged-in session."
+    "USER_PARENT_DISTINCT": "This child user does not belong to the user of the logged-in session.",
+    "USER_NAME_EXIST": "The bussines name entered already exists"
 }

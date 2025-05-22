@@ -56,13 +56,13 @@ class ChildUserCreateRequest extends FormRequest
     {
         return [
             'bussinesName' => 'required|string|max:128',
-            'cuit' => 'required|digits:11',
+            'cuit' => 'required|integer|digits:11',
             'taxCategory' => [Rule::in(config('user.taxCategory')), 'required', 'string', 'max:2'],
             'personality' => [Rule::in(config('user.personality')), 'required', 'string', 'max:1'],
             'email' => 'required|email|max:128',
             'password' => ['required', 'string', 'min:8', 'max:20', 'regex:' . config('user.validation.pwdRegex')],
-            'stateId' => 'required|int',
-            'cityId' => 'required|int',
+            'stateId' => 'required|integer',
+            'cityId' => 'required|integer',
             'address' => 'required|string|max:100',
             'floor' => 'nullable|string|max:10'
         ];
