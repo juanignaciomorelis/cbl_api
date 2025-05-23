@@ -737,13 +737,16 @@ class UserService
         if($childUserDB->Activo == false)
             throw new ContabiliumException('USER_CHILDUSER_INACTIVATE_EXIST');
 
-        if((new LimitationsMongoRepository($payload->putUserId, $payload->country))
-                ->getLimitationWithUserId($payload->putUserId)
-                ->inactive)
-            throw new ContabiliumException('USER_CHILDUSER_INACTIVATE_LIMITATION_EXIST');
-
         if($childUserDB->IDUsuarioPadre != $payload->userId)
             throw new ContabiliumException('USER_PARENT_DISTINCT');
+
+        $limitationUser = (new LimitationsMongoRepository($payload->putUserId, $payload->country))
+                           ->getLimitationWithUserId($payload->putUserId);
+
+        if ($limitationUser) {
+            if ($limitationUser->inactive)
+                throw new ContabiliumException('USER_CHILDUSER_INACTIVATE_LIMITATION_EXIST');
+        }
 
         try{
 
