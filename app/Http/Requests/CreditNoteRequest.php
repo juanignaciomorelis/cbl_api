@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Exceptions\ValidationErrorProcessingException;
 use App\Repositories\Mssql\ReceiptRepository;
+use App\Rules\Receipt\NotHasAssociatedReceipt;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -33,12 +34,7 @@ class CreditNoteRequest extends FormRequest
             'id' => [
                 'required',
                 'integer',
-                function ($attribute, $value, $fail) {
-                    $receipt = $this->receiptRepository->getAssociatedReceipt($value);
-                    if ($receipt) {
-                        $fail('The credit note already exists.');
-                    }
-                },
+                new NotHasAssociatedReceipt($this->receiptRepository)
             ]
             ,
             'observations' => 'nullable|string|max:255',
