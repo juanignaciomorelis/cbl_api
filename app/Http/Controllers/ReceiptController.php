@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ValidationErrorProcessingException;
+use App\Http\Requests\CreditNoteRequest;
 use App\Http\Requests\GetNextReceiptNumberRequest;
 use App\Http\Requests\ReceiptParameterRequest;
 use App\Http\Requests\ReceiptRequest;
@@ -18,6 +19,8 @@ use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Mssql\KardexRepository;
 use App\Repositories\Mssql\PersonaRepository;
 use Exception;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\Routing\ResponseFactory;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
@@ -201,16 +204,12 @@ class ReceiptController extends Controller
      * If the creation of the credit note fails, a response with an appropriate error message is returned.
      *
      * @param int $associatedReceiptId The ID of the associated receipt for which to create the credit note.
-     * @param Request $request The incoming request containing necessary data to create the credit note.
+     * @param CreditNoteRequest $request The incoming request containing necessary data to create the credit note.
+     * @return Application|ResponseFactory|Response
      * @throws Throwable
      */
-    public function createCreditNote(int $associatedReceiptId, Request $request)
+    public function createCreditNote(int $associatedReceiptId, CreditNoteRequest $request)
     {
-        $request->validate([
-            'observations' => 'nullable|string|max:255',
-            'issue' => 'boolean',
-        ]);
-
         $response = $this->receiptService->createCreditNote(
             $associatedReceiptId,
             $request->input('observations'),
@@ -226,7 +225,7 @@ class ReceiptController extends Controller
 
         return response(
             new CreateOrUpdateReceiptResource($response['receipt'], data: Arr::except($response, 'receipt')),
-            201
+            Response::HTTP_CREATED
         );
     }
 
