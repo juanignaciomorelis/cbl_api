@@ -621,9 +621,6 @@ class UserService
     public function createChildUser(object $payload)
     {
         //Validaciones
-        if(Usuario::on($payload->country)->where('RazonSocial', $payload->razonSocial)->first())
-                throw new ContabiliumException('USER_NAME_EXIST');
-                
         if($this->mailExists($payload->email, $payload->country))
                 throw new ContabiliumException('USER_EMAIL_EXIST');
 
