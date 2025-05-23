@@ -105,7 +105,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'jurisdictionId' => $this->getJurisdictionIdRule($data),
             'associatedReceiptId' => 'nullable',
             'associatedReceipt' => $this->getAssociatedReceiptRule($factory, $data),
-            'inventoryId' => $this->getInventoryIdRule(),
+            'inventoryId' => $this->getInventoryIdRule($data),
             'saleOrderId' => [
                 'nullable',
                 'numeric',
