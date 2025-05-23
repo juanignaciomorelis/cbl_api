@@ -40,6 +40,10 @@ class ValidInventory implements Rule
 
     public function passes($attribute, $value): bool
     {
+        if (empty($value)) {
+            return true;
+        }
+
         if ($this->isPassingCase()) {
             return true;
         }

@@ -453,7 +453,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     private function getInventoryIdRule(): array
     {
         return [
-            'required',
+            'nullable',
             $this->createExistsRule('Inventarios', 'IDInventario')->where('IDUsuario', $this->user->IDUsuario),
             new ValidInventory($this->user, $this->data['id'] ?? null, $this->data['items'] ?? [], $this->data['channel'] ?? null, $this->data['type'] ?? null),
         ];
