@@ -8,10 +8,6 @@ use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mongo\LimitationsMongoRepository;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
-use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
-use App\Repositories\Mssql\UsuarioAddinRepository;
-use App\Enums\AddinsEnum;
 use \App\Traits\CuitTrait;
 use Illuminate\Support\Str;
 

@@ -276,7 +276,7 @@ class LimitationService
         $childUserQuery->save();
         
         //Descontar un cuit al usuario padre
-        $parentUserQuery = $this->limitationRepository->getLimitationWhitUserId($parentId, $this->planId);
+        $parentUserQuery = $this->limitationRepository->getLimitationWithUserId($parentId);
 
         if(!$parentUserQuery) $this->limitationRepository->createUserLimitation($this->planId, $parentId);
         

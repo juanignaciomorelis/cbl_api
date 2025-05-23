@@ -25,10 +25,13 @@ class LimitationsMongoRepository {
         $this->parentId = $epagos ? null : JWTAuth::parentId();
         $this->date = date('Y-m');
     }
-    
-    public function getLimitationWhitUserId($userId)
+
+    /*
+     * Este metodo sirve para traer una limitacion forzando un usuario, por ejemplo usuario empresa hija
+     */
+    public function getLimitationWithUserId($userId = null)
     {
-        return $query = UserLimitations::where([['userId', $userId],['country', $this->country]])->first();
+        return $query = UserLimitations::where([['userId', $userId ?? $this->userId],['country', $this->country]])->first();
     }
 
     public function getLimitations($created = false, $onlyUser = false) {

@@ -735,19 +735,24 @@ class UserService
             throw new ContabiliumException('USER_CHILDUSER_NOT_EXIST');
 
         if($childUserDB->Activo == false)
-                throw new ContabiliumException('USER_CHILDUSER_INACTIVATE_EXIST');
+            throw new ContabiliumException('USER_CHILDUSER_INACTIVATE_EXIST');
+
+        if((new LimitationsMongoRepository($payload->putUserId, $payload->country))
+                ->getLimitationWithUserId($payload->putUserId)
+                ->inactive)
+            throw new ContabiliumException('USER_CHILDUSER_INACTIVATE_LIMITATION_EXIST');
 
         if($childUserDB->IDUsuarioPadre != $payload->userId)
-                throw new ContabiliumException('USER_PARENT_DISTINCT');
-        
+            throw new ContabiliumException('USER_PARENT_DISTINCT');
+
         try{
-            
+
             DB::beginTransaction();
 
             //Usuario
             $userRepository = new UserRepository();
             $user = $userRepository->inactivateChildUser($childUserDB, $payload);
-            
+
             //TareasAdmin
             $adminTasksRepository = new AdminTasksRepository;
             $adminTasks = $adminTasksRepository->create($payload->country, $payload->userName, $childUserDB);
@@ -755,7 +760,7 @@ class UserService
             DB::commit();
 
             return true;
-            
+
         } catch (Exception $ex) {
             DB::rollBack();
             Log::info('desactivateChildUser_code_error', [$ex->getMessage()]);
