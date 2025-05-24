@@ -5,6 +5,8 @@ namespace App\Domain\DTO;
 use App\Enums\ModeTypeEnum;
 use App\Enums\ReceiptTypeEnum;
 use App\Models\CondicionesVenta;
+use App\Models\SaleCondition;
+use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\CondicionesVentaRepository;
 use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\PersonaRepository;
@@ -21,6 +23,10 @@ class ReceiptHandler
     private const SPACE_SYMBOL = ' ';
     private const HYPHEN_SYMBOL = '-';
 
+    private ?int $userId;
+
+    private ?string $country;
+
     private ReceiptRepository $receiptRepository;
 
     private UsuarioAdicionalRepository $usuarioAdicionalRepository;
@@ -34,8 +40,6 @@ class ReceiptHandler
     private SaleOrderDetailRepository $saleOrderDetailRepository;
 
     public function __construct(
-        private readonly int       $userId,
-        private readonly string    $country,
         ReceiptRepository          $receiptRepository = null,
         UsuarioAdicionalRepository $additionalUserRepository = null,
         CondicionesVentaRepository $salesConditionsRepository = null,
@@ -44,6 +48,8 @@ class ReceiptHandler
         SaleOrderDetailRepository  $saleOrderDetailRepository = null,
     )
     {
+        $this->userId = JWTAuth::id();
+        $this->country = JWTAuth::country();
         $this->receiptRepository = $receiptRepository ?? new ReceiptRepository;
         $this->usuarioAdicionalRepository = $additionalUserRepository ?? new UsuarioAdicionalRepository($this->userId, $this->country);
         $this->condicionesVentaRepository = $salesConditionsRepository ?? new CondicionesVentaRepository($this->userId, $this->country);
@@ -66,6 +72,10 @@ class ReceiptHandler
             return null;
         }
 
+        if (!(ReceiptTypeEnum::isCreditNote($type) || ReceiptTypeEnum::isDebitNote($type))) {
+            return null;
+        }
+
         $associatedReceiptHyphen = explode(self::HYPHEN_SYMBOL, $associatedReceipt);
 
         $receipt = $this->receiptRepository->findReceiptByTypes(
@@ -85,7 +95,7 @@ class ReceiptHandler
      * @return CondicionesVenta|null
      * @throws \Throwable
      */
-    public function getSalesCondition(int|string $salesCondition = null): ?CondicionesVenta
+    public function getSalesCondition(int|string $salesCondition = null): ?SaleCondition
     {
         if ($salesCondition === null) {
             return null;
@@ -103,7 +113,7 @@ class ReceiptHandler
      */
     public function getCommission(?int $sellerId, ?int $additionalUserId): ?float
     {
-        if ($sellerId === null && $additionalUserId === null) {
+        if (empty($sellerId) && empty($additionalUserId)) {
             return null;
         }
 
@@ -122,16 +132,20 @@ class ReceiptHandler
      */
     public function getUpdatedReceiptNumber(?int $userId, ?int $receiptId, array $payload): string
     {
-        if (!Arr::has($payload, ['salePointId', 'type',]) || empty($userId)) {
+        if (!Arr::has($payload, ['salePointId', 'typeReceipt', 'issue', 'mode']) || empty($userId)) {
             return '0';
         }
 
-        if (data_get($payload, 'isDraft')) {
+        if (ModeTypeEnum::E->notEquals($payload['mode'])) {
+            return $payload['number'] ?? $this->receiptRepository->getNextReceiptNumber($payload['typeReceipt'], $userId, $payload['salePointId']);
+        }
+
+        if (!data_get($payload, 'issue')) {
             return '0';
         }
 
-        if (empty($receiptId) && ReceiptTypeEnum::isCotOrNct($payload['type']) || ModeTypeEnum::E->equals($payload['mode'])) {
-            return $this->receiptRepository->getNextReceiptNumber($payload['type'], $userId, $payload['salePointId']);
+        if (empty($receiptId) && ReceiptTypeEnum::isCotOrNct($payload['typeReceipt']) || ModeTypeEnum::E->equals($payload['mode'])) {
+            return $this->receiptRepository->getNextReceiptNumber($payload['typeReceipt'], $userId, $payload['salePointId']);
         }
 
         return $payload['number'] ?? '0';
@@ -197,7 +211,7 @@ class ReceiptHandler
     public function hasSaleOrderChanged(int $saleOrderId, Collection $items): bool
     {
         $saleOrderQuantities = $this->saleOrderDetailRepository->getBySaleOrderId($saleOrderId);
-        $itemQuantities = $items->pluck('quantity', 'conceptId');
+        $itemQuantities = $items->pluck('total', 'conceptId');
         return $saleOrderQuantities->diffAssoc($itemQuantities)->isEmpty();
     }
 

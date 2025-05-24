@@ -19,7 +19,7 @@ class CollectionDetailDTO
     {
         $this->receiptId = $payload["receiptId"] ?? null;
         $this->amount = $payload["amount"] ?? null;
-        $this->collectionExchangeRate = $payload["exchangeRate"] ?? null;
+        $this->collectionExchangeRate = $payload["exchangeRate"] ?? 1;
         $this->collectionCurrencyId = $payload["currencyId"] ?? null;
     }
 
@@ -41,8 +41,9 @@ class CollectionDetailDTO
             "Importe" => $this->amount,
             "IDMonedaCobranza" => $this->currencyId,
             "TipoDeCambioCobranza" => $this->exchangeRate,
-            "DifTipoDeCambio" => $this->collectionExchangeRate,
+            "DifTipoDeCambio" => 0,
             "IDMoneda" => $this->collectionCurrencyId,
+            "SaldoPagoACuenta" => !empty($this->receiptId) ? round($this->amount, 2) : null,
         ];
     }
 }

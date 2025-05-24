@@ -8,20 +8,24 @@ use App\Domain\DTO\InvoiceTaxesDTOInterface;
 use App\Domain\DTO\ReceiptHandler;
 use App\Domain\DTO\VATCalculator;
 use App\Enums\ChannelEnum;
-use App\Models\CondicionesVenta;
+use App\Enums\ModeTypeEnum;
+use App\Models\Persona;
 use App\Models\Receipt;
+use App\Models\SaleCondition;
 use App\Models\Usuario;
-use App\Repositories\Mssql\ReceiptRepository;
+use App\Repositories\Mssql\PuntosDeVentaRepository;
 use App\Traits\ExchangeRateTrait;
 use App\Utilities\DateParser;
 use DateTime;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
+use Throwable;
 
 class InvoiceDTO implements InvoiceDTOInterface
 {
     use ExchangeRateTrait;
 
+    // --- Constantes ---
     private const VAT_RATE_10_5 = 10.5;
     private const VAT_RATE_1_5 = 1.5;
     private const VAT_RATE_21 = 21;
@@ -29,115 +33,126 @@ class InvoiceDTO implements InvoiceDTOInterface
     private const DEFAULT_CURRENCY_ID = 0;
     private const DEFAULT_SALES_CONDITION_ID = 0;
 
-    private ?int $id;
-    private Usuario $user;
-    private ?int $salesPointId;
-    private ?int $personId;
-    private ?string $type;
-    private ?string $recipientType;
-    private ?string $documentType;
-    private ?string $documentNumber;
-    private ?string $mode;
-    private ?DateTime $receiptDate;
-    private ?DateTime $expirationDate;
-    private ?string $number;
-    private ?int $typeConcept;
-    private ?DateTime $highDate;
-    private bool $sent;
-    private ?float $amountNotRecorded;
-    private ?float $VATPerception;
-    private ?float $perceptionIIBB;
-    private ?int $salesConditionId;
-    private ?string $salesCondition;
-    private ?int $currencyId;
-    private ?float $exchangeRate;
-    private ?array $attributes;
-    private ?bool $applyPerceptionRG5329;
-    private ?string $cae;
-    private ?DateTime $CAEDate;
-    private ?array $error;
-    private ?DateTime $processDate;
-    private ?DateTime $sendDate;
-    private ?array $shippingError;
-    private ?DateTime $receivedDate;
-    private ?string $observations;
-    private ?int $jurisdictionId;
-    private ?string $userHigh;
-    private ?string $userModify;
-    private ?int $saleIntegrationId;
-    private ?int $integrationId;
-    private ?int $inventoryId;
-    private ?int $remittanceNumber;
-    private ?int $purchaseOrderNumber;
-    private ?int $additionalUserId;
-    private ?float $commission;
-    private ?int $salesOrderId;
-    private ?int $associatedReceiptId;
-    private ?DateTime $dateServiceSince;
-    private ?DateTime $dateServiceTo;
-    private ?string $externalRef;
-    private ?int $posOriginId;
-    private ?DateTime $modificationDate;
-    private ?int $sellerId;
-    private ?float $VATPerceptionRG53293;
-    private ?float $VATPerceptionRG532915;
-    private ?string $afipObservations;
-    private ?ChannelEnum $channelEnum;
-    private $items;
-    private $taxes;
+    // Principales (identificadores y básicos)
+    private ?int $id = null;
+    private ?int $salesPointId = null;
+    private ?int $personId = null;
+    private ?string $type = null;
+    private ?string $recipientType = null;
+    private ?string $documentType = null;
+    private ?string $documentNumber = null;
+    private ?string $mode = null;
+    private ?DateTime $receiptDate = null;
+    private ?DateTime $expirationDate = null;
+    private ?string $number = null;
+    private ?int $typeConcept = null;
+    private ?DateTime $highDate = null;
+    private bool $sent = false;
 
-    private VATCalculator $vatCalculator;
+    // Datos monetarios e impositivos
+    private ?float $amountNotRecorded = 0.00;
+    private ?float $VATPerception = 0.00;
+    private ?float $perceptionIIBB = 0.00;
+    private ?float $commission = null;
+    private ?float $VATPerceptionRG53293 = null;
+    private ?float $VATPerceptionRG532915 = null;
+    private ?int $salesConditionId = null;
+    private ?string $salesCondition = null;
+    private ?int $currencyId = null;
+    private ?float $exchangeRate = null;
 
-    private ReceiptHandler $receiptHandler;
-
-    private ?CondicionesVenta $salesConditionModel;
+    // Varios
+    private ?array $attributes = null;
+    private ?bool $applyPerceptionRG5329 = null;
+    private ?string $cae = null;
+    private ?DateTime $CAEDate = null;
+    private ?array $error = null;
+    private ?DateTime $processDate = null;
+    private ?DateTime $sendDate = null;
+    private ?array $shippingError = null;
+    private ?DateTime $receivedDate = null;
+    private ?string $observations = null;
+    private ?int $jurisdictionId = null;
+    private ?string $userHigh = null;
+    private ?string $userModify = null;
+    private ?int $saleIntegrationId = null;
+    private ?int $integrationId = null;
+    private ?int $inventoryId = null;
+    private ?int $remittanceNumber = null;
+    private ?int $purchaseOrderNumber = null;
+    private ?int $additionalUserId = null;
+    private ?int $salesOrderId = null;
+    private ?int $associatedReceiptId = null;
+    private ?DateTime $dateServiceSince = null;
+    private ?DateTime $dateServiceTo = null;
+    private ?string $externalRef = null;
+    private ?int $posOriginId = null;
+    private ?DateTime $modificationDate = null;
+    private ?int $sellerId = null;
+    private ?string $afipObservations = null;
+    private ?ChannelEnum $channelEnum = null;
+    private bool $issue = false;
+    private bool $isMiPyME = false;
+    private bool $applyVat = false;
+    private array $items;
+    private array $taxes;
 
     /**
-     * @throws \Throwable
+     * @throws Throwable
      */
     public function __construct(
-        Usuario         $user = null,
-        private ?string $country = null,
-        string          $email = null,
-        int             $receiptId = null,
-        array           $payload = [],
-        VATCalculator   $vatCalculator = null,
-        ReceiptHandler  $receiptHandler = null
+        private readonly ?Usuario        $user = null,
+        private readonly ?string         $country = null,
+        private readonly ?string         $email = null,
+        private readonly ?SaleCondition $salesConditionModel = null,
+        private readonly ?Persona        $person,
+        private readonly ?Receipt        $receipt = null,
+        private readonly array           $payload = [],
+        private readonly ?ReceiptHandler $receiptHandler = null,
+        private readonly ?VATCalculator $vatCalculator = null
     )
     {
-        $receipt = $receiptId ? resolve(ReceiptRepository::class)->getReceiptsById($receiptId) : null;
-        $this->user = $user;
-        $this->vatCalculator = $vatCalculator;
-        $this->receiptHandler = $receiptHandler;
-        $this->salesConditionModel = $this->receiptHandler->getSalesCondition($payload['saleConditionId'] ?? $payload['saleCondition'] ?? null);
+    }
+
+    // ================= Métodos de construcción =================
+    public function buildPayload(): self
+    {
+        $dateTime = now();
+        $payload = $this->payload;
+        $receiptId = $this->receipt?->IDComprobante ?? null;
         $additionalUserId = $payload['additionalUserId'] ?? $this->receiptHandler->getAdditionalUserId($payload['personId'] ?? null);
         $this->id = $receiptId;
+        $this->issue = $payload['issue'] ?? false;
+        $this->applyVat = $payload['applyVat'] ?? false;
+        $this->isMiPyME = $payload['isMiPyME'] ?? false;
         $this->salesPointId = $payload['salePointId'] ?? null;
         $this->salesOrderId = $payload['saleOrderId'] ?? null;
         $this->personId = $payload['personId'] ?? null;
-        $this->type = $payload['type'] ?? null;
-        $this->recipientType = isset($payload['recipientType']) ? Str::upper($payload['recipientType']) : null;
-        $this->initializeDocumentDetails($payload);
-        $this->mode = $this->receiptHandler->getUpdatedMode($payload['type'] ?? null, $payload['mode'] ?? null);
-        $this->receiptDate = isset($payload['receiptDate']) ? DateParser::parse($payload['receiptDate']) : now();
-        $this->expirationDate = isset($payload['expirationDate']) ? DateParser::parse($payload['expirationDate']) : now();
-        $this->salesCondition = $this->salesConditionModel?->Nombre ?? '';
-        $this->number = $this->receiptHandler->getUpdatedReceiptNumber($this->user->IDUsuario, $this->id, Arr::only($payload, ['number', 'salePointId', 'type', 'isDraft', 'mode']));
-        $this->typeConcept = $payload['typeConcept'] ?? 2;
-        $this->highDate = !$receiptId ? now() : null;
+        $this->type = $payload['typeReceipt'] ?? null;
+        $this->recipientType = (($value = $payload['recipientType'] ?? $this->person?->Tipo ?? null) !== null)
+            ? Str::upper($value)
+            : null;
+        $this->initializeDocumentDetails($this->person, $payload);
+        $this->mode = $this->receiptHandler->getUpdatedMode($payload['typeReceipt'] ?? null, $payload['mode'] ?? null);
+        $this->receiptDate = isset($payload['createdAt']) ? DateParser::parse($payload['createdAt']) : $dateTime;
+        $this->expirationDate = isset($payload['expirationDate']) ? DateParser::parse($payload['expirationDate']) : $dateTime->copy()->addDay();
+        $this->salesCondition = $payload['saleCondition'] ?? $this->salesConditionModel?->Nombre ?? '';
+        $this->number = $this->receiptHandler->getUpdatedReceiptNumber($this->user->IDUsuario, $this->id, Arr::only($payload, ['number', 'salePointId', 'typeReceipt', 'issue', 'mode']));
+        $this->typeConcept = $payload['typeConcept'] ?? 3;
+        $this->highDate = !$receiptId ? $dateTime : null;
         $this->sent = $payload['sent'] ?? false;
-        $this->amountNotRecorded = $payload['amountNotRecorded'] ?? null;
-        $this->VATPerception = $payload['ivaPerception'] ?? null;
-        $this->perceptionIIBB = $payload['perceptionIIBB'] ?? null;
-        $this->salesConditionId = $this->salesConditionModel?->IDCondicionVenta ?? self::DEFAULT_SALES_CONDITION_ID;
+        $this->amountNotRecorded = $payload['amountNotRecorded'] ?? 0.00;
+        $this->VATPerception = $payload['ivaPerception'] ?? 0.00;
+        $this->perceptionIIBB = $payload['perceptionIIBB'] ?? 0.00;
+        $this->salesConditionId = $payload['saleConditionId'] ?? $this->salesConditionModel?->IDCondicionVenta ?? self::DEFAULT_SALES_CONDITION_ID;
         $this->currencyId = $payload['currencyId'] ?? self::DEFAULT_CURRENCY_ID;
-        $this->exchangeRate = $this->getUpdatedExchangeRate($this->id, $this->user->IDUsuario, $payload['exchangeRate'] ?? null, $payload['currencyId'] ?? null, $receipt?->TipoDeCambio ?? null);
+        $this->exchangeRate = $this->getUpdatedExchangeRate($this->id, $this->user, $payload['exchangeRate'] ?? null, $payload['currencyId'] ?? null, $this->receipt?->TipoDeCambio ?? null);
         $this->attributes = $payload['attributes'] ?? null;
         $this->applyPerceptionRG5329 = $payload['applyPerceptionRG5329'] ?? false;
         $this->cae = $payload['cae'] ?? null;
         $this->CAEDate = isset($payload['caeDate']) ? DateParser::parse($payload['caeDate']) : null;
         $this->error = $payload['error'] ?? null;
-        $this->processDate = $this->receiptHandler->getUpdatedProcessDate($payload['mode'] ?? null, $payload['type'] ?? null, $payload['processDate'] ?? null);
+        $this->processDate = $this->receiptHandler->getUpdatedProcessDate($payload['mode'] ?? null, $payload['typeReceipt'] ?? null, $payload['processDate'] ?? null);
         $this->sendDate = isset($payload['sendDate']) ? DateParser::parse($payload['sendDate']) : null;
         $this->shippingError = $payload['shippingError'] ?? null;
         $this->receivedDate = isset($payload['receivedDate']) ? DateParser::parse($payload['receivedDate']) : null;
@@ -145,14 +160,14 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->jurisdictionId = $payload['jurisdictionId'] ?? null;
         $this->saleIntegrationId = $payload['saleIntegrationId'] ?? null;
         $this->integrationId = $payload['integrationId'] ?? null;
-        $this->userHigh = !$receiptId ? $email : null;
-        $this->userModify = $receiptId ? $email : null;
-        $this->inventoryId = $payload['inventoryId'] ?? $this->receiptHandler->getUpdatedInventory($user->IDUsuario);
+        $this->userHigh = !$receiptId ? $this->email : null;
+        $this->userModify = $receiptId ? $this->email : null;
+        $this->inventoryId = $payload['inventoryId'] ?? null;
         $this->remittanceNumber = $payload['remittanceNumber'] ?? null;
         $this->purchaseOrderNumber = $payload['purchaseOrderNumber'] ?? null;
         $this->additionalUserId = $additionalUserId;
         $this->commission = $payload['commission'] ?? $this->receiptHandler->getCommission($payload['sellerId'] ?? null, $additionalUserId);
-        $this->associatedReceiptId = $this->receiptHandler->getAssociatedReceiptId($payload['personId'] ?? null, $payload['type'] ?? null, $payload['associatedReceipt'] ?? null);
+        $this->associatedReceiptId = $payload['associatedReceiptId'] ?? $this->receiptHandler->getAssociatedReceiptId($payload['personId'] ?? null, $payload['typeReceipt'] ?? null, $payload['associatedReceipt'] ?? null);
         $this->dateServiceSince = isset($payload['dateServiceSince']) ? DateParser::parse($payload['dateServiceSince']) : null;
         $this->dateServiceTo = isset($payload['dateServiceTo']) ? DateParser::parse($payload['dateServiceTo']) : null;
         $this->externalRef = $payload['externalRef'] ?? null;
@@ -171,21 +186,8 @@ class InvoiceDTO implements InvoiceDTOInterface
         if ($payload['fceMiPYME'] ?? false) {
             $this->attributes['esMiPyME'] = true;
         }
-    }
 
-    public function setItems($items): void
-    {
-        $this->items = $items;
-    }
-
-    public function setTaxes($taxes): void
-    {
-        $this->taxes = $taxes;
-    }
-
-    public function setPersonId(int $personId): void
-    {
-        $this->personId = $personId;
+        return $this;
     }
 
     public function toArray(): array
@@ -202,8 +204,8 @@ class InvoiceDTO implements InvoiceDTOInterface
             "Tipo" => $this->type,
             "FechaComprobante" => $this->receiptDate,
             "FechaVencimiento" => $this->expirationDate,
-            "ImporteTotalNeto" => $totalNetAmount,
-            "ImporteTotalBruto" => $this->getSubtotal(),
+            "ImporteTotalNeto" => round($totalNetAmount, 2),
+            "ImporteTotalBruto" => round($this->getSubtotal(), 2),
             "CondicionVenta" => $this->salesCondition,
             "Numero" => (int)$this->number,
             "TipoConcepto" => $this->typeConcept,
@@ -246,15 +248,79 @@ class InvoiceDTO implements InvoiceDTOInterface
             "PercepcionIVARG53293" => $this->VATPerceptionRG53293,
             "PercepcionIVARG532915" => $this->VATPerceptionRG532915,
             "ObservacionesAFIP" => $this->afipObservations,
+            "Saldo" => $this->salesConditionModel?->CobranzaAutomatica ? 0 : $totalNetAmount,
         ];
 
-        if (!$this->id) {
-            $payload['Saldo'] = $totalNetAmount;
-        }
+        //$payload['Saldo'] = !empty($this->id) ? $totalNetAmount : 0;
 
         return array_filter($payload, function ($value) {
             return !is_null($value);
         });
+    }
+
+    public function setIssue(bool $issue): void
+    {
+        $this->issue = $issue;
+    }
+
+    public function setObservations(?string $observations): void
+    {
+        $this->observations = $observations ?? '';
+    }
+
+    public function getReceiptDate(): ?DateTime
+    {
+        return $this->receiptDate;
+    }
+
+    public function setItems(array $items): void
+    {
+        $this->items = $items;
+    }
+
+    public function setTaxes(array $taxes): void
+    {
+        $this->taxes = $taxes;
+    }
+
+    public function setPersonId(int $personId): void
+    {
+        $this->personId = $personId;
+    }
+
+    public function getMode(): ModeTypeEnum
+    {
+        return ModeTypeEnum::tryFrom($this->mode);
+    }
+
+    public function getIssue(): bool
+    {
+        return $this->issue;
+    }
+
+    public function getSaleOrderId(): ?int
+    {
+        return $this->salesOrderId;
+    }
+
+    public function getSalePointId(): ?int
+    {
+        return $this->salesPointId;
+    }
+
+    public function getReceiptType(): ?string
+    {
+        return $this->type;
+    }
+
+    public function isMiPyME(): bool
+    {
+        return $this->isMiPyME;
+    }
+
+    public function getReceipt(): ?Receipt
+    {
+        return $this->receipt;
     }
 
     public function sellWithoutStock(): bool
@@ -288,6 +354,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         return $this->vatCalculator->calculateVatAmount($this->getItems(), self::VAT_RATE_21, self::VAT_RATE_3);
     }
 
+
     public function getPerceptionIIBB(): float
     {
         return $this->perceptionIIBB > 0 ? ($this->getSubtotal() * $this->perceptionIIBB / 100) : 0;
@@ -296,6 +363,11 @@ class InvoiceDTO implements InvoiceDTOInterface
     public function getVATPerception(): float
     {
         return $this->VATPerception > 0 ? ($this->getSubtotal() * $this->VATPerception / 100) : 0;
+    }
+
+    public function getAmountNotRecorded(): float
+    {
+        return $this->amountNotRecorded ?? 0.00;
     }
 
     public function getTotalPerceptions(): float
@@ -330,7 +402,12 @@ class InvoiceDTO implements InvoiceDTOInterface
 
     public function getTotal(): float
     {
-        return $this->getVAT() + $this->getSubTotal() + $this->amountNotRecorded + $this->getVATPerception() + $this->getPerceptionIIBB() + $this->getInternalTaxes();
+        return $this->getVAT()
+            + $this->getSubTotal()
+            + $this->getAmountNotRecorded()
+            + $this->getVATPerception()
+            + $this->getPerceptionIIBB()
+            + $this->getInternalTaxes();
     }
 
     public function getTotalBonuses(): float
@@ -368,6 +445,18 @@ class InvoiceDTO implements InvoiceDTOInterface
             + ($this->applyPerceptionRG5329 && $totalRG5329 >= config('general.perception_iva_rg5329_min') ? $totalRG5329 : 0);
     }
 
+    public function getNonTaxableAmount(): float
+    {
+        return collect($this->getItems())
+            ->filter(function (InvoiceDetailDTOInterface $item) {
+                return $item->getVat() == 0;
+            })
+            ->sum(function (InvoiceDetailDTOInterface $item) {
+                return $item->getTotalWithoutVat();
+            });
+
+    }
+
     public function hasSaleOrderChanged(): bool
     {
         if (empty($this->salesOrderId) || empty($this->getItems())) {
@@ -377,7 +466,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         return $this->receiptHandler->hasSaleOrderChanged($this->salesOrderId, collect($this->getItems()));
     }
 
-    public function getSalesCondition(): ?CondicionesVenta
+    public function getSalesCondition(): ?SaleCondition
     {
         return $this->salesConditionModel;
     }
@@ -392,11 +481,17 @@ class InvoiceDTO implements InvoiceDTOInterface
         $items = [];
 
         if (empty($this->items)) {
-            return $this->items;
+            return $items;
         }
 
         foreach ($this->items as $item) {
-            $items[] = new InvoiceDetailDTO($this->user->IDUsuario, $this->country, $item);
+            $items[] = new InvoiceDetailDTO(
+                $this->user,
+                $this->person,
+                $this->country,
+                $this->applyVat,
+                $item
+            );
         }
         return $items;
     }
@@ -406,7 +501,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $taxes = [];
 
         if (empty($this->taxes)) {
-            return $this->taxes;
+            return $taxes;
         }
 
         foreach ($this->taxes as $tax) {
@@ -421,7 +516,7 @@ class InvoiceDTO implements InvoiceDTOInterface
             return false;
         }
         $receiptConcepts = $receipt->saleOrder?->saleOrderDetails?->pluck('Cantidad', 'IDConcepto');
-        $dataConcepts = collect($this->items)->pluck('quantity', 'concept_id');
+        $dataConcepts = collect($this->items)->pluck('total', 'conceptId');
 
         return !$this->doConceptsMatch($receipt->IDOrdenVenta, $this->salesOrderId, $receiptConcepts, $dataConcepts);
     }
@@ -429,9 +524,29 @@ class InvoiceDTO implements InvoiceDTOInterface
     public function hasReceiptOrItemsChanged(Receipt $receipt): bool
     {
         $receiptConcepts = $receipt->receiptDetails?->pluck('Cantidad', 'IDConcepto');
-        $dataConcepts = collect($this->items)->pluck('quantity', 'concept_id');
+        $dataConcepts = collect($this->items)->pluck('total', 'conceptId');
 
         return !$this->doConceptsMatch($receipt->IDInventario, $this->inventoryId, $receiptConcepts, $dataConcepts);
+    }
+
+    public function getPdfFilename(): string
+    {
+        $type = $this->isMiPyME ? $this->type . "_MIPYME-" : $this->type;
+        return $this->buildFilename($this->type);
+    }
+
+    public function getRemittanceFilename(): string
+    {
+        return $this->buildFilename('R');
+    }
+
+    private function buildFilename(string $typePrefix): string
+    {
+        $salePointNumber = (new PuntosDeVentaRepository($this->user->IDUsuario, $this->country))->getSalePointById($this->salesPointId);
+        $companyName = str_replace(' ', '_', $this->person?->RazonSocial ?? '');
+        $formattedSalePoint = str_pad($salePointNumber, 4, '0', STR_PAD_LEFT);
+        $formattedNumber = str_pad($this->number, 8, '0', STR_PAD_LEFT);
+        return $companyName . '_' . $typePrefix . '-' . $formattedSalePoint . '-' . $formattedNumber . '.pdf';
     }
 
     private function doConceptsMatch($receiptValue, $dataValue, $receiptConcepts, $dataConcepts): bool
@@ -439,10 +554,11 @@ class InvoiceDTO implements InvoiceDTOInterface
         return $receiptValue === $dataValue && !empty($receiptConcepts) && $receiptConcepts->diffAssoc($dataConcepts)->isEmpty();
     }
 
-    private function initializeDocumentDetails(array $payload): void
+    private function initializeDocumentDetails(?Persona $personModel, array $payload): void
     {
         $person = $payload['person'] ?? [];
-        $this->documentType = $person['documentType'] ?? null;
-        $this->documentNumber = $person['documentNumber'] ?? null;
+
+        $this->documentType = $person['documentType'] ?? $personModel?->TipoDocumento ?? null;
+        $this->documentNumber = $person['documentNumber'] ?? $personModel?->NroDocumento ?? null;
     }
 }

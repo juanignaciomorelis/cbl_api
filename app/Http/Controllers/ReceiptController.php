@@ -2,29 +2,27 @@
 
 namespace App\Http\Controllers;
 
-use App\Domain\Services\Stock\Contracts\StockServiceFactoryInterface;
-use App\Domain\Services\Stock\SaleStockServiceFactory;
-use App\Domain\Services\Stock\StockServiceFactory;
-use App\Domain\Strategy\ReceiptStrategyFactory;
-use App\Enums\StockMovementTypeEnum;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ValidationErrorProcessingException;
 use App\Http\Requests\GetNextReceiptNumberRequest;
 use App\Http\Requests\ReceiptParameterRequest;
 use App\Http\Requests\ReceiptRequest;
 use App\Http\Resources\Collection\ReceiptCollection;
+use App\Http\Resources\CreateOrUpdateReceiptResource;
 use App\Http\Resources\ReceiptResource;
 use App\Http\Services\PersonaService;
 use App\Http\Services\ReceiptService;
-use App\Http\Services\SaleOrderService;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Mssql\KardexRepository;
 use App\Repositories\Mssql\PersonaRepository;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
+use Throwable;
 
 class ReceiptController extends Controller
 {
@@ -32,11 +30,11 @@ class ReceiptController extends Controller
     private const PERMISSIONS = [2, [35, 36, 37]];
 
     /**
-     * @throws \Throwable
+     * @throws Throwable
      */
     public function __construct(
         private readonly ReceiptService   $receiptService,
-        private readonly SaleOrderService $saleOrderService,
+
     )
     {
         if (JWTAuth::check()) {
@@ -45,7 +43,10 @@ class ReceiptController extends Controller
     }
 
     /**
-     * @throws \Throwable
+     * Retrieve and return a collection of receipts based on the request parameters.
+     *
+     * @param ReceiptParameterRequest $request The incoming request containing query parameters for receipt retrieval.
+     * @return ReceiptCollection A collection of receipts with additional user data.
      */
     public function index(ReceiptParameterRequest $request): ReceiptCollection
     {
@@ -58,7 +59,7 @@ class ReceiptController extends Controller
      *
      * @param int $id The ID of the receipt.
      * @return ReceiptResource A collection of receipts.
-     * @throws \Throwable
+     * @throws Throwable
      */
     public function show(int $id): ReceiptResource
     {
@@ -71,36 +72,29 @@ class ReceiptController extends Controller
      *
      * @param ReceiptRequest $request The request object containing the receipt data.
      * @throws ContabiliumException if an error occurs while creating the receipt.
-     * @throws ValidationErrorProcessingException|\Throwable
+     * @throws ValidationErrorProcessingException|Throwable
      */
     public function store(ReceiptRequest $request)
     {
         $userData = $this->getUserData();
-        $factory = $this->createReceiptFactory($request, $userData);
+        $payload = $request->only($request->getFields());
 
         if (!$request->filled('personId')) {
             $person = $this->updateOrCreatePerson($userData['user'], $request);
-            $factory->setPersonId($person->IDPersona);
+            $payload['personId'] = $person->IDPersona;
         }
 
-        $service = StockServiceFactory::handle(SaleStockServiceFactory::class);
-
-        $this->updateSalesOrderReservations($service, $userData['user'], $request->input('saleOrderId'), 'Guardar. EsNuevo:S');
-
-        $receipt = $this->receiptService->createOrUpdateReceipt(
-            $factory,
+        $response = $this->receiptService->updateOrCreateReceipt(
+            $payload,
             ...array_values(array_merge($userData, [
                 'planEndDate' => JWTAuth::planEndDate(),
                 $request->input('budgetId')
             ]))
         );
 
-        $this->createStockModifier($service, $userData['user'], $receipt, 'Venta stock');
-
         return response(
-            //new ReceiptResource($receipt, ...array_values($userData)),
-            $receipt->IDComprobante,
-            Response::HTTP_CREATED
+            new CreateOrUpdateReceiptResource($response['receipt'], data: Arr::except($response, 'receipt')),
+            201
         );
     }
 
@@ -109,49 +103,48 @@ class ReceiptController extends Controller
      *
      * @param int $receiptId The ID of the receipt to update.
      * @param ReceiptRequest $request The request object containing the updated receipt data.
-     * @return \Illuminate\Contracts\Foundation\Application|\Illuminate\Contracts\Routing\ResponseFactory|Response The updated receipt wrapped in a resource.
+     * @return Response The updated receipt wrapped in a resource.
      * @throws ContabiliumException if an error occurs while updating the receipt.
-     * @throws ValidationErrorProcessingException|\Throwable
+     * @throws ValidationErrorProcessingException|Throwable
      */
     public function update(int $receiptId, ReceiptRequest $request)
     {
         $userData = $this->getUserData();
-        try {
-            if ($userData['user']->isCorporatePlan()) {
-                resolve(KardexRepository::class)->deleteKardexReg($receiptId);
-            }
-            $factory = $this->createReceiptFactory($request, $userData, $receiptId);
-
-            if (!$request->filled('personId')) {
-                $person = $this->updateOrCreatePerson($userData['user'], $request);
-                $factory->setPersonId($person->IDPersona);
-            }
-            $service = StockServiceFactory::handle(SaleStockServiceFactory::class);
-            $this->updateSalesOrderReservations($service, $userData['user'], $request->input('saleOrderId'), 'Guardar. EsNuevo:N');
-
-            $receipt = $this->receiptService->createOrUpdateReceipt(
-                $factory,
-                ...array_values(array_merge($userData, [
-                    'planEndDate' => JWTAuth::planEndDate(),
-                    $request->input('budgetId'),
-                    $receiptId,
-                    false
-                ]))
-            );
-
-            $conceptChange = $factory->hasReceiptOrItemsChanged($receipt);
-            $salesOrderChange = $factory->hasSaleOrderOrItemsChanged($receipt);
-
-            $this->createStockModifier($service, $userData['user'], $receipt, 'Anulación venta stock', $conceptChange, $salesOrderChange, false, false);
-            $this->createStockModifier($service, $userData['user'], $receipt, 'Modificacion venta stock', $conceptChange, $salesOrderChange, false);
-
-            Transactions::runProcedure("exec dbo.ActualizarSaldosPorComprobante ?", [$receipt->IDComprobante]);
-
-            //return new ReceiptResource($receipt, ...array_values($userData));
-            return response()->noContent();
-        } catch (\Exception $e) {
-            throw new ContabiliumException($e->getMessage());
+        if ($userData['user']->isCorporatePlan()) {
+            resolve(KardexRepository::class)->deleteKardexReg($receiptId);
         }
+        $payload = $request->only($request->getFields());
+        $receipt = $this->receiptService->getReceiptsById($receiptId);
+
+        if (!$request->filled('personId')) {
+            $person = $this->updateOrCreatePerson($userData['user'], $request);
+            $payload['personId'] = $person->IDPersona;
+        }
+
+        if (empty($receipt)) {
+            $receipt = $this->receiptService->findExistingOrNullReceipt(
+                $request->input('typeReceipt'),
+                $request->input('number'),
+                $payload['personId'],
+                $request->input('salePointId'),
+            );
+        }
+
+        throw_if(empty($receipt), ContabiliumException::class, 'RECEIPT_NOT_FOUND');
+
+        $response = $this->receiptService->updateOrCreateReceipt(
+            $payload,
+            ...array_values(array_merge($userData, [
+                'planEndDate' => JWTAuth::planEndDate(),
+                $request->input('budgetId'),
+                false,
+                $receipt
+            ]))
+        );
+
+        Transactions::runProcedure("exec dbo.ActualizarSaldosPorComprobante ?", [$response['receipt']->IDComprobante]);
+
+        return response()->noContent();
     }
 
     /**
@@ -170,7 +163,7 @@ class ReceiptController extends Controller
      * Export receipts to a PDF.
      *
      * @param ReceiptParameterRequest $request The incoming request containing receipt parameters.
-     * @throws \Throwable
+     * @throws Throwable
      */
     public function exportToPdf(ReceiptParameterRequest $request, int $id)
     {
@@ -178,29 +171,60 @@ class ReceiptController extends Controller
             $pdf = $this->receiptService->pdfExport($id, ...$this->getUserData());
             return response($pdf['content'])
                 ->header('Content-Type', 'application/pdf')
-                ->header('Content-Disposition', 'attachment; filename="'.$pdf['filename'].'"');
-        } catch (\Exception $e) {
+                ->header('Content-Disposition', 'attachment; filename="' . $pdf['filename'] . '"');
+        } catch (Exception $e) {
             return response()->json(['message' => $e->getMessage()], 404);
         }
     }
 
-    public function getNextNumber(GetNextReceiptNumberRequest $request)
+    /**
+     * Retrieve the next receipt number based on the provided request parameters.
+     *
+     * @param GetNextReceiptNumberRequest $request The incoming request containing receipt type and sale point ID.
+     * @return string The next available receipt number.
+     */
+    public function getNextNumber(GetNextReceiptNumberRequest $request): string
     {
         return $this->receiptService->getNextReceiptNumber(
-            $request->input('type'),
+            $request->input('typeReceipt'),
             JWTAuth::id(),
             $request->input('salePointId')
         );
     }
 
     /**
-     * @throws \Throwable
+     * Create a credit note for the specified associated receipt.
+     *
+     * Validates the request data before processing. Ensures the associated receipt is properly issued.
+     * If the creation of the credit note fails, a response with an appropriate error message is returned.
+     *
+     * @param int $associatedReceiptId The ID of the associated receipt for which to create the credit note.
+     * @param Request $request The incoming request containing necessary data to create the credit note.
+     * @throws Throwable
      */
-    private function updateSalesOrderReservations($service, $user, $salesOrderId, $description)
+    public function createCreditNote(int $associatedReceiptId, Request $request)
     {
-        if (!empty($salesOrderId)) {
-            $this->saleOrderService->updateReservations($service, $user, $salesOrderId, $description, false);
-        }
+        $request->validate([
+            'observations' => 'nullable|string|max:255',
+            'issue' => 'boolean',
+        ]);
+
+        $response = $this->receiptService->createCreditNote(
+            $associatedReceiptId,
+            $request->input('observations'),
+            JWTAuth::user(),
+            JWTAuth::emailJwt(),
+            JWTAuth::country(),
+            JWTAuth::planEndDate(),
+            $request->boolean('issue'),
+        );
+
+        throw_if(empty($response), ContabiliumException::class, 'ELECTRONIC_RECEIPT_MISSING');
+
+        return response(
+            new CreateOrUpdateReceiptResource($response['receipt'], data: Arr::except($response, 'receipt')),
+            201
+        );
     }
 
     private function updateOrCreatePerson(Usuario $user, Request $request)
@@ -226,42 +250,8 @@ class ReceiptController extends Controller
         ];
     }
 
-    private function createReceiptFactory(ReceiptRequest $request, array $userData, ?int $receiptId = null)
-    {
-        return ReceiptStrategyFactory::create(
-            $userData['user'],
-            $userData['email'],
-            $userData['country'],
-            $request->only($request->getFields()),
-            $receiptId
-        );
-    }
-
-    private function createStockModifier(
-        StockServiceFactoryInterface $service,
-        Usuario                      $user,
-                                     $model,
-        string                       $description,
-        bool                         $conceptChange = true,
-        bool                         $salesOrderChange = false,
-        bool                         $isAddition = true,
-        bool                         $isNew = true
-    ): void
-    {
-        $service->createStockModifier()->modify(
-            user: $user,
-            model: $model,
-            description: $description,
-            movementType: StockMovementTypeEnum::Comprobante,
-            conceptChange: $conceptChange,
-            salesOrderChange: $salesOrderChange,
-            isAddition: $isAddition,
-            isNew: $isNew
-        );
-    }
-
     /**
-     * @throws \Throwable
+     * @throws Throwable
      */
     private function authorizeUser($user): void
     {

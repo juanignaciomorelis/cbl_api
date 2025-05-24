@@ -27,31 +27,51 @@ class ValidateStockRule implements Rule
     public function passes($attribute, $value): bool
     {
         $sellWithoutStock = (bool) JWTAuth::user()->VenderSinStock;
-        $index = explode('.', $attribute)[1];
-        $quantity = $this->data['items'][$index]['quantity'] ?? null;
-        $inventoryId = $this->data['inventoryId'] ?? null;
-        $conceptText = $this->data['items'][$index]['concept'] ?? null;
-        $receiptId = $this->data['receiptId'] ?? null;
-        $channel = $this->data['channel'] ?? ChannelEnum::POS_WEB->value;
+        $channel = $this->getChannel();
+        $itemData = $this->getItemData($attribute);
 
-        // Verificar venta sin stock en canal offline
         if ($this->canSellWithoutStock($channel, !$sellWithoutStock)) {
             return true;
         }
 
         $concept = resolve(ConceptsRepository::class)->getNonServiceConceptById($value);
         if (empty($concept)) {
-            return false;
+            return true;
         }
 
-        // Construir 'payload'
-        $payload = $this->buildPayload($concept, $inventoryId, $receiptId, $quantity, $conceptText, $value);
+        $payload = $this->buildPayload(
+            $concept,
+            $this->data['inventoryId'] ?? null,
+            $this->data['receiptId'] ?? null,
+            $itemData['quantity'],
+            $itemData['conceptText'],
+            $value
+        );
 
         $this->failingConcepts = resolve(SaleStockServiceFactory::class)
             ->createStockOperator()
-            ->validateStockAvailability($receiptId, $inventoryId, $payload, $sellWithoutStock);
+            ->validateStockAvailability(
+                $this->data['receiptId'] ?? null,
+                $this->data['inventoryId'] ?? null,
+                $payload,
+                $sellWithoutStock
+            );
 
         return empty($this->failingConcepts);
+    }
+
+    private function getChannel(): string
+    {
+        return $this->data['channel'] ?? ChannelEnum::POS_WEB->value;
+    }
+
+    private function getItemData(string $attribute): array
+    {
+        $index = explode('.', $attribute)[1];
+        return [
+            'quantity' => $this->data['items'][$index]['total'] ?? null,
+            'conceptText' => $this->data['items'][$index]['concept'] ?? null,
+        ];
     }
 
     /**
@@ -74,10 +94,9 @@ class ValidateStockRule implements Rule
 
     private function buildPayload($concept, $inventoryId, $receiptId, $quantity, $conceptText, $conceptId): array
     {
-        $payload = [];
         $isPhysicalProduct = $concept->Tipo === "P";
 
-        $payload[] = [
+        $payload = [
             'inventoryId' => $inventoryId,
             'receiptId' => $receiptId,
             'quantity' => $quantity,
@@ -87,10 +106,10 @@ class ValidateStockRule implements Rule
         ];
 
         if (!$isPhysicalProduct) {
-            $payload[]['combo'] = $this->buildComboPayload($concept, $inventoryId, $receiptId, $quantity);
+            $payload['combo'] = $this->buildComboPayload($concept, $inventoryId, $receiptId, $quantity);
         }
 
-        return $payload;
+        return [$payload];
     }
 
     private function buildComboPayload($concept, $inventoryId, $receiptId, $quantity): array

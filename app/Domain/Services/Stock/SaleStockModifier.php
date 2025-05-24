@@ -22,21 +22,21 @@ class SaleStockModifier extends StockModifier
      * @throws \Throwable
      */
     public function modify(
-        Usuario $user,
-        Receipt|Compras $model,
-        string $description,
+        Usuario               $user,
+        Receipt|Compras       $model,
+        string                $description,
         StockMovementTypeEnum $movementType,
-        bool $conceptChange = true,
-        bool $salesOrderChange = false,
-        bool $isAddition = true,
-        bool $isNew = true
+        bool                  $conceptChange = true,
+        bool                  $salesOrderChange = false,
+        bool                  $isAddition = true,
+        bool                  $isNew = true
     ): void
     {
-        foreach ($model->receiptDetails()->get() as $receiptDetail) {
+        foreach ($model->receiptDetails as $receiptDetail) {
             $concept = $this->getConcept($receiptDetail);
             $operator = $this->getOperator($model, $isAddition);
 
-            if ($concept) {
+            if (!empty($concept)) {
                 $payloadConcept = $this->generatePayloadConcept($model->IDInventario, $receiptDetail, $concept, $operator);
                 $payloadCombos = $this->generatePayloadCombos($model->IDInventario, $receiptDetail, $concept, $operator);
 
@@ -59,14 +59,14 @@ class SaleStockModifier extends StockModifier
      */
     public function modifyReservation(
         Usuario $user,
-        array $concepts,
-        string $description,
-        ?int $inventoryId,
-        bool $isAddition = true,
-        ?int $integrationId = null,
-        bool $isfullFilment = true,
-        bool $notifyIntegration = true,
-        bool $isNew = true,
+        array   $concepts,
+        string  $description,
+        ?int    $inventoryId,
+        bool    $isAddition = true,
+        ?int    $integrationId = null,
+        bool    $isfullFilment = true,
+        bool    $notifyIntegration = true,
+        bool    $isNew = true,
     ): void
     {
         if ($integrationId) {
@@ -109,19 +109,23 @@ class SaleStockModifier extends StockModifier
      */
     private function operateStockForPayloads(
         Usuario $user,
-        MasterModel $model,
-        string $movementType,
-        string $description,
-        bool $conceptChange,
-        bool $salesOrderChange,
-        array $payloadConcept,
-        array $payloadCombos
+                $model,
+        string  $movementType,
+        string  $description,
+        bool    $conceptChange,
+        bool    $salesOrderChange,
+        array   $payloadConcept,
+        array   $payloadCombos
     ): void
     {
-        $this->operateStock($user->IDUsuario, $movementType, $description, $user->Email, $payloadConcept, $conceptChange, $model, $salesOrderChange);
+        if (!empty($payloadConcept)) {
+            $this->operateStock($user->IDUsuario, $movementType, $description, $user->Email, $payloadConcept, $conceptChange, $model, $salesOrderChange);
+        }
 
-        foreach ($payloadCombos as $combo) {
-            $this->operateStock($user->IDUsuario, $movementType, $description, $user->Email, $combo, $conceptChange, $model, $salesOrderChange);
+        if (!empty($payloadCombos)) {
+            foreach ($payloadCombos as $combo) {
+                $this->operateStock($user->IDUsuario, $movementType, $description, $user->Email, $combo, $conceptChange, $model, $salesOrderChange);
+            }
         }
     }
 }

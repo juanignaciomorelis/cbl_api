@@ -3,6 +3,7 @@
 namespace App\Domain\Validation;
 
 use App\Enums\ReceiptTypeEnum;
+use Illuminate\Foundation\Http\FormRequest;
 
 interface ReceiptValidationInterface
 {
@@ -35,4 +36,19 @@ interface ReceiptValidationInterface
      * @return bool
      */
     public function validateUserReceiptType(ReceiptTypeEnum $type): bool;
+
+    /**
+     * Prepare the data for validation in the Laravel application.
+     *
+     * @param FormRequest $request
+     * @return void
+     */
+    public function prepareForValidation(FormRequest $request): void;
+
+    /**
+     * Determine if the user is authorized to perform the requested action.
+     *
+     * @return bool True if the user is authorized, otherwise false.
+     */
+    public function authorize(FormRequest $request): bool;
 }

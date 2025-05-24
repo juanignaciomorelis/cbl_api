@@ -6,6 +6,7 @@ use App\Domain\DTO\CollectionDTOInterface;
 use App\Enums\ReceiptTypeEnum;
 use App\Models\Persona;
 use App\Models\Receipt;
+use App\Models\Usuario;
 use App\Repositories\Mssql\CollectionRepository;
 use App\Traits\ExchangeRateTrait;
 
@@ -35,6 +36,7 @@ class CollectionDTO implements CollectionDTOInterface
     private array $items;
     private array $paymentMethod;
     private bool $update = false;
+    private float $defaultCurrencyId;
 
     /**
      * Constructor for the CollectionDTO
@@ -45,14 +47,14 @@ class CollectionDTO implements CollectionDTOInterface
      * @param array $payload
      */
     public function __construct(
-        int $userId,
+        Usuario $user,
         string $email,
         ?int $collectionId,
         array $payload,
     )
     {
         $this->isCreditNote = ReceiptTypeEnum::isCreditNote($payload['receiptType'] ?? null);
-        $this->userId = $userId;
+        $this->userId = $user->IDUsuario;
         $this->email = $email;
         $this->collectionId = $collectionId;
         $this->update = $collectionId !== null;
@@ -68,7 +70,7 @@ class CollectionDTO implements CollectionDTOInterface
         $collection = $this->repository->getCollectionById($this->collectionId);
         $this->exchangeRate = $this->getUpdatedExchangeRate(
             $this->collectionId,
-            $this->userId,
+            $user,
             $payload['exchangeRate'] ?? $payload['TipoDeCambio'] ?? null,
             $payload['currencyId'] ?? $payload['IDMoneda'] ?? null,
             $collection?->TipoDeCambio
@@ -78,9 +80,24 @@ class CollectionDTO implements CollectionDTOInterface
         $this->paymentMethod = $payload['collectionPaymentMethods'] ?? [];
     }
 
+    public function getCollectionId(): ?int
+    {
+        return $this->collectionId;
+    }
+
+    public function getCollectionDate(): ?string
+    {
+        return $this->collectionDate;
+    }
+
     public function setCollectionDetails(array $items): void
     {
         $this->items = $items;
+    }
+
+    public function setDefaultCurrencyId(int $defaultCurrencyId): void
+    {
+        $this->defaultCurrencyId = $defaultCurrencyId;
     }
 
     public function getCollectionDetail(): array
@@ -124,6 +141,29 @@ class CollectionDTO implements CollectionDTOInterface
      */
     public function toArray(): array
     {
+        $defaultPayload = $this->getDefaultPayloadFields();
+        $userAndDateFields = $this->getUserAndDateFields();
+
+        return array_merge($defaultPayload, $userAndDateFields);
+    }
+
+
+    public function getTotal(): float
+    {
+        return collect($this->getCollectionDetail())->sum(function (CollectionDetailDTO $item) {
+            return $item->getAmount();
+        });
+    }
+
+    public function getTotalPaymentMethod(): float
+    {
+        return collect($this->getCollectionPaymentMethod())->sum(function (CollectionsPaymentMethodDTO $item) {
+            return $item->getAmount();
+        });
+    }
+
+    private function getDefaultPayloadFields(): array
+    {
         return [
             'IDPersona' => $this->personId,
             'IDUsuario' => $this->userId,
@@ -133,29 +173,28 @@ class CollectionDTO implements CollectionDTOInterface
             'Numero' => (int) $this->repository->getNextCollectionNumber(self::TYPE, $this->userId),
             'Observaciones' => $this->notes,
             'IDMoneda' => $this->currencyId,
+            'FechaProceso' => now(),
             'TipoDeCambio' => $this->exchangeRate,
-            "FechaProceso" => now(),
-            "Modo" => self::MODO,
-            "FechaAlta" => now(),
-            "TipoDocumento" => $this->documentType,
-            "NroDocumento" => $this->documentNumber,
-            "ImporteTotal"  => $this->getTotal(),
-            "TipoDestinatario" => $this->destinationType,
-            "Enviada" => self::IS_SENT,
-            $this->getUserFieldKey() => $this->email,
+            'Modo' => self::MODO,
+            'TipoDocumento' => $this->documentType,
+            'NroDocumento' => $this->documentNumber,
+            'ImporteTotal' => $this->getTotal(),
+            'TipoDestinatario' => $this->destinationType,
+            'Enviada' => self::IS_SENT,
         ];
     }
 
-    public function getTotal(): float
+    private function getUserAndDateFields(): array
     {
-        return collect($this->getCollectionDetail())->sum(function (CollectionDetailDTO $item) {
-            return $item->getAmount();
-        });
-    }
+        if (!empty($this->collectionId)) {
+            return [
+                'UsuarioModifica' => $this->email,
+            ];
+        }
 
-    private function getUserFieldKey(): string
-    {
-        return $this->collectionId ? 'UsuarioModifica' : 'UsuarioAlta';
+        return [
+            'UsuarioAlta' => $this->email,
+            'FechaAlta' => now(),
+        ];
     }
-
 }

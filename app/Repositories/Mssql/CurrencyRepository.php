@@ -50,7 +50,7 @@ class CurrencyRepository extends Currency{
             ->where('IDMoneda', $currencyId)
             ->firstOrFail();
 
-        return $currency->Activa === 'true';
+        return $currency->Activa;
     }
 
     /**

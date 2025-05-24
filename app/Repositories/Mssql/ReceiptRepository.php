@@ -7,8 +7,10 @@ use App\Enums\ReceiptTypeEnum;
 use App\Models\Receipt;
 use App\Traits\DocumentNumberTrait;
 use App\Utilities\DateParser;
+use DateTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class ReceiptRepository
 {
@@ -46,14 +48,10 @@ class ReceiptRepository
      * @param int|null $id The ID of the receipt
      * @return Receipt|null The receipt
      */
-    public function getReceiptsById(?int $id, array $with = []): ?Receipt
+    public function getReceiptsById(?int $id): ?Receipt
     {
         if (is_null($id)) {
             return null;
-        }
-
-        if (!empty($with)) {
-            return Receipt::with($with)->find($id);
         }
 
         return Receipt::with([
@@ -79,12 +77,11 @@ class ReceiptRepository
      * Get a receipt by its ID
      *
      * @param int $id The ID of the receipt
-     * @param array $with The relationships to load
      * @return Receipt|null The receipt
      */
-    public function getAssociatedReceipt($id, $with = []): ?Receipt
+    public function getAssociatedReceipt(int $id): ?Receipt
     {
-        return Receipt::with($with)->where("IDComprobanteAsociado", $id)->first();
+        return Receipt::where("IDComprobanteAsociado", $id)->first();
     }
 
     /**
@@ -97,18 +94,21 @@ class ReceiptRepository
      */
     public function getNextReceiptNumber(string $type, int $userId, int $salePointId): string
     {
-        $number = "00000001";
+        return DB::transaction(function () use ($type, $userId, $salePointId,) {
 
-        $max = Receipt::where('IDUsuario', $userId)
-            ->where('Tipo', $type)
-            ->where('IDPuntoVenta', $salePointId)
-            ->max(DB::raw('CAST(Numero AS BIGINT)'));
+            $number = "00000001";
 
-        if ($max > 0) {
-            $number = str_pad($max + 1, 8, '0', STR_PAD_LEFT);
-        }
+            $max = Receipt::where('IDUsuario', $userId)
+                ->where('Tipo', $type)
+                ->where('IDPuntoVenta', $salePointId)
+                ->max(DB::raw('CAST(Numero AS BIGINT)'));
 
-        return $number;
+            if ($max > 0) {
+                $number = str_pad($max + 1, 8, '0', STR_PAD_LEFT);
+            }
+
+            return $number;
+        });
     }
 
     /**
@@ -117,7 +117,7 @@ class ReceiptRepository
      * @param array $payload
      * @param Receipt|null $receipt
      * @return Receipt|null
-     * @throws \Throwable
+     * @throws Throwable
      */
     public function saveOrUpdate(array $payload, ?Receipt $receipt): ?Receipt
     {
@@ -183,13 +183,13 @@ class ReceiptRepository
     }
 
     /**
-     * @throws \Throwable
+     * @throws Throwable
      */
     public function linkReceiptDetailPurchasesImportDetail(?Receipt $receipt, $receiptDetail, $userConfig, int $inventoryId): array
     {
         $receipt->receiptDetailPurchaseImportDetail()->delete();
         $purchasesImportDetail = resolve(PurchaseImportDetailRepository::class)
-            ->getPurchasesImportDetailByInventoryValuation($userConfig, $receiptDetail['concept_id'], $inventoryId);
+            ->getPurchasesImportDetailByInventoryValuation($userConfig, $receiptDetail['conceptId'], $inventoryId);
 
         return resolve(ReceiptDetailPurchaseImportDetailRepository::class)
             ->calculateDispatchesToUse($receiptDetail, $inventoryId, $purchasesImportDetail);
@@ -242,6 +242,11 @@ class ReceiptRepository
             ->where('IDComprobanteAsociado', $associatedReceiptId)
             ->where('Tipo', 'like', 'NC%')
             ->get();
+    }
+
+    public function getIssuedReceiptById(int $id): ?Receipt
+    {
+        return Receipt::whereNotNull('CAE')->find($id);
     }
 
     private function executeSqlQuery(string $procedure, array $params): array
@@ -313,4 +318,25 @@ class ReceiptRepository
         $query->orderBy('FechaComprobante', 'DESC');
         $query->configQuery($queryParams);
     }
+
+    public function getLastReceiptBySalesPointAndType(string $receiptType): ?Receipt
+    {
+        $tenDaysAgo = now()->subDays(10);
+        return Receipt::where('Tipo', $receiptType)
+            ->whereDate('FechaComprobante', '>=', $tenDaysAgo)
+            ->whereNotNull('FechaCAE')
+            ->orderBy('FechaComprobante', 'DESC')
+            ->first();
+    }
+
+    public function getLockedReceipt(int $receiptId): ?Receipt
+    {
+        return DB::transaction(function () use ($receiptId) {
+            return Receipt::query()
+                ->where('IDComprobante', $receiptId)
+                ->lockForUpdate()
+                ->first();
+        });
+    }
+
 }

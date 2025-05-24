@@ -10,6 +10,7 @@ use App\Models\MasterModel;
 use App\Models\Receipt;
 use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Redis\OpnRedis;
+use Illuminate\Support\Facades\DB;
 
 abstract class StockModifier implements StockModifierInterface
 {
@@ -41,17 +42,16 @@ abstract class StockModifier implements StockModifierInterface
     protected function generatePayloadCombos(int $inventoryId, $receiptDetail, $concept, $operator): array
     {
         $payloadCombos = [];
-
         if ($concept->Tipo == 'C' && $concept->combo->isNotEmpty()) {
             foreach ($concept->combo as $comboConcept) {
-                if ($comboConcept->concept->Tipo == 'P') {
+                if ($comboConcept->item->Tipo == 'P') {
                     $payloadCombos[] = [
                         'originInventoryId' => $inventoryId,
                         'destinationInventoryId' => null,
-                        'conceptId' => $comboConcept->concept->IDConcepto,
+                        'conceptId' => $comboConcept->item->IDConcepto,
                         'quantity' => (is_array($receiptDetail) ? $receiptDetail['Cantidad'] : $receiptDetail->Cantidad) * $comboConcept->Cantidad,
-                        'name' => $comboConcept->concept->Nombre,
-                        'code' => $comboConcept->concept->Codigo,
+                        'name' => $comboConcept->item->Nombre,
+                        'code' => $comboConcept->item->Codigo,
                         'affectedStockType' => AffectedTypeEnum::STOCK,
                         'originOperator' => $operator,
                         'destinationOperator' => null,
@@ -67,16 +67,16 @@ abstract class StockModifier implements StockModifierInterface
      * @throws \Throwable
      */
     protected function operateStock(
-        int $userId,
+        int    $userId,
         string $movementType,
         string $description,
         string $email,
-        array $concept,
-        bool $conceptChange,
-        MasterModel $model,
-        bool $isNew = true,
-        bool $salesOrderChange = false,
-        bool $isInventoryDestination = false
+        array  $concept,
+        bool   $conceptChange,
+               $model,
+        bool   $isNew = true,
+        bool   $salesOrderChange = false,
+        bool   $isInventoryDestination = false
     ): void
     {
         if ($conceptChange) {
@@ -85,6 +85,7 @@ abstract class StockModifier implements StockModifierInterface
 
             $quantity = $this->determineQuantity($configuredConcept);
             $affectedStockType = $this->determineAffectedStockType($configuredConcept);
+
             $procedureParams = [
                 $configuredConcept['conceptId'] ?? 0,
                 $inventoryId,

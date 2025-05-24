@@ -3,8 +3,9 @@
 namespace App\Events;
 
 use App\Enums\ChannelEnum;
-use App\Models\CondicionesVenta;
 use App\Models\Receipt;
+use App\Models\SaleCondition;
+use App\Models\Usuario;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Foundation\Events\Dispatchable;
 use Illuminate\Queue\SerializesModels;
@@ -20,10 +21,10 @@ class InvoiceCreatedEvent
      */
     public function __construct(
         public Receipt $receipt,
-        public int $userId,
+        public Usuario $user,
         public string $email,
         public string $country,
-        public ?CondicionesVenta $saleCondition,
+        public ?SaleCondition $saleCondition,
         public ?ChannelEnum $channel
     )
     {

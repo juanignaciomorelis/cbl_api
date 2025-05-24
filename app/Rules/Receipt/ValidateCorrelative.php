@@ -26,19 +26,22 @@ class ValidateCorrelative implements Rule
      * @param  mixed  $value
      * @return bool
      */
-    public function passes($attribute, $value)
+    public function passes($attribute, $value): bool
     {
-
-        foreach (['mode', 'salePointId', 'number', 'fceMiPYME', 'personId', 'type'] as $key) {
+        foreach (['mode', 'salePointId', 'fceMiPYME', 'personId', 'typeReceipt'] as $key) {
             if (!isset($this->data[$key])) {
                 return true;
             }
         }
 
-        if (empty($this->data['id']) && ReceiptTypeEnum::COT->notEquals($this->data['type']) && ModeTypeEnum::E->notEquals($this->data['mode'])) {
-            return resolve(ReceiptRepository::class)->checkReceiptExistence(
+        if (!is_numeric($value)) {
+            return true;
+        }
+
+        if (empty($this->data['id']) && ReceiptTypeEnum::COT->notEquals($this->data['typeReceipt']) && ModeTypeEnum::E->notEquals($this->data['mode'])) {
+            return !resolve(ReceiptRepository::class)->checkReceiptExistence(
                 $this->data['personId'],
-                $this->data['type'],
+                $this->data['typeReceipt'],
                 $this->data['salePointId'],
                 intval($value),
                 $this->data['fceMiPYME'],
@@ -52,10 +55,9 @@ class ValidateCorrelative implements Rule
     /**
      * Get the validation error message.
      *
-     * @return string
+     * @return void
      */
-    public function message()
+    public function message(): void
     {
-        return '';
     }
 }

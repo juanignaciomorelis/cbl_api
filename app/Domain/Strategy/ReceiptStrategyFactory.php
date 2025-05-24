@@ -5,6 +5,9 @@ namespace App\Domain\Strategy;
 use App\Domain\DTO\InvoiceDTOInterface;
 use App\Domain\DTO\ReceiptHandler;
 use App\Domain\DTO\VATCalculator;
+use App\Models\Persona;
+use App\Models\Receipt;
+use App\Models\SaleCondition;
 use App\Models\Usuario;
 
 class ReceiptStrategyFactory
@@ -17,7 +20,10 @@ class ReceiptStrategyFactory
         string $email,
         string $country,
         array $payload = [],
-        ?int $receiptId = null,
+        ?SaleCondition $saleCondition = null,
+        ?Persona $person = null,
+        ?Receipt $receipt = null,
+        ?ReceiptHandler $receiptHandler = null
     ): InvoiceDTOInterface
     {
         $strategy = ucfirst($country);
@@ -28,10 +34,12 @@ class ReceiptStrategyFactory
             $user,
             $country,
             $email,
-            $receiptId,
+            $saleCondition,
+            $person,
+            $receipt,
             $payload,
-            resolve(VATCalculator::class),
-            resolve(ReceiptHandler::class, ['userId' => $user->IDUsuario, 'country' => $country])
+            $receiptHandler,
+            new VATCalculator,
         );
     }
 }

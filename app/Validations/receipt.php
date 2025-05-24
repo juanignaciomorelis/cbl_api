@@ -23,8 +23,6 @@ return [
         "FechaVencimiento" => "expirationDate",
         "FechaComprobante" => "receiptDate",
         "Modo" => "mode",
-        "ImporteTotalNeto" => "totalNetAmount",
-        "ImporteTotalBruto" => "totalGrossAmount",
         "Observaciones" => "observations",
         "FechaCAE" => "caeDate",
         "UsuarioAlta" => "createdBy",

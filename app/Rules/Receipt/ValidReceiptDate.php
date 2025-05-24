@@ -14,7 +14,7 @@ class ValidReceiptDate implements Rule
      *
      * @return void
      */
-    public function __construct(private readonly string $dateLimitLoad, private readonly ?string $receiptType)
+    public function __construct(private readonly ?string $dateLimitLoad, private readonly ?string $receiptType)
     {
     }
 

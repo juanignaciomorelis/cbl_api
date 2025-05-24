@@ -124,5 +124,13 @@
     "ExportInvoiceVatRule" : "EXPORT_INVOICE_VAT_ERROR",
     "ValidateStockRule" : "VALIDATE_STOCK_ERROR",
     "CreditNoteTotalRule" : "CREDIT_NOTE_TOTAL_ERROR",
-    "ReceiptValidationRule" : "INVALID_TYPE_ERROR"
+    "ReceiptValidationRule" : "INVALID_TYPE_ERROR",
+    "ValidateNCPartialRule" : "VALIDATE_NC_PARTIAL_ERROR",
+    "ValidAdditionalUserRule" : "VALIDATE_SELLER_ERROR",
+    "StrictNumeric": "STRICT_NUMERIC_ERROR",
+    "ValidateConceptParentRule": "VALIDATE_CONCEPT_PARENT_ERROR",
+    "DecimalValidation": "DECIMAL_VALIDATION_ERROR",
+    "ReceiptTypeAndModeValidatorRule": "RECEIPT_TYPE_AND_MODE_VALIDATOR_ERROR",
+    "NoCreditNoteAssociated": "NO_CREDIT_NOTE_ASSOCIATED_ERROR",
+    "ValidReceiptDateRule": "VALID_RECEIPT_DATE_ERROR"
 }

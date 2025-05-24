@@ -3,9 +3,9 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Factories\HasFactory;
-use Illuminate\Database\Eloquent\Model;
-use App\Models\MasterModel;
 use App\Models\Scopes\CountryScope;
+use Illuminate\Database\Eloquent\Relations\HasMany;
+
 //use App\Models\Scopes\UserScope;
 
 class Seat extends MasterModel
@@ -56,7 +56,8 @@ class Seat extends MasterModel
         "FechaModificacion" => 'datetime'
     ];
     
-    /*public function details() {
+    public function details(): HasMany
+    {
         return $this->hasMany(SeatDetail::class, 'IDAsiento', 'IDAsiento');
-    }*/
+    }
 }

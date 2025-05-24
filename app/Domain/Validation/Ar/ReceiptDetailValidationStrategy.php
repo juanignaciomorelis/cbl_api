@@ -4,20 +4,29 @@ namespace App\Domain\Validation\Ar;
 
 use App\Domain\Validation\ReceiptValidationInterface;
 use App\Enums\ReceiptTypeEnum;
+use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Rules\DecimalValidation;
+use App\Rules\Receipt\ValidateConceptParentRule;
 use App\Rules\Receipt\ValidateStockRule;
+use App\Rules\StrictNumeric;
+use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
 {
 
-    public function __construct(private readonly int $decimals)
+    public function __construct(
+        private readonly Usuario $user,
+        private readonly int $unitPriceDecimalPlaces,
+        private readonly int $stockDecimalPlaces
+    )
     {
-
     }
 
     public function getRules(array $data = []): array
     {
+        $minValue = $this->stockDecimalPlaces == 0 ? 1 : 1 / (10 ** $this->stockDecimalPlaces);
         return [
             "items" => [
                 "required",
@@ -25,65 +34,98 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             ],
             "items.*.id" => [
                 "nullable",
+                'min:1',
+                'bail',
                 "integer",
-                Rule::exists('ComprobantesDetalle', 'IDDetalle'),
+                Rule::exists('ComprobantesDetalle', 'IDDetalle')->where('IDUsuario', $this->user->IDUsuario),
             ],
             "items.*.receiptId" => [
                 "nullable",
+                'min:1',
+                'bail',
                 "integer",
-                Rule::exists('Comprobantes', 'IDComprobante'),
+                Rule::exists('Comprobantes', 'IDComprobante')->where('IDUsuario', $this->user->IDUsuario),
             ],
             "items.*.total" => [
                 "required",
                 "numeric",
+                "min:{$minValue}",
+                new DecimalValidation($this->stockDecimalPlaces),
+                new StrictNumeric,
             ],
             "items.*.concept" => [
-                "nullable",
+                "required",
                 "string",
             ],
             "items.*.unitPrice" => [
                 "required",
-                'decimal:0,'.$this->decimals,
+                "numeric",
+                "decimal:0,{$this->unitPriceDecimalPlaces}",
+                new StrictNumeric
             ],
             "items.*.iva" => [
                 "required",
+                "numeric",
+                new StrictNumeric,
                 'decimal:0,2',
+                Rule::in(config('iva.ar')),
             ],
             "items.*.bonus" => [
                 "nullable",
+                "numeric",
+                new StrictNumeric,
                 'decimal:0,2',
             ],
             "items.*.conceptId" => [
                 "nullable",
                 "integer",
-                Rule::exists('Conceptos', 'IDConcepto'),
+                'min:1',
+                'bail',
+                Rule::exists('Conceptos', 'IDConcepto')
+                    ->where('Estado', 'A')
+                    ->where('IDUsuario', $this->user->IDUsuario),
+                new ValidateConceptParentRule,
                 new ValidateStockRule($data),
             ],
             "items.*.subscriptionId" => [
                 "nullable",
                 "integer",
-                Rule::exists('Abonos', 'IDAbono'),
+                'min:1',
+                'bail',
+                Rule::exists('Abonos', 'IDAbono')->where('IDUsuario', $this->user->IDUsuario),
             ],
             "items.*.accountPlanId" => [
                 "nullable",
                 "integer",
+                'min:1',
+                'bail',
                 Rule::requiredIf(JWTAuth::accountPlan()),
-                Rule::exists('PlanDeCuentas', 'IDPlanDeCuenta'),
+                Rule::exists('PlanDeCuentas', 'IDPlanDeCuenta')->where('IDUsuario', $this->user->IDUsuario),
             ],
             "items.*.currencyId" => [
                 "nullable",
                 "integer",
-                Rule::exists('Monedas', 'IDMoneda'),
+                'min:1',
+                'bail',
+                Rule::exists('Monedas', 'IDMoneda')
+                    ->where('IDUsuario', $this->user->IDUsuario)
+                    ->where('Activa', 1),
             ],
             "items.*.categoryId" => [
                 "nullable",
                 "integer",
-                Rule::exists('Categorias', 'IDCategoria'),
+                'min:1',
+                'bail',
+                Rule::exists('Categorias', 'IDCategoria')
+                    ->whereNotNull('IDPadre')
+                    ->where('IDUsuario', $this->user->IDUsuario),
             ],
             "items.*.inventoryId" => [
                 "nullable",
                 "integer",
-                Rule::exists('Inventarios', 'IDInventario'),
+                'min:1',
+                'bail',
+                Rule::exists('Inventarios', 'IDInventario')->where('Activo', 1),
             ],
         ];
     }
@@ -103,12 +145,12 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             'items.*.concept.string' => 'El campo :attribute tiene que ser una cadena de texto.',
             'items.*.unitPrice.required' => 'Tenés que ingresar el :attribute.',
             'items.*.unitPrice.numeric' => 'El campo :attribute tiene que ser un número.',
-            'items.*.unitPrice.decimal' => 'El campo :attribute tiene que tener hasta :decimal decimales.',
             'items.*.iva.required' => 'Tenés que ingresar el :attribute.',
             'items.*.iva.numeric' => 'El campo :attribute tiene que ser un número.',
             'items.*.bonus.numeric' => 'El campo :attribute tiene que ser un número.',
             'items.*.conceptId.integer' => 'El campo :attribute tiene que ser un número entero.',
             'items.*.conceptId.exists' => 'El campo :attribute no existe.',
+            'items.*.conceptId.App\\Rules\\Receipt\\ValidateConceptParentRule' => 'El :attribute no puede ser un concepto padre.',
             'items.*.subscriptionId.integer' => 'El campo :attribute tiene que ser un número entero.',
             'items.*.subscriptionId.exists' => 'El campo :attribute no existe.',
             'items.*.accountPlanId.integer' => 'El campo :attribute tiene que ser un número entero.',
@@ -142,6 +184,39 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
     }
 
     public function validateUserReceiptType(ReceiptTypeEnum $type): bool
+    {
+        return true;
+    }
+
+    public function prepareForValidation(FormRequest $request): void
+    {
+        $request->merge([
+            'items' => array_map(function ($item) {
+                $numericFields = ['iva', 'bonus', 'unitPrice'];
+                foreach ($numericFields as $field) {
+                    if (isset($item[$field]) && is_string($item[$field])) {
+                        $item[$field] = (float) str_replace(',', '.', $item[$field]);
+                    }
+                }
+
+                if (isset($item['total']) && is_string($item['total'])) {
+                    $item['total'] = (float) $item['total'];
+                }
+
+                $idFields = ['conceptId', 'subscriptionId', 'accountPlanId', 'categoryId', 'currencyId', 'inventoryId'];
+                foreach ($idFields as $field) {
+                    if (isset($item[$field]) && $item[$field] === 0) {
+                        $item[$field] = null;
+                    }
+                }
+
+                return $item;
+            }, $request->input('items', [])),
+        ]);
+
+    }
+
+    public function authorize(FormRequest $request): bool
     {
         return true;
     }
