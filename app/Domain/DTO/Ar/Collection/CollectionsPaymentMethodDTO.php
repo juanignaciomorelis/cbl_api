@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Domain\DTO\Ar;
+namespace App\Domain\DTO\Ar\Collection;
 
 use App\Exceptions\ValidationErrorProcessingException;
 use Illuminate\Support\Facades\Validator;

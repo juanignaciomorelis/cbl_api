@@ -10,6 +10,7 @@ use App\Models\Receipt;
 use App\Models\Seat;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\ReceiptDetailRepository;
 use App\Repositories\Mssql\SeatRepository;
 use DateTime;
@@ -23,7 +24,10 @@ class SeatService
     private const TOLERANCE = 0.01;
 
 
-    public function __construct(private readonly SeatRepository $repository)
+    public function __construct(
+        private readonly SeatRepository $repository,
+        private readonly ConceptsRepository $conceptsRepository,
+    )
     {
     }
 
@@ -642,22 +646,22 @@ class SeatService
 
     private function getFIFOLIFOPrice($item, string $dateCreated, int $userId, string $inventoryValuationMethod): float
     {
-        return $this->repository->executeFIFOorLIFOQuery('ObtenerPrecioFIFOLIFO', $item, $dateCreated, $userId, $inventoryValuationMethod);
+        return $this->conceptsRepository->executeFIFOorLIFOQuery('ObtenerPrecioFIFOLIFO', $item, $dateCreated, $userId, $inventoryValuationMethod);
     }
 
     private function getFIFOLIFOPriceCombo($item, string $dateCreated, int $userId, string $inventoryValuationMethod): float
     {
-        return $this->repository->executeFIFOorLIFOQuery('ObtenerPrecioFIFOLIFOCombo', $item, $dateCreated, $userId, $inventoryValuationMethod);
+        return $this->conceptsRepository->executeFIFOorLIFOQuery('ObtenerPrecioFIFOLIFOCombo', $item, $dateCreated, $userId, $inventoryValuationMethod);
     }
 
     public function getWeightedAveragePrice(int $conceptId, DateTime $date): float
     {
-        return $this->repository->getWeightedPrice('dbo.ObtenerPrecioMedioPonderado', $conceptId, $date);
+        return $this->conceptsRepository->getWeightedPrice('dbo.ObtenerPrecioMedioPonderado', $conceptId, $date);
     }
 
     public function getWeightedAveragePriceCombo(int $conceptId, DateTime $date): float
     {
-        return $this->repository->getWeightedPrice('dbo.ObtenerPrecioMedioPonderadoCombo', $conceptId, $date);
+        return $this->conceptsRepository->getWeightedPrice('dbo.ObtenerPrecioMedioPonderadoCombo', $conceptId, $date);
     }
 
     private function getValuationInventory($userConfig): string

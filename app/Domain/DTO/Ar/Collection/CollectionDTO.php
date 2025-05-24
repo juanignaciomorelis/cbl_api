@@ -1,6 +1,6 @@
 <?php
 
-namespace App\Domain\DTO\Ar;
+namespace App\Domain\DTO\Ar\Collection;
 
 use App\Domain\DTO\CollectionDTOInterface;
 use App\Enums\ReceiptTypeEnum;
@@ -27,7 +27,6 @@ class CollectionDTO implements CollectionDTOInterface
     private ?string $destinationType;
     private string $notes;
     private int $userId;
-    private string $email;
     private Receipt $receipt;
     private bool $isCreditNote;
     private Persona $person;
@@ -41,21 +40,22 @@ class CollectionDTO implements CollectionDTOInterface
     /**
      * Constructor for the CollectionDTO
      *
-     * @param int $userId
+     * @param Usuario $user
      * @param string $email
+     * @param bool $isMultiCurrency
      * @param ?int $collectionId
      * @param array $payload
      */
     public function __construct(
         Usuario $user,
-        string $email,
-        ?int $collectionId,
-        array $payload,
+        private readonly string  $email,
+        private readonly bool    $isMultiCurrency,
+        ?int                     $collectionId,
+        array                    $payload,
     )
     {
         $this->isCreditNote = ReceiptTypeEnum::isCreditNote($payload['receiptType'] ?? null);
         $this->userId = $user->IDUsuario;
-        $this->email = $email;
         $this->collectionId = $collectionId;
         $this->update = $collectionId !== null;
         $this->personId = $payload['personId'] ?? $payload['IDPersona'] ?? null;
@@ -70,10 +70,11 @@ class CollectionDTO implements CollectionDTOInterface
         $collection = $this->repository->getCollectionById($this->collectionId);
         $this->exchangeRate = $this->getUpdatedExchangeRate(
             $this->collectionId,
-            $user,
+            $user->IDUsuario,
             $payload['exchangeRate'] ?? $payload['TipoDeCambio'] ?? null,
             $payload['currencyId'] ?? $payload['IDMoneda'] ?? null,
-            $collection?->TipoDeCambio
+            $collection?->TipoDeCambio,
+            $this->isMultiCurrency,
         );
 
         $this->items = $payload['collectionDetails'] ?? [];
@@ -170,7 +171,7 @@ class CollectionDTO implements CollectionDTOInterface
             'Tipo' => self::TYPE,
             'FechaCobranza' => $this->collectionDate,
             'IDPuntoVenta' => $this->salePointId,
-            'Numero' => (int) $this->repository->getNextCollectionNumber(self::TYPE, $this->userId),
+            'Numero' => (int)$this->repository->getNextCollectionNumber(self::TYPE, $this->userId),
             'Observaciones' => $this->notes,
             'IDMoneda' => $this->currencyId,
             'FechaProceso' => now(),

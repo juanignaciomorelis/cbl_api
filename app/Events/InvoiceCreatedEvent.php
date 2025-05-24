@@ -20,12 +20,13 @@ class InvoiceCreatedEvent
      * @return void
      */
     public function __construct(
-        public Receipt $receipt,
-        public Usuario $user,
-        public string $email,
-        public string $country,
+        public Receipt        $receipt,
+        public Usuario        $user,
+        public string         $email,
+        public string         $country,
+        public bool           $isMultiCurrency,
         public ?SaleCondition $saleCondition,
-        public ?ChannelEnum $channel
+        public ?ChannelEnum   $channel
     )
     {
     }

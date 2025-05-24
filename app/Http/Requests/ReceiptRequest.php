@@ -3,11 +3,9 @@
 namespace App\Http\Requests;
 
 use App\Domain\DTO\InvoiceDTOInterface;
-use App\Domain\DTO\VATCalculator;
 use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Domain\Validation\ReceiptValidationInterface;
 use App\Domain\Validation\ReceiptValidationStrategyFactory;
-use App\Enums\ModeTypeEnum;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ValidationErrorProcessingException;
 use App\Providers\Addons\Facades\JWTAuth;
@@ -80,8 +78,14 @@ class ReceiptRequest extends FormRequest
     {
         throw_if(empty($this->all()), new ContabiliumException('REQUEST_EMPTY'));
         $user = JWTAuth::user();
-        $this->invoiceDTO = ReceiptStrategyFactory::create($user, JWTAuth::emailJwt(), JWTAuth::country());
-        $this->validationStrategy = ReceiptValidationStrategyFactory::create($user, JWTAuth::emailJwt(), JWTAuth::country(), $this->invoiceDTO);
+        $this->invoiceDTO = ReceiptStrategyFactory::create($user, JWTAuth::emailJwt(), JWTAuth::country(), JWTAuth::isMultiCurrency());
+        $this->validationStrategy = ReceiptValidationStrategyFactory::create(
+            $user,
+            JWTAuth::emailJwt(),
+            JWTAuth::country(),
+            JWTAuth::isMultiCurrency(),
+            $this->invoiceDTO
+        );
         $this->validationStrategy->prepareForValidation($this);
     }
 
@@ -138,6 +142,7 @@ class ReceiptRequest extends FormRequest
             'person',
             'issue',
             'applyVat',
+            'cancelInSameCurrency',
         ];
     }
 

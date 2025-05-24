@@ -45,7 +45,7 @@ class JWTAuth
             }
         }
     }
-    
+
     public function aditionalUser(){
         return ($this->aditionalUser ?? UsuariosAdicionales::on($this->country())->find($this->aditionalId()));
     }
@@ -83,7 +83,13 @@ class JWTAuth
         return null;
     }
 
-  
+    public function isMultiCurrency()
+    {
+        if ($this->decode)
+            return $this->decode->multi_currency;
+        return null;
+    }
+
     public function parentId(){
         if($this->decode)
             return $this->decode->parent_id;
@@ -230,7 +236,7 @@ class JWTAuth
         if ($this->decode) {
             $payload    = is_array($plan) ? $plan : [$plan];
             $isNumeric  = $this->validationNumeric($plan);
-    
+
             if($isNumeric)  $response   = in_array($this->decode->plan_id, $payload);
             if(!$isNumeric) $response   = in_array($this->decode->plan_name, $payload);
         }

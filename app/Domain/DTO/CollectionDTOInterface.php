@@ -2,9 +2,6 @@
 
 namespace App\Domain\DTO;
 
-use App\Domain\DTO\Ar\CollectionDetailDTO;
-use App\Domain\DTO\Ar\CollectionsPaymentMethodDTO;
-
 interface CollectionDTOInterface
 {
     public function getCollectionDetail(): array;

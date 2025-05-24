@@ -2,7 +2,7 @@
 
 namespace Domain\DTO\Ar;
 
-use App\Domain\DTO\Ar\InvoiceTaxesDTO;
+use App\Domain\DTO\Ar\Invoice\InvoiceTaxesDTO;
 use Tests\TestCase;
 
 class InvoiceTaxesDTOTest extends TestCase

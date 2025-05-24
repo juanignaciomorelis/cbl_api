@@ -2,14 +2,12 @@
 
 namespace App\Repositories\Mssql;
 
-use App\Domain\DTO\Ar\CollectionDetailDTO;
-use App\Domain\DTO\Ar\CollectionsPaymentMethodDTO;
+use App\Domain\DTO\Ar\Collection\CollectionDetailDTO;
+use App\Domain\DTO\Ar\Collection\CollectionsPaymentMethodDTO;
 use App\Domain\DTO\CollectionDTOInterface;
 use App\Models\CollectionModel;
-use App\Models\Receipt;
 use App\Utilities\DateParser;
 use DateTime;
-use Illuminate\Support\Facades\DB;
 
 class CollectionRepository
 {

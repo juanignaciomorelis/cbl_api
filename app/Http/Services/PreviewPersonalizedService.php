@@ -76,7 +76,7 @@ class PreviewPersonalizedService {
         //Hay 3 tipos de datos [user], [person], [budget]
         $logo = '';
         if (!empty($header['user']['logo'])){
-            $logo = $this->getUserLogo($header['user']['logo']);
+            $logo = $this->getUserLogo($header['user']['logo'], JWTAuth::country());
         }
 
         $documentType = (JWTAuth::country() == 'cl') ? 'RUT' : 'CUIT';

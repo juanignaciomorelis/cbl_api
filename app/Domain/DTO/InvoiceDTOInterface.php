@@ -34,6 +34,7 @@ interface InvoiceDTOInterface
     public function getTotalTaxes(): float;
     public function getTotalPerceptions(): float;
     public function getNonTaxableAmount(): float;
+    public function getTotalInternalCost(): float;
     public function getItems(): array;
     public function getTaxes(): array;
     public function getSalesCondition(): ?SaleCondition;
@@ -48,7 +49,7 @@ interface InvoiceDTOInterface
     public function isMiPyME(): bool;
     public function getReceiptDate(): ?DateTime;
     public function getAmountNotRecorded(): float;
-
+    public function isCancelInSameCurrency(): bool;
 
     //other methods
     public function toArray(): array;

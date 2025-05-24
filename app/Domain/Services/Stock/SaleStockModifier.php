@@ -3,9 +3,8 @@
 namespace App\Domain\Services\Stock;
 
 use App\Domain\Services\Stock\Contracts\StockServiceFactoryInterface;
-use App\Enums\StockMovementTypeEnum;
+use App\Enums\MoveType;
 use App\Models\Compras;
-use App\Models\MasterModel;
 use App\Models\Receipt;
 use App\Models\Usuario;
 use App\Repositories\Mssql\ConceptsRepository;
@@ -22,14 +21,14 @@ class SaleStockModifier extends StockModifier
      * @throws \Throwable
      */
     public function modify(
-        Usuario               $user,
-        Receipt|Compras       $model,
-        string                $description,
-        StockMovementTypeEnum $movementType,
-        bool                  $conceptChange = true,
-        bool                  $salesOrderChange = false,
-        bool                  $isAddition = true,
-        bool                  $isNew = true
+        Usuario         $user,
+        Receipt|Compras $model,
+        string          $description,
+        MoveType        $movementType,
+        bool            $conceptChange = true,
+        bool            $salesOrderChange = false,
+        bool            $isAddition = true,
+        bool            $isNew = true
     ): void
     {
         foreach ($model->receiptDetails as $receiptDetail) {
@@ -84,7 +83,7 @@ class SaleStockModifier extends StockModifier
             $this->operateStockForPayloads(
                 $user,
                 $conceptAux,
-                StockMovementTypeEnum::Reserva->name,
+                MoveType::Booking->name,
                 $description,
                 true,
                 false,

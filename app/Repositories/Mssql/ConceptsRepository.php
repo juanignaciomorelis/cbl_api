@@ -7,6 +7,7 @@ use App\Models\Concept;
 use App\Models\ConfigPublishIntegration;
 use App\Models\RawsRemoved;
 use Carbon\Carbon;
+use DateTime;
 use Exception;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
@@ -31,13 +32,13 @@ class ConceptsRepository {
         }
 
         if($queryParams['status'] ?? null) $query->where('Estado', $queryParams['status']);
-        
+
         if($queryParams['distinct'] ?? null) $query->DistinctColumn($queryParams['distinct']);
-        
+
         if($queryParams['search'] ?? null) $query->search($queryParams['search']);
-        
+
         $query->when($queryParams["type"] ?? null, fn($q) => $q->whereType(explode(",",$queryParams["type"])));
-        
+
         $query->when($queryParams["currency"] ?? null, fn($q) => $q->where('IDMoneda', $queryParams["currency"]));
 
         $query->when($queryParams["provider"] ?? null, fn($q) => $q->where('IDPersona', $queryParams["provider"]));
@@ -45,11 +46,11 @@ class ConceptsRepository {
         $query->when($queryParams["subHeading"] ?? null, fn($q) => $q->where('IDSubRubro', $queryParams["subHeading"]));
 
         $query->when($queryParams["heading"] ?? null, fn($q) => $q->where('IDRubro', $queryParams["heading"]));
-        
+
         $query->when(!Arr::exists($queryParams,'select') ,
             fn($q) => $q->with(array_merge($mandatoryRelations, ['combo']))
         );
-        
+
         return $query->orderBy('Nombre', 'ASC');
     }
 
@@ -57,7 +58,7 @@ class ConceptsRepository {
         $query = Concept::query();
 
         $query->configQuery($queryParams);
-        
+
         $query->whereType("C");
 
         $query->when($queryParams["currency"] ?? null, fn($q) => $q->where('IDMoneda', $queryParams["currency"]));
@@ -69,7 +70,7 @@ class ConceptsRepository {
         $query = Concept::query();
 
         $query->configQuery($queryParams);
-        
+
         $query->whereType("S");
 
         $query->when($queryParams["currency"] ?? null, fn($q) => $q->where('IDMoneda', $queryParams["currency"]));
@@ -81,11 +82,11 @@ class ConceptsRepository {
         $query = Concept::query();
 
         $query->configQuery($queryParams);
-        
+
         $query->whereType("P");
 
         $query->when($queryParams["currency"] ?? null, fn($q) => $q->where('IDMoneda', $queryParams["currency"]));
-        
+
         return $query;
     }
 
@@ -114,15 +115,15 @@ class ConceptsRepository {
     public function duplicateCode($code, $id){
         return Concept::duplicateSku($code)->where('IDConcepto', '<>', $id)->first();
     }
-    
+
     public function deleteConcept($concept){
-        
+
         $configIntegrations = ConfigPublishIntegration::where('IDConcepto', $concept->IDConcepto)->get();
 
         try{
             if ($configIntegrations->count() > 0) ConfigPublishIntegration::where('IDConcepto', $concept->IDConcepto)->update(['IDConcepto' => null]);
-                    
-            //Guarda el historial en RawsEliminados 
+
+            //Guarda el historial en RawsEliminados
             $raws = new RawsRemoved();
             $raws->IDUsuario = $concept->IDUsuario;
             $raws->Tipo = 'Conceptos';
@@ -130,14 +131,14 @@ class ConceptsRepository {
             $raws->ReferenciaText = $concept->Codigo;
             $raws->Fecha = Carbon::now();
             $raws->save();
-                    
+
             //Generar a futuro la parte del borrado de foto del concepto
             //$archivo = $concept->Foto;
-            $concept->delete();    
+            $concept->delete();
         }catch(Exception $e){
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
-        
+
     }
 
 
@@ -148,11 +149,11 @@ class ConceptsRepository {
             'Estado' => 'A'
         ])->get();
     }
-    
+
     public function getConceptById(int $id) {
         return Concept::where('IDConcepto', $id)->first();
     }
-    
+
     public function getConceptBySku(string $code) {
         return Concept::where('Codigo', $code)->first();
     }
@@ -182,5 +183,80 @@ class ConceptsRepository {
             ->where('IDConcepto', $id)
             ->where('Tipo', '!=', 'S')
             ->first();
+    }
+
+    /**
+     * Obtiene el precio medio ponderado para un producto
+     *
+     * @param int $conceptId ID del concepto para calcular el precio
+     * @param DateTime|null $date Fecha hasta la cual calcular el precio (por defecto: fecha actual)
+     * @return array Resultado completo de la consulta
+     */
+    public function getWeightedAveragePrice(int $conceptId, ?DateTime $date = null): array
+    {
+        $currentDate = $date ? $date->format("Y-m-d H:i:s") : date("Y-m-d H:i:s");
+
+        return DB::select("SELECT dbo.ObtenerPrecioMedioPonderado(?, ?) as wap", [
+            $conceptId,
+            $currentDate
+        ]);
+    }
+
+    /**
+     * Obtiene el precio medio ponderado para un combo
+     *
+     * @param int $conceptId ID del combo para calcular el precio
+     * @param DateTime|null $date Fecha hasta la cual calcular el precio (por defecto: fecha actual)
+     * @return array Resultado completo de la consulta
+     */
+    public function getWeightedAverageComboPrice(int $conceptId, ?DateTime $date = null): array
+    {
+        $currentDate = $date ? $date->format("Y-m-d H:i:s") : date("Y-m-d H:i:s");
+
+        return DB::select("SELECT dbo.ObtenerPrecioMedioPonderadoCombo(?, ?) as wap", [
+            $conceptId,
+            $currentDate
+        ]);
+    }
+
+    public function executeFIFOorLIFOQuery(string $procedureName, $item, string $dateCreated, int $userId, string $inventoryValuationMethod): float
+    {
+        DB::statement("CREATE TABLE ##TempResult (Precio DECIMAL(18, 2));");
+
+        $sql = "
+        INSERT INTO ##TempResult
+        EXEC {$procedureName}
+            @IDConcepto = :conceptId,
+            @fechaHasta = :dateCreated,
+            @cantAVender = :quantity,
+            @metodoOrdenamiento = :inventoryValuationMethod,
+            @IDUsuario = :userId
+    ";
+
+        DB::statement($sql, [
+            'conceptId' => $item->IDConcepto,
+            'dateCreated' => $dateCreated,
+            'quantity' => (int) $item->Cantidad,
+            'inventoryValuationMethod' => $inventoryValuationMethod,
+            'userId' => $userId,
+        ]);
+
+        $result = DB::select("SELECT Precio FROM ##TempResult");
+        DB::statement("DROP TABLE ##TempResult");
+
+        return $result[0]->Precio ?? 0.0;
+    }
+
+    public function getWeightedPrice(string $procedureName, int $conceptId, DateTime $date): float
+    {
+        $sql = "SELECT {$procedureName}(:conceptId, :createdAt)";
+        $result = DB::select($sql, [
+            'conceptId' => $conceptId,
+            'createdAt' => $date->format('Y-m-d H:i:s'),
+        ]);
+
+        return !empty($result[0]) && property_exists($result[0], '')
+            ? (float) $result[0]->{''}
+            : 0.0;
     }
 }

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Log;
 
 class NetService
 {
-    private const CACHE_EXPIRATION_MINUTES = 55;
+    private const CACHE_EXPIRATION_SECONDS = 28800;
 
     /**
      * Creates and returns an HTTP client instance with a base URL,
@@ -44,8 +44,7 @@ class NetService
 
         $cacheKey = 'net_service_access_token_user_' . JWTAuth::country() . '_' . $authenticatedUser->userId;
         $tokenData = self::fetchTokenFromNetService($authenticatedUser);
-        $cacheDuration = 28800;
-        return Cache::remember($cacheKey, now()->addSeconds($cacheDuration), function () use ($authenticatedUser, $tokenData) {
+        return Cache::remember($cacheKey, now()->addSeconds(self::CACHE_EXPIRATION_SECONDS), function () use ($authenticatedUser, $tokenData) {
             return $tokenData['access_token'];
         });
     }

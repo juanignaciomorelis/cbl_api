@@ -1,18 +1,22 @@
 <?php
 
-namespace App\Domain\DTO\Ar;
+namespace App\Domain\DTO\Ar\Invoice;
 
 use App\Domain\DTO\InvoiceDetailDTOInterface;
 use App\Domain\DTO\InvoiceDTOInterface;
 use App\Domain\DTO\InvoiceTaxesDTOInterface;
 use App\Domain\DTO\ReceiptHandler;
 use App\Domain\DTO\VATCalculator;
+use App\Domain\Strategy\ReceiptDetailFactory;
 use App\Enums\ChannelEnum;
 use App\Enums\ModeTypeEnum;
 use App\Models\Persona;
 use App\Models\Receipt;
 use App\Models\SaleCondition;
 use App\Models\Usuario;
+use App\Repositories\Mssql\CategoriesRepository;
+use App\Repositories\Mssql\ConceptsRepository;
+use App\Repositories\Mssql\PlanDeCuentaRepository;
 use App\Repositories\Mssql\PuntosDeVentaRepository;
 use App\Traits\ExchangeRateTrait;
 use App\Utilities\DateParser;
@@ -26,10 +30,6 @@ class InvoiceDTO implements InvoiceDTOInterface
     use ExchangeRateTrait;
 
     // --- Constantes ---
-    private const VAT_RATE_10_5 = 10.5;
-    private const VAT_RATE_1_5 = 1.5;
-    private const VAT_RATE_21 = 21;
-    private const VAT_RATE_3 = 3;
     private const DEFAULT_CURRENCY_ID = 0;
     private const DEFAULT_SALES_CONDITION_ID = 0;
 
@@ -93,9 +93,14 @@ class InvoiceDTO implements InvoiceDTOInterface
     private ?ChannelEnum $channelEnum = null;
     private bool $issue = false;
     private bool $isMiPyME = false;
+    private bool $cancelInSameCurrency = false;
+    private bool $usesFinalPriceWithVAT;
+    private ReceiptDetailFactory $detailFactory;
     private bool $applyVat = false;
     private array $items;
     private array $taxes;
+    private InvoiceCalculator $calculator;
+    private InvoiceFileNameGenerator $fileNameGenerator;
 
     /**
      * @throws Throwable
@@ -104,14 +109,34 @@ class InvoiceDTO implements InvoiceDTOInterface
         private readonly ?Usuario        $user = null,
         private readonly ?string         $country = null,
         private readonly ?string         $email = null,
-        private readonly ?SaleCondition $salesConditionModel = null,
+        private readonly bool            $isMultiCurrency = false,
+        private readonly ?SaleCondition  $salesConditionModel = null,
         private readonly ?Persona        $person,
         private readonly ?Receipt        $receipt = null,
         private readonly array           $payload = [],
         private readonly ?ReceiptHandler $receiptHandler = null,
-        private readonly ?VATCalculator $vatCalculator = null
+        private readonly ?VATCalculator  $vatCalculator = null
     )
     {
+        $this->usesFinalPriceWithVAT = $this->user->usesFinalPriceWithVAT();
+        $this->calculator = new InvoiceCalculator($this->vatCalculator);
+        $this->fileNameGenerator = new InvoiceFileNameGenerator(new PuntosDeVentaRepository($this->user->IDUsuario, $this->country));
+
+        $priceCalculator = new PriceCalculator;
+        $conceptRepository = new ConceptsRepository;
+        $categoryRepository = new CategoriesRepository;
+        $accountPlanRepository = new PlanDeCuentaRepository;
+
+        $entityService = new InvoiceRelatedEntityService(
+            $conceptRepository,
+            $categoryRepository,
+            $accountPlanRepository
+        );
+
+        $this->detailFactory = new ReceiptDetailFactory(
+            $priceCalculator,
+            $entityService
+        );
     }
 
     // ================= Métodos de construcción =================
@@ -125,6 +150,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->issue = $payload['issue'] ?? false;
         $this->applyVat = $payload['applyVat'] ?? false;
         $this->isMiPyME = $payload['isMiPyME'] ?? false;
+        $this->cancelInSameCurrency = $payload['cancelInSameCurrency'] ?? false;
         $this->salesPointId = $payload['salePointId'] ?? null;
         $this->salesOrderId = $payload['saleOrderId'] ?? null;
         $this->personId = $payload['personId'] ?? null;
@@ -146,7 +172,14 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->perceptionIIBB = $payload['perceptionIIBB'] ?? 0.00;
         $this->salesConditionId = $payload['saleConditionId'] ?? $this->salesConditionModel?->IDCondicionVenta ?? self::DEFAULT_SALES_CONDITION_ID;
         $this->currencyId = $payload['currencyId'] ?? self::DEFAULT_CURRENCY_ID;
-        $this->exchangeRate = $this->getUpdatedExchangeRate($this->id, $this->user, $payload['exchangeRate'] ?? null, $payload['currencyId'] ?? null, $this->receipt?->TipoDeCambio ?? null);
+        $this->exchangeRate = $this->getUpdatedExchangeRate(
+            $this->id,
+            $this->user->IDUsuario,
+            $payload['exchangeRate'] ?? null,
+            $payload['currencyId'] ?? null,
+            $this->receipt?->TipoDeCambio ?? null,
+            $this->isMultiCurrency
+        );
         $this->attributes = $payload['attributes'] ?? null;
         $this->applyPerceptionRG5329 = $payload['applyPerceptionRG5329'] ?? false;
         $this->cae = $payload['cae'] ?? null;
@@ -249,9 +282,8 @@ class InvoiceDTO implements InvoiceDTOInterface
             "PercepcionIVARG532915" => $this->VATPerceptionRG532915,
             "ObservacionesAFIP" => $this->afipObservations,
             "Saldo" => $this->salesConditionModel?->CobranzaAutomatica ? 0 : $totalNetAmount,
+            "CancelaEnMismaMoneda" => $this->cancelInSameCurrency,
         ];
-
-        //$payload['Saldo'] = !empty($this->id) ? $totalNetAmount : 0;
 
         return array_filter($payload, function ($value) {
             return !is_null($value);
@@ -318,6 +350,11 @@ class InvoiceDTO implements InvoiceDTOInterface
         return $this->isMiPyME;
     }
 
+    public function isCancelInSameCurrency(): bool
+    {
+        return $this->cancelInSameCurrency;
+    }
+
     public function getReceipt(): ?Receipt
     {
         return $this->receipt;
@@ -335,34 +372,28 @@ class InvoiceDTO implements InvoiceDTOInterface
 
     public function getVAT(): float
     {
-        return collect($this->getItems())->sum(function (InvoiceDetailDTOInterface $item) {
-            if ($item->getVat() > 0) {
-                return $item->getTotalWithVat() - $item->getTotalWithoutVat();
-            }
-
-            return 0;
-        });
+        return $this->calculator->calculateVAT($this->getItems(), $this->detailFactory);
     }
 
     public function getPerceptionIvaRG5329_15(): float
     {
-        return $this->vatCalculator->calculateVatAmount($this->getItems(), self::VAT_RATE_10_5, self::VAT_RATE_1_5);
+        return $this->calculator->calculatePerceptionIvaRG5329_15($this->getItems());
     }
 
     public function getPerceptionIvaRG5329_3(): float
     {
-        return $this->vatCalculator->calculateVatAmount($this->getItems(), self::VAT_RATE_21, self::VAT_RATE_3);
+        return $this->calculator->calculatePerceptionIvaRG5329_3($this->getItems());
     }
 
 
     public function getPerceptionIIBB(): float
     {
-        return $this->perceptionIIBB > 0 ? ($this->getSubtotal() * $this->perceptionIIBB / 100) : 0;
+        return $this->calculator->calculatePerceptionIIBB($this->getSubtotal(), $this->perceptionIIBB);
     }
 
     public function getVATPerception(): float
     {
-        return $this->VATPerception > 0 ? ($this->getSubtotal() * $this->VATPerception / 100) : 0;
+        return $this->calculator->calculateVATPerception($this->getSubtotal(), $this->VATPerception);
     }
 
     public function getAmountNotRecorded(): float
@@ -372,7 +403,12 @@ class InvoiceDTO implements InvoiceDTOInterface
 
     public function getTotalPerceptions(): float
     {
-        return $this->getVATPerception() + $this->getPerceptionIIBB() + $this->getPerceptionIvaRG5329_15() + $this->getPerceptionIvaRG5329_3();
+        return $this->calculator->calculateTotalPerceptions(
+            $this->getVATPerception(),
+            $this->getPerceptionIIBB(),
+            $this->getPerceptionIvaRG5329_15(),
+            $this->getPerceptionIvaRG5329_3(),
+        );
     }
 
     public function getInternalTaxes(): float
@@ -388,73 +424,57 @@ class InvoiceDTO implements InvoiceDTOInterface
 
     public function getSubtotal(): float
     {
-        return collect($this->getItems())->sum(function (InvoiceDetailDTOInterface $item) {
-            return $item->getTotalWithoutVat();
-        });
+        return $this->calculator->calculateSubtotal($this->getItems(), $this->detailFactory);
     }
 
     public function getSubTotalWithVAT(): float
     {
-        return collect($this->getItems())->sum(function (InvoiceDetailDTOInterface $item) {
-            return $item->getTotalWithVat();
-        });
+        return $this->calculator->calculateSubtotalWithVAT($this->getItems(), $this->detailFactory);
     }
 
     public function getTotal(): float
     {
-        return $this->getVAT()
-            + $this->getSubTotal()
-            + $this->getAmountNotRecorded()
-            + $this->getVATPerception()
-            + $this->getPerceptionIIBB()
-            + $this->getInternalTaxes();
+        return $this->calculator->calculateTotal(
+            $this->getVAT(),
+            $this->getSubTotalWithVAT(),
+            $this->getAmountNotRecorded(),
+            $this->getVATPerception(),
+            $this->getPerceptionIIBB(),
+            $this->getInternalTaxes()
+        );
     }
 
     public function getTotalBonuses(): float
     {
-        return collect($this->getItems())->sum(function (InvoiceDetailDTOInterface $item) {
-            return ($item->getUnitPrice() * $item->getDiscount() / 100);
-        });
+        return $this->calculator->calculateTotalBonuses($this->getItems());
     }
 
     public function getVatTotals(): array
     {
-        $vatTotals = [];
+        return $this->calculator->calculateVatTotals($this->getItems());
+    }
 
-        foreach ($this->getItems() as $item) {
-            $iva = (string)$item->getVat();
-
-            if (!isset($vatTotals[$iva])) {
-                $vatTotals[$iva] = 0;
-            }
-
-            $vatTotals[$iva] += $item->getUnitPriceWithVat();
-        }
-
-        return $vatTotals;
+    public function getTotalInternalCost(): float
+    {
+        return $this->calculator->calculateTotalInternalCost($this->getItems(), $this->detailFactory);
     }
 
     public function getTotalTaxes(): float
     {
-        if (empty($this->items)) {
-            return 0;
-        }
-
-        $totalRG5329 = $this->getPerceptionIvaRG5329_15() + $this->getPerceptionIvaRG5329_3();
-        return $this->amountNotRecorded + $this->getVATPerception() + $this->getPerceptionIIBB()
-            + ($this->applyPerceptionRG5329 && $totalRG5329 >= config('general.perception_iva_rg5329_min') ? $totalRG5329 : 0);
+        return $this->calculator->calculateTotalTaxes(
+            $this->getAmountNotRecorded(),
+            $this->getVATPerception(),
+            $this->getPerceptionIIBB(),
+            $this->getPerceptionIvaRG5329_15(),
+            $this->getPerceptionIvaRG5329_3(),
+            $this->applyPerceptionRG5329,
+            config('general.perception_iva_rg5329_min')
+        );
     }
 
     public function getNonTaxableAmount(): float
     {
-        return collect($this->getItems())
-            ->filter(function (InvoiceDetailDTOInterface $item) {
-                return $item->getVat() == 0;
-            })
-            ->sum(function (InvoiceDetailDTOInterface $item) {
-                return $item->getTotalWithoutVat();
-            });
-
+        return $this->calculator->calculateNonTaxableAmount($this->getItems(), $this->detailFactory);
     }
 
     public function hasSaleOrderChanged(): bool
@@ -485,12 +505,11 @@ class InvoiceDTO implements InvoiceDTOInterface
         }
 
         foreach ($this->items as $item) {
-            $items[] = new InvoiceDetailDTO(
-                $this->user,
+            $items[] = $this->detailFactory->createFromArray(
+                $item,
                 $this->person,
-                $this->country,
-                $this->applyVat,
-                $item
+                $this->usesFinalPriceWithVAT,
+                $this->user,
             );
         }
         return $items;
@@ -531,22 +550,26 @@ class InvoiceDTO implements InvoiceDTOInterface
 
     public function getPdfFilename(): string
     {
-        $type = $this->isMiPyME ? $this->type . "_MIPYME-" : $this->type;
-        return $this->buildFilename($this->type);
+        return $this->fileNameGenerator->generatePdfFilename(
+            $this->type,
+            $this->isMiPyME,
+            $this->salesPointId,
+            $this->number,
+            $this->person,
+            $this->user->IDUsuario,
+            $this->country
+        );
     }
 
     public function getRemittanceFilename(): string
     {
-        return $this->buildFilename('R');
-    }
-
-    private function buildFilename(string $typePrefix): string
-    {
-        $salePointNumber = (new PuntosDeVentaRepository($this->user->IDUsuario, $this->country))->getSalePointById($this->salesPointId);
-        $companyName = str_replace(' ', '_', $this->person?->RazonSocial ?? '');
-        $formattedSalePoint = str_pad($salePointNumber, 4, '0', STR_PAD_LEFT);
-        $formattedNumber = str_pad($this->number, 8, '0', STR_PAD_LEFT);
-        return $companyName . '_' . $typePrefix . '-' . $formattedSalePoint . '-' . $formattedNumber . '.pdf';
+        return $this->fileNameGenerator->generateRemittanceFilename(
+            $this->salesPointId,
+            $this->number,
+            $this->person,
+            $this->user->IDUsuario,
+            $this->country
+        );
     }
 
     private function doConceptsMatch($receiptValue, $dataValue, $receiptConcepts, $dataConcepts): bool
