@@ -115,6 +115,10 @@ class InvoiceDTO implements InvoiceDTOInterface
     }
 
     // ================= Métodos de construcción =================
+
+    /**
+     * @throws Throwable
+     */
     public function buildPayload(): self
     {
         $dateTime = now();
@@ -162,7 +166,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->integrationId = $payload['integrationId'] ?? null;
         $this->userHigh = !$receiptId ? $this->email : null;
         $this->userModify = $receiptId ? $this->email : null;
-        $this->inventoryId = $payload['inventoryId'] ?? null;
+        $this->inventoryId = $payload['inventoryId'];
         $this->remittanceNumber = $payload['remittanceNumber'] ?? null;
         $this->purchaseOrderNumber = $payload['purchaseOrderNumber'] ?? null;
         $this->additionalUserId = $additionalUserId;

@@ -3,11 +3,9 @@
 namespace App\Http\Requests;
 
 use App\Domain\DTO\InvoiceDTOInterface;
-use App\Domain\DTO\VATCalculator;
 use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Domain\Validation\ReceiptValidationInterface;
 use App\Domain\Validation\ReceiptValidationStrategyFactory;
-use App\Enums\ModeTypeEnum;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ValidationErrorProcessingException;
 use App\Providers\Addons\Facades\JWTAuth;
@@ -146,6 +144,6 @@ class ReceiptRequest extends FormRequest
      */
     protected function passedValidation(): void
     {
-        throw_if($this->invoiceDTO->getTotal() <= 0, new ContabiliumException('INVOICE_TOTAL_ZERO_NOT_ALLOWED'));
+        $this->validationStrategy->passedValidation($this);
     }
 }

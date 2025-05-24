@@ -380,7 +380,11 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'id' => $request->route('receipt'),
             ]);
         }
+
+        $isInventoryIdProvided = $request->has('inventoryId') && $request->input('inventoryId') !== null;
+
         $request->merge([
+            'inventoryIdProvided' => $isInventoryIdProvided,
             'inventoryId' => $request->input('inventoryId') ?? resolve(InventariosRepository::class)->getInventoryByUserAndDefault($this->user->IDUsuario),
             'issue' => boolval($request->input('issue', false)),
             'saleOrderId' => $request->input('saleOrderId') === 0 ? null : $request->input('saleOrderId'),
@@ -413,6 +417,14 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         }
 
         return true;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function passedValidation(FormRequest $request): void
+    {
+        throw_if($this->invoiceDTO->getTotal() <= 0, new ContabiliumException('INVOICE_TOTAL_ZERO_NOT_ALLOWED'));
     }
 
     private function createExistsRule(string $table, string $column, array $conditions = []): \Illuminate\Validation\Rules\Exists
@@ -560,10 +572,10 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         return [
             'nullable',
             'integer',
-            Rule::when(!empty($data['inventoryId']), [
+            Rule::when(!empty($data['inventoryIdProvided'] ?? false), [
                 $this->createExistsRule('Inventarios', 'IDInventario')->where('IDUsuario', $this->user->IDUsuario),
-                new ValidInventory($this->user, $this->data['id'] ?? null, $this->data['items'] ?? [], $this->data['channel'] ?? null, $this->data['type'] ?? null),
             ]),
+            new ValidInventory($this->user, $this->data['id'] ?? null, $this->data['items'] ?? [], $this->data['channel'] ?? null, $this->data['type'] ?? null),
         ];
     }
 
