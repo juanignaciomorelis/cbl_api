@@ -151,6 +151,6 @@ class ReceiptRequest extends FormRequest
      */
     protected function passedValidation(): void
     {
-        throw_if($this->invoiceDTO->getTotal() <= 0, new ContabiliumException('INVOICE_TOTAL_ZERO_NOT_ALLOWED'));
+        $this->validationStrategy->passedValidation($this);
     }
 }

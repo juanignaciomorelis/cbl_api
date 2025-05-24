@@ -51,4 +51,12 @@ interface ReceiptValidationInterface
      * @return bool True if the user is authorized, otherwise false.
      */
     public function authorize(FormRequest $request): bool;
+
+    /**
+     * Handle operations after validation has successfully passed.
+     *
+     * @return void Does not return any value.
+     * @throws \Throwable
+     */
+    public function passedValidation(FormRequest $request): void;
 }

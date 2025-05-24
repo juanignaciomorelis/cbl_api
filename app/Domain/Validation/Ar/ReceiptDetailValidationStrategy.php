@@ -230,4 +230,9 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
     {
         return true;
     }
+
+    public function passedValidation(FormRequest $request): void
+    {
+        // TODO: Implement passedValidation() method.
+    }
 }
