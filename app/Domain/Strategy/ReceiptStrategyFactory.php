@@ -81,14 +81,13 @@ class ReceiptStrategyFactory
         }
 
         return self::create(
-            $user,
-            $country,
-            $isMultiCurrency,
-            $payload,
-            $receipt,
-            $receipt->saleCondition,
-            $receipt->person ?? null,
-            resolve(ReceiptHandler::class)
+            user: $user,
+            country: $country,
+            isMultiCurrency: $isMultiCurrency,
+            payload: $payload,
+            saleCondition: $receipt->saleCondition,
+            person: $receipt->person ?? null,
+           receiptHandler:  resolve(ReceiptHandler::class)
         );
     }
 

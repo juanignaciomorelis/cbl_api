@@ -53,14 +53,14 @@ class ReceiptService extends Service
 {
 
     public function __construct(
-        private readonly ReceiptRepository    $receiptRepository,
-        private readonly UserConfigRepository $userConfigRepository,
-        private readonly PersonaRepository    $personaRepository,
-        private readonly SaleOrderService     $saleOrderService,
-        private readonly SeatService          $seatService,
-        private readonly InvoiceService       $invoiceService,
-        private readonly ReceiptHandler       $receiptHandler,
-        private readonly KardexRepository     $kardexRepository,
+        private readonly ReceiptRepository        $receiptRepository,
+        private readonly UserConfigRepository     $userConfigRepository,
+        private readonly PersonaRepository        $personaRepository,
+        private readonly SaleOrderService         $saleOrderService,
+        private readonly SeatService              $seatService,
+        private readonly InvoiceService           $invoiceService,
+        private readonly ReceiptHandler           $receiptHandler,
+        private readonly KardexRepository         $kardexRepository,
         private readonly ReceiptValidationService $receiptValidationService,
     )
     {
@@ -110,12 +110,13 @@ class ReceiptService extends Service
      */
     public function updateOrCreateReceipt(
         InvoiceDTOInterface $invoiceDTO,
-        Usuario $user,
-        string $country,
-        bool $isMultiCurrency,
-        DateTime $planEndDate,
-        ?int $budgetId = null,
-    ): array {
+        Usuario             $user,
+        string              $country,
+        bool                $isMultiCurrency,
+        DateTime            $planEndDate,
+        ?int                $budgetId = null,
+    ): array
+    {
         $receipt = $invoiceDTO->getReceipt();
         $isNew = empty($invoiceDTO->getReceipt());
         $errors = [];
@@ -132,6 +133,7 @@ class ReceiptService extends Service
         $seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt);
 
         if ($receipt->Numero > 0 && $invoiceDTO->getIssue() && $invoiceDTO->getMode()->equals('E')) {
+            logger()->info('Emitting receipt', ['receipt' => $receipt->IDComprobante]);
             return $this->validateAndProcessReceipt($invoiceDTO, $receipt, $errors, $seat);
         }
 
@@ -227,13 +229,13 @@ class ReceiptService extends Service
      * @throws Throwable
      */
     public function createCreditNote(
-        int $associatedReceiptId,
-        ?string $reason,
-        Usuario $user,
-        string $country,
-        bool $isMultiCurrency,
+        int      $associatedReceiptId,
+        ?string  $reason,
+        Usuario  $user,
+        string   $country,
+        bool     $isMultiCurrency,
         DateTime $planEndDate,
-        bool $issue = false
+        bool     $issue = false
     ): array
     {
         $receipt = $this->receiptRepository->getIssuedReceiptById($associatedReceiptId);
@@ -322,7 +324,7 @@ class ReceiptService extends Service
 
     private function dispatchInvoiceCreatingEvent(
         InvoiceDTOInterface $invoiceDTO,
-        int             $userId,
+        int                 $userId,
         ?Receipt            $invoice,
         ?int                $budgetId,
         bool                $isNew
@@ -357,11 +359,12 @@ class ReceiptService extends Service
         $this->updateSalesOrderReservations($stockService, $user, $invoiceDTO->getSaleOrderId(), 'Guardar. EsNuevo:' . ($isNew ? 'S' : 'N'));
 
         $receipt = $this->processReceipt($invoice, $invoiceDTO, $planEndDate, $user);
+        $invoice = $receipt->refresh();
 
-        $this->handleStockModification($isNew, $stockService, $user, $invoiceDTO, $receipt, $stockModified);
+        $this->handleStockModification($isNew, $stockService, $user, $invoiceDTO, $invoice, $stockModified);
 
         event(new InvoiceCreatedEvent(
-            $receipt,
+            $invoice,
             $user,
             $email,
             $country,
@@ -370,7 +373,7 @@ class ReceiptService extends Service
             $invoiceDTO->getChannelEnum()
         ));
 
-        return $receipt;
+        return $invoice;
     }
 
     private function handleStockModification(
@@ -714,5 +717,4 @@ class ReceiptService extends Service
             isNew: $isNew
         );
     }
-
 }
