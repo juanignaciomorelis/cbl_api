@@ -43,7 +43,6 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         $this->conceptModel = $item['conceptModel'] ?? null;
         $this->accountPlanModel = $item['accountPlanModel'] ?? null;
         $this->categoryModel = $item['categoryModel'] ?? null;
-
     }
 
     public function getId(): ?int

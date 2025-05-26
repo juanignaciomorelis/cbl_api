@@ -14,7 +14,8 @@ class ReceiptDetailFactory
     public function __construct(
         private readonly PriceCalculator $priceCalculator,
         private readonly InvoiceRelatedEntityService $entityService
-    ) {
+    )
+    {
     }
 
     public function createFromArray(

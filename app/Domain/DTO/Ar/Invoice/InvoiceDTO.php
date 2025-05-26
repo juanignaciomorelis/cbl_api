@@ -96,6 +96,7 @@ class InvoiceDTO implements InvoiceDTOInterface
     private bool $cancelInSameCurrency = false;
     private bool $usesFinalPriceWithVAT;
     private ReceiptDetailFactory $detailFactory;
+    private bool $applyVat = false;
     private array $items;
     private array $taxes;
     private InvoiceCalculator $calculator;
@@ -117,6 +118,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         private readonly ?VATCalculator  $vatCalculator = null
     )
     {
+        $this->buildPayload();
         $this->usesFinalPriceWithVAT = $this->user->usesFinalPriceWithVAT();
         $this->calculator = new InvoiceCalculator($this->vatCalculator);
         $this->fileNameGenerator = new InvoiceFileNameGenerator(new PuntosDeVentaRepository($this->user->IDUsuario, $this->country));
@@ -139,6 +141,10 @@ class InvoiceDTO implements InvoiceDTOInterface
     }
 
     // ================= Métodos de construcción =================
+
+    /**
+     * @throws Throwable
+     */
     public function buildPayload(): self
     {
         $dateTime = now();
@@ -147,6 +153,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $additionalUserId = $payload['additionalUserId'] ?? $this->receiptHandler->getAdditionalUserId($payload['personId'] ?? null);
         $this->id = $receiptId;
         $this->issue = $payload['issue'] ?? false;
+        $this->applyVat = $payload['applyVat'] ?? false;
         $this->isMiPyME = $payload['isMiPyME'] ?? false;
         $this->cancelInSameCurrency = $payload['cancelInSameCurrency'] ?? false;
         $this->salesPointId = $payload['salePointId'] ?? null;

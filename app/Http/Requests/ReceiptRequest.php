@@ -78,7 +78,13 @@ class ReceiptRequest extends FormRequest
     {
         throw_if(empty($this->all()), new ContabiliumException('REQUEST_EMPTY'));
         $user = JWTAuth::user();
-        $this->invoiceDTO = ReceiptStrategyFactory::create($user, JWTAuth::emailJwt(), JWTAuth::country(), JWTAuth::isMultiCurrency());
+        $this->invoiceDTO = ReceiptStrategyFactory::create(
+            $user,
+            JWTAuth::emailJwt(),
+            JWTAuth::country(),
+            JWTAuth::isMultiCurrency(),
+            $this->only($this->getFields())
+        );
         $this->validationStrategy = ReceiptValidationStrategyFactory::create(
             $user,
             JWTAuth::emailJwt(),
@@ -141,6 +147,7 @@ class ReceiptRequest extends FormRequest
             'taxes',
             'person',
             'issue',
+            'applyVat',
             'cancelInSameCurrency',
         ];
     }
@@ -150,6 +157,6 @@ class ReceiptRequest extends FormRequest
      */
     protected function passedValidation(): void
     {
-        throw_if($this->invoiceDTO->getTotal() <= 0, new ContabiliumException('INVOICE_TOTAL_ZERO_NOT_ALLOWED'));
+        $this->validationStrategy->passedValidation($this);
     }
 }
