@@ -131,7 +131,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 $this->createExistsRule('Comprobantes', 'IDComprobante', ['IDUsuario' => $this->user->IDUsuario]),
                 ...$this->getAssociatedReceiptRule($this->invoiceDTO, $data)
             ],
-            'inventoryId' => $this->getInventoryIdRule(),
+            'inventoryId' => $this->getInventoryIdRule($data),
             'saleOrderId' => [
                 'nullable',
                 'integer',
@@ -418,6 +418,14 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         }
 
         return true;
+    }
+
+    /**
+     * @inheritDoc
+     */
+    public function passedValidation(FormRequest $request): void
+    {
+        throw_if($this->invoiceDTO->getTotal() <= 0, new ContabiliumException('INVOICE_TOTAL_ZERO_NOT_ALLOWED'));
     }
 
     private function createExistsRule(string $table, string $column, array $conditions = []): \Illuminate\Validation\Rules\Exists

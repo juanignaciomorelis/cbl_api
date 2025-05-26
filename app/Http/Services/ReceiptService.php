@@ -111,7 +111,7 @@ class ReceiptService extends Service
      * @throws Throwable
      */
     public function updateOrCreateReceipt(
-        //InvoiceDTOInterface $invoiceDTO,
+        InvoiceDTOInterface $invoiceDTO,
         array $payload,
         Usuario $user,
         string $email,
@@ -123,7 +123,7 @@ class ReceiptService extends Service
     ): array {
         $isNew = empty($receipt);
         $errors = [];
-        $invoiceDTO = $this->createReceiptFactory($payload, compact('user', 'email', 'country'), $isMultiCurrency, $receipt);
+        //$invoiceDTO = $this->createReceiptFactory($payload, compact('user', 'email', 'country'), $isMultiCurrency, $receipt);
         $this->dispatchInvoiceCreatingEvent($invoiceDTO, $user, $receipt, $budgetId, $isNew);
 
         $stockService = StockServiceFactory::handle(SaleStockServiceFactory::class);
@@ -323,18 +323,15 @@ class ReceiptService extends Service
 
         $saleCondition = $this->receiptHandler->getSalesCondition($payload['saleConditionId'] ?? $payload['saleCondition'] ?? null);
 
-        $factory = ReceiptStrategyFactory::create(
+        return ReceiptStrategyFactory::create(
             user: $userData['user'],
-            email: $userData['email'],
             country: $userData['country'],
             isMultiCurrency: $isMultiCurrency,
             payload: $payload,
             saleCondition: $saleCondition,
             person: $person,
-            receipt: $receipt,
             receiptHandler: $this->receiptHandler,
         );
-        return $factory->buildPayload();
     }
 
     private function validateAndProcessReceipt(InvoiceDTOInterface $invoiceDTO, $receipt, array &$errors, $seat): array

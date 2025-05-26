@@ -3,12 +3,14 @@
 namespace App\Http\Requests;
 
 use App\Domain\DTO\InvoiceDTOInterface;
+use App\Domain\DTO\ReceiptHandler;
 use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Domain\Validation\ReceiptValidationInterface;
 use App\Domain\Validation\ReceiptValidationStrategyFactory;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ValidationErrorProcessingException;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Repositories\Mssql\PersonaRepository;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -78,13 +80,8 @@ class ReceiptRequest extends FormRequest
     {
         throw_if(empty($this->all()), new ContabiliumException('REQUEST_EMPTY'));
         $user = JWTAuth::user();
-        $this->invoiceDTO = ReceiptStrategyFactory::create(
-            $user,
-            JWTAuth::emailJwt(),
-            JWTAuth::country(),
-            JWTAuth::isMultiCurrency(),
-            $this->only($this->getFields())
-        );
+        $this->invoiceDTO = $this->createReceiptFactory();
+
         $this->validationStrategy = ReceiptValidationStrategyFactory::create(
             $user,
             JWTAuth::emailJwt(),
@@ -158,5 +155,40 @@ class ReceiptRequest extends FormRequest
     protected function passedValidation(): void
     {
         $this->validationStrategy->passedValidation($this);
+    }
+
+    /**
+     * Obtiene el DTO generado a partir del request
+     *
+     * @return \App\Domain\DTO\InvoiceDTOInterface
+     */
+    public function getDTO(): \App\Domain\DTO\InvoiceDTOInterface
+    {
+        return $this->invoiceDTO;
+    }
+
+    private function createReceiptFactory(): \App\Domain\DTO\InvoiceDTOInterface
+    {
+        $person = null;
+        $payload = $this->only($this->getFields());
+        $receiptHandler = new ReceiptHandler;
+
+        if (isset($payload['personId']) && !isset($payload['person'])) {
+            $person = (new PersonaRepository)
+                ->getById($payload['personId'])
+                ->first();
+        }
+
+        $saleCondition = $receiptHandler->getSalesCondition($payload['saleConditionId'] ?? $payload['saleCondition'] ?? null);
+        $user = JWTAuth::user();
+        return ReceiptStrategyFactory::create(
+            user: $user,
+            country: JWTAuth::country(),
+            isMultiCurrency: JWTAuth::isMultiCurrency(),
+            payload: $payload,
+            saleCondition: $saleCondition,
+            person: $person,
+            receiptHandler: $receiptHandler,
+        );
     }
 }

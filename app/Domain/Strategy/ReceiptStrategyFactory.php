@@ -17,13 +17,11 @@ class ReceiptStrategyFactory
      */
     public static function create(
         Usuario         $user,
-        string          $email,
         string          $country,
         bool            $isMultiCurrency = false,
         array           $payload = [],
         ?SaleCondition  $saleCondition = null,
         ?Persona        $person = null,
-        ?Receipt        $receipt = null,
         ?ReceiptHandler $receiptHandler = null
     ): InvoiceDTOInterface
     {
@@ -34,11 +32,9 @@ class ReceiptStrategyFactory
         return new $strategy(
             $user,
             $country,
-            $email,
             $isMultiCurrency,
             $saleCondition,
             $person,
-            $receipt,
             $payload,
             $receiptHandler ?? new ReceiptHandler,
             new VATCalculator,

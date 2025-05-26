@@ -88,6 +88,7 @@ class ReceiptController extends Controller
         }
 
         $response = $this->receiptService->updateOrCreateReceipt(
+            $request->getDTO(),
             $payload,
             ...array_values(array_merge($userData, [
                 'isMultiCurrency' => JWTAuth::isMultiCurrency(),
@@ -135,8 +136,10 @@ class ReceiptController extends Controller
         }
 
         throw_if(empty($receipt), ContabiliumException::class, 'RECEIPT_NOT_FOUND');
-
+        $dto = $request->getDTO();
+        $dto->setReceipt($receipt);
         $response = $this->receiptService->updateOrCreateReceipt(
+            $dto,
             $payload,
             ...array_values(array_merge($userData, [
                 'isMultiCurrency' => JWTAuth::isMultiCurrency(),
