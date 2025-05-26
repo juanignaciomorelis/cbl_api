@@ -28,7 +28,7 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         $this->id = $item['id'] ?? $item['IDDetalle'] ?? null;
         $this->quantity = $item['total'] ?? $item['Cantidad'] ?? null;
         $this->concept = $item['concept'] ?? $item['Concepto'] ?? null;
-        $this->unitPrice = $unitPrice ?? $item['PrecioUnitario'] ?? null;
+        $this->unitPrice = $item['unitPrice'] ?? $item['PrecioUnitario'] ?? null;
         $this->vat = $item['iva'] ?? $item['Iva'] ?? null;
         $this->discount = $item['bonus'] ?? $item['Bonificacion'] ?? $defaultDiscount;
         $this->internalCost = $item['internalCost'] ?? null;
@@ -43,7 +43,6 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
         $this->conceptModel = $item['conceptModel'] ?? null;
         $this->accountPlanModel = $item['accountPlanModel'] ?? null;
         $this->categoryModel = $item['categoryModel'] ?? null;
-
     }
 
     public function getId(): ?int

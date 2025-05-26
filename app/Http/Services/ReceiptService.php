@@ -676,7 +676,7 @@ class ReceiptService extends Service
 
     private function processCorporatePlan(Usuario $user, Receipt $receipt, ?Concept $concept, ?float $quantity, DateTime $reprocessDatePPP): void
     {
-        if ($user->isCorporatePlan()) {
+        if ($user->isCorporatePlan() && !empty($concept)) {
             $this->kardexRepository->saveKardex(
                 $concept,
                 MoveType::Receipt,

@@ -118,6 +118,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         private readonly ?VATCalculator  $vatCalculator = null
     )
     {
+        $this->buildPayload();
         $this->usesFinalPriceWithVAT = $this->user->usesFinalPriceWithVAT();
         $this->calculator = new InvoiceCalculator($this->vatCalculator);
         $this->fileNameGenerator = new InvoiceFileNameGenerator(new PuntosDeVentaRepository($this->user->IDUsuario, $this->country));
@@ -199,7 +200,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->integrationId = $payload['integrationId'] ?? null;
         $this->userHigh = !$receiptId ? $this->email : null;
         $this->userModify = $receiptId ? $this->email : null;
-        $this->inventoryId = $payload['inventoryId'];
+        $this->inventoryId = $payload['inventoryId'] ?? null;
         $this->remittanceNumber = $payload['remittanceNumber'] ?? null;
         $this->purchaseOrderNumber = $payload['purchaseOrderNumber'] ?? null;
         $this->additionalUserId = $additionalUserId;

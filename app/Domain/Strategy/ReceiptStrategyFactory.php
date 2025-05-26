@@ -40,7 +40,7 @@ class ReceiptStrategyFactory
             $person,
             $receipt,
             $payload,
-            $receiptHandler,
+            $receiptHandler ?? new ReceiptHandler,
             new VATCalculator,
         );
     }
