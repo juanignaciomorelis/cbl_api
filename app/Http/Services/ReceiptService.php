@@ -242,6 +242,7 @@ class ReceiptService extends Service
         }
 
         $dto = ReceiptStrategyFactory::createCreditNoteFromReceipt(
+            $associatedReceiptId,
             $receipt,
             $reason,
             $user,

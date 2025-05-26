@@ -33,7 +33,8 @@ class ReceiptStrategyFactory
      * @throws ContabiliumException|\Throwable
      */
     public static function createCreditNoteFromReceipt(
-        Receipt $associatedReceipt,
+        int $associatedReceiptId,
+        Receipt $receipt,
         ?string $reason,
         Usuario $user,
         string  $country,
@@ -41,42 +42,42 @@ class ReceiptStrategyFactory
         bool    $issue = false
     ): InvoiceDTOInterface
     {
-        $type = ReceiptTypeEnum::getCreditNoteTypeForSaleInvoice($associatedReceipt->Tipo, true);
+        $type = ReceiptTypeEnum::getCreditNoteTypeForSaleInvoice($receipt->Tipo, true);
 
         $payload = [
-            "salePointId" => $associatedReceipt->IDPuntoVenta,
-            "personId" => $associatedReceipt->IDPersona,
+            "salePointId" => $receipt->IDPuntoVenta,
+            "personId" => $receipt->IDPersona,
             "typeReceipt" => $type,
-            "recipientType" => $associatedReceipt->TipoDestinatario,
-            "documentType" => $associatedReceipt->TipoDocumento,
-            "documentNumber" => $associatedReceipt->NroDocumento,
-            "mode" => $associatedReceipt->Modo,
-            "typeConcept" => $associatedReceipt->TipoConcepto,
-            "amountNotRecorded" => $associatedReceipt->ImporteNoGrabado,
-            "VATPerception" => $associatedReceipt->PercepcionIVA,
-            "perceptionIIBB" => $associatedReceipt->PercepcionIIBB,
-            "saleConditionId" => $associatedReceipt->IDCondicionVenta,
-            "saleCondition" => $associatedReceipt->CondicionVenta,
-            "currencyId" => $associatedReceipt->IDMoneda,
-            "exchangeRate" => $associatedReceipt->TipoDeCambio,
-            "applyPerceptionRG5329" => $associatedReceipt->AplicaPercepcionRG5329,
-            "jurisdictionId" => $associatedReceipt->IDJurisdiccion,
-            "saleIntegrationId" => $associatedReceipt->IDIntegracionVenta,
-            "integrationId" => $associatedReceipt->IDIntegracion,
-            "inventoryId" => $associatedReceipt->IDInventario,
-            "associatedReceiptId" => $associatedReceipt->ID,
-            "sellerId" => $associatedReceipt->IDVendedor,
-            "commission" => $associatedReceipt->Comision,
-            "additionalUserId" => $associatedReceipt->IDUsuarioAdicional,
+            "recipientType" => $receipt->TipoDestinatario,
+            "documentType" => $receipt->TipoDocumento,
+            "documentNumber" => $receipt->NroDocumento,
+            "mode" => $receipt->Modo,
+            "typeConcept" => $receipt->TipoConcepto,
+            "amountNotRecorded" => $receipt->ImporteNoGrabado,
+            "VATPerception" => $receipt->PercepcionIVA,
+            "perceptionIIBB" => $receipt->PercepcionIIBB,
+            "saleConditionId" => $receipt->IDCondicionVenta,
+            "saleCondition" => $receipt->CondicionVenta,
+            "currencyId" => $receipt->IDMoneda,
+            "exchangeRate" => $receipt->TipoDeCambio,
+            "applyPerceptionRG5329" => $receipt->AplicaPercepcionRG5329,
+            "jurisdictionId" => $receipt->IDJurisdiccion,
+            "saleIntegrationId" => $receipt->IDIntegracionVenta,
+            "integrationId" => $receipt->IDIntegracion,
+            "inventoryId" => $receipt->IDInventario,
+            "associatedReceiptId" => $associatedReceiptId,
+            "sellerId" => $receipt->IDVendedor,
+            "commission" => $receipt->Comision,
+            "additionalUserId" => $receipt->IDUsuarioAdicional,
             "observations" => $reason ?? "",
             "issue" => $issue,
-            "cancelInSameCurrency" => boolval($associatedReceipt->CancelaEnMismaMoneda),
-            "items" => $associatedReceipt->receiptDetails->toArray(),
-            "taxes" => $associatedReceipt->receiptTaxes->toArray(),
+            "cancelInSameCurrency" => boolval($receipt->CancelaEnMismaMoneda),
+            "items" => $receipt->receiptDetails->toArray(),
+            "taxes" => $receipt->receiptTaxes->toArray(),
         ];
 
-        if (!empty($associatedReceipt->Atributos)) {
-            $payload['fceMiPYME'] = json_decode($associatedReceipt->Atributos, true)['esMiPyME'] ?? false;
+        if (!empty($receipt->Atributos)) {
+            $payload['fceMiPYME'] = json_decode($receipt->Atributos, true)['esMiPyME'] ?? false;
         }
 
         return self::create(
@@ -84,9 +85,9 @@ class ReceiptStrategyFactory
             $country,
             $isMultiCurrency,
             $payload,
-            $associatedReceipt,
-            $associatedReceipt->saleCondition,
-            $associatedReceipt->person ?? null,
+            $receipt,
+            $receipt->saleCondition,
+            $receipt->person ?? null,
             resolve(ReceiptHandler::class)
         );
     }
