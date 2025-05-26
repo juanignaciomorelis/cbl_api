@@ -16,13 +16,13 @@ class CurrencyActivation extends FormRequest
     {
         //Solo para los planes Enterprise, Full o Pro pueden ejecutar este endpoint.
         if (JWTAuth::country() === config('countries.name_reverse.Argentina')
-                && JWTAuth::type() === 'A'
-                && (JWTAuth::hasPlan("ProNew")
-                || JWTAuth::hasPlan("Full") 
-                || JWTAuth::hasPlan("FullNew")
-                || JWTAuth::hasPlan("Contable")
-                || JWTAuth::hasPlan("Enterprise")
-                || JWTAuth::hasPlan("Free")))
+            && JWTAuth::type() === 'A'
+            && (JWTAuth::hasPlan("ProNew")
+            || JWTAuth::hasPlan("Full") 
+            || JWTAuth::hasPlan("FullNew")
+            || JWTAuth::hasPlan("Contable")
+            || JWTAuth::hasPlan("Enterprise")
+            || JWTAuth::hasPlan("Free")))
             return true;
     }
 
@@ -33,11 +33,9 @@ class CurrencyActivation extends FormRequest
 
     public function prepareForValidation()
     {
-        //Solo para usuarios principales
         $user = Usuario::on(JWTAuth::country())->where('IDUsuario', JWTAuth::id())->first();
         
-        if (isset($user->IDUsuarioPadre) || $user->IDUsuarioPadre)
-            throw new ContabiliumException('BICURRENCY_PARENT_NOT_FOUND');
+        if(!$user) throw new ContabiliumException('BICURRENCY_USER_NOT_EXIST');
     }
 
     public function rules()
