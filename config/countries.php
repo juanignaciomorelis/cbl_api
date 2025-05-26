@@ -7,7 +7,8 @@ return [
 	'name' => [
 		'ar' => 'Argentina',
         'uy' => 'Uruguay',
-        'cl' => 'Chile'
+        'cl' => 'Chile',
+		'py' => 'Paraguay'
 	],
 
 	'name_reverse' => [
@@ -31,7 +32,8 @@ return [
         'url' => [
             'ar' => '.com',
             'cl' => '.cl',
-            'uy' => '.com.uy'
+            'uy' => '.com.uy',
+			'py' => '.com.py'
         ]
 
 ];

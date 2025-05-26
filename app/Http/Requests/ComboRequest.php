@@ -167,6 +167,7 @@ class ComboRequest extends FormRequest
             'ar' => config('iva.ar'),
             'cl' => config('iva.cl'),
             'uy' => config('iva.uy')
+            'py' => config('iva.py')
         };
     }
 

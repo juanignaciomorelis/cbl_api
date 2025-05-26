@@ -30,7 +30,8 @@ return [
     'currency' => [
         'ar' => ['ARS', 'USD', '$', 'U$S'],
         'cl' => ['USD', 'U$S','CLP','EUR'],
-        'uy' => ['USD', 'U$S','UYU']
+        'uy' => ['USD', 'U$S','UYU'],
+        'py' => ['ARS', 'USD', '$', 'U$S'],
     ],
     'concept' => [
         'max' => 1000,
