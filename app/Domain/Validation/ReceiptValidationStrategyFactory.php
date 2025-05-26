@@ -10,7 +10,7 @@ class ReceiptValidationStrategyFactory
     /**
      * @throws \Throwable
      */
-    public static function create(Usuario $user, string $email, string $country, bool $isMultiCurrency, InvoiceDTOInterface $invoiceDTO): ReceiptValidationInterface
+    public static function create(Usuario $user, string $email, string $country, bool $isMultiCurrency, ?InvoiceDTOInterface $invoiceDTO): ReceiptValidationInterface
     {
         $strategy = ucfirst($country);
         $strategy = "App\\Domain\\Validation\\{$strategy}\\ReceiptValidationStrategy";

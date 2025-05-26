@@ -109,6 +109,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         private readonly ?Usuario        $user = null,
         private readonly ?string         $country = null,
         private readonly bool            $isMultiCurrency = false,
+        private ?Receipt                 $receipt = null,
         private readonly ?SaleCondition  $salesConditionModel = null,
         private readonly ?Persona        $person,
         private readonly array           $payload = [],
@@ -237,7 +238,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->taxes = $taxes;
     }
 
-    public function setPersonId(int $personId): void
+    public function setPersonId(?int $personId): void
     {
         $this->personId = $personId;
     }
@@ -275,6 +276,11 @@ class InvoiceDTO implements InvoiceDTOInterface
     public function isCancelInSameCurrency(): bool
     {
         return $this->cancelInSameCurrency;
+    }
+
+    public function getPersonId(): ?int
+    {
+        return $this->personId;
     }
 
     public function getReceipt(): ?Receipt

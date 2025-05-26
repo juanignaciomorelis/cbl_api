@@ -58,11 +58,11 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     private array $data;
 
     public function __construct(
-        private readonly Usuario             $user,
-        private readonly string              $email,
-        private readonly string              $country,
-        private readonly bool                $isMultiCurrency,
-        private readonly InvoiceDTOInterface $invoiceDTO
+        private readonly Usuario     $user,
+        private readonly string      $email,
+        private readonly string      $country,
+        private readonly bool        $isMultiCurrency,
+        private ?InvoiceDTOInterface $invoiceDTO
     )
     {
         $this->receiptDetailValidation = new ReceiptDetailValidationStrategy(
@@ -131,7 +131,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 $this->createExistsRule('Comprobantes', 'IDComprobante', ['IDUsuario' => $this->user->IDUsuario]),
                 ...$this->getAssociatedReceiptRule($this->invoiceDTO, $data)
             ],
-            'inventoryId' => $this->getInventoryIdRule($data),
+            'inventoryId' => $this->getInventoryIdRule(),
             'saleOrderId' => [
                 'nullable',
                 'integer',
@@ -428,6 +428,11 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         throw_if($this->invoiceDTO->getTotal() <= 0, new ContabiliumException('INVOICE_TOTAL_ZERO_NOT_ALLOWED'));
     }
 
+    public function setDto(InvoiceDTOInterface $dto): void
+    {
+        $this->invoiceDTO = $dto;
+    }
+
     private function createExistsRule(string $table, string $column, array $conditions = []): \Illuminate\Validation\Rules\Exists
     {
         $rule = Rule::exists($table, $column);
@@ -570,10 +575,10 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     private function getInventoryIdRule(): array
     {
         if (empty($this->data['originalInventoryId'] ?? null)) {
-           return [
-               $this->createExistsRule('Inventarios', 'IDInventario', ['IDUsuario' => $this->user->IDUsuario, 'Activo' => 1]),
-               new ValidInventory($this->user, $this->data['id'] ?? null, $this->data['items'] ?? [], $this->data['channel'] ?? null, $this->data['typeReceipt'] ?? null),
-           ];
+            return [
+                $this->createExistsRule('Inventarios', 'IDInventario', ['IDUsuario' => $this->user->IDUsuario, 'Activo' => 1]),
+                new ValidInventory($this->user, $this->data['id'] ?? null, $this->data['items'] ?? [], $this->data['channel'] ?? null, $this->data['typeReceipt'] ?? null),
+            ];
         }
         return [
             'nullable',

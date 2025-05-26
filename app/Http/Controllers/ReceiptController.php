@@ -79,17 +79,15 @@ class ReceiptController extends Controller
      */
     public function store(ReceiptRequest $request)
     {
-        $userData = $this->getUserData();
-        $payload = $request->only($request->getFields());
-
+        $userData = Arr::except($this->getUserData(), 'email');
+        $dto = $request->getDTO();
         if (!$request->filled('personId')) {
             $person = $this->updateOrCreatePerson($userData['user'], $request);
-            $payload['personId'] = $person->IDPersona;
+            $dto->setPersonId($person->IDPersona);
         }
 
         $response = $this->receiptService->updateOrCreateReceipt(
-            $request->getDTO(),
-            $payload,
+            $dto,
             ...array_values(array_merge($userData, [
                 'isMultiCurrency' => JWTAuth::isMultiCurrency(),
                 'planEndDate' => JWTAuth::planEndDate(),
@@ -114,33 +112,30 @@ class ReceiptController extends Controller
      */
     public function update(int $receiptId, ReceiptRequest $request)
     {
-        $userData = $this->getUserData();
+        $userData = Arr::except($this->getUserData(), 'email');
+        $dto = $request->getDTO();
         if ($userData['user']->isCorporatePlan()) {
             $this->kardexRepository->deleteKardex($receiptId);
         }
-        $payload = $request->only($request->getFields());
         $receipt = $this->receiptService->getReceiptsById($receiptId);
 
         if (!$request->filled('personId')) {
             $person = $this->updateOrCreatePerson($userData['user'], $request);
-            $payload['personId'] = $person->IDPersona;
+            $dto->setPersonId($person->IDPersona);
         }
 
         if (empty($receipt)) {
             $receipt = $this->receiptService->findExistingOrNullReceipt(
                 $request->input('typeReceipt'),
                 $request->input('number'),
-                $payload['personId'],
+                $dto->getPersonId(),
                 $request->input('salePointId'),
             );
         }
-
         throw_if(empty($receipt), ContabiliumException::class, 'RECEIPT_NOT_FOUND');
-        $dto = $request->getDTO();
         $dto->setReceipt($receipt);
         $response = $this->receiptService->updateOrCreateReceipt(
             $dto,
-            $payload,
             ...array_values(array_merge($userData, [
                 'isMultiCurrency' => JWTAuth::isMultiCurrency(),
                 'planEndDate' => JWTAuth::planEndDate(),
@@ -217,7 +212,6 @@ class ReceiptController extends Controller
             $associatedReceiptId,
             $request->input('observations'),
             JWTAuth::user(),
-            JWTAuth::emailJwt(),
             JWTAuth::country(),
             JWTAuth::isMultiCurrency(),
             JWTAuth::planEndDate(),

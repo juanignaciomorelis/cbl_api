@@ -80,16 +80,21 @@ class ReceiptRequest extends FormRequest
     {
         throw_if(empty($this->all()), new ContabiliumException('REQUEST_EMPTY'));
         $user = JWTAuth::user();
-        $this->invoiceDTO = $this->createReceiptFactory();
-
         $this->validationStrategy = ReceiptValidationStrategyFactory::create(
             $user,
             JWTAuth::emailJwt(),
             JWTAuth::country(),
             JWTAuth::isMultiCurrency(),
-            $this->invoiceDTO
+            null
         );
         $this->validationStrategy->prepareForValidation($this);
+        $this->invoiceDTO = ReceiptStrategyFactory::createFromArray(
+            $this->only($this->getFields()),
+            $user,
+            JWTAuth::country(),
+            JWTAuth::isMultiCurrency(),
+        );
+        $this->validationStrategy->setDto($this->invoiceDTO);
     }
 
     /**
@@ -165,30 +170,5 @@ class ReceiptRequest extends FormRequest
     public function getDTO(): \App\Domain\DTO\InvoiceDTOInterface
     {
         return $this->invoiceDTO;
-    }
-
-    private function createReceiptFactory(): \App\Domain\DTO\InvoiceDTOInterface
-    {
-        $person = null;
-        $payload = $this->only($this->getFields());
-        $receiptHandler = new ReceiptHandler;
-
-        if (isset($payload['personId']) && !isset($payload['person'])) {
-            $person = (new PersonaRepository)
-                ->getById($payload['personId'])
-                ->first();
-        }
-
-        $saleCondition = $receiptHandler->getSalesCondition($payload['saleConditionId'] ?? $payload['saleCondition'] ?? null);
-        $user = JWTAuth::user();
-        return ReceiptStrategyFactory::create(
-            user: $user,
-            country: JWTAuth::country(),
-            isMultiCurrency: JWTAuth::isMultiCurrency(),
-            payload: $payload,
-            saleCondition: $saleCondition,
-            person: $person,
-            receiptHandler: $receiptHandler,
-        );
     }
 }

@@ -15,7 +15,7 @@ interface InvoiceDTOInterface
     // setters
     public function setItems(array $items): void;
     public function setTaxes(array $taxes): void;
-    public function setPersonId(int $personId): void;
+    public function setPersonId(?int $personId): void;
     public function setObservations(string $observations): void;
     public function setIssue(bool $issue): void;
     public function setReceipt(Receipt $receipt): void;
@@ -51,6 +51,7 @@ interface InvoiceDTOInterface
     public function getReceiptDate(): ?DateTime;
     public function getAmountNotRecorded(): float;
     public function isCancelInSameCurrency(): bool;
+    public function getPersonId();
 
     //other methods
     public function toArray(): array;

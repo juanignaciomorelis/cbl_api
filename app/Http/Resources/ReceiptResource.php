@@ -171,7 +171,6 @@ class ReceiptResource extends JsonResource
 
         $factory = ReceiptStrategyFactory::create(
             $this->user,
-            $this->email,
             $this->country,
         );
         $factory->setItems($request->input('items', $this->receiptDetails->toArray()));

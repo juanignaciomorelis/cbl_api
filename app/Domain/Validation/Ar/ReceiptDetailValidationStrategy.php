@@ -2,6 +2,7 @@
 
 namespace App\Domain\Validation\Ar;
 
+use App\Domain\DTO\InvoiceDTOInterface;
 use App\Domain\Validation\ReceiptValidationInterface;
 use App\Enums\ReceiptTypeEnum;
 use App\Models\Usuario;
@@ -234,5 +235,10 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
     public function passedValidation(FormRequest $request): void
     {
         // TODO: Implement passedValidation() method.
+    }
+
+    public function setDto(InvoiceDTOInterface $dto): void
+    {
+        // TODO: Implement setDto() method.
     }
 }

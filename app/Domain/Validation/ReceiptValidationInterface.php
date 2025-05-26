@@ -2,6 +2,7 @@
 
 namespace App\Domain\Validation;
 
+use App\Domain\DTO\InvoiceDTOInterface;
 use App\Enums\ReceiptTypeEnum;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -59,4 +60,12 @@ interface ReceiptValidationInterface
      * @throws \Throwable
      */
     public function passedValidation(FormRequest $request): void;
+
+    /**
+     * Sets the Invoice Data Transfer Object (DTO).
+     *
+     * @param InvoiceDTOInterface $dto The DTO implementation to be set.
+     * @return void
+     */
+    public function setDto(InvoiceDTOInterface $dto): void;
 }
