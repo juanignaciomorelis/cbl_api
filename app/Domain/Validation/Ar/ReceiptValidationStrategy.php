@@ -381,7 +381,11 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'id' => $request->route('receipt'),
             ]);
         }
+
+        $originalInventoryId = $request->has('inventoryId') ? $request->input('inventoryId') : null;
+
         $request->merge([
+            'originalInventoryId' => $originalInventoryId,
             'inventoryId' => $request->input('inventoryId') ?? resolve(InventariosRepository::class)->getInventoryByUserAndDefault($this->user->IDUsuario),
             'issue' => boolval($request->input('issue', false)),
             'saleOrderId' => $request->input('saleOrderId') === 0 ? null : $request->input('saleOrderId'),
@@ -555,14 +559,17 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         ];
     }
 
-
     private function getInventoryIdRule(): array
     {
+        if (empty($this->data['originalInventoryId'] ?? null)) {
+           return [
+               $this->createExistsRule('Inventarios', 'IDInventario', ['IDUsuario' => $this->user->IDUsuario, 'Activo' => 1]),
+               new ValidInventory($this->user, $this->data['id'] ?? null, $this->data['items'] ?? [], $this->data['channel'] ?? null, $this->data['typeReceipt'] ?? null),
+           ];
+        }
         return [
-            'required',
+            'nullable',
             'integer',
-            $this->createExistsRule('Inventarios', 'IDInventario', ['IDUsuario' => $this->user->IDUsuario, 'Activo' => 1]),
-            new ValidInventory($this->user, $this->data['id'] ?? null, $this->data['items'] ?? [], $this->data['channel'] ?? null, $this->data['typeReceipt'] ?? null),
         ];
     }
 
