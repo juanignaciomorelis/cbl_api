@@ -71,7 +71,7 @@ class CollectionDTO implements CollectionDTOInterface
         $this->exchangeRate = $this->getUpdatedExchangeRate(
             $this->collectionId,
             $user->IDUsuario,
-            $payload['exchangeRate'] ?? $payload['TipoDeCambio'] ?? null,
+            (float)$payload['exchangeRate'] ?? $payload['TipoDeCambio'] ?? null,
             $payload['currencyId'] ?? $payload['IDMoneda'] ?? null,
             $collection?->TipoDeCambio,
             $this->isMultiCurrency,
