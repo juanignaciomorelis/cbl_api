@@ -18,6 +18,7 @@ interface InvoiceDTOInterface
     public function setPersonId(int $personId): void;
     public function setObservations(string $observations): void;
     public function setIssue(bool $issue): void;
+    public function setReceipt(Receipt $receipt): void;
 
     //getters
     public function getVAT(): float;
@@ -59,5 +60,4 @@ interface InvoiceDTOInterface
     public function sellWithoutStock(): bool;
     public function getPdfFilename(): string;
     public function getRemittanceFilename(): string;
-    public function buildPayload(): self;
 }

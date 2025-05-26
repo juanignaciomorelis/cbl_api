@@ -108,11 +108,9 @@ class InvoiceDTO implements InvoiceDTOInterface
     public function __construct(
         private readonly ?Usuario        $user = null,
         private readonly ?string         $country = null,
-        private readonly ?string         $email = null,
         private readonly bool            $isMultiCurrency = false,
         private readonly ?SaleCondition  $salesConditionModel = null,
         private readonly ?Persona        $person,
-        private readonly ?Receipt        $receipt = null,
         private readonly array           $payload = [],
         private readonly ?ReceiptHandler $receiptHandler = null,
         private readonly ?VATCalculator  $vatCalculator = null
@@ -141,92 +139,6 @@ class InvoiceDTO implements InvoiceDTOInterface
     }
 
     // ================= Métodos de construcción =================
-
-    /**
-     * @throws Throwable
-     */
-    public function buildPayload(): self
-    {
-        $dateTime = now();
-        $payload = $this->payload;
-        $receiptId = $this->receipt?->IDComprobante ?? null;
-        $additionalUserId = $payload['additionalUserId'] ?? $this->receiptHandler->getAdditionalUserId($payload['personId'] ?? null);
-        $this->id = $receiptId;
-        $this->issue = $payload['issue'] ?? false;
-        $this->applyVat = $payload['applyVat'] ?? false;
-        $this->isMiPyME = $payload['isMiPyME'] ?? false;
-        $this->cancelInSameCurrency = $payload['cancelInSameCurrency'] ?? false;
-        $this->salesPointId = $payload['salePointId'] ?? null;
-        $this->salesOrderId = $payload['saleOrderId'] ?? null;
-        $this->personId = $payload['personId'] ?? null;
-        $this->type = $payload['typeReceipt'] ?? null;
-        $this->recipientType = (($value = $payload['recipientType'] ?? $this->person?->Tipo ?? null) !== null)
-            ? Str::upper($value)
-            : null;
-        $this->initializeDocumentDetails($this->person, $payload);
-        $this->mode = $this->receiptHandler->getUpdatedMode($payload['typeReceipt'] ?? null, $payload['mode'] ?? null);
-        $this->receiptDate = isset($payload['createdAt']) ? DateParser::parse($payload['createdAt']) : $dateTime;
-        $this->expirationDate = isset($payload['expirationDate']) ? DateParser::parse($payload['expirationDate']) : $dateTime->copy()->addDay();
-        $this->salesCondition = $payload['saleCondition'] ?? $this->salesConditionModel?->Nombre ?? '';
-        $this->number = $this->receiptHandler->getUpdatedReceiptNumber($this->user->IDUsuario, $this->id, Arr::only($payload, ['number', 'salePointId', 'typeReceipt', 'issue', 'mode']));
-        $this->typeConcept = $payload['typeConcept'] ?? 3;
-        $this->highDate = !$receiptId ? $dateTime : null;
-        $this->sent = $payload['sent'] ?? false;
-        $this->amountNotRecorded = $payload['amountNotRecorded'] ?? 0.00;
-        $this->VATPerception = $payload['ivaPerception'] ?? 0.00;
-        $this->perceptionIIBB = $payload['perceptionIIBB'] ?? 0.00;
-        $this->salesConditionId = $payload['saleConditionId'] ?? $this->salesConditionModel?->IDCondicionVenta ?? self::DEFAULT_SALES_CONDITION_ID;
-        $this->currencyId = $payload['currencyId'] ?? self::DEFAULT_CURRENCY_ID;
-        $this->exchangeRate = $this->getUpdatedExchangeRate(
-            $this->id,
-            $this->user->IDUsuario,
-            $payload['exchangeRate'] ?? null,
-            $payload['currencyId'] ?? null,
-            $this->receipt?->TipoDeCambio ?? null,
-            $this->isMultiCurrency
-        );
-        $this->attributes = $payload['attributes'] ?? null;
-        $this->applyPerceptionRG5329 = $payload['applyPerceptionRG5329'] ?? false;
-        $this->cae = $payload['cae'] ?? null;
-        $this->CAEDate = isset($payload['caeDate']) ? DateParser::parse($payload['caeDate']) : null;
-        $this->error = $payload['error'] ?? null;
-        $this->processDate = $this->receiptHandler->getUpdatedProcessDate($payload['mode'] ?? null, $payload['typeReceipt'] ?? null, $payload['processDate'] ?? null);
-        $this->sendDate = isset($payload['sendDate']) ? DateParser::parse($payload['sendDate']) : null;
-        $this->shippingError = $payload['shippingError'] ?? null;
-        $this->receivedDate = isset($payload['receivedDate']) ? DateParser::parse($payload['receivedDate']) : null;
-        $this->observations = $payload['observations'] ?? null;
-        $this->jurisdictionId = $payload['jurisdictionId'] ?? null;
-        $this->saleIntegrationId = $payload['saleIntegrationId'] ?? null;
-        $this->integrationId = $payload['integrationId'] ?? null;
-        $this->userHigh = !$receiptId ? $this->email : null;
-        $this->userModify = $receiptId ? $this->email : null;
-        $this->inventoryId = $payload['inventoryId'] ?? null;
-        $this->remittanceNumber = $payload['remittanceNumber'] ?? null;
-        $this->purchaseOrderNumber = $payload['purchaseOrderNumber'] ?? null;
-        $this->additionalUserId = $additionalUserId;
-        $this->commission = $payload['commission'] ?? $this->receiptHandler->getCommission($payload['sellerId'] ?? null, $additionalUserId);
-        $this->associatedReceiptId = $payload['associatedReceiptId'] ?? $this->receiptHandler->getAssociatedReceiptId($payload['personId'] ?? null, $payload['typeReceipt'] ?? null, $payload['associatedReceipt'] ?? null);
-        $this->dateServiceSince = isset($payload['dateServiceSince']) ? DateParser::parse($payload['dateServiceSince']) : null;
-        $this->dateServiceTo = isset($payload['dateServiceTo']) ? DateParser::parse($payload['dateServiceTo']) : null;
-        $this->externalRef = $payload['externalRef'] ?? null;
-        $this->posOriginId = $payload['posOriginId'] ?? null;
-        $this->modificationDate = $receiptId ? now() : null;
-        $this->sellerId = $payload['sellerId'] ?? null;
-        $this->VATPerceptionRG53293 = $payload['ivaPerceptionRG53293'] ?? null;
-        $this->VATPerceptionRG532915 = $payload['ivaPerceptionRG532915'] ?? null;
-        $this->afipObservations = $payload['afipObservations'] ?? null;
-        $this->channelEnum = !empty($payload) && !empty($payload['channel'])
-            ? ChannelEnum::tryFrom(strtoupper($payload['channel'])) : ChannelEnum::POS_WEB;
-
-        $this->items = $payload['items'] ?? [];
-        $this->taxes = $payload['taxes'] ?? [];
-
-        if ($payload['fceMiPYME'] ?? false) {
-            $this->attributes['esMiPyME'] = true;
-        }
-
-        return $this;
-    }
 
     public function toArray(): array
     {
@@ -293,6 +205,11 @@ class InvoiceDTO implements InvoiceDTOInterface
         return array_filter($payload, function ($value) {
             return !is_null($value);
         });
+    }
+
+    public function setReceipt(Receipt $receipt): void
+    {
+        $this->receipt = $receipt;
     }
 
     public function setIssue(bool $issue): void
@@ -588,5 +505,89 @@ class InvoiceDTO implements InvoiceDTOInterface
 
         $this->documentType = $person['documentType'] ?? $personModel?->TipoDocumento ?? null;
         $this->documentNumber = $person['documentNumber'] ?? $personModel?->NroDocumento ?? null;
+    }
+
+    /**
+     * @throws Throwable
+     */
+    private function buildPayload(): void
+    {
+        $dateTime = now();
+        $payload = $this->payload;
+        $receiptId = $this->receipt?->IDComprobante ?? null;
+        $additionalUserId = $payload['additionalUserId'] ?? $this->receiptHandler->getAdditionalUserId($payload['personId'] ?? null);
+        $this->id = $receiptId;
+        $this->issue = $payload['issue'] ?? false;
+        $this->applyVat = $payload['applyVat'] ?? false;
+        $this->isMiPyME = $payload['isMiPyME'] ?? false;
+        $this->cancelInSameCurrency = $payload['cancelInSameCurrency'] ?? false;
+        $this->salesPointId = $payload['salePointId'] ?? null;
+        $this->salesOrderId = $payload['saleOrderId'] ?? null;
+        $this->personId = $payload['personId'] ?? null;
+        $this->type = $payload['typeReceipt'] ?? null;
+        $this->recipientType = (($value = $payload['recipientType'] ?? $this->person?->Tipo ?? null) !== null)
+            ? Str::upper($value)
+            : null;
+        $this->initializeDocumentDetails($this->person, $payload);
+        $this->mode = $this->receiptHandler->getUpdatedMode($payload['typeReceipt'] ?? null, $payload['mode'] ?? null);
+        $this->receiptDate = isset($payload['createdAt']) ? DateParser::parse($payload['createdAt']) : $dateTime;
+        $this->expirationDate = isset($payload['expirationDate']) ? DateParser::parse($payload['expirationDate']) : $dateTime->copy()->addDay();
+        $this->salesCondition = $payload['saleCondition'] ?? $this->salesConditionModel?->Nombre ?? '';
+        $this->number = $this->receiptHandler->getUpdatedReceiptNumber($this->user->IDUsuario, $this->id, Arr::only($payload, ['number', 'salePointId', 'typeReceipt', 'issue', 'mode']));
+        $this->typeConcept = $payload['typeConcept'] ?? 3;
+        $this->highDate = !$receiptId ? $dateTime : null;
+        $this->sent = $payload['sent'] ?? false;
+        $this->amountNotRecorded = $payload['amountNotRecorded'] ?? 0.00;
+        $this->VATPerception = $payload['ivaPerception'] ?? 0.00;
+        $this->perceptionIIBB = $payload['perceptionIIBB'] ?? 0.00;
+        $this->salesConditionId = $payload['saleConditionId'] ?? $this->salesConditionModel?->IDCondicionVenta ?? self::DEFAULT_SALES_CONDITION_ID;
+        $this->currencyId = $payload['currencyId'] ?? self::DEFAULT_CURRENCY_ID;
+        $this->exchangeRate = $this->getUpdatedExchangeRate(
+            $this->id,
+            $this->user->IDUsuario,
+            $payload['exchangeRate'] ?? null,
+            $payload['currencyId'] ?? null,
+            $this->receipt?->TipoDeCambio ?? null,
+            $this->isMultiCurrency
+        );
+        $this->attributes = $payload['attributes'] ?? null;
+        $this->applyPerceptionRG5329 = $payload['applyPerceptionRG5329'] ?? false;
+        $this->cae = $payload['cae'] ?? null;
+        $this->CAEDate = isset($payload['caeDate']) ? DateParser::parse($payload['caeDate']) : null;
+        $this->error = $payload['error'] ?? null;
+        $this->processDate = $this->receiptHandler->getUpdatedProcessDate($payload['mode'] ?? null, $payload['typeReceipt'] ?? null, $payload['processDate'] ?? null);
+        $this->sendDate = isset($payload['sendDate']) ? DateParser::parse($payload['sendDate']) : null;
+        $this->shippingError = $payload['shippingError'] ?? null;
+        $this->receivedDate = isset($payload['receivedDate']) ? DateParser::parse($payload['receivedDate']) : null;
+        $this->observations = $payload['observations'] ?? null;
+        $this->jurisdictionId = $payload['jurisdictionId'] ?? null;
+        $this->saleIntegrationId = $payload['saleIntegrationId'] ?? null;
+        $this->integrationId = $payload['integrationId'] ?? null;
+        $this->userHigh = !$receiptId ? $this->user->Email : null;
+        $this->userModify = $receiptId ? $this->user->Email : null;
+        $this->inventoryId = $payload['inventoryId'] ?? null;
+        $this->remittanceNumber = $payload['remittanceNumber'] ?? null;
+        $this->purchaseOrderNumber = $payload['purchaseOrderNumber'] ?? null;
+        $this->additionalUserId = $additionalUserId;
+        $this->commission = $payload['commission'] ?? $this->receiptHandler->getCommission($payload['sellerId'] ?? null, $additionalUserId);
+        $this->associatedReceiptId = $payload['associatedReceiptId'] ?? $this->receiptHandler->getAssociatedReceiptId($payload['personId'] ?? null, $payload['typeReceipt'] ?? null, $payload['associatedReceipt'] ?? null);
+        $this->dateServiceSince = isset($payload['dateServiceSince']) ? DateParser::parse($payload['dateServiceSince']) : null;
+        $this->dateServiceTo = isset($payload['dateServiceTo']) ? DateParser::parse($payload['dateServiceTo']) : null;
+        $this->externalRef = $payload['externalRef'] ?? null;
+        $this->posOriginId = $payload['posOriginId'] ?? null;
+        $this->modificationDate = $receiptId ? now() : null;
+        $this->sellerId = $payload['sellerId'] ?? null;
+        $this->VATPerceptionRG53293 = $payload['ivaPerceptionRG53293'] ?? null;
+        $this->VATPerceptionRG532915 = $payload['ivaPerceptionRG532915'] ?? null;
+        $this->afipObservations = $payload['afipObservations'] ?? null;
+        $this->channelEnum = !empty($payload) && !empty($payload['channel'])
+            ? ChannelEnum::tryFrom(strtoupper($payload['channel'])) : ChannelEnum::POS_WEB;
+
+        $this->items = $payload['items'] ?? [];
+        $this->taxes = $payload['taxes'] ?? [];
+
+        if ($payload['fceMiPYME'] ?? false) {
+            $this->attributes['esMiPyME'] = true;
+        }
     }
 }
