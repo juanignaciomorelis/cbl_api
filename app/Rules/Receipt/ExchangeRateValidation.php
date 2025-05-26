@@ -50,7 +50,7 @@ class ExchangeRateValidation implements Rule
      */
     public function message(): string
     {
-        return 'No se pudo obtener el CAE, revise los datos cargados. El tipo de cambio no podra ser inferior al 2% ni superior en un 400% del que suministra ARCA como orientativo de acuerdo a la cotizacion oficial. Ver Metodo FEParamGetCotizacion';
+        return 'The CAE could not be obtained, please check the loaded data. The exchange rate cannot be less than 2% or greater than 400% of what ARCA provides as a guideline according to the official exchange rate.';
     }
 
     /**
