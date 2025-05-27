@@ -23,9 +23,10 @@ class ReceiptDetailFactory
         ?Persona $person,
         bool $usesFinalPriceWithVAT,
         ?Usuario $user = null,
+        bool $applyVat = false
     ): InvoiceDetailDTO {
         // Ajustar el precio unitario si es necesario
-        $item = $this->adjustUnitPriceForVat($item, $usesFinalPriceWithVAT);
+        $item = $this->adjustUnitPriceForVat($item, $usesFinalPriceWithVAT, $applyVat);
 
         // Crear el DTO básico
         $defaultDiscount = $person?->PorcentajeDescFijo ?? 0;
@@ -125,9 +126,9 @@ class ReceiptDetailFactory
         }
     }
 
-    private function adjustUnitPriceForVat(array $item, bool $usesFinalPriceWithVAT): array
+    private function adjustUnitPriceForVat(array $item, bool $usesFinalPriceWithVAT, bool $applyVat): array
     {
-        if ($usesFinalPriceWithVAT && isset($item['unitPrice']) && isset($item['iva'])) {
+        if ($applyVat && $usesFinalPriceWithVAT && isset($item['unitPrice']) && isset($item['iva'])) {
             $item['unitPrice'] = $item['unitPrice'] / (1 + $item['iva'] / 100);
         }
 

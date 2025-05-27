@@ -438,6 +438,7 @@ class InvoiceDTO implements InvoiceDTOInterface
                 $this->person,
                 $this->usesFinalPriceWithVAT,
                 $this->user,
+                $this->applyVat,
             );
         }
         return $items;
