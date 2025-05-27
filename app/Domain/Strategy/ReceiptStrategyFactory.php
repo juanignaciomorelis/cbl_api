@@ -33,7 +33,7 @@ class ReceiptStrategyFactory
      * @throws ContabiliumException|\Throwable
      */
     public static function createCreditNoteFromReceipt(
-        int $associatedReceiptId,
+        int     $associatedReceiptId,
         Receipt $receipt,
         ?string $reason,
         Usuario $user,
@@ -87,7 +87,7 @@ class ReceiptStrategyFactory
             payload: $payload,
             saleCondition: $receipt->saleCondition,
             person: $receipt->person ?? null,
-           receiptHandler:  resolve(ReceiptHandler::class)
+            receiptHandler: resolve(ReceiptHandler::class)
         );
     }
 

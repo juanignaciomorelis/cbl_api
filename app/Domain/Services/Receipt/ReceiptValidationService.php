@@ -28,7 +28,7 @@ class ReceiptValidationService
      */
     public function __construct(
         private readonly ExchangeRateRepository $exchangeRateRepository,
-        private readonly ReceiptRepository $receiptRepository
+        private readonly ReceiptRepository      $receiptRepository
     )
     {
     }
@@ -37,13 +37,18 @@ class ReceiptValidationService
      * Validates the provided exchange rate against the latest exchange rate for a specific currency.
      *
      * @param float $exchangeRate The exchange rate value to validate.
-     * @param int|null $currencyId The ID of the currency to use for validation (optional).
+     * @param bool $isCancelInSameCurrency
      * @return array|null Returns an array with error details if validation fails, or null if validation succeeds.
      */
-    public function validateExchangeRate(float $exchangeRate, ?int $currencyId = null): ?array
+    public function validateExchangeRate(float $exchangeRate, bool $isCancelInSameCurrency): ?array
     {
         try {
-            $price = $this->exchangeRateRepository->getLatestExchangeRate($currencyId);
+
+            if (!$isCancelInSameCurrency) {
+                return null;
+            }
+
+            $price = $this->exchangeRateRepository->getLatestExchangeRate();
 
             $validator = new ExchangeRateValidation($price);
 
