@@ -16,19 +16,18 @@ class UsuarioEmpresaRepository
         $this->country = $country;
     }
 
-    public function companiesList()
+    public function companiesList($status)
     {
-        $query = 
-        'SELECT u.IDUsuario, u.RazonSocial 
-        FROM UsuariosEmpresa ue 
-        inner join Usuarios u on u.IDUsuario = ue.IDUsuario 
-        where ue.IDUsuarioAdicional = ' . $this->user_id . '
-        AND u.Activo = 1
-        AND u.EstaBloqueado = 0;';
+        $query = UsuariosEmpresa::on($this->country)
+                ->where('IDUsuarioAdicional', $this->user_id)
+                ->whereHas('usuario', function($q) use ($status) {
+                    $q->where('Activo', $status);
+                    $q->where('EstaBloqueado', false);
+                })
+                ->get();
         
-        return DB::connection($this->country)->select($query);
+        return $query;
     }
-
 
     public function getCompaniesData()
     {

@@ -18,7 +18,7 @@ class CompanyService
 
             $userRepositoryRepository = new UsuarioEmpresaRepository($additionalId, $dbCountry);
 
-            $companiesList = $userRepositoryRepository->companiesList();
+            $companiesList = $userRepositoryRepository->companiesList($status);
             
         } else{
 
@@ -34,7 +34,15 @@ class CompanyService
             if ($additionalId) {
                 $response[] = [
                     'userId' => (int)$company->IDUsuario,
-                    'name' => (string)$company->RazonSocial
+                    'parentId' => (int)$company->usuario->IDUsuarioPadre,
+                    'logo' => (string)$company->usuario->Logo,
+                    'status' => (bool)$company->usuario->Activo,
+                    'name' => (string)$company->usuario->RazonSocial,
+                    'address' => (string)$company->usuario->Domicilio,
+                    'city' => (string)$company->usuario->city->Nombre,
+                    'state' => (string)$company->usuario->province->Nombre,
+                    'cuit' => (int)$company->usuario->CUIT,
+                    'taxCondition' => (string)$company->usuario->CondicionIva
                 ];
             } else {
                 $response[] = [
