@@ -31,7 +31,7 @@ return [
         'ar' => ['ARS', 'USD', '$', 'U$S'],
         'cl' => ['USD', 'U$S','CLP','EUR'],
         'uy' => ['USD', 'U$S','UYU'],
-        'py' => ['ARS', 'USD', '$', 'U$S'],
+        'py' => ['Gs', 'USD', '$', 'U$S'],
     ],
     'concept' => [
         'max' => 1000,

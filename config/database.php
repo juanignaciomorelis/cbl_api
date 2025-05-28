@@ -164,7 +164,7 @@ return [
         //BASE DE DATOS PARA PARAGUAY
         'py' => [
             'driver' => 'sqlsrv',
-            'url' => env('DATABASE_URL_UY'),
+            'url' => env('DATABASE_URL_PY'),
             'host' => env('DB_HOST_PY', 'localhost'),
             'port' => env('DB_PORT_PY', '1433'),
             'database' => env('DB_DATABASE_PY', 'forge'),
