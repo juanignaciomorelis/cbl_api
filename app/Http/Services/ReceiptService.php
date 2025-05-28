@@ -133,6 +133,7 @@ class ReceiptService extends Service
         $seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt);
 
         if ($receipt->Numero > 0 && $invoiceDTO->getIssue() && $invoiceDTO->getMode()->equals('E')) {
+            logger()->info('Emitting receipt', ['receipt' => $receipt]);
             return $this->validateAndProcessReceipt($invoiceDTO, $receipt, $errors, $seat);
         }
 

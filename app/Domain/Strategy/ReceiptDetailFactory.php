@@ -18,6 +18,17 @@ class ReceiptDetailFactory
     {
     }
 
+    /**
+     * Creates an InvoiceDetailDTO object from the given array of item data and additional parameters.
+     *
+     * @param array $item The array containing item data to be used for creating the DTO.
+     * @param Persona|null $person The Persona object which may be used to apply a fixed discount percentage.
+     * @param bool $usesFinalPriceWithVAT Indicates whether the final price includes VAT and if adjustments are necessary.
+     * @param Usuario|null $user An optional Usuario object used for loading related models.
+     * @param bool $applyVat Determines whether VAT should be applied during price adjustments.
+     *
+     * @return InvoiceDetailDTO Returns the created InvoiceDetailDTO object containing the processed item data.
+     */
     public function createFromArray(
         array $item,
         ?Persona $person,
@@ -38,6 +49,12 @@ class ReceiptDetailFactory
         return $invoiceDetail;
     }
 
+    /**
+     * Calculates the total price including VAT based on the given invoice details.
+     *
+     * @param InvoiceDetailDTO $dto Data transfer object containing unit price, discount, and VAT information.
+     * @return float The total price including VAT.
+     */
     public function calculatePriceWithVat(InvoiceDetailDTO $dto): float
     {
         $priceWithDiscount = $this->priceCalculator->calculatePriceWithDiscount(
@@ -51,12 +68,24 @@ class ReceiptDetailFactory
         );
     }
 
+    /**
+     * Calculates the total amount including VAT for multiple items based on the given invoice details.
+     *
+     * @param InvoiceDetailDTO $dto Data transfer object containing unit price, discount, VAT, and quantity information.
+     * @return float The total amount including VAT for the specified quantity.
+     */
     public function calculateTotalWithVat(InvoiceDetailDTO $dto): float
     {
         $priceWithVat = $this->calculatePriceWithVat($dto);
         return $dto->getQuantity() * $priceWithVat;
     }
 
+    /**
+     * Calculates the total price excluding VAT based on the given invoice details.
+     *
+     * @param InvoiceDetailDTO $dto Data transfer object containing unit price and discount information.
+     * @return float The total price excluding VAT.
+     */
     public function calculatePriceWithoutVat(InvoiceDetailDTO $dto): float
     {
         return $this->priceCalculator->calculatePriceWithDiscount(
@@ -65,12 +94,27 @@ class ReceiptDetailFactory
         );
     }
 
+    /**
+     * Calculates the total price without VAT based on the given invoice details.
+     *
+     * @param InvoiceDetailDTO $dto Data transfer object containing unit price, discount, and quantity information.
+     * @return float The total price without VAT.
+     */
     public function calculateTotalWithoutVat(InvoiceDetailDTO $dto): float
     {
         $priceWithoutVat = $this->calculatePriceWithoutVat($dto);
         return $dto->getQuantity() * $priceWithoutVat;
     }
 
+    /**
+     * Calculates the internal cost of an invoice detail based on various parameters and pricing logic.
+     *
+     * @param InvoiceDetailDTO $dto Data transfer object containing information about the invoice details.
+     * @param int $currencyId The ID of the current currency.
+     * @param int $defaultCurrencyId The ID of the default currency.
+     * @param float $exchangeRate The exchange rate used for currency conversion.
+     * @return float The calculated internal cost.
+     */
     public function getInternalCost(InvoiceDetailDTO $dto, int $currencyId, int $defaultCurrencyId, float $exchangeRate): float
     {
         if ($dto->getConceptId()) {
@@ -88,6 +132,15 @@ class ReceiptDetailFactory
     }
 
 
+    /**
+     * Retrieves the unit price of an item without applying the exchange rate, based on the provided details.
+     *
+     * @param InvoiceDetailDTO $dto Data transfer object containing necessary details such as unit price and currency information.
+     * @param int $currencyId The identifier of the current currency.
+     * @param int $defaultCurrencyId The identifier of the default currency.
+     * @param float $exchangeRate The exchange rate to be considered for conversion.
+     * @return float The unit price of the item without applying the exchange rate.
+     */
     public function getUnitPriceWithoutExchangeRate(InvoiceDetailDTO $dto, int $currencyId, int $defaultCurrencyId, float $exchangeRate): float
     {
         if ($dto->getConceptId()) {
