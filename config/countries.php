@@ -14,7 +14,7 @@ return [
 	'name_reverse' => [
 		'Argentina' => 'ar',
         'Uruguay' 	=> 'uy',
-        'Chile' 	=> 'cl'
+        'Chile' 	=> 'cl',
 		'Paraguay'  => 'py'
 	],
 
