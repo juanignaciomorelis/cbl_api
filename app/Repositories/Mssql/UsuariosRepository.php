@@ -20,18 +20,17 @@ class UsuariosRepository
         $userId = $this->user_id;
 
         $query = Usuario::on($this->country)
-                ->select('IDUsuario', 'IDUsuarioPadre', 'Logo',
-                         'Activo', 'RazonSocial', 'Domicilio',
-                         'IDCiudad', 'IDProvincia', 'CUIT',
-                         'CondicionIva')
                 ->when($parent && !$parentID, function ($q) use ($userId) {
                     $q->where('IDUsuario', $userId);
                 })
-                ->when(!$parent && $parentID, function ($q) use ($userId) {
-                    $q->where('IDUsuario', '<>', $userId);
+                ->when($parentID, function ($q) use ($parentID) {
+                    $q->where('IDUsuario', $parentID);
                 })
                 ->when($parentID, function ($q) use ($parentID) {
-                    $q->where('IDUsuarioPadre', $parentID);
+                    $q->orWhere('IDUsuarioPadre', $parentID);
+                })
+                ->when(!$parent && $parentID, function ($q) use ($userId) {
+                    $q->where('IDUsuario', '<>', $userId);
                 })
                 ->when(!$parentID, function ($q) use ($userId) {
                     $q->orWhere('IDUsuarioPadre', $userId);
@@ -40,6 +39,12 @@ class UsuariosRepository
         return $query->where([['Activo', $status],['EstaBloqueado', 0]])
                 ->orderBy('FechaAlta', 'asc')
                 ->get();
+
+                /*$query->where([['Activo', $status],['EstaBloqueado', 0]])
+                ->orderBy('FechaAlta', 'asc')
+                ->get();
+                
+                dd($query->toSql);*/
     }
 
     public function getCompaniesData(mixed $parentID)
