@@ -23,8 +23,14 @@ class UsuariosRepository
                 ->when($parent && !$parentID, function ($q) use ($userId) {
                     $q->where('IDUsuario', $userId);
                 })
-                ->when($parentID, function ($q) use ($parentID) {
+                ->when($status && $parentID, function ($q) use ($parentID) {
                     $q->where('IDUsuario', $parentID);
+                })
+                ->when(!$status && $parentID, function ($q) use ($userId) {
+                    $q->where('IDUsuario', $userId);
+                })
+                ->when(!$status && !$parent && $parentID, function ($q) use ($userId) {
+                    $q->where('IDUsuario', '<>', $userId);
                 })
                 ->when($parentID, function ($q) use ($parentID) {
                     $q->orWhere('IDUsuarioPadre', $parentID);
@@ -39,12 +45,6 @@ class UsuariosRepository
         return $query->where([['Activo', $status],['EstaBloqueado', 0]])
                 ->orderBy('FechaAlta', 'asc')
                 ->get();
-
-                /*$query->where([['Activo', $status],['EstaBloqueado', 0]])
-                ->orderBy('FechaAlta', 'asc')
-                ->get();
-                
-                dd($query->toSql);*/
     }
 
     public function getCompaniesData(mixed $parentID)
