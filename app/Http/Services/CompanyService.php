@@ -11,21 +11,15 @@ use App\Repositories\Mssql\UsuarioEmpresaRepository;
 class CompanyService
 {
 
-    public function CompaniesList( int $userID, mixed $parentID, int $additionalId, string $dbCountry, bool $status, bool $parent)
+    public function CompaniesList( int $userID, mixed $parentID, int $additionalId, string $dbCountry, bool $status, bool $loggedCompanyView)
     {
         if($additionalId > 0)
         {
-
             $userRepositoryRepository = new UsuarioEmpresaRepository($additionalId, $dbCountry);
-
             $companiesList = $userRepositoryRepository->companiesList($status);
-            
         } else{
-
             $userRepository = new UsuariosRepository($userID, $dbCountry);
-
-            $companiesList = $userRepository->companiesList($parentID, $status, $parent);
-
+            $companiesList = $userRepository->companiesList($parentID, $status, $loggedCompanyView);
         }
 
         $response = [];

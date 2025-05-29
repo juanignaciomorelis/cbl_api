@@ -12,7 +12,7 @@ class CompanyController extends Controller
     public function CompaniesList(Request $request) {
 
         $status = !is_null($request->query('status')) ? filter_var($request->query('status'), FILTER_VALIDATE_BOOLEAN) : true;
-        $parent = !is_null($request->query('parent')) ? filter_var($request->query('parent'), FILTER_VALIDATE_BOOLEAN) : true;
+        $loggedCompanyView = !is_null($request->query('loggedCompanyView')) ? filter_var($request->query('loggedCompanyView'), FILTER_VALIDATE_BOOLEAN) : true;
         $limit = filter_var($request->query('limit'), FILTER_VALIDATE_INT);
 
         $companyService = new CompanyService();
@@ -27,7 +27,7 @@ class CompanyController extends Controller
                 $additionalId,
                 $jwtDecode->country,
                 $status,
-                $parent
+                $loggedCompanyView
         );
 
         /*

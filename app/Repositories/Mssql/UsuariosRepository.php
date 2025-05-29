@@ -15,12 +15,12 @@ class UsuariosRepository
         $this->country = $country;
     }
 
-    public function companiesList($parentID, $status, $parent)
+    public function companiesList($parentID, $status, $loggedCompanyView)
     {
         $userId = $this->user_id;
 
         $query = Usuario::on($this->country)
-                ->when($parent && !$parentID, function ($q) use ($userId) {
+                ->when($loggedCompanyView && !$parentID, function ($q) use ($userId) {
                     $q->where('IDUsuario', $userId);
                 })
                 ->when($status && $parentID, function ($q) use ($parentID) {
@@ -29,13 +29,13 @@ class UsuariosRepository
                 ->when(!$status && $parentID, function ($q) use ($userId) {
                     $q->where('IDUsuario', $userId);
                 })
-                ->when(!$status && !$parent && $parentID, function ($q) use ($userId) {
+                ->when(!$status && !$loggedCompanyView && $parentID, function ($q) use ($userId) {
                     $q->where('IDUsuario', '<>', $userId);
                 })
                 ->when($parentID, function ($q) use ($parentID) {
                     $q->orWhere('IDUsuarioPadre', $parentID);
                 })
-                ->when(!$parent && $parentID, function ($q) use ($userId) {
+                ->when(!$loggedCompanyView && $parentID, function ($q) use ($userId) {
                     $q->where('IDUsuario', '<>', $userId);
                 })
                 ->when(!$parentID, function ($q) use ($userId) {
