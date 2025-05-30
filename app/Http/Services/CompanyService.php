@@ -16,7 +16,7 @@ class CompanyService
         if($additionalId > 0)
         {
             $userRepositoryRepository = new UsuarioEmpresaRepository($additionalId, $dbCountry);
-            $companiesList = $userRepositoryRepository->companiesList($status);
+            $companiesList = $userRepositoryRepository->companiesList($userID, $status, $loggedCompanyView);
         } else{
             $userRepository = new UsuariosRepository($userID, $dbCountry);
             $companiesList = $userRepository->companiesList($parentID, $status, $loggedCompanyView);

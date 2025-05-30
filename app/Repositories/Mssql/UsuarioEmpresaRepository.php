@@ -16,16 +16,18 @@ class UsuarioEmpresaRepository
         $this->country = $country;
     }
 
-    public function companiesList($status)
-    {
-        $query = UsuariosEmpresa::on($this->country)
-                ->where('IDUsuarioAdicional', $this->user_id)
-                ->whereHas('usuario', function($q) use ($status) {
-                    $q->where('Activo', $status);
-                    $q->where('EstaBloqueado', false);
+    public function companiesList($userID, $status, $loggedCompanyView)
+    {       
+        $query = $usuariosEmpresa = UsuariosEmpresa::where('IDUsuarioAdicional', $this->user_id)
+                ->when(!$loggedCompanyView, function ($q) use ($userID) {
+                    $q->where('IDUsuario', '<>', $userID);
+                })
+                ->whereHas('usuario', function ($query) use ($status) {
+                    $query->where('Activo', $status)
+                          ->where('EstaBloqueado', 0);
                 })
                 ->get();
-        
+                
         return $query;
     }
 
