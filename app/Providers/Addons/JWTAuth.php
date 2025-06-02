@@ -238,16 +238,18 @@ class JWTAuth
         return $response;
     }
 
-
     public function plan(){
         if($this->decode)
             return $this->decode->plan_id;
         return null;
     }
 
-
     public function hasLimitations() : bool {
         if ($this->decode->country != 'ar') return false;
         return isset(config('limitations.plans')[$this->decode->plan_id]);
+    }
+    
+    public function type() {
+        return $this->decode->user_type;
     }
 }
