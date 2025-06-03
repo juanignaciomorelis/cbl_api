@@ -21,7 +21,7 @@ class ConceptParameterRequest extends FormRequest
     {
         if(JWTAuth::hasRole(2) ||
            JWTAuth::hasPermission([38,39]) ||
-           (JWTAuth::hasPermission([54, 55]) && JWTAuth::type() === 'C' && str_contains($this->path(), 'filter'))) {
+           (JWTAuth::hasPermission([54,55]) && str_contains($this->path(), 'filter'))) {
             return true;
         } else {
             throw new ContabiliumException('UNAUTHORIZED');
