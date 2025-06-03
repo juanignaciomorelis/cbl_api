@@ -5,7 +5,6 @@ namespace App\Http\Services;
 use App\Domain\DTO\Ar\Invoice\InvoiceTaxesDTO;
 use App\Domain\DTO\InvoiceDetailDTOInterface;
 use App\Domain\DTO\InvoiceDTOInterface;
-use App\Domain\DTO\ReceiptHandler;
 use App\Domain\Services\Net\InvoiceService;
 use App\Domain\Services\Receipt\ReceiptValidationService;
 use App\Domain\Services\Stock\Contracts\StockServiceFactoryInterface;
@@ -27,11 +26,14 @@ use App\Models\Receipt;
 use App\Models\ReceiptDetail;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Providers\Addons\Facades\Transactions;
+use App\Repositories\Mssql\CollectionPaymentMethodRepository;
 use App\Repositories\Mssql\CollectionRepository;
 use App\Repositories\Mssql\KardexRepository;
-use App\Repositories\Mssql\PersonaRepository;
 use App\Repositories\Mssql\ReceiptDetailPurchaseImportDetailRepository;
 use App\Repositories\Mssql\ReceiptRepository;
+use App\Repositories\Mssql\SeatRepository;
+use App\Repositories\Mssql\SubscriptionRepository;
 use App\Repositories\Mssql\UserConfigRepository;
 use App\Repositories\Mssql\UsuarioAddinRepository;
 use App\Utilities\DateParser;
@@ -44,6 +46,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Request;
 use Luecano\NumeroALetras\NumeroALetras;
 use Maatwebsite\Excel\Facades\Excel;
@@ -55,13 +58,12 @@ class ReceiptService extends Service
     public function __construct(
         private readonly ReceiptRepository        $receiptRepository,
         private readonly UserConfigRepository     $userConfigRepository,
-        private readonly PersonaRepository        $personaRepository,
         private readonly SaleOrderService         $saleOrderService,
         private readonly SeatService              $seatService,
         private readonly InvoiceService           $invoiceService,
-        private readonly ReceiptHandler           $receiptHandler,
         private readonly KardexRepository         $kardexRepository,
         private readonly ReceiptValidationService $receiptValidationService,
+        private readonly SeatRepository           $seatRepository,
     )
     {
         parent::__construct();
@@ -133,7 +135,6 @@ class ReceiptService extends Service
         $seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt);
 
         if ($receipt->Numero > 0 && $invoiceDTO->getIssue() && $invoiceDTO->getMode()->equals('E')) {
-            logger()->info('Emitting receipt', ['receipt' => $receipt]);
             return $this->validateAndProcessReceipt($invoiceDTO, $receipt, $errors, $seat);
         }
 
@@ -146,6 +147,49 @@ class ReceiptService extends Service
         ];
     }
 
+    /**
+     * Deletes a receipt based on the provided ID.
+     *
+     * @param Usuario $user
+     * @param Receipt $receipt
+     * @return void
+     * @throws ContabiliumException
+     * @throws Throwable
+     */
+    public function delete(Usuario $user, Receipt $receipt): void
+    {
+        $stockService = StockServiceFactory::handle(SaleStockServiceFactory::class);
+        $stockDescription = $this->buildStockDescription($receipt);
+
+        $this->updateSalesOrderReservations($stockService, $user, $receipt->IDOrdenVenta, 'EliminarComprobante');
+
+        if ($user->isCorporatePlan()) {
+            $this->kardexRepository->deleteKardex($user->IDUsuario, $receipt->FechaAlta);
+        }
+
+        $this->createStockModifier(
+            service: $stockService,
+            user: $user,
+            model: $receipt,
+            description: $stockDescription,
+            isAddition: false,
+        );
+
+        $this->deleteRelatedRecords($receipt->IDComprobante);
+    }
+
+    /**
+     * Exports receipt data to an Excel file based on the provided query parameters.
+     *
+     * @param array $queryParams Key-value pairs used to filter and determine the format of the receipt data export.
+     * @param Usuario $user The user requesting the export operation.
+     * @param string $email The email address to associate with the export operation.
+     * @param string $country The country context for the export.
+     *
+     * @return \Symfony\Component\HttpFoundation\BinaryFileResponse The response containing the generated Excel file for download.
+     *
+     * @throws \Throwable If an error occurs during the export process.
+     */
     public function excelExport(
         array   $queryParams,
         Usuario $user,
@@ -215,17 +259,32 @@ class ReceiptService extends Service
         ];
     }
 
-    public function delete(int $id): void
-    {
-        $this->receiptRepository->delete($id);
-    }
 
+    /**
+     * Retrieves the next receipt number for the specified type, user, and sale point.
+     *
+     * @param string $type The type of receipt.
+     * @param int $userId The ID of the user.
+     * @param int $salePointId The ID of the sale point.
+     * @return string The next receipt number.
+     */
     public function getNextReceiptNumber(string $type, int $userId, int $salePointId): string
     {
         return $this->receiptRepository->getNextReceiptNumber($type, $userId, $salePointId);
     }
 
     /**
+     * Creates a credit note based on the associated receipt and specified parameters.
+     *
+     * @param int $associatedReceiptId The ID of the receipt associated with the credit note.
+     * @param string|null $reason The reason for creating the credit note (optional).
+     * @param Usuario $user The user requesting the creation of the credit note.
+     * @param string $country The country where the operation is being performed.
+     * @param bool $isMultiCurrency Indicates whether the credit note involves multiple currencies.
+     * @param DateTime $planEndDate The end date of the relevant plan.
+     * @param bool $issue Determines if the credit note should be issued immediately (default: false).
+     * @return array The created credit note or an empty array if no associated receipt is found.
+     * @throws ContabiliumException
      * @throws Throwable
      */
     public function createCreditNote(
@@ -262,6 +321,16 @@ class ReceiptService extends Service
         );
     }
 
+    /**
+     * Finds an existing receipt based on the provided parameters or returns null if no matching receipt exists.
+     *
+     * @param string|null $type The type of the receipt.
+     * @param int|null $number The number of the receipt.
+     * @param int|null $personId The ID of the associated person.
+     * @param int|null $salePointId The ID of the sales point.
+     *
+     * @return Receipt|null The existing receipt object if found and valid, or null otherwise.
+     */
     public function findExistingOrNullReceipt(?string $type, ?int $number, ?int $personId, ?int $salePointId): ?Receipt
     {
         if (empty($type) || empty($number) || empty($personId) || empty($salePointId)) {
@@ -276,6 +345,18 @@ class ReceiptService extends Service
         );
 
         return $existingReceipt?->IDComprobante == -1 ? $existingReceipt : null;
+    }
+
+    /**
+     * Updates account balances based on the data associated with the specified receipt.
+     *
+     * @param int $receiptId The ID of the receipt used to update balances.
+     *
+     * @return void
+     */
+    public function updateBalancesByReceipts(int $receiptId): void
+    {
+        $this->receiptRepository->updateBalancesByReceipts($receiptId);
     }
 
     private function validateAndProcessReceipt(InvoiceDTOInterface $invoiceDTO, $receipt, array &$errors, $seat): array
@@ -669,18 +750,6 @@ class ReceiptService extends Service
         return $jsonString;
     }
 
-    private function findOrReturnErrorReceipt(array $payload): ?Receipt
-    {
-        $existingReceipt = $this->receiptRepository->findExistingInvoice(
-            $payload['Tipo'],
-            $payload['Numero'],
-            $payload['IDPersona'],
-            $payload['IDPuntoVenta']
-        );
-
-        return $existingReceipt?->IDComprobante == -1 ? $existingReceipt : null;
-    }
-
     /**
      * @throws Throwable
      */
@@ -716,5 +785,45 @@ class ReceiptService extends Service
             isAddition: $isAddition,
             isNew: $isNew
         );
+    }
+
+    /**
+     * Maneja las colecciones asociadas al recibo
+     *
+     * @throws ContabiliumException
+     * @throws Throwable
+     */
+    private function handleAssociatedCollection(array $associatedCollections)
+    {
+        if (empty($associatedCollections)) {
+            return null;
+        }
+
+        if (count($associatedCollections) > 1) {
+            throw new ContabiliumException('CANNOT_DELETE_RECEIPT_WITH_MULTIPLE_COLLECTIONS');
+        }
+
+        $collection = Arr::first($associatedCollections);
+        $this->collectionServiahce->delete($collection->idcobranza);
+
+        return $collection;
+    }
+
+    /**
+     * Construye la descripción para el registro de stock
+     */
+    private function buildStockDescription(Receipt $receipt): string
+    {
+        return $receipt->Tipo . ' ' . $receipt->Numero . ' ' . $receipt->person->RazonSocial;
+    }
+
+    /**
+     * Elimina todos los registros relacionados con el recibo
+     */
+    private function deleteRelatedRecords(int $receiptId): void
+    {
+        $this->seatRepository->deleteSubscriptionsByKeyAndValue('IDComprobante', $receiptId);
+        DB::table('TurnosDetalle')->where('IDComprobante', $receiptId)->delete();
+        $this->receiptRepository->delete($receiptId);
     }
 }

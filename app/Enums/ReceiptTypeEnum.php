@@ -31,6 +31,8 @@ enum ReceiptTypeEnum: string
     case RCC = 'RCC';
     case SIN = 'SIN';
     case PRE = 'PRE';
+    case VOI = 'VOI';
+    case NCV = 'NCV';
 
     public static function typeOfExport(): array
     {
@@ -53,6 +55,33 @@ enum ReceiptTypeEnum: string
         }
 
         return in_array($enumType, [self::COT, self::NCT], true);
+    }
+
+    public static function isVoiOrNcv(?string $type): bool
+    {
+        if (!$type) {
+            return false;
+        }
+        try {
+            $enumType = self::from(strtoupper($type));
+        } catch (ValueError $e) {
+            return false;
+        }
+
+        return in_array($enumType, [self::VOI, self::NCV], true);
+    }
+
+    public static function isFiscal(?string $type): bool
+    {
+        if (!$type) {
+            return false;
+        }
+
+        return in_array(
+            self::from(strtoupper($type)),
+            [self::COT, self::VOI, self::NCT, self::NCV,],
+            true
+        );
     }
 
     public static function getRelatedReceiptTypes(string $type): array

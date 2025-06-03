@@ -48,4 +48,27 @@ class SeatRepository
         $seat->update($payloadSeat);
         return $seat;
     }
+
+    /**
+     * Deletes subscriptions from the database based on the provided key and value.
+     *
+     * @param string $key The name of the column to filter by.
+     * @param int $id The value to match for the specified column.
+     * @return void
+     */
+    public function deleteSubscriptionsByKeyAndValue(string $key, int $id): void
+    {
+        Seat::where($key, $id)->delete();
+    }
+
+    /**
+     * Deletes a seat by its unique identifier.
+     *
+     * @param int $id The unique identifier of the seat to be deleted.
+     * @return void
+     */
+    public function delete(int $id): void
+    {
+        Seat::destroy($id);
+    }
 }

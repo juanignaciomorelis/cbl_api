@@ -2,7 +2,6 @@
 
 namespace App\Rules\Receipt;
 
-use App\Repositories\Mssql\EntryRepository;
 use App\Repositories\Mssql\SeatRepository;
 use Illuminate\Contracts\Validation\Rule;
 
@@ -21,7 +20,7 @@ class ValidClosedPeriod implements Rule
      */
     public function passes($attribute, $value): bool
     {
-        return resolve(SeatRepository::class)->validateAccountingClosure($this->userId, $value);
+        return SeatRepository::validateAccountingClosure($this->userId, $value);
     }
 
     /**

@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ValidationErrorProcessingException;
 use App\Http\Requests\CreditNoteRequest;
+use App\Http\Requests\DeleteReceiptRequest;
 use App\Http\Requests\GetNextReceiptNumberRequest;
 use App\Http\Requests\ReceiptParameterRequest;
 use App\Http\Requests\ReceiptRequest;
 use App\Http\Resources\Collection\ReceiptCollection;
 use App\Http\Resources\CreateOrUpdateReceiptResource;
 use App\Http\Resources\ReceiptResource;
+use App\Http\Services\CollectionService;
 use App\Http\Services\PersonaService;
 use App\Http\Services\ReceiptService;
 use App\Models\Usuario;
@@ -38,6 +40,7 @@ class ReceiptController extends Controller
     public function __construct(
         private readonly ReceiptService   $receiptService,
         private readonly KardexRepository $kardexRepository,
+        private readonly CollectionService $collectionService,
     )
     {
         if (JWTAuth::check()) {
@@ -115,7 +118,7 @@ class ReceiptController extends Controller
         $userData = Arr::except($this->getUserData(), 'email');
         $dto = $request->getDTO();
         if ($userData['user']->isCorporatePlan()) {
-            $this->kardexRepository->deleteKardex($receiptId);
+            $this->kardexRepository->delete($receiptId);
         }
         $receipt = $this->receiptService->getReceiptsById($receiptId);
 
@@ -145,7 +148,7 @@ class ReceiptController extends Controller
             ]))
         );
 
-        Transactions::runProcedure("exec dbo.ActualizarSaldosPorComprobante ?", [$response['receipt']->IDComprobante]);
+        $this->receiptService->updateBalancesByReceipts($response['receipt']->IDComprobante);
 
         return response()->noContent();
     }
@@ -155,6 +158,7 @@ class ReceiptController extends Controller
      *
      * @param ReceiptParameterRequest $request The incoming request containing receipt parameters.
      * @return mixed The result of the receipt export, typically an Excel file.
+     * @throws Throwable
      */
     public function export(ReceiptParameterRequest $request)
     {
@@ -226,6 +230,27 @@ class ReceiptController extends Controller
         );
     }
 
+    /**
+     * Delete a receipt associated with the specified ID.
+     *
+     * @param int $id The ID of the receipt to be deleted.
+     * @return \Illuminate\Http\Response A response with no content indicating successful deletion.
+     * @throws Throwable
+     */
+    public function destroy(DeleteReceiptRequest $request, int $id)
+    {
+        $this->collectionService->delete($request->getCollection());
+        $this->receiptService->delete(JWTAuth::user(), $request->getReceipt());
+        return response()->noContent();
+    }
+
+    /**
+     * Updates or creates a person record based on the provided user and request data.
+     *
+     * @param Usuario $user The user whose associated person record will be updated or created.
+     * @param Request $request The request containing the data for creating or updating the person.
+     * @return mixed The result of the update or creation operation, typically the updated or created person data.
+     */
     private function updateOrCreatePerson(Usuario $user, Request $request)
     {
         $personService = new PersonaService(
@@ -240,6 +265,11 @@ class ReceiptController extends Controller
         );
     }
 
+    /**
+     * Retrieve user-related data from the JWT token.
+     *
+     * @return array An array containing the authenticated user's information, including user details, email, and country.
+     */
     private function getUserData(): array
     {
         return [
@@ -250,6 +280,10 @@ class ReceiptController extends Controller
     }
 
     /**
+     * Authorizes a user by checking their permissions against predefined access requirements.
+     *
+     * @param mixed $user The user entity to be authorized.
+     * @return void
      * @throws Throwable
      */
     private function authorizeUser($user): void

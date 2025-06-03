@@ -5,6 +5,7 @@ namespace App\Repositories\Mssql;
 use App\Enums\ModeTypeEnum;
 use App\Enums\ReceiptTypeEnum;
 use App\Models\Receipt;
+use App\Providers\Addons\Facades\Transactions;
 use App\Traits\DocumentNumberTrait;
 use App\Utilities\DateParser;
 use DateTime;
@@ -247,6 +248,11 @@ class ReceiptRepository
     public function getIssuedReceiptById(int $id): ?Receipt
     {
         return Receipt::whereNotNull('CAE')->find($id);
+    }
+
+    public function updateBalancesByReceipts(int $receiptId): void
+    {
+        Transactions::runProcedure("exec dbo.ActualizarSaldosPorComprobante ?", [$receiptId]);
     }
 
     private function executeSqlQuery(string $procedure, array $params): array

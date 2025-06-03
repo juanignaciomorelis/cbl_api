@@ -110,9 +110,30 @@ class KardexRepository
         }
     }
 
-    public function deleteKardex(int $receiptId): void
+    /**
+     * Deletes a record associated with the given receipt ID.
+     *
+     * @param int $receiptId The identifier of the receipt to be deleted.
+     * @return void
+     */
+    public function delete(int $receiptId): void
     {
-        Kardex::with('concept')->where('IDComprobante', $receiptId)->delete();
+        Kardex::where('IDComprobante', $receiptId)->delete();
+    }
+
+    public function deleteKardex(int $receiptId, DateTime $dateTime): void
+    {
+        $list = Kardex::with('concept')->where('IDComprobante', $receiptId)->get();
+
+        if ($list->isEmpty()) {
+            return;
+        }
+
+        $listConcepts = $list->pluck('concept')->unique();
+
+        foreach ($listConcepts as $concept) {
+            $this->reprocessWeightedAveragePrice($concept, $dateTime);
+        }
     }
 
     //--------------- Save Kardex ----------------

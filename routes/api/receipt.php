@@ -11,6 +11,7 @@ Route::middleware('auth')->group(function () {
         Route::post('receipt/{id}/export-pdf', [ReceiptController::class, 'exportToPdf']);
         Route::get('receipt/next-number', [ReceiptController::class, 'getNextNumber']);
         Route::post('receipt/{id}/quick-credit-note', [ReceiptController::class, 'createCreditNote']);
+        Route::delete('receipt/{id}', [ReceiptController::class, 'destroy']);
     });
 
     Route::apiResource('receipt',  ReceiptController::class)->only([
