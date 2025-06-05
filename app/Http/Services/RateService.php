@@ -39,7 +39,7 @@ class RateService extends Service
             }
 
             if ($country == 'py') {
-                if($rate['IvaDetalle'] == 'Gravado 10') $rate['default'] = true;
+                if($IvaCondition == 'EMPPY' && $rate['Iva'] == 10) $rate['default'] = true;
             }
 
         }
