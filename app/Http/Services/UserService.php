@@ -131,6 +131,9 @@ class UserService
             case 'uy':
                 $condicionIva = 'EMPUY';
                 break;
+            case 'py':
+                $condicionIva = 'EMPPY';
+                break;
             default:
                 $condicionIva = 'MO';
         }
