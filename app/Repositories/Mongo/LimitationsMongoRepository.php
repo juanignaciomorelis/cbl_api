@@ -85,7 +85,7 @@ class LimitationsMongoRepository {
         return $getUser;
     }
     
-    public function addLimitationUsage(string $limitation, $planId, int $usage = 1, $changeTotal = false){
+    public function addLimitationUsage(string $limitation, int $planId, int $usage = 1, bool $changeTotal = false, bool $isChildUserCreate = false){
         //Se agrega una validación para evitar que actualice si no es freemium
         if (!$changeTotal && !isset(config('limitations.plans')[$planId])) return 200;
         
@@ -120,7 +120,7 @@ class LimitationsMongoRepository {
         //Validacion para no pasarnos del maximo
         $count = $isMonthly ? $limitations[$limitation]['totals'][$this->date] : $limitations[$limitation]['totals'];
         $count = $relatedUses + $count;
-        throw_if(($count > $limitations[$limitation]['max']) && !$changeTotal, new ContabiliumException("LIMITATIONS_MAX_USAGE"));
+        if (!$isChildUserCreate) throw_if(($count > $limitations[$limitation]['max']) && !$changeTotal, new ContabiliumException("LIMITATIONS_MAX_USAGE"));
 
         $query->limitations = $limitations;
 

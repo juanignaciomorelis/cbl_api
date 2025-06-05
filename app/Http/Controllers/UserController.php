@@ -17,9 +17,11 @@ use App\Http\Services\UsuarioAdicionalService;
 use App\Repositories\Mongo\LimitationsMongoRepository;
 use App\Repositories\Mssql\UsuarioAddinRepository;
 use App\Enums\AddinsEnum;
+use \App\Traits\UserAddinsAndLimitationTrait;
 
 class UserController extends Controller
 {
+    use UserAddinsAndLimitationTrait;
 
     public function changePassword()
     {
@@ -182,38 +184,19 @@ class UserController extends Controller
         return response()->json(['userId' => $userId])->setStatusCode(200);
     }
     
-    public function viewAddins()
+    public function hasAddins()
     {
-        /*
-         * planes viejos usar cuit y addins?
-         * PLANES VIEJOS
-         * TABLA: USUARIOS->cantEmpresas
-         * exceedsCompanyLimit();
-         * -- Se observa que desde el admin al darle un addin extra se suma +1 en la columna cantEmpresas de la tabla Usuarios
-         * 
-         * Planes nuevos usar solo cuits
-         * PLANES NUEVOS
-         * $limitation->getLimitationUsages('cuits');
-         * -- Se especula que desde el admin por cada addin extra se suma +1 en limitations->cuit->max
-         * 
-         * TRAIT
-        */
-
-        $limitation = new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country());
-        $addin = new UsuarioAddinRepository(JWTAuth::id(), JWTAuth::country());
-
         $hasAddin = true;
 
-        if (!$limitation->getLimitationUsages('cuits') &&
-            !$addin->hasCountAddin(JWTAuth::user(), AddinsEnum::OneExtraCUIT, JWTAuth::planEndDate())){
-            $hasAddin = false;
-        } else {
+        if ($this->hasAddinOrLimitation(true)) {
             $userService = new UserService();
             $createChildUser = $userService->exceedsCompanyLimit(JWTAuth::country(), JWTAuth::id(), JWTAuth::parentId(), JWTAuth::plan());
-            
+
             if ($createChildUser) $hasAddin = false;
+        } else {
+            $hasAddin = false;
         }
-        
+
         return response()->json(['hasAddin' => $hasAddin])->setStatusCode(200);
     }
 }

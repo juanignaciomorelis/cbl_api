@@ -701,7 +701,7 @@ class UserService
             $inventoriesAdditionalUser->createSalePointAdditionalUser($inventory->IDInventario, $additionalUser->IDUsuarioAdicional);
 
             $limitations = new LimitationsMongoRepository($currentUser->IDUsuario, $payload->country);
-            $limitations->addLimitationUsage('cuits', $payload->planId);
+            $limitations->addLimitationUsage('cuits', $payload->planId, 1, false, true);
 
             $categoriesRepository = new CategoriesRepository($currentUser->IDUsuario, $payload->country);
             $categoriesRepository->createInitial();

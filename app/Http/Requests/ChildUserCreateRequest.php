@@ -5,18 +5,16 @@ namespace App\Http\Requests;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ContabiliumValidatorException;
 use App\Providers\Addons\Facades\JWTAuth;
-use App\Repositories\Mongo\LimitationsMongoRepository;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\Rules\Password;
-use App\Repositories\Mssql\UsuarioAddinRepository;
-use App\Enums\AddinsEnum;
 use \App\Traits\CuitTrait;
+use \App\Traits\UserAddinsAndLimitationTrait;
 
 class ChildUserCreateRequest extends FormRequest
 {
     use CuitTrait;
+    use UserAddinsAndLimitationTrait;
 
     public function authorize()
     {
@@ -42,14 +40,7 @@ class ChildUserCreateRequest extends FormRequest
 
     public function prepareForValidation()
     {
-        //Limitaciones
-        $limitation = new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country());
-        $addin = new UsuarioAddinRepository(JWTAuth::id(), JWTAuth::country());
-        
-        if (!$limitation->getLimitationUsages('cuits') &&
-            !$addin->hasCountAddin(JWTAuth::user(), AddinsEnum::OneExtraCUIT, JWTAuth::planEndDate())){
-            throw new ContabiliumException('LIMITATIONS_CUIT_MAX_USAGE');
-        }
+        $this->hasAddinOrLimitation();
     }
 
     public function rules()
