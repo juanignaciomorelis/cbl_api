@@ -8,6 +8,7 @@ use App\Models\UsuarioAddin;
 use App\Utilities\DateParser;
 use DateTime;
 use Illuminate\Database\Eloquent\Builder;
+use Carbon\Carbon;
 
 class UsuarioAddinRepository
 {   
@@ -58,6 +59,33 @@ class UsuarioAddinRepository
                     ->orWhereDate('FechaHasta', '>=', $planEndDate);
             })
             ->exists();
+    }
+    
+    public function hasCountAddin(Usuario $user, AddinsEnum $addinsEnum, DateTime $planEndDate) : int
+    {
+        $graceDays =  config($user->TieneDebitoAutomatico ? 'general.grace_days_debit' : 'general.grace_days');
+        $now = new DateTime;
+
+        $adjustedPlanEndDate = DateParser::subDays($planEndDate, $graceDays);
+        
+        return UsuarioAddin::where('Activo', true)
+                ->where('IDAddin', $addinsEnum->value)
+                ->where('FechaDesde', '<=', $now)
+                ->where(function($query) use ($now, $planEndDate, $graceDays) {
+                    $query->whereNull('FechaHasta')
+                            ->orWhere('FechaHasta', '>=', $now);
+
+                if ($planEndDate) {
+                    $datePlanEndDate = Carbon::parse($planEndDate);
+                    $dateEndGraceDays = $datePlanEndDate->copy()->addDays($graceDays);
+
+                    $query->orWhere(function($q) use ($datePlanEndDate, $dateEndGraceDays) {
+                        $q->where('FechaHasta', '>=', $datePlanEndDate)
+                          ->where('FechaHasta', '<=', $dateEndGraceDays);
+                    });
+                }
+            })
+            ->sum('Cantidad');
     }
 
 }

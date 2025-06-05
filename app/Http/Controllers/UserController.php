@@ -184,13 +184,35 @@ class UserController extends Controller
     
     public function viewAddins()
     {
+        /*
+         * planes viejos usar cuit y addins?
+         * PLANES VIEJOS
+         * TABLA: USUARIOS->cantEmpresas
+         * exceedsCompanyLimit();
+         * -- Se observa que desde el admin al darle un addin extra se suma +1 en la columna cantEmpresas de la tabla Usuarios
+         * 
+         * Planes nuevos usar solo cuits
+         * PLANES NUEVOS
+         * $limitation->getLimitationUsages('cuits');
+         * -- Se especula que desde el admin por cada addin extra se suma +1 en limitations->cuit->max
+         * 
+         * TRAIT
+        */
+
         $limitation = new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country());
         $addin = new UsuarioAddinRepository(JWTAuth::id(), JWTAuth::country());
 
-        $hasAddin = false;
-        
-        if ($limitation->getLimitationUsages('cuits') || $addin->hasAddin(JWTAuth::user(), AddinsEnum::OneExtraCUIT, JWTAuth::planEndDate()))
-            $hasAddin = true;
+        $hasAddin = true;
+
+        if (!$limitation->getLimitationUsages('cuits') &&
+            !$addin->hasCountAddin(JWTAuth::user(), AddinsEnum::OneExtraCUIT, JWTAuth::planEndDate())){
+            $hasAddin = false;
+        } else {
+            $userService = new UserService();
+            $createChildUser = $userService->exceedsCompanyLimit(JWTAuth::country(), JWTAuth::id(), JWTAuth::parentId(), JWTAuth::plan());
+            
+            if ($createChildUser) $hasAddin = false;
+        }
         
         return response()->json(['hasAddin' => $hasAddin])->setStatusCode(200);
     }

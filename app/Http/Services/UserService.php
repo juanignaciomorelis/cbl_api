@@ -771,12 +771,7 @@ class UserService
         }
     }
 
-    private function isFromLandingTelecom(Request $request)
-    {
-        return isset($request->promotion_code) && $request->promotion_code == "standard|partners|Lead|abierta|Telecom-arg";
-    }
-    
-    private function exceedsCompanyLimit($country, $userId, $parentId, $planId)
+    public function exceedsCompanyLimit($country, $userId, $parentId, $planId)
     {
         if (!$parentId && $planId < 100) {
             $numCompanies = Usuario::on($country)->where('IDUsuarioPadre', $userId)->where('Activo', true)->get();
@@ -788,5 +783,10 @@ class UserService
                 return true;
         }
         return false;
+    }
+
+    private function isFromLandingTelecom(Request $request)
+    {
+        return isset($request->promotion_code) && $request->promotion_code == "standard|partners|Lead|abierta|Telecom-arg";
     }
 }

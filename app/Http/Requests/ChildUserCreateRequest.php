@@ -47,7 +47,7 @@ class ChildUserCreateRequest extends FormRequest
         $addin = new UsuarioAddinRepository(JWTAuth::id(), JWTAuth::country());
         
         if (!$limitation->getLimitationUsages('cuits') &&
-            !$addin->hasAddin(JWTAuth::user(), AddinsEnum::OneExtraCUIT, JWTAuth::planEndDate())){
+            !$addin->hasCountAddin(JWTAuth::user(), AddinsEnum::OneExtraCUIT, JWTAuth::planEndDate())){
             throw new ContabiliumException('LIMITATIONS_CUIT_MAX_USAGE');
         }
     }
