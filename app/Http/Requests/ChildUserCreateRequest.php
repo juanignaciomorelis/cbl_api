@@ -10,12 +10,14 @@ use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Validation\Rule;
 use \App\Traits\CuitTrait;
 use \App\Traits\UserAddinsAndLimitationTrait;
+use \App\Traits\CheckPlanTrait;
 
 class ChildUserCreateRequest extends FormRequest
 {
     use CuitTrait;
     use UserAddinsAndLimitationTrait;
-
+    use CheckPlanTrait;
+    
     public function authorize()
     {
         if (!JWTAuth::parentId()
@@ -29,7 +31,8 @@ class ChildUserCreateRequest extends FormRequest
             || JWTAuth::hasPlan("Contable")
             || JWTAuth::hasPlan("Free")
             || JWTAuth::hasPlan("Standard")
-            || JWTAuth::hasPlan("Basic"))) //TODO: Validar plan basic
+            || JWTAuth::hasPlan("Basic")
+            || JWTAuth::hasPlan("Prueba")))
             return true;
     }
 
@@ -40,7 +43,8 @@ class ChildUserCreateRequest extends FormRequest
 
     public function prepareForValidation()
     {
-        $this->hasAddinOrLimitation();
+        if ($this->expiredPlan()) throw new ContabiliumException('USER_EXPIRED_PLAN');
+        if (!$this->hasAddinOrLimitation()) throw new ContabiliumException('LIMITATIONS_CUIT_MAX_USAGE');
     }
 
     public function rules()

@@ -10,7 +10,7 @@ use App\Exceptions\ContabiliumException;
 
 trait UserAddinsAndLimitationTrait
 {
-    public function hasAddinOrLimitation(bool $returnBool = false)
+    public function hasAddinOrLimitation()
     {
         //Limitaciones y addins
         $limitation = new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country());
@@ -23,12 +23,7 @@ trait UserAddinsAndLimitationTrait
         
         $hasAddinOrLimitation = true;
         
-        if ($cuitLimitation['totals'] >= $limitationAndAddins) {
-            if ($returnBool) 
-                $hasAddinOrLimitation = false;
-            else
-                throw new ContabiliumException('LIMITATIONS_CUIT_MAX_USAGE');
-        }
+        if ($cuitLimitation['totals'] >= $limitationAndAddins) $hasAddinOrLimitation = false;
 
         return $hasAddinOrLimitation;
     }

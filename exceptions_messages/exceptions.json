@@ -155,5 +155,6 @@
     "USER_CHILDUSER_INACTIVATE_LIMITATION_EXIST": "The user is disabled in limitations, please contact an administrator.",
     "USER_PARENT_DISTINCT": "This child user does not belong to the user of the logged-in session.",
     "USER_NAME_EXIST": "The bussines name entered already exists",
-    "USER_INTEGER_ERROR": "The cuit parameter must be numerical."
+    "USER_INTEGER_ERROR": "The cuit parameter must be numerical.",
+    "USER_EXPIRED_PLAN": "The plan is expired"
 }

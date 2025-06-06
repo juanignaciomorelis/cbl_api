@@ -5,15 +5,16 @@ namespace App\Http\Requests;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ContabiliumValidatorException;
 use App\Providers\Addons\Facades\JWTAuth;
-use App\Repositories\Mongo\LimitationsMongoRepository;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
-use \App\Traits\CuitTrait;
 use Illuminate\Support\Str;
+use \App\Traits\CuitTrait;
+use \App\Traits\CheckPlanTrait;
 
 class ChildUserInactivateRequest extends FormRequest
 {
     use CuitTrait;
+    use CheckPlanTrait;
 
     public function authorize()
     {
@@ -28,7 +29,8 @@ class ChildUserInactivateRequest extends FormRequest
             || JWTAuth::hasPlan("Contable")
             || JWTAuth::hasPlan("Free")
             || JWTAuth::hasPlan("Standard")
-            || JWTAuth::hasPlan("Basic"))) //TODO: Validar plan basic
+            || JWTAuth::hasPlan("Basic")
+            || JWTAuth::hasPlan("Prueba")))
             return true;
     }
 
@@ -39,6 +41,7 @@ class ChildUserInactivateRequest extends FormRequest
 
     public function prepareForValidation()
     {
+        if ($this->expiredPlan()) throw new ContabiliumException('USER_EXPIRED_PLAN');
         if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
         if(!$this->userId) throw new ContabiliumException("USER_ID_NOT_EXIST");
         if($this->userId == JWTAuth::id())throw new ContabiliumException('USER_CHILD_USER_AND_PARENTUSER_EQUAL');
