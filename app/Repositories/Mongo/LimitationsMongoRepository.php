@@ -103,7 +103,7 @@ class LimitationsMongoRepository {
             else $relatedUses = $this->relatedUses[$limitation]['totals'] ?? 0;
 
             //Verifico que no este pasado del maximo
-            throw_if(($relatedUses > $limitations[$limitation]['max']) && !$changeTotal, new ContabiliumException("LIMITATIONS_MAX_USAGE"));
+            if (!$isChildUserCreate) throw_if(($relatedUses > $limitations[$limitation]['max']) && !$changeTotal, new ContabiliumException("LIMITATIONS_MAX_USAGE"));
 
             //Quito la cantidad actual a los usos relacionados
             if ($isMonthly) $relatedUses = $relatedUses - $limitations[$limitation]['totals'][$this->date];
