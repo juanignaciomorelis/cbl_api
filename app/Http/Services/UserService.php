@@ -4,6 +4,7 @@ namespace App\Http\Services;
 
 use App\Models\Usuario;
 use App\Models\Permisos;
+use App\Models\UsuariosEmpresa;
 use App\Models\UsuarioView;
 use Illuminate\Support\Str;
 use App\Models\UsuarioAddin;
@@ -556,7 +557,7 @@ class UserService
         return $permissions;
     }
 
-    public function getAdditionalUsers($userId, $isAdditional, $aditionalId, $country, array $params)
+    public function getAdditionalUsers($userId, $isAdditional, $additionalId, $country, array $params)
     {
         try{
             $limit = isset($params['limit']) ? $params['limit']:null;
@@ -573,7 +574,7 @@ class UserService
             if($isAdditional && !$force) {
                 
                 $additionalUser = UsuariosAdicionales::on($country)->select($columns)
-                        ->where('IDUsuarioAdicional', $aditionalId)
+                        ->where('IDUsuarioAdicional', $additionalId)
                         ->first();
 
                 if($additionalUser->type != 'C')
@@ -585,7 +586,22 @@ class UserService
                 $result = $additionalUsers->get();
             }
 
-            return !$limit ? $result:collect($result)->paginate($limit);
+            //Se agrega un parametro para traer los usuarios adicionales en las empresas hijas que tengan permisos
+            $companies = UsuariosEmpresa::on($country)
+                ->join('UsuariosAdicionales as ua', 'UsuariosEmpresa.IDUsuarioAdicional', '=', 'ua.IDUsuarioAdicional')
+                ->where('UsuariosEmpresa.IDUsuario', $userId)
+                ->whereNotIn('ua.IDUsuarioAdicional', $result->pluck('idUserAdditional')->toArray())
+                ->select([
+                    'ua.IDUsuarioAdicional as idUserAdditional',
+                    'ua.Email as email',
+                    'ua.Tipo as type',
+                    'ua.Activo as active',
+                ])
+                ->get();
+
+            $result = $result->concat($companies)->sortBy('email')->values();;
+
+            return !$limit ? $result : collect($result)->paginate($limit);
         } catch (Exception $ex) {
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
