@@ -588,18 +588,20 @@ class UserService
 
             //Se agrega un parametro para traer los usuarios adicionales en las empresas hijas que tengan permisos
             $companies = UsuariosEmpresa::on($country)
-                ->join('UsuariosAdicionales as ua', 'UsuariosEmpresa.IDUsuarioAdicional', '=', 'ua.IDUsuarioAdicional')
-                ->where('UsuariosEmpresa.IDUsuario', $userId)
-                ->whereNotIn('ua.IDUsuarioAdicional', $result->pluck('idUserAdditional')->toArray())
-                ->select([
-                    'ua.IDUsuarioAdicional as idUserAdditional',
-                    'ua.Email as email',
-                    'ua.Tipo as type',
-                    'ua.Activo as active',
-                ])
+                ->where('IDUsuario', $userId)
+                ->select('IDUsuarioAdicional')
+                ->pluck('IDUsuarioAdicional');
+
+            $additionalUsers = UsuariosAdicionales::on($country)->select($columns)
+                ->whereIn('IDUsuarioAdicional', $companies)
+                ->where('Activo', true)
+                ->orderBy('Email')
                 ->get();
 
-            $result = $result->concat($companies)->sortBy('email')->values();;
+            $result = collect([$result, $additionalUsers])
+                ->unique('idUserAdditional')
+                ->sortBy('email')
+                ->values();
 
             return !$limit ? $result : collect($result)->paginate($limit);
         } catch (Exception $ex) {
