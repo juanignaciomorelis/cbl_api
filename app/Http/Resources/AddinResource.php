@@ -3,6 +3,7 @@
 namespace App\Http\Resources;
 
 use Illuminate\Http\Resources\Json\JsonResource;
+use Carbon\Carbon;
 
 class AddinResource extends JsonResource
 {
@@ -17,7 +18,7 @@ class AddinResource extends JsonResource
         return [
             'Title' => $this->Titulo,
             'AddinId' => $this->IDAddin,
-            'PlanEndDate' => $this->FechaHasta,
+            'PlanEndDate' => Carbon::parse($this->FechaHasta)->format('d/m/Y'),
             'Count' => $this->Cantidad,
             'Status' => $this->Activo
         ];
