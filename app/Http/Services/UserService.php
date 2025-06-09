@@ -600,7 +600,7 @@ class UserService
                     ->get();
 
                 $result = !$result->isEmpty() ?
-                    collect([$result, $additionalUsers])
+                    collect(...[$result, $additionalUsers])
                         ->unique('idUserAdditional')
                         ->sortBy('email')
                         ->values()
