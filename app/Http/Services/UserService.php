@@ -787,7 +787,12 @@ class UserService
     
     public function showAddin($userId, $id)
     {
-        return (new UsuarioAddinRepository())->showAddin($userId, $id);
+        $showAddin = (new UsuarioAddinRepository())->showAddin($userId, $id);
+        
+        if ($showAddin)
+            return $showAddin;
+        else
+            throw new ContabiliumException('USER_ADDIN_NOT_EXIST');
     }
 
     private function isFromLandingTelecom(Request $request)

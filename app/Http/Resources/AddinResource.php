@@ -16,11 +16,11 @@ class AddinResource extends JsonResource
     public function toArray($request)
     {
         return [
-            'Title' => $this->Titulo,
-            'AddinId' => $this->IDAddin,
-            'PlanEndDate' => Carbon::parse($this->FechaHasta)->format('d/m/Y'),
-            'Count' => $this->Cantidad,
-            'Status' => $this->Activo
+            'Title' => (string)$this->Titulo ?? '',
+            'AddinId' => (int)$this->IDAddin ?? '',
+            'PlanEndDate' => (string)Carbon::parse($this->FechaHasta)->format('d/m/Y') ?? '',
+            'Count' => (int)$this->Cantidad ?? 0,
+            'Status' => (bool)$this->Activo ?? false
         ];
     }
 }

@@ -156,5 +156,6 @@
     "USER_PARENT_DISTINCT": "This child user does not belong to the user of the logged-in session.",
     "USER_NAME_EXIST": "The bussines name entered already exists",
     "USER_INTEGER_ERROR": "The cuit parameter must be numerical.",
-    "USER_EXPIRED_PLAN": "The plan is expired"
+    "USER_EXPIRED_PLAN": "The plan is expired",
+    "USER_ADDIN_NOT_EXIST": "The addin doesn't exist"
 }
