@@ -570,7 +570,7 @@ class UserService
                     ->where('IDUsuario', $userId)
                     ->where('Activo', true)
                     ->orderBy('Email');
-            
+
             if($isAdditional && !$force) {
                 
                 $additionalUser = UsuariosAdicionales::on($country)->select($columns)
@@ -587,7 +587,7 @@ class UserService
             }
 
             //Se agrega un parametro para traer los usuarios adicionales en las empresas hijas que tengan permisos
-            if ($isAdditional && !$force  && $additionalUser->type == 'A') {
+            if (!$isAdditional || $additionalUser->type == 'A') {
                 $companies = UsuariosEmpresa::on($country)
                     ->where('IDUsuario', $userId)
                     ->select('IDUsuarioAdicional')
@@ -599,10 +599,12 @@ class UserService
                     ->orderBy('Email')
                     ->get();
 
-                $result = collect([$result, $additionalUsers])
-                    ->unique('idUserAdditional')
-                    ->sortBy('email')
-                    ->values();
+                $result = !$result->isEmpty() ?
+                    collect([$result, $additionalUsers])
+                        ->unique('idUserAdditional')
+                        ->sortBy('email')
+                        ->values()
+                    : $additionalUsers;
             }
 
             return !$limit ? $result : collect($result)->paginate($limit);
