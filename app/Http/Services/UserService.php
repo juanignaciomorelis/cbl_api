@@ -784,6 +784,11 @@ class UserService
         }
         return false;
     }
+    
+    public function showAddin($userId, $id)
+    {
+        return (new UsuarioAddinRepository())->showAddin($userId, $id);
+    }
 
     private function isFromLandingTelecom(Request $request)
     {

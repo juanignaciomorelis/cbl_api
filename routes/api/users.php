@@ -8,4 +8,5 @@ Route::get('/users/additionals', [UserController::class, 'showAdditionals'])->mi
 Route::post('/users/addChildUsers', [UserController::class, 'createChildUser'])->middleware(['auth']);
 Route::put('/users/inactivateChildUser/{userId?}', [UserController::class, 'inactivateChildUser'])->middleware(['auth']);
 Route::get('/users/hasAddins', [UserController::class, 'hasAddins'])->middleware(['auth']);
+Route::get('/users/showAddin/{addinId?}', [UserController::class, 'showAddin'])->middleware(['auth']);
 Route::get('/users/observations', [UserController::class, 'showObservations'])->middleware(['auth']);

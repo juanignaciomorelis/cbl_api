@@ -8,6 +8,7 @@ use App\Models\UsuarioAddin;
 use App\Utilities\DateParser;
 use DateTime;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Carbon\Carbon;
 
 class UsuarioAddinRepository
@@ -86,6 +87,23 @@ class UsuarioAddinRepository
                 }
             })
             ->sum('Cantidad');
+    }
+
+    public function showAddin(Usuario $user, int $addinId)
+    {
+        return UsuarioAddin::select(
+                'Addins.Titulo',
+                'UsuarioAddins.IDAddin',
+                'UsuarioAddins.FechaHasta',
+                DB::raw('SUM(UsuarioAddins.cantidad) OVER () AS Cantidad'),
+                'UsuarioAddins.Activo'
+                )
+                ->join('Addins', 'UsuarioAddins.IDAddin', '=', 'Addins.IDAddin')
+                ->where('UsuarioAddins.IDAddin', $addinId)
+                ->where('UsuarioAddins.Activo', true)
+                ->where('UsuarioAddins.FechaHasta', '>=', Carbon::now())
+                ->orderBy('UsuarioAddins.FechaAlta')
+                ->first();
     }
 
 }

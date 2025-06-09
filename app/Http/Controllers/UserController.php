@@ -8,6 +8,7 @@ use Illuminate\Http\Request;
 use App\Http\Services\JwtService;
 use App\Http\Services\UserService;
 use App\Http\Resources\AuthResource;
+use App\Http\Resources\AddinResource;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Http\Services\ValidationCodeService;
 use App\Http\Requests\ChildUserCreateRequest;
@@ -198,5 +199,11 @@ class UserController extends Controller
         }
 
         return response()->json(['hasAddin' => $hasAddin])->setStatusCode(200);
+    }
+    
+    public function showAddin(int $id)
+    {
+        $addin = (new UserService())->showAddin(JWTAuth::user(), $id);
+        return new AddinResource($addin);
     }
 }
