@@ -655,12 +655,6 @@ class UserService
             $salesPointRepository = new PuntosDeVentaRepository($user->IDUsuario, $payload->country);
             $salesPoint = $salesPointRepository->createFromRegister(1);
 
-            $salePointTwo = false;
-
-            if (str_starts_with((string)$payload->cuit, '30')) {
-                $salePointTwo = $salesPointRepository->createFromRegister(2, false);
-            }
-
             //Rubros
             $headingRepository = new HeadingRepository();
             $headingRepository->createHeadingWithIdUser($user->IDUsuario, $payload->userId);
@@ -690,9 +684,6 @@ class UserService
 
             $salePointsAdditionalUserRepository = new SalePointsAdditionalUsersRepository($payload->country);
             $salePointsAdditionalUserRepository->createSalePointAdditionalUser($salesPoint->IDPuntoVenta, $additionalUser->IDUsuarioAdicional);
-
-            if ($salePointTwo)
-                $salePointsAdditionalUserRepository->createSalePointAdditionalUser($salePointTwo->IDPuntoVenta, $additionalUser->IDUsuarioAdicional);
 
             $savingAdditionalUserBankRepository = new CajasUsuariosAdicionalesRepository($user->IDUsuario, $payload->country);
             $savingAdditionalUserBankRepository->createSavingBanks($checkouts->IDCaja, $additionalUser->IDUsuarioAdicional);
