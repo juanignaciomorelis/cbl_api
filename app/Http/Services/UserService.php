@@ -53,6 +53,25 @@ class UserService
         }
 
         $country = config('countries.name')[$request->input('country')];
+
+        switch($request->country) {
+            case 'cl':
+                $provincia_id = 243;
+                $city_id = 29816;
+                break;
+            case 'uy':
+                $provincia_id = 206;
+                $city_id = 29514;
+                break;
+            case 'py':
+                $provincia_id = 285;
+                $city_id = 29921;
+                break;
+            default:
+                $provincia_id = 2;
+                $city_id = 5003;
+                break;
+        }
         
         $provincia_id = is_null($request->input('provincia')) ? 2 : $request->input('provincia');
         $city_id = is_null($request->input('city')) ? 5003 : $request->input('city');
