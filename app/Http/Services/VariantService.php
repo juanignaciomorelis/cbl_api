@@ -35,16 +35,15 @@ class VariantService extends Service
     private int $limitationUsages;
     private int $available;
     
-    public function __construct(
-            public ProductService $productService,
+    public function __construct(public ProductService $productService,
             public ServiceConceptService $ServiceConceptService,
             public ConceptService $conceptService,
             public ConceptsRepository $conceptRepository,
             public VariantRepository $repositoryVariant,
             public AttributesRepository $repositoryAttribute,
             public PriceListRepository $priceList,
-            public OpnRedis $opnRedis
-            ){
+            public OpnRedis $opnRedis)
+    {
         $this->errors = [];
         $this->attributesSave = [];
 
@@ -58,7 +57,6 @@ class VariantService extends Service
             $this->available = $this->limitation->getLimitationUsages('skus');
             $this->freemium = true;
         }
-
         $this->limitationUsages = 0;
     }
     
@@ -530,13 +528,13 @@ class VariantService extends Service
             throw new ContabiliumException('CONCEPT_TYPE_DISTINCT');
         
         //traer conceptos hijos
-        $variants = Concept::where('IDConceptoPadre', $conceptId)->get();
-
+        $variants = Concept::where('IDConceptoPadre', $conceptId)->where('Estado', 'A')->get();
+        
         if(!$variants->toArray() && $force) $this->conceptRepository->deleteConcept($concept);
         if(!$variants->toArray() && !$force) throw new ContabiliumException('ENTITY_CHILD_NOT_FOUND');
 
         $hasInvoice = false;
-        
+
         //revisar que no tengan comprobantes y o facturas asignadas las variantes
         foreach($variants as $variant) {
             $conceptValidate = $this->conceptRepository->getConceptToDelete($variant->IDConcepto);
@@ -559,9 +557,16 @@ class VariantService extends Service
             if($attributes->toArray()) $attributes->each->delete(); //-- Se borra conceptAttributes
             
             //si No tienen se procede al borrado
-            foreach($variants as $variant){$this->conceptRepository->deleteConcept($variant);}
+            foreach($variants as $variant) {
+                $this->conceptRepository->deleteConcept($variant);
+            }
+
             $this->conceptRepository->deleteConcept($concept);
         }
+
+        //Limitaciones
+        if (JWTAuth::hasLimitations())
+            $this->limitation->subtractLimitationUsage('skus', JWTAuth::plan(), $variants->count() + 1); //Elimna usos
 
     }
     
@@ -621,17 +626,18 @@ class VariantService extends Service
         });
 
     }
-    
+
     private function hasPurchaseOrCombo($concept){
-        return $concept->purchaseRetail->toArray() ??
-               $concept->budgetDetail->toArray() ??
-               $concept->vouchersDetail->toArray() ??
-               $concept->saleOrderDetail->toArray() ??
-               $concept->paymentsDetail->toArray() ??
-               $concept->combo->toArray() ??
-               $concept->deliveryNoteDetail->toArray() ??
-               $concept->purchaseOrdersDetail->toArray() ??
-               [];
+        return !empty(
+                $concept->purchaseRetail ??
+                $concept->budgetDetail ??
+                $concept->vouchersDetail ??
+                $concept->saleOrderDetail ??
+                $concept->paymentsDetail ??
+                $concept->combo ??
+                $concept->deliveryNoteDetail ??
+                $concept->purchaseOrdersDetail
+                );
     }
 
     private function freeValidation(&$payload){
