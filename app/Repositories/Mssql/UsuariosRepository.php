@@ -43,7 +43,7 @@ class UsuariosRepository
                 });
 
         return $query->where([['Activo', $status],['EstaBloqueado', 0]])
-                ->orderBy('FechaAlta', 'asc')
+                ->orderBy('RazonSocial', 'asc')
                 ->get();
     }
 
