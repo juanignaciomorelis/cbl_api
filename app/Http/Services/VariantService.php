@@ -576,9 +576,13 @@ class VariantService extends Service
                 ->where('Estado', 'A')
                 ->get();
 
-        $getConcepts->chunk(config('concepts.variant.delete_chunk'))->each(function ($concepts) {
+        $variantsCount = 0;
+
+        $getConcepts->chunk(config('concepts.variant.delete_chunk'))->each(function ($concepts) use (&$variantsCount) {
 
             $variants = Concept::whereIn('IDConceptoPadre', $concepts->pluck('IDConcepto')->toArray())->get();
+
+            $variantsCount = $variants->count();
 
             $conceptValidate = Concept::with(['purchaseOrdersDetail', 'purchaseRetail', 'budgetDetail', 'vouchersDetail',
                     'saleOrderDetail', 'paymentsDetail', 'deliveryNoteDetail', 'combo'])
@@ -601,11 +605,11 @@ class VariantService extends Service
             if ($inactivateConcepts) {
                 //-- Si tienen comprobantes no se borra conceptAttributes
                 $inactivateConceptCollection = collect($inactivateConcepts);
-                
+
                 Concept::whereIn('IDConcepto', $inactivateConceptCollection->pluck('IDConcepto')->toArray())->update(['Estado' => 'I']);
                 Concept::whereIn('IDConcepto', $inactivateConceptCollection->pluck('IDConceptoPadre')->toArray())->update(['Estado' => 'I']);
             } 
-            
+
             if ($activeConcepts) {
 
                 //traer conceptosAtributos
@@ -615,7 +619,7 @@ class VariantService extends Service
                 foreach($activeConcepts as $variant){
                     $this->conceptRepository->deleteConcept($variant);
                 }
-                
+
                 foreach($concepts as $concept){
                     if(!in_array($concept->IDConcepto, collect($inactivateConcepts)->pluck('IDConceptoPadre')->toArray()))
                             $this->conceptRepository->deleteConcept($concept);
@@ -624,6 +628,10 @@ class VariantService extends Service
             }
             
         });
+
+        //Limitaciones
+        if (JWTAuth::hasLimitations() && $getConcepts->count() > 0)
+            $this->limitation->subtractLimitationUsage('skus', JWTAuth::plan(), $getConcepts->count() + $variantsCount); //Elimna usos
 
     }
 
