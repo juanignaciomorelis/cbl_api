@@ -32,6 +32,7 @@ return [
         "PrecioFinal" => "finalPrice",
         "CodigoBarras" => "barcode",
         "IDConceptoPadre" => "parentConceptId",
+        "IDTasaIva" => "ivaRateId"
     ],
     "map" => [
         "Nombre" => "name",

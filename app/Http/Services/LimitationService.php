@@ -55,26 +55,28 @@ class LimitationService
         $result = [];
         $hasChild = false;
         $limitationsType = config('limitations.type');
+        
+        $parentUser = ['IDUsuario' => $this->userId, 'Activo' => 1];
 
         if ($withChild) {
             //Se obtienen usuarios hijos
             $childUsers = Usuario::on($this->country)
-                    ->select(['IDUsuario'])
+                    ->select(['IDUsuario', 'Activo'])
                     ->where('IDUsuarioPadre', $this->userId)
                     ->get();
 
-            $users = $childUsers->pluck('IDUsuario')->toArray();
+            $users = $childUsers->toArray();
 
-            array_unshift($users, $this->userId);
+            array_unshift($users, $parentUser);
         } else {
-          $users[] = $this->userId;
+          $users[] = $parentUser;
         }
 
         $userCount = 1;
 
-        foreach($users as $userId){
+        foreach($users as $user){
             if($userCount > 1) $hasChild = true; //La limitacion tiene empresa hija
-            $result[] = $this->limitationPerUser($type, $limitationsType, $userId, $planId, $hasChild);
+            $result[] = $this->limitationPerUser($type, $limitationsType, $user['IDUsuario'], $planId, $hasChild, $user['Activo']);
             $userCount++;
         }
 
@@ -493,7 +495,7 @@ class LimitationService
         }
     }
     
-    private function limitationPerUser($type, $limitationsType, $userId, $planId, $hasChild) {
+    private function limitationPerUser($type, $limitationsType, $userId, $planId, $hasChild, $activeUser) {
 
         //Comprobantes
         if(in_array($limitationsType[4], $type ?? []) || $type == null) {
@@ -557,12 +559,17 @@ class LimitationService
         //Cuit adicionales
         if (!$hasChild && in_array($limitationsType[2], $type ?? []) || $type == null) {
             $aditionalCuitCount = Usuario::on($this->country)
-                    ->where('IDUsuarioPadre', $userId)
-                    ->where('Activo', true)
-                    ->count();
+                ->where(function ($query) use ($userId) {
+                    $query->where('IDUsuario', $userId)->orWhere('IDUsuarioPadre', $userId);
+                })
+                ->where('Activo', true)
+                ->count();
 
             $this->limitationRepository->synchronizeLimitations('cuits', $aditionalCuitCount, $userId, $planId);
         }
+        
+        //Usuario inactivo
+        if(!$activeUser) $this->limitationRepository->synchronizeLimitations('inactive', 0, $userId, $planId);
 
         return ['users' => [
                             $userId => [

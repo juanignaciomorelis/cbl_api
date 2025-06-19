@@ -585,17 +585,25 @@ class UserService
 
             $columns = ['IDUsuarioAdicional AS idUserAdditional', 'Email AS email', 'Tipo as type', 'Activo as active'];
             
-            $additionalUser = UsuariosAdicionales::on($country)->select($columns)->where('IDUsuarioAdicional', $aditionalId)->first();
+            //Consulta lazy loading: No consume recursos hasta no ejecutarse (get, first, find)
+            $additionalUsers = UsuariosAdicionales::on($country)->select($columns)
+                    ->where('IDUsuario', $userId)
+                    ->where('Activo', true)
+                    ->orderBy('Email');
             
             if($isAdditional && !$force) {
+                
+                $additionalUser = UsuariosAdicionales::on($country)->select($columns)
+                        ->where('IDUsuarioAdicional', $aditionalId)
+                        ->first();
 
                 if($additionalUser->type != 'C')
-                    $result = UsuariosAdicionales::on($country)->select($columns)->where('IDUsuario', $userId)->get();
+                    $result = $additionalUsers->get();
                 else
                     $result = $additionalUser;
 
             } else {
-                $result = UsuariosAdicionales::on($country)->select($columns)->where('IDUsuario', $userId)->get();
+                $result = $additionalUsers->get();
             }
 
             return !$limit ? $result:collect($result)->paginate($limit);

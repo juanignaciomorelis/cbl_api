@@ -26,6 +26,12 @@ return [
 		'ar' => '$',
 		'cl' => 'CLP',
 		'uy' => 'UYU'
-	]
+	],
+    
+        'url' => [
+            'ar' => '.com',
+            'cl' => '.cl',
+            'uy' => '.com.uy'
+        ]
 
 ];
