@@ -266,6 +266,28 @@ class LimitationService
 
         return response(null, 200);
     }
+    
+    public function inactivateChildUser(int $parentId)
+    {
+        //Inactivar usuario hijo
+        $childUserQuery = $this->getLimitation($this->planId);
+        $childUserQuery->parentId = $parentId;
+        $childUserQuery->inactive = true;
+        $childUserQuery->save();
+        
+        //Descontar un cuit al usuario padre
+        $parentUserQuery = $this->limitationRepository->getLimitationWithUserId($parentId);
+
+        if(!$parentUserQuery) $this->limitationRepository->createUserLimitation($this->planId, $parentId);
+        
+        $parentUserCuitTotal = $parentUserQuery->limitations['cuits']['totals'];
+        
+        $totalCount = $parentUserCuitTotal > 0 ? $parentUserQuery->limitations['cuits']['totals'] - 1 : 0;
+        
+        $this->limitationRepository->synchronizeLimitations('cuits', $totalCount, $parentId, $this->planId);
+        
+        return true;
+    }
 
     private function getIntegrations() {
         $integrations = new IntegrationRepository($this->userId, $this->country);

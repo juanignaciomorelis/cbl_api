@@ -8,12 +8,21 @@ use Illuminate\Http\Request;
 use App\Http\Services\JwtService;
 use App\Http\Services\UserService;
 use App\Http\Resources\AuthResource;
+use App\Http\Resources\AddinResource;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Http\Services\ValidationCodeService;
-
+use App\Http\Requests\ChildUserCreateRequest;
+use App\Http\Requests\ChildUserInactivateRequest;
+use App\Http\Services\LimitationService;
+use App\Http\Services\UsuarioAdicionalService;
+use App\Repositories\Mongo\LimitationsMongoRepository;
+use App\Repositories\Mssql\UsuarioAddinRepository;
+use App\Enums\AddinsEnum;
+use \App\Traits\UserAddinsAndLimitationTrait;
 
 class UserController extends Controller
 {
+    use UserAddinsAndLimitationTrait;
 
     public function changePassword()
     {
@@ -136,5 +145,65 @@ class UserController extends Controller
     public function showObservations() {
         $userService = new UserService();
         return $userService->getObservations(JWTAuth::country(), JWTAuth::id());
+    }
+    
+    public function createChildUser(ChildUserCreateRequest $request)
+    {
+        $payload = $request->merge([
+            'country'  => JWTAuth::country(),
+            'userId'   => JWTAuth::id(),
+            'parentId' => JWTAuth::parentId(),
+            'planId'   => JWTAuth::plan()
+        ]);
+
+        $payload->cuit = (string)$payload->cuit;
+        
+        $userService = new UserService();
+        $createChildUser = $userService->createChildUser($payload);
+
+        return response()->json(['userId' => $createChildUser])->setStatusCode(201);
+    }
+    
+    public function inactivateChildUser(ChildUserInactivateRequest $request, int $userId)
+    {
+        $payload = $request->merge([
+            'userId'   => JWTAuth::id(),
+            'country'  => JWTAuth::country(),
+            'userName' => JWTAuth::name(),
+            'putUserId' => $userId
+        ]);
+
+        $userService = new UserService();
+        $userService->inactivateChildUser($payload);
+
+        $limitations = new LimitationService($userId, JWTAuth::country(), JWTAuth::plan());
+        $limitations->inactivateChildUser(JWTAuth::id());
+
+        $additionalUserService = new UsuarioAdicionalService(JWTAuth::country());
+        $additionalUserService->inactivateAdditionalUsers($userId);
+
+        return response()->json(['userId' => $userId])->setStatusCode(200);
+    }
+    
+    public function hasAddins()
+    {
+        $hasAddin = true;
+
+        if ($this->hasAddinOrLimitation(true)) {
+            $userService = new UserService();
+            $createChildUser = $userService->exceedsCompanyLimit(JWTAuth::country(), JWTAuth::id(), JWTAuth::parentId(), JWTAuth::plan());
+
+            if ($createChildUser) $hasAddin = false;
+        } else {
+            $hasAddin = false;
+        }
+
+        return response()->json(['hasAddin' => $hasAddin])->setStatusCode(200);
+    }
+    
+    public function showAddin(int $id)
+    {
+        $addin = (new UserService())->showAddin(JWTAuth::user(), $id);
+        return new AddinResource($addin);
     }
 }

@@ -16,19 +16,20 @@ class UsuarioEmpresaRepository
         $this->country = $country;
     }
 
-    public function companiesList()
-    {
-        $query = 
-        'SELECT u.IDUsuario, u.RazonSocial 
-        FROM UsuariosEmpresa ue 
-        inner join Usuarios u on u.IDUsuario = ue.IDUsuario 
-        where ue.IDUsuarioAdicional = ' . $this->user_id . '
-        AND u.Activo = 1
-        AND u.EstaBloqueado = 0;';
-        
-        return DB::connection($this->country)->select($query);
+    public function companiesList($userID, $status, $loggedCompanyView)
+    {       
+        $query = UsuariosEmpresa::where('IDUsuarioAdicional', $this->user_id)
+                 ->when(!$loggedCompanyView, function ($q) use ($userID) {
+                     $q->where('IDUsuario', '<>', $userID);
+                 })
+                 ->whereHas('usuario', function ($q) use ($status) {
+                     $q->where('Activo', $status)
+                       ->where('EstaBloqueado', 0);
+                 })
+                 ->get();
+                
+        return $query;
     }
-
 
     public function getCompaniesData()
     {
@@ -58,5 +59,13 @@ class UsuarioEmpresaRepository
         AND u.EstaBloqueado = 0;';
         
         return DB::connection($this->country)->select($query);
+    }
+    
+    public function createUserCompany($additionalUserId)
+    {
+        UsuariosEmpresa::on()->create([
+            'IDUsuario' => $this->user_id,
+            'IDUsuarioAdicional' => $additionalUserId
+        ]);
     }
 }

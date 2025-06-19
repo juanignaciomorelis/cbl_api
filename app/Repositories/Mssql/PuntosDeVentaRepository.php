@@ -17,7 +17,7 @@ class PuntosDeVentaRepository
         $this->country = $country;
     }
 
-    public function createFromRegister($punto)
+    public function createFromRegister($punto, $default = true)
     {
         $now = date('Y-m-d H:i:s');
 
@@ -25,7 +25,7 @@ class PuntosDeVentaRepository
             'IDUsuario' => $this->user_id,
             'Punto' => $punto,
             'FechaAlta' => $now,
-            'PorDefecto' => true,
+            'PorDefecto' => $default,
             'PorDefectoIntegraciones' => true
         ]);
     }
