@@ -307,7 +307,23 @@ class BudgetPdfService {
         
         $squareLetter = (JWTAuth::country() == 'cl') ? 'C' : 'X';
 
-        $documentType = (JWTAuth::country() != 'ar') ? 'RUT' : 'CUIT';
+        $documentType = '';
+        switch(JWTAuth::country()) {
+            case 'cl':
+            case 'uy':
+                $documentType = 'RUT';
+                break;
+            case 'py':
+                $documentType = 'RUC';
+                break;
+            default:
+                $documentType = 'CUIT';
+                break;
+
+        }
+
+        //$documentType = (JWTAuth::country() != 'ar') ? 'RUT' : 'CUIT';
+        
         $budgetName = (JWTAuth::country() == 'cl') ? 'Cotización' : 'Presupuesto';
         $startActivities = (JWTAuth::country() == 'ar') ? "<p>Inicio de actividades: ".$header['user']['startActivities']."</p>": '';
         
