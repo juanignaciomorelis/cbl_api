@@ -54,6 +54,9 @@ class UserService
 
         $country = config('countries.name')[$request->input('country')];
 
+        $city_id = 5003;
+        $provincia_id = 2;
+
         switch($request->country) {
             case 'cl':
                 $provincia_id = 243;
@@ -74,7 +77,7 @@ class UserService
         }
         
         $provincia_id = is_null($request->input('provincia')) ? 2 : $request->input('provincia');
-        $city_id = is_null($request->input('city')) ? 5003 : $request->input('city');
+        //$city_id = is_null($request->input('city')) ? 5003 : $request->input('city');
         $jurisdiccion_id = $provincia_id;
         $telefono = !is_null($request->input('phone')) ? $request->input('phone') : '';
 
