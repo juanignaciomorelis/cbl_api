@@ -76,7 +76,7 @@ class UserService
                 break;
         }
         
-        $provincia_id = is_null($request->input('provincia')) ? 2 : $request->input('provincia');
+        //$provincia_id = is_null($request->input('provincia')) ? 2 : $request->input('provincia');
         //$city_id = is_null($request->input('city')) ? 5003 : $request->input('city');
         $jurisdiccion_id = $provincia_id;
         $telefono = !is_null($request->input('phone')) ? $request->input('phone') : '';
