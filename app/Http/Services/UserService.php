@@ -53,9 +53,31 @@ class UserService
         }
 
         $country = config('countries.name')[$request->input('country')];
+
+        $city_id = 5003;
+        $provincia_id = 2;
+
+        switch($request->country) {
+            case 'cl':
+                $provincia_id = 243;
+                $city_id = 29816;
+                break;
+            case 'uy':
+                $provincia_id = 206;
+                $city_id = 29514;
+                break;
+            case 'py':
+                $provincia_id = 285;
+                $city_id = 29921;
+                break;
+            default:
+                $provincia_id = 2;
+                $city_id = 5003;
+                break;
+        }
         
-        $provincia_id = is_null($request->input('provincia')) ? 2 : $request->input('provincia');
-        $city_id = is_null($request->input('city')) ? 5003 : $request->input('city');
+        //$provincia_id = is_null($request->input('provincia')) ? 2 : $request->input('provincia');
+        //$city_id = is_null($request->input('city')) ? 5003 : $request->input('city');
         $jurisdiccion_id = $provincia_id;
         $telefono = !is_null($request->input('phone')) ? $request->input('phone') : '';
 
@@ -130,6 +152,9 @@ class UserService
                 break;
             case 'uy':
                 $condicionIva = 'EMPUY';
+                break;
+            case 'py':
+                $condicionIva = 'EMPPY';
                 break;
             default:
                 $condicionIva = 'MO';
