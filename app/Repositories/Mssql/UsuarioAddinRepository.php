@@ -64,11 +64,9 @@ class UsuarioAddinRepository
     
     public function hasCountAddin(Usuario $user, AddinsEnum $addinsEnum, DateTime $planEndDate) : int
     {
-        $graceDays =  config($user->TieneDebitoAutomatico ? 'general.grace_days_debit' : 'general.grace_days');
+        $graceDays = config($user->TieneDebitoAutomatico ? 'general.grace_days_debit' : 'general.grace_days');
         $now = new DateTime;
 
-        $adjustedPlanEndDate = DateParser::subDays($planEndDate, $graceDays);
-        
         return UsuarioAddin::where('Activo', true)
                 ->where('IDAddin', $addinsEnum->value)
                 ->where('FechaDesde', '<=', $now)
@@ -76,7 +74,6 @@ class UsuarioAddinRepository
                     $query->whereNull('FechaHasta')
                             ->orWhere('FechaHasta', '>=', $now);
 
-                if ($planEndDate) {
                     $datePlanEndDate = Carbon::parse($planEndDate);
                     $dateEndGraceDays = $datePlanEndDate->copy()->addDays($graceDays);
 
@@ -84,9 +81,8 @@ class UsuarioAddinRepository
                         $q->where('FechaHasta', '>=', $datePlanEndDate)
                           ->where('FechaHasta', '<=', $dateEndGraceDays);
                     });
-                }
-            })
-            ->sum('Cantidad');
+                })
+                ->sum('Cantidad');
     }
 
     public function showAddin(Usuario $user, int $addinId)

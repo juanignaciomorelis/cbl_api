@@ -8,30 +8,19 @@ use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Support\Str;
+use App\Traits\ChildUserAuthorizeTrait;
 use \App\Traits\CuitTrait;
 use \App\Traits\CheckPlanTrait;
 
 class ChildUserInactivateRequest extends FormRequest
 {
+    use ChildUserAuthorizeTrait;
     use CuitTrait;
     use CheckPlanTrait;
 
     public function authorize()
     {
-        if (!JWTAuth::parentId()
-            && JWTAuth::type() === 'A'
-            && !JWTAuth::isAditional()
-            && (JWTAuth::hasPlan("Enterprise")
-            || JWTAuth::hasPlan("Full")
-            || JWTAuth::hasPlan("FullNew")
-            || JWTAuth::hasPlan("Pro")
-            || JWTAuth::hasPlan("ProNew")
-            || JWTAuth::hasPlan("Contable")
-            || JWTAuth::hasPlan("Free")
-            || JWTAuth::hasPlan("Standard")
-            || JWTAuth::hasPlan("Basic")
-            || JWTAuth::hasPlan("Prueba")))
-            return true;
+        return $this->childUserAuth();
     }
 
     protected function failedAuthorization()

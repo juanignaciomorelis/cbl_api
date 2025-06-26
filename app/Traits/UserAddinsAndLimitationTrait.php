@@ -20,12 +20,7 @@ trait UserAddinsAndLimitationTrait
         $addinsCount = $addin->hasCountAddin(JWTAuth::user(), AddinsEnum::OneExtraCUIT, JWTAuth::planEndDate());
 
         $limitationAndAddins = $cuitLimitation['max'] + $addinsCount;
-        
-        $hasAddinOrLimitation = true;
-        
-        if ($cuitLimitation['totals'] >= $limitationAndAddins) $hasAddinOrLimitation = false;
 
-        return $hasAddinOrLimitation;
+        return $cuitLimitation['totals'] < $limitationAndAddins;
     }
-
 }
