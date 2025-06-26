@@ -161,6 +161,20 @@ return [
             // 'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
         ],
 
+        //BASE DE DATOS PARA PARAGUAY
+        'py' => [
+            'driver' => 'sqlsrv',
+            'url' => env('DATABASE_URL_PY'),
+            'host' => env('DB_HOST_PY', 'localhost'),
+            'port' => env('DB_PORT_PY', '1433'),
+            'database' => env('DB_DATABASE_PY', 'forge'),
+            'username' => env('DB_USERNAME_PY', 'forge'),
+            'password' => env('DB_PASSWORD_PY', ''),
+            'charset' => 'utf8',
+            'prefix' => '',
+            'prefix_indexes' => true,
+        ],
+
     ],
 
     /*
@@ -215,6 +229,15 @@ return [
             'password' => env('REDIS_PASSWORD_UY', ''),
             'port'     => env('REDIS_PORT_UY', '6379'),
             'database' => env('REDIS_DB_UY', '0'),
+        ],
+
+        #Redis Paraguay
+        'py' => [
+            'host' => env('REDIS_HOST_PY', '127.0.0.1'),
+            'username' => env('REDIS_USERNAME_PY', ''),
+            'password' => env('REDIS_PASSWORD_PY', ''),
+            'port'     => env('REDIS_PORT_PY', '6379'),
+            'database' => env('REDIS_DB_PY]', '0'),
         ],
 
         'cache' => [
