@@ -51,7 +51,7 @@ class ConceptService extends Service
         $this->defaultLimit($queryParams['limit'] ?? null);
         $concepts = $this->repository->getConcepts($queryParams)->get();
 
-        if (isset($queryParams['person'])) {
+        if (isset($queryParams['person']) && JWTAuth::plan() != 99) {
             $persona = Persona::where('IDPersona', $queryParams['person'])->first();
             
             if ($persona->priceList && $persona->priceList->Activa) {
