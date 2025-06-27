@@ -23,6 +23,8 @@ use App\Repositories\Mssql\KardexRepository;
 use App\Repositories\Mssql\PriceHistoricalRepository;
 use App\Repositories\Mssql\PriceListRepository;
 use App\Traits\ConceptTrait;
+use App\Models\Persona;
+use App\Models\ConceptPrice;
 
 class ConceptService extends Service
 {
@@ -47,12 +49,28 @@ class ConceptService extends Service
     public function filter($queryParams)
     {
         $this->defaultLimit($queryParams['limit'] ?? null);
-        $query = $this->repository->getConcepts($queryParams);
+        $concepts = $this->repository->getConcepts($queryParams)->get();
+
+        if (isset($queryParams['person'])) {
+            $persona = Persona::where('IDPersona', $queryParams['person'])->first();
+            
+            if ($persona->priceList) {
+                foreach($concepts as $id => $concept) {
+                    $price = ConceptPrice::select('Precio', 'PrecioFinal')
+                            ->where('IDListaPrecios', $persona->priceList->IDListaPrecio)
+                            ->where('IDConceptos', $concept->IDConcepto)
+                            ->first();
+
+                    //$concepts[$id]->Precio = $price->Precio;
+                    $concepts[$id]->PrecioUnitario = $price->PrecioFinal;
+                }
+            }
+        }
 
         if ($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
-            return $query->paginate($this->limit);
+            return $concepts->paginate($this->limit);
 
-        return $query->limit($this->limit)->get();
+        return $concepts->take($this->limit);
     }
     
     public function deleteConcept($id){
