@@ -62,8 +62,8 @@ class ConceptService extends Service
                             ->where('IDConceptos', $concept->IDConcepto)
                             ->first();
 
-                    //$concepts[$id]->Precio = $price->Precio;
-                    $concepts[$id]->PrecioUnitario = $price->PrecioFinal;
+                    $concepts[$id]->PrecioUnitario = $price->Precio;
+                    $concepts[$id]->PrecioFinal = $price->PrecioFinal;
                 }
 
             }
