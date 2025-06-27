@@ -54,7 +54,8 @@ class ConceptService extends Service
         if (isset($queryParams['person'])) {
             $persona = Persona::where('IDPersona', $queryParams['person'])->first();
             
-            if ($persona->priceList) {
+            if ($persona->priceList && $persona->priceList->Activa) {
+
                 foreach($concepts as $id => $concept) {
                     $price = ConceptPrice::select('Precio', 'PrecioFinal')
                             ->where('IDListaPrecios', $persona->priceList->IDListaPrecio)
@@ -64,6 +65,7 @@ class ConceptService extends Service
                     //$concepts[$id]->Precio = $price->Precio;
                     $concepts[$id]->PrecioUnitario = $price->PrecioFinal;
                 }
+
             }
         }
 
