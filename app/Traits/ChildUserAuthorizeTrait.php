@@ -6,22 +6,25 @@ use App\Providers\Addons\Facades\JWTAuth;
 
 trait ChildUserAuthorizeTrait
 {
-    public function childUserAuth()
+    private static $allowedPlans = [
+        'Enterprise',
+        'Full',
+        'FullNew',
+        'Pro',
+        'ProNew',
+        'Contable',
+        'Free',
+        'Standard',
+        'Basic',
+        'Prueba'
+        ];
+    
+    public function childUserAuth(): bool
     {
         if (!JWTAuth::parentId()
             && JWTAuth::type() === 'A'
             && !JWTAuth::isAditional()
-            && (JWTAuth::hasPlan("Enterprise")
-                || JWTAuth::hasPlan("Full")
-                || JWTAuth::hasPlan("FullNew")
-                || JWTAuth::hasPlan("Pro")
-                || JWTAuth::hasPlan("ProNew")
-                || JWTAuth::hasPlan("Contable")
-                || JWTAuth::hasPlan("Free")
-                || JWTAuth::hasPlan("Standard")
-                || JWTAuth::hasPlan("Basic")
-                || JWTAuth::hasPlan("Prueba"))
-            )
+            && (JWTAuth::hasPlan(self::$allowedPlans)))
             return true;
     }
 }
