@@ -93,7 +93,7 @@ class BudgetDetailedExport implements FromCollection, WithHeadings, WithEvents, 
                 $budgetItem['numero'] = $budget->Numero;
                 $budgetItem['razon'] = strtoupper($budget->person->RazonSocial);
                 $budgetItem['fecha'] =  $budget->FechaAlta->format('d/m/Y');
-                $budgetItem['estado'] =  config('budget.' . $budget->Estado);
+                $budgetItem['estado'] =  config('budget.state.' . $budget->Estado);
                 $budgetItem['nombre'] =  $budget->Nombre;
                 $budgetItem['validez'] =  $budget->FechaValidez->format('d/m/Y');
                 $budgetItem['pago'] =  $budget->saleCondition->Nombre;

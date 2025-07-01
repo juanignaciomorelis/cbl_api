@@ -4,6 +4,7 @@ namespace App\Traits;
 
 use Illuminate\Support\Facades\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 /*
  * Trait para manipular archivos
@@ -18,8 +19,8 @@ trait fileManagementTrait{
         $url = $this->getUrl($type);
 
         $logoUrl = $url . '/files/usuarios/' . $idUserLogo;
-
-        return $this->SanitizeUrlApi($logoUrl, $country, $type);
+        return 'http://master.contabilium.com/files/usuarios/3385.png';
+        //return $this->SanitizeUrlApi($logoUrl, $country, $type);
     }
 
     /*
@@ -54,6 +55,26 @@ trait fileManagementTrait{
         
         return $tempFile;
 
+    }
+    
+    public function sanitizeFileName($name)
+    {
+        $fileName = Str::upper($name); //todo a mayuscula
+
+        $fileName = strtr($fileName, [
+            'Á' => 'A', 'É' => 'E', 'Í' => 'I', 'Ó' => 'O', 'Ú' => 'U',
+            'À' => 'A', 'È' => 'E', 'Ì' => 'I', 'Ò' => 'O', 'Ù' => 'U',
+            'Ä' => 'A', 'Ë' => 'E', 'Ï' => 'I', 'Ö' => 'O', 'Ü' => 'U',
+            'Ñ' => 'N', 'Ç' => 'C'
+        ]); //Reemplazar tildes
+
+        $fileName = preg_replace('/[^A-Z0-9 ]/', '', $fileName); //Elimina caracteres especiales
+
+        $fileName = Str::replace(' ', '_', $fileName); //Reemplaza espacios por guion bajo
+
+        $fileName = preg_replace('/_+/', '_', $fileName); //Elimina guiones bajos seguidos
+
+        return $fileName;
     }
 
     private function getUrl($type){
