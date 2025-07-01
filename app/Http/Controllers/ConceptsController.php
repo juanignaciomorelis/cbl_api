@@ -2,14 +2,10 @@
 namespace App\Http\Controllers;
 
 use Exception;
-use App\Contracts\Concept;
 use App\Http\Requests\ConceptRequest;
 use App\Http\Services\ConceptService;
 use App\Http\Resources\ConceptResource;
-use App\Models\Concept as ConceptModel;
-use App\Exceptions\ContabiliumException;
 use App\Http\Requests\ComboRequest;
-use App\Providers\Addons\Facades\JWTAuth;
 use App\Http\Requests\ConceptDeleteRequest;
 use App\Http\Requests\ConceptParameterRequest;
 use App\Http\Requests\ProductRequest;
@@ -18,7 +14,6 @@ use App\Http\Resources\Collection\ConceptCollection;
 use App\Http\Services\ComboService;
 use App\Http\Services\ProductService;
 use App\Http\Services\ServiceConceptService;
-use Illuminate\Support\Facades\Log; //log de errores
 
 class ConceptsController extends Controller
 {
@@ -28,9 +23,8 @@ class ConceptsController extends Controller
         public ProductService $product,
         public ServiceConceptService $service,
         public ComboService $combo,
-        ){
-        if(JWTAuth::hasRole(2) || JWTAuth::hasPermission([38,39])) return true;
-        else throw new ContabiliumException('UNAUTHORIZED');
+        )
+        {
     }
 
     public function filter(ConceptParameterRequest $request){
