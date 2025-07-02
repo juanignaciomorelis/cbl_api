@@ -3,8 +3,7 @@ name: Build and Deploy to ECR
 on:
   push:
     branches:
-      - stage
-      - feat/cicd-cbl-api
+      - 'stage-*'
 
 env:
   AWS_REGION: "us-west-2"
