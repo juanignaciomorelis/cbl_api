@@ -10,7 +10,7 @@ use App\Traits\fileManagementTrait;
 class ElasticMailService extends Service
 {
     use fileManagementTrait;
-    
+
     private $emails;
     private $to;
 
@@ -29,9 +29,10 @@ class ElasticMailService extends Service
                         $this->uploadFile($headers['entity'], 
                         $headers['id'] ?? rand(1, 100), 
                         $headers['filetype'] ?? $headers['file']->getClientMimeType(), 
-                        $headers['file'])
-                        );
-            
+                        $headers['file'],
+                        $headers['fileName'] ?? '')
+                );
+
                 if ($uploadFile->success) {
                     $fileID = $uploadFile->data->fileid;
                 } else {
@@ -70,7 +71,7 @@ class ElasticMailService extends Service
             echo $ex->getMessage();
         }
     }
-    
+
     public function listFiles(){
         //Header del correo
         $post = [
@@ -80,7 +81,7 @@ class ElasticMailService extends Service
 
         return $this->execCurl(config('elasticmail.endpoint.listFile'), $post);
     }
-    
+
     private function excecTTL($count, $userId, $country)
     {
         $redis = new ElasticMailRedis($userId, $country);
@@ -106,7 +107,7 @@ class ElasticMailService extends Service
 
         return $result;
     }
-    
+
     private function createMailsTo($countTotalMail)
     {
         $mails = explode(", ", $this->emails);
@@ -121,10 +122,11 @@ class ElasticMailService extends Service
             }
         }
     }
-    
-    private function uploadFile($entity, $id, $type, $file)
+
+    private function uploadFile($entity, $id, $type, $file, $fileName)
     {
-        $fileName = $entity . '_' . $id . '_' . Carbon::now()->format('Y-m-d_H-i-s');
+        $fileName = $fileName ? $fileName
+                              : $entity . '_' . $id . '_' . Carbon::now()->format('Y-m-d_H-i-s');
 
         //Header del correo
         $post = [
@@ -133,10 +135,10 @@ class ElasticMailService extends Service
             'expiresAfterDays' => config('elasticmail.expiresAfterDays'), //Disponibilidad en dias del archivo en la nube
             'file' => is_file($file) ? new \CURLFile($file, $type, $fileName) : new \CURLStringFile($file, $fileName, $type)
         ];
-        
+
         return $this->execCurl(config('elasticmail.endpoint.uploadFile'), $post);
     }
-    
+
     private function execCurl($endpoint, $post)
     {
         //Inicializar cURL
