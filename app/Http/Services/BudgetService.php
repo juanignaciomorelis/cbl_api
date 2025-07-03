@@ -122,7 +122,12 @@ class BudgetService extends Service
         }
 
         //Valida si existe el vendedor de venta seleccionado
-        if (!empty($budget['IdVendedor']) && !UsuariosAdicionales::on(JWTAuth::country())->where(['IDUsuarioAdicional' => $budget['IdVendedor'], 'IDUsuario' => JWTAuth::id()])->first()) {
+        if (!empty($budget['IdVendedor']) && !UsuariosAdicionales::on(JWTAuth::country())
+            ->where('IDUsuarioAdicional', $budget['IdVendedor'])
+            ->where(function ($query) {
+                $query->where('IDUsuario', JWTAuth::id())
+                    ->orWhere('IDUsuario', JWTAuth::parentId() ?? 0);
+            })->first()) {
             throw new ContabiliumException('SELLER_SELECTED_NOT_FOUND');
         }
 
