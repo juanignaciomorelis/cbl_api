@@ -3,13 +3,19 @@
 namespace App\Traits;
 
 use App\Providers\Addons\Facades\JWTAuth;
-use Carbon\Carbon;
-use App\Exceptions\ContabiliumException;
+use App\Utilities\DateParser;
+use DateTime;
 
 trait CheckPlanTrait
 {
-    public function expiredPlan()
-    { 
-        return Carbon::instance(JWTAuth::planEndDate())->lessThan(Carbon::now());
+
+    /**
+     * Check if the plan is active.
+     *
+     * @return bool
+     */
+    public function expiredPlan(): bool
+    {
+        return DateParser::lt(DateParser::parse(JWTAuth::planEndDate()), new DateTime);
     }
 }
