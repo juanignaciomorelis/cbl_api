@@ -728,7 +728,7 @@ class UserService
             $limitations->addLimitationUsage('cuits', $payload->planId, 1, false, true);
 
             $categoriesRepository = new CategoriesRepository($currentUser->IDUsuario, $payload->country);
-            $categoriesRepository->createInitial();
+            $categoriesRepository->create($user->IDUsuario, 'General', 1, null);
 
             $userTokenV2 = TokenV2::on($payload->country)
                     ->where('IDUsuario', $currentUser->IDUsuario)
