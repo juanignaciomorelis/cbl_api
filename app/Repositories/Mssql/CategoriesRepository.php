@@ -34,7 +34,7 @@ class CategoriesRepository
             'IDPadre'   => null
         ]);
 
-        $categorias_child = ['General', 'Honorarios', 'Gastos varios', 'Nafta', 'Equipamiento'];
+        $categorias_child = ['General'];
         foreach($categorias_child as $categoria_child) {
             Category::on($this->country)->create([
                 'IDUsuario' => $this->user_id,
