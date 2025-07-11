@@ -727,7 +727,7 @@ class UserService
             $limitations = new LimitationsMongoRepository($currentUser->IDUsuario, $payload->country);
             $limitations->addLimitationUsage('cuits', $payload->planId, 1, false, true);
 
-            $categoriesRepository = new CategoriesRepository($currentUser->IDUsuario, $payload->country);
+            $categoriesRepository = new CategoriesRepository($user->IDUsuario, $payload->country);
             $categoriesRepository->createInitial();
 
             $userTokenV2 = TokenV2::on($payload->country)

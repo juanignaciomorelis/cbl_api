@@ -189,7 +189,7 @@ class UserController extends Controller
     {
         $hasAddin = true;
 
-        if ($this->hasAddinOrLimitation(true)) {
+        if ($this->hasAddinOrLimitation()) {
             $userService = new UserService();
             $createChildUser = $userService->exceedsCompanyLimit(JWTAuth::country(), JWTAuth::id(), JWTAuth::parentId(), JWTAuth::plan());
 
