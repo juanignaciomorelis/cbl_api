@@ -604,7 +604,7 @@ class BudgetPdfService {
                         //Si el producto tiene IVA > 0
                         ? CalculateService::calculatePriceWithIva($item['unitPrice'], $item['iva']) * $item['quantity']
                         //Si el producto no tiene IVA o IVA es 0
-                        : $item['unitPrice'];
+                        : $item['unitPrice'] * $item['quantity'];
 
             $code = $item['code'] ?? '';
 
