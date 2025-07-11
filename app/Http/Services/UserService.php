@@ -9,6 +9,7 @@ use App\Models\PermisosUsuariosAdicionales;
 use App\Models\RolesPersonalizadosUsuariosAdicionales;
 use App\Models\RolesUsuariosAdicionales;
 use App\Models\Usuario;
+use App\Models\UsuariosEmpresa;
 use App\Models\UsuarioView;
 use App\Models\UsuariosAdicionales;
 use App\Models\TokenV2;
@@ -602,7 +603,7 @@ class UserService
         return $permissions;
     }
 
-    public function getAdditionalUsers($userId, $isAdditional, $aditionalId, $country, array $params)
+    public function getAdditionalUsers($userId, $isAdditional, $additionalId, $country, array $params)
     {
         try{
             $limit = isset($params['limit']) ? $params['limit']:null;
@@ -615,14 +616,14 @@ class UserService
                     ->where('IDUsuario', $userId)
                     ->where('Activo', true)
                     ->orderBy('Email');
-            
+
             if($isAdditional && !$force) {
                 
                 $additionalUser = UsuariosAdicionales::on($country)->select($columns)
-                        ->where('IDUsuarioAdicional', $aditionalId)
+                        ->where('IDUsuarioAdicional', $additionalId)
                         ->first();
 
-                if($additionalUser->type != 'C')
+                if($additionalUser->type == 'A')
                     $result = $additionalUsers->get();
                 else
                     $result = $additionalUser;
@@ -631,7 +632,28 @@ class UserService
                 $result = $additionalUsers->get();
             }
 
-            return !$limit ? $result:collect($result)->paginate($limit);
+            //Se agrega un parametro para traer los usuarios adicionales en las empresas hijas que tengan permisos
+            if (!$isAdditional || $additionalUser->type == 'A') {
+                $companies = UsuariosEmpresa::on($country)
+                    ->where('IDUsuario', $userId)
+                    ->select('IDUsuarioAdicional')
+                    ->pluck('IDUsuarioAdicional');
+
+                $additionalUsers = UsuariosAdicionales::on($country)->select($columns)
+                    ->whereIn('IDUsuarioAdicional', $companies)
+                    ->where('Activo', true)
+                    ->orderBy('Email')
+                    ->get();
+
+                $result = !$result->isEmpty() ?
+                    collect(...[$result, $additionalUsers])
+                        ->unique('idUserAdditional')
+                        ->sortBy('email')
+                        ->values()
+                    : $additionalUsers;
+            }
+
+            return !$limit ? $result : collect($result)->paginate($limit);
         } catch (Exception $ex) {
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
