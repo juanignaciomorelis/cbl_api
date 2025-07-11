@@ -19,12 +19,15 @@ trait ChildUserAuthorizeTrait
         'Prueba'
         ];
     
-    public function childUserAuth(): bool
-    {
-        if (!JWTAuth::parentId()
-            && JWTAuth::type() === 'A'
-            && !JWTAuth::isAditional()
-            && (JWTAuth::hasPlan(self::$allowedPlans)))
-            return true;
-    }
+        public function childUserAuth(): bool
+        {
+            if (!JWTAuth::parentId()
+                && JWTAuth::type() === 'A'
+                && !JWTAuth::isAditional()
+                && (JWTAuth::hasPlan(self::$allowedPlans))) {
+                return true;
+            }
+        
+            return false;
+        }
 }
