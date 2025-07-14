@@ -15,16 +15,35 @@ class UsuariosRepository
         $this->country = $country;
     }
 
-    public function companiesList( $parentID )
+    public function companiesList($parentID, $status, $loggedCompanyView)
     {
-        $IdParent = $parentID ? $parentID : $this->user_id;
+        $userId = $this->user_id;
 
         $query = Usuario::on($this->country)
-                ->select('IDUsuario', 'RazonSocial')
-                ->where('IDUsuario', $IdParent)
-                ->orWhere('IDUsuarioPadre', $IdParent);
+                ->when($loggedCompanyView && !$parentID, function ($q) use ($userId) {
+                    $q->where('IDUsuario', $userId);
+                })
+                ->when($status && $parentID, function ($q) use ($parentID) {
+                    $q->where('IDUsuario', $parentID);
+                })
+                ->when(!$status && $parentID, function ($q) use ($userId) {
+                    $q->where('IDUsuario', $userId);
+                })
+                ->when(!$status && !$loggedCompanyView && $parentID, function ($q) use ($userId) {
+                    $q->where('IDUsuario', '<>', $userId);
+                })
+                ->when($parentID, function ($q) use ($parentID) {
+                    $q->orWhere('IDUsuarioPadre', $parentID);
+                })
+                ->when(!$loggedCompanyView && $parentID, function ($q) use ($userId) {
+                    $q->where('IDUsuario', '<>', $userId);
+                })
+                ->when(!$parentID, function ($q) use ($userId) {
+                    $q->orWhere('IDUsuarioPadre', $userId);
+                });
 
-        return $query->where([['Activo', 1],['EstaBloqueado', 0]])->orderBy('FechaAlta', 'asc')
+        return $query->where([['Activo', $status],['EstaBloqueado', 0]])
+                ->orderBy('RazonSocial', 'asc')
                 ->get();
     }
 

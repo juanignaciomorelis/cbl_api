@@ -7,7 +7,7 @@ Route::apiResource('currencies', CurrencyController::class)->middleware(['auth']
     'index',
 ]);
 
-/*Route::controller(CurrencyController::class)->middleware(['auth'])->prefix('currency')->group(function()
-{
-    Route::get('/currencies','currencies');
-});*/
+Route::controller(CurrencyController::class)->middleware(['auth'])->prefix('currency')->group(function() {
+    Route::post('bicurrencyActivation','bicurrencyActivation');
+    Route::get('bicurrencyActivationStatus','bicurrencyActivationStatus');
+});
