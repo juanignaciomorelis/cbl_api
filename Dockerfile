@@ -72,6 +72,8 @@ RUN apk update \
 
 # Install PHP Extension
 RUN docker-php-ext-install calendar
+RUN docker-php-ext-install gd
+RUN docker-php-ext-install zip
 
 # Install MongoDB extension for PHP
 RUN pecl install mongodb-1.19.4 \
@@ -115,6 +117,7 @@ RUN pecl install redis \
 
 # Copy composer dependencies from the vendor stage
 COPY --from=vendor /builder/vendor/ ./vendor/
+COPY --from=vendor /usr/bin/composer /usr/bin/composer
 
 # Create system's user
 RUN adduser --disabled-password -u 1000 -h /home/php php \
