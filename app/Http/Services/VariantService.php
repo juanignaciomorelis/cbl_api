@@ -525,9 +525,7 @@ class VariantService extends Service
 
         //traer concepto padre
         if(!$concept = Concept::where('IDConcepto', $conceptId)->first())
-            throw new ContabiliumException('ENTITY_NOT_FOUND');
-
-
+            throw new ContabiliumException('CONCEPT_NOT_FOUND');
 
 
         //comprueba si es una variante

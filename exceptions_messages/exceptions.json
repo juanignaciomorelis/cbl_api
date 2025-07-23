@@ -55,6 +55,7 @@
     "ENTITY_DISTINC_ERROR": "An item must be different from another item on the same list",
     "ENTITY_MAX_ERROR": "The field must be exactly size.",
     "ENTITY_NOT_FOUND": "Entity does not exist",
+    "CONCEPT_NOT_FOUND": "Concept does not exist",
     "ACCOUNTNAME_ALREADY_REGISTERED": "The account number/name is already registered.",
     "ACCOUNTPLAN_ALREADY_ASSOCIATED": "The selected ledger account is already associated with another entity.",
     "ENTITY_CURRENCY_DISABLED": "Entity currency is disabled or not exist",
