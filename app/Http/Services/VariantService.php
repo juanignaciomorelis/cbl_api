@@ -520,10 +520,14 @@ class VariantService extends Service
     public function authorizeDelete()
     {
         // Validación de autenticación
-        if (JWTAuth::guest()) {
+        try {
+            if (JWTAuth::guest()) {
+                throw new ContabiliumException('UNAUTHORIZED');
+            }
+        } catch (\Exception $e) {
+            // Si el token es inválido, expirado, etc.
             throw new ContabiliumException('UNAUTHORIZED');
         }
-
         if(!(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39])) || JWTAuth::hasPlan("Basic")) {
             throw new ContabiliumException('UNAUTHORIZED'); 
         }
