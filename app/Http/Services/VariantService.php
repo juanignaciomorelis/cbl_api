@@ -16,7 +16,6 @@ use App\Repositories\Mssql\AttributesRepository;
 use App\Repositories\Mssql\VariantRepository;
 use App\Repositories\Mssql\PriceListRepository;
 use App\Repositories\Mssql\IntegrationPubConfigRepository;
-use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Redis\OpnRedis;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Exceptions\ContabiliumException;
@@ -518,10 +517,19 @@ class VariantService extends Service
     }
     
     public function delete($conceptId, $force = false){
+        // Validación de autenticación
+        if (!JWTAuth::getToken()) {
+            throw new ContabiliumException('UNAUTHORIZED');
+        }
 
         //traer concepto padre
         if(!$concept = Concept::where('IDConcepto', $conceptId)->first())
             throw new ContabiliumException('ENTITY_NOT_FOUND');
+
+        // Validar que el concepto pertenezca al usuario autenticado
+        if ($concept->IDUsuario !== JWTAuth::id()) {
+            throw new ContabiliumException('UNAUTHORIZED');
+        }
 
         //comprueba si es una variante
         if(!in_array($concept->Tipo, [config('concepts.variant.step.productType'), config('concepts.variant.step.serviceType')]))
@@ -533,43 +541,28 @@ class VariantService extends Service
         if(!$variants->toArray() && $force) $this->conceptRepository->deleteConcept($concept);
         if(!$variants->toArray() && !$force) throw new ContabiliumException('ENTITY_CHILD_NOT_FOUND');
 
-        $hasInvoice = false;
-        $variantsToInactivate = [];
-        $variantsToDelete = [];
+        // Validación adicional: si no hay variantes y el padre ya está inactivo, no hay nada para eliminar/inactivar
+        if ($variants->isEmpty() && $concept->Estado === 'I') {
+            throw new ContabiliumException('NO_CONCEPTS_TO_DELETE_OR_INACTIVATE');
+        }
 
-        //revisar que no tengan comprobantes y o facturas asignadas las variantes
-        foreach($variants as $variant) {
-            $conceptValidate = $this->conceptRepository->getConceptToDelete($variant->IDConcepto);
-
-            //Validar si se puede borrar (si tiene comprobantes, facturas, etc)
-            if($this->hasPurchaseOrCombo($conceptValidate)) {
-                $hasInvoice = true;
-                $variantsToInactivate[] = $variant;
-            } else {
-                $variantsToDelete[] = $variant;
+        // Si alguna variante está en un combo activo, solo inactivar la familia
+        foreach ($variants as $variant) {
+            if ($variant->combo()->where('Estado', 'A')->count() > 0) {
+                $this->inactivateFamily($concept, $conceptId);
+                if (JWTAuth::hasLimitations())
+                    $this->limitation->subtractLimitationUsage('skus', JWTAuth::plan(), $variants->count() + 1);
+                return;
             }
         }
 
+        $hasAnyVariantWithMovements = $this->checkIfAnyVariantHasMovements($variants);
+
         //si tienen comprobantes solo se desactivan no se borran
-        if ($hasInvoice) {
-            //-- Si tienen comprobantes no se borra conceptAttributes
-            $concept->Estado = 'I';
-            $concept->save();
-            
-            // Inactivar todas las variantes (tanto las que tienen movimientos como las que no)
-            Concept::where('IDConceptoPadre', $conceptId)->update(['Estado' => 'I']);
+        if ($hasAnyVariantWithMovements) {
+            $this->inactivateFamily($concept, $conceptId);
         } else {
-            //traer conceptosAtributos
-            $attributes = ConceptsAttributes::where('IDConcepto', $conceptId)->get();
-
-            if($attributes->toArray()) $attributes->each->delete(); //-- Se borra conceptAttributes
-            
-            //si No tienen se procede al borrado
-            foreach($variantsToDelete as $variant) {
-                $this->conceptRepository->deleteConcept($variant);
-            }
-
-            $this->conceptRepository->deleteConcept($concept);
+            $this->deleteFamily($concept, $variants, $conceptId);
         }
 
         //Limitaciones
@@ -577,15 +570,64 @@ class VariantService extends Service
             $this->limitation->subtractLimitationUsage('skus', JWTAuth::plan(), $variants->count() + 1); //Elimna usos
 
     }
+
+    private function checkIfAnyVariantHasMovements($variants): bool
+    {
+        foreach($variants as $variant) {
+            $conceptValidate = $this->conceptRepository->getConceptToDelete($variant->IDConcepto);
+            
+            if($this->hasPurchaseOrCombo($conceptValidate)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function inactivateFamily($concept, $conceptId): void
+    {
+        //-- Si tienen comprobantes no se borra conceptAttributes
+        $concept->Estado = 'I';
+        $concept->save();
+        
+        // Inactivar todas las variantes (tanto las que tienen movimientos como las que no)
+        Concept::where('IDConceptoPadre', $conceptId)->update(['Estado' => 'I']);
+    }
+
+    private function deleteFamily($concept, $variants, $conceptId): void
+    {
+        //traer conceptosAtributos
+        $attributes = ConceptsAttributes::where('IDConcepto', $conceptId)->get();
+
+        if($attributes->toArray()) $attributes->each->delete(); //-- Se borra conceptAttributes
+        
+        //si No tienen se procede al borrado
+        foreach($variants as $variant) {
+            $this->conceptRepository->deleteConcept($variant);
+        }
+
+        $this->conceptRepository->deleteConcept($concept);
+    }
     
     public function deleteAll(){
+        // Validación de autenticación
+        if (!JWTAuth::getToken()) {
+            throw new ContabiliumException('UNAUTHORIZED');
+        }
 
         $getConcepts = Concept::whereIn('Tipo', [config('concepts.variant.step.productType'), config('concepts.variant.step.serviceType')])
+                ->where('IDUsuario', JWTAuth::id())
                 ->get();
+
+        if ($getConcepts->isEmpty()) {
+            throw new ContabiliumException('NO_CONCEPTS_TO_DELETE_OR_INACTIVATE');
+        }
 
         $variantsCount = 0;
 
-        $getConcepts->chunk(config('concepts.variant.delete_chunk'))->each(function ($concepts) use (&$variantsCount) {
+        $totalToInactivate = 0;
+        $totalToDelete = 0;
+
+        $getConcepts->chunk(config('concepts.variant.delete_chunk'))->each(function ($concepts) use (&$variantsCount, &$totalToInactivate, &$totalToDelete) {
 
             $variants = Concept::whereIn('IDConceptoPadre', $concepts->pluck('IDConcepto')->toArray())->get();
 
@@ -596,65 +638,117 @@ class VariantService extends Service
                     ->wherein('IDConcepto', $variants->pluck('IDConcepto')->toArray())
                     ->get();
 
-            $conceptsToInactivate = [];
-            $conceptsToDelete = [];
-
-            // Agrupar variantes por concepto padre
+            // Si alguna variante está en un combo activo, inactivar toda la familia
+            $conceptsToForceInactivate = [];
             $variantsByParent = $variants->groupBy('IDConceptoPadre');
-
             foreach($concepts as $parentConcept) {
-                $parentConceptId = $parentConcept->IDConcepto;
-                $parentVariants = $variantsByParent->get($parentConceptId, collect());
-                
-                $hasAnyVariantWithMovements = false;
-                
-                // Verificar si alguna variante de este padre tiene movimientos
-                foreach($parentVariants as $variant) {
-                    $variantWithRelations = $conceptValidate->where('IDConcepto', $variant->IDConcepto)->first();
-                    if ($variantWithRelations && $this->hasPurchaseOrCombo($variantWithRelations)) {
-                        $hasAnyVariantWithMovements = true;
+                $parentVariants = $variantsByParent->get($parentConcept->IDConcepto, collect());
+                foreach ($parentVariants as $variant) {
+                    if ($variant->combo()->where('Estado', 'A')->count() > 0) {
+                        $conceptsToForceInactivate[] = $parentConcept;
                         break;
                     }
                 }
-                
-                if ($hasAnyVariantWithMovements) {
-                    // Si alguna variante tiene movimientos, inactivar toda la familia
-                    $conceptsToInactivate[] = $parentConcept;
-                } else {
-                    // Si ninguna variante tiene movimientos, eliminar toda la familia
-                    $conceptsToDelete[] = $parentConcept;
-                }
             }
 
-            //si tienen comprobantes solo se desactivan no se borran
-            if ($conceptsToInactivate) {
-                //-- Si tienen comprobantes no se borra conceptAttributes
-                $inactivateConceptCollection = collect($conceptsToInactivate);
+            $familyActions = $this->determineFamilyActions($concepts, $variants, $conceptValidate);
+            // Quitar de delete los que deben forzarse a inactivar
+            $familyActions['delete'] = array_filter($familyActions['delete'], function($c) use ($conceptsToForceInactivate) {
+                return !in_array($c, $conceptsToForceInactivate, true);
+            });
+            $familyActions['inactivate'] = array_merge($familyActions['inactivate'], $conceptsToForceInactivate);
 
-                Concept::whereIn('IDConcepto', $inactivateConceptCollection->pluck('IDConcepto')->toArray())->update(['Estado' => 'I']);
-                Concept::whereIn('IDConceptoPadre', $inactivateConceptCollection->pluck('IDConcepto')->toArray())->update(['Estado' => 'I']);
-            } 
-
-            if ($conceptsToDelete) {
-                //traer conceptosAtributos
-                $attributes = ConceptsAttributes::whereIn('IDConcepto', collect($conceptsToDelete)->pluck('IDConcepto')->toArray())->delete(); //-- Se borra conceptAttributes
-
-                //si No tienen se procede al borrado
-                foreach($conceptsToDelete as $parentConcept) {
-                    $parentVariants = $variantsByParent->get($parentConcept->IDConcepto, collect());
-                    foreach($parentVariants as $variant) {
-                        $this->conceptRepository->deleteConcept($variant);
-                    }
-                    $this->conceptRepository->deleteConcept($parentConcept);
-                }
-            }
-            
+            $totalToInactivate += count($familyActions['inactivate']);
+            $totalToDelete += count($familyActions['delete']);
+            $this->processFamilyActions($familyActions, $variants);
         });
+
+        if ($totalToInactivate === 0 && $totalToDelete === 0) {
+            throw new ContabiliumException('NO_CONCEPTS_TO_DELETE_OR_INACTIVATE');
+        }
 
         //Limitaciones
         if (JWTAuth::hasLimitations() && $getConcepts->count() > 0)
             $this->limitation->subtractLimitationUsage('skus', JWTAuth::plan(), $getConcepts->count() + $variantsCount); //Elimna usos
 
+    }
+
+    private function determineFamilyActions($concepts, $variants, $conceptValidate): array
+    {
+        $conceptsToInactivate = [];
+        $conceptsToDelete = [];
+
+        // Agrupar variantes por concepto padre
+        $variantsByParent = $variants->groupBy('IDConceptoPadre');
+
+        foreach($concepts as $parentConcept) {
+            $parentConceptId = $parentConcept->IDConcepto;
+            $parentVariants = $variantsByParent->get($parentConceptId, collect());
+            
+            $hasAnyVariantWithMovements = $this->checkIfAnyVariantInBatchHasMovements($parentVariants, $conceptValidate);
+            
+            if ($hasAnyVariantWithMovements) {
+                // Si alguna variante tiene movimientos, inactivar toda la familia
+                $conceptsToInactivate[] = $parentConcept;
+            } else {
+                // Si ninguna variante tiene movimientos, eliminar toda la familia
+                $conceptsToDelete[] = $parentConcept;
+            }
+        }
+
+        return [
+            'inactivate' => $conceptsToInactivate,
+            'delete' => $conceptsToDelete
+        ];
+    }
+
+    private function checkIfAnyVariantInBatchHasMovements($parentVariants, $conceptValidate): bool
+    {
+        foreach($parentVariants as $variant) {
+            $variantWithRelations = $conceptValidate->where('IDConcepto', $variant->IDConcepto)->first();
+            if ($variantWithRelations && $this->hasPurchaseOrCombo($variantWithRelations)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private function processFamilyActions($familyActions, $variants): void
+    {
+        //si tienen comprobantes solo se desactivan no se borran
+        if ($familyActions['inactivate']) {
+            $this->inactivateConceptsBatch($familyActions['inactivate']);
+        } 
+
+        if ($familyActions['delete']) {
+            $this->deleteConceptsBatch($familyActions['delete'], $variants);
+        }
+    }
+
+    private function inactivateConceptsBatch($conceptsToInactivate): void
+    {
+        //-- Si tienen comprobantes no se borra conceptAttributes
+        $inactivateConceptCollection = collect($conceptsToInactivate);
+
+        Concept::whereIn('IDConcepto', $inactivateConceptCollection->pluck('IDConcepto')->toArray())->update(['Estado' => 'I']);
+        Concept::whereIn('IDConceptoPadre', $inactivateConceptCollection->pluck('IDConcepto')->toArray())->update(['Estado' => 'I']);
+    }
+
+    private function deleteConceptsBatch($conceptsToDelete, $variants): void
+    {
+        //traer conceptosAtributos
+        $attributes = ConceptsAttributes::whereIn('IDConcepto', collect($conceptsToDelete)->pluck('IDConcepto')->toArray())->delete(); //-- Se borra conceptAttributes
+
+        //si No tienen se procede al borrado
+        $variantsByParent = $variants->groupBy('IDConceptoPadre');
+        
+        foreach($conceptsToDelete as $parentConcept) {
+            $parentVariants = $variantsByParent->get($parentConcept->IDConcepto, collect());
+            foreach($parentVariants as $variant) {
+                $this->conceptRepository->deleteConcept($variant);
+            }
+            $this->conceptRepository->deleteConcept($parentConcept);
+        }
     }
 
     private function hasPurchaseOrCombo($concept){
