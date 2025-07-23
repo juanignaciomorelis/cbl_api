@@ -520,14 +520,10 @@ class VariantService extends Service
     public function authorizeDelete()
     {
         // Validación de autenticación
-        try {
-            if (JWTAuth::guest()) {
-                throw new ContabiliumException('UNAUTHORIZED');
-            }
-        } catch (\Exception $e) {
-            // Si el token es inválido, expirado, etc.
+        if (JWTAuth::guest() || !JWTAuth::user() || !JWTAuth::id() || !JWTAuth::country()) {
             throw new ContabiliumException('UNAUTHORIZED');
         }
+
         if(!(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39])) || JWTAuth::hasPlan("Basic")) {
             throw new ContabiliumException('UNAUTHORIZED'); 
         }
@@ -624,9 +620,7 @@ class VariantService extends Service
     
     public function deleteAll(){
         // Validación de autenticación
-        if (JWTAuth::guest()) {
-            throw new ContabiliumException('UNAUTHORIZED');
-        }
+        $this->authorizeDelete();
 
         $getConcepts = Concept::whereIn('Tipo', [config('concepts.variant.step.productType'), config('concepts.variant.step.serviceType')])
                 ->where('IDUsuario', JWTAuth::id())
