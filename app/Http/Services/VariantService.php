@@ -544,7 +544,6 @@ class VariantService extends Service
         if(!$concept = Concept::where('IDConcepto', $conceptId)->first())
             throw new ContabiliumException('CONCEPT_NOT_FOUND');
 
-
         //comprueba si es una variante
         if(!in_array($concept->Tipo, [config('concepts.variant.step.productType'), config('concepts.variant.step.serviceType')]))
             throw new ContabiliumException('CONCEPT_TYPE_DISTINCT');
@@ -569,14 +568,15 @@ class VariantService extends Service
         //si tienen comprobantes solo se desactivan no se borran
         if ($hasAnyVariantWithMovements) {
             $this->inactivateFamily($concept, $conceptId);
+            return ['status' => 'inactivated'];
         } else {
             $this->deleteFamily($concept, $variants, $conceptId);
+            return ['status' => 'deleted'];
         }
 
         //Limitaciones
         if (JWTAuth::hasLimitations())
             $this->limitation->subtractLimitationUsage('skus', JWTAuth::plan(), $variants->count() + 1); //Elimna usos
-
     }
 
     private function checkIfAnyVariantHasMovements($variants): bool
@@ -667,6 +667,10 @@ class VariantService extends Service
         if (JWTAuth::hasLimitations() && $getConcepts->count() > 0)
             $this->limitation->subtractLimitationUsage('skus', JWTAuth::plan(), $getConcepts->count() + $variantsCount); //Elimna usos
 
+        return [
+            'deleted' => $totalToDelete,
+            'inactivated' => $totalToInactivate
+        ];
     }
 
     private function determineFamilyActions($concepts, $variants, $conceptValidate): array
