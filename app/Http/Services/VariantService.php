@@ -636,16 +636,21 @@ class VariantService extends Service
     }
 
     private function hasPurchaseOrCombo($concept){
-        return !empty(
-                $concept->purchaseRetail ??
-                $concept->budgetDetail ??
-                $concept->vouchersDetail ??
-                $concept->saleOrderDetail ??
-                $concept->paymentsDetail ??
-                $concept->combo ??
-                $concept->deliveryNoteDetail ??
-                $concept->purchaseOrdersDetail
-                );
+        foreach ([
+            'purchaseRetail',
+            'budgetDetail',
+            'vouchersDetail',
+            'saleOrderDetail',
+            'paymentsDetail',
+            'combo',
+            'deliveryNoteDetail',
+            'purchaseOrdersDetail'
+        ] as $relation) {
+            if ($concept->$relation && $concept->$relation->count() > 0) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private function freeValidation(&$payload){
