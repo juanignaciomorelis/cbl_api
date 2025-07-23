@@ -52,11 +52,11 @@ class VariantService extends Service
         $this->limitation = null;
         $this->freemium = false;
         $this->available = 0;
-        if (JWTAuth::hasLimitations()){
-            $this->limitation = new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country());
-            $this->available = $this->limitation->getLimitationUsages('skus');
-            $this->freemium = true;
-        }
+        // if (JWTAuth::hasLimitations()){
+        //     $this->limitation = new LimitationsMongoRepository(JWTAuth::id(), JWTAuth::country());
+        //     $this->available = $this->limitation->getLimitationUsages('skus');
+        //     $this->freemium = true;
+        // }
         $this->limitationUsages = 0;
     }
     
