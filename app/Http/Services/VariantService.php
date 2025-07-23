@@ -527,10 +527,8 @@ class VariantService extends Service
         if(!$concept = Concept::where('IDConcepto', $conceptId)->first())
             throw new ContabiliumException('ENTITY_NOT_FOUND');
 
-        // Validar que el concepto pertenezca al usuario autenticado
-        if ($concept->IDUsuario !== JWTAuth::id()) {
-            throw new ContabiliumException('UNAUTHORIZED');
-        }
+
+
 
         //comprueba si es una variante
         if(!in_array($concept->Tipo, [config('concepts.variant.step.productType'), config('concepts.variant.step.serviceType')]))
@@ -708,11 +706,12 @@ class VariantService extends Service
 
     private function inactivateConceptsBatch($conceptsToInactivate): void
     {
-        //-- Si tienen comprobantes no se borra conceptAttributes
+        //-- Solo inactivar, NO borrar atributos
         $inactivateConceptCollection = collect($conceptsToInactivate);
 
         Concept::whereIn('IDConcepto', $inactivateConceptCollection->pluck('IDConcepto')->toArray())->update(['Estado' => 'I']);
         Concept::whereIn('IDConceptoPadre', $inactivateConceptCollection->pluck('IDConcepto')->toArray())->update(['Estado' => 'I']);
+        // No borrar atributos aquí
     }
 
     private function deleteConceptsBatch($conceptsToDelete, $variants): void
