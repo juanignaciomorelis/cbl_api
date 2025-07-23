@@ -516,11 +516,28 @@ class VariantService extends Service
         
         return $concept;
     }
-    
-    public function delete($conceptId, $force = false){
+
+    public function authorizeDelete()
+    {
         // Validación de autenticación
         if (JWTAuth::guest()) {
             throw new ContabiliumException('UNAUTHORIZED');
+        }
+
+        if(!(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39])) || JWTAuth::hasPlan("Basic")) {
+            throw new ContabiliumException('UNAUTHORIZED'); 
+        }
+
+        return true;
+    }
+    
+    public function delete($conceptId, $force = false){
+        
+        $this->authorizeDelete();
+
+        // Validación de tipo de parámetro
+        if (!is_numeric($conceptId) || intval($conceptId) != $conceptId) {
+            throw new ContabiliumException('CONCEPT_PARAM_INT');
         }
 
         //traer concepto padre
@@ -601,9 +618,7 @@ class VariantService extends Service
     
     public function deleteAll(){
         // Validación de autenticación
-        if (JWTAuth::guest()) {
-            throw new ContabiliumException('UNAUTHORIZED');
-        }
+        $this->authorizeDelete();
 
         $getConcepts = Concept::whereIn('Tipo', [config('concepts.variant.step.productType'), config('concepts.variant.step.serviceType')])
                 ->where('IDUsuario', JWTAuth::id())
