@@ -547,18 +547,6 @@ class VariantService extends Service
             throw new ContabiliumException('NO_CONCEPTS_TO_DELETE_OR_INACTIVATE');
         }
 
-        // Eliminar validación redundante de combo activo
-        // Si alguna variante está en un combo activo, solo inactivar la familia
-        // (ya lo cubre hasPurchaseOrCombo)
-        // foreach ($variants as $variant) {
-        //     if ($variant->combo()->whereHas('concept', function($q) { $q->where('Estado', 'A'); })->count() > 0) {
-        //         $this->inactivateFamily($concept, $conceptId);
-        //         if (JWTAuth::hasLimitations())
-        //             $this->limitation->subtractLimitationUsage('skus', JWTAuth::plan(), $variants->count() + 1);
-        //         return;
-        //     }
-        // }
-
         $hasAnyVariantWithMovements = $this->checkIfAnyVariantHasMovements($variants);
 
         //si tienen comprobantes solo se desactivan no se borran
@@ -641,29 +629,9 @@ class VariantService extends Service
                     ->wherein('IDConcepto', $variants->pluck('IDConcepto')->toArray())
                     ->get();
 
-            // Eliminar validación redundante de combo activo en deleteAll
-            // $conceptsToForceInactivate = [];
-            // $variantsByParent = $variants->groupBy('IDConceptoPadre');
-            // foreach($concepts as $parentConcept) {
-            //     $parentVariants = $variantsByParent->get($parentConcept->IDConcepto, collect());
-            //     foreach ($parentVariants as $variant) {
-            //         if ($variant->combo()->whereHas('concept', function($q) { $q->where('Estado', 'A'); })->count() > 0) {
-            //             $conceptsToForceInactivate[] = $parentConcept;
-            //             break;
-            //         }
-            //     }
-            // }
-            // $familyActions['delete'] = array_filter($familyActions['delete'], function($c) use ($conceptsToForceInactivate) {
-            //     return !in_array($c, $conceptsToForceInactivate, true);
-            // });
-            // $familyActions['inactivate'] = array_merge($familyActions['inactivate'], $conceptsToForceInactivate);
+    
 
             $familyActions = $this->determineFamilyActions($concepts, $variants, $conceptValidate);
-            // Quitar de delete los que deben forzarse a inactivar
-            $familyActions['delete'] = array_filter($familyActions['delete'], function($c) use ($conceptsToForceInactivate) {
-                return !in_array($c, $conceptsToForceInactivate, true);
-            });
-            $familyActions['inactivate'] = array_merge($familyActions['inactivate'], $conceptsToForceInactivate);
 
             $totalToInactivate += count($familyActions['inactivate']);
             $totalToDelete += count($familyActions['delete']);
