@@ -21,6 +21,7 @@ use App\Providers\Addons\Facades\JWTAuth;
 use App\Exceptions\ContabiliumException;
 use App\Repositories\Mongo\LimitationsMongoRepository;
 use Illuminate\Support\Facades\Log;
+use App\Repositories\Mssql\ConceptsRepository;
 
 class VariantService extends Service
 {
