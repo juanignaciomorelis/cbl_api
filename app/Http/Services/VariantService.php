@@ -624,7 +624,9 @@ class VariantService extends Service
     
     public function deleteAll(){
         // Validación de autenticación
-        $this->authorizeDelete();
+        if (JWTAuth::guest()) {
+            throw new ContabiliumException('UNAUTHORIZED');
+        }
 
         $getConcepts = Concept::whereIn('Tipo', [config('concepts.variant.step.productType'), config('concepts.variant.step.serviceType')])
                 ->where('IDUsuario', JWTAuth::id())
