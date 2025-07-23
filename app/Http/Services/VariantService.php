@@ -536,7 +536,11 @@ class VariantService extends Service
         $variants = Concept::where('IDConceptoPadre', $conceptId)->get();
 
         // Validación adicional: si no hay variantes y el padre ya está inactivo, no hay nada para eliminar/inactivar
-        if ($variants->isEmpty() && $concept->Estado === 'I') {
+        if (
+            $concept->Estado === 'I' &&
+            $variants->every(fn($v) => $v->Estado === 'I') &&
+            $this->checkIfAnyVariantHasMovements($variants)
+        ) {
             throw new ContabiliumException('NO_CONCEPTS_TO_DELETE_OR_INACTIVATE');
         }
 
