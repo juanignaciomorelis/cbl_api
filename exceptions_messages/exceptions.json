@@ -132,5 +132,6 @@
     "LIMITATIONS_PLAN_SAME" : "The selected plan is the same as the previous one.",
     "RECEIPT_NOT_FOUND": "Receipt does not exist",
     "CREDIT_NOTE_TOTAL_RULE": "The total amount of the credit note must be less than or equal to the total amount of the receipt",
-    "NO_CONCEPTS_TO_DELETE_OR_INACTIVATE": "There are no concepts to delete or inactivate"
+    "NO_CONCEPTS_TO_DELETE_OR_INACTIVATE": "There are no concepts to delete or inactivate",
+    "CONCEPT_PARAM_INT": "The concept ID must be an integer."
 }
