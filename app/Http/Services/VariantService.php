@@ -520,7 +520,7 @@ class VariantService extends Service
     public function authorizeDelete()
     {
         // Validación de autenticación
-        if (JWTAuth::guest() || !JWTAuth::user() || !JWTAuth::id() || !JWTAuth::country()) {
+        if (JWTAuth::guest()) {
             throw new ContabiliumException('UNAUTHORIZED');
         }
 
