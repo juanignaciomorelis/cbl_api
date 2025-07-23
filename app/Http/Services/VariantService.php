@@ -534,14 +534,14 @@ class VariantService extends Service
         
         //traer conceptos hijos (tanto activos como inactivos)
         $variants = Concept::where('IDConceptoPadre', $conceptId)->get();
-        
-        if(!$variants->toArray() && $force) $this->conceptRepository->deleteConcept($concept);
-        if(!$variants->toArray() && !$force) throw new ContabiliumException('ENTITY_CHILD_NOT_FOUND');
 
         // Validación adicional: si no hay variantes y el padre ya está inactivo, no hay nada para eliminar/inactivar
         if ($variants->isEmpty() && $concept->Estado === 'I') {
             throw new ContabiliumException('NO_CONCEPTS_TO_DELETE_OR_INACTIVATE');
         }
+
+        if(!$variants->toArray() && $force) $this->conceptRepository->deleteConcept($concept);
+        if(!$variants->toArray() && !$force) throw new ContabiliumException('ENTITY_CHILD_NOT_FOUND');
 
         $hasAnyVariantWithMovements = $this->checkIfAnyVariantHasMovements($variants);
 
