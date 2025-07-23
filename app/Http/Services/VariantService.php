@@ -629,9 +629,15 @@ class VariantService extends Service
                     ->wherein('IDConcepto', $variants->pluck('IDConcepto')->toArray())
                     ->get();
 
-    
-
             $familyActions = $this->determineFamilyActions($concepts, $variants, $conceptValidate);
+
+            // Validar si todos los conceptos a inactivar ya estaban inactivos
+            $allToInactivateAreInactive = !empty($familyActions['inactivate']) && collect($familyActions['inactivate'])->every(function($concept) {
+                return $concept->Estado === 'I';
+            });
+            if ($allToInactivateAreInactive && empty($familyActions['delete'])) {
+                throw new ContabiliumException('NO_CONCEPTS_TO_DELETE_OR_INACTIVATE');
+            }
 
             $totalToInactivate += count($familyActions['inactivate']);
             $totalToDelete += count($familyActions['delete']);
