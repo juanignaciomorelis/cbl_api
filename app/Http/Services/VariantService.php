@@ -519,7 +519,7 @@ class VariantService extends Service
     
     public function delete($conceptId, $force = false){
         // Validación de autenticación
-        if (!JWTAuth::getToken()) {
+        if (JWTAuth::guest()) {
             throw new ContabiliumException('UNAUTHORIZED');
         }
 
@@ -611,7 +611,7 @@ class VariantService extends Service
     
     public function deleteAll(){
         // Validación de autenticación
-        if (!JWTAuth::getToken()) {
+        if (JWTAuth::guest()) {
             throw new ContabiliumException('UNAUTHORIZED');
         }
 
