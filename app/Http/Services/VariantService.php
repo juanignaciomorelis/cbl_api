@@ -524,9 +524,9 @@ class VariantService extends Service
             throw new ContabiliumException('UNAUTHORIZED');
         }
 
-        // if(!(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39])) || JWTAuth::hasPlan("Basic")) {
-        //     throw new ContabiliumException('UNAUTHORIZED'); 
-        // }
+        if(!(JWTAuth::hasRole('CUSTOMERS_SALES') || JWTAuth::hasPermission([38,39])) || JWTAuth::hasPlan("Basic")) {
+            throw new ContabiliumException('UNAUTHORIZED'); 
+        }
 
         return true;
     }
@@ -569,8 +569,10 @@ class VariantService extends Service
         //si tienen comprobantes solo se desactivan no se borran
         if ($hasAnyVariantWithMovements) {
             $this->inactivateFamily($concept, $conceptId);
+            return ['status' => 'inactivated'];
         } else {
             $this->deleteFamily($concept, $variants, $conceptId);
+            return ['status' => 'deleted'];
         }
 
         //Limitaciones
@@ -667,6 +669,10 @@ class VariantService extends Service
         if (JWTAuth::hasLimitations() && $getConcepts->count() > 0)
             $this->limitation->subtractLimitationUsage('skus', JWTAuth::plan(), $getConcepts->count() + $variantsCount); //Elimna usos
 
+        return [
+            'inactivated' => $totalToInactivate,
+            'deleted' => $totalToDelete
+        ];
     }
 
     private function determineFamilyActions($concepts, $variants, $conceptValidate): array
