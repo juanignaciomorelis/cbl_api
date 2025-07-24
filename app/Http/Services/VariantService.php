@@ -565,20 +565,24 @@ class VariantService extends Service
         if(!$variants->toArray() && !$force) throw new ContabiliumException('ENTITY_CHILD_NOT_FOUND');
 
         $hasAnyVariantWithMovements = $this->checkIfAnyVariantHasMovements($variants);
-
+        
+        $isInactivated = false;
+        $isDeleted = false;
         //si tienen comprobantes solo se desactivan no se borran
         if ($hasAnyVariantWithMovements) {
             $this->inactivateFamily($concept, $conceptId);
-            return ['status' => 'inactivated'];
+            $isInactivated = true;
         } else {
             $this->deleteFamily($concept, $variants, $conceptId);
-            return ['status' => 'deleted'];
+            $isDeleted = true;
         }
-
+        
         //Limitaciones
         if (JWTAuth::hasLimitations())
             $this->limitation->subtractLimitationUsage('skus', JWTAuth::plan(), $variants->count() + 1); //Elimna usos
 
+        if($isInactivated) return ['status' => 'inactivated'];
+        if($isDeleted) return ['status' => 'deleted'];
     }
 
     private function checkIfAnyVariantHasMovements($variants): bool
