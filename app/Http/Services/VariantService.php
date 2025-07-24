@@ -766,6 +766,7 @@ class VariantService extends Service
             'saleOrderDetail',
             'paymentsDetail',
             'combo',
+            'comboItems',
             'deliveryNoteDetail',
             'purchaseOrdersDetail'
         ] as $relation) {
