@@ -96,9 +96,11 @@ class BudgetService extends Service
         
         if(!$budget) throw new ContabiliumException('BUDGET_NOT_FOUND');
         
-        $payload['entity'] = 'budget';
+        //El archivo se nombra según el pais
+        $payload['entity'] = (JWTAuth::country() == 'cl') ? 'Cotización' : 'Presupuesto';
         $payload['filetype'] = 'application/pdf';
         $payload['file'] = $this->exportPdfService->preview($payload['id'], $payload['entity']);
+        $payload['logo'] = JWTAuth::user()->Logo;
         
         return $this->elasticMailService->sendMail($payload, JWTAuth::id(), JWTAuth::country());
     }
@@ -120,7 +122,12 @@ class BudgetService extends Service
         }
 
         //Valida si existe el vendedor de venta seleccionado
-        if (!empty($budget['IdVendedor']) && !UsuariosAdicionales::on(JWTAuth::country())->where(['IDUsuarioAdicional' => $budget['IdVendedor'], 'IDUsuario' => JWTAuth::id()])->first()) {
+        if (!empty($budget['IdVendedor']) && !UsuariosAdicionales::on(JWTAuth::country())
+            ->where('IDUsuarioAdicional', $budget['IdVendedor'])
+            ->where(function ($query) {
+                $query->where('IDUsuario', JWTAuth::id())
+                    ->orWhere('IDUsuario', JWTAuth::parentId() ?? 0);
+            })->first()) {
             throw new ContabiliumException('SELLER_SELECTED_NOT_FOUND');
         }
 

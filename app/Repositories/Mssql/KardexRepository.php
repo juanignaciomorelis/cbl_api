@@ -28,7 +28,8 @@ class KardexRepository{
         }
 
         $userId = $userId ?? JWTAuth::id();
-        $currentStock = $this->getTotalStock($concept);
+        $conceptId = $concept->IDConcepto;
+        $currentStock = $this->getTotalStock($conceptId);
 
         [$quantity, $issueDate] = $this->handleSpecificMovements($moveType, $receiptId, $quantity);
 
@@ -60,7 +61,7 @@ class KardexRepository{
             ->where('Fecha', '>=', $date ?? date('Y-m-d H:i:s'))
             ->orderBy('Fecha')
             ->get();
-    
+
         if($kardex->count() > 0){
 
             $historicalPrice = PriceHistorical::where('IDConcepto', $conceptId)->user()->get();
@@ -71,12 +72,12 @@ class KardexRepository{
             $quantity = null;
             $unitPrice = null;
             $totalAux = null;
-                   
+
             $previousKardex = Kardex::where('IDConcepto', $conceptId)
                 ->where('Fecha', '<', $date ?? date('Y-m-d H:i:s'))
                 ->orderBy('Fecha', 'desc')
                 ->first();
-            
+
             foreach($kardex as $item) {
                 if(!$previousKardex){
                     $quantity = $item->Cantidad;
@@ -84,7 +85,7 @@ class KardexRepository{
                     $pmp = $item->PPP;
                     $unitPrice = $item->PrecioUnitario;
                 }
-                
+
                 if($previousKardex){
                     $quantity = $previousKardex->Cantidad;
                     $total = $previousKardex->StockGlobal;
@@ -96,7 +97,7 @@ class KardexRepository{
                     else if($item->TipoMovimiento === "Comprobante"){}
                     else
                         $totalAux = $item->Cantidad;
-                    
+
                     $total = $totalAux;
                 }
 
@@ -116,11 +117,11 @@ class KardexRepository{
                         $pmp = $internalCost;
                     }
                 }
-                
+
                 $item->StockGlobal = $total;
                 $item->PrecioUnitario = $unitPrice;
                 $item->PPP = $pmp;
-                
+
                 Kardex::where('IDKardex', $item->IDKardex)->update([
                     "StockGlobal" => $total,
                     "PrecioUnitario" => $unitPrice,
@@ -130,14 +131,9 @@ class KardexRepository{
         }
     }
 
-    public function deleteKardexReg(int $receiptId): void
+    private function getTotalStock(int $conceptId)
     {
-       Kardex::with('concept')->where('IDComprobante', $receiptId)->delete();
-    }
-
-    private function getTotalStock($concept)
-    {
-        return resolve(ConceptsStockRepository::class)->getTotalStock($concept)['stock'];
+        return resolve(ConceptsStockRepository::class)->getTotalStock($conceptId)['stock'];
     }
 
     private function handleSpecificMovements(StockMovementTypeEnum $movementType, ?int $receiptId, float $quantity): array
@@ -186,11 +182,11 @@ class KardexRepository{
 
             $weightedAveragePrice = DB::select("SELECT dbo.{$procedure}(?, ?) as pmp", [
                 $concept->IDConcepto,
-                date("Y-m-d H:i:s")
+                $issueDate->format('Y-m-d H:i:s.u')
             ])[0]->pmp ?? $weightedAveragePrice;
         }
 
-        if (StockMovementTypeEnum::ActualizacionCosto->equals($movementType->value) && $currentStock > 0) {
+        if (StockMovementTypeEnum::ActualizacionCosto->equals($movementType) && $currentStock > 0) {
             $weightedAveragePrice = round(
                 ($weightedAveragePrice + $concept->CostoInterno) / 2,
                 $quantityDecimals
