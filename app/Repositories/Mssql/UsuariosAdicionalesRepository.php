@@ -31,5 +31,18 @@ class UsuariosAdicionalesRepository
             'FechaBaja' => date('Y-m-d H:i:s'),
         ]);
     }
-
+    
+    public function createAdditionalUser($email, $pwd)
+    {
+        return UsuariosAdicionales::on($this->country)->create([
+            'IDUsuario' => $this->user_id,
+            'Email' => $email,
+            'Pwd' => $pwd,
+            'Activo' => true,
+            'Tipo' => 'A',
+            'FechaAlta' => date('Y-m-d H:i:s'),
+            'EstaBloqueado' => false,
+            'CantIntentos' => 0
+        ]);
+    }
 }

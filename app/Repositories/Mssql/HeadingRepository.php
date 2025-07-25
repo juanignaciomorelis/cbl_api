@@ -45,4 +45,15 @@ class HeadingRepository extends Heading{
     public function getSubHeadingByName(string $name, $parent){
         return Heading::where([['IDRubroPadre', $parent],['Nombre', $name]])->first();
     }
+    
+    public function createHeadingWithIdUser($userId, $parentId){
+        $query = Heading::create([
+            'Nombre' => 'General',
+            'Activo' => true,
+            'IDRubroPadre' => null,
+            'IDUsuario' => $userId
+        ]);
+        
+        return $query;
+    }
 }

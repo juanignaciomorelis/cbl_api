@@ -48,6 +48,11 @@ class UsuarioAddin extends Model
     {
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
     }
+    
+    public function addin()
+    {
+        return $this->belongsTo(Addin::class, 'IDAddin', 'IDAddin');
+    }
 
     public function scopeActive()
     {

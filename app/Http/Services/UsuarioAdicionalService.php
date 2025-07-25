@@ -27,5 +27,10 @@ class UsuarioAdicionalService
         $userAdicionalRepository = new UsuarioAdicionalRepository($additionalUserId, $this->dbCountry);
         return $userAdicionalRepository->getParentUserID();
     }
+    
+    public function inactivateAdditionalUsers($userId)
+    {
+        return UsuariosAdicionales::on($this->dbCountry)->where('IDUsuario', $userId)->update(['Activo' => false]);
+    }
 
 }

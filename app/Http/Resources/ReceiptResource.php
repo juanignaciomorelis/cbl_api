@@ -227,7 +227,7 @@ class ReceiptResource extends JsonResource
     {
         $with = match ($this->country) {
             'ar' => ['salePoint'],
-            'cl', 'uy' => [],
+            'cl', 'uy', 'py' => [],
         };
         $receipt = ReceiptTypeEnum::isCreditNote($this->Tipo) || ReceiptTypeEnum::isDebitNote($this->Tipo)
             ? resolve(ReceiptRepository::class)->getReceiptsById($this->IDComprobanteAsociado, $with)

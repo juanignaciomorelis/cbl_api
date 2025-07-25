@@ -12,6 +12,7 @@ use App\Http\Controllers\MessageController;
 use App\Http\Controllers\QualityAssuranceController;
 use App\Http\Middleware\QualityAssurance;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Http\Controllers\HealthCheckController;
 
 /*
 |--------------------------------------------------------------------------
@@ -110,3 +111,5 @@ Route::controller(QualityAssuranceController::class)->middleware(['auth','qa'])-
         Route::put('/updateplanexpiration', 'updatePlanExpiration');
 
 });
+
+Route::get('/health', HealthCheckController::class);
