@@ -32,12 +32,12 @@ class MyAccountController extends Controller
 
         // Obtener configuración de reporte de productos
         $productReport = ConfiguracionUsuario::where('IDUsuario', $userId)
-            ->where('Clave', 'ReporteProducto')
+            ->where('Nombre', 'ReporteProducto')
             ->first();
 
         // Obtener configuración de reporte de servicios
         $serviceReport = ConfiguracionUsuario::where('IDUsuario', $userId)
-            ->where('Clave', 'ReporteServicio')
+            ->where('Nombre', 'ReporteServicio')
             ->first();
 
         return response()->json([
