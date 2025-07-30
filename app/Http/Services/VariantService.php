@@ -635,22 +635,30 @@ class VariantService extends Service
         }
 
         $variantsCount = 0;
-
         $totalToInactivate = 0;
         $totalToDelete = 0;
+        $usosADevolver = 0;
 
-        $getConcepts->chunk(config('concepts.variant.delete_chunk'))->each(function ($concepts) use (&$variantsCount, &$totalToInactivate, &$totalToDelete) {
-
+        $getConcepts->chunk(config('concepts.variant.delete_chunk'))->each(function ($concepts) use (&$variantsCount, &$totalToInactivate, &$totalToDelete, &$usosADevolver) {
             $variants = Concept::whereIn('IDConceptoPadre', $concepts->pluck('IDConcepto')->toArray())->get();
-
             $variantsCount = $variants->count();
 
-            $conceptValidate = Concept::with(['purchaseOrdersDetail', 'purchaseRetail', 'budgetDetail', 'vouchersDetail',
-                    'saleOrderDetail', 'paymentsDetail', 'deliveryNoteDetail', 'combo'])
-                    ->wherein('IDConcepto', $variants->pluck('IDConcepto')->toArray())
-                    ->get();
+            \Log::info('Procesando chunk', [
+                'concepts' => $concepts->pluck('IDConcepto')->toArray(),
+                'variants' => $variants->pluck('IDConcepto')->toArray()
+            ]);
+
+            $conceptValidate = Concept::with([
+                'purchaseOrdersDetail', 'purchaseRetail', 'budgetDetail', 'vouchersDetail',
+                'saleOrderDetail', 'paymentsDetail', 'deliveryNoteDetail', 'combo', 'comboItems'
+            ])->whereIn('IDConcepto', $variants->pluck('IDConcepto')->toArray())->get();
 
             $familyActions = $this->determineFamilyActions($concepts, $variants, $conceptValidate);
+
+            \Log::info('Acciones familiares', [
+                'inactivate' => collect($familyActions['inactivate'])->pluck('IDConcepto')->toArray(),
+                'delete' => collect($familyActions['delete'])->pluck('IDConcepto')->toArray()
+            ]);
 
             // Validar si todos los conceptos a inactivar ya estaban inactivos
             $allToInactivateAreInactive = !empty($familyActions['inactivate']) && collect($familyActions['inactivate'])->every(function($concept) {
@@ -663,15 +671,42 @@ class VariantService extends Service
             $totalToInactivate += count($familyActions['inactivate']);
             $totalToDelete += count($familyActions['delete']);
             $this->processFamilyActions($familyActions, $variants);
+
+            // Calcular usos a devolver por conceptos padres activos eliminados
+            foreach ($familyActions['delete'] as $parentConcept) {
+                if ($parentConcept->Estado === 'A') {
+                    $usosADevolver++;
+                }
+                // Calcular usos a devolver por variantes activas eliminadas
+                $parentVariants = $variants->where('IDConceptoPadre', $parentConcept->IDConcepto);
+                foreach ($parentVariants as $variant) {
+                    if ($variant->Estado === 'A') {
+                        $usosADevolver++;
+                    }
+                }
+            }
+            // Calcular usos a devolver por conceptos padres activos inactivados
+            foreach ($familyActions['inactivate'] as $parentConcept) {
+                if ($parentConcept->Estado === 'A') {
+                    $usosADevolver++;
+                }
+                // Calcular usos a devolver por variantes activas inactivadas
+                $parentVariants = $variants->where('IDConceptoPadre', $parentConcept->IDConcepto);
+                foreach ($parentVariants as $variant) {
+                    if ($variant->Estado === 'A') {
+                        $usosADevolver++;
+                    }
+                }
+            }
         });
 
         if ($totalToInactivate === 0 && $totalToDelete === 0) {
             throw new ContabiliumException('NO_CONCEPTS_TO_DELETE_OR_INACTIVATE');
         }
 
-        //Limitaciones
-        if (JWTAuth::hasLimitations() && $getConcepts->count() > 0)
-            $this->limitation->subtractLimitationUsage('skus', JWTAuth::plan(), $getConcepts->count() + $variantsCount); //Elimna usos
+        //Limitaciones: solo devolver usos por variantes activas eliminadas o inactivadas
+        if (JWTAuth::hasLimitations() && $usosADevolver > 0)
+            $this->limitation->subtractLimitationUsage('skus', JWTAuth::plan(), $usosADevolver);
 
         return [
             'inactivated' => $totalToInactivate,
@@ -690,17 +725,24 @@ class VariantService extends Service
         foreach($concepts as $parentConcept) {
             $parentConceptId = $parentConcept->IDConcepto;
             $parentVariants = $variantsByParent->get($parentConceptId, collect());
-            
             $hasAnyVariantWithMovements = $this->checkIfAnyVariantInBatchHasMovements($parentVariants, $conceptValidate);
-            
+
             if ($hasAnyVariantWithMovements) {
-                // Si alguna variante tiene movimientos, inactivar toda la familia
-                $conceptsToInactivate[] = $parentConcept;
+                // Si alguna variante tiene movimientos, solo inactivar si está activo
+                if ($parentConcept->Estado === 'A') {
+                    $conceptsToInactivate[] = $parentConcept;
+                }
+                // Si está inactivo y tiene movimientos, no se puede eliminar ni inactivar (queda fuera)
             } else {
-                // Si ninguna variante tiene movimientos, eliminar toda la familia
+                // Si NO tiene movimientos, se puede eliminar aunque esté activo o inactivo
                 $conceptsToDelete[] = $parentConcept;
             }
         }
+
+        \Log::info('determineFamilyActions resultado', [
+            'to_inactivate' => collect($conceptsToInactivate)->pluck('IDConcepto')->toArray(),
+            'to_delete' => collect($conceptsToDelete)->pluck('IDConcepto')->toArray()
+        ]);
 
         return [
             'inactivate' => $conceptsToInactivate,
