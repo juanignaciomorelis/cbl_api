@@ -17,25 +17,14 @@ class MyAccountController extends Controller
      */
     public function getReportsConfig(): JsonResponse
     {
-        // Validar JWT
-        if (JWTAuth::guest()) {
-            throw new ContabiliumException('UNAUTHORIZED');
-        }
-
-        // Validar planes permitidos (103, 104, 105)
-        $allowedPlans = [103, 104, 105];
-        if (!in_array(JWTAuth::plan(), $allowedPlans)) {
-            throw new ContabiliumException('UNAUTHORIZED');
-        }
+        $this->authorizeUser();
 
         $userId = JWTAuth::id();
 
-        // Obtener configuración de reporte de productos
         $productReport = ConfiguracionUsuario::where('IDUsuario', $userId)
             ->where('Nombre', 'ReporteProducto')
             ->first();
 
-        // Obtener configuración de reporte de servicios
         $serviceReport = ConfiguracionUsuario::where('IDUsuario', $userId)
             ->where('Nombre', 'ReporteServicio')
             ->first();
@@ -54,18 +43,8 @@ class MyAccountController extends Controller
      */
     public function updateReportsConfig(Request $request): JsonResponse
     {
-        // Validar JWT
-        if (JWTAuth::guest()) {
-            throw new ContabiliumException('UNAUTHORIZED');
-        }
+        $this->authorizeUser();
 
-        // Validar planes permitidos (103, 104, 105)
-        $allowedPlans = [103, 104, 105];
-        if (!in_array(JWTAuth::plan(), $allowedPlans)) {
-            throw new ContabiliumException('UNAUTHORIZED');
-        }
-
-        // Validar request
         $request->validate([
             'products' => 'required|boolean',
             'services' => 'required|boolean',
@@ -75,26 +54,14 @@ class MyAccountController extends Controller
         $products = $request->input('products');
         $services = $request->input('services');
 
-        // Actualizar o crear configuración de reporte de productos
         ConfiguracionUsuario::updateOrCreate(
-            [
-                'IDUsuario' => $userId,
-                'Nombre' => 'ReporteProducto'
-            ],
-            [
-                'Valor' => $products ? '1' : '0'
-            ]
+            ['IDUsuario' => $userId, 'Nombre' => 'ReporteProducto'],
+            ['Valor' => $products ? '1' : '0']
         );
 
-        // Actualizar o crear configuración de reporte de servicios
         ConfiguracionUsuario::updateOrCreate(
-            [
-                'IDUsuario' => $userId,
-                'Nombre' => 'ReporteServicio'
-            ],
-            [
-                'Valor' => $services ? '1' : '0'
-            ]
+            ['IDUsuario' => $userId, 'Nombre' => 'ReporteServicio'],
+            ['Valor' => $services ? '1' : '0']
         );
 
         return response()->json([
@@ -103,4 +70,22 @@ class MyAccountController extends Controller
             'services' => $services,
         ]);
     }
-} 
+
+    /**
+     * Validates if user is authenticated and has an allowed plan
+     *
+     * @throws ContabiliumException
+     */
+    private function authorizeUser(): void
+    {
+        if (JWTAuth::guest()) {
+            throw new ContabiliumException('UNAUTHORIZED');
+        }
+
+        $allowedPlans = [4, 5, 103, 104, 105];
+
+        if (!in_array(JWTAuth::plan(), $allowedPlans)) {
+            throw new ContabiliumException('UNAUTHORIZED');
+        }
+    }
+}
