@@ -65,7 +65,6 @@ class MyAccountController extends Controller
         );
 
         return response()->json([
-            'message' => 'Reports configuration updated successfully',
             'products' => $products,
             'services' => $services,
         ]);
