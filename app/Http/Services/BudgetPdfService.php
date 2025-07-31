@@ -118,7 +118,7 @@ class BudgetPdfService {
             $ivaPerUnit = $discountedPrice * ($ivaPercentage / 100);
             $totalIva = $ivaPerUnit * $quantity;
         
-            return $totalIva;
+            return 5;
         });
 
         $nonTaxed = $repository->budgetDetails->where('Iva', 0)->sum(function ($bd){
