@@ -807,18 +807,20 @@ class BudgetPdfService {
     }
 
 
-    private function makeIvas($budgets) {
+    private function makeIvas($budgetItems) {
         $ivas = [];
-        foreach ($budgets as $budget) {
+        foreach ($budgetItems as $budgetItem) {
             // Asegúrate de que la clave 'iva' está definida y no sea null
-            if (isset($budget['iva'])) {
+            if (isset($budgetItem['iva'])) {
                 // Calcula el precio total con IVA
-                $amount = CalculateService::calculateIva($budget['unitPrice'], $budget['iva']);
+                $amount = CalculateService::calculateIva($budgetItem['unitPrice'], $budgetItem['iva']);
 
-                if (isset($budget['bonus'])) $amount -= ($amount * ($budget['bonus'] / 100));
+                $amount = $amount * $budgetItem['quantity'];
+
+                if (isset($budgetItem['bonus'])) $amount -= ($amount * ($budgetItem['bonus'] / 100));
                 
                 // Formatea el IVA
-                $iva = number_format($budget['iva'], 2, '.', '');
+                $iva = number_format($budgetItem['iva'], 2, '.', '');
     
                 // Suma el monto al IVA correspondiente
                 if (isset($ivas["$iva"])) $ivas["$iva"] += $amount;
