@@ -147,8 +147,7 @@ class ExportPdfService
                         . $prefix. $budget['header']['budget']['Nº'];
         } else {
             $budgetDb = (new BudgetRepository)->getBudget($budget);
-            dd($budgetDb);
-            $fileName = $this->sanitizeFileName($budgetDb->person->socialReason) . $prefix . $budgetDb->Numero;
+            $fileName = $this->sanitizeFileName($budgetDb->person->RazonSocial) . $prefix . $budgetDb->Numero;
         }
 
         return $fileName;
