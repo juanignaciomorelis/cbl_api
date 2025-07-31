@@ -22,11 +22,11 @@ class MyAccountController extends Controller
         $userId = JWTAuth::id();
 
         $productReport = ConfiguracionUsuario::where('IDUsuario', $userId)
-            ->where('Nombre', 'ReporteProducto')
+            ->where('Nombre', 'ReporteProductos')
             ->first();
 
         $serviceReport = ConfiguracionUsuario::where('IDUsuario', $userId)
-            ->where('Nombre', 'ReporteServicio')
+            ->where('Nombre', 'ReporteServicios')
             ->first();
 
         return response()->json([
@@ -55,12 +55,12 @@ class MyAccountController extends Controller
         $services = $request->input('services');
 
         ConfiguracionUsuario::updateOrCreate(
-            ['IDUsuario' => $userId, 'Nombre' => 'ReporteProducto'],
+            ['IDUsuario' => $userId, 'Nombre' => 'ReporteProductos'],
             ['Valor' => $products ? '1' : '0']
         );
 
         ConfiguracionUsuario::updateOrCreate(
-            ['IDUsuario' => $userId, 'Nombre' => 'ReporteServicio'],
+            ['IDUsuario' => $userId, 'Nombre' => 'ReporteServicios'],
             ['Valor' => $services ? '1' : '0']
         );
 
