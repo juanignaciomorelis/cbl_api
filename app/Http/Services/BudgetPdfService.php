@@ -109,6 +109,7 @@ class BudgetPdfService {
         });
 
         $iva = $repository->budgetDetails->sum(function ($x) {
+            dd($x);
             return (($x->PrecioUnitario * (1 - $x->Bonificacion / 100)) * ($x->Iva / 100)) * $x->Cantidad;
         });
 
