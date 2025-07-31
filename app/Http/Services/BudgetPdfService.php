@@ -108,9 +108,17 @@ class BudgetPdfService {
             return $bd->Cantidad * $subtotal;
         });
 
-        $iva = $repository->budgetDetails->sum(function ($x) {
-            dd($x);
-            return (($x->PrecioUnitario * (1 - $x->Bonificacion / 100)) * ($x->Iva / 100)) * $x->Cantidad;
+        $iva = $repository->budgetDetails->sum(function ($item) {
+            $unitPrice = (float) $item->PrecioUnitario;
+            $discount = (float) $item->Bonificacion;
+            $ivaPercentage = (float) $item->Iva;
+            $quantity = (float) $item->Cantidad;
+        
+            $discountedPrice = $unitPrice * (1 - $discount / 100);
+            $ivaPerUnit = $discountedPrice * ($ivaPercentage / 100);
+            $totalIva = $ivaPerUnit * $quantity;
+        
+            return $totalIva;
         });
 
         $nonTaxed = $repository->budgetDetails->where('Iva', 0)->sum(function ($bd){
