@@ -144,10 +144,12 @@ class ExportPdfService
 
         if(is_array($budget)) {
             $fileName = $this->sanitizeFileName($budget['header']['person']['businessName'])
-                        . $prefix. $budget['header']['budget']['Nº'];
+            . $prefix
+            . $budget['header']['budget']['Nº']
+            . '.pdf';
         } else {
             $budgetDb = (new BudgetRepository)->getBudget($budget);
-            $fileName = $this->sanitizeFileName($budgetDb->person->RazonSocial) . $prefix . $budgetDb->Numero;
+            $fileName = $this->sanitizeFileName($budgetDb->person->RazonSocial) . $prefix . $budgetDb->Numero . '.pdf';
         }
 
         return $fileName;
