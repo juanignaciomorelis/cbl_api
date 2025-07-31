@@ -813,9 +813,8 @@ class BudgetPdfService {
             // Asegúrate de que la clave 'iva' está definida y no sea null
             if (isset($budgetItem['iva'])) {
                 // Calcula el precio total con IVA
-                $amount = CalculateService::calculateIva($budgetItem['unitPrice'], $budgetItem['iva']);
-
-                $amount = $amount * $budgetItem['quantity'];
+                $subtotal = $budgetItem['unitPrice'] * $budgetItem['quantity'];
+                $amount = CalculateService::calculateIva($subtotal, $budgetItem['iva']);
 
                 if (isset($budgetItem['bonus'])) $amount -= ($amount * ($budgetItem['bonus'] / 100));
                 
