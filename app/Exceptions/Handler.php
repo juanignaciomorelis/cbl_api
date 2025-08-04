@@ -69,7 +69,6 @@ class Handler extends ExceptionHandler
 
         $this->reportable(function (Throwable $e) use ($classExceptions) {
             if (!in_array(get_class($e), $classExceptions)) {
-                dd($e);
                 $this->createErrorLog($e);
             }
         });
