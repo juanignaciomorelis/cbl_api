@@ -64,7 +64,6 @@ class JWTAuth
         return false;
     }
 
-
     public function user(){
         return ($this->user ?? Usuario::on($this->country())->find($this->id()));
     }
@@ -107,7 +106,6 @@ class JWTAuth
             return $this->decode->country;
         return null;
     }
-
 
     public function id(){
         if($this->decode)
@@ -179,7 +177,6 @@ class JWTAuth
         return true;
     }
 
-
     public function hasAction($action)
     {
         $payload = is_array($action) ? $action : [$action];
@@ -204,7 +201,6 @@ class JWTAuth
         return true;
     }
 
-
     private function map($actions, $group)
     {
         $permissions = config("permissions.{$group}", []);
@@ -216,7 +212,6 @@ class JWTAuth
 
         return $response;
     }
-
 
     private function validationNumeric($payload)
     {
@@ -244,16 +239,26 @@ class JWTAuth
         return $response;
     }
 
-
     public function plan(){
         if($this->decode)
             return $this->decode->plan_id;
         return null;
     }
 
-
     public function hasLimitations() : bool {
         if ($this->decode->country != 'ar') return false;
         return isset(config('limitations.plans')[$this->decode->plan_id]);
+    }
+
+    public function type() {
+        if ($this->decode)
+            return $this->decode->user_type;
+        return null;
+    }
+
+    public function name() {
+        if ($this->decode)
+            return $this->decode->business_name;
+        return null;
     }
 }

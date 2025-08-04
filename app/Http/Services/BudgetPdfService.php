@@ -307,7 +307,23 @@ class BudgetPdfService {
         
         $squareLetter = (JWTAuth::country() == 'cl') ? 'C' : 'X';
 
-        $documentType = (JWTAuth::country() != 'ar') ? 'RUT' : 'CUIT';
+        $documentType = '';
+        switch(JWTAuth::country()) {
+            case 'cl':
+            case 'uy':
+                $documentType = 'RUT';
+                break;
+            case 'py':
+                $documentType = 'RUC';
+                break;
+            default:
+                $documentType = 'CUIT';
+                break;
+
+        }
+
+        //$documentType = (JWTAuth::country() != 'ar') ? 'RUT' : 'CUIT';
+        
         $budgetName = (JWTAuth::country() == 'cl') ? 'Cotización' : 'Presupuesto';
         $startActivities = (JWTAuth::country() == 'ar') ? "<p>Inicio de actividades: ".$header['user']['startActivities']."</p>": '';
         
@@ -588,7 +604,7 @@ class BudgetPdfService {
                         //Si el producto tiene IVA > 0
                         ? CalculateService::calculatePriceWithIva($item['unitPrice'], $item['iva']) * $item['quantity']
                         //Si el producto no tiene IVA o IVA es 0
-                        : $item['unitPrice'];
+                        : $item['unitPrice'] * $item['quantity'];
 
             $code = $item['code'] ?? '';
 

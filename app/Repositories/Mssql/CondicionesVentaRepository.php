@@ -3,14 +3,14 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\CondicionesVenta;
-use App\Models\Bank;
+use App\Models\Banco;
 use App\Models\SaleCondition;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
 
 class CondicionesVentaRepository
-{   
+{
     private ?int $user_id;
     private ?string $country;
 
@@ -51,25 +51,25 @@ class CondicionesVentaRepository
                 'CobranzaAutomatica' => true,
                 'PorDefecto' => 0,
                 'IDCaja' => null,
-                'Activa' => 1, 
+                'Activa' => 1,
                 'FormaDePago' => 'Débito'
             ]
         ];
 
-        $banks = Bank::on($this->country)->where('IDUsuario', $this->user_id)->get();
+        $banks = Banco::on($this->country)->where('IDUsuario', $this->user_id)->get();
         $baseBanks = [];
 
         foreach($banks as $bank){
-            $baseBank = $bank->baseBank->toArray();
+            $baseBank = $bank->bancobase->toArray();
             $baseBanks[$baseBank['Nombre']] = ['IDBanco' => $bank['IDBanco']];
         }
 
         foreach($condiciones as $condicion => $parametros) {
-            
+
             $idBank = null;
             if ($condicion == 'Tarjeta de credito') $idBank = $baseBanks['Default']['IDBanco'];
             if ($condicion == 'MercadoPago') $idBank = $baseBanks['MercadoPago']['IDBanco'];
-            
+
             CondicionesVenta::on($this->country)->create([
                 'IDUsuario'     => $this->user_id,
                 'Activa'        => $parametros['Activa'],

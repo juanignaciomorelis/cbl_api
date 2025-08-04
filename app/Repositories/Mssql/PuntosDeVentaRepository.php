@@ -17,7 +17,7 @@ class PuntosDeVentaRepository
         $this->country = $country;
     }
 
-    public function createFromRegister($punto)
+    public function createFromRegister($punto, $default = true)
     {
         $now = date('Y-m-d H:i:s');
 
@@ -25,7 +25,7 @@ class PuntosDeVentaRepository
             'IDUsuario' => $this->user_id,
             'Punto' => $punto,
             'FechaAlta' => $now,
-            'PorDefecto' => true,
+            'PorDefecto' => $default,
             'PorDefectoIntegraciones' => true
         ]);
     }
@@ -51,7 +51,7 @@ class PuntosDeVentaRepository
         $salePoint = $this->getPunto($point);
 
         if(!$salePoint) {
-            $salePoint = PuntosDeVenta::on($this->country)->create([
+            $body = [
                 'IDUsuario' => $this->user_id,
                 'Punto' => $point,
                 'FechaAlta' => $now,
@@ -59,7 +59,13 @@ class PuntosDeVentaRepository
                 'PorDefectoIntegraciones' => $integration_default,
                 'Domicilio' => empty($address) ? null : $address,
                 'Alias' => $alias
-            ]);
+            ];
+
+            if($this->country == 'py') {
+                $body['Establecimiento'] = 1;
+            }
+
+            $salePoint = PuntosDeVenta::on($this->country)->create($body);
         }
         
         return $salePoint;

@@ -4,6 +4,7 @@ namespace App\Repositories\Mssql;
 
 use App\Models\Currency;
 use App\Models\UserChangeTypes;
+use Illuminate\Support\Carbon;
 
 class CurrencyRepository extends Currency{
     
@@ -96,5 +97,18 @@ class CurrencyRepository extends Currency{
     private function shouldUpdateExchangeRate(?float $lastExchangeRate, float $newExchangeRate): bool
     {
         return !$lastExchangeRate || $lastExchangeRate != $newExchangeRate;
+    }
+    
+    public function createCurrencyByUserId($userId, $currencyBaseId)
+    {
+        $currency = Currency::create([
+            'IDUsuario' => $userId,
+            'IDMonedaBase' => $currencyBaseId,
+            'PorDefecto' => true,
+            'Activa' => true,
+            'FechaAlta' => Carbon::now()
+        ]);
+
+        return $currency;
     }
 }

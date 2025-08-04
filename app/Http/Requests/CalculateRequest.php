@@ -33,5 +33,6 @@ class CalculateRequest extends FormRequest
         if(JWTAuth::country() == "ar") return config('iva.ar');
         if(JWTAuth::country() == "cl") return config('iva.cl');
         if(JWTAuth::country() == "uy") return config('iva.uy');
+        if(JWTAuth::country() == "py") return config('iva.py');
     }
 }
