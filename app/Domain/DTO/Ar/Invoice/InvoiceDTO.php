@@ -552,7 +552,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->exchangeRate = $this->getUpdatedExchangeRate(
             $this->id,
             $this->user->IDUsuario,
-            (float) $payload['exchangeRate'] ?? null,
+            isset($payload['exchangeRate']) ? (float) $payload['exchangeRate'] : null,
             $payload['currencyId'] ?? null,
             $this->receipt?->TipoDeCambio ?? null,
             $this->isMultiCurrency
