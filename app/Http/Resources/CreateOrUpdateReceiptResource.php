@@ -23,7 +23,7 @@ class CreateOrUpdateReceiptResource extends JsonResource
     public function toArray($request): array
     {
         $errors = [];
-        $responseArca = [];
+        $responseArca = null;
         $collection = null;
         $allSuccess = false;
         $automaticCollection = $this->data['invoiceDTO']->getSalesCondition()->CobranzaAutomatica;
