@@ -6,6 +6,7 @@ use App\Traits\PreviewPDFTrait;
 use App\Traits\fileManagementTrait;
 use setasign\Fpdi\Tcpdf\Fpdi;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Repositories\Mssql\BudgetRepository;
 
 class ExportPdfService
 {
@@ -129,6 +130,29 @@ class ExportPdfService
             $html = preg_replace("/[\r\n|\n|\r]+/", '', $html);
             $this->pdf->writeHTML($html);
         }
+    }
+
+    /*
+     * Funcion que genera el nombre del presupuesto
+     * @param mixed $budget Puede ser un ID (int/string) o un array.
+     * @return string
+     */
+    public function fileName($budget): string
+    {
+        $fileName = '';
+        $prefix = '_' . config('budget.prefix.' . JWTAuth::country()) . '-';
+
+        if(is_array($budget)) {
+            $fileName = $this->sanitizeFileName($budget['header']['person']['businessName'])
+            . $prefix
+            . $budget['header']['budget']['Nº']
+            . '.pdf';
+        } else {
+            $budgetDb = (new BudgetRepository)->getBudget($budget);
+            $fileName = $this->sanitizeFileName($budgetDb->person->RazonSocial) . $prefix . $budgetDb->Numero . '.pdf';
+        }
+
+        return $fileName;
     }
 
     private function personalizedPreview($last = 0, $templateNombre){

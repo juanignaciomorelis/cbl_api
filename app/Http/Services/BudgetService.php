@@ -91,17 +91,18 @@ class BudgetService extends Service
     {
         //TODO: Validar que exista el BUDGETID para el USUARIO
         if(!isset($payload['id']) || !$payload['id']) throw new ContabiliumException('BUDGET_ID_REQUIRED_ERROR');
-        
+
         $budget = $this->budgetRepository->getBudget($payload['id']);
-        
+
         if(!$budget) throw new ContabiliumException('BUDGET_NOT_FOUND');
-        
+
         //El archivo se nombra según el pais
         $payload['entity'] = (JWTAuth::country() == 'cl') ? 'Cotización' : 'Presupuesto';
         $payload['filetype'] = 'application/pdf';
         $payload['file'] = $this->exportPdfService->preview($payload['id'], $payload['entity']);
+        $payload['fileName'] = $this->exportPdfService->fileName($payload['id']);
         $payload['logo'] = JWTAuth::user()->Logo;
-        
+
         return $this->elasticMailService->sendMail($payload, JWTAuth::id(), JWTAuth::country());
     }
 

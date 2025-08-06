@@ -79,7 +79,7 @@ class BudgetExport implements FromCollection, WithHeadings, WithEvents, WithStyl
             $dataRow['numero'] =  $row->Numero;
             $dataRow['razon'] =  strtoupper($row->person->RazonSocial);
             $dataRow['fecha'] =  $row->FechaAlta->format('d/m/Y');
-            $dataRow['estado'] =  config('budget.' . $row->Estado);
+            $dataRow['estado'] =  config('budget.state.' . $row->Estado);
             $dataRow['nombre'] =  $row->Nombre;
             $dataRow['validez'] =  $row->FechaValidez->format('d/m/Y');
             $dataRow['pago'] =  $row->saleCondition->Nombre;
