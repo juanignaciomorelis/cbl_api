@@ -13,7 +13,7 @@ return [
         "heading" => ['integer'],
         "subheading" => ['integer'],
         "variants" => ['boolean'],
-        "personId" => ['integer']
+        "personId" => ['nullable', 'integer']
     ],
     "select" => ["id", "name", "code", "type", "description"],
     "distinct" => ["id", "type"],

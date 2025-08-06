@@ -49,30 +49,35 @@ class ConceptService extends Service
     public function filter($queryParams)
     {
         $this->defaultLimit($queryParams['limit'] ?? null);
-        $concepts = $this->repository->getConcepts($queryParams)->get();
-
-        if (isset($queryParams['personId']) && JWTAuth::plan() != 99) {
+        $query = $this->repository->getConcepts($queryParams);
+    
+        $shouldPaginate = filter_var($queryParams['paginate'] ?? null, FILTER_VALIDATE_BOOLEAN);
+        $concepts = $shouldPaginate ? $query : $query->limit($this->limit)->get();
+    
+        if (!empty($queryParams['personId']) && JWTAuth::plan() != 99) {
             $persona = Persona::where('IDPersona', $queryParams['personId'])->first();
-            
-            if ($persona->priceList && $persona->priceList->Activa) {
-
-                foreach($concepts as $id => $concept) {
-                    $price = ConceptPrice::select('Precio', 'PrecioFinal')
+        
+            if ($persona && $persona->priceList && $persona->priceList->Activa) {
+                if (!$shouldPaginate) {
+                    foreach ($concepts as $id => $concept) {
+                        $price = ConceptPrice::select('Precio', 'PrecioFinal')
                             ->where('IDListaPrecios', $persona->priceList->IDListaPrecio)
                             ->where('IDConceptos', $concept->IDConcepto)
                             ->first();
-
-                    $concepts[$id]->PrecioUnitario = $price->Precio;
-                    $concepts[$id]->PrecioFinal = $price->PrecioFinal;
+    
+                        if ($price) {
+                            $concepts[$id]->PrecioUnitario = $price->Precio;
+                            $concepts[$id]->PrecioFinal = $price->PrecioFinal;
+                        }
+                    }
                 }
-
             }
         }
-
-        if ($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
-            return $concepts->paginate($this->limit);
-
-        return $concepts->take($this->limit);
+    
+        if ($shouldPaginate)
+            return $query->paginate($this->limit);
+    
+        return $concepts;
     }
     
     public function deleteConcept($id){
