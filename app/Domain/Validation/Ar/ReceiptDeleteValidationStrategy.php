@@ -99,7 +99,7 @@ class ReceiptDeleteValidationStrategy implements ReceiptDeleteValidationInterfac
             'cae' => $this->receipt?->CAE,
             'type' => $this->receipt?->Tipo,
             'collectionId' => $associatedCollection,
-            'collectionDate' => $this->collection->FechaCobranza,
+            'collectionDate' => $this->collection?->FechaCobranza ?? null,
         ]);
     }
 
