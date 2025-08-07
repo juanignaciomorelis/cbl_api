@@ -74,6 +74,11 @@ class Persona extends MasterModel
         return $this->belongsTo(City::class, 'IDCiudad', 'IDCiudad');
     }
 
+    public function priceList(): BelongsTo
+    {
+        return $this->belongsTo(PriceList::class, 'IDListaPrecio', 'IDListaPrecio');
+    }
+
     public function scopeUser($q){
         return $q->where('IDUsuario', JWTAuth::id());
     }

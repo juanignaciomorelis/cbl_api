@@ -19,6 +19,8 @@ use App\Repositories\Mssql\KardexRepository;
 use App\Repositories\Mssql\PriceHistoricalRepository;
 use App\Repositories\Mssql\PriceListRepository;
 use App\Traits\ConceptTrait;
+use App\Models\Persona;
+use App\Models\ConceptPrice;
 
 class ConceptService extends Service
 {
@@ -43,11 +45,34 @@ class ConceptService extends Service
     {
         $this->defaultLimit($queryParams['limit'] ?? null);
         $query = $this->repository->getConcepts($queryParams);
-
-        if ($queryParams['paginate'] ?? null &&  filter_var($queryParams['paginate'], FILTER_VALIDATE_BOOLEAN))
+    
+        $shouldPaginate = filter_var($queryParams['paginate'] ?? null, FILTER_VALIDATE_BOOLEAN);
+        $concepts = $shouldPaginate ? $query : $query->limit($this->limit)->get();
+    
+        if (!empty($queryParams['personId']) && JWTAuth::plan() != 99) {
+            $persona = Persona::where('IDPersona', $queryParams['personId'])->first();
+        
+            if ($persona && $persona->priceList && $persona->priceList->Activa) {
+                if (!$shouldPaginate) {
+                    foreach ($concepts as $id => $concept) {
+                        $price = ConceptPrice::select('Precio', 'PrecioFinal')
+                            ->where('IDListaPrecios', $persona->priceList->IDListaPrecio)
+                            ->where('IDConceptos', $concept->IDConcepto)
+                            ->first();
+    
+                        if ($price) {
+                            $concepts[$id]->PrecioUnitario = $price->Precio;
+                            $concepts[$id]->PrecioFinal = $price->PrecioFinal;
+                        }
+                    }
+                }
+            }
+        }
+    
+        if ($shouldPaginate)
             return $query->paginate($this->limit);
-
-        return $query->limit($this->limit)->get();
+    
+        return $concepts;
     }
 
     public function deleteConcept($id){

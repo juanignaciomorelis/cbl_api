@@ -35,7 +35,8 @@ class ElasticMailRequest extends FormRequest
             'message' => 'required|string|max:500',
             'entity' => $this->entity . '|in:budget',
             'id' => $this->id . '|integer',
-            'file' => 'nullable|file|mimes:jpg,png,pdf,txt,csv,xlsx'
+            'file' => 'nullable|file|mimes:jpg,png,pdf,txt,csv,xlsx',
+            'fileName' => 'nullable|string'
         ];
     }
 
