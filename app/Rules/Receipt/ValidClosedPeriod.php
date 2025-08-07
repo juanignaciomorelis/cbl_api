@@ -20,6 +20,10 @@ class ValidClosedPeriod implements Rule
      */
     public function passes($attribute, $value): bool
     {
+        if (empty($value)) {
+            return true;
+        }
+
         return SeatRepository::validateAccountingClosure($this->userId, $value);
     }
 
