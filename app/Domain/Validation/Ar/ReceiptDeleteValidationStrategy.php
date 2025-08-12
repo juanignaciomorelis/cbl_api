@@ -88,9 +88,10 @@ class ReceiptDeleteValidationStrategy implements ReceiptDeleteValidationInterfac
         $this->collectionPaymentMethodRepository = new CollectionPaymentMethodRepository;
         $this->receiptRepository = new ReceiptRepository;
         $this->receipt = $this->receiptRepository->getReceiptsById($request->route('id'));
-        $associatedCollection = $this->receiptRepository->getUniqueCollectionsAssociated($this->user->IDUsuario, $this->receipt->IDComprobante);
-
-        throw_if(count($associatedCollection) > 1, ContabiliumException::class, 'CANNOT_DELETE_RECEIPT_WITH_MULTIPLE_COLLECTIONS');
+        if (!empty($this->receipt)) {
+            $associatedCollection = $this->receiptRepository->getUniqueCollectionsAssociated($this->user->IDUsuario, $this->receipt->IDComprobante);
+            throw_if(count($associatedCollection) > 1, ContabiliumException::class, 'CANNOT_DELETE_RECEIPT_WITH_MULTIPLE_COLLECTIONS');
+        }
         $this->collection = $this->collectionRepository->getCollectionById($associatedCollection[0]->idcobranza ?? null);
 
         $request->merge([
