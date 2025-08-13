@@ -241,7 +241,9 @@ class ReceiptController extends Controller
     {
         $this->collectionService->delete($request->getCollection());
         $this->receiptService->delete(JWTAuth::user(), $request->getReceipt());
-        return response()->noContent();
+        return response()->noContent()
+            ->header('Connection', 'close')
+            ->header('Content-Type', 'application/json');
     }
 
     /**
