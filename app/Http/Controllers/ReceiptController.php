@@ -234,16 +234,14 @@ class ReceiptController extends Controller
      * Delete a receipt associated with the specified ID.
      *
      * @param int $id The ID of the receipt to be deleted.
-     * @return \Illuminate\Http\Response A response with no content indicating successful deletion.
+     * @return \Illuminate\Http\JsonResponse A response with no content indicating successful deletion.
      * @throws Throwable
      */
     public function destroy(DeleteReceiptRequest $request, int $id)
     {
         $this->collectionService->delete($request->getCollection());
         $this->receiptService->delete(JWTAuth::user(), $request->getReceipt());
-        return response()->noContent()
-            ->header('Connection', 'close')
-            ->header('Content-Type', 'application/json');
+        return response()->json(['message' => 'Comprobante eliminado correctamente']);
     }
 
     /**
