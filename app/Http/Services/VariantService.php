@@ -605,6 +605,9 @@ class VariantService extends Service
         
         // Inactivar todas las variantes (tanto las que tienen movimientos como las que no)
         Concept::where('IDConceptoPadre', $conceptId)->update(['Estado' => 'I']);
+        
+        // Inactivar combos que contengan las variantes inactivadas
+        $this->inactivateCombosWithVariants($conceptId);
     }
 
     private function deleteFamily($concept, $variants, $conceptId): void
@@ -643,22 +646,12 @@ class VariantService extends Service
             $variants = Concept::whereIn('IDConceptoPadre', $concepts->pluck('IDConcepto')->toArray())->get();
             $variantsCount = $variants->count();
 
-            \Log::info('Procesando chunk', [
-                'concepts' => $concepts->pluck('IDConcepto')->toArray(),
-                'variants' => $variants->pluck('IDConcepto')->toArray()
-            ]);
-
             $conceptValidate = Concept::with([
                 'purchaseOrdersDetail', 'purchaseRetail', 'budgetDetail', 'vouchersDetail',
                 'saleOrderDetail', 'paymentsDetail', 'deliveryNoteDetail', 'combo', 'comboItems'
             ])->whereIn('IDConcepto', $variants->pluck('IDConcepto')->toArray())->get();
 
             $familyActions = $this->determineFamilyActions($concepts, $variants, $conceptValidate);
-
-            \Log::info('Acciones familiares', [
-                'inactivate' => collect($familyActions['inactivate'])->pluck('IDConcepto')->toArray(),
-                'delete' => collect($familyActions['delete'])->pluck('IDConcepto')->toArray()
-            ]);
 
             // Validar si todos los conceptos a inactivar ya estaban inactivos
             $allToInactivateAreInactive = !empty($familyActions['inactivate']) && collect($familyActions['inactivate'])->every(function($concept) {
@@ -739,11 +732,6 @@ class VariantService extends Service
             }
         }
 
-        \Log::info('determineFamilyActions resultado', [
-            'to_inactivate' => collect($conceptsToInactivate)->pluck('IDConcepto')->toArray(),
-            'to_delete' => collect($conceptsToDelete)->pluck('IDConcepto')->toArray()
-        ]);
-
         return [
             'inactivate' => $conceptsToInactivate,
             'delete' => $conceptsToDelete
@@ -780,6 +768,13 @@ class VariantService extends Service
 
         Concept::whereIn('IDConcepto', $inactivateConceptCollection->pluck('IDConcepto')->toArray())->update(['Estado' => 'I']);
         Concept::whereIn('IDConceptoPadre', $inactivateConceptCollection->pluck('IDConcepto')->toArray())->update(['Estado' => 'I']);
+        
+        // Inactivar combos que contengan las variantes inactivadas
+        foreach ($inactivateConceptCollection as $concept) {
+            if (in_array($concept->Tipo, [config('concepts.variant.step.productType'), config('concepts.variant.step.serviceType')])) {
+                $this->inactivateCombosWithVariants($concept->IDConcepto);
+            }
+        }
         // No borrar atributos aquí
     }
 
@@ -817,6 +812,30 @@ class VariantService extends Service
             }
         }
         return false;
+    }
+
+    /**
+     * Inactiva combos que contengan variantes inactivadas
+     */
+    private function inactivateCombosWithVariants($conceptId): void
+    {
+        // Obtener todas las variantes del concepto padre
+        $variants = Concept::where('IDConceptoPadre', $conceptId)->get();
+        
+        // Para cada variante, buscar combos que la contengan
+        foreach ($variants as $variant) {
+            // Buscar combos que contengan esta variante como item
+            $combosWithVariant = ComboConcept::where('IDConceptoItem', $variant->IDConcepto)
+                ->pluck('IDConceptoCombo')
+                ->unique();
+            
+            if ($combosWithVariant->isNotEmpty()) {
+                // Inactivar todos los combos que contengan esta variante
+                Concept::whereIn('IDConcepto', $combosWithVariant->toArray())
+                    ->update(['Estado' => 'I']);
+                
+            }
+        }
     }
 
     private function freeValidation(&$payload){
