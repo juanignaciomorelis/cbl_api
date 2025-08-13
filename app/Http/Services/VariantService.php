@@ -830,10 +830,19 @@ class VariantService extends Service
                 ->unique();
             
             if ($combosWithVariant->isNotEmpty()) {
+                // Obtener los combos que están activos antes de inactivarlos
+                $activeCombos = Concept::whereIn('IDConcepto', $combosWithVariant->toArray())
+                    ->where('Estado', 'A')
+                    ->get();
+                
                 // Inactivar todos los combos que contengan esta variante
                 Concept::whereIn('IDConcepto', $combosWithVariant->toArray())
                     ->update(['Estado' => 'I']);
                 
+                // Restar usos de limitaciones por combos inactivados
+                if (JWTAuth::hasLimitations() && $activeCombos->isNotEmpty()) {
+                    $this->limitation->subtractLimitationUsage('skus', JWTAuth::plan(), $activeCombos->count());
+                }
             }
         }
     }
