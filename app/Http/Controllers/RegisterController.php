@@ -375,7 +375,7 @@ class RegisterController extends Controller
             }
 
             if ($request->country == "py" || $request->country == "Paraguay") {
-                if (strlen($request->phone) > 10) {
+                if (strlen($request->phone) > 8) {
                     return $phone_msj_error;
                 }
             }
