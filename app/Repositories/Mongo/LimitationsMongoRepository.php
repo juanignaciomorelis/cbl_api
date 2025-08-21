@@ -48,8 +48,10 @@ class LimitationsMongoRepository {
             $getUser->refresh();
         }
 
-        $query = UserLimitations::where([['userId', (int)$id],['country', $this->country]])
-        ->orWhere('parentId', (int)$id)
+        $query = UserLimitations::where(function($q) use ($id) {
+            $q->where([['userId', (int)$id], ['country', $this->country]])
+            ->orWhere([['parentId', (int)$id], ['country', $this->country]]);
+        })
         ->whereNull('inactive');
         
         //Si solo hay un objeto lo retorno
