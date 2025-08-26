@@ -9,6 +9,7 @@ use App\Enums\DocumentTypeEnum;
 use App\Enums\ModeTypeEnum;
 use App\Enums\ReceiptTypeEnum;
 use App\Exceptions\ContabiliumException;
+use App\Exceptions\ValidationErrorProcessingException;
 use App\Models\Persona;
 use App\Models\Receipt;
 use App\Models\Usuario;
@@ -45,7 +46,9 @@ use App\Rules\StrictNumeric;
 use App\Traits\AssociatedReceiptTrait;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ReceiptValidationStrategy implements ReceiptValidationInterface
 {
@@ -154,6 +157,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 new ValidAdditionalUserRule($this->user->IDUsuario),
             ],
             'issue' => ['nullable', 'bool'],
+            'items' => ['array', 'min:1'],
         ];
 
         if (empty($data['personId'])) {
@@ -425,7 +429,17 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
      */
     public function passedValidation(FormRequest $request): void
     {
-        throw_if($this->invoiceDTO->getTotal() <= 0, new ContabiliumException('INVOICE_TOTAL_ZERO_NOT_ALLOWED'));
+        if ($this->invoiceDTO->getTotal() <= 0) {
+            $validator = Validator::make(
+                ['total' => $this->invoiceDTO->getTotal()],
+                ['total' => 'numeric|min:0.01'],
+                ['total.min' => 'The total amount of the invoice must be greater than zero.']
+            );
+
+                if ($validator->fails()) {
+                throw new ValidationErrorProcessingException($validator);
+            }
+        }
     }
 
     public function setDto(InvoiceDTOInterface $dto): void

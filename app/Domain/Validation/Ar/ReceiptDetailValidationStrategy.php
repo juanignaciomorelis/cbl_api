@@ -62,6 +62,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 "required",
                 "numeric",
                 "decimal:0,{$this->unitPriceDecimalPlaces}",
+                "min:0.01",
                 new StrictNumeric
             ],
             "items.*.iva" => [
@@ -76,6 +77,8 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 "numeric",
                 new StrictNumeric,
                 'decimal:0,2',
+                'min:0',
+                'max:100'
             ],
             "items.*.conceptId" => [
                 "nullable",
