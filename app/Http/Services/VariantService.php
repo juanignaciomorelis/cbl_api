@@ -535,7 +535,6 @@ class VariantService extends Service
         
         $this->authorizeDelete();
 
-        // Validación de tipo de parámetro
         if (!is_numeric($conceptId) || intval($conceptId) != $conceptId) {
             throw new ContabiliumException('CONCEPT_PARAM_INT');
         }
@@ -543,7 +542,6 @@ class VariantService extends Service
         //traer concepto padre
         if(!$concept = Concept::where('IDConcepto', $conceptId)->first())
             throw new ContabiliumException('CONCEPT_NOT_FOUND');
-
 
         //comprueba si es una variante
         if(!in_array($concept->Tipo, [config('concepts.variant.step.productType'), config('concepts.variant.step.serviceType')]))
@@ -568,7 +566,7 @@ class VariantService extends Service
         
         $isInactivated = false;
         $isDeleted = false;
-        //si tienen comprobantes solo se desactivan no se borran
+        //si tienen comprobantes, presupuestos, combos, etc solo se desactivan no se borran
         if ($hasAnyVariantWithMovements) {
             $this->inactivateFamily($concept, $conceptId);
             $isInactivated = true;
@@ -577,7 +575,6 @@ class VariantService extends Service
             $isDeleted = true;
         }
         
-        //Limitaciones
         if (JWTAuth::hasLimitations())
             $this->limitation->subtractLimitationUsage('skus', JWTAuth::plan(), $variants->count() + 1); //Elimna usos
 
@@ -599,7 +596,6 @@ class VariantService extends Service
 
     private function inactivateFamily($concept, $conceptId): void
     {
-        //-- Si tienen comprobantes no se borra conceptAttributes
         $concept->Estado = 'I';
         $concept->save();
         
@@ -608,21 +604,42 @@ class VariantService extends Service
         
         // Inactivar combos que contengan las variantes inactivadas
         $this->inactivateCombosWithVariants($conceptId);
+
+        // Actualizar ConfiguracionPublicacionIntegracion - set IDConcepto=null para variantes inactivadas
+        $variants = Concept::where('IDConceptoPadre', $conceptId)->get();
+        foreach ($variants as $variant) {
+            \DB::table('ConfiguracionPublicacionIntegracion')
+                ->where('IDConcepto', $variant->IDConcepto)
+                ->update(['IDConcepto' => null]);
+        }
+        // También actualizar para el concepto padre
+        \DB::table('ConfiguracionPublicacionIntegracion')
+            ->where('IDConcepto', $conceptId)
+            ->update(['IDConcepto' => null]);
     }
 
     private function deleteFamily($concept, $variants, $conceptId): void
     {
-        //traer conceptosAtributos
         $attributes = ConceptsAttributes::where('IDConcepto', $conceptId)->get();
 
-        if($attributes->toArray()) $attributes->each->delete(); //-- Se borra conceptAttributes
+        if($attributes->toArray()) $attributes->each->delete();
         
-        //si No tienen se procede al borrado
         foreach($variants as $variant) {
             $this->conceptRepository->deleteConcept($variant);
         }
 
         $this->conceptRepository->deleteConcept($concept);
+
+        // Actualizar ConfiguracionPublicacionIntegracion - set IDConcepto=null para variantes eliminadas
+        foreach ($variants as $variant) {
+            \DB::table('ConfiguracionPublicacionIntegracion')
+                ->where('IDConcepto', $variant->IDConcepto)
+                ->update(['IDConcepto' => null]);
+        }
+        // También actualizar para el concepto padre
+        \DB::table('ConfiguracionPublicacionIntegracion')
+            ->where('IDConcepto', $conceptId)
+            ->update(['IDConcepto' => null]);
     }
     
     public function deleteAll(){
