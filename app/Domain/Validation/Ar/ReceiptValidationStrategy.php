@@ -170,7 +170,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'items' => $data['items'],
                 'id' => $data['id'] ?? null,
                 'channel' => $data['channel'] ?? ChannelEnum::POS_WEB->value,
-                'inventoryId' => $data['inventoryId'],
+                'inventoryId' => $data['inventoryId'] ?? null,
             ];
             $rules = array_merge($rules, $this->receiptDetailValidation->getRules($dataItems));
         }
