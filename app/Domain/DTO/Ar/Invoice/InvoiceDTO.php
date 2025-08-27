@@ -2,7 +2,6 @@
 
 namespace App\Domain\DTO\Ar\Invoice;
 
-use App\Domain\DTO\InvoiceDetailDTOInterface;
 use App\Domain\DTO\InvoiceDTOInterface;
 use App\Domain\DTO\InvoiceTaxesDTOInterface;
 use App\Domain\DTO\ReceiptHandler;
@@ -21,7 +20,6 @@ use App\Repositories\Mssql\PuntosDeVentaRepository;
 use App\Traits\ExchangeRateTrait;
 use App\Utilities\DateParser;
 use DateTime;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -529,7 +527,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $receiptId = $this->receipt?->IDComprobante ?? null;
         $additionalUserId = $payload['additionalUserId'] ?? $this->receiptHandler->getAdditionalUserId($payload['personId'] ?? null);
         $this->id = $receiptId;
-        $this->issue = $payload['issue'] ?? false;
+        $this->issue = ((is_array($payload['issue']) || is_object($payload['issue'])) ? false : $payload['issue']) ?? false;
         $this->applyVat = $payload['applyVat'] ?? false;
         $this->isMiPyME = $payload['isMiPyME'] ?? false;
         $this->cancelInSameCurrency = $payload['cancelInSameCurrency'] ?? false;
@@ -598,8 +596,8 @@ class InvoiceDTO implements InvoiceDTOInterface
 
         $this->items = $payload['items'] ?? [];
         $this->taxes = $payload['taxes'] ?? [];
-
-        if ($payload['fceMiPYME'] ?? false) {
+        $fceMiPyME = ((is_array($payload['fceMiPYME']) || is_object($payload['fceMiPYME'])) ? false : $payload['fceMiPYME']) ?? false;
+        if ($fceMiPyME) {
             $this->attributes['esMiPyME'] = true;
         }
     }

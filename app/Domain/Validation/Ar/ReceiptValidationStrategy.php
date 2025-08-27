@@ -156,7 +156,8 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'bail',
                 new ValidAdditionalUserRule($this->user->IDUsuario),
             ],
-            'issue' => ['nullable', 'bool'],
+            'issue' => ['nullable', 'boolean'],
+            'fceMiPYME' => ['nullable', 'bool'],
             'items' => ['array', 'min:1'],
         ];
 
@@ -393,14 +394,14 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
         $request->merge([
             'originalInventoryId' => $originalInventoryId,
-            'issue' => boolval($request->input('issue', false)),
+            'issue' => $request->input('issue') ?? false,
             'saleOrderId' => $request->input('saleOrderId') === 0 ? null : $request->input('saleOrderId'),
             'jurisdictionId' => $request->input('jurisdictionId') === 0 ? null : $request->input('jurisdictionId'),
             'sellerId' => $request->input('sellerId') === 0 ? null : $request->input('sellerId'),
             'typeReceipt' => strtoupper($request->input('typeReceipt')),
             'mode' => strtoupper($request->input('mode')),
             'exchangeRate' => is_string($request->input('exchangeRate')) ? (float)$request->input('exchangeRate') : $request->input('exchangeRate'),
-            'fceMiPYME' => boolval($request->input('fceMiPYME')),
+            'fceMiPYME' => $request->input('fceMiPYME') ?? false,
         ]);
 
         if ($request->has('person')) {

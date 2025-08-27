@@ -22,7 +22,8 @@ class ReceiptStrategyFactory
      * to prepare a payload that represents the new credit note. The payload incorporates
      * information such as sale point, person details, receipt type, taxes, and custom attributes.
      *
-     * @param Receipt $associatedReceipt The receipt to which the credit note is associated.
+     * @param int $associatedReceiptId
+     * @param Receipt $receipt
      * @param string|null $reason The reason or observation for issuing the credit note, if any.
      * @param Usuario $user The user responsible for creating the credit note.
      * @param string $country The country where the credit note is being issued.
@@ -30,7 +31,8 @@ class ReceiptStrategyFactory
      * @param bool $issue Whether to issue (finalize) the credit note immediately.
      *
      * @return InvoiceDTOInterface Returns an instance of InvoiceDTOInterface representing the newly created credit note.
-     * @throws ContabiliumException|\Throwable
+     * @throws ContabiliumException
+     * @throws \Throwable
      */
     public static function createCreditNoteFromReceipt(
         int     $associatedReceiptId,
