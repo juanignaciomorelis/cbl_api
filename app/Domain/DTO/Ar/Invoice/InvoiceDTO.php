@@ -223,6 +223,11 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->observations = $observations ?? '';
     }
 
+    public function setInventoryId(?int $inventoryId): void
+    {
+        $this->inventoryId = $inventoryId;
+    }
+
     public function getReceiptDate(): ?DateTime
     {
         return $this->receiptDate;
@@ -540,7 +545,8 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->receiptDate = isset($payload['createdAt']) ? DateParser::parse($payload['createdAt']) : $dateTime;
         $this->expirationDate = isset($payload['expirationDate']) ? DateParser::parse($payload['expirationDate']) : $dateTime->copy()->addDay();
         $this->salesCondition = $payload['saleCondition'] ?? $this->salesConditionModel?->Nombre ?? '';
-        $this->number = $this->receiptHandler->getUpdatedReceiptNumber($this->user->IDUsuario, $this->id, Arr::only($payload, ['number', 'salePointId', 'typeReceipt', 'issue', 'mode']));
+        //$this->number = $this->receiptHandler->getUpdatedReceiptNumber($this->user->IDUsuario, $this->id, Arr::only($payload, ['number', 'salePointId', 'typeReceipt', 'issue', 'mode']));
+        $this->number = '0';
         $this->typeConcept = $payload['typeConcept'] ?? 3;
         $this->highDate = !$receiptId ? $dateTime : null;
         $this->sent = $payload['sent'] ?? false;
@@ -572,7 +578,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->integrationId = $payload['integrationId'] ?? null;
         $this->userHigh = !$receiptId ? $this->user->Email : null;
         $this->userModify = $receiptId ? $this->user->Email : null;
-        $this->inventoryId = $payload['inventoryId'] ?? null;
+        $this->inventoryId = !empty($payload['inventoryId']) && is_numeric($payload['inventoryId']) ? (int) $payload['inventoryId'] : null;
         $this->remittanceNumber = $payload['remittanceNumber'] ?? null;
         $this->purchaseOrderNumber = $payload['purchaseOrderNumber'] ?? null;
         $this->additionalUserId = $additionalUserId;

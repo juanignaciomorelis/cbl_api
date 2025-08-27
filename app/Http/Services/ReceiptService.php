@@ -134,7 +134,7 @@ class ReceiptService extends Service
 
         $seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt);
 
-        if ($receipt->Numero > 0 && $invoiceDTO->getIssue() && $invoiceDTO->getMode()->equals('E')) {
+        if ($invoiceDTO->getIssue() && $invoiceDTO->getMode()->equals('E')) {
             return $this->validateAndProcessReceipt($invoiceDTO, $receipt, $errors, $seat);
         }
 
@@ -364,7 +364,6 @@ class ReceiptService extends Service
         $exchangeRateError = $this->receiptValidationService->validateExchangeRate($receipt->TipoDeCambio, $invoiceDTO->isCancelInSameCurrency());
 
         if ($exchangeRateError) {
-            $receipt->update(['Numero' => 0]);
             $errors[] = $exchangeRateError;
         }
 
@@ -376,7 +375,6 @@ class ReceiptService extends Service
         );
 
         if ($receiptDateError) {
-            $receipt->update(['Numero' => 0]);
             $errors[] = $receiptDateError;
         }
 
@@ -502,7 +500,6 @@ class ReceiptService extends Service
     {
         $shouldReprocess = !empty($invoice) && DateParser::gt($invoiceDTO->getReceiptDate(), DateParser::parse($invoice->FechaComprobante));
         $reprocessDate = $shouldReprocess ? DateParser::parse($invoice->FechaComprobante) : $invoiceDTO->getReceiptDate();
-
         $receipt = $this->receiptRepository->saveOrUpdate($invoiceDTO->toArray(), $invoice);
         $this->processItems(collect($invoiceDTO->getItems()), $receipt, $planEndDate, $user, $reprocessDate);
         $this->processTaxes(collect($invoiceDTO->getTaxes()), $receipt, $invoiceDTO->getSubtotal());

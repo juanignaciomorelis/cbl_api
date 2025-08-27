@@ -48,6 +48,10 @@ class ValidateStockRule implements Rule
             $value
         );
 
+        if (empty($this->data['inventoryId']) || !is_numeric($this->data['inventoryId'])) {
+            return true;
+        }
+
         $this->failingConcepts = resolve(SaleStockServiceFactory::class)
             ->createStockOperator()
             ->validateStockAvailability(

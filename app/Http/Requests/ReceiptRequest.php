@@ -36,10 +36,7 @@ class ReceiptRequest extends FormRequest
      */
     public function rules(): array
     {
-        $data = $this->only([
-            'id',
-            ...$this->getFields(),
-        ]);
+        $data = array_merge($this->all(), $this->route()->parameters());
         return $this->validationStrategy->getRules($data);
     }
 

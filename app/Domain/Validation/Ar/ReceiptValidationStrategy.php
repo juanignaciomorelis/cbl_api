@@ -105,7 +105,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'typeReceipt' => $this->getTypeRule($data),
             'mode' => ['required', Rule::in(ModeTypeEnum::values())],
             'createdAt' => $this->getReceiptDateRule($data),
-            'expirationDate' => ['required', 'date_format:d/m/Y', 'after:createdAt'],
+            'expirationDate' => ['required', 'date_format:d/m/Y', 'after_or_equal:createdAt'],
             'number' => $this->getNumberRule($data),
             'currencyId' => [
                 'required',
@@ -213,7 +213,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'createdAt.App\\Rules\\Receipt\\ValidReceiptDate' => 'No puede agregar ni modificar un comprobante con fecha anterior a la fecha límite de carga. Revisa tu configuración desde Mi cuenta > Datos de mi empresa > Datos impositivos.',
             'expirationDate.required' => 'Tenés que ingresar la :attribute.',
             'expirationDate.dateFormat' => 'La :attribute tiene que estar en formato día/mes/año.',
-            'expirationDate.after' => 'La :attribute tiene que ser posterior a la fecha de emisión.',
+            'expirationDate.after_or_equal' => 'La :attribute tiene debe ser igual o posterior a la fecha de emisión.',
             'number.required' => 'Tenés que ingresar el :attribute.',
             'number.string' => 'El :attribute tiene que ser una cadena de texto.',
             'number.App\\Rules\\Receipt\\ValidateCorrelative' => 'Ya existe un comprobante con el mismo número cargado.',
@@ -376,7 +376,10 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     }
 
     /**
-     * @inheritDoc
+     * Prepara los datos del formulario para la validación.
+     *
+     * @param FormRequest $request
+     * @return void
      */
     public function prepareForValidation(FormRequest $request): void
     {
@@ -390,7 +393,6 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
         $request->merge([
             'originalInventoryId' => $originalInventoryId,
-            'inventoryId' => $request->input('inventoryId') ?? resolve(InventariosRepository::class)->getInventoryByUserAndDefault($this->user->IDUsuario),
             'issue' => boolval($request->input('issue', false)),
             'saleOrderId' => $request->input('saleOrderId') === 0 ? null : $request->input('saleOrderId'),
             'jurisdictionId' => $request->input('jurisdictionId') === 0 ? null : $request->input('jurisdictionId'),
@@ -436,10 +438,12 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 ['total.min' => 'The total amount of the invoice must be greater than zero.']
             );
 
-                if ($validator->fails()) {
+            if ($validator->fails()) {
                 throw new ValidationErrorProcessingException($validator);
             }
         }
+
+        $this->invoiceDTO->setInventoryId($request->input('inventoryId') ?? resolve(InventariosRepository::class)->getInventoryByUserAndDefault($this->user->IDUsuario));
     }
 
     public function setDto(InvoiceDTOInterface $dto): void
@@ -590,6 +594,9 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     {
         if (empty($this->data['originalInventoryId'] ?? null)) {
             return [
+                'nullable',
+                'integer',
+                'bail',
                 $this->createExistsRule('Inventarios', 'IDInventario', ['IDUsuario' => $this->user->IDUsuario, 'Activo' => 1]),
                 new ValidInventory($this->user, $this->data['id'] ?? null, $this->data['items'] ?? [], $this->data['channel'] ?? null, $this->data['typeReceipt'] ?? null),
             ];

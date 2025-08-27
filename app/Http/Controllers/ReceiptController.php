@@ -88,7 +88,6 @@ class ReceiptController extends Controller
             $person = $this->updateOrCreatePerson($userData['user'], $request);
             $dto->setPersonId($person->IDPersona);
         }
-
         $response = $this->receiptService->updateOrCreateReceipt(
             $dto,
             ...array_values(array_merge($userData, [
