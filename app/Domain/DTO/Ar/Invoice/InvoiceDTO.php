@@ -580,14 +580,16 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->remittanceNumber = $payload['remittanceNumber'] ?? null;
         $this->purchaseOrderNumber = $payload['purchaseOrderNumber'] ?? null;
         $this->additionalUserId = $additionalUserId;
-        $this->commission = $payload['commission'] ?? $this->receiptHandler->getCommission($payload['sellerId'] ?? null, $additionalUserId);
+        $this->sellerId = (isset($payload['sellerId']) && !is_array($payload['sellerId']) && !is_object($payload['sellerId']))
+            ? $payload['sellerId']
+            : null;
+        $this->commission = $payload['commission'] ?? $this->receiptHandler->getCommission($this->sellerId, $additionalUserId);
         $this->associatedReceiptId = $payload['associatedReceiptId'] ?? $this->receiptHandler->getAssociatedReceiptId($payload['personId'] ?? null, $payload['typeReceipt'] ?? null, $payload['associatedReceipt'] ?? null);
         $this->dateServiceSince = isset($payload['dateServiceSince']) ? DateParser::parse($payload['dateServiceSince']) : null;
         $this->dateServiceTo = isset($payload['dateServiceTo']) ? DateParser::parse($payload['dateServiceTo']) : null;
         $this->externalRef = $payload['externalRef'] ?? null;
         $this->posOriginId = $payload['posOriginId'] ?? null;
         $this->modificationDate = $receiptId ? now() : null;
-        $this->sellerId = $payload['sellerId'] ?? null;
         $this->VATPerceptionRG53293 = $payload['ivaPerceptionRG53293'] ?? null;
         $this->VATPerceptionRG532915 = $payload['ivaPerceptionRG532915'] ?? null;
         $this->afipObservations = $payload['afipObservations'] ?? null;
