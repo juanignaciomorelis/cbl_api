@@ -476,7 +476,8 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         return [
             'required',
             'integer',
-            $this->createExistsRule('PuntosDeVenta', 'IDPuntoVenta', ['IDUsuario' => $this->user->IDUsuario]),
+            $this->createExistsRule('PuntosDeVenta', 'IDPuntoVenta', ['IDUsuario' => $this->user->IDUsuario])
+            ->whereNull('FechaBaja'),
         ];
     }
 
