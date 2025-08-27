@@ -15,8 +15,15 @@ class CajasUsuariosAdicionalesRepository
         $this->country = $country;
     }
 
-
     public function getSavingBanks() {
         return CajasUsuariosAdicionales::on($this->country)->where('IDUsuarioAdicional', $this->user_id)->get();
+    }
+
+    public function createSavingBanks($idBank, $additionalUserId)
+    {
+        CajasUsuariosAdicionales::on($this->country)->create([
+            'IDCaja' => $idBank,
+            'IDUsuarioAdicional' => $additionalUserId
+        ]);
     }
 }

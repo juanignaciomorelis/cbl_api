@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Traits\ParametersValidations;
 use App\Exceptions\ContabiliumException;
 use Illuminate\Foundation\Http\FormRequest;
+use App\Providers\Addons\Facades\JWTAuth;
 
 class ConceptParameterRequest extends FormRequest
 {
@@ -18,7 +19,13 @@ class ConceptParameterRequest extends FormRequest
      */
     public function authorize()
     {
-        return true;
+        if(JWTAuth::hasRole(2) ||
+           JWTAuth::hasPermission([38,39]) ||
+           (JWTAuth::hasPermission([54,55]) && str_contains($this->path(), 'filter'))) {
+            return true;
+        } else {
+            throw new ContabiliumException('UNAUTHORIZED');
+        }
     }
 
     public function __construct(public $map = null){

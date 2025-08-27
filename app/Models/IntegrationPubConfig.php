@@ -11,6 +11,8 @@ class IntegrationPubConfig extends Model
 {
     use HasFactory;
 
+    const UPDATED_AT = 'FechaModificacion';
+
     protected $table = 'ConfiguracionPublicacionIntegracion';
     protected $guarded = [];
     protected $primaryKey = 'IDConfiguracionPublicacionIntegracion';

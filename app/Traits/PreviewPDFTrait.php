@@ -27,7 +27,7 @@ trait PreviewPDFTrait{
             
             $tableHeight += ($budgetHeight + 20);
             
-            if($tableHeight > $itemHeight){
+            if($tableHeight > $itemHeight || (($count-1) == $i && $tableHeight > 370)){
                 if(($count-1) != $i) $tableHeight = $budgetHeight + 10;
                 $newBudget[$b + 1][] = [...$budgets[$i], 'tableHeight' => $tableHeight, 'itemHeight' => ($budgetHeight + 20)];
                 $b++;
@@ -37,7 +37,7 @@ trait PreviewPDFTrait{
         }
 
         $countNewBudget = count($newBudget);
-
+        
         if ($countNewBudget >= 2) {
             
             $lastPage = $newBudget[$countNewBudget -1];
@@ -62,10 +62,10 @@ trait PreviewPDFTrait{
                 $budgetHeight = $lastPage[$item]['itemHeight'];
 
                 $extentTableHeightLastPages += $budgetHeight;
-
+                
                 if($extentTableHeightLastPages > $extentItemHeightLastPages){
-                    if(($countLastPages - 1) != $item) $extentTableHeightLastPages = $budgetHeight + 10; //Reinicio de pagina
-                    $lastPagesBudget[$page + 1][] = [...$lastPage[$item], 'tableHeight' => $extentTableHeightLastPages, 'itemHeight' => $budgetHeight, 'esPenultima' => true];
+                    if($countLastPages != $item) $extentTableHeightLastPages = $budgetHeight + 10; //Reinicio de pagina
+                    $lastPagesBudget[$page + 1][] = [...$lastPage[$item], 'tableHeight' => $extentTableHeightLastPages, 'itemHeight' => $budgetHeight];
                     $page++;
                 } else {
                     $lastPagesBudget[$page][] = [...$lastPage[$item], 'tableHeight' => $extentTableHeightLastPages, 'itemHeight' => $budgetHeight];
@@ -99,7 +99,7 @@ trait PreviewPDFTrait{
             $newBudget[0][$lotItems1 - 1]['isLast'] = true;
             $budgetMerge = $newBudget;
         }
-        
+
         return [$budgetMerge, $tableHeight];
     }
 
@@ -112,9 +112,9 @@ trait PreviewPDFTrait{
      * @return int The calculated height of the text.
      */
     private function calculateTextHeight($text, $width, $fontSize) : float|int{
-        $avergateCharWhitd = $fontSize * 0.55;
-        $textWhitd = strlen($text) * $avergateCharWhitd;
-        $lines = ceil($textWhitd / $width);
+        $avergateCharWidth = $fontSize * 0.55;
+        $textWidth = strlen($text) * $avergateCharWidth;
+        $lines = ceil($textWidth / $width);
 
         return $lines * ($fontSize + 2);
     }

@@ -3,7 +3,7 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\CondicionesVenta;
-use App\Models\Bank;
+use App\Models\Banco;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
@@ -55,11 +55,11 @@ class CondicionesVentaRepository
             ]
         ];
 
-        $banks = Bank::on($this->country)->where('IDUsuario', $this->user_id)->get();
+        $banks = Banco::on($this->country)->where('IDUsuario', $this->user_id)->get();
         $baseBanks = [];
 
         foreach($banks as $bank){
-            $baseBank = $bank->baseBank->toArray();
+            $baseBank = $bank->bancobase->toArray();
             $baseBanks[$baseBank['Nombre']] = ['IDBanco' => $bank['IDBanco']];
         }
 

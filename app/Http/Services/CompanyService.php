@@ -11,30 +11,47 @@ use App\Repositories\Mssql\UsuarioEmpresaRepository;
 class CompanyService
 {
 
-    public function CompaniesList( int $userID, mixed $parentID, int $additionalId, string $dbCountry)
-    {           
-        if($additionalId > 0) 
+    public function CompaniesList( int $userID, mixed $parentID, int $additionalId, string $dbCountry, bool $status, bool $loggedCompanyView)
+    {
+        if($additionalId > 0)
         {
-
             $userRepositoryRepository = new UsuarioEmpresaRepository($additionalId, $dbCountry);
-
-            $companiesList = $userRepositoryRepository->companiesList();
-            
+            $companiesList = $userRepositoryRepository->companiesList($userID, $status, $loggedCompanyView);
         } else{
-
             $userRepository = new UsuariosRepository($userID, $dbCountry);
-
-            $companiesList = $userRepository->companiesList( $parentID );
-
+            $companiesList = $userRepository->companiesList($parentID, $status, $loggedCompanyView);
         }
 
         $response = [];
 
         foreach ($companiesList as $company) {
-            $response[] = (object) [
-                'userId'    => (int) $company->IDUsuario,
-                'name'      => (string) $company->RazonSocial
-            ];
+            if ($additionalId) {
+                $response[] = [
+                    'userId' => (int)$company->IDUsuario,
+                    'parentId' => (int)$company->usuario->IDUsuarioPadre,
+                    'logo' => (string)$company->usuario->Logo,
+                    'status' => (bool)$company->usuario->Activo,
+                    'name' => (string)$company->usuario->RazonSocial,
+                    'address' => (string)$company->usuario->Domicilio,
+                    'city' => (string)$company->usuario->city->Nombre,
+                    'state' => (string)$company->usuario->province->Nombre,
+                    'cuit' => (int)$company->usuario->CUIT,
+                    'taxCondition' => (string)$company->usuario->CondicionIva
+                ];
+            } else {
+                $response[] = [
+                    'userId' => (int)$company->IDUsuario,
+                    'parentId' => (int)$company->IDUsuarioPadre,
+                    'logo' => (string)$company->Logo,
+                    'status' => (bool)$company->Activo,
+                    'name' => (string)$company->RazonSocial,
+                    'address' => (string)$company->Domicilio,
+                    'city' => (string)$company->city->Nombre,
+                    'state' => (string)$company->province->Nombre,
+                    'cuit' => (int)$company->CUIT,
+                    'taxCondition' => (string)$company->CondicionIva
+                ];
+            }
         }
 
         return $response;

@@ -1,0 +1,77 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Exceptions\ContabiliumException;
+use App\Exceptions\ContabiliumValidatorException;
+use App\Providers\Addons\Facades\JWTAuth;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Contracts\Validation\Validator;
+use Illuminate\Support\Str;
+use App\Traits\ChildUserAuthorizeTrait;
+use \App\Traits\CuitTrait;
+use \App\Traits\CheckPlanTrait;
+
+class ChildUserInactivateRequest extends FormRequest
+{
+    use ChildUserAuthorizeTrait;
+    use CuitTrait;
+    use CheckPlanTrait;
+
+    public function authorize()
+    {
+        return $this->childUserAuth();
+    }
+
+    protected function failedAuthorization()
+    {
+        throw new ContabiliumException('UNAUTHORIZED');
+    }
+
+    public function prepareForValidation()
+    {
+        if ($this->expiredPlan()) throw new ContabiliumException('USER_EXPIRED_PLAN');
+        if(!Str::isJson($this->content)) throw new ContabiliumException("JSON_NOT_VALID");
+        if(!$this->userId) throw new ContabiliumException("USER_ID_NOT_EXIST");
+        if($this->userId == JWTAuth::id())throw new ContabiliumException('USER_CHILD_USER_AND_PARENTUSER_EQUAL');
+    }
+
+    public function rules()
+    {
+        return [
+            'category' => 'required|string|max:255',
+            'reason' => 'required|string|max:255'
+        ];
+    }
+
+    public function passedValidation()
+    {   
+        $newMap = [];
+
+        foreach($this->map() as $key => $value){
+            if($this?->{$key} !== null){
+                $newMap[$value] = $this->{$key};
+            }else{
+                $newMap[$value] = null;
+            }
+        }
+
+        $this->request->replace([]);
+        $this->json->replace([]);
+
+        $this->request->replace($newMap);
+        $this->json->replace($newMap);
+    }
+
+    public function failedValidation(Validator $validator)
+    {
+        throw new ContabiliumValidatorException($validator);
+    }
+
+    private function map(){      
+        return [
+            'category' => 'CategoriaBaja',
+            'reason' => 'MotivoBaja'
+        ];
+    }
+}
