@@ -101,16 +101,15 @@ class ReceiptRepository
 
             $number = "00000001";
 
-            $lastReceipt = Receipt::where('IDUsuario', $userId)
+            $lastNumber = Receipt::query()
+                ->where('IDUsuario', $userId)
                 ->where('Tipo', $type)
                 ->where('IDPuntoVenta', $salePointId)
-                ->whereNotNull('CAE')
                 ->lockForUpdate()
                 ->orderBy('IDComprobante', 'DESC')
-                ->first();
+                ->value('Numero');
 
-            if ($lastReceipt) {
-                $lastNumber = (int) $lastReceipt->Numero;
+            if ($lastNumber) {
                 $number = str_pad($lastNumber + 1, 8, '0', STR_PAD_LEFT);
             }
 
