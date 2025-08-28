@@ -93,19 +93,24 @@ class ReceiptRepository
      * @param int $salePointId The ID of the sale point
      * @return string The next receipt number
      */
-    public function getNextReceiptNumber(string $type, int $userId, int $salePointId): string
+    public function getNextReceiptNumber(string $type, int $userId, int $salePointId, ?ModeTypeEnum $modeTypeEnum = null): string
     {
-        return DB::transaction(function () use ($type, $userId, $salePointId) {
+        return DB::transaction(function () use ($type, $userId, $salePointId, $modeTypeEnum) {
             // Lock the table to prevent concurrent access
             DB::statement('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');
 
             $number = "00000001";
 
-            $lastNumber = Receipt::query()
+            $query = Receipt::query()
                 ->where('IDUsuario', $userId)
                 ->where('Tipo', $type)
-                ->where('IDPuntoVenta', $salePointId)
-                ->lockForUpdate()
+                ->where('IDPuntoVenta', $salePointId);
+
+            if ($modeTypeEnum) {
+                $query->where('Modo', $modeTypeEnum->value);
+            }
+
+            $lastNumber = $query->lockForUpdate()
                 ->orderBy('Numero', 'DESC')
                 ->value('Numero');
 
