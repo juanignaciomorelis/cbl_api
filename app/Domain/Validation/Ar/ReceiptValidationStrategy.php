@@ -495,7 +495,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         return [
             'required_without:saleCondition',
             'integer',
-            $this->createExistsRule('CondicionesVentas', 'IDCondicionVenta', ['IDUsuario' => $this->user->IDUsuario]),
+            $this->createExistsRule('CondicionesVentas', 'IDCondicionVenta', ['IDUsuario' => $this->user->IDUsuario, 'Activa' => 1]),
         ];
     }
 

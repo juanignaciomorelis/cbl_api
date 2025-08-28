@@ -527,7 +527,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $receiptId = $this->receipt?->IDComprobante ?? null;
         $additionalUserId = $payload['additionalUserId'] ?? $this->receiptHandler->getAdditionalUserId($payload['personId'] ?? null);
         $this->id = $receiptId;
-        $this->issue = ((is_array($payload['issue']) || is_object($payload['issue'])) ? false : $payload['issue']) ?? false;
+        $this->issue = !(is_array($payload['issue'] ?? null) || is_object($payload['issue'] ?? null)) && ($payload['issue'] ?? false);
         $this->applyVat = $payload['applyVat'] ?? false;
         $this->isMiPyME = $payload['isMiPyME'] ?? false;
         $this->cancelInSameCurrency = $payload['cancelInSameCurrency'] ?? false;
@@ -598,7 +598,7 @@ class InvoiceDTO implements InvoiceDTOInterface
 
         $this->items = $payload['items'] ?? [];
         $this->taxes = $payload['taxes'] ?? [];
-        $fceMiPyME = ((is_array($payload['fceMiPYME']) || is_object($payload['fceMiPYME'])) ? false : $payload['fceMiPYME']) ?? false;
+        $fceMiPyME = !(is_array($payload['fceMiPYME'] ?? null) || is_object($payload['fceMiPYME'] ?? null)) && ($payload['fceMiPYME'] ?? false);
         if ($fceMiPyME) {
             $this->attributes['esMiPyME'] = true;
         }
