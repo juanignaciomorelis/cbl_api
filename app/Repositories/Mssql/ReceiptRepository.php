@@ -106,7 +106,7 @@ class ReceiptRepository
                 ->where('Tipo', $type)
                 ->where('IDPuntoVenta', $salePointId)
                 ->lockForUpdate()
-                ->orderBy('IDComprobante', 'DESC')
+                ->orderBy('Numero', 'DESC')
                 ->value('Numero');
 
             if ($lastNumber) {
