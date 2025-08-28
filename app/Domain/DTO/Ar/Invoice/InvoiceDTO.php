@@ -20,6 +20,7 @@ use App\Repositories\Mssql\PuntosDeVentaRepository;
 use App\Traits\ExchangeRateTrait;
 use App\Utilities\DateParser;
 use DateTime;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -543,8 +544,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->receiptDate = isset($payload['createdAt']) ? DateParser::parse($payload['createdAt']) : $dateTime;
         $this->expirationDate = isset($payload['expirationDate']) ? DateParser::parse($payload['expirationDate']) : $dateTime->copy()->addDay();
         $this->salesCondition = $payload['saleCondition'] ?? $this->salesConditionModel?->Nombre ?? '';
-        //$this->number = $this->receiptHandler->getUpdatedReceiptNumber($this->user->IDUsuario, $this->id, Arr::only($payload, ['number', 'salePointId', 'typeReceipt', 'issue', 'mode']));
-        $this->number = '0';
+        $this->number = $this->receiptHandler->getUpdatedReceiptNumber($this->user->IDUsuario, $this->id, Arr::only($payload, ['number', 'salePointId', 'typeReceipt', 'issue', 'mode']));
         $this->typeConcept = $payload['typeConcept'] ?? 3;
         $this->highDate = !$receiptId ? $dateTime : null;
         $this->sent = $payload['sent'] ?? false;
