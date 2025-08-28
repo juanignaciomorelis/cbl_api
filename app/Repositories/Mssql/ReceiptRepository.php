@@ -95,22 +95,28 @@ class ReceiptRepository
      */
     public function getNextReceiptNumber(string $type, int $userId, int $salePointId): string
     {
-        return DB::transaction(function () use ($type, $userId, $salePointId,) {
+        return DB::transaction(function () use ($type, $userId, $salePointId) {
+            // Lock the table to prevent concurrent access
+            DB::statement('SET TRANSACTION ISOLATION LEVEL SERIALIZABLE');
 
             $number = "00000001";
 
-            $max = Receipt::where('IDUsuario', $userId)
+            $lastReceipt = Receipt::where('IDUsuario', $userId)
                 ->where('Tipo', $type)
                 ->where('IDPuntoVenta', $salePointId)
-                ->max(DB::raw('CAST(Numero AS BIGINT)'));
+                ->lockForUpdate()
+                ->orderBy('IDComprobante', 'DESC')
+                ->first();
 
-            if ($max > 0) {
-                $number = str_pad($max + 1, 8, '0', STR_PAD_LEFT);
+            if ($lastReceipt) {
+                $lastNumber = (int) $lastReceipt->Numero;
+                $number = str_pad($lastNumber + 1, 8, '0', STR_PAD_LEFT);
             }
 
             return $number;
         });
     }
+
 
     /**
      * Create or update a receipt
@@ -150,20 +156,6 @@ class ReceiptRepository
     public function delete(int $id): void
     {
         Receipt::destroy($id);
-    }
-
-    public function findExistingInvoice(
-        string $type,
-        int $number,
-        int $personId,
-        int $salePointId,
-    ): ?Receipt
-    {
-        return Receipt::where('Tipo', $type)
-            ->where('Numero', $number)
-            ->where('IDPersona', $personId)
-            ->where('IDPuntoVenta', $salePointId)
-            ->first();
     }
 
     public function findReceiptByTypes(int $personId, int $point, int $numeric, array $types): ?Receipt
