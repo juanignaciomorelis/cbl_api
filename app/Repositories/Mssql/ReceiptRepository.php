@@ -104,6 +104,7 @@ class ReceiptRepository
             $lastReceipt = Receipt::where('IDUsuario', $userId)
                 ->where('Tipo', $type)
                 ->where('IDPuntoVenta', $salePointId)
+                ->whereNotNull('CAE')
                 ->lockForUpdate()
                 ->orderBy('IDComprobante', 'DESC')
                 ->first();
