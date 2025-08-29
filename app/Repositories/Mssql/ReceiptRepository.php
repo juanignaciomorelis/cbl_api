@@ -95,7 +95,7 @@ class ReceiptRepository
      */
     public function getNextReceiptNumber(string $type, int $userId, int $salePointId, ?string $mode = null): string
     {
-        return DB::transaction(function () use ($type, $userId, $salePointId,) {
+        return DB::transaction(function () use ($type, $userId, $salePointId, $mode) {
 
             $number = "00000001";
 
