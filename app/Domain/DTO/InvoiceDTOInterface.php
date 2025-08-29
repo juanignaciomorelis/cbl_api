@@ -52,7 +52,8 @@ interface InvoiceDTOInterface
     public function getReceiptDate(): ?DateTime;
     public function getAmountNotRecorded(): float;
     public function isCancelInSameCurrency(): bool;
-    public function getPersonId();
+    public function getPersonId(): ?int;
+    public function getNumber(): ?string;
 
     //other methods
     public function toArray(): array;

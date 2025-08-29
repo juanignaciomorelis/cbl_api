@@ -292,6 +292,11 @@ class InvoiceDTO implements InvoiceDTOInterface
         return $this->receipt;
     }
 
+    public function getNumber(): ?string
+    {
+        return $this->number;
+    }
+
     public function sellWithoutStock(): bool
     {
         return (bool)$this->user->VenderSinStock;
