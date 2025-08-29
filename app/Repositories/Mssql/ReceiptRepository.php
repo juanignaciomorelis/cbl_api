@@ -93,16 +93,22 @@ class ReceiptRepository
      * @param int $salePointId The ID of the sale point
      * @return string The next receipt number
      */
-    public function getNextReceiptNumber(string $type, int $userId, int $salePointId): string
+    public function getNextReceiptNumber(string $type, int $userId, int $salePointId, ?string $mode = null): string
     {
         return DB::transaction(function () use ($type, $userId, $salePointId,) {
 
             $number = "00000001";
 
-            $max = Receipt::where('IDUsuario', $userId)
+            $query = Receipt::where('IDUsuario', $userId)
                 ->where('Tipo', $type)
-                ->where('IDPuntoVenta', $salePointId)
-                ->max(DB::raw('CAST(Numero AS BIGINT)'));
+                ->where('IDPuntoVenta', $salePointId);
+
+            if (!empty($mode)) {
+                $query->where('Modo', $mode);
+            }
+
+            $max = $query->max(DB::raw('CAST(Numero AS BIGINT)'));
+
 
             if ($max > 0) {
                 $number = str_pad($max + 1, 8, '0', STR_PAD_LEFT);
