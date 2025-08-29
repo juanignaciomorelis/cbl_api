@@ -149,7 +149,7 @@ class ReceiptHandler
         }
 
         if (empty($receiptId) && ReceiptTypeEnum::isCotOrNct($payload['typeReceipt']) || ModeTypeEnum::E->equals($payload['mode'])) {
-            return $this->receiptRepository->getNextReceiptNumber($payload['typeReceipt'], $userId, $payload['salePointId'], ModeTypeEnum::from($payload['mode']));
+            return $this->receiptRepository->getNextReceiptNumber($payload['typeReceipt'], $userId, $payload['salePointId']);
         }
 
         return $payload['number'] ?? '0';
