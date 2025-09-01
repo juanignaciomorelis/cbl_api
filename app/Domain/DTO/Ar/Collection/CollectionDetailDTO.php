@@ -43,7 +43,7 @@ class CollectionDetailDTO
             "TipoDeCambioCobranza" => $this->exchangeRate,
             "DifTipoDeCambio" => 0,
             "IDMoneda" => $this->collectionCurrencyId,
-            "SaldoPagoACuenta" => ($this->update && !empty($this->receiptId)) ? round($this->amount, 2) : null,
+            "SaldoPagoACuenta" => ($this->update && !empty($this->receiptId)) ? round($this->amount, 2) : 0,
         ];
     }
 }
