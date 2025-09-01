@@ -536,9 +536,10 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         return [
             'required',
             'date_format:d/m/Y',
+            'bail',
+            new ValidateFiveDaysAfterToday,
             new ValidClosedPeriod($this->user->IDUsuario),
             new ValidReceiptDate($this->user?->FechaLimiteCarga, Arr::get($data, 'typeReceipt')),
-            new ValidateFiveDaysAfterToday
         ];
     }
 
