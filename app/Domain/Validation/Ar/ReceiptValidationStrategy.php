@@ -34,6 +34,7 @@ use App\Rules\Receipt\ValidateAssociatedReceiptType;
 use App\Rules\Receipt\ValidateCode;
 use App\Rules\Receipt\ValidateCorrelative;
 use App\Rules\Receipt\ValidateDocument;
+use App\Rules\Receipt\ValidateFiveDaysAfterToday;
 use App\Rules\Receipt\ValidateNCPartialRule;
 use App\Rules\Receipt\ValidClosedPeriod;
 use App\Rules\Receipt\ValidCUITRule;
@@ -212,6 +213,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'createdAt.dateFormat' => 'La :attribute tiene que estar en formato día/mes/año.',
             'createdAt.App\\Rules\\Receipt\\ValidClosedPeriod' => 'No puede agregar ni modificar un comprobante que se encuentre en un periodo cerrado.',
             'createdAt.App\\Rules\\Receipt\\ValidReceiptDate' => 'No puede agregar ni modificar un comprobante con fecha anterior a la fecha límite de carga. Revisa tu configuración desde Mi cuenta > Datos de mi empresa > Datos impositivos.',
+            'createdAt.App\\Rules\\Receipt\\ValidateFiveDaysAfterToday' => 'Solo puede facturar hasta 5 días después de la fecha actual.',
             'expirationDate.required' => 'Tenés que ingresar la :attribute.',
             'expirationDate.dateFormat' => 'La :attribute tiene que estar en formato día/mes/año.',
             'expirationDate.after_or_equal' => 'La :attribute tiene debe ser igual o posterior a la fecha de emisión.',
@@ -536,6 +538,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'date_format:d/m/Y',
             new ValidClosedPeriod($this->user->IDUsuario),
             new ValidReceiptDate($this->user?->FechaLimiteCarga, Arr::get($data, 'typeReceipt')),
+            new ValidateFiveDaysAfterToday
         ];
     }
 

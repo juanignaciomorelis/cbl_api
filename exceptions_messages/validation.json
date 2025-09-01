@@ -133,5 +133,6 @@
     "ReceiptTypeAndModeValidatorRule": "RECEIPT_TYPE_AND_MODE_VALIDATOR_ERROR",
     "NoCreditNoteAssociated": "NO_CREDIT_NOTE_ASSOCIATED_ERROR",
     "ValidReceiptDateRule": "VALID_RECEIPT_DATE_ERROR",
-    "NotHasAssociatedReceipt": "NC_ALREADY_EXISTS"
+    "NotHasAssociatedReceipt": "NC_ALREADY_EXISTS",
+    "ValidateFiveDaysAfterToday" : "VALIDATE_FIVE_DAYS_AFTER_TODAY_ERROR"
 }
