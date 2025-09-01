@@ -13,6 +13,7 @@ use App\Models\Persona;
 use App\Models\Receipt;
 use App\Models\SaleCondition;
 use App\Models\Usuario;
+use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\CategoriesRepository;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\PlanDeCuentaRepository;
@@ -537,6 +538,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $payload = $this->payload;
         $receiptId = $this->receipt?->IDComprobante ?? null;
         $additionalUserId = $payload['additionalUserId'] ?? $this->receiptHandler->getAdditionalUserId($payload['personId'] ?? null);
+        $loggedAdditionalUser = $this->receiptHandler->getLoggedAdditionalUser(JWTAuth::aditionalId());
         $this->id = $receiptId;
         $this->issue = !(is_array($payload['issue'] ?? null) || is_object($payload['issue'] ?? null)) && ($payload['issue'] ?? false);
         $this->applyVat = $payload['applyVat'] ?? false;
@@ -585,8 +587,8 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->jurisdictionId = $payload['jurisdictionId'] ?? null;
         $this->saleIntegrationId = $payload['saleIntegrationId'] ?? null;
         $this->integrationId = $payload['integrationId'] ?? null;
-        $this->userHigh = !$receiptId ? $this->user->Email : null;
-        $this->userModify = $receiptId ? $this->user->Email : null;
+        $this->userHigh = !$receiptId ? (!empty($loggedAdditionalUser) ? $loggedAdditionalUser->Email : $this->user->Email) : null;
+        $this->userModify = $receiptId ? (!empty($loggedAdditionalUser) ? $loggedAdditionalUser->Email : $this->user->Email) : null;
         $this->inventoryId = !empty($payload['inventoryId']) && is_numeric($payload['inventoryId']) ? (int) $payload['inventoryId'] : null;
         $this->remittanceNumber = $payload['remittanceNumber'] ?? null;
         $this->purchaseOrderNumber = $payload['purchaseOrderNumber'] ?? null;

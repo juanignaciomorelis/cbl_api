@@ -219,6 +219,14 @@ class ReceiptHandler
         return $saleOrderQuantities->diffAssoc($itemQuantities)->isEmpty();
     }
 
+    public function getLoggedAdditionalUser(int $userId = null): ?\App\Models\UsuariosAdicionales
+    {
+        if (!JWTAuth::isAditional()) {
+            return null;
+        }
+        return $this->usuarioAdicionalRepository->getAdditionalUser($userId);
+    }
+
     private function getPoint(string $associatedReceipt): int
     {
         $associatedReceiptSpace = explode(self::SPACE_SYMBOL, $associatedReceipt);
