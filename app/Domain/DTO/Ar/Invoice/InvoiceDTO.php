@@ -20,6 +20,7 @@ use App\Repositories\Mssql\PuntosDeVentaRepository;
 use App\Traits\ExchangeRateTrait;
 use App\Utilities\DateParser;
 use DateTime;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Throwable;
 
