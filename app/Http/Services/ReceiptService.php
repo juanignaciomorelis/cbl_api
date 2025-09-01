@@ -387,10 +387,11 @@ class ReceiptService extends Service
                 'errors' => $errors,
             ];
         }
-
         $emitted = $this->invoiceService->emitReceipt($receipt);
+
         if (!empty($emitted) && !empty($emitted['CAE'])) {
-            $receipt->update(['Numero' => $invoiceDTO->getNumber()]);
+            $receiptNumber = explode('-', $emitted['Numero']);
+            $invoiceDTO->setNumber($receiptNumber[1]);;
             //$this->invoiceService->downloadPdf($receipt->IDComprobante);
         }
         return [

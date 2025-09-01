@@ -20,6 +20,7 @@ interface InvoiceDTOInterface
     public function setIssue(bool $issue): void;
     public function setReceipt(Receipt $receipt): void;
     public function setInventoryId(?int $inventoryId): void;
+    public function setNumber(?string $number): void;
 
     //getters
     public function getVAT(): float;
