@@ -25,6 +25,7 @@ use App\Rules\Receipt\DiscoveredLimitRule;
 use App\Rules\Receipt\ExportInvoicePerceptionRule;
 use App\Rules\Receipt\ExportInvoiceVatRule;
 use App\Rules\Receipt\NoCreditNoteAssociated;
+use App\Rules\Receipt\NotAnotherSellerRule;
 use App\Rules\Receipt\ReceiptValidationRule;
 use App\Rules\Receipt\ValidAdditionalUserRule;
 use App\Rules\Receipt\ValidateAssociatedReceiptFormat;
@@ -156,6 +157,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'min:1',
                 'bail',
                 new ValidAdditionalUserRule($this->user->IDUsuario),
+                new NotAnotherSellerRule
             ],
             'issue' => ['nullable', 'boolean'],
             'fceMiPYME' => ['nullable', 'bool'],
@@ -257,6 +259,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'saleOrderId.exists' => 'No existe una :attribute relacionada a la orden :input.',
             'budgetId.exists' => 'El :attribute seleccionado no existe.',
             'sellerId.App\\Rules\\Receipt\\ValidAdditionalUserRule' => 'El vendedor seleccionado no es válido.',
+            'sellerId.App\\Rules\\Receipt\\NotAnotherSellerRule' => 'No tenes permitido seleccionar a un vendedor.',
             'person.documentType.required' => 'Tenés que indicar el :attribute.',
             'person.documentType.in' => 'El :attribute seleccionado no es válido.',
             'person.documentNumber.App\\Rules\\Receipt\\ValidDocumentNumber' => 'El :attribute no es válido.',

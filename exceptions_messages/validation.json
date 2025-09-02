@@ -134,5 +134,6 @@
     "NoCreditNoteAssociated": "NO_CREDIT_NOTE_ASSOCIATED_ERROR",
     "ValidReceiptDateRule": "VALID_RECEIPT_DATE_ERROR",
     "NotHasAssociatedReceipt": "NC_ALREADY_EXISTS",
-    "ValidateFiveDaysAfterToday" : "VALIDATE_FIVE_DAYS_AFTER_TODAY_ERROR"
+    "ValidateFiveDaysAfterToday" : "VALIDATE_FIVE_DAYS_AFTER_TODAY_ERROR",
+    "NotAnotherSellerRule": "NOT_ANOTHER_SELLER_ERROR"
 }

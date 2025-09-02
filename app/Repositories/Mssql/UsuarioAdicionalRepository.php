@@ -35,12 +35,13 @@ class UsuarioAdicionalRepository
     /**
      * Get the additional user ID.
      *
-     * @return UsuariosAdicionales|null The additional user ID.
      */
-    public function getAdditionalUser(?int $userId = null): ?UsuariosAdicionales
+    public function getAdditionalUser(?int $userId = null)
     {
         if (!empty($userId)) {
-            return UsuariosAdicionales::on($this->country)->find($userId);
+            return UsuariosAdicionales::on($this->country)
+                ->where('Activo', true)
+                ->find($userId);
         }
 
         return UsuariosAdicionales::on($this->country)
