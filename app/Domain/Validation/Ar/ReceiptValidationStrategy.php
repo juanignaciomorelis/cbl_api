@@ -157,7 +157,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'min:1',
                 'bail',
                 new ValidAdditionalUserRule($this->user->IDUsuario),
-                new NotAnotherSellerRule
+                new NotAnotherSellerRule($this->user->IDUsuario),
             ],
             'issue' => ['nullable', 'boolean'],
             'fceMiPYME' => ['nullable', 'bool'],
