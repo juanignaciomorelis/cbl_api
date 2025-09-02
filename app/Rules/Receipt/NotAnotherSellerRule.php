@@ -10,7 +10,7 @@ class NotAnotherSellerRule implements Rule
 {
     private UsuarioAdicionalRepository $repository;
 
-    public function __construct()
+    public function __construct(private readonly int $userId)
     {
         $this->repository = new UsuarioAdicionalRepository;
     }
@@ -18,6 +18,10 @@ class NotAnotherSellerRule implements Rule
 
     public function passes($attribute, $value)
     {
+        if ($this->userId === $value) {
+            return false;
+        }
+
         $loggedUser = JWTAuth::id();
         if ($loggedUser === $value) {
             return true;
