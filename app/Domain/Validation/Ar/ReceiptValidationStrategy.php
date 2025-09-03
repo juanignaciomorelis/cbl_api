@@ -26,6 +26,7 @@ use App\Rules\Receipt\DiscoveredLimitRule;
 use App\Rules\Receipt\ExportInvoicePerceptionRule;
 use App\Rules\Receipt\ExportInvoiceVatRule;
 use App\Rules\Receipt\HasEnabledInventory;
+use App\Rules\Receipt\HasEnabledSalePoint;
 use App\Rules\Receipt\NoCreditNoteAssociated;
 use App\Rules\Receipt\NotAnotherSellerRule;
 use App\Rules\Receipt\ReceiptValidationRule;
@@ -189,6 +190,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'id.exists' => 'El :attribute informado no existe.',
             'salePointId.required' => 'El :attribute es obligatorio.',
             'salePointId.exists' => 'El :attribute no es válido.',
+            'salePointId.App\\Rules\\Receipt\\HasEnabledSalePoint' => 'No tienes permitido usar este :attribute.',
             'saleCondition.requiredWithout' => 'La :attribute es obligatoria.',
             'saleCondition.string' => 'La :attribute tiene que ser una cadena de texto.',
             'saleCondition.exists' => 'La :attribute no se encuentra configurada.',
@@ -492,12 +494,21 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
     private function getSalesPointIdRule(): array
     {
-        return [
+        $rule = [
             'required',
             'integer',
             $this->createExistsRule('PuntosDeVenta', 'IDPuntoVenta', ['IDUsuario' => $this->user->IDUsuario])
-            ->whereNull('FechaBaja'),
+                ->whereNull('FechaBaja'),
         ];
+
+        if (JWTAuth::isAditional()) {
+           return [
+                ...$rule,
+                new HasEnabledSalePoint(JWTAuth::aditionalId(), $this->country),
+            ];
+        }
+
+        return $rule;
     }
 
     private function getSalesConditionRule(): array
