@@ -35,7 +35,7 @@ class SalePointsAdditionalUsersRepository
             ->where('IDUsuarioAdicional', $userId)
             ->where('IDPuntoVenta', $salePointId)
             ->whereHas('salePoint', function($query){
-                $query->whereNotNull('FechaBaja');
+                $query->whereNull('FechaBaja');
             })
             ->get();
     }
