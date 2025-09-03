@@ -16,7 +16,14 @@ class NotAnotherSellerRule implements Rule
     }
 
 
-    public function passes($attribute, $value)
+    /**
+     * Validate the given attribute and value.
+     *
+     * @param string $attribute The name of the attribute being validated.
+     * @param mixed $value The value of the attribute being validated.
+     * @return bool Returns true if the validation passes, false otherwise.
+     */
+    public function passes($attribute, $value): bool
     {
         if (empty($value)) {
             return true;

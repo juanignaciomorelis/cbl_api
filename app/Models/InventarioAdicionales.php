@@ -59,4 +59,8 @@ class InventarioAdicionales extends MasterModel
         return $this->belongsTo(Usuario::class, 'IDUsuario', 'IDUsuario');
     }
 
+    public function inventory()
+    {
+        return $this->belongsTo(Inventario::class, 'IDInventario', 'IDInventario');
+    }
 }

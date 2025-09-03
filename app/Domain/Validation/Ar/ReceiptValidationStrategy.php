@@ -13,6 +13,7 @@ use App\Exceptions\ValidationErrorProcessingException;
 use App\Models\Persona;
 use App\Models\Receipt;
 use App\Models\Usuario;
+use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\ReceiptRepository;
 use App\Repositories\Mssql\UserConfigRepository;
@@ -24,6 +25,7 @@ use App\Rules\Receipt\CreditNoteTotalRule;
 use App\Rules\Receipt\DiscoveredLimitRule;
 use App\Rules\Receipt\ExportInvoicePerceptionRule;
 use App\Rules\Receipt\ExportInvoiceVatRule;
+use App\Rules\Receipt\HasEnabledInventory;
 use App\Rules\Receipt\NoCreditNoteAssociated;
 use App\Rules\Receipt\NotAnotherSellerRule;
 use App\Rules\Receipt\ReceiptValidationRule;
@@ -151,14 +153,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'bail',
                 $this->createExistsRule('Presupuestos', 'IDPresupuesto', ['IDUsuario' => $this->user->IDUsuario])
             ],
-            'sellerId' => [
-                'nullable',
-                'integer',
-                'min:1',
-                'bail',
-                new ValidAdditionalUserRule($this->user->IDUsuario),
-                new NotAnotherSellerRule($this->user->IDUsuario),
-            ],
+            'sellerId' => $this->getSellerIdRule(),
             'issue' => ['nullable', 'boolean'],
             'fceMiPYME' => ['nullable', 'bool'],
             'items' => ['array', 'min:1'],
@@ -256,6 +251,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'associatedReceipt.App\\Rules\\Receipt\\NoCreditNoteAssociated' => 'Lo sentimos! Ya existe una nota de crédito para este comprobante.',
             'inventoryId.exists' => 'El :attribute proporcionado no es válido.',
             'inventoryId.required' => 'Por favor, configure su :attribute principal',
+            'inventoryId.App\\Rules\\Receipt\\HasEnabledInventory' => 'No tienes permiso para usar el :attribute seleccionado.',
             'saleOrderId.exists' => 'No existe una :attribute relacionada a la orden :input.',
             'budgetId.exists' => 'El :attribute seleccionado no existe.',
             'sellerId.App\\Rules\\Receipt\\ValidAdditionalUserRule' => 'El vendedor seleccionado no es válido.',
@@ -449,7 +445,9 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             }
         }
 
-        $this->invoiceDTO->setInventoryId($request->input('inventoryId') ?? resolve(InventariosRepository::class)->getInventoryByUserAndDefault($this->user->IDUsuario));
+        if (!JWTAuth::isAditional()) {
+            $this->invoiceDTO->setInventoryId($request->input('inventoryId') ?? resolve(InventariosRepository::class)->getInventoryByUserAndDefault($this->user->IDUsuario));
+        }
     }
 
     public function setDto(InvoiceDTOInterface $dto): void
@@ -465,6 +463,22 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             $rule->where($key, $value);
         }
 
+        return $rule;
+    }
+
+    private function getSellerIdRule(): array
+    {
+        $rule = [
+            'nullable',
+            'integer',
+            'min:1',
+            'bail',
+            new ValidAdditionalUserRule($this->user->IDUsuario),
+        ];
+
+        if (JWTAuth::isAditional()) {
+            $rule[] = new NotAnotherSellerRule;
+        }
         return $rule;
     }
 
@@ -602,17 +616,26 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     private function getInventoryIdRule(): array
     {
         $rule = [
-            'nullable',
+            Rule::requiredIf(JWTAuth::isAditional()),
             'integer',
             'bail',
             $this->createExistsRule('Inventarios', 'IDInventario', ['IDUsuario' => $this->user->IDUsuario, 'Activo' => 1]),
         ];
-        if (empty($this->data['originalInventoryId'] ?? null)) {
+
+        if (empty($this->data['inventoryId'] ?? null)) {
             return [
                 ...$rule,
                 new ValidInventory($this->user, $this->data['id'] ?? null, $this->data['items'] ?? [], $this->data['channel'] ?? null, $this->data['typeReceipt'] ?? null),
             ];
         }
+
+        if (JWTAuth::isAditional()) {
+            return [
+                ...$rule,
+                new HasEnabledInventory(JWTAuth::aditionalId(), $this->country),
+            ];
+        }
+
         return $rule;
     }
 
