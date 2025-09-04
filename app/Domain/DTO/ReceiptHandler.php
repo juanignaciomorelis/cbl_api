@@ -141,7 +141,7 @@ class ReceiptHandler
         }
 
         if (ModeTypeEnum::E->notEquals($payload['mode'])) {
-            return $payload['number'] ?? $this->receiptRepository->getNextReceiptNumber($payload['typeReceipt'], $userId, $payload['salePointId'], $payload['mode']);
+            return $payload['number'] ?? $this->receiptRepository->getNextReceiptNumber($payload['typeReceipt'], $userId, $payload['salePointId']);
         }
 
         if (!data_get($payload, 'issue')) {
@@ -149,7 +149,7 @@ class ReceiptHandler
         }
 
         if (empty($receiptId) && ReceiptTypeEnum::isCotOrNct($payload['typeReceipt'])) {
-            return $this->receiptRepository->getNextReceiptNumber($payload['typeReceipt'], $userId, $payload['salePointId'], $payload['mode']);
+            return $this->receiptRepository->getNextReceiptNumber($payload['typeReceipt'], $userId, $payload['salePointId']);
         }
 
         return $payload['number'] ?? '0';
