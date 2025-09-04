@@ -10,13 +10,15 @@ use Illuminate\Support\Arr;
 
 class ValidateCorrelative implements Rule
 {
+    private ?ReceiptRepository $repository = null;
     /**
      * Create a new rule instance.
      *
      * @return void
      */
-    public function __construct(private readonly array $data)
+    public function __construct(private readonly int $userId, private readonly array $data)
     {
+        $this->repository = new ReceiptRepository;
     }
 
     /**
@@ -28,7 +30,7 @@ class ValidateCorrelative implements Rule
      */
     public function passes($attribute, $value): bool
     {
-        foreach (['mode', 'salePointId', 'fceMiPYME', 'personId', 'typeReceipt'] as $key) {
+        foreach (['mode', 'salePointId', 'fceMiPYME', 'typeReceipt'] as $key) {
             if (!isset($this->data[$key])) {
                 return true;
             }
@@ -38,14 +40,15 @@ class ValidateCorrelative implements Rule
             return true;
         }
 
-        if (empty($this->data['id']) && ReceiptTypeEnum::COT->notEquals($this->data['typeReceipt']) && ModeTypeEnum::E->notEquals($this->data['mode'])) {
-            return !resolve(ReceiptRepository::class)->checkReceiptExistence(
-                $this->data['personId'],
-                $this->data['typeReceipt'],
+        if (empty($this->data['id']) && ReceiptTypeEnum::COT->notEquals($this->data['typeReceipt'])) {
+            return !$this->repository->validatorCorrelative(
+                $this->data['id'] ?? null,
+                $this->userId,
+                $this->data['mode'],
                 $this->data['salePointId'],
                 intval($value),
+                $this->data['typeReceipt'],
                 $this->data['fceMiPYME'],
-                true
             );
         }
 

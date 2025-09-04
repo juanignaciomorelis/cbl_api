@@ -176,6 +176,31 @@ class ReceiptRepository
             ->calculateDispatchesToUse($receiptDetail, $inventoryId, $purchasesImportDetail);
     }
 
+    public function validatorCorrelative(
+        ?int $receiptId,
+        int $userId,
+        string $mode,
+        int $salePointId,
+        string $number,
+        string $receiptType,
+        bool $isFceMiPYME
+    ): bool {
+        if (ModeTypeEnum::E->equals($mode) && $receiptType !== 'COT') {
+            return false;
+        }
+
+        return $this->buildCorrelativeQuery(
+            $receiptId,
+            $userId,
+            $salePointId,
+            $number,
+            $receiptType,
+            $isFceMiPYME
+        )->exists();
+
+    }
+
+
     public function checkReceiptExistence(
         int $personId,
         string $receiptType,
@@ -325,4 +350,32 @@ class ReceiptRepository
         });
     }
 
+    private function buildCorrelativeQuery(
+        ?int $receiptId,
+        int $userId,
+        int $salePointId,
+        string $number,
+        string $receiptType,
+        bool $isFceMiPYME
+    ): \Illuminate\Database\Eloquent\Builder {
+        $query = Receipt::where('Tipo', $receiptType)
+            ->where('Numero', intval($number))
+            ->where('IDPuntoVenta', $salePointId)
+            ->where('IDUsuario', $userId)
+            ->where('Modo', '!=', 'E')
+            ->where('IDComprobante', '!=', $receiptId);
+
+        // Agregar condiciones específicas para FCE MiPYME
+        if ($isFceMiPYME) {
+            $query->whereNotNull('Atributos')
+                ->where('Atributos', '!=', '');
+        } else {
+            $query->where(function($q) {
+                $q->whereNull('Atributos')
+                    ->orWhere('Atributos', '');
+            });
+        }
+
+        return $query;
+    }
 }

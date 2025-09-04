@@ -584,7 +584,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'nullable',
             'gt:0',
             'bail',
-            new ValidateCorrelative(Arr::only($data, ['id', 'mode', 'salePointId', 'typeReceipt', 'fceMiPYME', 'personId'])),
+            new ValidateCorrelative($this->user->IDUsuario, Arr::only($data, ['id', 'mode', 'salePointId', 'typeReceipt', 'fceMiPYME'])),
             new ReceiptTypeAndModeValidatorRule($data['mode'] ?? null, $data['typeReceipt'] ?? null),
             new CheckReceiptAttributesRule($data),
         ];
