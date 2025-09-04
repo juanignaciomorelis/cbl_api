@@ -39,10 +39,18 @@ class ValidationErrorProcessingException extends Exception
         $errorItemsForField = [];
         $errorIndex = 0;
         foreach ($rule as $errorType => $errorRules) {
-            $ruleType = $this->isCustomRuleClass($errorType) ? class_basename($errorType) : $errorType;
-            $errorCode = $module . "_" . config("validation.{$ruleType}") ?? $ruleType;
-            $errorItemsForField[] = ["code" => $errorCode, "message" => $errors[$field][$errorIndex]];
+            $ruleType = $errorType !== null
+                ? ($this->isCustomRuleClass($errorType) ? class_basename($errorType) : (string)$errorType)
+                : 'unknown';
+
+            $errorCode = $module . "_" . config("validation.{$ruleType}", strtoupper($ruleType));
+
+            // Verificar que el error existe para ese índice
+            $errorMessage = $errors[$field][$errorIndex] ?? 'Error desconocido';
+
+            $errorItemsForField[] = ["code" => $errorCode, "message" => $errorMessage];
             ++$errorIndex;
+
         }
         $this->errors[$field] = $errorItemsForField;
     }

@@ -218,6 +218,8 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'expirationDate.after_or_equal' => 'La :attribute tiene debe ser igual o posterior a la fecha de emisión.',
             'number.required' => 'Tenés que ingresar el :attribute.',
             'number.string' => 'El :attribute tiene que ser una cadena de texto.',
+            'number.digits' => 'El :attribute tiene que tener 8 dígitos.',
+            'number.gt' => 'El :attribute tiene que ser mayor a 0.',
             'number.App\\Rules\\Receipt\\ValidateCorrelative' => 'Ya existe un comprobante con el mismo número cargado.',
             'number.App\\Rules\\Receipt\\CheckReceiptAttributesRule' => 'Ya existe el tipo de comprobante y :attribute para el proveedor/Cliente seleccionado.',
             'number.App\\Rules\\Receipt\\ReceiptTypeAndModeValidatorRule' => 'Por favor, informe el :attribute.',
@@ -580,6 +582,8 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         return [
             'digits:8',
             'nullable',
+            'gt:0',
+            'bail',
             new ValidateCorrelative(Arr::only($data, ['id', 'mode', 'salePointId', 'typeReceipt', 'fceMiPYME', 'personId'])),
             new ReceiptTypeAndModeValidatorRule($data['mode'] ?? null, $data['typeReceipt'] ?? null),
             new CheckReceiptAttributesRule($data),
