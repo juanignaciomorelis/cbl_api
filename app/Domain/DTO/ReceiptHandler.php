@@ -144,7 +144,7 @@ class ReceiptHandler
             return $payload['number'] ?? $this->receiptRepository->getNextReceiptNumber($payload['typeReceipt'], $userId, $payload['salePointId']);
         }
 
-        if (!data_get($payload, 'issue')) {
+        if (!data_get($payload, 'issue') || ModeTypeEnum::E->equals($payload['mode'])) {
             return '0';
         }
 
