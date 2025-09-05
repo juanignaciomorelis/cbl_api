@@ -148,7 +148,7 @@ class ReceiptHandler
         }
 
         // En modo electrónico, verificamos si es para emisión
-        if (!$this->isValidElectronicIssue($payload)) {
+        if ($this->isValidElectronicIssue($payload)) {
             return self::INVALID_RECEIPT_NUMBER;
         }
 
@@ -277,7 +277,7 @@ class ReceiptHandler
      */
     private function isValidElectronicIssue(array $payload): bool
     {
-        return data_get($payload, 'issue') && ModeTypeEnum::E->equals($payload['mode']);
+        return !data_get($payload, 'issue') || ModeTypeEnum::E->equals($payload['mode']);
     }
 
     /**
