@@ -20,6 +20,7 @@ use Illuminate\Support\Collection;
 
 class ReceiptHandler
 {
+    private const INVALID_RECEIPT_NUMBER = '0';
     private const SPACE_SYMBOL = ' ';
     private const HYPHEN_SYMBOL = '-';
 
@@ -136,23 +137,32 @@ class ReceiptHandler
      */
     public function getUpdatedReceiptNumber(?int $userId, ?int $receiptId, array $payload): string
     {
-        if (!Arr::has($payload, ['salePointId', 'typeReceipt', 'issue', 'mode']) || empty($userId)) {
-            return '0';
+        // Verificar si tenemos los datos necesarios
+        if ($this->hasMissingRequiredData($payload, $userId)) {
+            return self::INVALID_RECEIPT_NUMBER;
         }
 
+        // Si no es modo electrónico, usar número proporcionado o generar uno nuevo
         if (ModeTypeEnum::E->notEquals($payload['mode'])) {
-            return $payload['number'] ?? $this->receiptRepository->getNextReceiptNumber($payload['typeReceipt'], $userId, $payload['salePointId']);
+            return $this->getReceiptNumberForNonElectronicMode($payload, $userId);
         }
 
-        if (!data_get($payload, 'issue') || ModeTypeEnum::E->equals($payload['mode'])) {
-            return '0';
+        // En modo electrónico, verificamos si es para emisión
+        if (!$this->isValidElectronicIssue($payload)) {
+            return self::INVALID_RECEIPT_NUMBER;
         }
 
-        if (empty($receiptId) && ReceiptTypeEnum::isCotOrNct($payload['typeReceipt'])) {
-            return $this->receiptRepository->getNextReceiptNumber($payload['typeReceipt'], $userId, $payload['salePointId']);
+        // Para recibos nuevos de tipo COT o NCT, generar número automáticamente
+        if ($this->isNewCotOrNctReceipt($receiptId, $payload)) {
+            return $this->receiptRepository->getNextReceiptNumber(
+                $payload['typeReceipt'],
+                $userId,
+                $payload['salePointId']
+            );
         }
 
-        return $payload['number'] ?? '0';
+        // Usar número proporcionado o devolver inválido
+        return $payload['number'] ?? self::INVALID_RECEIPT_NUMBER;
     }
 
     /**
@@ -239,5 +249,42 @@ class ReceiptHandler
         }
 
         return intval($point);
+    }
+
+    /**
+     * Verifica si faltan datos requeridos para generar el número de recibo
+     */
+    private function hasMissingRequiredData(array $payload, ?int $userId): bool
+    {
+        $requiredFields = ['salePointId', 'typeReceipt', 'issue', 'mode'];
+        return !Arr::has($payload, $requiredFields) || empty($userId);
+    }
+
+    /**
+     * Obtiene el número de recibo para modos no electrónicos
+     */
+    private function getReceiptNumberForNonElectronicMode(array $payload, int $userId): string
+    {
+        return $payload['number'] ?? $this->receiptRepository->getNextReceiptNumber(
+            $payload['typeReceipt'],
+            $userId,
+            $payload['salePointId']
+        );
+    }
+
+    /**
+     * Verifica si es una emisión electrónica válida
+     */
+    private function isValidElectronicIssue(array $payload): bool
+    {
+        return data_get($payload, 'issue') && ModeTypeEnum::E->equals($payload['mode']);
+    }
+
+    /**
+     * Verifica si es un recibo nuevo de tipo COT o NCT
+     */
+    private function isNewCotOrNctReceipt(?int $receiptId, array $payload): bool
+    {
+        return empty($receiptId) && ReceiptTypeEnum::isCotOrNct($payload['typeReceipt']);
     }
 }
