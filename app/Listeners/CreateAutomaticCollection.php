@@ -51,7 +51,6 @@ class CreateAutomaticCollection
 
         if ($this->isValidSalesCondition($event, $event->saleCondition)) {
 
-            throw new Exception("Falla la creacion de cobranza automatica");
             $collectionDto = CollectionStrategyFactory::create(
                 $event->user,
                 $event->email,
