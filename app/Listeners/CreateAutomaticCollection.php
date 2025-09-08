@@ -13,6 +13,7 @@ use App\Repositories\Mssql\CajasRepository;
 use App\Repositories\Mssql\CollectionDetailRepository;
 use App\Repositories\Mssql\CollectionRepository;
 use App\Repositories\Mssql\ReceiptRepository;
+use Mockery\Exception;
 
 class CreateAutomaticCollection
 {
@@ -50,6 +51,7 @@ class CreateAutomaticCollection
 
         if ($this->isValidSalesCondition($event, $event->saleCondition)) {
 
+            throw new Exception("Falla la creacion de cobranza automatica");
             $collectionDto = CollectionStrategyFactory::create(
                 $event->user,
                 $event->email,

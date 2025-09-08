@@ -442,8 +442,6 @@ class ReceiptService extends Service
         $receipt = $this->processReceipt($invoice, $invoiceDTO, $planEndDate, $user);
         $invoice = $receipt->refresh();
 
-        $this->handleStockModification($isNew, $stockService, $user, $invoiceDTO, $invoice, $stockModified);
-
         event(new InvoiceCreatedEvent(
             $invoice,
             $user,
@@ -453,6 +451,8 @@ class ReceiptService extends Service
             $invoiceDTO->getSalesCondition(),
             $invoiceDTO->getChannelEnum()
         ));
+
+        $this->handleStockModification($isNew, $stockService, $user, $invoiceDTO, $invoice, $stockModified);
 
         return $invoice;
     }

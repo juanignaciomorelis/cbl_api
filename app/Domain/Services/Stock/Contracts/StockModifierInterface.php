@@ -21,14 +21,14 @@ interface StockModifierInterface
      * @return void
      */
     public function modify(
-        Usuario               $user,
-        Receipt|Compras       $model,
-        string                $description,
-        MoveType $movementType,
-        bool                  $conceptChange = true,
-        bool                  $salesOrderChange = false,
-        bool                  $isAddition = true,
-        bool                  $isNew = true
+        Usuario         $user,
+        Receipt|Compras $model,
+        string          $description,
+        MoveType        $movementType,
+        bool            $conceptChange = true,
+        bool            $salesOrderChange = false,
+        bool            $isAddition = true,
+        bool            $isNew = true
     ): void;
 
     public function modifyReservation(
