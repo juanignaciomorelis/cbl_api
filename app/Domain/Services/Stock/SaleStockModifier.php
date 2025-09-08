@@ -7,6 +7,7 @@ use App\Enums\MoveType;
 use App\Models\Compras;
 use App\Models\Receipt;
 use App\Models\Usuario;
+use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\ConceptsRepository;
 
 class SaleStockModifier extends StockModifier
@@ -42,7 +43,7 @@ class SaleStockModifier extends StockModifier
                 $this->operateStockForPayloads(
                     $user,
                     $model,
-                    $movementType->name,
+                    $movementType->value,
                     $description,
                     $conceptChange,
                     $salesOrderChange,
@@ -117,13 +118,14 @@ class SaleStockModifier extends StockModifier
         array   $payloadCombos
     ): void
     {
+        $email = JWTAuth::isAditional() ? $user->usuariosAdicionales()->find(JWTAuth::aditionalId())->Email : $user->Email;
         if (!empty($payloadConcept)) {
-            $this->operateStock($user->IDUsuario, $movementType, $description, $user->Email, $payloadConcept, $conceptChange, $model, $salesOrderChange);
+            $this->operateStock($user->IDUsuario, $movementType, $description, $email, $payloadConcept, $conceptChange, $model, $salesOrderChange);
         }
 
         if (!empty($payloadCombos)) {
             foreach ($payloadCombos as $combo) {
-                $this->operateStock($user->IDUsuario, $movementType, $description, $user->Email, $combo, $conceptChange, $model, $salesOrderChange);
+                $this->operateStock($user->IDUsuario, $movementType, $description, $email, $combo, $conceptChange, $model, $salesOrderChange);
             }
         }
     }
