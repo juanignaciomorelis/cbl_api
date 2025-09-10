@@ -9,6 +9,7 @@ use App\Models\CollectionModel;
 use App\Utilities\DateParser;
 use DateTime;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 
 class CollectionRepository
 {
@@ -79,10 +80,12 @@ class CollectionRepository
      */
     public function getNextCollectionNumber(string $type, int $userId): string
     {
-        $defaultNumber = $this->getDefaultNumberForUser($userId);
-        $maxNumber = CollectionModel::where('Tipo', $type)->max('Numero');
+        return DB::transaction(function () use ($type, $userId) {
+            $defaultNumber = $this->getDefaultNumberForUser($userId);
+            $maxNumber = CollectionModel::where('Tipo', $type)->lockForUpdate()->max('Numero');
 
-        return $maxNumber !== null ? str_pad($maxNumber + 1, 8, '0', STR_PAD_LEFT) : $defaultNumber;
+            return $maxNumber !== null ? str_pad($maxNumber + 1, 8, '0', STR_PAD_LEFT) : $defaultNumber;
+        });
     }
 
     /**
