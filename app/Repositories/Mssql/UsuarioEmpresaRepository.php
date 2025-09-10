@@ -63,7 +63,7 @@ class UsuarioEmpresaRepository
     
     public function createUserCompany($additionalUserId)
     {
-        UsuariosEmpresa::on()->create([
+        UsuariosEmpresa::on($this->country)->create([
             'IDUsuario' => $this->user_id,
             'IDUsuarioAdicional' => $additionalUserId
         ]);
