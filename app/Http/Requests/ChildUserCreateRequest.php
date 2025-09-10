@@ -11,6 +11,7 @@ use App\Traits\ChildUserAuthorizeTrait;
 use App\Traits\CuitTrait;
 use App\Traits\UserAddinsAndLimitationTrait;
 use App\Traits\CheckPlanTrait;
+use App\Providers\Addons\Facades\JWTAuth;
 
 class ChildUserCreateRequest extends FormRequest
 {
@@ -53,7 +54,26 @@ class ChildUserCreateRequest extends FormRequest
 
     public function passedValidation()
     {
-        if(!$this->cuitValidation($this->cuit)) throw new ContabiliumException('CUIT_LENGTH_ERROR');
+        // Get country from JWT or request
+        $country = JWTAuth::country() ?? $this->input('country');
+        
+        // Validate CUIT/RUT based on country
+        if ($country === 'cl') {
+            // Chile: Validate RUT
+            if (!$this->chileRutValidation($this->cuit)) {
+                throw new ContabiliumException('INVALID_CHILE_RUT');
+            }
+        } elseif ($country === 'uy' || $country === 'Uruguay') {
+            // Uruguay: Validate CI
+            if (!$this->uruguayCiValidation($this->cuit)) {
+                throw new ContabiliumException('INVALID_URUGUAY_CI');
+            }
+        } else {
+            // Other countries: Validate CUIT
+            if (!$this->cuitValidation($this->cuit)) {
+                throw new ContabiliumException('CUIT_LENGTH_ERROR');
+            }
+        }
         
         $newMap = [];
 
