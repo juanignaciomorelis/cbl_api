@@ -158,7 +158,13 @@ class InvoiceDTO implements InvoiceDTOInterface
             "ImporteTotalNeto" => round($totalNetAmount, 2),
             "ImporteTotalBruto" => round($this->getSubtotal(), 2),
             "CondicionVenta" => $this->salesCondition,
-            "Numero" => (int)$this->number,
+            "Numero" => $this->receiptHandler->getUpdatedReceiptNumber($this->user->IDUsuario, $this->id, [
+                'number' => $this->number,
+                'salePointId' => $this->salesPointId,
+                'typeReceipt' => $this->type,
+                'issue' => $this->issue,
+                'mode' => $this->mode,
+            ]),
             "TipoConcepto" => $this->typeConcept,
             "FechaAlta" => $this->highDate,
             "Enviada" => $this->sent,
@@ -556,8 +562,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->receiptDate = isset($payload['createdAt']) ? DateParser::parse($payload['createdAt']) : $dateTime;
         $this->expirationDate = isset($payload['expirationDate']) ? DateParser::parse($payload['expirationDate']) : $dateTime->copy()->addDay();
         $this->salesCondition = $payload['saleCondition'] ?? $this->salesConditionModel?->Nombre ?? '';
-        $this->number = $this->receiptHandler->getUpdatedReceiptNumber($this->user->IDUsuario, $this->id, Arr::only($payload, ['number', 'salePointId', 'typeReceipt', 'issue', 'mode']));
-        //$this->number = 0;
+        $this->number = $payload['number'];
         $this->typeConcept = $payload['typeConcept'] ?? 3;
         $this->highDate = !$receiptId ? $dateTime : null;
         $this->sent = $payload['sent'] ?? false;

@@ -135,7 +135,7 @@ class ReceiptHandler
      * @return string
      * @throws \Throwable
      */
-    public function getUpdatedReceiptNumber(?int $userId, ?int $receiptId, array $payload): string
+    public function getUpdatedReceiptNumber(?int $userId, ?int $receiptId, array $payload): int
     {
         // Verificar si tenemos los datos necesarios
         if ($this->hasMissingRequiredData($payload, $userId)) {
