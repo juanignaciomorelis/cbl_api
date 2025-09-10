@@ -97,13 +97,16 @@ class ReceiptRepository
     {
         return DB::transaction(function () use ($type, $userId, $salePointId) {
 
-            $query = Receipt::where('Tipo', $type)
+            $maxNumero = Receipt::where('Tipo', $type)
                 ->where('IDPuntoVenta', $salePointId)
-                ->lockForUpdate();
-            $maxNumero = $query->max('Numero');
+                ->lockForUpdate()
+                ->max('Numero');
+
             $nextNumero = $maxNumero ? ($maxNumero + 1) : 1;
+
             return str_pad($nextNumero, 8, '0', STR_PAD_LEFT);
-        }, 5);
+
+        });
     }
 
     /**
