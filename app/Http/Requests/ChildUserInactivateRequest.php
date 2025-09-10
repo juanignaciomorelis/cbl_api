@@ -41,7 +41,7 @@ class ChildUserInactivateRequest extends FormRequest
         return [
             'category' => 'required|string|max:255',
             'reason' => 'required|string|max:255',
-            'password' => 'required|string|min:8|max:20'
+            'password' => 'required|string|min:6|max:20'
         ];
     }
 
