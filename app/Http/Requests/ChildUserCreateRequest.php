@@ -38,9 +38,11 @@ class ChildUserCreateRequest extends FormRequest
 
     public function rules()
     {
-        return [
+        $country = JWTAuth::country() ?? $this->input('country');
+        
+        // Reglas base comunes
+        $rules = [
             'bussinesName' => 'required|string|max:128',
-            'cuit' => 'required|integer|digits:11',
             'taxCategory' => [Rule::in(config('user.taxCategory')), 'required', 'string', 'max:2'],
             'personality' => [Rule::in(config('user.personality')), 'required', 'string', 'max:1'],
             'email' => 'required|string|email|max:128',
@@ -50,6 +52,25 @@ class ChildUserCreateRequest extends FormRequest
             'address' => 'required|string|max:100',
             'floor' => 'nullable|string|max:10'
         ];
+        
+        // Reglas específicas para CUIT/RUT/CI según país
+        switch ($country) {
+            case 'cl':
+                // Chile: RUT (8-9 dígitos + dígito verificador)
+                $rules['cuit'] = 'required|string|min:8|max:10';
+                break;
+            case 'uy':
+            case 'Uruguay':
+                // Uruguay: CI (7-8 dígitos + dígito verificador)
+                $rules['cuit'] = 'required|string|min:7|max:9';
+                break;
+            default:
+                // Argentina y otros: CUIT (11 dígitos)
+                $rules['cuit'] = 'required|integer|digits:11';
+                break;
+        }
+        
+        return $rules;
     }
 
     public function passedValidation()
