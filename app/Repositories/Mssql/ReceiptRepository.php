@@ -95,15 +95,12 @@ class ReceiptRepository
      */
     public function getNextReceiptNumber(string $type, int $userId, int $salePointId): int
     {
-        return DB::transaction(function () use ($type, $userId, $salePointId) {
+        $maxNumero = Receipt::where('Tipo', $type)
+            ->where('IDPuntoVenta', $salePointId)
+            ->lockForUpdate()
+            ->max('Numero');
 
-            $maxNumero = Receipt::where('Tipo', $type)
-                ->where('IDPuntoVenta', $salePointId)
-                ->lockForUpdate()
-                ->max('Numero');
-
-            return $maxNumero ? ($maxNumero + 1) : 1;
-        });
+        return $maxNumero ? ($maxNumero + 1) : 1;
     }
 
     /**
