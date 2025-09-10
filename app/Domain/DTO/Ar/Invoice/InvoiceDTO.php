@@ -562,7 +562,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->receiptDate = isset($payload['createdAt']) ? DateParser::parse($payload['createdAt']) : $dateTime;
         $this->expirationDate = isset($payload['expirationDate']) ? DateParser::parse($payload['expirationDate']) : $dateTime->copy()->addDay();
         $this->salesCondition = $payload['saleCondition'] ?? $this->salesConditionModel?->Nombre ?? '';
-        $this->number = $payload['number'];
+        $this->number = $payload['number'] ?? 0;
         $this->typeConcept = $payload['typeConcept'] ?? 3;
         $this->highDate = !$receiptId ? $dateTime : null;
         $this->sent = $payload['sent'] ?? false;
