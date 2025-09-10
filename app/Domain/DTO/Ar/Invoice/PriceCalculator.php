@@ -20,11 +20,15 @@ class PriceCalculator
      * Calcula el precio después de aplicar el IVA.
      *
      * @param float $price Precio original
-     * @param float $vat Porcentaje de IVA
+     * @param float|null $vat Porcentaje de IVA
      * @return float Precio con IVA incluido
      */
-    public function calculatePriceWithVat(float $price, float $vat): float
+    public function calculatePriceWithVat(float $price, ?float $vat): float
     {
+        if ($vat === null) {
+            return $price;
+        }
+
         return ($vat > 0) ? $price + ($price * $vat / 100) : $price;
     }
 
