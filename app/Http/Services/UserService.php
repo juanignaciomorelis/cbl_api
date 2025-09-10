@@ -752,6 +752,21 @@ class UserService
             $categoriesRepository = new CategoriesRepository($user->IDUsuario, $payload->country);
             $categoriesRepository->createInitial();
 
+            // Plan Corporativo - Configurar plan de cuentas si el usuario padre usa plan corporativo
+            if($currentUser->UsaPlanCorporativo) {
+                DB::connection($payload->country)->statement('exec ConfigurarPlanCorporativo ' . $user->IDUsuario);
+
+                $bancos = $user->bancos;
+                $banco_plan_cuenta_service = new BancoPlanDeCuentaService();
+                foreach($bancos as $banco)
+                {
+                    $banco_plan_cuenta_service->createDefaultCorporativo($banco);
+                }
+
+                $caja_plan_cuenta_service = new CajaPlanDeCuentaService();
+                $caja_plan_cuenta_service->createDefaultCorporativo($checkouts);
+            }
+
             $userTokenV2 = TokenV2::on($payload->country)
                     ->where('IDUsuario', $currentUser->IDUsuario)
                     ->orderBy('IDToken', 'desc')
@@ -772,7 +787,7 @@ class UserService
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
-    
+
     public function inactivateChildUser(object $payload)
     {
         $childUserDB = Usuario::on($payload->country)->where('IDUsuario', $payload->putUserId)->first();
@@ -785,6 +800,16 @@ class UserService
 
         if($childUserDB->IDUsuarioPadre != $payload->userId)
             throw new ContabiliumException('USER_PARENT_DISTINCT');
+
+        // Validate parent user password
+        $parentUser = Usuario::on($payload->country)->where('IDUsuario', $payload->userId)->first();
+        if(!$parentUser) {
+            throw new ContabiliumException('USER_NOT_EXIST');
+        }
+
+        if($parentUser->Pwd !== $payload->password) {
+            throw new ContabiliumException('INVALID_PASSWORD');
+        }
 
         $limitationUser = (new LimitationsMongoRepository($payload->putUserId, $payload->country))
                            ->getLimitationWithUserId($payload->putUserId);

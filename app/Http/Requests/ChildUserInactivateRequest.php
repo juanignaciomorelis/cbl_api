@@ -40,7 +40,8 @@ class ChildUserInactivateRequest extends FormRequest
     {
         return [
             'category' => 'required|string|max:255',
-            'reason' => 'required|string|max:255'
+            'reason' => 'required|string|max:255',
+            'password' => 'required|string|min:8|max:20'
         ];
     }
 
@@ -71,7 +72,8 @@ class ChildUserInactivateRequest extends FormRequest
     private function map(){      
         return [
             'category' => 'CategoriaBaja',
-            'reason' => 'MotivoBaja'
+            'reason' => 'MotivoBaja',
+            'password' => 'password'
         ];
     }
 }
