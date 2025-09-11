@@ -210,7 +210,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         ];
 
         return array_filter($payload, function ($value) {
-            return $value !== null;
+            return !is_null($value);
         });
     }
 
@@ -588,7 +588,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->sendDate = isset($payload['sendDate']) ? DateParser::parse($payload['sendDate']) : null;
         $this->shippingError = $payload['shippingError'] ?? null;
         $this->receivedDate = isset($payload['receivedDate']) ? DateParser::parse($payload['receivedDate']) : null;
-        $this->observations = $payload['observations'] ?? null;
+        $this->observations = $payload['observations'] ?? '';
         $this->jurisdictionId = $payload['jurisdictionId'] ?? null;
         $this->saleIntegrationId = $payload['saleIntegrationId'] ?? null;
         $this->integrationId = $payload['integrationId'] ?? null;
