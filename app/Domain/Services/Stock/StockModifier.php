@@ -5,6 +5,7 @@ namespace App\Domain\Services\Stock;
 use App\Domain\Services\Stock\Contracts\StockModifierInterface;
 use App\Domain\Services\Stock\Contracts\StockServiceFactoryInterface;
 use App\Enums\AffectedTypeEnum;
+use App\Exceptions\ContabiliumException;
 use App\Models\Compras;
 use App\Models\MasterModel;
 use App\Models\Receipt;
@@ -101,6 +102,7 @@ abstract class StockModifier implements StockModifierInterface
             ];
 
             $this->callStockProcedure($procedureParams);
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
 
             $this->sendStockUpdateNotification($inventoryId, $configuredConcept['conceptId'] ?? 0, $isNew, $salesOrderChange);
         }

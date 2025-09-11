@@ -469,7 +469,7 @@ class ReceiptService extends Service
         $isNew
             ? $this->handleNewStock($stockService, $user, $receipt)
             : $this->handleUpdatedStock($stockService, $user, $invoiceDTO, $receipt);
-        throw new ContabiliumException('INTERNAL_CODE_ERROR');
+
         $stockModified = true;
     }
 
