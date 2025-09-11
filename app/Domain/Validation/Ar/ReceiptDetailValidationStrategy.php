@@ -61,7 +61,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
             "items.*.unitPrice" => [
                 "required",
                 "numeric",
-                "decimal:0,{$this->unitPriceDecimalPlaces}",
+                //"decimal:0,{$this->unitPriceDecimalPlaces}",
                 "min:0.01",
                 new StrictNumeric
             ],
@@ -203,7 +203,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                     }
                 }
 
-                if (isset($item['unitPrice'])) {
+                /*if (isset($item['unitPrice'])) {
                     $parts = explode('.', (string) $item['unitPrice']);
                     $decimalPart = $parts[1] ?? '';
                     $decimalCount = strlen($decimalPart);
@@ -211,7 +211,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                     if ($decimalCount > $this->unitPriceDecimalPlaces) {
                         $item['unitPrice'] = round($item['unitPrice'], $this->unitPriceDecimalPlaces);
                     }
-                }
+                }*/
 
                 if (isset($item['total']) && is_string($item['total'])) {
                     $item['total'] = (float) $item['total'];
