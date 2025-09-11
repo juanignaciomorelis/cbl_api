@@ -102,7 +102,6 @@ abstract class StockModifier implements StockModifierInterface
             ];
 
             $this->callStockProcedure($procedureParams);
-            throw new ContabiliumException('INTERNAL_CODE_ERROR');
 
             $this->sendStockUpdateNotification($inventoryId, $configuredConcept['conceptId'] ?? 0, $isNew, $salesOrderChange);
         }
