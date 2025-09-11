@@ -210,7 +210,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         ];
 
         return array_filter($payload, function ($value) {
-            return !is_null($value);
+            return $value !== null;
         });
     }
 
