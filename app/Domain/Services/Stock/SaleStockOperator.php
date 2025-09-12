@@ -4,6 +4,7 @@ namespace App\Domain\Services\Stock;
 
 use App\Domain\Services\Stock\Contracts\SalesStockOperatorInterface;
 use App\Enums\ReceiptTypeEnum;
+use App\Models\Concept;
 use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\ReceiptDetailRepository;
 use App\Repositories\Mssql\ReceiptRepository;
@@ -29,13 +30,17 @@ class SaleStockOperator implements SalesStockOperatorInterface
     /**
      * @inheritDoc
      */
-    public function getOperator(string $receiptType, bool $add = true): string
+    public function getOperator($model, bool $add = true): string
     {
-        if ($add) {
-            return ReceiptTypeEnum::isCreditNote($receiptType) ? self::OPERATOR_ADD : self::OPERATOR_SUBTRACT;
+        if (is_a($model, Concept::class)) {
+            return $add ? self::OPERATOR_ADD : self::OPERATOR_SUBTRACT;
         }
 
-        return ReceiptTypeEnum::isCreditNote($receiptType) ? self::OPERATOR_SUBTRACT : self::OPERATOR_ADD;
+        if ($add) {
+            return ReceiptTypeEnum::isCreditNote($model->Tipo) ? self::OPERATOR_ADD : self::OPERATOR_SUBTRACT;
+        }
+
+        return ReceiptTypeEnum::isCreditNote($model->Tipo) ? self::OPERATOR_SUBTRACT : self::OPERATOR_ADD;
     }
 
     /**

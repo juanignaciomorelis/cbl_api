@@ -21,7 +21,7 @@ abstract class StockModifier implements StockModifierInterface
     {
     }
 
-    protected function generatePayloadConcept(int $inventoryId, $detail, $concept, $operator): array
+    protected function generatePayloadConcept(int $inventoryId, $detail, $concept, $operator, AffectedTypeEnum $affectedTypeEnum): array
     {
         if ($concept->Tipo == 'P') {
             return [
@@ -31,7 +31,7 @@ abstract class StockModifier implements StockModifierInterface
                 'quantity' => is_array($detail) ? $detail['Cantidad'] : $detail->Cantidad,
                 'name' => $concept->Nombre,
                 'code' => $concept->Codigo,
-                'affectedStockType' => AffectedTypeEnum::STOCK,
+                'affectedStockType' => $affectedTypeEnum,
                 'originOperator' => $operator,
                 'destinationOperator' => null,
             ];
@@ -40,7 +40,7 @@ abstract class StockModifier implements StockModifierInterface
         return [];
     }
 
-    protected function generatePayloadCombos(int $inventoryId, $receiptDetail, $concept, $operator): array
+    protected function generatePayloadCombos(int $inventoryId, $receiptDetail, $concept, $operator, AffectedTypeEnum $affectedTypeEnum): array
     {
         $payloadCombos = [];
         if ($concept->Tipo == 'C' && $concept->combo->isNotEmpty()) {
@@ -53,7 +53,7 @@ abstract class StockModifier implements StockModifierInterface
                         'quantity' => (is_array($receiptDetail) ? $receiptDetail['Cantidad'] : $receiptDetail->Cantidad) * $comboConcept->Cantidad,
                         'name' => $comboConcept->item->Nombre,
                         'code' => $comboConcept->item->Codigo,
-                        'affectedStockType' => AffectedTypeEnum::STOCK,
+                        'affectedStockType' => $affectedTypeEnum,
                         'originOperator' => $operator,
                         'destinationOperator' => null,
                     ];
@@ -134,7 +134,7 @@ abstract class StockModifier implements StockModifierInterface
 
     private function determineAffectedStockType(array $concept): string
     {
-        return isset($concept['affectedStockType']) ? ($concept['affectedStockType'] === AffectedTypeEnum::STOCK ? 'S' : 'R') : 'null';
+        return isset($concept['affectedStockType']) ? (AffectedTypeEnum::STOCK->equals($concept['affectedStockType']) ? 'S' : 'R') : 'null';
     }
 
     private function getDescription(array $concept, string $description): string

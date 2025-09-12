@@ -11,7 +11,7 @@ class PurchaseStockOperator implements StockOperatorInterface
     /**
      * @inheritDoc
      */
-    public function getOperator(string $receiptType, bool $add = true): string
+    public function getOperator($model, bool $add = true): string
     {
         if ($add) {
             return ReceiptTypeEnum::isCreditNote($receiptType) ? self::OPERATOR_SUBTRACT : self::OPERATOR_ADD;

@@ -85,7 +85,7 @@ class SaleOrderService
         $listConceptSub = [];
 
         foreach ($saleOrderDetails as $detail) {
-            if ($detail->StockReservado && $detail->IDConcepto) {
+            if ($detail->StockReservado && !empty($detail->IDConcepto)) {
                 $this->updateDetail($detail, $addition, $listConceptAdd, $listConceptSub);
             } elseif ($addition && !$detail->StockReservado && $detail->IDConcepto) {
                 $listConceptAdd[] = ['IDConcepto' => $detail->IDConcepto, 'Cantidad' => $detail->Cantidad];

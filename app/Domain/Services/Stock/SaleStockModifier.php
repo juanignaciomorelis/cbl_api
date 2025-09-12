@@ -3,6 +3,7 @@
 namespace App\Domain\Services\Stock;
 
 use App\Domain\Services\Stock\Contracts\StockServiceFactoryInterface;
+use App\Enums\AffectedTypeEnum;
 use App\Enums\MoveType;
 use App\Models\Compras;
 use App\Models\Receipt;
@@ -37,8 +38,8 @@ class SaleStockModifier extends StockModifier
             $operator = $this->getOperator($model, $isAddition);
 
             if (!empty($concept)) {
-                $payloadConcept = $this->generatePayloadConcept($model->IDInventario, $receiptDetail, $concept, $operator);
-                $payloadCombos = $this->generatePayloadCombos($model->IDInventario, $receiptDetail, $concept, $operator);
+                $payloadConcept = $this->generatePayloadConcept($model->IDInventario, $receiptDetail, $concept, $operator, AffectedTypeEnum::STOCK);
+                $payloadCombos = $this->generatePayloadCombos($model->IDInventario, $receiptDetail, $concept, $operator, AffectedTypeEnum::STOCK);
 
                 $this->operateStockForPayloads(
                     $user,
@@ -78,16 +79,16 @@ class SaleStockModifier extends StockModifier
             $conceptAux = $conceptsAux->where('IDConcepto', $concept['IDConcepto'])->first();
             $operator = $this->getOperator($conceptAux, $isAddition);
 
-            $payloadConcept = $this->generatePayloadConcept($inventoryId, $concept, $conceptAux, $operator);
-            $payloadCombos = $this->generatePayloadCombos($inventoryId, $concept, $conceptAux, $operator);
+            $payloadConcept = $this->generatePayloadConcept($inventoryId, $concept, $conceptAux, $operator, AffectedTypeEnum::RESERVE);
+            $payloadCombos = $this->generatePayloadCombos($inventoryId, $concept, $conceptAux, $operator, AffectedTypeEnum::RESERVE);
 
             $this->operateStockForPayloads(
                 $user,
                 $conceptAux,
-                MoveType::Booking->name,
+                MoveType::Booking->value,
                 $description,
                 true,
-                false,
+                true,
                 $payloadConcept,
                 $payloadCombos,
             );
@@ -101,7 +102,7 @@ class SaleStockModifier extends StockModifier
 
     private function getOperator($model, bool $isAddition): string
     {
-        return $this->factory->createStockOperator()->getOperator($model->Tipo, $isAddition);
+        return $this->factory->createStockOperator()->getOperator($model, $isAddition);
     }
 
     /**
