@@ -145,7 +145,12 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'integer',
                 'min:1',
                 'bail',
-                $this->createExistsRule('OrdenVenta', 'IDOrdenVenta', ['IDUsuario' => $this->user->IDUsuario, 'Estado' => 'Pendiente']),
+                $this->createExistsRule('OrdenVenta', 'IDOrdenVenta', [
+                    'IDUsuario' => $this->user->IDUsuario,
+                    'IDInventario' => $data['inventoryId'] ?? null,
+                    //'IDPersonaComprador' => $data['personId'],
+                    'Estado' => 'Pendiente'
+                ]),
             ],
             'budgetId' => [
                 'nullable',
@@ -256,7 +261,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'inventoryId.exists' => 'El :attribute proporcionado no es válido.',
             'inventoryId.required' => 'Por favor, configure su :attribute principal',
             'inventoryId.App\\Rules\\Receipt\\HasEnabledInventory' => 'No tienes permiso para usar el :attribute seleccionado.',
-            'saleOrderId.exists' => 'No existe una :attribute relacionada a la orden :input.',
+            'saleOrderId.exists' => 'La :attribute no existe.',
             'budgetId.exists' => 'El :attribute seleccionado no existe.',
             'sellerId.App\\Rules\\Receipt\\ValidAdditionalUserRule' => 'El vendedor seleccionado no es válido.',
             'sellerId.App\\Rules\\Receipt\\NotAnotherSellerRule' => 'No tenes permitido seleccionar a un vendedor.',
