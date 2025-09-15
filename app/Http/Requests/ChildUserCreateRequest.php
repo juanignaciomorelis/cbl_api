@@ -43,7 +43,7 @@ class ChildUserCreateRequest extends FormRequest
         // Reglas base comunes
         $rules = [
             'bussinesName' => 'required|string|max:128',
-            'taxCategory' => [Rule::in(config('user.taxCategory')), 'required', 'string', 'max:2'],
+            'taxCategory' => [Rule::in(config('user.taxCategory')), 'required', 'string', 'max:5'],
             'personality' => [Rule::in(config('user.personality')), 'required', 'string', 'max:1'],
             'email' => 'required|string|email|max:128',
             'password' => ['required', 'string', 'min:8', 'max:20', 'regex:' . config('user.validation.pwdRegex')],
@@ -56,16 +56,13 @@ class ChildUserCreateRequest extends FormRequest
         // Reglas específicas para CUIT/RUT/CI según país
         switch ($country) {
             case 'cl':
-                // Chile: RUT (8-9 dígitos + dígito verificador)
-                $rules['cuit'] = 'required|string|min:8|max:10';
+                $rules['cuit'] = 'required|integer|min:8|max:10';
                 break;
             case 'uy':
             case 'Uruguay':
-                // Uruguay: CI (7-8 dígitos + dígito verificador)
-                $rules['cuit'] = 'required|string|min:7|max:9';
+                $rules['cuit'] = 'required|integer|min:7|max:9';
                 break;
             default:
-                // Argentina y otros: CUIT (11 dígitos)
                 $rules['cuit'] = 'required|integer|digits:11';
                 break;
         }
