@@ -140,7 +140,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 ...$this->getAssociatedReceiptRule($this->invoiceDTO, $data)
             ],
             'inventoryId' => $this->getInventoryIdRule(),
-            'saleOrderId' => $this->getSaleOrderIdRule(),
+            'saleOrderId' => $this->getSaleOrderIdRule($data),
             'budgetId' => [
                 'nullable',
                 'integer',
@@ -464,7 +464,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         return $rule;
     }
 
-    private function getSaleOrderIdRule(): array
+    private function getSaleOrderIdRule($data): array
     {
         $rule = [
             'nullable',
