@@ -140,18 +140,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 ...$this->getAssociatedReceiptRule($this->invoiceDTO, $data)
             ],
             'inventoryId' => $this->getInventoryIdRule(),
-            'saleOrderId' => [
-                'nullable',
-                'integer',
-                'min:1',
-                'bail',
-                $this->createExistsRule('OrdenVenta', 'IDOrdenVenta', [
-                    'IDUsuario' => $this->user->IDUsuario,
-                    'IDInventario' => $data['inventoryId'] ?? null,
-                    //'IDPersonaComprador' => $data['personId'],
-                    'Estado' => 'Pendiente'
-                ]),
-            ],
+            'saleOrderId' => $this->getSaleOrderIdRule(),
             'budgetId' => [
                 'nullable',
                 'integer',
@@ -261,7 +250,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'inventoryId.exists' => 'El :attribute proporcionado no es válido.',
             'inventoryId.required' => 'Por favor, configure su :attribute principal',
             'inventoryId.App\\Rules\\Receipt\\HasEnabledInventory' => 'No tienes permiso para usar el :attribute seleccionado.',
-            'saleOrderId.exists' => 'La :attribute no existe.',
+            'saleOrderId.exists' => 'El depósito del comprobante no coincide con el depósito asignado a la :attribute.',
             'budgetId.exists' => 'El :attribute seleccionado no existe.',
             'sellerId.App\\Rules\\Receipt\\ValidAdditionalUserRule' => 'El vendedor seleccionado no es válido.',
             'sellerId.App\\Rules\\Receipt\\NotAnotherSellerRule' => 'No tenes permitido seleccionar a un vendedor.',
@@ -470,6 +459,30 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
         foreach ($conditions as $key => $value) {
             $rule->where($key, $value);
+        }
+
+        return $rule;
+    }
+
+    private function getSaleOrderIdRule(): array
+    {
+        $rule = [
+            'nullable',
+            'integer',
+            'min:1',
+            'bail',
+        ];
+
+        if (empty($this->data['saleIntegrationId'])) {
+            $rule = [
+                ...$rule,
+                $this->createExistsRule('OrdenVenta', 'IDOrdenVenta', [
+                    'IDUsuario' => $this->user->IDUsuario,
+                    'IDInventario' => $data['inventoryId'] ?? null,
+                    //'IDPersonaComprador' => $data['personId'],
+                    'Estado' => 'Pendiente'
+                ])
+            ];
         }
 
         return $rule;
