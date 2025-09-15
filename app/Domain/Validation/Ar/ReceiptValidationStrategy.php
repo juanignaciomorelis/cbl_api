@@ -250,7 +250,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'inventoryId.exists' => 'El :attribute proporcionado no es válido.',
             'inventoryId.required' => 'Por favor, configure su :attribute principal',
             'inventoryId.App\\Rules\\Receipt\\HasEnabledInventory' => 'No tienes permiso para usar el :attribute seleccionado.',
-            'saleOrderId.exists' => 'El depósito del comprobante no coincide con el depósito asignado a la :attribute.',
+            'saleOrderId.exists' => 'La :attribute no es válida para facturar',
             'budgetId.exists' => 'El :attribute seleccionado no existe.',
             'sellerId.App\\Rules\\Receipt\\ValidAdditionalUserRule' => 'El vendedor seleccionado no es válido.',
             'sellerId.App\\Rules\\Receipt\\NotAnotherSellerRule' => 'No tenes permitido seleccionar a un vendedor.',
