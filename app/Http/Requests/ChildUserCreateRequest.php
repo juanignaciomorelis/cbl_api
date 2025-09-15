@@ -56,14 +56,14 @@ class ChildUserCreateRequest extends FormRequest
         // Reglas específicas para CUIT/RUT/CI según país
         switch ($country) {
             case 'cl':
-                $rules['cuit'] = 'required|integer|min:8|max:10';
+                $rules['cuit'] = 'required|digits_between:8,10';
                 break;
             case 'uy':
             case 'Uruguay':
-                $rules['cuit'] = 'required|integer|min:7|max:9';
+                $rules['cuit'] = 'required|digits_between:7,9';
                 break;
             default:
-                $rules['cuit'] = 'required|integer|digits:11';
+                $rules['cuit'] = 'required|digits:11';
                 break;
         }
         
