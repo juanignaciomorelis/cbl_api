@@ -54,7 +54,7 @@ class CreateOrUpdateReceiptResource extends JsonResource
             ];
         }
 
-        if (!empty($emitted) && empty($emitted['errors'])){
+        if (!empty($emitted) && !empty($emitted['CAE']) && empty($emitted['errors'])){
             $responseArca = [
                 'observation' => $this->ObservacionesAfip ?? null,
                 'pdfUrl' => $emitted['LinkPublico'] ?? null,

@@ -141,6 +141,13 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             ],
             'inventoryId' => $this->getInventoryIdRule(),
             'saleOrderId' => $this->getSaleOrderIdRule($data),
+            'categoryId' => [
+                'nullable',
+                'integer',
+                'min:1',
+                'bail',
+                $this->createExistsRule('Categorias', 'IDCategoria', ['IDUsuario' => $this->user->IDUsuario])
+            ],
             'budgetId' => [
                 'nullable',
                 'integer',

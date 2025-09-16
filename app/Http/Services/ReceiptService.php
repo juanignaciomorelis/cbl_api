@@ -26,14 +26,11 @@ use App\Models\Receipt;
 use App\Models\ReceiptDetail;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
-use App\Providers\Addons\Facades\Transactions;
-use App\Repositories\Mssql\CollectionPaymentMethodRepository;
 use App\Repositories\Mssql\CollectionRepository;
 use App\Repositories\Mssql\KardexRepository;
 use App\Repositories\Mssql\ReceiptDetailPurchaseImportDetailRepository;
 use App\Repositories\Mssql\ReceiptRepository;
 use App\Repositories\Mssql\SeatRepository;
-use App\Repositories\Mssql\SubscriptionRepository;
 use App\Repositories\Mssql\UserConfigRepository;
 use App\Repositories\Mssql\UsuarioAddinRepository;
 use App\Utilities\DateParser;
@@ -359,6 +356,9 @@ class ReceiptService extends Service
         $this->receiptRepository->updateBalancesByReceipts($receiptId);
     }
 
+    /**
+     * @throws Exception
+     */
     private function validateAndProcessReceipt(InvoiceDTOInterface $invoiceDTO, $receipt, array &$errors, $seat): array
     {
         $exchangeRateError = $this->receiptValidationService->validateExchangeRate($receipt->TipoDeCambio, $invoiceDTO->isCancelInSameCurrency());
@@ -387,6 +387,7 @@ class ReceiptService extends Service
                 'errors' => $errors,
             ];
         }
+        $receipt->refresh();
         $emitted = $this->invoiceService->emitReceipt($receipt);
 
         if (!empty($emitted) && !empty($emitted['CAE'])) {
@@ -785,28 +786,6 @@ class ReceiptService extends Service
             isAddition: $isAddition,
             isNew: $isNew
         );
-    }
-
-    /**
-     * Maneja las colecciones asociadas al recibo
-     *
-     * @throws ContabiliumException
-     * @throws Throwable
-     */
-    private function handleAssociatedCollection(array $associatedCollections)
-    {
-        if (empty($associatedCollections)) {
-            return null;
-        }
-
-        if (count($associatedCollections) > 1) {
-            throw new ContabiliumException('CANNOT_DELETE_RECEIPT_WITH_MULTIPLE_COLLECTIONS');
-        }
-
-        $collection = Arr::first($associatedCollections);
-        $this->collectionServiahce->delete($collection->idcobranza);
-
-        return $collection;
     }
 
     /**
