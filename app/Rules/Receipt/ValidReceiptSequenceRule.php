@@ -15,7 +15,7 @@ class ValidReceiptSequenceRule implements Rule
      *
      * @return void
      */
-    public function __construct(private ?string $type, private ?int $salePointId, private bool $issue)
+    public function __construct(private readonly ?string $type, private readonly ?int $salePointId, private readonly bool $issue)
     {
     }
 
@@ -28,6 +28,10 @@ class ValidReceiptSequenceRule implements Rule
      */
     public function passes($attribute, $value): bool
     {
+        if (!request()->isMethod('PUT') && !request()->isMethod('PATCH')) {
+            return true;
+        }
+
         if (empty($this->type) && empty($this->salePointId)) {
             return true;
         }
@@ -35,19 +39,14 @@ class ValidReceiptSequenceRule implements Rule
         if (!$this->issue) {
             return true;
         }
+
         $dateValue = DateParser::parse($value);
         $repository = (new ReceiptRepository())->getLastIssuedReceiptByTypeAndSalePoint($this->type, $this->salePointId);
         $lastEmittedDate = DateParser::parse($repository->FechaProceso);
-        return request()->isMethod('PUT') && DateParser::gte($dateValue, $lastEmittedDate);
+        return DateParser::gte($dateValue, $lastEmittedDate);
     }
 
-    /**
-     * Get the validation error message.
-     *
-     * @return string
-     */
     public function message()
     {
-        return 'No se puede emitir un comprobante con fecha anterior al último comprobante emitido.';
     }
 }

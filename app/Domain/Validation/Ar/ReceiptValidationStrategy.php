@@ -215,6 +215,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'createdAt.App\\Rules\\Receipt\\ValidClosedPeriod' => 'No puede agregar ni modificar un comprobante que se encuentre en un periodo cerrado.',
             'createdAt.App\\Rules\\Receipt\\ValidReceiptDate' => 'No puede agregar ni modificar un comprobante con fecha anterior a la fecha límite de carga. Revisa tu configuración desde Mi cuenta > Datos de mi empresa > Datos impositivos.',
             'createdAt.App\\Rules\\Receipt\\ValidateFiveDaysAfterToday' => 'Solo puede facturar hasta 5 días después de la fecha actual.',
+            'createdAt.App\\Rules\\Receipt\\ValidReceiptSequenceRule' => 'No se puede emitir un comprobante con fecha anterior al último comprobante emitido.',
             'expirationDate.required' => 'Tenés que ingresar la :attribute.',
             'expirationDate.dateFormat' => 'La :attribute tiene que estar en formato día/mes/año.',
             'expirationDate.after_or_equal' => 'La :attribute tiene debe ser igual o posterior a la fecha de emisión.',
@@ -596,7 +597,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             new ValidateFiveDaysAfterToday,
             new ValidClosedPeriod($this->user->IDUsuario),
             new ValidReceiptDate($this->user?->FechaLimiteCarga, Arr::get($data, 'typeReceipt')),
-            new ValidReceiptSequenceRule($data['typeReceipt'] ?? null, $data['salePointId'] ?? null, $data['issue']),
+            new ValidReceiptSequenceRule($data['typeReceipt'] ?? null, $data['salePointId'] ?? null, $data['issue'] ?? false),
         ];
     }
 
