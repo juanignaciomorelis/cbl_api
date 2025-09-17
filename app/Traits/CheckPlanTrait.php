@@ -15,6 +15,6 @@ trait CheckPlanTrait
         $now = new DateTime;
         $planEndDate = Carbon::instance(JWTAuth::planEndDate());
           
-        return  $planEndDate->copy()->addDays($graceDays);;
+        return  $planEndDate->copy()->addDays($graceDays);
     }
 }
