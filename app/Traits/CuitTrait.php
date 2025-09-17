@@ -93,38 +93,35 @@ trait CuitTrait
             return false;
         }
 
-        // Clean CI (remove non-numeric characters)
         $rut = $this->uruguayCleanCi($ci);
-        
-        // Extract validator digit
-        $validador = substr($rut, 11, 1);
-        
-        // Pad to 12 characters and remove first character
+
+        // Dígito verificador = último
+        $validador = substr($rut, -1);
+
+        // Pad a 12
         $lpad = 12 - strlen($rut);
         $rut = str_repeat('0', $lpad) . $rut;
-        $rut = substr($rut, 1, 11);
+
+        // Tomar primeros 11 dígitos
+        $rut = substr($rut, 0, 11);
         $rut = str_split($rut);
-        
-        // Calculate sum using bases
+
         $suma = 0;
         $bases = [4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2];
-        
+
         for ($b = 0; $b <= 10; $b++) {
             $suma += intval($rut[$b]) * $bases[$b];
         }
-        
-        // Calculate validator digit
+
         $digitivalidador = 11 - ($suma % 11);
-        
-        if ($digitivalidador == 11 || $digitivalidador == 10) {
-            if ($digitivalidador == 11) {
-                $digitivalidador = 0;
-            } else {
-                $digitivalidador = -1;
-            }
+
+        if ($digitivalidador == 11) {
+            $digitivalidador = 0;
+        } elseif ($digitivalidador == 10) {
+            $digitivalidador = -1;
         }
-        
-        return $validador == $digitivalidador;
+
+        return intval($validador) === $digitivalidador;
     }
 
     /**
