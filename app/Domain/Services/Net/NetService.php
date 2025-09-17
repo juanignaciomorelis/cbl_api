@@ -42,9 +42,9 @@ class NetService
             throw new ContabiliumException('UNAUTHORIZED', 'User not authenticated.');
         }
 
-        $cacheKey = 'net_service_access_token_user_' . JWTAuth::country() . '_' . $authenticatedUser->userId;
+        $cacheKey = 'net_service_access_token_user_' . JWTAuth::country() . '_' . $authenticatedUser->IDUsuario;
         $tokenData = self::fetchTokenFromNetService($authenticatedUser);
-        return Cache::remember($cacheKey, now()->addSeconds(self::CACHE_EXPIRATION_SECONDS), function () use ($authenticatedUser, $tokenData) {
+        return Cache::remember($cacheKey, now()->addSeconds(self::CACHE_EXPIRATION_SECONDS), function () use ($tokenData) {
             return $tokenData['access_token'];
         });
     }

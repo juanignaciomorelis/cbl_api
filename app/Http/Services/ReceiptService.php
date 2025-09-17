@@ -6,6 +6,7 @@ use App\Domain\DTO\Ar\Invoice\InvoiceTaxesDTO;
 use App\Domain\DTO\InvoiceDetailDTOInterface;
 use App\Domain\DTO\InvoiceDTOInterface;
 use App\Domain\Services\Net\InvoiceService;
+use App\Domain\Services\Net\NetService;
 use App\Domain\Services\Receipt\ReceiptValidationService;
 use App\Domain\Services\Stock\Contracts\StockServiceFactoryInterface;
 use App\Domain\Services\Stock\SaleStockServiceFactory;
@@ -44,6 +45,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Request;
 use Luecano\NumeroALetras\NumeroALetras;
 use Maatwebsite\Excel\Facades\Excel;
@@ -387,7 +389,7 @@ class ReceiptService extends Service
                 'errors' => $errors,
             ];
         }
-        $receipt->refresh();
+
         $emitted = $this->invoiceService->emitReceipt($receipt);
 
         if (!empty($emitted) && !empty($emitted['CAE'])) {
