@@ -60,7 +60,7 @@ class ChildUserCreateRequest extends FormRequest
                 break;
             case 'uy':
             case 'Uruguay':
-                $rules['cuit'] = 'required|digits_between:7,9';
+                $rules['cuit'] = 'required|digits_between:8,12';
                 break;
             default:
                 $rules['cuit'] = 'required|digits:11';
