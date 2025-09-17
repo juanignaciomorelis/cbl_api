@@ -31,7 +31,6 @@ use Throwable;
 
 class ReceiptController extends Controller
 {
-
     private const PERMISSIONS = [2, [35, 36, 37]];
 
     /**
@@ -93,7 +92,7 @@ class ReceiptController extends Controller
             ...array_values(array_merge($userData, [
                 'isMultiCurrency' => JWTAuth::isMultiCurrency(),
                 'planEndDate' => JWTAuth::planEndDate(),
-                $request->input('budgetId')
+                'budgetId' => $request->input('budgetId'),
             ]))
         );
 
@@ -141,9 +140,7 @@ class ReceiptController extends Controller
             ...array_values(array_merge($userData, [
                 'isMultiCurrency' => JWTAuth::isMultiCurrency(),
                 'planEndDate' => JWTAuth::planEndDate(),
-                $request->input('budgetId'),
-                false,
-                $receipt
+                'budgetId' => $request->input('budgetId'),
             ]))
         );
 

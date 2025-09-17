@@ -47,6 +47,7 @@ use App\Rules\Receipt\ValidInventory;
 use App\Rules\Receipt\ValidJurisdiction;
 use App\Rules\Receipt\ValidReceiptDate;
 use App\Rules\Receipt\ReceiptTypeAndModeValidatorRule;
+use App\Rules\Receipt\ValidReceiptSequenceRule;
 use App\Rules\StrictNumeric;
 use App\Traits\AssociatedReceiptTrait;
 use Illuminate\Foundation\Http\FormRequest;
@@ -595,6 +596,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             new ValidateFiveDaysAfterToday,
             new ValidClosedPeriod($this->user->IDUsuario),
             new ValidReceiptDate($this->user?->FechaLimiteCarga, Arr::get($data, 'typeReceipt')),
+            new ValidReceiptSequenceRule($data['typeReceipt'] ?? null, $data['salePointId'] ?? null, $data['issue']),
         ];
     }
 

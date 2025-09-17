@@ -19,7 +19,7 @@ class ReceiptRepository
 
     const INT_MAX = 2147483647;
 
-    public function  getReceipts($queryParams, $isAdditional = false, $userAdditional = null)
+    public function getReceipts($queryParams, $isAdditional = false, $userAdditional = null)
     {
         $query = Receipt::with([
             'user',
@@ -250,6 +250,15 @@ class ReceiptRepository
     public function getIssuedReceiptById(int $id): ?Receipt
     {
         return Receipt::whereNotNull('CAE')->find($id);
+    }
+
+    public function getLastIssuedReceiptByTypeAndSalePoint(string $type, int $salePointId)
+    {
+        return Receipt::where('Tipo', $type)
+            ->where('IDPuntoVenta', $salePointId)
+            ->whereNotNull('CAE')
+            ->orderBy('FechaProceso', 'DESC')
+            ->first();
     }
 
     public function updateBalancesByReceipts(int $receiptId): void
