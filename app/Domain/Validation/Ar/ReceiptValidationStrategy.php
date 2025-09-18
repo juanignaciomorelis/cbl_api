@@ -610,7 +610,6 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         }
 
         $rule = [
-            'digits:8',
             'nullable',
             'bail',
             new ValidateCorrelative($this->user->IDUsuario, Arr::only($data, ['id', 'mode', 'salePointId', 'typeReceipt', 'fceMiPYME'])),
@@ -620,6 +619,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
         if (!ReceiptTypeEnum::isCotOrNct($data['typeReceipt'] ?? null)) {
             $rule = [
+                'digits:8',
                 'gt:0',
                 ...$rule,
             ];
