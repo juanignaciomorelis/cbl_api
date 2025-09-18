@@ -4,6 +4,7 @@ namespace App\Traits;
 
 use App\Providers\Addons\Facades\JWTAuth;
 use Carbon\Carbon;
+use DateTime;
 use App\Exceptions\ContabiliumException;
 
 trait CheckPlanTrait
