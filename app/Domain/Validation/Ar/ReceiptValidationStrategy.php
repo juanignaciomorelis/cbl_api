@@ -224,7 +224,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'number.digits' => 'El :attribute tiene que tener 8 dígitos.',
             'number.gt' => 'El :attribute tiene que ser mayor a 0.',
             'number.App\\Rules\\Receipt\\ValidateCorrelative' => 'Ya existe un comprobante con el mismo número cargado.',
-            'number.App\\Rules\\Receipt\\CheckReceiptAttributesRule' => 'Ya existe el tipo de comprobante y :attribute para el proveedor/Cliente seleccionado.',
+            'number.App\\Rules\\Receipt\\CheckReceiptAttributesRule' => 'Ya existe el tipo de comprobante y :attribute.',
             'number.App\\Rules\\Receipt\\ReceiptTypeAndModeValidatorRule' => 'Por favor, informe el :attribute.',
             'typeConcept.numeric' => 'El :attribute tiene que ser un valor numérico.',
             'amountNotRecorded.required' => 'Tenés que ingresar el :attribute.',

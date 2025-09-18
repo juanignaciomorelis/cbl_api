@@ -2,6 +2,7 @@
 
 namespace App\Rules\Receipt;
 
+use App\Enums\ReceiptTypeEnum;
 use App\Repositories\Mssql\ReceiptRepository;
 use Illuminate\Contracts\Validation\Rule;
 use Illuminate\Support\Arr;
@@ -33,6 +34,10 @@ class CheckReceiptAttributesRule implements Rule
         }
 
         if ((int)$value === 0) {
+            return true;
+        }
+
+        if (ReceiptTypeEnum::isCotOrNct($this->payload['typeReceipt'])) {
             return true;
         }
 
