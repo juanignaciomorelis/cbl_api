@@ -18,8 +18,8 @@ trait CheckPlanTrait
         
         // Si el plan está vencido, verificar si aún está en período de gracia
         if ($planEndDate->isPast()) {
-            // Si el plan está vencido, conceder 14 días de gracia para crear empresa adicional
-            $graceEndDate = $now->copy()->addDays(14);
+            // Si el plan está vencido, conceder 14 días de gracia desde la fecha de expiración
+            $graceEndDate = $planEndDate->copy()->addDays(14);
             return $now->isAfter($graceEndDate);
         }
         
