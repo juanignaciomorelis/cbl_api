@@ -10,8 +10,8 @@ trait CheckPlanTrait
 {
     public function expiredPlan()
     { 
-
-        $graceDays = config($user->TieneDebitoAutomatico ? 'general.grace_days_debit' : 'general.grace_days');
+        $automaticDebit = JWTAuth::decode()->automatic_debit ?? false;
+        $graceDays = config($automaticDebit ? 'general.grace_days_debit' : 'general.grace_days');
         $now = new DateTime;
         $planEndDate = Carbon::instance(JWTAuth::planEndDate());
           
