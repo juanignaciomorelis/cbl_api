@@ -18,8 +18,8 @@ class ValidateFiveDaysAfterToday implements Rule
     public function passes($attribute, $value)
     {
         $inputDate = Carbon::createFromFormat('d/m/Y', $value);
-        $minDate = Carbon::now()->addDays(5)->startOfDay();
-        return $minDate->greaterThanOrEqualTo($inputDate);
+        $minDate = Carbon::now()->addDays(5);
+        return $minDate->gt($inputDate);
     }
 
     /**
@@ -28,6 +28,5 @@ class ValidateFiveDaysAfterToday implements Rule
      */
     public function message()
     {
-
     }
 }
