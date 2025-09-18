@@ -609,15 +609,23 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             return [];
         }
 
-        return [
+        $rule = [
             'digits:8',
             'nullable',
-            'gt:0',
             'bail',
             new ValidateCorrelative($this->user->IDUsuario, Arr::only($data, ['id', 'mode', 'salePointId', 'typeReceipt', 'fceMiPYME'])),
             new ReceiptTypeAndModeValidatorRule($data['mode'] ?? null, $data['typeReceipt'] ?? null),
             new CheckReceiptAttributesRule($data),
         ];
+
+        if (!ReceiptTypeEnum::isCotOrNct($data['typeReceipt'] ?? null)) {
+            $rule = [
+                'gt:0',
+                ...$rule,
+            ];
+        }
+
+        return $rule;
     }
 
     private function getPersonIdRule(?int $receiptId, float $total, ?string $type): array
