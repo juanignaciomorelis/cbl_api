@@ -132,8 +132,7 @@ class ReceiptHandler
      * @param int|null $userId
      * @param int|null $receiptId
      * @param array $payload
-     * @return string
-     * @throws \Throwable
+     * @return int
      */
     public function getUpdatedReceiptNumber(?int $userId, ?int $receiptId, array $payload): int
     {
@@ -142,23 +141,22 @@ class ReceiptHandler
             return self::INVALID_RECEIPT_NUMBER;
         }
 
+        // Para recibos nuevos de tipo COT o NCT, generar número automáticamente
+        if ($this->isNewCotOrNctReceipt($receiptId, $payload)) {
+            return $this->receiptRepository->getNextReceiptNumber(
+                $payload['typeReceipt'],
+                $payload['salePointId']
+            );
+        }
+
         // Si no es modo electrónico, usar número proporcionado o generar uno nuevo
         if (ModeTypeEnum::E->notEquals($payload['mode'])) {
-            return $this->getReceiptNumberForNonElectronicMode($payload, $userId);
+            return $this->getReceiptNumberForNonElectronicMode($payload);
         }
 
         // En modo electrónico, verificamos si es para emisión
         if ($this->isValidElectronicIssue($payload)) {
             return self::INVALID_RECEIPT_NUMBER;
-        }
-
-        // Para recibos nuevos de tipo COT o NCT, generar número automáticamente
-        if ($this->isNewCotOrNctReceipt($receiptId, $payload)) {
-            return $this->receiptRepository->getNextReceiptNumber(
-                $payload['typeReceipt'],
-                $userId,
-                $payload['salePointId']
-            );
         }
 
         // Usar número proporcionado o devolver inválido
@@ -263,11 +261,10 @@ class ReceiptHandler
     /**
      * Obtiene el número de recibo para modos no electrónicos
      */
-    private function getReceiptNumberForNonElectronicMode(array $payload, int $userId): string
+    private function getReceiptNumberForNonElectronicMode(array $payload): string
     {
         return $payload['number'] ?? $this->receiptRepository->getNextReceiptNumber(
             $payload['typeReceipt'],
-            $userId,
             $payload['salePointId']
         );
     }

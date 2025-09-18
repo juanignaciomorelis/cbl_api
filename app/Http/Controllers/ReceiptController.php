@@ -190,7 +190,6 @@ class ReceiptController extends Controller
     {
         return $this->receiptService->getNextReceiptNumber(
             $request->input('typeReceipt'),
-            JWTAuth::id(),
             $request->input('salePointId')
         );
     }

@@ -407,7 +407,9 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'jurisdictionId' => $request->input('jurisdictionId') === 0 ? null : $request->input('jurisdictionId'),
             'sellerId' => $request->input('sellerId') === 0 ? null : $request->input('sellerId'),
             'typeReceipt' => strtoupper($request->input('typeReceipt')),
-            'mode' => strtoupper($request->input('mode')),
+            'mode' => !$request->has('mode') && ReceiptTypeEnum::isCotOrNct($request->input('typeReceipt'))
+                ? "O"
+                : strtoupper($request->input('mode')),
             'exchangeRate' => is_string($request->input('exchangeRate')) ? (float)$request->input('exchangeRate') : $request->input('exchangeRate'),
             'fceMiPYME' => $request->input('fceMiPYME') ?? false,
         ]);

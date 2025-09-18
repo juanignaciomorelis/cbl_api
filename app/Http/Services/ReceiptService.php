@@ -263,13 +263,12 @@ class ReceiptService extends Service
      * Retrieves the next receipt number for the specified type, user, and sale point.
      *
      * @param string $type The type of receipt.
-     * @param int $userId The ID of the user.
      * @param int $salePointId The ID of the sale point.
      * @return string The next receipt number.
      */
-    public function getNextReceiptNumber(string $type, int $userId, int $salePointId): string
+    public function getNextReceiptNumber(string $type, int $salePointId): string
     {
-        return $this->receiptRepository->getNextReceiptNumber($type, $userId, $salePointId);
+        return $this->receiptRepository->getNextReceiptNumber($type, $salePointId);
     }
 
     /**

@@ -89,11 +89,10 @@ class ReceiptRepository
      * Get the next receipt number for a given type, user ID, and sale point ID
      *
      * @param string $type The type of the receipt
-     * @param int $userId The ID of the user
      * @param int $salePointId The ID of the sale point
      * @return int The next receipt number
      */
-    public function getNextReceiptNumber(string $type, int $userId, int $salePointId): int
+    public function getNextReceiptNumber(string $type, int $salePointId): int
     {
         $maxNumero = Receipt::where('Tipo', $type)
             ->where('IDPuntoVenta', $salePointId)
