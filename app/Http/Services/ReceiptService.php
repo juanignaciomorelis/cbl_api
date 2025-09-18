@@ -295,8 +295,8 @@ class ReceiptService extends Service
         bool     $issue = false
     ): array
     {
-        $receipt = $this->receiptRepository->getIssuedReceiptById($associatedReceiptId);
-        if (empty($receipt)) {
+        $receipt = $this->receiptRepository->getReceiptsById($associatedReceiptId);
+        if (!ReceiptTypeEnum::isCotOrNct($receipt->Tipo) && empty($receipt->CAE)) {
             return [];
         }
 
