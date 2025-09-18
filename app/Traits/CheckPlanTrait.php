@@ -16,14 +16,7 @@ trait CheckPlanTrait
         $now = Carbon::now();
         $planEndDate = Carbon::instance(JWTAuth::planEndDate());
         
-        // Si el plan está vencido, verificar si aún está en período de gracia
-        if ($planEndDate->isPast()) {
-            // Si el plan está vencido, conceder 14 días de gracia desde la fecha de expiración
-            $graceEndDate = $planEndDate->copy()->addDays(14);
-            return $now->isAfter($graceEndDate);
-        }
-        
-        // Si el plan no está vencido, usar la lógica normal
+        // Calcular la fecha límite usando los días de gracia configurados
         $graceEndDate = $planEndDate->copy()->addDays($graceDays);
         return $now->isAfter($graceEndDate);
     }
