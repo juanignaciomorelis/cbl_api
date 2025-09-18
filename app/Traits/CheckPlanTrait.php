@@ -15,7 +15,13 @@ trait CheckPlanTrait
         $graceDays = config($automaticDebit ? 'general.grace_days_debit' : 'general.grace_days');
         $now = new DateTime;
         $planEndDate = Carbon::instance(JWTAuth::planEndDate());
-          
-        return  $planEndDate->copy()->addDays($graceDays);
+        
+        // Si el plan está vencido, conceder 14 días de gracia para crear empresa adicional
+        if ($planEndDate->isPast()) {
+            return $now->copy()->addDays(14);
+        }
+        
+        // Si el plan no está vencido, usar la lógica normal
+        return $planEndDate->copy()->addDays($graceDays);
     }
 }
