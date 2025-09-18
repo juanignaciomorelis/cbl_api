@@ -13,7 +13,7 @@ trait CheckPlanTrait
     { 
         $automaticDebit = JWTAuth::decode()->automatic_debit ?? false;
         $graceDays = config($automaticDebit ? 'general.grace_days_debit' : 'general.grace_days');
-        $now = new DateTime;
+        $now = Carbon::now();
         $planEndDate = Carbon::instance(JWTAuth::planEndDate());
         
         // Si el plan está vencido, conceder 14 días de gracia para crear empresa adicional
