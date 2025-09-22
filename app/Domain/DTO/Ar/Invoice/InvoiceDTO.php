@@ -321,7 +321,7 @@ class InvoiceDTO implements InvoiceDTOInterface
 
     public function getVAT(): float
     {
-        return $this->calculator->calculateVAT($this->getItems(), $this->detailFactory);
+        return round($this->calculator->calculateVAT($this->getItems(), $this->detailFactory), 2);
     }
 
     public function getPerceptionIvaRG5329_15(): float
@@ -337,17 +337,17 @@ class InvoiceDTO implements InvoiceDTOInterface
 
     public function getPerceptionIIBB(): float
     {
-        return $this->calculator->calculatePerceptionIIBB($this->getSubtotal(), $this->perceptionIIBB);
+        return round($this->calculator->calculatePerceptionIIBB($this->getSubtotal(), $this->perceptionIIBB), 2);
     }
 
     public function getVATPerception(): float
     {
-        return $this->calculator->calculateVATPerception($this->getSubtotal(), $this->VATPerception);
+        return round($this->calculator->calculateVATPerception($this->getSubtotal(), $this->VATPerception), 2);
     }
 
     public function getAmountNotRecorded(): float
     {
-        return $this->amountNotRecorded ?? 0.00;
+        return round($this->amountNotRecorded ?? 0.00, 2);
     }
 
     public function getTotalPerceptions(): float
@@ -378,11 +378,17 @@ class InvoiceDTO implements InvoiceDTOInterface
 
     public function getSubTotalWithVAT(): float
     {
-        return $this->calculator->calculateSubtotalWithVAT($this->getItems(), $this->detailFactory);
+        return round($this->calculator->calculateSubtotalWithVAT($this->getItems(), $this->detailFactory), 2);
     }
 
     public function getTotal(): float
     {
+        dd($this->getVAT(),
+            $this->getSubTotalWithVAT(),
+            $this->getAmountNotRecorded(),
+            $this->getVATPerception(),
+            $this->getPerceptionIIBB(),
+            $this->getInternalTaxes());
         return $this->calculator->calculateTotal(
             $this->getVAT(),
             $this->getSubTotalWithVAT(),
