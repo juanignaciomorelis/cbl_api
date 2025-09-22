@@ -383,12 +383,6 @@ class InvoiceDTO implements InvoiceDTOInterface
 
     public function getTotal(): float
     {
-        dd($this->getVAT(),
-            $this->getSubTotalWithVAT(),
-            $this->getAmountNotRecorded(),
-            $this->getVATPerception(),
-            $this->getPerceptionIIBB(),
-            $this->getInternalTaxes());
         return $this->calculator->calculateTotal(
             $this->getVAT(),
             $this->getSubTotalWithVAT(),
