@@ -228,6 +228,20 @@ class DashboardController extends Controller
 
         return $showNotifications;
     }
+
+    public function getAccountSetupProgress(Request $request) {
+        $dashboardService = new DashboardService();
+        $jwtService = $this->mockJwtService();
+        $jwtDecode = $jwtService->decode($request->header('Authorization'));
+
+        $setupProgress = $dashboardService->getAccountSetupProgress(
+            $jwtDecode->userId,
+            $jwtDecode->user_type,
+            $jwtDecode->country
+        );
+
+        return response()->json($setupProgress->toArray(), 200);
+    }
     
     private function mockJwtService()
     {
