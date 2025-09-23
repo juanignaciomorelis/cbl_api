@@ -752,8 +752,6 @@ class UserService
             $categoriesRepository = new CategoriesRepository($user->IDUsuario, $payload->country);
             $categoriesRepository->createInitial();
 
-            dd($currentUser->UsaPlanCorporativo, $currentUser);
-
             // Plan Corporativo - Configurar plan de cuentas si el usuario padre usa plan corporativo
             if($currentUser->UsaPlanCorporativo) {
                 DB::connection($payload->country)->statement('exec ConfigurarPlanCorporativo ' . $user->IDUsuario);
