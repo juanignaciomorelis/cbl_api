@@ -752,34 +752,19 @@ class UserService
             $categoriesRepository = new CategoriesRepository($user->IDUsuario, $payload->country);
             $categoriesRepository->createInitial();
 
-            if($currentUser->UsaPlanCorporativo) {
-                try {
-                    if (!$user->IDUsuario) {
-                        throw new \Exception('IDUsuario is required for corporate plan configuration');
-                    }
-                    
-                    DB::connection($payload->country)->statement('exec ConfigurarPlanCorporativo ' . $user->IDUsuario);
-                    
-                    $bancos = $user->bancos ?? collect();
-                    if ($bancos->isNotEmpty()) {
-                        $banco_plan_cuenta_service = new BancoPlanDeCuentaService();
-                        foreach($bancos as $banco) {
-                            if ($banco && $banco->IDBanco) {
-                                $banco_plan_cuenta_service->createDefaultCorporativo($banco);
-                            }
-                        }
-                    }
-                    
-                    if (isset($checkouts) && $checkouts) {
-                        $caja_plan_cuenta_service = new CajaPlanDeCuentaService();
-                        $caja_plan_cuenta_service->createDefaultCorporativo($checkouts);
-                    }
-                } catch (\Exception $e) {
-                    \Log::error('Error configuring corporate plan: ' . $e->getMessage(), [
-                        'user_id' => $user->IDUsuario ?? 'unknown',
-                        'country' => $payload->country ?? 'unknown'
-                    ]);
+            // Plan Corporativo - Configurar plan de cuentas si el usuario padre usa plan corporativo
+            if($currentUser->UsaPlanCorporativo && env('APP_ENV') !== 'local') {
+                DB::connection($payload->country)->statement('exec ConfigurarPlanCorporativo ' . $user->IDUsuario);
+
+                $bancos = $user->bancos;
+                $banco_plan_cuenta_service = new BancoPlanDeCuentaService();
+                foreach($bancos as $banco)
+                {
+                    $banco_plan_cuenta_service->createDefaultCorporativo($banco);
                 }
+
+                $caja_plan_cuenta_service = new CajaPlanDeCuentaService();
+                $caja_plan_cuenta_service->createDefaultCorporativo($checkouts);
             }
 
             $userTokenV2 = TokenV2::on($payload->country)
