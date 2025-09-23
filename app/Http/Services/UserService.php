@@ -752,19 +752,21 @@ class UserService
             $categoriesRepository = new CategoriesRepository($user->IDUsuario, $payload->country);
             $categoriesRepository->createInitial();
 
+            dd($currentUser->UsaPlanCorporativo, $currentUser);
+
             // Plan Corporativo - Configurar plan de cuentas si el usuario padre usa plan corporativo
-            if($currentUser->UsaPlanCorporativo && env('APP_ENV') !== 'local') {
-                // DB::connection($payload->country)->statement('exec ConfigurarPlanCorporativo ' . $user->IDUsuario);
+            if($currentUser->UsaPlanCorporativo) {
+                DB::connection($payload->country)->statement('exec ConfigurarPlanCorporativo ' . $user->IDUsuario);
 
-                // $bancos = $user->bancos;
-                // $banco_plan_cuenta_service = new BancoPlanDeCuentaService();
-                // foreach($bancos as $banco)
-                // {
-                //     $banco_plan_cuenta_service->createDefaultCorporativo($banco);
-                // }
+                $bancos = $user->bancos;
+                $banco_plan_cuenta_service = new BancoPlanDeCuentaService();
+                foreach($bancos as $banco)
+                {
+                    $banco_plan_cuenta_service->createDefaultCorporativo($banco);
+                }
 
-                // $caja_plan_cuenta_service = new CajaPlanDeCuentaService();
-                // $caja_plan_cuenta_service->createDefaultCorporativo($checkouts);
+                $caja_plan_cuenta_service = new CajaPlanDeCuentaService();
+                $caja_plan_cuenta_service->createDefaultCorporativo($checkouts);
             }
 
             $userTokenV2 = TokenV2::on($payload->country)
