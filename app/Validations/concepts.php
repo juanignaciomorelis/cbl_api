@@ -35,7 +35,8 @@ return [
         "CodigoBarras" => "barcode",
         "IDConceptoPadre" => "parentConceptId",
         "IDTasaIva" => "ivaRateId",
-        "Visible" => "visible"
+        "Visible" => "visible",
+        "salesVisible" => "salesVisible"
     ],
     "map" => [
         "Nombre" => "name",
