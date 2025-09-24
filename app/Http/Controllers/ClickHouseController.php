@@ -3,39 +3,334 @@
 namespace App\Http\Controllers;
 
 use App\Http\Controllers\Controller;
+use App\Http\Services\ClickHouseService;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
-use ClickHouseDB\Client;
 use Exception;
 
 class ClickHouseController extends Controller
 {
-    private $clickhouse;
+    protected $clickHouseService;
 
-    public function __construct()
+    public function __construct(ClickHouseService $clickHouseService)
+    {
+        $this->clickHouseService = $clickHouseService;
+    }
+
+    /**
+     * Verificar la conexión a ClickHouse
+     *
+     * @return JsonResponse
+     */
+    public function checkConnection(): JsonResponse
+    {
+        $result = $this->clickHouseService->checkConnection();
+        
+        return response()->json($result, $result['success'] ? 200 : 500);
+    }
+
+    /**
+     * Obtener estadísticas generales de comprobantes
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function getComprobantesStats(Request $request): JsonResponse
+    {
+        $request->validate([
+            'user_id' => 'required|integer',
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date'
+        ]);
+
+        $result = $this->clickHouseService->getComprobantesStats(
+            $request->user_id,
+            $request->start_date,
+            $request->end_date
+        );
+        
+        return response()->json($result, $result['success'] ? 200 : 500);
+    }
+
+    /**
+     * Obtener datos para dashboard de ventas
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function getDashboardVentas(Request $request): JsonResponse
+    {
+        $request->validate([
+            'user_id' => 'required|integer',
+            'year' => 'required|integer|min:2020|max:2030'
+        ]);
+
+        $result = $this->clickHouseService->getDashboardVentas(
+            $request->user_id,
+            $request->year
+        );
+        
+        return response()->json($result, $result['success'] ? 200 : 500);
+    }
+
+    /**
+     * Obtener top clientes y proveedores
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function getTopClientesYProveedores(Request $request): JsonResponse
+    {
+        $request->validate([
+            'user_id' => 'required|integer',
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+            'limit' => 'integer|min:1|max:100'
+        ]);
+
+        $result = $this->clickHouseService->getTopClientesYProveedores(
+            $request->user_id,
+            $request->start_date,
+            $request->end_date,
+            $request->limit ?? 10
+        );
+        
+        return response()->json($result, $result['success'] ? 200 : 500);
+    }
+
+    /**
+     * Obtener estadísticas de tipos de comprobantes
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function getTiposComprobantesStats(Request $request): JsonResponse
+    {
+        $request->validate([
+            'user_id' => 'required|integer',
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date'
+        ]);
+
+        $result = $this->clickHouseService->getTiposComprobantesStats(
+            $request->user_id,
+            $request->start_date,
+            $request->end_date
+        );
+        
+        return response()->json($result, $result['success'] ? 200 : 500);
+    }
+
+    /**
+     * Obtener comprobantes con paginación
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function getComprobantesPaginated(Request $request): JsonResponse
+    {
+        $request->validate([
+            'user_id' => 'required|integer',
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+            'page' => 'integer|min:1',
+            'per_page' => 'integer|min:1|max:1000'
+        ]);
+
+        $result = $this->clickHouseService->getComprobantesPaginated(
+            $request->user_id,
+            $request->start_date,
+            $request->end_date,
+            $request->page ?? 1,
+            $request->per_page ?? 100
+        );
+        
+        return response()->json($result, $result['success'] ? 200 : 500);
+    }
+
+    /**
+     * Ejecutar consulta personalizada (solo SELECT por seguridad)
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function executeCustomQuery(Request $request): JsonResponse
+    {
+        $request->validate([
+            'query' => 'required|string',
+            'bindings' => 'array'
+        ]);
+
+        $query = $request->query;
+        $bindings = $request->bindings ?? [];
+
+        // Por seguridad, solo permitir consultas SELECT
+        if (!preg_match('/^\s*SELECT\s+/i', trim($query))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Solo se permiten consultas SELECT por seguridad',
+                'data' => null
+            ], 400);
+        }
+
+        $result = $this->clickHouseService->executeCustomQuery($query, $bindings);
+        
+        return response()->json($result, $result['success'] ? 200 : 500);
+    }
+
+    /**
+     * Obtener información de la base de datos
+     *
+     * @return JsonResponse
+     */
+    public function getDatabaseInfo(): JsonResponse
+    {
+        $result = $this->clickHouseService->checkConnection();
+        
+        if (!$result['success']) {
+            return response()->json($result, 500);
+        }
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Información de la base de datos obtenida exitosamente',
+            'data' => $result['data']
+        ]);
+    }
+
+    /**
+     * Obtener facturas pendientes de pago
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function getPendingBills(Request $request): JsonResponse
+    {
+        $request->validate([
+            'user_id' => 'required|integer',
+            'limit' => 'integer|min:1|max:100'
+        ]);
+
+        $result = $this->clickHouseService->getPendingBills(
+            $request->user_id,
+            $request->limit ?? 5
+        );
+        
+        return response()->json($result, $result['success'] ? 200 : 500);
+    }
+
+    /**
+     * Verificar si las tablas de ClickHouse existen
+     *
+     * @return JsonResponse
+     */
+    public function checkTables(): JsonResponse
     {
         try {
-            $config = config('database.connections.clickhouse');
+            $repository = $this->clickHouseService->getDashboardRepository();
             
-            $this->clickhouse = new Client([
-                'host' => $config['host'],
-                'port' => $config['port'],
-                'username' => $config['username'],
-                'password' => $config['password']
-            ]);
-            
-            // Configurar la base de datos si está especificada
-            if (!empty($config['database']) && $config['database'] !== 'default') {
-                $this->clickhouse->database($config['database']);
+            // Verificar tabla Compras_old
+            $comprasExists = false;
+            try {
+                $repository->select("SELECT 1 FROM Compras_old LIMIT 1");
+                $comprasExists = true;
+            } catch (Exception $e) {
+                \Log::error('Tabla Compras_old no existe', ['error' => $e->getMessage()]);
             }
+
+            // Verificar tabla Personas_old
+            $personasExists = false;
+            try {
+                $repository->select("SELECT 1 FROM Personas_old LIMIT 1");
+                $personasExists = true;
+            } catch (Exception $e) {
+                \Log::error('Tabla Personas_old no existe', ['error' => $e->getMessage()]);
+            }
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'compras_old_exists' => $comprasExists,
+                    'personas_old_exists' => $personasExists,
+                    'both_exist' => $comprasExists && $personasExists
+                ]
+            ]);
+
         } catch (Exception $e) {
-            // Log del error pero no interrumpir la construcción del controlador
-            \Log::error('Error conectando a ClickHouse: ' . $e->getMessage());
+            return response()->json([
+                'success' => false,
+                'message' => 'Error verificando tablas: ' . $e->getMessage()
+            ], 500);
         }
     }
 
     /**
-     * Ejemplo básico de consulta a ClickHouse
+     * Verificar estructura de la tabla Personas_old
+     *
+     * @return JsonResponse
+     */
+    public function checkPersonasStructure(): JsonResponse
+    {
+        try {
+            $repository = $this->clickHouseService->getDashboardRepository();
+            
+            // Obtener estructura de la tabla
+            $structure = $repository->select("DESCRIBE TABLE Personas_old");
+            
+            // Buscar columnas relacionadas con NombreFantansia
+            $nombreColumns = array_filter($structure, function($column) {
+                return stripos($column['name'], 'nombre') !== false || 
+                       stripos($column['name'], 'fantansia') !== false ||
+                       stripos($column['name'], 'fantasia') !== false;
+            });
+
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'structure' => $structure,
+                    'nombre_columns' => array_values($nombreColumns)
+                ]
+            ]);
+
+        } catch (Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error verificando estructura: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Obtener una muestra de datos de Personas_old para ver las columnas disponibles
+     *
+     * @return JsonResponse
+     */
+    public function getPersonasSample(): JsonResponse
+    {
+        try {
+            $repository = $this->clickHouseService->getDashboardRepository();
+            
+            // Obtener una muestra de datos
+            $sample = $repository->select("SELECT * FROM Personas_old LIMIT 1");
+            
+            return response()->json([
+                'success' => true,
+                'data' => [
+                    'sample' => $sample,
+                    'columns' => !empty($sample) ? array_keys($sample[0]) : []
+                ]
+            ]);
+
+        } catch (Exception $e) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Error obteniendo muestra: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    /**
+     * Ejemplo básico de consulta a ClickHouse (método de compatibilidad)
      *
      * @param Request $request
      * @return JsonResponse
@@ -43,217 +338,17 @@ class ClickHouseController extends Controller
     public function example(Request $request): JsonResponse
     {
         try {
-            if (!$this->clickhouse) {
-                return response()->json([
-                    'error' => 'No se pudo conectar a ClickHouse',
-                    'message' => 'Revisa la configuración de conexión'
-                ], 500);
-            }
-
-            // Consulta de ejemplo - obtener información del sistema
             $query = "SELECT COUNT(1) as total FROM Comprobantes";
-
-            $result = $this->clickhouse->select($query);
+            $result = $this->clickHouseService->executeCustomQuery($query);
             
-            return response()->json([
-                'success' => true,
-                'data' => $result->rows(),
-                'query_info' => [
-                    'query' => $query,
-                    'rows_count' => $result->count(),
-                    'execution_time' => $result->statistics()['elapsed'] ?? 'N/A'
-                ]
-            ]);
-
-        } catch (Exception $e) {
-            return response()->json([
-                'error' => 'Error ejecutando consulta ClickHouse',
-                'message' => $e->getMessage()
-            ], 500);
-        }
-    }
-
-    /**
-     * Consulta personalizada con parámetros
-     *
-     * @param Request $request
-     * @return JsonResponse
-     */
-    public function query(Request $request): JsonResponse
-    {
-        try {
-            if (!$this->clickhouse) {
-                return response()->json([
-                    'error' => 'No se pudo conectar a ClickHouse',
-                    'message' => 'Revisa la configuración de conexión'
-                ], 500);
-            }
-
-            // Validar que se envió una consulta
-            $query = $request->input('query');
-            if (empty($query)) {
-                return response()->json([
-                    'error' => 'Parámetro requerido',
-                    'message' => 'Debes enviar el parámetro "query" con la consulta SQL'
-                ], 400);
-            }
-
-            // Por seguridad, solo permitir consultas SELECT
-            if (!preg_match('/^\s*SELECT\s+/i', trim($query))) {
-                return response()->json([
-                    'error' => 'Consulta no permitida',
-                    'message' => 'Solo se permiten consultas SELECT por seguridad'
-                ], 400);
-            }
-
-            $result = $this->clickhouse->select($query);
-            
-            return response()->json([
-                'success' => true,
-                'data' => $result->rows(),
-                'query_info' => [
-                    'query' => $query,
-                    'rows_count' => $result->count(),
-                    'execution_time' => $result->statistics()['elapsed'] ?? 'N/A'
-                ]
-            ]);
-
-        } catch (Exception $e) {
-            return response()->json([
-                'error' => 'Error ejecutando consulta ClickHouse',
-                'message' => $e->getMessage()
-            ], 500);
-        }
-    }
-
-    /**
-     * Obtener información de las bases de datos disponibles
-     *
-     * @return JsonResponse
-     */
-    public function databases(): JsonResponse
-    {
-        try {
-            if (!$this->clickhouse) {
-                return response()->json([
-                    'error' => 'No se pudo conectar a ClickHouse',
-                    'message' => 'Revisa la configuración de conexión'
-                ], 500);
-            }
-
-            $result = $this->clickhouse->select("SHOW DATABASES");
-            
-            return response()->json([
-                'success' => true,
-                'databases' => array_column($result->rows(), 'name')
-            ]);
-
-        } catch (Exception $e) {
-            return response()->json([
-                'error' => 'Error obteniendo bases de datos',
-                'message' => $e->getMessage()
-            ], 500);
-        }
-    }
-
-    /**
-     * Obtener información de las tablas de una base de datos
-     *
-     * @param Request $request
-     * @return JsonResponse
-     */
-    public function tables(Request $request): JsonResponse
-    {
-        try {
-            if (!$this->clickhouse) {
-                return response()->json([
-                    'error' => 'No se pudo conectar a ClickHouse',
-                    'message' => 'Revisa la configuración de conexión'
-                ], 500);
-            }
-
-            $database = $request->input('database', 'default');
-            
-            $query = "SELECT 
-                        name,
-                        engine,
-                        total_rows,
-                        total_bytes
-                      FROM system.tables 
-                      WHERE database = '{$database}'
-                      ORDER BY name";
-
-            $result = $this->clickhouse->select($query);
-            
-            return response()->json([
-                'success' => true,
-                'database' => $database,
-                'tables' => $result->rows()
-            ]);
-
-        } catch (Exception $e) {
-            return response()->json([
-                'error' => 'Error obteniendo tablas',
-                'message' => $e->getMessage()
-            ], 500);
-        }
-    }
-
-    /**
-     * Test de conexión a ClickHouse
-     *
-     * @return JsonResponse
-     */
-    public function ping(): JsonResponse
-    {
-        try {
-            if (!$this->clickhouse) {
-                return response()->json([
-                    'success' => false,
-                    'message' => 'No se pudo inicializar la conexión a ClickHouse'
-                ], 500);
-            }
-
-            $result = $this->clickhouse->select("SELECT 1 as ping");
-            
-            if ($result->count() > 0) {
-                return response()->json([
-                    'success' => true,
-                    'message' => 'Conexión a ClickHouse exitosa',
-                    'server_info' => $this->getServerInfo()
-                ]);
-            }
-
-            return response()->json([
-                'success' => false,
-                'message' => 'No se recibió respuesta del servidor ClickHouse'
-            ], 500);
+            return response()->json($result, $result['success'] ? 200 : 500);
 
         } catch (Exception $e) {
             return response()->json([
                 'success' => false,
-                'message' => 'Error de conexión: ' . $e->getMessage()
+                'message' => 'Error ejecutando consulta: ' . $e->getMessage(),
+                'data' => null
             ], 500);
-        }
-    }
-
-    /**
-     * Obtener información del servidor ClickHouse
-     *
-     * @return array
-     */
-    private function getServerInfo(): array
-    {
-        try {
-            $version = $this->clickhouse->select("SELECT version() as version");
-            $uptime = $this->clickhouse->select("SELECT uptime() as uptime");
-            
-            return [
-                'version' => $version->rows()[0]['version'] ?? 'N/A',
-                'uptime_seconds' => $uptime->rows()[0]['uptime'] ?? 'N/A'
-            ];
-        } catch (Exception $e) {
-            return ['error' => 'No se pudo obtener información del servidor'];
         }
     }
 }

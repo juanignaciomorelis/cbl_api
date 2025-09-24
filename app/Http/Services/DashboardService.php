@@ -23,6 +23,7 @@ use App\Repositories\Redis\expirationPlanPopUp;
 use App\Repositories\Mssql\MonedasRepository;
 use App\Http\Services\UserChangeTypeService;
 use App\Repositories\Mssql\CajasUsuariosAdicionalesRepository;
+use App\Http\Services\ClickHouseService;
 use DateInterval;
 use DateTime;
 use DateTimeImmutable;
@@ -53,25 +54,35 @@ class DashboardService {
 
         $moneda = $this->getUserAndCurrency($is_additional, $additional_id, $user_id, $db_country);
 
-        $compras_repository = new ComprasRepository($user_id, $db_country);
-        $results = $compras_repository->getPendingBillsBuilder();
+        // Usar ClickHouse únicamente
+        $clickHouseService = app(ClickHouseService::class);
+        $result = $clickHouseService->getPendingBills($user_id, 5);
 
+
+        if (!$result['success']) {
+            // Retornar error en lugar de fallback
+            return response()->json([
+                'error' => 'ClickHouse no disponible',
+                'message' => $result['message'] ?? 'Error accediendo a los datos'
+            ], 500);
+        }
+
+        
+        $clickHouseData = $result['data'];
         $pendingBills = new \stdClass();
         $pendingBills->Items = array();
-        $pendingBills->TotalItems = $results->count();
+        $pendingBills->TotalItems = $clickHouseData['total_items'];
 
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
-        foreach ($results->orderBy('Fecha','DESC')->take(5)->get() as $factura) {
-
+        foreach ($clickHouseData['items'] as $factura) {
             $data = new \stdClass();
-            $data->ID = $factura->IDCompra;
-            $data->Fecha = date("d/m/Y", strtotime($factura->Fecha));
-            $data->RazonSocial = strtoupper($factura->persona->NombreFantansia == "" ? $factura->persona->RazonSocial : $factura->persona->NombreFantansia);
-            $data->Numero = "{$factura->Tipo} {$factura->NroFactura}";
+            $data->ID = $factura['IDCompra'];
+            $data->Fecha = date("d/m/Y", strtotime($factura['Fecha']));
+            $data->RazonSocial = strtoupper(($factura['NombreFantansia'] ?? '') == "" ? $factura['RazonSocial'] : $factura['NombreFantansia']);
+            $data->Numero = "{$factura['Tipo']} {$factura['NroFactura']}";
             $data->Currency = $currencySymbol;
-
-            $data->ImporteTotalNeto = $db_country == "cl" ? (float) round($factura->Saldo,0) : (float) round($factura->Saldo,2);
+            $data->ImporteTotalNeto = $db_country == "cl" ? (float) round($factura['Saldo'], 0) : (float) round($factura['Saldo'], 2);
             array_push($pendingBills->Items, $data);
         }
 
