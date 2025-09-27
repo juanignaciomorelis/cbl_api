@@ -7,8 +7,22 @@ use App\Repositories\ClickHouse\DashboardRepository;
 use Exception;
 use Illuminate\Support\Facades\Log;
 
+// Excepciones
+use App\Exceptions\ContabiliumException;
+// JWTAuth
+use App\Providers\Addons\Facades\JWTAuth;
+
 class ClickHouseService
 {
+    const ROL_PROVIDERS_SALES   = 1;
+    const ROL_CUSTOMERS_SALES   = 2;
+    const ROL_TREASURY          = 3;
+    const ROL_REPORTS           = 4;
+    const ROL_TOOLS             = 5;
+    const ROL_RRHH              = 6;
+    const ROL_ACCOUNTING        = 7;
+    const ROL_INVENTORIES       = 8;
+
     protected $clickhouseRepository;
     protected $dashboardRepository;
 
@@ -18,105 +32,6 @@ class ClickHouseService
     ) {
         $this->clickhouseRepository = $clickhouseRepository;
         $this->dashboardRepository = $dashboardRepository;
-    }
-
-    /**
-     * Verificar la conexión a ClickHouse
-     *
-     * @return array
-     */
-    public function checkConnection(): array
-    {
-        try {
-            if (!$this->clickhouseRepository->isConnected()) {
-                return [
-                    'success' => false,
-                    'message' => 'No se pudo conectar a ClickHouse',
-                    'data' => null
-                ];
-            }
-
-            $info = $this->clickhouseRepository->getDatabaseInfo();
-            
-            return [
-                'success' => true,
-                'message' => 'Conexión exitosa a ClickHouse',
-                'data' => $info
-            ];
-        } catch (Exception $e) {
-            Log::error('Error verificando conexión ClickHouse: ' . $e->getMessage());
-            return [
-                'success' => false,
-                'message' => 'Error de conexión: ' . $e->getMessage(),
-                'data' => null
-            ];
-        }
-    }
-
-    /**
-     * Obtener facturas pendientes de pago
-     *
-     * @param int $userId
-     * @param int $limit
-     * @return array
-     */
-    public function getPendingBills(int $userId, int $limit = 5): array
-    {
-        try {
-            $pendingBills = $this->dashboardRepository->getPendingBills($userId, $limit);
-            $totalCount = $this->dashboardRepository->countPendingBills($userId);
-            
-            return [
-                'success' => true,
-                'message' => 'Facturas pendientes obtenidas exitosamente',
-                'data' => [
-                    'items' => $pendingBills,
-                    'total_items' => $totalCount
-                ]
-            ];
-        } catch (Exception $e) {
-            Log::error('Error obteniendo facturas pendientes: ' . $e->getMessage(), [
-                'user_id' => $userId,
-                'limit' => $limit
-            ]);
-            
-            return [
-                'success' => false,
-                'message' => 'Error obteniendo facturas pendientes: ' . $e->getMessage(),
-                'data' => null
-            ];
-        }
-    }
-
-    /**
-     * Ejecutar consulta personalizada
-     *
-     * @param string $query
-     * @param array $bindings
-     * @return array
-     */
-    public function executeCustomQuery(string $query, array $bindings = []): array
-    {
-        try {
-            $result = $this->clickhouseRepository->select($query, $bindings);
-            
-            return [
-                'success' => true,
-                'message' => 'Consulta ejecutada exitosamente',
-                'data' => $result
-            ];
-        } catch (Exception $e) {
-            Log::error('Error ejecutando consulta personalizada: ' . $e->getMessage(), [
-                'query' => $query,
-                'bindings' => $bindings
-            ]);
-            
-            return [
-                'success' => false,
-                'message' => 'Error ejecutando consulta: ' . $e->getMessage(),
-                'data' => null
-            ];
-        }
     }
 
     /**
@@ -138,4 +53,152 @@ class ClickHouseService
     {
         return $this->dashboardRepository;
     }
+
+    /**
+     * Obtener comparación de ventas vs compras
+     *
+     * @param int $userId
+     * @param string $startDate
+     * @param string $endDate
+     * @return array
+     */
+    public function getSalesVsBuys(int $userId, string $startDate, string $endDate): array
+    {
+        try {
+            $result = $this->dashboardRepository->getSalesVsBuys($userId, $startDate, $endDate);
+            return $result;
+        } catch (Exception $e) {
+            Log::error('Error obteniendo ventas vs compras: ' . $e->getMessage(), [
+                'user_id' => $userId,
+                'start_date' => $startDate,
+                'end_date' => $endDate
+            ]);
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
+    /**
+     * Obtener ranking de clientes
+     *
+     * @param int $userId
+     * @param string $startDate
+     * @param string $endDate
+     * @param int $limit
+     * @return array
+     */
+    public function getCustomersRanking(int $userId, string $startDate, string $endDate, int $limit = 10): array
+    {
+        try {
+            $result = $this->dashboardRepository->getCustomersRanking($userId, $startDate, $endDate, $limit);
+            return $result;
+        } catch (Exception $e) {
+            Log::error('Error obteniendo ranking de clientes: ' . $e->getMessage(), [
+                'user_id' => $userId,
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+                'limit' => $limit
+            ]);
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
+    /**
+     * Obtener pagos pendientes
+     *
+     * @param int $userId
+     * @return array
+     */
+    public function getPendingPayments(int $userId): array
+    {
+        try {
+            $result = $this->dashboardRepository->getPendingPayments($userId);
+            return $result;
+        } catch (Exception $e) {
+            Log::error('Error obteniendo pagos pendientes: ' . $e->getMessage(), [
+                'user_id' => $userId
+            ]);
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
+    /**
+     * Obtener posición de IVA
+     *
+     * @param int $userId
+     * @param string $startDate
+     * @param string $endDate
+     * @return array
+     */
+    public function getVatPosition(int $userId, string $startDate, string $endDate): array
+    {
+        try {
+            $result = $this->dashboardRepository->getVatPosition($userId, $startDate, $endDate);
+            return $result;
+        } catch (Exception $e) {
+            Log::error('Error obteniendo posición de IVA: ' . $e->getMessage(), [
+                'user_id' => $userId,
+                'start_date' => $startDate,
+                'end_date' => $endDate
+            ]);
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
+    /**
+     * Obtener unidades vendidas
+     *
+     * @param int $userId
+     * @return array
+     */
+    public function getUnitsSold(int $userId): array
+    {
+        try {
+            $result = $this->dashboardRepository->getUnitsSold($userId);
+            return $result;
+        } catch (Exception $e) {
+            Log::error('Error obteniendo unidades vendidas: ' . $e->getMessage(), [
+                'user_id' => $userId
+            ]);
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
+    /**
+     * Obtener ventas del mes, mes anterior y año actual
+     *
+     * @param int $userId
+     * @return array
+     */
+    public function getSales(int $userId): array
+    {
+        try {
+            $result = $this->dashboardRepository->getSales($userId);
+            return $result;
+        } catch (Exception $e) {
+            Log::error('Error obteniendo ventas: ' . $e->getMessage(), [
+                'user_id' => $userId
+            ]);
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
+    /**
+     * Obtener facturas pendientes (para dashboard)
+     *
+     * @param int $userId
+     * @return array
+     */
+    public function getPendingBillsForDashboard(int $userId): array
+    {
+        try {
+            $result = $this->dashboardRepository->getPendingBillsForDashboard($userId);
+            return $result;
+        } catch (Exception $e) {
+            Log::error('Error obteniendo facturas pendientes: ' . $e->getMessage(), [
+                'user_id' => $userId
+            ]);
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
 }

@@ -114,5 +114,3 @@ Route::controller(QualityAssuranceController::class)->middleware(['auth','qa'])-
 
 Route::get('/health', HealthCheckController::class);
 
-// Incluir rutas de ClickHouse
-require __DIR__.'/clickhouse.php';
