@@ -37,19 +37,25 @@ class ClickHouseController extends Controller
      */
     public function salesVsBuys(Request $request): JsonResponse
     {
-        $jwt_service = $this->mockJwtService();
-        $jwt_decode = $jwt_service->decode($request->header('Authorization'));
+        try {
+            $jwt_service = $this->mockJwtService();
+            $jwt_decode = $jwt_service->decode($request->header('Authorization'));
 
-        $this->validateUserPermissionsForReports($jwt_decode);
+            $this->validateUserPermissionsForReports($jwt_decode);
 
-        // No se requieren parámetros de fecha ya que usa automáticamente los últimos 6 meses
-        $result = $this->clickHouseService->getSalesVsBuys(
-            $jwt_decode->userId,
-            '', // start_date no se usa
-            ''  // end_date no se usa
-        );
-        
-        return response()->json($result);
+            // No se requieren parámetros de fecha ya que usa automáticamente los últimos 6 meses
+            $result = $this->clickHouseService->getSalesVsBuys(
+                $jwt_decode->userId,
+                '', // start_date no se usa
+                ''  // end_date no se usa
+            );
+            
+            return response()->json($result);
+        } catch (ContabiliumException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
     }
 
     /**
@@ -60,20 +66,26 @@ class ClickHouseController extends Controller
      */
     public function customersRanking(Request $request): JsonResponse
     {
-        $jwt_service = $this->mockJwtService();
-        $jwt_decode = $jwt_service->decode($request->header('Authorization'));
+        try {
+            $jwt_service = $this->mockJwtService();
+            $jwt_decode = $jwt_service->decode($request->header('Authorization'));
 
-        $this->validateUserPermissionsForDashboard($jwt_decode);
+            $this->validateUserPermissionsForDashboard($jwt_decode);
 
-        // No se requieren parámetros de fecha ya que usa automáticamente la semana anterior
-        $result = $this->clickHouseService->getCustomersRanking(
-            $jwt_decode->userId,
-            '', // start_date no se usa
-            '', // end_date no se usa
-            $request->limit ?? 5
-        );
-        
-        return response()->json($result);
+            // No se requieren parámetros de fecha ya que usa automáticamente la semana anterior
+            $result = $this->clickHouseService->getCustomersRanking(
+                $jwt_decode->userId,
+                '', // start_date no se usa
+                '', // end_date no se usa
+                $request->limit ?? 5
+            );
+            
+            return response()->json($result);
+        } catch (ContabiliumException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
     }
 
     /**
@@ -142,16 +154,22 @@ class ClickHouseController extends Controller
      */
     public function unitsSold(Request $request): JsonResponse
     {
-        $jwt_service = $this->mockJwtService();
-        $jwt_decode = $jwt_service->decode($request->header('Authorization'));
+        try {
+            $jwt_service = $this->mockJwtService();
+            $jwt_decode = $jwt_service->decode($request->header('Authorization'));
 
-        $this->validateUserPermissionsForDashboard($jwt_decode);
+            $this->validateUserPermissionsForDashboard($jwt_decode);
 
-        $result = $this->clickHouseService->getUnitsSold(
-            $jwt_decode->userId
-        );
-        
-        return response()->json($result);
+            $result = $this->clickHouseService->getUnitsSold(
+                $jwt_decode->userId
+            );
+            
+            return response()->json($result);
+        } catch (ContabiliumException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
     }
 
     /**
@@ -162,14 +180,12 @@ class ClickHouseController extends Controller
      */
     public function getSales(Request $request): JsonResponse
     {
-
-        $jwt_service = $this->mockJwtService();
-        $jwt_decode = $jwt_service->decode($request->header('Authorization'));
-
-        $this->validateUserPermissionsForDashboard($jwt_decode);
-
         try {
-           
+            $jwt_service = $this->mockJwtService();
+            $jwt_decode = $jwt_service->decode($request->header('Authorization'));
+
+            $this->validateUserPermissionsForDashboard($jwt_decode);
+
             $result = $this->clickHouseService->getSales(
                 $jwt_decode->userId
             );
@@ -190,15 +206,13 @@ class ClickHouseController extends Controller
      */
     public function pendingBills(Request $request): JsonResponse
     {
-
-        $jwt_service = $this->mockJwtService();
-        $jwt_decode = $jwt_service->decode($request->header('Authorization'));
-
-        $this->validateUserPermissionsForDashboard($jwt_decode);
-
-        $this->validateUserPlan($jwt_decode);
-
         try {
+            $jwt_service = $this->mockJwtService();
+            $jwt_decode = $jwt_service->decode($request->header('Authorization'));
+
+            $this->validateUserPermissionsForDashboard($jwt_decode);
+
+            $this->validateUserPlan($jwt_decode);
 
             $filters = $request->filters ?? [];
 
@@ -227,10 +241,7 @@ class ClickHouseController extends Controller
             !JWTAuth::hasRole([self::ROL_CUSTOMERS_SALES, self::ROL_PROVIDERS_SALES, self::ROL_REPORTS])) || 
             $jwt_decode->user_type === "C"
         ) {
-            return response()->json([
-                "code" => "USER_NOT_ALLOWED",
-                "message" => "The user is not allowed to access this resource"
-            ], 403);
+            throw new ContabiliumException('USER_NOT_ALLOWED');
         } 
     }
 
@@ -242,10 +253,7 @@ class ClickHouseController extends Controller
             !JWTAuth::hasRole([self::ROL_CUSTOMERS_SALES])) || 
             $jwt_decode->user_type === "C"
         ) {
-            return response()->json([
-                "code" => "USER_NOT_ALLOWED",
-                "message" => "The user is not allowed to access this resource"
-            ], 403);
+            throw new ContabiliumException('USER_NOT_ALLOWED');
         } 
     }
 
@@ -255,10 +263,7 @@ class ClickHouseController extends Controller
             $jwt_decode->plan_id == Plans::Freemium->value || 
             $jwt_decode->plan_id == Plans::Basic->value || 
             $jwt_decode->plan_id == Plans::BasicNew->value)) {
-            return response()->json([
-                "code" => "USER_PLAN_NOT_ALLOWED",
-                "message" => "The user plan is not allowed to access this resource"
-            ], 403);
+            throw new ContabiliumException('USER_PLAN_NOT_ALLOWED');
         }
     }
 }
