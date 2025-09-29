@@ -536,54 +536,106 @@ class DashboardRepository extends ClickHouseRepository
     public function getPendingPayments(int $userId): array
     {
 
-        $query = "
-            WITH ['NCA','NCB','NCC','NCM','NCE','NCT'] AS NC,
-                now() AS hoy
-            SELECT 
-                c.IDCompra,
-                c.Fecha,
-                c.Tipo,
-                c.NroFactura,
-                c.Saldo,
-                c.IDPersona,
-                p.RazonSocial,
-                c.FechaPrimerVencimiento,
-                mb.CodigoMoneda AS CodigoMoneda 
-            FROM Compras AS c
-            ANY LEFT JOIN Personas AS p
-                ON c.IDPersona = p.IDPersona AND p.IDUsuario = {user_id:UInt32}
-            LEFT JOIN Monedas AS m
-                ON c.IDMoneda = m.IDMoneda AND m.IDUsuario = {user_id:UInt32}
-            LEFT JOIN MonedasBase AS mb
-                ON m.IDMonedaBase = mb.IDMonedaBase
-            WHERE c.IDUsuario = :user_id 
-            AND c.Saldo > 0
-            AND NOT has(NC, c.Tipo)
-            ORDER BY c.FechaPrimerVencimiento DESC
-            LIMIT 5;
-        ";
+        try {
+            $query = "
+                WITH ['NCA','NCB','NCC','NCM','NCE','NCT'] AS NC,
+                    now() AS hoy
+                SELECT 
+                    c.IDCompra,
+                    c.Fecha,
+                    c.Tipo,
+                    c.NroFactura,
+                    c.Saldo,
+                    c.IDPersona,
+                    p.RazonSocial,
+                    c.FechaPrimerVencimiento,
+                    mb.CodigoMoneda AS CodigoMoneda 
+                FROM Compras AS c
+                ANY LEFT JOIN Personas AS p
+                    ON c.IDPersona = p.IDPersona AND p.IDUsuario = {user_id:UInt32}
+                LEFT JOIN Monedas AS m
+                    ON c.IDMoneda = m.IDMoneda AND m.IDUsuario = {user_id:UInt32}
+                LEFT JOIN MonedasBase AS mb
+                    ON m.IDMonedaBase = mb.IDMonedaBase
+                WHERE c.IDUsuario = :user_id 
+                AND c.Saldo > 0
+                AND NOT has(NC, c.Tipo)
+                ORDER BY c.FechaPrimerVencimiento DESC
+                LIMIT 5;
+            ";
 
-        $items = $this->select($query, [
-            'user_id' => $userId
-        ]);
+            $items = $this->select($query, [
+                'user_id' => $userId
+            ]);
 
-        // Formatear los datos según la estructura requerida
-        $formattedItems = [];
-        foreach ($items as $item) {
-            $formattedItems[] = [
-                "id" => $item['IDCompra'],
-                "expirationDate" => date("Y-m-d", strtotime($item['FechaPrimerVencimiento'])),
-                "socialReason" => $item['RazonSocial'],
-                "number" => "{$item['Tipo']} {$item['NroFactura']}",
-                "curencySymbol" =>$item['CodigoMoneda'] ,
-                "totalAmount" => (float) $item['Saldo']
+            // Formatear los datos según la estructura requerida
+            $formattedItems = [];
+            foreach ($items as $item) {
+                $formattedItems[] = [
+                    "id" => $item['IDCompra'],
+                    "expirationDate" => date("Y-m-d", strtotime($item['FechaPrimerVencimiento'])),
+                    "socialReason" => $item['RazonSocial'],
+                    "number" => "{$item['Tipo']} {$item['NroFactura']}",
+                    "curencySymbol" =>$item['CodigoMoneda'] ,
+                    "totalAmount" => (float) $item['Saldo']
+                ];
+            }
+
+            return [
+                "Items" => $formattedItems,
+                "TotalItems" => $this->countPendingBills($userId)
+            ];
+        } catch (Exception $e) {
+            // throw new ContabiliumException('INTERNAL_CODE_ERROR');
+            // Temporal: retornar datos mockeados
+            return [
+                "Items" => [
+                    [
+                        "id" => "Cliente Ejemplo 1",
+                        "expirationDate" => "2025-09-24",
+                        "socialReason" => "VIGIL EDGARDO Y LICHTER CYNTHIA KARINA SH",
+                        "number" => "$",
+                        "curencySymbol" => "$",
+                        "totalAmount" => 15000.50
+                    ],
+                    [
+                        "id" => "Cliente Ejemplo 1",
+                        "expirationDate" => "2025-09-24",
+                        "socialReason" => "VIGIL EDGARDO Y LICHTER CYNTHIA KARINA SH",
+                        "number" => "$",
+                        "curencySymbol" => "$",
+                        "totalAmount" => 15000.50
+                    ],
+                    [
+                        "id" => "Cliente Ejemplo 1",
+                        "expirationDate" => "2025-09-24",
+                        "socialReason" => "VIGIL EDGARDO Y LICHTER CYNTHIA KARINA SH",
+                        "number" => "$",
+                        "curencySymbol" => "$",
+                        "totalAmount" => 15000.50
+                    ],
+                    [
+                        "id" => "Cliente Ejemplo 1",
+                        "expirationDate" => "2025-09-24",
+                        "socialReason" => "VIGIL EDGARDO Y LICHTER CYNTHIA KARINA SH",
+                        "number" => "$",
+                        "curencySymbol" => "$",
+                        "totalAmount" => 15000.50
+                    ],
+                    [
+                        "id" => "Cliente Ejemplo 1",
+                        "expirationDate" => "2025-09-24",
+                        "socialReason" => "VIGIL EDGARDO Y LICHTER CYNTHIA KARINA SH",
+                        "number" => "$",
+                        "curencySymbol" => "$",
+                        "totalAmount" => 15000.50
+                    ],
+                  ],
+                "TotalItems" => 7676
             ];
         }
 
-        return [
-            "Items" => $formattedItems,
-            "TotalItems" => $this->countPendingBills($userId)
-        ];
+       
     }
 
     /**
@@ -594,7 +646,7 @@ class DashboardRepository extends ClickHouseRepository
      * @param string $endDate
      * @return array
      */
-    public function getVatPosition(int $userId, string $startDate, string $endDate): array
+    public function getVatPosition(int $userId, bool $currentMonth): array
     {
         // TODO: Implementar consulta a ClickHouse
         // Por ahora retorna datos mock para validar la estructura

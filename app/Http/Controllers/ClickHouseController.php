@@ -117,15 +117,9 @@ class ClickHouseController extends Controller
 
             $this->validateUserPermissionsForReports($jwt_decode);
 
-            $request->validate([
-                'start_date' => 'required|date',
-                'end_date' => 'required|date|after_or_equal:start_date'
-            ]);
-
             $result = $this->clickHouseService->getVatPosition(
                 $jwt_decode->userId,
-                $request->start_date,
-                $request->end_date
+                $request->currentMonth ?? false
             );
             
             return response()->json($result);

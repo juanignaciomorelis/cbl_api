@@ -129,16 +129,15 @@ class ClickHouseService
      * @param string $endDate
      * @return array
      */
-    public function getVatPosition(int $userId, string $startDate, string $endDate): array
+    public function getVatPosition(int $userId, bool $currentMonth): array
     {
         try {
-            $result = $this->dashboardRepository->getVatPosition($userId, $startDate, $endDate);
+            $result = $this->dashboardRepository->getVatPosition($userId, $currentMonth);
             return $result;
         } catch (Exception $e) {
             Log::error('Error obteniendo posición de IVA: ' . $e->getMessage(), [
                 'user_id' => $userId,
-                'start_date' => $startDate,
-                'end_date' => $endDate
+                'current_month' => $currentMonth
             ]);
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
