@@ -90,12 +90,8 @@ class ClickHouseController extends Controller
 
         $this->validateUserPermissionsForReports($jwt_decode);
 
-        if (isset($jwt_decode->plan_id) && (
-            $jwt_decode->plan_id == Plans::Freemium->value || 
-            $jwt_decode->plan_id == Plans::Basic->value || 
-            $jwt_decode->plan_id == Plans::BasicNew->value)) {
-            throw new ContabiliumException('USER_PLAN_NOT_ALLOWED');
-        }
+        $this->validateUserPlan($jwt_decode);
+
 
         try {
 
@@ -200,12 +196,7 @@ class ClickHouseController extends Controller
 
         $this->validateUserPermissionsForDashboard($jwt_decode);
 
-        if (isset($jwt_decode->plan_id) && (
-            $jwt_decode->plan_id == Plans::Freemium->value || 
-            $jwt_decode->plan_id == Plans::Basic->value || 
-            $jwt_decode->plan_id == Plans::BasicNew->value)) {
-            throw new ContabiliumException('USER_PLAN_NOT_ALLOWED');
-        }
+        $this->validateUserPlan($jwt_decode);
 
         try {
 
@@ -256,5 +247,18 @@ class ClickHouseController extends Controller
                 "message" => "The user is not allowed to access this resource"
             ], 403);
         } 
+    }
+
+    private function validateUserPlan($jwt_decode)
+    {
+        if (isset($jwt_decode->plan_id) && (
+            $jwt_decode->plan_id == Plans::Freemium->value || 
+            $jwt_decode->plan_id == Plans::Basic->value || 
+            $jwt_decode->plan_id == Plans::BasicNew->value)) {
+            return response()->json([
+                "code" => "USER_PLAN_NOT_ALLOWED",
+                "message" => "El plan del usuario no está permitido para esta operación"
+            ], 403);
+        }
     }
 }
