@@ -158,5 +158,6 @@
     "USER_INTEGER_ERROR": "The cuit parameter must be numerical.",
     "USER_EXPIRED_PLAN": "The plan is expired",
     "USER_ADDIN_NOT_EXIST": "The addin doesn't exist",
-    "USER_NOT_ALLOWED": "The user is not allowed to access this resource"
+    "USER_NOT_ALLOWED": "The user is not allowed to access this resource",
+    "USER_PLAN_NOT_ALLOWED": "The user plan is not allowed to access this resource"
 }

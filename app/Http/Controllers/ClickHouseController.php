@@ -7,6 +7,7 @@ use App\Http\Services\ClickHouseService;
 use App\Http\Services\JwtService;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Enums\Plans;
 use Illuminate\Http\Request;
 use Illuminate\Http\JsonResponse;
 use Exception;
@@ -88,6 +89,13 @@ class ClickHouseController extends Controller
         $jwt_decode = $jwt_service->decode($request->header('Authorization'));
 
         $this->validateUserPermissionsForReports($jwt_decode);
+
+        if (isset($jwt_decode->plan_id) && (
+            $jwt_decode->plan_id == Plans::Freemium->value || 
+            $jwt_decode->plan_id == Plans::Basic->value || 
+            $jwt_decode->plan_id == Plans::BasicNew->value)) {
+            throw new ContabiliumException('USER_PLAN_NOT_ALLOWED');
+        }
 
         try {
 
@@ -192,11 +200,18 @@ class ClickHouseController extends Controller
 
         $this->validateUserPermissionsForDashboard($jwt_decode);
 
+        if (isset($jwt_decode->plan_id) && (
+            $jwt_decode->plan_id == Plans::Freemium->value || 
+            $jwt_decode->plan_id == Plans::Basic->value || 
+            $jwt_decode->plan_id == Plans::BasicNew->value)) {
+            throw new ContabiliumException('USER_PLAN_NOT_ALLOWED');
+        }
+
         try {
 
             $filters = $request->filters ?? [];
 
-            $result = $this->clickHouseService->getPendingBillsForDashboard(
+            $result = $this->clickHouseService->getPendingBills(
                 $jwt_decode->userId,
             );
             

@@ -526,7 +526,13 @@ class DashboardService {
 
     public function getSavingBankView(int $user_id, int $id_saving_bank, string $db_country)
     {
-        return CajaView::on($db_country)->where('IDUsuario', $user_id)->where('IDCajas', $id_saving_bank)->get();
+        $yesterday = date('Y-m-d', strtotime('-1 day'));
+        
+        return CajaView::on($db_country)
+            ->where('IDUsuario', $user_id)
+            ->where('IDCajas', $id_saving_bank)
+            ->whereDate('Fecha', '<=', $yesterday)
+            ->get();
     }
 
     private function getRoles($additional_id, $db_country)

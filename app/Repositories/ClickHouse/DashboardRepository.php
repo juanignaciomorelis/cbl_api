@@ -778,7 +778,7 @@ class DashboardRepository extends ClickHouseRepository
      * @param array $filters
      * @return array
      */
-    public function getPendingBillsForDashboard(int $userId): array
+    public function getPendingBills(int $userId): array
     {
         try {
             $corte = date('Y-m-d H:i:s'); 

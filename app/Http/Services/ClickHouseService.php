@@ -187,10 +187,10 @@ class ClickHouseService
      * @param int $userId
      * @return array
      */
-    public function getPendingBillsForDashboard(int $userId): array
+    public function getPendingBills(int $userId): array
     {
         try {
-            $result = $this->dashboardRepository->getPendingBillsForDashboard($userId);
+            $result = $this->dashboardRepository->getPendingBills($userId);
             return $result;
         } catch (Exception $e) {
             Log::error('Error obteniendo facturas pendientes: ' . $e->getMessage(), [

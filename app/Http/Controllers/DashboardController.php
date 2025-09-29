@@ -7,6 +7,7 @@ use App\Http\Services\JwtService;
 use App\Http\Services\DashboardService;
 use App\Http\Requests\ReadNotificationRequest;
 use App\Http\Requests\ChangeTypeRequest;
+use App\Enums\Plans;
 
 class DashboardController extends Controller
 {
@@ -53,6 +54,13 @@ class DashboardController extends Controller
         $dashboard_service = new DashboardService();
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
+
+        if (isset($jwt_decode->plan_id) && (
+            $jwt_decode->plan_id == Plans::Freemium->value || 
+            $jwt_decode->plan_id == Plans::Basic->value || 
+            $jwt_decode->plan_id == Plans::BasicNew->value)) {
+            throw new ContabiliumException('USER_PLAN_NOT_ALLOWED');
+        }
 
         $savingBanks = ['savingBanks' => $dashboard_service->getSavingBanks(
             $jwt_decode->userId,
