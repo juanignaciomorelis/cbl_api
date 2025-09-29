@@ -235,26 +235,32 @@ class ClickHouseController extends Controller
 
     private function validateUserPermissionsForReports($jwt_decode)
     {
-        if (
-            ($jwt_decode->is_additional && 
-            $jwt_decode->user_type === "B" && 
-            !JWTAuth::hasRole([self::ROL_CUSTOMERS_SALES, self::ROL_PROVIDERS_SALES, self::ROL_REPORTS])) || 
-            $jwt_decode->user_type === "C"
-        ) {
+        // Si es usuario tipo C, no tiene permisos
+        if ($jwt_decode->user_type === "C") {
             throw new ContabiliumException('USER_NOT_ALLOWED');
-        } 
+        }
+        
+        // Si es usuario adicional tipo B, debe tener al menos uno de los roles requeridos
+        if ($jwt_decode->is_additional && $jwt_decode->user_type === "B") {
+            if (!JWTAuth::hasRole([self::ROL_CUSTOMERS_SALES, self::ROL_PROVIDERS_SALES, self::ROL_REPORTS])) {
+                throw new ContabiliumException('USER_NOT_ALLOWED');
+            }
+        }
     }
 
     private function validateUserPermissionsForDashboard($jwt_decode)
     {
-        if (
-            ($jwt_decode->is_additional && 
-            $jwt_decode->user_type === "B" && 
-            !JWTAuth::hasRole([self::ROL_CUSTOMERS_SALES])) || 
-            $jwt_decode->user_type === "C"
-        ) {
+        // Si es usuario tipo C, no tiene permisos
+        if ($jwt_decode->user_type === "C") {
             throw new ContabiliumException('USER_NOT_ALLOWED');
-        } 
+        }
+        
+        // Si es usuario adicional tipo B, debe tener el rol requerido
+        if ($jwt_decode->is_additional && $jwt_decode->user_type === "B") {
+            if (!JWTAuth::hasRole([self::ROL_CUSTOMERS_SALES])) {
+                throw new ContabiliumException('USER_NOT_ALLOWED');
+            }
+        }
     }
 
     private function validateUserPlan($jwt_decode)
