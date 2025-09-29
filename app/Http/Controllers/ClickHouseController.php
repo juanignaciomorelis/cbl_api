@@ -70,7 +70,7 @@ class ClickHouseController extends Controller
             $jwt_service = $this->mockJwtService();
             $jwt_decode = $jwt_service->decode($request->header('Authorization'));
 
-            $this->validateUserPermissionsForDashboard($jwt_decode);
+            $this->validateUserPermissionsForSales($jwt_decode);
 
             // No se requieren parámetros de fecha ya que usa automáticamente la semana anterior
             $result = $this->clickHouseService->getCustomersRanking(
@@ -158,7 +158,7 @@ class ClickHouseController extends Controller
             $jwt_service = $this->mockJwtService();
             $jwt_decode = $jwt_service->decode($request->header('Authorization'));
 
-            $this->validateUserPermissionsForDashboard($jwt_decode);
+            $this->validateUserPermissionsForSales($jwt_decode);
 
             $result = $this->clickHouseService->getUnitsSold(
                 $jwt_decode->userId
@@ -184,7 +184,7 @@ class ClickHouseController extends Controller
             $jwt_service = $this->mockJwtService();
             $jwt_decode = $jwt_service->decode($request->header('Authorization'));
 
-            $this->validateUserPermissionsForDashboard($jwt_decode);
+            $this->validateUserPermissionsForSales($jwt_decode);
 
             $result = $this->clickHouseService->getSales(
                 $jwt_decode->userId
@@ -210,7 +210,7 @@ class ClickHouseController extends Controller
             $jwt_service = $this->mockJwtService();
             $jwt_decode = $jwt_service->decode($request->header('Authorization'));
 
-            $this->validateUserPermissionsForDashboard($jwt_decode);
+            $this->validateUserPermissionsForSales($jwt_decode);
 
             $this->validateUserPlan($jwt_decode);
 
@@ -251,7 +251,7 @@ class ClickHouseController extends Controller
         }
     }
 
-    private function validateUserPermissionsForDashboard($jwt_decode)
+    private function validateUserPermissionsForSales($jwt_decode)
     {
         // Si es usuario tipo C, no tiene permisos
         if ($jwt_decode->user_type === "C") {
