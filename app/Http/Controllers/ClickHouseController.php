@@ -240,10 +240,13 @@ class ClickHouseController extends Controller
             throw new ContabiliumException('USER_NOT_ALLOWED');
         }
         
-        // Si es usuario adicional tipo B, debe tener al menos uno de los roles requeridos
+        // Si es usuario adicional tipo B, debe tener TODOS los roles requeridos
         if ($jwt_decode->is_additional && $jwt_decode->user_type === "B") {
-            if (!JWTAuth::hasRole([self::ROL_CUSTOMERS_SALES, self::ROL_PROVIDERS_SALES, self::ROL_REPORTS])) {
-                throw new ContabiliumException('USER_NOT_ALLOWED');
+            $requiredRoles = [self::ROL_CUSTOMERS_SALES, self::ROL_PROVIDERS_SALES, self::ROL_REPORTS];
+            foreach ($requiredRoles as $role) {
+                if (!JWTAuth::hasRole([$role])) {
+                    throw new ContabiliumException('USER_NOT_ALLOWED');
+                }
             }
         }
     }
