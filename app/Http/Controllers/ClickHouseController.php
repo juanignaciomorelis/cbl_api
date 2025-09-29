@@ -257,7 +257,7 @@ class ClickHouseController extends Controller
             $jwt_decode->plan_id == Plans::BasicNew->value)) {
             return response()->json([
                 "code" => "USER_PLAN_NOT_ALLOWED",
-                "message" => "El plan del usuario no está permitido para esta operación"
+                "message" => "The user plan is not allowed to access this resource"
             ], 403);
         }
     }
