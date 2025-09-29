@@ -40,6 +40,7 @@ use App\Repositories\Mssql\SalePointsAdditionalUsersRepository;
 use App\Repositories\Mssql\CajasUsuariosAdicionalesRepository;
 use App\Repositories\Mssql\InventoriesAdditionalUsersRepository;
 use App\Repositories\Mssql\AdminTasksRepository;
+use App\Providers\Addons\Facades\JWTAuth;
 
 // Repositories Mongo
 use App\Repositories\Mongo\LimitationsMongoRepository;
@@ -856,9 +857,12 @@ class UserService
         return false;
     }
     
-    public function showAddin($userId, $id)
+    public function showAddin($user, $id)
     {
-        $showAddin = (new UsuarioAddinRepository())->showAddin($userId, $id);
+        $country = JWTAuth::country();
+        $userId = is_object($user) ? $user->IDUsuario : $user;
+        
+        $showAddin = (new UsuarioAddinRepository($userId, $country))->showAddin($user, $id);
         
         if ($showAddin)
             return $showAddin;

@@ -3,6 +3,9 @@
 namespace App\Repositories\Mssql;
 
 use App\Enums\AddinsEnum;
+use App\Enums\AddinsEnumCL;
+use App\Enums\AddinsEnumUY;
+use App\Enums\AddinsEnumPY;
 use App\Models\Usuario;
 use App\Models\UsuarioAddin;
 use App\Utilities\DateParser;
@@ -20,6 +23,55 @@ class UsuarioAddinRepository
     {
         $this->userId = $userId;
         $this->country = $country;
+    }
+
+    private function getAddinEnumClass(): string
+    {
+        return match($this->country) {
+            'cl' => AddinsEnumCL::class,
+            'uy' => AddinsEnumUY::class,
+            'py' => AddinsEnumPY::class,
+            default => AddinsEnum::class
+        };
+    }
+
+    public function getRutCuitAddins(): array
+    {
+        return match($this->country) {
+            'cl' => [
+                AddinsEnumCL::TwoExtraRUTs,
+                AddinsEnumCL::FiveExtraRUTs,
+                AddinsEnumCL::OneExtraRUT,
+                AddinsEnumCL::PackCUITSadicionales
+            ],
+            'uy' => [
+                AddinsEnumUY::TwoExtraRUTs,
+                AddinsEnumUY::FiveExtraRUTs,
+                AddinsEnumUY::PackCUITSadicionales
+            ],
+            'py' => [
+                AddinsEnumPY::TwoExtraRUTs,
+                AddinsEnumPY::FiveExtraRUTs,
+                AddinsEnumPY::PackCUITSadicionales
+            ],
+            default => [
+                AddinsEnum::TwoExtraCUITs,
+                AddinsEnum::FiveExtraCUITs,
+                AddinsEnum::OneExtraCUIT
+            ]
+        };
+    }
+
+    public function hasCountRutCuitAddins(Usuario $user, DateTime $planEndDate): int
+    {
+        $rutCuitAddins = $this->getRutCuitAddins();
+        $totalCount = 0;
+
+        foreach ($rutCuitAddins as $addinEnum) {
+            $totalCount += $this->hasCountAddin($user, $addinEnum, $planEndDate, "CantCuits");
+        }
+
+        return $totalCount;
     }
 
     public function setUserAddin(int $idAddin): UsuarioAddin
@@ -41,14 +93,14 @@ class UsuarioAddinRepository
     /**
      * @throws \DateInvalidOperationException
      */
-    public function hasAddin(Usuario $user, AddinsEnum $addinsEnum, DateTime $planEndDate): bool
+    public function hasAddin(Usuario $user, $addinsEnum, DateTime $planEndDate): bool
     {
         $graceDays =  config($user->TieneDebitoAutomatico ? 'general.grace_days_debit' : 'general.grace_days');
         $now = new DateTime;
 
         $adjustedPlanEndDate = DateParser::subDays($planEndDate, $graceDays);
 
-        return UsuarioAddin::whereHas('usuario', function (Builder $query) {
+        return UsuarioAddin::on($this->country)->whereHas('usuario', function (Builder $query) {
             $query->whereNull('FechaBaja');
         })
             ->where('IDAddin', $addinsEnum->value)
@@ -62,32 +114,45 @@ class UsuarioAddinRepository
             ->exists();
     }
     
-    public function hasCountAddin(Usuario $user, AddinsEnum $addinsEnum, DateTime $planEndDate) : int
+    public function hasCountAddin(Usuario $user, $addinsEnum, DateTime $planEndDate, string $quantityColumn = '') : int
     {
         $graceDays = config($user->TieneDebitoAutomatico ? 'general.grace_days_debit' : 'general.grace_days');
         $now = new DateTime;
 
-        return UsuarioAddin::where('Activo', true)
-                ->where('IDAddin', $addinsEnum->value)
-                ->where('FechaDesde', '<=', $now)
+        // Determinar qué columna usar para la suma
+        $sumColumn = empty($quantityColumn) 
+            ? 'UsuarioAddins.Cantidad' 
+            : "Addins.{$quantityColumn}";
+
+        $query = UsuarioAddin::on($this->country)
+                ->where('UsuarioAddins.Activo', true)
+                ->where('UsuarioAddins.IDAddin', $addinsEnum->value)
+                ->where('UsuarioAddins.IDUsuario', $user->IDUsuario)
+                ->where('UsuarioAddins.FechaDesde', '<=', $now)
                 ->where(function($query) use ($now, $planEndDate, $graceDays) {
-                    $query->whereNull('FechaHasta')
-                            ->orWhere('FechaHasta', '>=', $now);
+                    $query->whereNull('UsuarioAddins.FechaHasta')
+                            ->orWhere('UsuarioAddins.FechaHasta', '>=', $now);
 
                     $datePlanEndDate = Carbon::parse($planEndDate);
                     $dateEndGraceDays = $datePlanEndDate->copy()->addDays($graceDays);
 
                     $query->orWhere(function($q) use ($datePlanEndDate, $dateEndGraceDays) {
-                        $q->where('FechaHasta', '>=', $datePlanEndDate)
-                          ->where('FechaHasta', '<=', $dateEndGraceDays);
+                        $q->where('UsuarioAddins.FechaHasta', '>=', $datePlanEndDate)
+                          ->where('UsuarioAddins.FechaHasta', '<=', $dateEndGraceDays);
                     });
-                })
-                ->sum('Cantidad');
+                });
+
+        // Solo hacer JOIN si necesitamos una columna de Addins
+        if (!empty($quantityColumn)) {
+            $query->join('Addins', 'UsuarioAddins.IDAddin', '=', 'Addins.IDAddin');
+        }
+
+        return $query->sum($sumColumn);
     }
 
     public function showAddin(Usuario $user, int $addinId)
     {
-        return UsuarioAddin::select(
+        return UsuarioAddin::on($this->country)->select(
                 'Addins.Titulo',
                 'UsuarioAddins.IDAddin',
                 'UsuarioAddins.FechaHasta',
@@ -96,8 +161,13 @@ class UsuarioAddinRepository
                 )
                 ->join('Addins', 'UsuarioAddins.IDAddin', '=', 'Addins.IDAddin')
                 ->where('UsuarioAddins.IDAddin', $addinId)
+                ->where('UsuarioAddins.IDUsuario', $user->IDUsuario)
                 ->where('UsuarioAddins.Activo', true)
-                ->where('UsuarioAddins.FechaHasta', '>=', Carbon::now())
+                ->where(function($query) {
+                    $now = Carbon::now();
+                    $query->whereNull('UsuarioAddins.FechaHasta')
+                          ->orWhere('UsuarioAddins.FechaHasta', '>=', $now);
+                })
                 ->orderBy('UsuarioAddins.FechaAlta')
                 ->first();
     }
