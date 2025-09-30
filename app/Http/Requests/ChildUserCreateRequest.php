@@ -40,9 +40,25 @@ class ChildUserCreateRequest extends FormRequest
     {
         $country = JWTAuth::country() ?? $this->input('country');
         
+        // Reglas específicas para CUIT/RUT/CI según país
+        $cuitRules = '';
+        switch ($country) {
+            case 'cl':
+                $cuitRules = 'required|digits_between:7,10';
+                break;
+            case 'uy':
+            case 'Uruguay':
+                $cuitRules = 'required|digits_between:8,12';
+                break;
+            default:
+                $cuitRules = 'required|integer|digits:11';
+                break;
+        }
+        
         // Reglas base comunes
         $rules = [
             'bussinesName' => 'required|string|max:128',
+            'cuit' => $cuitRules,
             'taxCategory' => [Rule::in(config('user.taxCategory')), 'required', 'string', 'max:5'],
             'personality' => [Rule::in(config('user.personality')), 'required', 'string', 'max:1'],
             'email' => 'required|string|email|max:128',
@@ -52,20 +68,6 @@ class ChildUserCreateRequest extends FormRequest
             'address' => 'required|string|max:100',
             'floor' => 'nullable|string|max:10'
         ];
-        
-        // Reglas específicas para CUIT/RUT/CI según país
-        switch ($country) {
-            case 'cl':
-                $rules['cuit'] = 'required|digits_between:7,10';
-                break;
-            case 'uy':
-            case 'Uruguay':
-                $rules['cuit'] = 'required|digits_between:8,12';
-                break;
-            default:
-                $rules['cuit'] = 'required|digits:11';
-                break;
-        }
         
         return $rules;
     }
