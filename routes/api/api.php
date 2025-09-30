@@ -114,3 +114,4 @@ Route::controller(QualityAssuranceController::class)->middleware(['auth','qa'])-
 });
 
 Route::get('/health', HealthCheckController::class);
+

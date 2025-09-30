@@ -212,6 +212,7 @@ return [
         App\Providers\JWTServiceProvider::class,
         App\Providers\InventaryServiceProvider::class,
         App\Providers\TransactionsServiceProvider::class,
+        App\Providers\ClickHouseServiceProvider::class,
         Maatwebsite\Excel\ExcelServiceProvider::class,
 
     ],
