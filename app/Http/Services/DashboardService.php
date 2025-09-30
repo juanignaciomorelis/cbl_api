@@ -23,6 +23,7 @@ use App\Repositories\Redis\expirationPlanPopUp;
 use App\Repositories\Mssql\MonedasRepository;
 use App\Http\Services\UserChangeTypeService;
 use App\Repositories\Mssql\CajasUsuariosAdicionalesRepository;
+use App\Domain\DTO\AccountSetupProgressDTO;
 use App\Http\Services\ClickHouseService;
 use DateInterval;
 use DateTime;
@@ -556,5 +557,132 @@ class DashboardService {
         }
         
         return  $moneda;
+    }
+
+    public function getAccountSetupProgress(int $user_id, string $user_type, string $db_country): AccountSetupProgressDTO
+    {
+        // Verificar si el usuario está en período de prueba
+        if (!$this->isUserInTrialPeriod($user_id, $db_country)) {
+            return new AccountSetupProgressDTO(
+                showWidget: false,
+                progress: 0,
+                steps: []
+            );
+        }
+
+        $progress = 0;
+
+        // Paso 1: Configurar cuenta (25%)
+        $accountConfigured = $this->isAccountConfigured($user_id, $db_country);
+        if ($accountConfigured) {
+            $progress += 25;
+        }
+
+        // Paso 2: Crear producto/servicio (25%)
+        $productCreated = $this->hasProductsOrServices($user_id, $db_country);
+        if ($productCreated) {
+            $progress += 25;
+        }
+
+        // Paso 3: Crear cliente (25%)
+        $clientCreated = $this->hasCustomers($user_id, $db_country);
+        if ($clientCreated) {
+            $progress += 25;
+        }
+
+        // Paso 4: Emitir primera factura (25%)
+        $firstInvoiceEmitted = $this->hasEmittedInvoice($user_id, $db_country);
+        if ($firstInvoiceEmitted) {
+            $progress += 25;
+        }
+
+        return new AccountSetupProgressDTO(
+            showWidget: true,
+            progress: $progress,
+            steps: [
+                'accountConfigured' => $accountConfigured,
+                'productCreated' => $productCreated,
+                'clientCreated' => $clientCreated,
+                'firstInvoiceEmitted' => $firstInvoiceEmitted
+            ]
+        );
+    }
+
+    private function isUserInTrialPeriod(int $user_id, string $db_country): bool
+    {
+        // Obtener el plan del usuario
+        $user = Usuario::on($db_country)->find($user_id);
+
+        if (!$user) {
+            return false;
+        }
+
+        $planRepository = new PlanesPagosRepository($user_id, $db_country);
+        $currentPlan = $planRepository->getCurrentPlan($user_id);
+
+        if (!$currentPlan) {
+            return false;
+        }
+
+        return $currentPlan->plan->Nombre === 'Prueba' || 
+               $currentPlan->plan->IDPlan === 6; // PLAN_PRUEBA = 6
+    }
+
+    private function isAccountConfigured(int $user_id, string $db_country): bool
+    {
+        $user = Usuario::on($db_country)->find($user_id);
+
+        if (!$user) {
+            return false;
+        }
+
+        $requiredFields = [
+            'RazonSocial' => $user->RazonSocial,
+            'CUIT' => $user->CUIT,
+            'Email' => $user->Email,
+            'CondicionIva' => $user->CondicionIva,
+            'Personeria' => $user->Personeria,
+            'FechaInicioActividades' => $user->FechaInicioActividades,
+            'IDProvincia' => $user->IDProvincia,
+            'IDCiudad' => $user->IDCiudad,
+            'Domicilio' => $user->Domicilio
+        ];
+
+        foreach ($requiredFields as $field => $value) {
+            if (empty($value)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function hasProductsOrServices(int $user_id, string $db_country): bool
+    {
+        $conceptsCount = \App\Models\Concept::on($db_country)
+            ->where('IDUsuario', $user_id)
+            ->count();
+
+        return $conceptsCount > 0;
+    }
+
+    private function hasCustomers(int $user_id, string $db_country): bool
+    {
+
+        $customersCount = \App\Models\Persona::on($db_country)
+            ->where('IDUsuario', $user_id)
+            ->count();
+
+        return $customersCount > 0;
+    }
+
+    private function hasEmittedInvoice(int $user_id, string $db_country): bool
+    {
+
+        $receiptsCount = \App\Models\Receipt::on($db_country)
+            ->where('IDUsuario', $user_id)
+            ->count();
+
+        return $receiptsCount > 0;
     }
 }
