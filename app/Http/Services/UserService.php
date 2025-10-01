@@ -859,9 +859,9 @@ class UserService
     public static function getMaxCompaniesByPlanAndCountry(int $planId, string $country): int
     {
         return match([$planId, $country]) {
-            [Plans::Full->value, 'ar'] => 3, // la padre y 2 hijas
-            [Plans::Full->value, 'cl'], [Plans::Full->value, 'uy'], [Plans::Full->value, 'py'] => 2, // la padre y 1 hija
-            [Plans::Pro->value, 'ar'] => 2, // la padre y 1 hija
+            [Plans::Full->value, 'ar'] => 2, // 2 hijas (sin contar la padre)
+            [Plans::Full->value, 'cl'], [Plans::Full->value, 'uy'], [Plans::Full->value, 'py'] => 1, // 1 hija
+            [Plans::Pro->value, 'ar'] => 1, // 1 hija
             default => 0
         };
     }
