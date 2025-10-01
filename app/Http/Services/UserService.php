@@ -53,6 +53,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
+use App\Enums\Plans;
 
 // Excepciones
 use App\Exceptions\ContabiliumException;
@@ -684,7 +685,7 @@ class UserService
                 throw new ContabiliumException('USER_CUIT_EXIST');
 
         if($this->exceedsCompanyLimit($payload->country, $payload->userId, $payload->parentId, $payload->planId))
-                throw new ContabiliumException('USER_COMPANY_LIMIT');
+                throw new ContabiliumException('LIMITATIONS_CUIT_MAX_USAGE');
 
         if(!City::on($payload->country)->where('IDCiudad', $payload->idCiudad)->first())
                 throw new ContabiliumException('USER_CITY_NOT_EXIST');
@@ -847,14 +848,22 @@ class UserService
     {
         if (!$parentId && $planId < 100) {
             $numCompanies = Usuario::on($country)->where('IDUsuarioPadre', $userId)->where('Activo', true)->get();
-            $NumberAuthorizedCompanies = Usuario::on($country)->where('IDUsuario', $userId)->where('Activo', true)
-                                         ->first()
-                                         ->CantidadEmpresas;
+            $NumberAuthorizedCompanies = self::getMaxCompaniesByPlanAndCountry($planId, $country);
 
             if ($numCompanies->count() >= (int)$NumberAuthorizedCompanies)
                 return true;
         }
         return false;
+    }
+
+    public static function getMaxCompaniesByPlanAndCountry(int $planId, string $country): int
+    {
+        return match([$planId, $country]) {
+            [Plans::Full->value, 'ar'] => 3, // la padre y 2 hijas
+            [Plans::Full->value, 'cl'], [Plans::Full->value, 'uy'], [Plans::Full->value, 'py'] => 2, // la padre y 1 hija
+            [Plans::Pro->value, 'ar'] => 2, // la padre y 1 hija
+            default => 0
+        };
     }
     
     public function showAddin($user, $id)

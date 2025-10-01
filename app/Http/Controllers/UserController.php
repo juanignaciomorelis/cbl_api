@@ -187,16 +187,7 @@ class UserController extends Controller
     
     public function hasAddins()
     {
-        $hasAddin = true;
-
-        if ($this->hasAddinOrLimitation()) {
-            $userService = new UserService();
-            $createChildUser = $userService->exceedsCompanyLimit(JWTAuth::country(), JWTAuth::id(), JWTAuth::parentId(), JWTAuth::plan());
-
-            if ($createChildUser) $hasAddin = false;
-        } else {
-            $hasAddin = false;
-        }
+        $hasAddin = $this->hasAddinOrLimitation();
 
         return response()->json(['hasAddin' => $hasAddin])->setStatusCode(200);
     }

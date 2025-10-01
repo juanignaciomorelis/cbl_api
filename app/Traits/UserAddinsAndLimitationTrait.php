@@ -8,6 +8,7 @@ use App\Enums\Plans;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Exceptions\ContabiliumException;
 use App\Models\Usuario;
+use App\Http\Services\UserService;
 
 trait UserAddinsAndLimitationTrait
 {
@@ -18,11 +19,10 @@ trait UserAddinsAndLimitationTrait
         $country = JWTAuth::country();
         $addin = new UsuarioAddinRepository(JWTAuth::id(), $country);
         
-        // Contar todos los addins relacionados con RUTs/CUITs según el país
-        $addinsCount = $addin->hasCountRutCuitAddins(JWTAuth::user(), JWTAuth::planEndDate());
+        $addinsCount = $addin->countRutCuitAddins(JWTAuth::user(), JWTAuth::planEndDate());
         
         if ($planId < 100) {
-            $maxCompanies = $this->getMaxCompaniesByPlanAndCountry($planId, $country);
+            $maxCompanies = UserService::getMaxCompaniesByPlanAndCountry($planId, $country);
             
             $maxCompaniesWithAddins = $maxCompanies + $addinsCount;
             
@@ -42,13 +42,5 @@ trait UserAddinsAndLimitationTrait
         return $cuitLimitation['totals'] < $limitationAndAddins;
     }
 
-    private function getMaxCompaniesByPlanAndCountry(int $planId, string $country): int
-    {
-        return match([$planId, $country]) {
-            [Plans::Full->value, 'ar'] => 3,
-            [Plans::Full->value, 'cl'], [Plans::Full->value, 'uy'], [Plans::Full->value, 'py'] => 2,
-            [Plans::Pro->value, 'ar'] => 2,
-            default => 0
-        };
-    }
+    
 }

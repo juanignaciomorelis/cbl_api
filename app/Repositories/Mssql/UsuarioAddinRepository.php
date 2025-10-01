@@ -62,16 +62,36 @@ class UsuarioAddinRepository
         };
     }
 
-    public function hasCountRutCuitAddins(Usuario $user, DateTime $planEndDate): int
+    public function countRutCuitAddins(Usuario $user, DateTime $planEndDate): int
     {
         $rutCuitAddins = $this->getRutCuitAddins();
-        $totalCount = 0;
+        $addinIds = array_map(fn($addin) => $addin->value, $rutCuitAddins);
+        
+        $graceDays = config($user->TieneDebitoAutomatico ? 'general.grace_days_debit' : 'general.grace_days');
+        $now = new DateTime;
+        $adjustedPlanEndDate = DateParser::subDays($planEndDate, $graceDays);
 
-        foreach ($rutCuitAddins as $addinEnum) {
-            $totalCount += $this->hasCountAddin($user, $addinEnum, $planEndDate, "CantCuits");
-        }
+        $totalCount = UsuarioAddin::on($this->country)
+            ->join('Addins', 'UsuarioAddins.IDAddin', '=', 'Addins.IDAddin')
+            ->where('UsuarioAddins.Activo', true)
+            ->whereIn('UsuarioAddins.IDAddin', $addinIds)
+            ->where('UsuarioAddins.IDUsuario', $user->IDUsuario)
+            ->where('UsuarioAddins.FechaDesde', '<=', $now)
+            ->where(function($query) use ($now, $planEndDate, $graceDays) {
+                $query->whereNull('UsuarioAddins.FechaHasta')
+                        ->orWhere('UsuarioAddins.FechaHasta', '>=', $now);
 
-        return $totalCount;
+                $datePlanEndDate = Carbon::parse($planEndDate);
+                $dateEndGraceDays = $datePlanEndDate->copy()->addDays($graceDays);
+
+                $query->orWhere(function($q) use ($datePlanEndDate, $dateEndGraceDays) {
+                    $q->where('UsuarioAddins.FechaHasta', '>=', $datePlanEndDate)
+                      ->where('UsuarioAddins.FechaHasta', '<=', $dateEndGraceDays);
+                });
+            })
+            ->sum(DB::raw('Addins.CantCuits * UsuarioAddins.Cantidad'));
+
+        return (int) $totalCount;
     }
 
     public function setUserAddin(int $idAddin): UsuarioAddin
@@ -114,40 +134,28 @@ class UsuarioAddinRepository
             ->exists();
     }
     
-    public function hasCountAddin(Usuario $user, $addinsEnum, DateTime $planEndDate, string $quantityColumn = '') : int
+    public function hasCountAddin(Usuario $user, AddinsEnum $addinsEnum, DateTime $planEndDate) : int
     {
         $graceDays = config($user->TieneDebitoAutomatico ? 'general.grace_days_debit' : 'general.grace_days');
         $now = new DateTime;
 
-        // Determinar qué columna usar para la suma
-        $sumColumn = empty($quantityColumn) 
-            ? 'UsuarioAddins.Cantidad' 
-            : "Addins.{$quantityColumn}";
-
-        $query = UsuarioAddin::on($this->country)
-                ->where('UsuarioAddins.Activo', true)
-                ->where('UsuarioAddins.IDAddin', $addinsEnum->value)
-                ->where('UsuarioAddins.IDUsuario', $user->IDUsuario)
-                ->where('UsuarioAddins.FechaDesde', '<=', $now)
+        return UsuarioAddin::where('Activo', true)
+                ->where('IDAddin', $addinsEnum->value)
+                ->whereNull('FechaBaja')
+                ->where('FechaDesde', '<=', $now)
                 ->where(function($query) use ($now, $planEndDate, $graceDays) {
-                    $query->whereNull('UsuarioAddins.FechaHasta')
-                            ->orWhere('UsuarioAddins.FechaHasta', '>=', $now);
+                    $query->whereNull('FechaHasta')
+                            ->orWhere('FechaHasta', '>=', $now);
 
                     $datePlanEndDate = Carbon::parse($planEndDate);
                     $dateEndGraceDays = $datePlanEndDate->copy()->addDays($graceDays);
 
                     $query->orWhere(function($q) use ($datePlanEndDate, $dateEndGraceDays) {
-                        $q->where('UsuarioAddins.FechaHasta', '>=', $datePlanEndDate)
-                          ->where('UsuarioAddins.FechaHasta', '<=', $dateEndGraceDays);
+                        $q->where('FechaHasta', '>=', $datePlanEndDate)
+                          ->where('FechaHasta', '<=', $dateEndGraceDays);
                     });
-                });
-
-        // Solo hacer JOIN si necesitamos una columna de Addins
-        if (!empty($quantityColumn)) {
-            $query->join('Addins', 'UsuarioAddins.IDAddin', '=', 'Addins.IDAddin');
-        }
-
-        return $query->sum($sumColumn);
+                })
+                ->sum('Cantidad');
     }
 
     public function showAddin(Usuario $user, int $addinId)
