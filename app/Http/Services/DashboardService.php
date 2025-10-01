@@ -685,4 +685,87 @@ class DashboardService {
 
         return $receiptsCount > 0;
     }
+
+    public function getPendingPaymentModal(int $user_id, string $db_country): array
+    {
+        $result = [
+            'show' => false,
+            'plan' => ''
+        ];
+
+        try {
+            // Obtener el usuario para verificar si tiene débito automático
+            $user = Usuario::on($db_country)->find($user_id);
+            
+            if (!$user || !$user->TieneDebitoAutomatico) {
+                return $result;
+            }
+
+            // Obtener fecha actual
+            $hoy = new DateTime();
+            $hasta = env('DAYS_GRACE_DEBIT', 14);
+
+            // Verificar si la fecha actual está entre el día 2 y el día configurado
+            if ($hoy->format('j') < 2 || $hoy->format('j') > $hasta) {
+                return $result;
+            }
+
+            $planActual = $this->getUltimoPlanAceptado($user_id, $db_country);
+
+            if (!$planActual || $planActual->FechaFinPlan >= $hoy->format('Y-m-d H:i:s')) {
+                return $result;
+            }
+
+            $primerDiaMesActual = new DateTime($hoy->format('Y-m-01 00:00:00'));
+
+            $existeContrato = \App\Models\Contrato::on($db_country)
+                ->where('IDUsuario', $user_id)
+                ->where('EstadoContrato', 'P')
+                ->where('FechaAlta', $primerDiaMesActual->format('Y-m-d H:i:s'))
+                ->orderBy('FechaAlta', 'desc')
+                ->first();
+
+            if ($existeContrato) {
+                $planName = $this->getPlanName($existeContrato->IDPlan);
+                
+                $result = [
+                    'show' => true,
+                    'plan' => $planName
+                ];
+            }
+
+            return $result;
+
+        } catch (\Exception $e) {
+            throw new \Exception($e->getMessage(), 400);
+        }
+    }
+
+    private function getUltimoPlanAceptado(int $user_id, string $db_country)
+    {
+        // Obtener el último plan con estado "Aceptado" (equivalente a CheckoutCommon.ObtenerUltimoPlanAceptado())
+        return PlanesPagos::on($db_country)
+            ->where('IDUsuario', $user_id)
+            ->where('Estado', 'Aceptado')
+            ->orderBy('IDPlanesPagos', 'desc')
+            ->first();
+    }
+
+    private function getPlanName(int $planId): string
+    {
+        // Mapeo de IDs de plan a nombres (ajustar según los planes disponibles)
+        $planNames = [
+            1 => 'Basic',
+            2 => 'Standard', 
+            3 => 'Premium',
+            4 => 'Enterprise',
+            5 => 'Trial',
+            6 => 'Prueba'
+        ];
+
+        $planName = $planNames[$planId] ?? 'Plan' . $planId;
+        
+        // Remover "New" del nombre si existe (como en el código C#)
+        return str_replace('New', '', $planName);
+    }
 }

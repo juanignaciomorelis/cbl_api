@@ -16,6 +16,10 @@ class ClickHouseRepository
         try {
             $config = config('database.connections.clickhouse');
             
+            if (!$config) {
+                throw new \Exception('ClickHouse configuration not found');
+            }
+            
             $this->clickhouse = new Client([
                 'host' => $config['host'],
                 'port' => $config['port'],

@@ -250,6 +250,19 @@ class DashboardController extends Controller
 
         return response()->json($setupProgress->toArray(), 200);
     }
+
+    public function getPendingPaymentModal(Request $request) {
+        $dashboardService = new DashboardService();
+        $jwtService = $this->mockJwtService();
+        $jwtDecode = $jwtService->decode($request->header('Authorization'));
+
+        $modalData = $dashboardService->getPendingPaymentModal(
+            $jwtDecode->userId,
+            $jwtDecode->country
+        );
+
+        return response()->json($modalData, 200);
+    }
     
     private function mockJwtService()
     {
