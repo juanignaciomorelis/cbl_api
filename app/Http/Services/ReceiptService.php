@@ -456,9 +456,7 @@ class ReceiptService extends Service
 
         $this->handleStockModification($isNew, $stockService, $user, $invoiceDTO, $invoice, $stockModified);
 
-        return throw new Exception('Error al procesar la factura');
-
-        //return $invoice;
+        return $invoice;
     }
 
     private function handleStockModification(
