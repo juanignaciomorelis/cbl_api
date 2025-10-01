@@ -279,7 +279,7 @@ class DashboardRepository extends ClickHouseRepository
                 ANY LEFT JOIN (
                     SELECT IDPersona, RazonSocial
                     FROM Personas
-                    WHERE IDUsuario = 3385
+                    WHERE IDUsuario = V_IDUsuario
                 ) AS p ON c.IDPersona = p.IDPersona
                 WHERE
                     cd.IDUsuario = V_IDUsuario
@@ -646,11 +646,22 @@ class DashboardRepository extends ClickHouseRepository
     {
         // TODO: Implementar consulta a ClickHouse
         // Por ahora retorna datos mock para validar la estructura
-        return [
-            "salesVat" => 28500.50,
-            "buysVat" => 12000.25,
-            "totalVat" => 16500.25
-        ];
+        
+        if ($currentMonth) {
+            // Datos para el mes actual
+            return [
+                "salesVat" => 28500.50,
+                "buysVat" => 12000.25,
+                "totalVat" => 16500.25
+            ];
+        } else {
+            // Datos para período diferente (año completo, trimestre, etc.)
+            return [
+                "salesVat" => 125000.75,
+                "buysVat" => 45000.30,
+                "totalVat" => 80000.45
+            ];
+        }
     }
 
     /**
