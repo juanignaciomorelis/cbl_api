@@ -374,6 +374,18 @@ class DashboardRepository extends ClickHouseRepository
     {
         try {
 
+            // $currencyQuery = "
+            //     SELECT 
+            //         m.IDMoneda as idCurrency,
+            //         m.IDMonedaBase as idCurrencyBase,
+            //         mb.CodigoMoneda as curencySymbol
+            //     FROM Monedas m
+            //     LEFT JOIN MonedasBase mb ON m.IDMonedaBase = mb.IDMonedaBase
+            //     WHERE m.IDUsuario = {user_id:UInt32} 
+            //     AND m.PorDefecto = 1
+            //     LIMIT 1
+            // ";
+
             $currencyQuery = "
                 SELECT 
                     m.IDMoneda as idCurrency,
@@ -382,7 +394,7 @@ class DashboardRepository extends ClickHouseRepository
                 FROM Monedas m
                 LEFT JOIN MonedasBase mb ON m.IDMonedaBase = mb.IDMonedaBase
                 WHERE m.IDUsuario = {user_id:UInt32} 
-                AND m.PorDefecto = 1
+                AND m.Activa = 1
                 LIMIT 1
             ";
 
