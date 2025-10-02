@@ -47,6 +47,8 @@ class ConceptsRepository {
 
         $query->when($queryParams["heading"] ?? null, fn($q) => $q->where('IDRubro', $queryParams["heading"]));
 
+        $query->when(isset($queryParams["salesVisible"]), fn($q) => $q->where('Visible', $queryParams["salesVisible"]));
+
         $query->when(!Arr::exists($queryParams,'select') ,
             fn($q) => $q->with(array_merge($mandatoryRelations, ['combo']))
         );
