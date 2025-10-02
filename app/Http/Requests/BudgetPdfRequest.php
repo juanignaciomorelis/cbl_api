@@ -64,7 +64,7 @@ class BudgetPdfRequest extends FormRequest
 
             // Validaciones para los budgets
             'budgets' => 'required|array',
-            'budgets.*.quantity' => 'required|numeric|min:1|decimal:0,4',
+            'budgets.*.quantity' => 'required|numeric|min:0|decimal:0,4',
             'budgets.*.description' => 'required|string|max:500',
             'budgets.*.unitPrice' => 'required|numeric|decimal:0,3',
             'budgets.*.code' => 'nullable|string|max:50',
