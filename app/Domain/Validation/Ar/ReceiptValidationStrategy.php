@@ -10,7 +10,6 @@ use App\Enums\ModeTypeEnum;
 use App\Enums\ReceiptTypeEnum;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ValidationErrorProcessingException;
-use App\Models\Persona;
 use App\Models\Receipt;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
@@ -29,6 +28,7 @@ use App\Rules\Receipt\HasEnabledInventory;
 use App\Rules\Receipt\HasEnabledSalePoint;
 use App\Rules\Receipt\NoCreditNoteAssociated;
 use App\Rules\Receipt\NotAnotherSellerRule;
+use App\Rules\Receipt\ReceiptTypeAndModeValidatorRule;
 use App\Rules\Receipt\ReceiptValidationRule;
 use App\Rules\Receipt\ValidAdditionalUserRule;
 use App\Rules\Receipt\ValidateAssociatedReceiptFormat;
@@ -46,7 +46,6 @@ use App\Rules\Receipt\ValidDocumentNumber;
 use App\Rules\Receipt\ValidInventory;
 use App\Rules\Receipt\ValidJurisdiction;
 use App\Rules\Receipt\ValidReceiptDate;
-use App\Rules\Receipt\ReceiptTypeAndModeValidatorRule;
 use App\Rules\Receipt\ValidReceiptSequenceRule;
 use App\Rules\StrictNumeric;
 use App\Traits\AssociatedReceiptTrait;
@@ -54,7 +53,6 @@ use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 class ReceiptValidationStrategy implements ReceiptValidationInterface
 {
@@ -393,32 +391,12 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     public function prepareForValidation(FormRequest $request): void
     {
         if ($request->isMethod('PUT')) {
-            $request->merge([
-                'id' => $request->route('receipt'),
-            ]);
+            $request->merge(['id' => $request->route('receipt')]);
         }
 
-        $originalInventoryId = $request->has('inventoryId') ? $request->input('inventoryId') : null;
+        $request->merge($this->getMergedFields($request));
 
-        $request->merge([
-            'originalInventoryId' => $originalInventoryId,
-            'issue' => $request->input('issue') ?? false,
-            'saleOrderId' => $request->input('saleOrderId') === 0 ? null : $request->input('saleOrderId'),
-            'jurisdictionId' => $request->input('jurisdictionId') === 0 ? null : $request->input('jurisdictionId'),
-            'sellerId' => $request->input('sellerId') === 0 ? null : $request->input('sellerId'),
-            'typeReceipt' => strtoupper($request->input('typeReceipt')),
-            'mode' => !$request->has('mode') && ReceiptTypeEnum::isCotOrNct($request->input('typeReceipt'))
-                ? "O"
-                : strtoupper($request->input('mode')),
-            'exchangeRate' => is_string($request->input('exchangeRate')) ? (float)$request->input('exchangeRate') : $request->input('exchangeRate'),
-            'fceMiPYME' => $request->input('fceMiPYME') ?? false,
-        ]);
-
-        if ($request->has('person')) {
-            $request->merge([
-                'person.documentType' => strtoupper($request->input('person.documentType')),
-            ]);
-        }
+        $this->mergePersonFields($request);
 
         $this->receiptDetailValidation->prepareForValidation($request);
         $this->receiptTaxesValidation->prepareForValidation($request);
@@ -462,6 +440,37 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     public function setDto(InvoiceDTOInterface $dto): void
     {
         $this->invoiceDTO = $dto;
+    }
+
+    private function getMergedFields(FormRequest $request): array
+    {
+        return [
+            'originalInventoryId' => $request->input('inventoryId'),
+            'issue' => $request->input('issue', false),
+            'saleOrderId' => $request->input('saleOrderId') === 0 ? null : $request->input('saleOrderId'),
+            'jurisdictionId' => $request->input('jurisdictionId') === 0 ? null : $request->input('jurisdictionId'),
+            'sellerId' => $request->input('sellerId') === 0 ? null : $request->input('sellerId'),
+            'typeReceipt' => strtoupper($request->input('typeReceipt')),
+            'mode' => !$request->has('mode') && ReceiptTypeEnum::isCotOrNct($request->input('typeReceipt'))
+                ? "O"
+                : strtoupper($request->input('mode')),
+            'exchangeRate' => is_string($request->input('exchangeRate')) ? (float)$request->input('exchangeRate') : $request->input('exchangeRate'),
+            'fceMiPYME' => $request->input('fceMiPYME', false),
+        ];
+    }
+
+    private function mergePersonFields(FormRequest $request): void
+    {
+        if ($request->has('personId')) {
+            $request->merge([
+                'person.documentType' => $this->invoiceDTO->getPerson()?->TipoDocumento,
+                'person.documentNumber' => $this->invoiceDTO->getPerson()?->NumeroDocumento,
+            ]);
+        } else {
+            $request->merge([
+                'person.documentType' => strtoupper($request->input('person.documentType')),
+            ]);
+        }
     }
 
     private function createExistsRule(string $table, string $column, array $conditions = []): \Illuminate\Validation\Rules\Exists
@@ -564,7 +573,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
     {
         $personVatCondition = empty($data['personId']) || !ctype_digit($data['personId'])
             ? Arr::get($data, 'person.ivaCondition')
-            : Persona::find($data['personId'])?->CondicionIva;
+            : $this->invoiceDTO->getPerson()?->CondicionIva;
         return [
             'required',
             'bail',

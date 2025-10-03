@@ -4,11 +4,10 @@ namespace App\Domain\DTO;
 
 use App\Enums\ChannelEnum;
 use App\Enums\ModeTypeEnum;
-use App\Models\CondicionesVenta;
+use App\Models\Persona;
 use App\Models\Receipt;
 use App\Models\SaleCondition;
 use DateTime;
-use Illuminate\Database\Eloquent\Collection;
 
 interface InvoiceDTOInterface
 {
@@ -54,6 +53,8 @@ interface InvoiceDTOInterface
     public function getAmountNotRecorded(): float;
     public function isCancelInSameCurrency(): bool;
     public function getPersonId(): ?int;
+
+    public function getPerson(): ?Persona;
     public function getNumber(): ?string;
 
     //other methods

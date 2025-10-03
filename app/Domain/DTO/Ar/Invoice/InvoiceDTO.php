@@ -21,7 +21,6 @@ use App\Repositories\Mssql\PuntosDeVentaRepository;
 use App\Traits\ExchangeRateTrait;
 use App\Utilities\DateParser;
 use DateTime;
-use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Throwable;
 
@@ -111,7 +110,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         private readonly bool            $isMultiCurrency = false,
         private ?Receipt                 $receipt = null,
         private readonly ?SaleCondition  $salesConditionModel = null,
-        private readonly ?Persona        $person,
+        private ?Persona $person,
         private readonly array           $payload = [],
         private readonly ?ReceiptHandler $receiptHandler = null,
         private readonly ?VATCalculator  $vatCalculator = null
@@ -297,6 +296,11 @@ class InvoiceDTO implements InvoiceDTOInterface
     public function getPersonId(): ?int
     {
         return $this->personId;
+    }
+
+    public function getPerson(): ?Persona
+    {
+        return $this->person;
     }
 
     public function getReceipt(): ?Receipt
@@ -573,8 +577,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->currencyId = $payload['currencyId'] ?? self::DEFAULT_CURRENCY_ID;
         $this->exchangeRate = $this->getUpdatedExchangeRate(
             $this->id,
-            $this->user->IDUsuario,
-            isset($payload['exchangeRate']) ? (float) $payload['exchangeRate'] : null,
+            isset($payload['exchangeRate']) ? (float)$payload['exchangeRate'] : null,
             $payload['currencyId'] ?? null,
             $this->receipt?->TipoDeCambio ?? null,
             $this->isMultiCurrency
@@ -594,7 +597,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->integrationId = $payload['integrationId'] ?? null;
         $this->userHigh = !$receiptId ? (!empty($loggedAdditionalUser) ? $loggedAdditionalUser->Email : $this->user->Email) : null;
         $this->userModify = $receiptId ? (!empty($loggedAdditionalUser) ? $loggedAdditionalUser->Email : $this->user->Email) : null;
-        $this->inventoryId = !empty($payload['inventoryId']) && is_numeric($payload['inventoryId']) ? (int) $payload['inventoryId'] : null;
+        $this->inventoryId = !empty($payload['inventoryId']) && is_numeric($payload['inventoryId']) ? (int)$payload['inventoryId'] : null;
         $this->remittanceNumber = $payload['remittanceNumber'] ?? null;
         $this->purchaseOrderNumber = $payload['purchaseOrderNumber'] ?? null;
         $this->additionalUserId = $additionalUserId;

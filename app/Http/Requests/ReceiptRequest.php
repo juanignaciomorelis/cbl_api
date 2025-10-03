@@ -75,20 +75,20 @@ class ReceiptRequest extends FormRequest
     {
         throw_if(empty($this->all()), new ContabiliumException('REQUEST_EMPTY'));
         $user = JWTAuth::user();
-        $this->validationStrategy = ReceiptValidationStrategyFactory::create(
-            $user,
-            JWTAuth::emailJwt(),
-            JWTAuth::country(),
-            JWTAuth::isMultiCurrency(),
-            null
-        );
-        $this->validationStrategy->prepareForValidation($this);
         $this->invoiceDTO = ReceiptStrategyFactory::createFromArray(
             $this->only($this->getFields()),
             $user,
             JWTAuth::country(),
             JWTAuth::isMultiCurrency(),
         );
+        $this->validationStrategy = ReceiptValidationStrategyFactory::create(
+            $user,
+            JWTAuth::emailJwt(),
+            JWTAuth::country(),
+            JWTAuth::isMultiCurrency(),
+            $this->invoiceDTO
+        );
+        $this->validationStrategy->prepareForValidation($this);
         $this->validationStrategy->setDto($this->invoiceDTO);
     }
 

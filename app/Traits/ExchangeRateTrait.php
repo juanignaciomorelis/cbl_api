@@ -2,9 +2,7 @@
 
 namespace App\Traits;
 
-use App\Models\Usuario;
 use App\Repositories\Mssql\CurrencyRepository;
-use App\Repositories\Mssql\UserRepository;
 
 trait ExchangeRateTrait
 {
@@ -12,7 +10,6 @@ trait ExchangeRateTrait
      * Retrieves the updated exchange rate for the user
      *
      * @param int|null $id
-     * @param int $userId
      * @param float|null $exchangeRate
      * @param int|null $currencyId
      * @param float|null $previousExchangeRate
@@ -21,7 +18,6 @@ trait ExchangeRateTrait
      */
     public function getUpdatedExchangeRate(
         ?int $id,
-        int $userId,
         ?float $exchangeRate,
         ?int $currencyId,
         ?float $previousExchangeRate,
@@ -37,7 +33,7 @@ trait ExchangeRateTrait
             return $defaultExchangeRate;
         }
 
-        if (resolve(CurrencyRepository::class)->isActiveCurrency($userId, $currencyId)) {
+        if (resolve(CurrencyRepository::class)->isActiveCurrency($currencyId)) {
             return $exchangeRate;
         }
 
