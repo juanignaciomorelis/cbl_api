@@ -45,11 +45,10 @@ class CurrencyRepository extends Currency{
     /**
      * Checks if the currency is active for the given user.
      *
-     * @     * @param int $userId The ID of the user.
      * @param int $currencyId The ID of the currency.
      * @return bool Returns true if the currency is active for the user, false otherwise.
      */
-    public function isActiveCurrency(int $userId, int $currencyId): bool
+    public function isActiveCurrency(int $currencyId): bool
     {
         return Currency::where('IDMoneda', $currencyId)
         ->where('Activa', true)
