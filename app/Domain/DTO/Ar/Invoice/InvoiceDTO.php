@@ -389,7 +389,7 @@ class InvoiceDTO implements InvoiceDTOInterface
     {
         return $this->calculator->calculateTotal(
             $this->getVAT(),
-            $this->getSubTotalWithVAT(),
+            $this->getSubTotal(),
             $this->getAmountNotRecorded(),
             $this->getVATPerception(),
             $this->getPerceptionIIBB(),
