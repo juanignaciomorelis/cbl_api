@@ -64,7 +64,7 @@ class BudgetPdfRequest extends FormRequest
 
             // Validaciones para los budgets
             'budgets' => 'required|array',
-            'budgets.*.quantity' => 'required|numeric|min:1|decimal:0,4',
+            'budgets.*.quantity' => 'required|numeric|min:0|decimal:0,4',
             'budgets.*.description' => 'required|string|max:500',
             'budgets.*.unitPrice' => 'required|numeric|decimal:0,3',
             'budgets.*.code' => 'nullable|string|max:50',
@@ -74,10 +74,10 @@ class BudgetPdfRequest extends FormRequest
             // Validaciones para el footer
             'footer' => 'required|array',
             'footer.currencySymbol' => 'required|string|max:50',
-            'footer.netAmount' => 'required|numeric|min:0|decimal:0,3',
-            'footer.nonTaxed' => 'required|numeric|min:0|decimal:0,3',
-            'footer.ivaAmount' => 'required|numeric|min:0|decimal:0,3',
-            'footer.total' => 'required|numeric|min:0|decimal:0,3',
+            'footer.netAmount' => 'required|numeric|decimal:0,3',
+            'footer.nonTaxed' => 'required|numeric|decimal:0,3',
+            'footer.ivaAmount' => 'required|numeric|decimal:0,3',
+            'footer.total' => 'required|numeric|decimal:0,3',
             'footer.observations' => 'nullable|string|max:500',
             'footer.exchangeRate' => 'nullable|numeric|decimal:0,3',
             'footer.currencyId' => 'nullable|integer',

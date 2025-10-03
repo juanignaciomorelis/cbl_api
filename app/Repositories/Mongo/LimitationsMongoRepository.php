@@ -26,6 +26,14 @@ class LimitationsMongoRepository {
         $this->date = date('Y-m');
     }
 
+    /*
+     * Este metodo sirve para traer una limitacion forzando un usuario, por ejemplo usuario empresa hija
+     */
+    public function getLimitationWithUserId($userId = null)
+    {
+        return $query = UserLimitations::where([['userId', $userId ?? $this->userId],['country', $this->country]])->first();
+    }
+
     public function getLimitations($created = false, $onlyUser = false) {
         $id = $this->parentId ?? $this->userId;
         $this->relatedUses = [];
@@ -40,8 +48,10 @@ class LimitationsMongoRepository {
             $getUser->refresh();
         }
 
-        $query = UserLimitations::where([['userId', (int)$id],['country', $this->country]])
-        ->orWhere('parentId', (int)$id)
+        $query = UserLimitations::where(function($q) use ($id) {
+            $q->where([['userId', (int)$id], ['country', $this->country]])
+            ->orWhere([['parentId', (int)$id], ['country', $this->country]]);
+        })
         ->whereNull('inactive');
         
         //Si solo hay un objeto lo retorno
@@ -80,7 +90,7 @@ class LimitationsMongoRepository {
         return $getUser;
     }
     
-    public function addLimitationUsage(string $limitation, $planId, int $usage = 1, $changeTotal = false){
+    public function addLimitationUsage(string $limitation, int $planId, int $usage = 1, bool $changeTotal = false, bool $isChildUserCreate = false){
         //Se agrega una validación para evitar que actualice si no es freemium
         if (!$changeTotal && !isset(config('limitations.plans')[$planId])) return 200;
         
@@ -98,7 +108,7 @@ class LimitationsMongoRepository {
             else $relatedUses = $this->relatedUses[$limitation]['totals'] ?? 0;
 
             //Verifico que no este pasado del maximo
-            throw_if(($relatedUses > $limitations[$limitation]['max']) && !$changeTotal, new ContabiliumException("LIMITATIONS_MAX_USAGE"));
+            throw_if(!$isChildUserCreate && ($relatedUses > $limitations[$limitation]['max']) && !$changeTotal, new ContabiliumException("LIMITATIONS_MAX_USAGE"));
 
             //Quito la cantidad actual a los usos relacionados
             if ($isMonthly) $relatedUses = $relatedUses - $limitations[$limitation]['totals'][$this->date];
@@ -115,7 +125,7 @@ class LimitationsMongoRepository {
         //Validacion para no pasarnos del maximo
         $count = $isMonthly ? $limitations[$limitation]['totals'][$this->date] : $limitations[$limitation]['totals'];
         $count = $relatedUses + $count;
-        throw_if(($count > $limitations[$limitation]['max']) && !$changeTotal, new ContabiliumException("LIMITATIONS_MAX_USAGE"));
+        throw_if(!$isChildUserCreate && ($count > $limitations[$limitation]['max']) && !$changeTotal, new ContabiliumException("LIMITATIONS_MAX_USAGE"));
 
         $query->limitations = $limitations;
 
@@ -155,6 +165,10 @@ class LimitationsMongoRepository {
         $parentId = $userId ? $this->userId : $this->parentId;
 
         $limitations['cuits']['totals'] = $parentId ? 0 : 1;
+        
+        //Nos aseguramos de que si es una empresa padre no ponga el cuit en 0
+        if (!is_null($userId) && $userId == $this->userId) $limitations['cuits']['totals'] = 1;
+
         $limitations['salesPoints']['totals'] = 1;
 
         $object = UserLimitations::create(
@@ -311,17 +325,21 @@ class LimitationsMongoRepository {
 
         $userLimitation = $userLimitationQuery->limitations;
 
-        $limitation = $this->getSpecificLimitation($limitationType, $userId);
+        if ($limitationType == 'inactive') {
+            $userLimitationQuery->$limitationType = true;
+        } else {
+            $limitation = $this->getSpecificLimitation($limitationType, $userId);
 
-        if ($limitation['isMonthly'])
-            $userLimitation[$limitationType]['totals'][$this->date] = $totalCount != $limitation['totals'][$this->date] ? $totalCount : $limitation['totals'][$this->date];
-        else
-            $userLimitation[$limitationType]['totals'] = $totalCount != $limitation['totals'] ? $totalCount : $limitation['totals'];
+            if ($limitation['isMonthly']){
+                $userLimitation[$limitationType]['totals'][$this->date] = $totalCount != $limitation['totals'][$this->date] ? $totalCount : $limitation['totals'][$this->date];
+            } else {
+                $userLimitation[$limitationType]['totals'] = $totalCount != $limitation['totals'] ? $totalCount : $limitation['totals'];
+            }
 
-        $userLimitationQuery->limitations = $userLimitation;
-
+            $userLimitationQuery->limitations = $userLimitation;
+        }
+        
         $userLimitationQuery->save();
-
     }
 
     private function sanatizeParentId($q) : void {

@@ -37,8 +37,8 @@ class BudgetRequest extends FormRequest
             "type" => 'required|integer|min:1|max:3',
             "exchangeRate" => 'required|numeric|min:0',
             'items' => ['required', 'array', 'max:1000'],
-            'items.*.total' => ['required', 'numeric','min:1'],
-            'items.*.concept' => ['required', 'max:250'],
+            'items.*.total' => ['required', 'numeric','min:0'],
+            'items.*.concept' => ['required', 'max:500'],
             'items.*.unitPrice' => ['required', 'numeric'],
             'items.*.iva' => ['required', 'numeric', 'min:0'],
             'items.*.bonus' => ['required', 'numeric', 'min:0'],
@@ -80,7 +80,7 @@ class BudgetRequest extends FormRequest
         $this->json->replace([]);
         
         $this->request->replace($newMap);
-        $this->json->replace($newMap); 
+        $this->json->replace($newMap);
     }
 
     private function map(){

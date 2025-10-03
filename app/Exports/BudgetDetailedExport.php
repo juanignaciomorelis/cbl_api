@@ -93,7 +93,7 @@ class BudgetDetailedExport implements FromCollection, WithHeadings, WithEvents, 
                 $budgetItem['numero'] = $budget->Numero;
                 $budgetItem['razon'] = strtoupper($budget->person->RazonSocial);
                 $budgetItem['fecha'] =  $budget->FechaAlta->format('d/m/Y');
-                $budgetItem['estado'] =  config('budget.' . $budget->Estado);
+                $budgetItem['estado'] =  config('budget.state.' . $budget->Estado);
                 $budgetItem['nombre'] =  $budget->Nombre;
                 $budgetItem['validez'] =  $budget->FechaValidez->format('d/m/Y');
                 $budgetItem['pago'] =  $budget->saleCondition->Nombre;
@@ -102,10 +102,10 @@ class BudgetDetailedExport implements FromCollection, WithHeadings, WithEvents, 
                 $budgetItem['total'] =  round($budget->ImporteTotalNeto, 2);
                 $budgetItem['codigo'] = $item->concept->Codigo ?? null;
                 $budgetItem['producto'] = $item->Concepto;
-                $budgetItem['cantidad'] = $item->Cantidad;
+                $budgetItem['cantidad'] = round($item->Cantidad, $userDecimals);
                 $budgetItem['PrecioUnitario'] = round($item->PrecioUnitario, $userDecimals);
-                $budgetItem['bonificacion'] = $item->Bonificacion;
-                $budgetItem['iva'] = $item->Iva;
+                $budgetItem['bonificacion'] = round($item->Bonificacion, 2);
+                $budgetItem['iva'] = "$item->Iva";
                 $budgetItem['alta'] =  $budget->UsuarioAlta;
                 $budgetItem['modifica'] =  $budget->UsuarioModifica;
                 $budgetItem['vendedor'] =  $budget->seller->Email ?? null;

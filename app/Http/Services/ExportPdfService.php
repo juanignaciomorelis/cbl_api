@@ -5,6 +5,8 @@ namespace App\Http\Services;
 use App\Traits\PreviewPDFTrait;
 use App\Traits\fileManagementTrait;
 use setasign\Fpdi\Tcpdf\Fpdi;
+use App\Providers\Addons\Facades\JWTAuth;
+use App\Repositories\Mssql\BudgetRepository;
 
 class ExportPdfService
 {
@@ -13,10 +15,16 @@ class ExportPdfService
 
     protected $pdf;
     protected int $budgetHeight;
+    protected int $personalizedBudgetHeight;
+    protected int $conceptWidth;
+    protected int $descriptionWidth;
     protected int $tableHeight;
 
     public function __construct(){
         $this->budgetHeight = config('previewpdf.budget.itemsHeight');
+        $this->personalizedBudgetHeight = config('previewpdf.budget.personalizedItemsHeight');
+        $this->conceptWidth = config('previewpdf.budget.conceptWidth');
+        $this->descriptionWidth = config('previewpdf.budget.descriptionWidth');
         $this->pdf  = new Fpdi();
 
         $this->pdf->setAutoPageBreak(true, 0);
@@ -49,11 +57,11 @@ class ExportPdfService
         $header = $budgetPreview->htmlHeader($data['header']);
         $footer = $budgetPreview->htmlFooter($data['footer'], $personalized);
 
-        $budgets = $this->arrayChunky($data['budgets'], $this->budgetHeight, 188, 60);
+        $budgets = $this->arrayChunky($data['budgets'], ($personalized ? $this->personalizedBudgetHeight : $this->budgetHeight), $this->conceptWidth, $this->descriptionWidth);
         $this->tableHeight = $budgets[1];
         unset($budgets[1]);
         $budgets = $budgets[0];
-        
+
         $last = 0;
         foreach ($budgets as $budget){
             $this->pdf->AddPage('P', 'A4');
@@ -124,9 +132,32 @@ class ExportPdfService
         }
     }
 
+    /*
+     * Funcion que genera el nombre del presupuesto
+     * @param mixed $budget Puede ser un ID (int/string) o un array.
+     * @return string
+     */
+    public function fileName($budget): string
+    {
+        $fileName = '';
+        $prefix = '_' . config('budget.prefix.' . JWTAuth::country()) . '-';
+
+        if(is_array($budget)) {
+            $fileName = $this->sanitizeFileName($budget['header']['person']['businessName'])
+            . $prefix
+            . $budget['header']['budget']['Nº']
+            . '.pdf';
+        } else {
+            $budgetDb = (new BudgetRepository)->getBudget($budget);
+            $fileName = $this->sanitizeFileName($budgetDb->person->RazonSocial) . $prefix . $budgetDb->Numero . '.pdf';
+        }
+
+        return $fileName;
+    }
+
     private function personalizedPreview($last = 0, $templateNombre){
 
-        $tempFile = $this->getFileBudgetTemplatePersonalized($last, $templateNombre);
+        $tempFile = $this->getFileBudgetTemplatePersonalized($last, $templateNombre, JWTAuth::country());
 
         $this->pdf->setSourceFile($tempFile);
         $tplId = $this->pdf->importPage(1);

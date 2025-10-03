@@ -10,20 +10,35 @@ use App\Http\Requests\CompanyChangeRequest;
 class CompanyController extends Controller
 {
     public function CompaniesList(Request $request) {
+
+        $status = !is_null($request->query('status')) ? filter_var($request->query('status'), FILTER_VALIDATE_BOOLEAN) : true;
+        $loggedCompanyView = !is_null($request->query('loggedCompanyView')) ? filter_var($request->query('loggedCompanyView'), FILTER_VALIDATE_BOOLEAN) : true;
+        $limit = filter_var($request->query('limit'), FILTER_VALIDATE_INT);
+
         $companyService = new CompanyService();
         $jwtService = $this->mockJwtService();
         $jwtDecode  = $jwtService->decode($request->header('Authorization'));
-        
+
         $additionalId = isset($jwtDecode->additional_id) ? $jwtDecode->additional_id : 0;
 
         $companiesList = $companyService->CompaniesList(
-                    $jwtDecode->userId,
-                    $jwtDecode->parent_id,
-                    $additionalId,
-                    $jwtDecode->country
-                );
+                $jwtDecode->userId,
+                $jwtDecode->parent_id,
+                $additionalId,
+                $jwtDecode->country,
+                $status,
+                $loggedCompanyView
+        );
 
-        return response()->json($companiesList, 200);
+        /*
+         * Se despagina en caso de no tener limit para no modificar el front en partes donde se
+         * usa este metodo y no se necesita paginar
+         */
+        $paginateCompanyList = $limit ? collect($companiesList)->paginate($limit)
+                                      : $companiesList;
+
+        return response()->json($paginateCompanyList, 200);
+
     }
 
     public function changeCompany(CompanyChangeRequest $request) 

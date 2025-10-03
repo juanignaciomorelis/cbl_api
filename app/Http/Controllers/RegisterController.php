@@ -373,23 +373,14 @@ class RegisterController extends Controller
                     return $phone_msj_error;
                 }
             }
+
+            if ($request->country == "py" || $request->country == "Paraguay") {
+                if (strlen($request->phone) < 9) {
+                    return $phone_msj_error;
+                }
+            }
             
         }
-        
-        /*elseif ($request->country == "cl" || $request->country == "uy") 
-        {            
-            if (strlen($request->phone) != 11 ) {
-                return ['code'=>'phone_wrong_format','message'=> 'Phone wrong format'];
-            }
-        }*/
-        
-        /*else {
-            $phone_country = $request->input('country');
-
-            if(!preg_match(config('countries.phone_regex')[$phone_country], $request->input('phone')) || strlen($request->input('phone')) > 21) {
-                return ['code'=>'phone_invalid_format','message'=> 'Invalid phone number.'];
-            }
-        }*/
 
         if(is_null($request->input('terms_accepted')) || $request->input('terms_accepted') == '')
         {

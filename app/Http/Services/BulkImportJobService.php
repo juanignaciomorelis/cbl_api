@@ -103,11 +103,6 @@ class BulkImportJobService extends Service
                 $concept->IDPlanDeCuentaMercaderia = $this->salesRepo->getSalesPlanByCode($concept->PlanDeCuentaMercaderia)->IDPlanDeCuenta ?? null;
             else
                 $concept->IDPlanDeCuentaMercaderia = null;
-
-            if ($concept->CodigoProveedor && $country == 'ar')
-                $concept->IDPersona = $this->personaRepo->getByCode($concept->CodigoProveedor)->IDPersona ?? null;
-            else
-                $concept->IDPersona = null;
             
             if ($concept->IvaDetalle) {
                 $concept->IDTasaIva = Rate::where('IvaDetalle', $concept->IvaDetalle)->first()->IDTasaIva;
@@ -128,7 +123,6 @@ class BulkImportJobService extends Service
             unset($concept->PlanDeCuentaVentas);
             unset($concept->PlanDeCuentaCompras);
             unset($concept->PlanDeCuentaMercaderia);
-            if($country == 'ar') unset($concept->CodigoProveedor);
             unset($concept->Atributo1);
             unset($concept->ItemAtributo1);
             unset($concept->Atributo2);

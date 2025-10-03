@@ -158,13 +158,9 @@ class JwtService
         $expiredPlanDay = new DateTime($actualPlan->FechaFinPlan);
         $daysExpired    = null;
 
-        if ($actualDay->format('Y-m-d') > $expiredPlanDay->format('Y-m-d')) 
-        {
+        if ($actualDay->format('Y-m-d H:m:s') > $expiredPlanDay->format('Y-m-d H:m:s')){
             $dayDiff        = $actualDay->diff($expiredPlanDay);
             $daysExpired    = (int) $dayDiff->days;
-        } 
-        elseif ($actualDay->format('Y-m-d') == $expiredPlanDay->format('Y-m-d')){
-            $daysExpired    = 0;
         }
 
         $userEmail = $user->Email;

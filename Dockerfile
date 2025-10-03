@@ -72,14 +72,16 @@ RUN apk update \
 
 # Install PHP Extension
 RUN docker-php-ext-install calendar
+RUN docker-php-ext-install gd
+RUN docker-php-ext-install zip
 
 # Install MongoDB extension for PHP
 RUN pecl install mongodb-1.19.4 \
     && echo "extension=mongodb.so" >> $PHP_INI_DIR/conf.d/php.ini
     
 # Change PHP-FPM to listen on port 9001
-RUN sed -i "s/^listen = .*/listen = $php_port/" /usr/local/etc/php-fpm.d/www.conf \
-    && sed -i "s/^listen = .*/listen = $php_port/" /usr/local/etc/php-fpm.d/zz-docker.conf
+RUN sed -i "s/^listen = .*/listen = 0.0.0.0:$php_port/" /usr/local/etc/php-fpm.d/www.conf \
+    && sed -i "s/^listen = .*/listen = 0.0.0.0:$php_port/" /usr/local/etc/php-fpm.d/zz-docker.conf
 
 # Install required dependencies and download the Microsoft ODBC package along with its signature
 RUN apk update && apk add --no-cache \
@@ -115,6 +117,7 @@ RUN pecl install redis \
 
 # Copy composer dependencies from the vendor stage
 COPY --from=vendor /builder/vendor/ ./vendor/
+COPY --from=vendor /usr/bin/composer /usr/bin/composer
 
 # Create system's user
 RUN adduser --disabled-password -u 1000 -h /home/php php \

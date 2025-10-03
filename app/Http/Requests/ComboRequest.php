@@ -167,7 +167,8 @@ class ComboRequest extends FormRequest
         return match(JWTAuth::country()) {
             'ar' => config('iva.ar'),
             'cl' => config('iva.cl'),
-            'uy' => config('iva.uy')
+            'uy' => config('iva.uy'),
+            'py' => config('iva.py')
         };
     }
 
