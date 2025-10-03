@@ -52,8 +52,6 @@ class CurrencyRepository extends Currency{
     public function isActiveCurrency(int $userId, int $currencyId): bool
     {
         return Currency::where('IDMoneda', $currencyId)
-            ->where('IDUsuario', $userId)Id)
-            ->where('IDMoneda', $currencyId)
         ->where('Activa', true)
         ->exists();
     }
