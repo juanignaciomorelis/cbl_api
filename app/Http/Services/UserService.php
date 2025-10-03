@@ -684,8 +684,8 @@ class UserService
         if(Usuario::on($payload->country)->where('CUIT', $payload->cuit)->first())
                 throw new ContabiliumException('USER_CUIT_EXIST');
 
-        if($this->exceedsCompanyLimit($payload->country, $payload->userId, $payload->parentId, $payload->planId))
-                throw new ContabiliumException('LIMITATIONS_CUIT_MAX_USAGE');
+        // if($this->exceedsCompanyLimit($payload->country, $payload->userId, $payload->parentId, $payload->planId))
+        //         throw new ContabiliumException('LIMITATIONS_CUIT_MAX_USAGE');
 
         if(!City::on($payload->country)->where('IDCiudad', $payload->idCiudad)->first())
                 throw new ContabiliumException('USER_CITY_NOT_EXIST');
