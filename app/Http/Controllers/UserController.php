@@ -176,10 +176,14 @@ class UserController extends Controller
         $userService = new UserService();
         $userService->inactivateChildUser($payload);
 
-        $limitations = new LimitationService($userId, JWTAuth::country(), JWTAuth::plan());
-        $limitations->inactivateChildUser(JWTAuth::id());
+        // Solo aplicar limitaciones para países que las tienen (Argentina)
+        $country = JWTAuth::country();
+        if ($country === 'ar') {
+            $limitations = new LimitationService($userId, $country, JWTAuth::plan());
+            $limitations->inactivateChildUser(JWTAuth::id());
+        }
 
-        $additionalUserService = new UsuarioAdicionalService(JWTAuth::country());
+        $additionalUserService = new UsuarioAdicionalService($country);
         $additionalUserService->inactivateAdditionalUsers($userId);
 
         return response()->json(['userId' => $userId])->setStatusCode(200);
