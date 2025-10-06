@@ -862,7 +862,7 @@ class UserService
             [Plans::Full->value, 'ar'] => 2, // 2 hijas 
             [Plans::Full->value, 'cl'], [Plans::Full->value, 'uy'], [Plans::Full->value, 'py'] => 1, // 1 hija
             [Plans::Pro->value, 'ar'] => 1, // 1 hija
-            [Plans::Free->value, 'ar'] => 1 // 1 hija
+            [Plans::Free->value, 'ar'] => 1, // 1 hija
             [Plans::Contable->value, 'ar'] => 19, // 19 hijas
             [Plans::Free->value, 'cl'], [Plans::Free->value, 'uy'], [Plans::Free->value, 'py'] => 1, // 1 hija
             [Plans::Contable->value, 'cl'], [Plans::Contable->value, 'uy'], [Plans::Contable->value, 'py'] => 19, // 19 hijas 
