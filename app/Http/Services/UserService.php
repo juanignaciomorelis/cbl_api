@@ -869,10 +869,6 @@ class UserService
             default => 0
         };
     }
-
-    Argentina, plan free 2 cuits totales (el padre + 1), plan contable 20 cuits totales (el padre + 19)
-regio plan Full 2 ruts (el padre + 1), plan contable 20 cuits totales (el padre + 19) y plan free 2 cuits totales (el padre + 1) 
-
     
     public function showAddin($user, $id)
     {
