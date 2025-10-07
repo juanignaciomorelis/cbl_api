@@ -83,36 +83,7 @@ class DashboardRepository extends ClickHouseRepository
                 ]
             ];
         } catch (\Exception $e) {
-            // throw new ContabiliumException('INTERNAL_CODE_ERROR');
-            // Temporal: retornar datos mockeados
-            return [
-                [
-                    "name" => "Ventas",
-                    "data" => [
-                        ["x" => "MAR 2025", "y" => 171520],
-                        ["x" => "ABR 2025", "y" => 152000],
-                        ["x" => "MAY 2025", "y" => 50804708],
-                        ["x" => "JUN 2025", "y" => 162429],
-                        ["x" => "JUL 2025", "y" => 360945],
-                        ["x" => "AGO 2025", "y" => 267886]
-                    ]
-                ],
-                [
-                    "name" => "Compras", 
-                    "data" => [
-                        ["x" => "MAR 2025", "y" => 0],
-                        ["x" => "ABR 2025", "y" => 0],
-                        ["x" => "MAY 2025", "y" => 10683850],
-                        ["x" => "JUN 2025", "y" => 0],
-                        ["x" => "JUL 2025", "y" => 799250],
-                        ["x" => "AGO 2025", "y" => 550000]
-                    ]
-                ],
-                [
-                    "lastUpdate" => null,
-                    "Currency" => "CLP"
-                ]
-            ];
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
 
@@ -310,35 +281,7 @@ class DashboardRepository extends ClickHouseRepository
             return $formattedResult;
 
         } catch (\Exception $e) {
-            // throw new ContabiliumException('INTERNAL_CODE_ERROR');
-            // Temporal: retornar datos mockeados
-            return [
-                [
-                    "customer" => "Cliente Ejemplo 1",
-                    "total" => 15000.50,
-                    "totalProduct" => 25
-                ],
-                [
-                    "customer" => "Cliente Ejemplo 2", 
-                    "total" => 12000.75,
-                    "totalProduct" => 18
-                ],
-                [
-                    "customer" => "Cliente Ejemplo 3",
-                    "total" => 8500.25,
-                    "totalProduct" => 12
-                ],
-                [
-                    "customer" => "Cliente Ejemplo 4",
-                    "total" => 6200.00,
-                    "totalProduct" => 8
-                ],
-                [
-                    "customer" => "Cliente Ejemplo 5",
-                    "total" => 4500.30,
-                    "totalProduct" => 6
-                ]
-            ];
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
 
@@ -374,18 +317,6 @@ class DashboardRepository extends ClickHouseRepository
     {
         try {
 
-            // $currencyQuery = "
-            //     SELECT 
-            //         m.IDMoneda as idCurrency,
-            //         m.IDMonedaBase as idCurrencyBase,
-            //         mb.CodigoMoneda as curencySymbol
-            //     FROM Monedas m
-            //     LEFT JOIN MonedasBase mb ON m.IDMonedaBase = mb.IDMonedaBase
-            //     WHERE m.IDUsuario = {user_id:UInt32} 
-            //     AND m.PorDefecto = 1
-            //     LIMIT 1
-            // ";
-
             $currencyQuery = "
                 SELECT 
                     m.IDMoneda as idCurrency,
@@ -394,9 +325,10 @@ class DashboardRepository extends ClickHouseRepository
                 FROM Monedas m
                 LEFT JOIN MonedasBase mb ON m.IDMonedaBase = mb.IDMonedaBase
                 WHERE m.IDUsuario = {user_id:UInt32} 
-                AND m.Activa = 1
+                AND m.PorDefecto = 1
                 LIMIT 1
             ";
+
 
             $currencyResult = $this->select($currencyQuery, [
                 'user_id' => $userId
@@ -488,14 +420,7 @@ class DashboardRepository extends ClickHouseRepository
             ];
 
         } catch (Exception $e) {
-            // throw new ContabiliumException('INTERNAL_CODE_ERROR');
-            // Temporal: retornar datos mockeados
-            return [
-                "total" => 150000.50,
-                "lastMonth" => 120000.75,
-                "actualYear" => 1800000.25,
-                "variation" => 25.0
-            ];
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
 
@@ -510,34 +435,9 @@ class DashboardRepository extends ClickHouseRepository
     {
 
         try {
-            // $query = "
-            //     WITH ['NCA','NCB','NCC','NCM','NCE','NCT'] AS NC,
-            //         now() AS hoy
-            //     SELECT 
-            //         c.IDCompra,
-            //         c.Fecha,
-            //         c.Tipo,
-            //         c.NroFactura,
-            //         c.Saldo,
-            //         c.IDPersona,
-            //         p.RazonSocial,
-            //         c.FechaPrimerVencimiento,
-            //         mb.CodigoMoneda AS CodigoMoneda 
-            //     FROM Compras AS c
-            //     ANY LEFT JOIN Personas AS p
-            //         ON c.IDPersona = p.IDPersona AND p.IDUsuario = {user_id:UInt32}
-            //     LEFT JOIN Monedas AS m
-            //         ON c.IDMoneda = m.IDMoneda AND m.IDUsuario = {user_id:UInt32}
-            //     LEFT JOIN MonedasBase AS mb
-            //         ON m.IDMonedaBase = mb.IDMonedaBase
-            //     WHERE c.IDUsuario = :user_id 
-            //     AND c.Saldo > 0
-            //     AND NOT has(NC, c.Tipo)
-            //     ORDER BY c.FechaPrimerVencimiento DESC
-            //     LIMIT 5;
-            // ";
-
             $query = "
+                WITH ['NCA','NCB','NCC','NCM','NCE','NCT'] AS NC,
+                    now() AS hoy
                 SELECT 
                     c.IDCompra,
                     c.Fecha,
@@ -546,29 +446,20 @@ class DashboardRepository extends ClickHouseRepository
                     c.Saldo,
                     c.IDPersona,
                     p.RazonSocial,
+                    c.FechaPrimerVencimiento,
                     mb.CodigoMoneda AS CodigoMoneda 
-                FROM 
-                (
-                    SELECT *
-                    FROM Compras
-                    WHERE IDUsuario = {user_id:UInt32}
-                    AND Saldo > 0
-                    AND Tipo NOT IN ('NCA','NCB','NCC','NCM','NCE','NCT')
-                    ORDER BY Fecha DESC
-                    LIMIT 5
-                ) AS c
-                ANY LEFT JOIN (
-                    SELECT IDPersona, RazonSocial
-                    FROM Personas
-                    WHERE IDUsuario = {user_id:UInt32}
-                ) AS p ON c.IDPersona = p.IDPersona
-                LEFT JOIN (
-                    SELECT IDMoneda, IDMonedaBase
-                    FROM Monedas
-                    WHERE IDUsuario = {user_id:UInt32}
-                ) AS m ON c.IDMoneda = m.IDMoneda
+                FROM Compras AS c
+                ANY LEFT JOIN Personas AS p
+                    ON c.IDPersona = p.IDPersona AND p.IDUsuario = {user_id:UInt32}
+                LEFT JOIN Monedas AS m
+                    ON c.IDMoneda = m.IDMoneda AND m.IDUsuario = {user_id:UInt32}
                 LEFT JOIN MonedasBase AS mb
                     ON m.IDMonedaBase = mb.IDMonedaBase
+                WHERE c.IDUsuario = :user_id 
+                AND c.Saldo > 0
+                AND NOT has(NC, c.Tipo)
+                ORDER BY c.FechaPrimerVencimiento DESC
+                LIMIT 5;
             ";
 
             $items = $this->select($query, [
@@ -594,53 +485,7 @@ class DashboardRepository extends ClickHouseRepository
                 "TotalItems" => $this->countPendingBills($userId)
             ];
         } catch (Exception $e) {
-            // throw new ContabiliumException('INTERNAL_CODE_ERROR');
-            // Temporal: retornar datos mockeados
-            return [
-                "Items" => [
-                    [
-                        "id" => "Cliente Ejemplo 1",
-                        "expirationDate" => "2025-09-24",
-                        "socialReason" => "VIGIL EDGARDO Y LICHTER CYNTHIA KARINA SH",
-                        "number" => "$",
-                        "curencySymbol" => "$",
-                        "totalAmount" => 15000.50
-                    ],
-                    [
-                        "id" => "Cliente Ejemplo 1",
-                        "expirationDate" => "2025-09-24",
-                        "socialReason" => "VIGIL EDGARDO Y LICHTER CYNTHIA KARINA SH",
-                        "number" => "$",
-                        "curencySymbol" => "$",
-                        "totalAmount" => 15000.50
-                    ],
-                    [
-                        "id" => "Cliente Ejemplo 1",
-                        "expirationDate" => "2025-09-24",
-                        "socialReason" => "VIGIL EDGARDO Y LICHTER CYNTHIA KARINA SH",
-                        "number" => "$",
-                        "curencySymbol" => "$",
-                        "totalAmount" => 15000.50
-                    ],
-                    [
-                        "id" => "Cliente Ejemplo 1",
-                        "expirationDate" => "2025-09-24",
-                        "socialReason" => "VIGIL EDGARDO Y LICHTER CYNTHIA KARINA SH",
-                        "number" => "$",
-                        "curencySymbol" => "$",
-                        "totalAmount" => 15000.50
-                    ],
-                    [
-                        "id" => "Cliente Ejemplo 1",
-                        "expirationDate" => "2025-09-24",
-                        "socialReason" => "VIGIL EDGARDO Y LICHTER CYNTHIA KARINA SH",
-                        "number" => "$",
-                        "curencySymbol" => "$",
-                        "totalAmount" => 15000.50
-                    ],
-                  ],
-                "TotalItems" => 7676
-            ];
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
 
        
@@ -687,7 +532,7 @@ class DashboardRepository extends ClickHouseRepository
         try {
 
             $currency = $this->getUserAndCurrency($userId);
-            $currencyId = $currency ? $currency->idCurrency : 3195;
+            $currencyId = $currency ? $currency->idCurrency;
 
             $query = "
                 WITH 
@@ -756,14 +601,7 @@ class DashboardRepository extends ClickHouseRepository
             ];
 
         } catch (Exception $e) {
-            // throw new ContabiliumException('INTERNAL_CODE_ERROR');
-            // Temporal: retornar datos mockeados
-            return [
-                "total" => 1250,
-                "lastMonth" => 1100,
-                "lastYearSameMonth" => 1000,
-                "variation" => 25.0
-            ];
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
 
@@ -859,11 +697,7 @@ class DashboardRepository extends ClickHouseRepository
             ];
 
         } catch (Exception $e) {
-            // throw new ContabiliumException('INTERNAL_CODE_ERROR');
-            // Temporal: retornar datos mockeados
-            return [
-                'total' => 425000.50
-            ];
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
 
