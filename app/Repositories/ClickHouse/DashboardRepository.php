@@ -532,7 +532,7 @@ class DashboardRepository extends ClickHouseRepository
         try {
 
             $currency = $this->getUserAndCurrency($userId);
-            $currencyId = $currency ? $currency->idCurrency;
+            $currencyId = $currency ? $currency->idCurrency : 1;
 
             $query = "
                 WITH 
