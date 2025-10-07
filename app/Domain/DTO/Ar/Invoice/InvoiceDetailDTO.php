@@ -26,11 +26,11 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
     public function __construct(array $item, ?float $defaultDiscount = 0)
     {
         $this->id = $item['id'] ?? $item['IDDetalle'] ?? null;
-        $this->quantity = $item['total'] ?? $item['Cantidad'] ?? null;
+        $this->quantity = (float)$item['total'] ?? $item['Cantidad'] ?? null;
         $this->concept = $item['concept'] ?? $item['Concepto'] ?? null;
-        $this->unitPrice = $item['unitPrice'] ?? $item['PrecioUnitario'] ?? null;
-        $this->vat = $item['iva'] ?? $item['Iva'] ?? null;
-        $this->discount = $item['bonus'] ?? $item['Bonificacion'] ?? $defaultDiscount;
+        $this->unitPrice = (float)$item['unitPrice'] ?? $item['PrecioUnitario'] ?? null;
+        $this->vat = (float)$item['iva'] ?? $item['Iva'] ?? null;
+        $this->discount = (float)$item['bonus'] ?? $item['Bonificacion'] ?? $defaultDiscount;
         $this->internalCost = $item['internalCost'] ?? null;
         $this->conceptId = $this->getItemValue($item, 'conceptId', 'IDConcepto');
         $this->subscriptionId = $this->getItemValue($item, 'subscriptionId', 'IDAbono');
