@@ -259,6 +259,7 @@ class DashboardRepository extends ClickHouseRepository
                     AND c.FechaComprobante >= week_start
                     AND c.FechaComprobante <= week_end
                 GROUP BY c.IDPersona, p.RazonSocial
+                HAVING ImporteTotal != 0
                 ORDER BY ImporteTotal DESC, Cantidad DESC
                 LIMIT {limit:UInt32}
             ";
