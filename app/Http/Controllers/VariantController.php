@@ -35,12 +35,12 @@ class VariantController extends Controller
     }
     
     public function destroy(Request $request, $conceptId) {
-        $this->service->delete($conceptId);
-        return response()->noContent();
+        $result = $this->service->delete($conceptId);
+        return response()->json($result, 200);
     }
     
     public function destroyAll(Request $request) {
-        $this->service->deleteAll();
-        return response()->noContent();
+        $result = $this->service->deleteAll();
+        return response()->json($result, 200);
     }
 }

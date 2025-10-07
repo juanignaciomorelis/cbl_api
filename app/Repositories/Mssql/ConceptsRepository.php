@@ -106,7 +106,7 @@ class ConceptsRepository {
     }
 
     public function getConceptToDelete($id){
-        $concept =  Concept::with(['purchaseOrdersDetail', 'purchaseRetail', 'budgetDetail', 'vouchersDetail', 'saleOrderDetail', 'paymentsDetail', 'deliveryNoteDetail', 'combo'])->find($id);
+        $concept =  Concept::with(['purchaseOrdersDetail', 'purchaseRetail', 'budgetDetail', 'vouchersDetail', 'saleOrderDetail', 'paymentsDetail', 'deliveryNoteDetail', 'combo', 'comboItems'])->find($id);
         if($concept) return $concept;
         throw new ContabiliumException('ENTITY_NOT_FOUND');
     }
