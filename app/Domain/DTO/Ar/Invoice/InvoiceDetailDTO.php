@@ -26,11 +26,11 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
     public function __construct(array $item, ?float $defaultDiscount = 0)
     {
         $this->id = $item['id'] ?? $item['IDDetalle'] ?? null;
-        $this->quantity = (float)$item['total'] ?? $item['Cantidad'] ?? null;
+        $this->quantity = $this->castFloatOrNull($item['total'] ?? $item['Cantidad'] ?? null);
         $this->concept = $item['concept'] ?? $item['Concepto'] ?? null;
-        $this->unitPrice = (float)$item['unitPrice'] ?? $item['PrecioUnitario'] ?? null;
-        $this->vat = (float)$item['iva'] ?? $item['Iva'] ?? null;
-        $this->discount = (float)$item['bonus'] ?? $item['Bonificacion'] ?? $defaultDiscount;
+        $this->unitPrice = $this->castFloatOrNull($item['unitPrice'] ?? $item['PrecioUnitario'] ?? null);
+        $this->vat = $this->castFloatOrNull($item['iva'] ?? $item['Iva'] ?? null);
+        $this->discount = $this->castFloatOrNull($item['bonus'] ?? $item['Bonificacion'] ?? $defaultDiscount);
         $this->internalCost = $item['internalCost'] ?? null;
         $this->conceptId = $this->getItemValue($item, 'conceptId', 'IDConcepto');
         $this->subscriptionId = $this->getItemValue($item, 'subscriptionId', 'IDAbono');
@@ -196,5 +196,10 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
     private function getItemValue($item, string $key, string $alternativeKey): ?int
     {
         return !empty($item[$key]) ? (int)$item[$key] : (!empty($item[$alternativeKey]) ? (int)$item[$alternativeKey] : null);
+    }
+
+    private function castFloatOrNull($value): ?float
+    {
+        return isset($value) ? (float)$value : null;
     }
 }
