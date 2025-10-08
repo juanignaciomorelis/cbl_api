@@ -10,11 +10,11 @@ class AdditionalAccountPlanConfiguration extends MasterModel
 {
     use HasFactory;
 
-    protected $table = 'ConfiguracionPlanCuentaAdicional';
+    protected $table = 'ConfiguracionPlanDeCuentaAdicional';
 
     public $timestamps = false;
 
-    protected $primaryKey = 'IDConfiguracionPlanCuentaAdicional';
+    protected $primaryKey = 'IDConfigPlanDeCuentaAdicional';
 
     public $incrementing = true;
 
