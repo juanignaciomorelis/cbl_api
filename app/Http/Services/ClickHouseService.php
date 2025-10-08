@@ -60,18 +60,20 @@ class ClickHouseService
      * @param int $userId
      * @param string $startDate
      * @param string $endDate
+     * @param string $reportCurrency
      * @return array
      */
-    public function getSalesVsBuys(int $userId, string $startDate, string $endDate): array
+    public function getSalesVsBuys(int $userId, string $startDate, string $endDate, string $reportCurrency = 'ARS'): array
     {
         try {
-            $result = $this->dashboardRepository->getSalesVsBuys($userId, $startDate, $endDate);
+            $result = $this->dashboardRepository->getSalesVsBuys($userId, $startDate, $endDate, $reportCurrency);
             return $result;
         } catch (Exception $e) {
             Log::error('Error obteniendo ventas vs compras: ' . $e->getMessage(), [
                 'user_id' => $userId,
                 'start_date' => $startDate,
-                'end_date' => $endDate
+                'end_date' => $endDate,
+                'report_currency' => $reportCurrency
             ]);
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
@@ -84,19 +86,21 @@ class ClickHouseService
      * @param string $startDate
      * @param string $endDate
      * @param int $limit
+     * @param string $reportCurrency
      * @return array
      */
-    public function getCustomersRanking(int $userId, string $startDate, string $endDate, int $limit = 10): array
+    public function getCustomersRanking(int $userId, string $startDate, string $endDate, int $limit = 10, string $reportCurrency = 'ARS'): array
     {
         try {
-            $result = $this->dashboardRepository->getCustomersRanking($userId, $startDate, $endDate, $limit);
+            $result = $this->dashboardRepository->getCustomersRanking($userId, $startDate, $endDate, $limit, $reportCurrency);
             return $result;
         } catch (Exception $e) {
             Log::error('Error obteniendo ranking de clientes: ' . $e->getMessage(), [
                 'user_id' => $userId,
                 'start_date' => $startDate,
                 'end_date' => $endDate,
-                'limit' => $limit
+                'limit' => $limit,
+                'report_currency' => $reportCurrency
             ]);
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
@@ -166,16 +170,18 @@ class ClickHouseService
      * Obtener ventas del mes, mes anterior y año actual
      *
      * @param int $userId
+     * @param string $reportCurrency
      * @return array
      */
-    public function getSales(int $userId): array
+    public function getSales(int $userId, string $reportCurrency = 'ARS'): array
     {
         try {
-            $result = $this->dashboardRepository->getSales($userId);
+            $result = $this->dashboardRepository->getSales($userId, $reportCurrency);
             return $result;
         } catch (Exception $e) {
             Log::error('Error obteniendo ventas: ' . $e->getMessage(), [
-                'user_id' => $userId
+                'user_id' => $userId,
+                'report_currency' => $reportCurrency
             ]);
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }

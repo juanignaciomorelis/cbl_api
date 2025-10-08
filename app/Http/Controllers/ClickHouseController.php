@@ -47,7 +47,8 @@ class ClickHouseController extends Controller
             $result = $this->clickHouseService->getSalesVsBuys(
                 $jwt_decode->userId,
                 '', // start_date no se usa
-                ''  // end_date no se usa
+                '', // end_date no se usa
+                $request->reportCurrency ?? 'ARS'
             );
             
             return response()->json($result);
@@ -77,7 +78,8 @@ class ClickHouseController extends Controller
                 $jwt_decode->userId,
                 '', // start_date no se usa
                 '', // end_date no se usa
-                $request->limit ?? 5
+                $request->limit ?? 5,
+                $request->reportCurrency ?? 'ARS'
             );
             
             return response()->json($result);
@@ -187,7 +189,8 @@ class ClickHouseController extends Controller
             $this->validateUserPermissionsForSales($jwt_decode);
 
             $result = $this->clickHouseService->getSales(
-                $jwt_decode->userId
+                $jwt_decode->userId,
+                $request->reportCurrency ?? 'ARS'
             );
             
             return response()->json($result);

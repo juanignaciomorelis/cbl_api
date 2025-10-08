@@ -45,7 +45,7 @@ class DashboardRepository extends ClickHouseRepository
      * @param string $endDate (no se usa, se calculan automáticamente los últimos 6 meses)
      * @return array
      */
-    public function getSalesVsBuys(int $userId, string $startDate = '', string $endDate = ''): array
+    public function getSalesVsBuys(int $userId, string $startDate = '', string $endDate = '', string $reportCurrency = 'ARS'): array
     {
         try {
 
@@ -58,10 +58,10 @@ class DashboardRepository extends ClickHouseRepository
 
             // Obtener ventas de los últimos 6 meses
 
-            $salesData = $this->getSalesDataForSixMonths($userId, $currency->idCurrency);
+            $salesData = $this->getSalesDataForSixMonths($userId, $reportCurrency);
           
             // Obtener compras de los últimos 6 meses
-            $buysData = $this->getBuysDataForSixMonths($userId, $currency->idCurrency);
+            $buysData = $this->getBuysDataForSixMonths($userId, $reportCurrency);
             
             // Formatear datos para los últimos 6 meses
             $formattedSales = $this->formatSixMonthsData($salesData);
@@ -94,35 +94,39 @@ class DashboardRepository extends ClickHouseRepository
      * @param int $currencyId
      * @return array
      */
-    private function getSalesDataForSixMonths(int $userId, int $currencyId): array
+    private function getSalesDataForSixMonths(int $userId, string $reportCurrency = 'ARS'): array
     {
         $salesQuery = "
+            WITH 
+                ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
+                {report_currency:String} AS MonedaReporte,
+                {user_id:UInt32} AS V_IDUsuario
             SELECT 
-                formatDateTime(FechaComprobante, '%Y-%m') as x,
+                formatDateTime(c.FechaComprobante, '%Y-%m') as x,
                 sum(
-                    if(
-                        {currency_id:UInt32} = IDMoneda,
-                        -- mismo IDMoneda => usar importe tal cual
-                        toFloat64(
-                            if(substring(Tipo, 1, 2) = 'NC', ImporteTotalBruto * -1, ImporteTotalBruto)
-                        ),
-                        -- distinto IDMoneda => multiplicar o dividir
-                        toFloat64(
-                            if(substring(Tipo, 1, 2) = 'NC', ImporteTotalBruto * -1, ImporteTotalBruto) * TipoDeCambio
-                        )
-                    )
+                    toDecimal128(c.ImporteTotalBruto, 10)
+                        * if(has(NC, c.Tipo), -1, 1)
+                        * case
+                            when MonedaReporte = 'ARS' and c.IDMoneda IS NOT NULL and coalesce(mb.CodigoISO, 'ARS') != 'ARS'
+                                then c.TipoDeCambio
+                            when MonedaReporte != 'ARS' and (c.IDMoneda IS NULL or coalesce(mb.CodigoISO, 'ARS') = 'ARS')
+                                then toDecimal128(1, 10) / toDecimal128(c.TipoDeCambio, 10)
+                            else 1
+                        end
                 ) as y
-            FROM Comprobantes 
-            WHERE IDUsuario = {user_id:UInt32}
-            AND FechaComprobante >= addMonths(toStartOfMonth(today()), -5)
-            AND FechaComprobante <= today()
-            GROUP BY formatDateTime(FechaComprobante, '%Y-%m')
+            FROM Comprobantes AS c
+            INNER JOIN Monedas AS m ON c.IDMoneda = m.IDMoneda AND m.IDUsuario = V_IDUsuario
+            INNER JOIN MonedasBase AS mb ON m.IDMonedaBase = mb.IDMonedaBase
+            WHERE c.IDUsuario = V_IDUsuario
+            AND c.FechaComprobante >= addMonths(toStartOfMonth(today()), -5)
+            AND c.FechaComprobante <= today()
+            GROUP BY formatDateTime(c.FechaComprobante, '%Y-%m')
             ORDER BY x
         ";
 
         return $this->select($salesQuery, [
             'user_id' => $userId,
-            'currency_id' => $currencyId
+            'report_currency' => $reportCurrency
         ]);
     }
 
@@ -133,24 +137,30 @@ class DashboardRepository extends ClickHouseRepository
      * @param int $currencyId
      * @return array
      */
-    private function getBuysDataForSixMonths(int $userId, int $currencyId): array
+    private function getBuysDataForSixMonths(int $userId, string $reportCurrency = 'ARS'): array
     {
         $buysQuery = "
+            WITH 
+                ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
+                {report_currency:String} AS MonedaReporte,
+                {user_id:UInt32} AS V_IDUsuario
             SELECT 
                 formatDateTime(FechaEmision, '%Y-%m') as x,
-                sum(
-                    if(
-                        {currency_id:UInt32} = IDMoneda,
-                        toFloat64(
-                            if(substring(Tipo, 1, 2) = 'NC', Total * -1, Total)
-                        ),
-                        toFloat64(
-                            if(substring(Tipo, 1, 2) = 'NC', Total * -1, Total) * TipoDeCambio
-                        )
-                    )
+                sum(  
+                    toDecimal128(c.Total, 10)
+                    * if(has(NC, c.Tipo), -1, 1)
+                    * case
+                        when MonedaReporte = 'ARS' and c.IDMoneda IS NOT NULL and coalesce(mb.CodigoISO, 'ARS') != 'ARS'
+                            then c.TipoDeCambio
+                        when MonedaReporte != 'ARS' and c.IDMoneda IS NOT NULL and coalesce(mb.CodigoISO, 'ARS') = 'ARS'
+                            then toDecimal128(1, 10) / toDecimal128(c.TipoDeCambio, 10)
+                    else 1
+                    end
                 ) as y
-            FROM Compras 
-            WHERE IDUsuario = {user_id:UInt32}
+            FROM Compras AS c
+            INNER JOIN Monedas AS m ON c.IDMoneda = m.IDMoneda AND m.IDUsuario = V_IDUsuario
+            INNER JOIN MonedasBase AS mb ON m.IDMonedaBase = mb.IDMonedaBase
+            WHERE c.IDUsuario = V_IDUsuario
             AND FechaEmision >= addMonths(toStartOfMonth(today()), -5)
             AND FechaEmision <= today()
             GROUP BY formatDateTime(FechaEmision, '%Y-%m')
@@ -159,7 +169,7 @@ class DashboardRepository extends ClickHouseRepository
 
         $result = $this->select($buysQuery, [
             'user_id' => $userId,
-            'currency_id' => $currencyId
+            'report_currency' => $reportCurrency
         ]);
 
      
@@ -220,7 +230,7 @@ class DashboardRepository extends ClickHouseRepository
      * @param int $limit
      * @return array
      */
-    public function getCustomersRanking(int $userId, string $startDate = '', string $endDate = '', int $limit = 5): array
+    public function getCustomersRanking(int $userId, string $startDate = '', string $endDate = '', int $limit = 5, string $reportCurrency = 'ARS'): array
     {
         try {
 
@@ -228,30 +238,41 @@ class DashboardRepository extends ClickHouseRepository
             $lastWeekEnd = $this->getLastWeekEnd();
             
             $rankingQuery = "
-                WITH 
+                WITH
                     ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
-                    ['NDA','NDB','NDC','NDT','NDE','NDM'] AS ND,
-                    {user_id:UInt32} AS V_IDUsuario,
+                    {user_id:UInt32}  AS V_IDUsuario, 
                     toDate('$lastWeekStart') AS week_start,
-                    toDate('$lastWeekEnd') AS week_end
+                    toDate('$lastWeekEnd') AS week_end,
+                    {report_currency:String} AS MonedaReporte 
                 SELECT
                     c.IDPersona,
                     p.RazonSocial,
                     sum(
-                        multiIf(
-                            NOT has(NC, c.Tipo),  cd.PrecioUnitario*cd.Cantidad,
-                            has(NC, c.Tipo) AND NOT has(ND, c.Tipo), -cd.PrecioUnitario *cd.Cantidad,
-                            0
+                        toDecimal128(c.ImporteTotalBruto, 10)
+                        * multiIf(
+                            has(NC, c.Tipo), -1,
+                            1
                         )
+                        * case
+                            when MonedaReporte = 'ARS' and coalesce(mb.CodigoISO, 'ARS') != 'ARS'
+                                then c.TipoDeCambio
+                            when MonedaReporte != 'ARS' and coalesce(mb.CodigoISO, 'ARS') = 'ARS'
+                                then toDecimal128(1, 10) / toDecimal128(c.TipoDeCambio, 10)
+                            else 1
+                        end
                     ) AS ImporteTotal,
                     sum(cd.Cantidad) AS Cantidad
                 FROM ComprobantesDetalle AS cd
-                JOIN Comprobantes AS c ON cd.IDComprobante = c.IDComprobante AND c.IDUsuario = V_IDUsuario
+                JOIN Comprobantes AS c 
+                    ON cd.IDComprobante = c.IDComprobante 
+                    AND c.IDUsuario = V_IDUsuario
                 ANY LEFT JOIN (
                     SELECT IDPersona, RazonSocial
                     FROM Personas
                     WHERE IDUsuario = V_IDUsuario
                 ) AS p ON c.IDPersona = p.IDPersona
+                INNER JOIN Monedas m ON c.IDMoneda = m.IDMoneda AND m.IDUsuario = V_IDUsuario
+                INNER JOIN MonedasBase mb ON m.IDMonedaBase = mb.IDMonedaBase
                 WHERE
                     cd.IDUsuario = V_IDUsuario
                     AND cd.FechaComprobante >= week_start
@@ -261,12 +282,13 @@ class DashboardRepository extends ClickHouseRepository
                 GROUP BY c.IDPersona, p.RazonSocial
                 HAVING ImporteTotal != 0
                 ORDER BY ImporteTotal DESC, Cantidad DESC
-                LIMIT {limit:UInt32}
+                LIMIT {limit:UInt32};
             ";
 
             $result = $this->select($rankingQuery, [
                 'user_id' => $userId,
-                'limit' => $limit
+                'limit' => $limit,
+                'report_currency' => $reportCurrency
             ]);
 
 
@@ -367,44 +389,53 @@ class DashboardRepository extends ClickHouseRepository
      * @param int $userId
      * @return array
      */
-    public function getSales(int $userId): array
+    public function getSales(int $userId, string $reportCurrency = 'ARS'): array
     {
         try {
-            $currency = $this->getUserAndCurrency($userId);
-            $currencyId = $currency ? $currency->idCurrency : 1;
-            
+
             $query = "
-            WITH 
-                ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
-                {id_moneda:UInt32} AS MONEDA_REF
-            SELECT
-                COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(now())
-                                            AND c.FechaComprobante < toStartOfMonth(addMonths(now(), 1))), 0) AS total_current_month,
+                WITH 
+                    ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
+                    {user_id:UInt32} AS V_IDUsuario,         
+                    {report_currency:String} AS MonedaReporte          
+                SELECT
+                    COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(now())
+                                                AND c.FechaComprobante < toStartOfMonth(addMonths(now(), 1))), 0) AS total_mes_actual,
 
-                COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(addMonths(now(), -1))
-                                            AND c.FechaComprobante < toStartOfMonth(now())), 0) AS total_last_month,
+                    COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(addMonths(now(), -1))
+                                                AND c.FechaComprobante < toStartOfMonth(now())), 0) AS total_mes_anterior,
 
-                COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfYear(now())
-                                            AND c.FechaComprobante < toStartOfYear(addYears(now(), 1))), 0) AS total_current_year
-            FROM (
-                SELECT 
-                    FechaComprobante,
-                    (toDecimal128(ImporteTotalBruto, 10) 
-                    * if(IDMoneda = MONEDA_REF, 1, TipoDeCambio)
-                    * if(has(NC, Tipo), -1, 1)) AS monto
-                FROM Comprobantes
-                WHERE IDUsuario = {user_id:UInt32}
-            ) c;
+                    COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfYear(now())
+                                                AND c.FechaComprobante < toStartOfYear(addYears(now(), 1))), 0) AS total_anio_actual
+                FROM (
+                    SELECT 
+                        c.FechaComprobante,
+                        (
+                            toDecimal128(c.ImporteTotalBruto, 10)
+                            * if(has(NC, c.Tipo), -1, 1)
+                            * case
+                                when MonedaReporte = 'ARS' and mb.CodigoISO != 'ARS'
+                                    then c.TipoDeCambio
+                                when MonedaReporte != 'ARS' and mb.CodigoISO = 'ARS'
+                                    then toDecimal128(1, 10) / toDecimal128(c.TipoDeCambio, 10)
+                                else 1
+                            end
+                        ) AS monto
+                    FROM Comprobantes c
+                        LEFT JOIN Monedas m ON c.IDMoneda = m.IDMoneda AND m.IDUsuario = V_IDUsuario
+                        LEFT JOIN MonedasBase mb ON m.IDMonedaBase = mb.IDMonedaBase
+                    WHERE c.IDUsuario = V_IDUsuario
+                ) c;
             ";
 
             $result = $this->select($query, [
                 'user_id' => $userId,
-                'id_moneda' => $currencyId
+                'report_currency' => $reportCurrency
             ]);
 
-            $currentMonthTotal = $result[0]['total_current_month'];
-            $lastMonthTotal = $result[0]['total_last_month'];
-            $currentYearTotal = $result[0]['total_current_year'];
+            $currentMonthTotal = $result[0]['total_mes_actual'];
+            $lastMonthTotal = $result[0]['total_mes_anterior'];
+            $currentYearTotal = $result[0]['total_anio_actual'];
 
             $variation = 0;
             if ($lastMonthTotal > 0) {
@@ -432,57 +463,57 @@ class DashboardRepository extends ClickHouseRepository
      * @param int $userId
      * @return array
      */
-    public function getPendingPayments(int $userId): array
+    public function getPendingPayments(int $userId, int $limit = 5): array
     {
 
         try {
+
             $query = "
-                WITH ['NCA','NCB','NCC','NCM','NCE','NCT'] AS NC,
-                    now() AS hoy
-                SELECT 
+                WITH 
+                    ['NCA','NCB','NCC','NCM','NCE','NCT'] AS NC,
+                    {user_id:UInt32} AS V_IDUsuario
+                SELECT  
                     c.IDCompra,
-                    c.Fecha,
                     c.Tipo,
                     c.NroFactura,
                     c.Saldo,
-                    c.IDPersona,
                     p.RazonSocial,
                     c.FechaPrimerVencimiento,
                     mb.CodigoMoneda AS CodigoMoneda 
                 FROM Compras AS c
-                ANY LEFT JOIN Personas AS p
-                    ON c.IDPersona = p.IDPersona AND p.IDUsuario = {user_id:UInt32}
-                LEFT JOIN Monedas AS m
-                    ON c.IDMoneda = m.IDMoneda AND m.IDUsuario = {user_id:UInt32}
-                LEFT JOIN MonedasBase AS mb
+                INNER JOIN Personas AS p
+                    ON c.IDPersona = p.IDPersona AND p.IDUsuario = V_IDUsuario
+                INNER JOIN Monedas AS m
+                    ON c.IDMoneda = m.IDMoneda AND m.IDUsuario = V_IDUsuario
+                INNER JOIN MonedasBase AS mb
                     ON m.IDMonedaBase = mb.IDMonedaBase
-                WHERE c.IDUsuario = :user_id 
+                WHERE c.IDUsuario = V_IDUsuario 
                 AND c.Saldo > 0
                 AND NOT has(NC, c.Tipo)
                 ORDER BY c.FechaPrimerVencimiento DESC
-                LIMIT 5;
+                LIMIT {limit:UInt32};
             ";
 
             $items = $this->select($query, [
-                'user_id' => $userId
+                'user_id' => $userId,
+                'limit' => $limit
             ]);
             
-
-            // Formatear los datos según la estructura requerida
-            $formattedItems = [];
-            foreach ($items as $item) {
-                $formattedItems[] = [
-                    "id" => $item['IDCompra'],
-                    "expirationDate" => date("Y-m-d", strtotime($item['Fecha'])),
-                    "socialReason" => $item['RazonSocial'],
-                    "number" => "{$item['Tipo']} {$item['NroFactura']}",
-                    "curencySymbol" =>$item['CodigoMoneda'] ,
-                    "totalAmount" => (float) $item['Saldo']
+            $formattedResult = [];
+            foreach ($items as $row) {
+                $formattedResult[] = [
+                    'id' => $row['IDCompra'],
+                    'expirationDate' => date("Y-m-d", strtotime($row['FechaPrimerVencimiento'])),
+                    'socialReason' => $row['RazonSocial'],
+                    'number' => "{$row['Tipo']} {$row['NroFactura']}",
+                    'curencySymbol' => $row['CodigoMoneda'],
+                    'totalAmount' => (float) $row['Saldo']
                 ];
             }
 
+
             return [
-                "Items" => $formattedItems,
+                "Items" => $formattedResult,
                 "TotalItems" => $this->countPendingBills($userId)
             ];
         } catch (Exception $e) {
@@ -531,56 +562,49 @@ class DashboardRepository extends ClickHouseRepository
     public function getUnitsSold(int $userId): array
     {
         try {
-
-            $currency = $this->getUserAndCurrency($userId);
-            $currencyId = $currency ? $currency->idCurrency : 1;
+            // Caché por 5 minutos para evitar consultas repetidas
+            $cacheKey = "units_sold_{$userId}_" . date('Y-m-d-H-i');
+            $cached = cache()->get($cacheKey);
+            
+            if ($cached !== null) {
+                return $cached;
+            }
 
             $query = "
                 WITH 
-                ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
-                ['NDA','NDB','NDC','NDT','NDE','NDM'] AS ND,
-                {id_moneda:UInt32} AS MONEDA_REF,
-                now() AS hoy,
-                toStartOfMonth(hoy) AS inicio_mes_actual,
-                toStartOfMonth(addMonths(hoy, -1)) AS inicio_mes_anterior,
-                toStartOfMonth(addYears(hoy, -1)) AS inicio_mes_anio_pasado,
-                toStartOfMonth(addMonths(addYears(hoy, -1), 1)) AS fin_mes_anio_pasado
-            SELECT
-                SUM(
-                    multiIf(
-                        c.FechaComprobante >= inicio_mes_actual AND c.FechaComprobante < addMonths(inicio_mes_actual, 1), 
-                        multiIf(NOT has(NC, c.Tipo), cd.Cantidad, has(NC, c.Tipo) AND NOT has(ND, c.Tipo), -cd.Cantidad, 0),
-                        0
-                    )
-                ) AS total_current_month,
-                SUM(
-                    multiIf(
-                        c.FechaComprobante >= inicio_mes_anterior AND c.FechaComprobante < inicio_mes_actual,
-                        multiIf(NOT has(NC, c.Tipo), cd.Cantidad, has(NC, c.Tipo) AND NOT has(ND, c.Tipo), -cd.Cantidad, 0),
-                        0
-                    )
-                ) AS total_last_month,
-                SUM(
-                    multiIf(
-                        c.FechaComprobante >= inicio_mes_anio_pasado AND c.FechaComprobante < fin_mes_anio_pasado,
-                        multiIf(NOT has(NC, c.Tipo), cd.Cantidad, has(NC, c.Tipo) AND NOT has(ND, c.Tipo), -cd.Cantidad, 0),
-                        0
-                    )
-                ) AS total_same_month_last_year
-            FROM 
-            (
-                SELECT * FROM Comprobantes
-                WHERE IDUsuario = {user_id:UInt32}
-                AND FechaComprobante >= inicio_mes_anio_pasado
-            ) AS c
-            INNER JOIN ComprobantesDetalle AS cd
-                ON c.IDComprobante = cd.IDComprobante
-                AND cd.IDUsuario = {user_id:UInt32};
+                    ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
+                    {user_id:UInt32} AS V_IDUsuario
+                SELECT
+                    COALESCE(SUM(total) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(now())
+                                                AND c.FechaComprobante < toStartOfMonth(addMonths(now(), 1))), 0) AS total_current_month,
+
+                    COALESCE(SUM(total) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(addMonths(now(), -1))
+                                                AND c.FechaComprobante < toStartOfMonth(now())), 0) AS total_last_month,
+
+                    COALESCE(SUM(total) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(addYears(now(), -1))
+                                                AND c.FechaComprobante < toStartOfMonth(addMonths(addYears(now(), -1), 1))), 0) AS total_same_month_last_year
+                FROM (
+                    SELECT 
+                        c.FechaComprobante,
+                        SUM(
+                            multiIf(
+                                NOT has(NC, c.Tipo), cd.Cantidad,    -- Si no es NC, suma
+                                has(NC, c.Tipo), -cd.Cantidad,       -- Si es NC, resta
+                                0                                    -- Caso por defecto
+                            )
+                        ) AS total
+                    FROM Comprobantes AS c
+                    INNER JOIN ComprobantesDetalle AS cd
+                        ON c.IDComprobante = cd.IDComprobante
+                        AND cd.IDUsuario = V_IDUsuario
+                    WHERE c.IDUsuario = V_IDUsuario
+                        AND c.FechaComprobante >= toStartOfMonth(addYears(now(), -1))  
+                    GROUP BY c.FechaComprobante
+                ) c;
             ";
 
             $result = $this->select($query, [
-                'user_id' => $userId,
-                'id_moneda' => $currencyId
+                'user_id' => $userId
             ]);
 
             $currentMonthTotal = $result[0]['total_current_month'];
@@ -594,12 +618,17 @@ class DashboardRepository extends ClickHouseRepository
                 $variation = 100;
             }
 
-            return [
+            $response = [
                 "total" => $currentMonthTotal,
                 "lastMonth" => $lastMonthTotal,
                 "lastYearSameMonth" => $lastYearSameMonthTotal,
                 "variation" => round($variation, 2)
             ];
+
+            // Guardar en caché por 5 minutos
+            cache()->put($cacheKey, $response, 300);
+
+            return $response;
 
         } catch (Exception $e) {
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
@@ -703,3 +732,6 @@ class DashboardRepository extends ClickHouseRepository
     }
 
 }
+
+
+  
