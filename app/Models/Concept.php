@@ -154,4 +154,9 @@ class Concept extends MasterModel
     public function publications(){
         return $this->hasMany(IntegrationPubConfig::class, 'IDConcepto', 'IDConcepto');
     }
+
+    public function comboItems()
+    {
+        return $this->hasMany(ComboConcept::class, 'IDConceptoItem', 'IDConcepto');
+    }
 }

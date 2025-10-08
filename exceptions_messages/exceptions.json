@@ -55,6 +55,7 @@
     "ENTITY_DISTINC_ERROR": "An item must be different from another item on the same list",
     "ENTITY_MAX_ERROR": "The field must be exactly size.",
     "ENTITY_NOT_FOUND": "Entity does not exist",
+    "CONCEPT_NOT_FOUND": "Concept does not exist",
     "ACCOUNTNAME_ALREADY_REGISTERED": "The account number/name is already registered.",
     "ACCOUNTPLAN_ALREADY_ASSOCIATED": "The selected ledger account is already associated with another entity.",
     "ENTITY_CURRENCY_DISABLED": "Entity currency is disabled or not exist",
@@ -158,6 +159,8 @@
     "USER_INTEGER_ERROR": "The cuit parameter must be numerical.",
     "USER_EXPIRED_PLAN": "The plan is expired",
     "USER_ADDIN_NOT_EXIST": "The addin doesn't exist",
+    "NO_CONCEPTS_TO_DELETE_OR_INACTIVATE": "There are no concepts to delete or inactivate",
+    "CONCEPT_PARAM_INT": "The concept ID must be an integer."
     "CONFIG_ACCOUNT_PLAN_NOT_FOUND": "You must configure automatic seats.",
     "DOUBLE_ENTRY_ERROR": "Invoice generated correctly, but the accounting entries associated with this receipt could not be saved since the Debit and Credit do not match",
     "BANK_ACCOUNT_NOT_CREATED": "The accounting account for the bank is not created. Check the entity's configuration in Treasury -> Banks.",
