@@ -206,4 +206,20 @@ class ClickHouseService
         }
     }
 
+    /**
+     * Obtener última actualización del dashboard por usuario
+     *
+     * @param int $userId
+     * @return array
+     */
+    public function getLastDashboardUpdate(int $userId): array
+    {
+        try {
+            $result = $this->dashboardRepository->getLastDashboardUpdate($userId);
+            return $result;
+        } catch (Exception $e) {
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
 }

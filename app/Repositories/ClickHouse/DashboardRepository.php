@@ -731,6 +731,57 @@ class DashboardRepository extends ClickHouseRepository
         }
     }
 
+    /**
+     * Obtener la última actualización del dashboard por usuario
+     *
+     * @param int $userId
+     * @return array
+     */
+    public function getLastDashboardUpdate(int $userId): array
+    {
+        try {
+            $query = "
+                SELECT 
+                    FechaUltimaActualizacion
+                FROM ultima_actualizacion_usuarios 
+                WHERE IDUsuario = {user_id:UInt32}
+                ORDER BY FechaUltimaActualizacion DESC
+                LIMIT 1
+            ";
+
+            $result = $this->select($query, [
+                'user_id' => $userId
+            ]);
+
+            if (empty($result)) {
+                return [
+                    'lastUpdate' => null
+                ];
+            }
+
+            // Formatear la fecha a dd/mm/yyyy
+            $fecha = $result[0]['FechaUltimaActualizacion'];
+            $fechaFormateada = null;
+            
+            if ($fecha) {
+                try {
+                    $fechaObj = new \DateTime($fecha);
+                    $fechaFormateada = $fechaObj->format('d/m/Y');
+                } catch (\Exception $e) {
+                    // Si hay error al formatear, usar la fecha original
+                    $fechaFormateada = $fecha;
+                }
+            }
+
+            return [
+                'lastUpdate' => $fechaFormateada
+            ];
+
+        } catch (Exception $e) {
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
 }
 
 

@@ -230,6 +230,32 @@ class ClickHouseController extends Controller
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
+
+    /**
+     * Obtener última actualización del dashboard
+     *
+     * @param Request $request
+     * @return JsonResponse
+     */
+    public function lastDashboardUpdate(Request $request): JsonResponse
+    {
+        try {
+            $jwt_service = $this->mockJwtService();
+            $jwt_decode = $jwt_service->decode($request->header('Authorization'));
+
+            $this->validateUserPermissionsForReports($jwt_decode);
+
+            $result = $this->clickHouseService->getLastDashboardUpdate(
+                $jwt_decode->userId
+            );
+            
+            return response()->json($result);
+        } catch (ContabiliumException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
     
     private function mockJwtService()
     {

@@ -12,4 +12,5 @@ Route::controller(ClickHouseController::class)->middleware(['auth'])->prefix('cl
     Route::get('/pendingPayments', 'pendingPayments');
     Route::get('/vatPosition', 'vatPosition');
     Route::get('/unitsSold', 'unitsSold');
+    Route::get('/lastUpdate', 'lastDashboardUpdate');
 });
