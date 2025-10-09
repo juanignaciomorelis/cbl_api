@@ -474,6 +474,7 @@ class DashboardRepository extends ClickHouseRepository
                     {user_id:UInt32} AS V_IDUsuario
                 SELECT  
                     c.IDCompra,
+                    c.Fecha,
                     c.Tipo,
                     c.NroFactura,
                     c.Saldo,
@@ -503,6 +504,7 @@ class DashboardRepository extends ClickHouseRepository
             foreach ($items as $row) {
                 $formattedResult[] = [
                     'id' => $row['IDCompra'],
+                    'date' => date("Y-m-d", strtotime($row['Fecha'])),
                     'expirationDate' => date("Y-m-d", strtotime($row['FechaPrimerVencimiento'])),
                     'socialReason' => $row['RazonSocial'],
                     'number' => "{$row['Tipo']} {$row['NroFactura']}",
