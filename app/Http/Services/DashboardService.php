@@ -820,11 +820,15 @@ class DashboardService {
         $lastWeekStart = $this->getLastWeekStart();
         $lastWeekEnd = $this->getLastWeekEnd();
         
+        // Logging detallado para debugging
         \Log::info('Using date range for ranking (SQL Server)', [
             'start_date' => $lastWeekStart,
             'end_date' => $lastWeekEnd,
             'user_id' => $user_id,
-            'db_country' => $db_country
+            'db_country' => $db_country,
+            'current_date' => date('Y-m-d'),
+            'current_day_of_week' => date('l'),
+            'date_range_days' => (strtotime($lastWeekEnd) - strtotime($lastWeekStart)) / (60 * 60 * 24) + 1
         ]);
 
         $rankingData = $comprobantes_repository->getCustomersRanking($IDMoneda, $lastWeekStart, $lastWeekEnd, $limit);
@@ -909,8 +913,11 @@ class DashboardService {
      */
     private function getLastWeekStart(): string
     {
-        $lastWeek = new \DateTime('last week monday');
-        return $lastWeek->format('Y-m-d');
+        // Obtener el lunes de esta semana
+        $thisWeekMonday = new \DateTime('monday this week');
+        // Restar 7 días para obtener el lunes de la semana anterior
+        $lastWeekMonday = $thisWeekMonday->modify('-7 days');
+        return $lastWeekMonday->format('Y-m-d');
     }
 
     /**
@@ -920,7 +927,10 @@ class DashboardService {
      */
     private function getLastWeekEnd(): string
     {
-        $lastWeek = new \DateTime('last week sunday');
-        return $lastWeek->format('Y-m-d');
+        // Obtener el domingo de esta semana
+        $thisWeekSunday = new \DateTime('sunday this week');
+        // Restar 7 días para obtener el domingo de la semana anterior
+        $lastWeekSunday = $thisWeekSunday->modify('-7 days');
+        return $lastWeekSunday->format('Y-m-d');
     }
 }

@@ -487,11 +487,28 @@ class ComprobantesRepository
 
 
         try {
+            // Log de la consulta para debugging
+            \Log::info('ComprobantesRepository - getCustomersRanking query', [
+                'user_id' => $this->user_id,
+                'country' => $this->country,
+                'IDMoneda' => $IDMoneda,
+                'startDate' => $startDate,
+                'endDate' => $endDate,
+                'limit' => $limit,
+                'monedaReporte' => $monedaReporte
+            ]);
+            
             $result = DB::connection($this->country)->select($query);
+            
+            \Log::info('ComprobantesRepository - getCustomersRanking result', [
+                'user_id' => $this->user_id,
+                'result_count' => count($result),
+                'result' => $result
+            ]);
 
             return $result;
         } catch (\Exception $e) {
-
+            \Log::error('Error en getCustomersRanking: ' . $e->getMessage());
             throw $e;
         }
     }
