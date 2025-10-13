@@ -37,9 +37,9 @@ class ClickHouseController extends Controller
      * Obtener comparación de ventas vs compras
      *
      * @param SalesVsBuysRequest $request
-     * @return SalesVsBuysCollection
+     * @return JsonResponse
      */
-    public function salesVsBuys(SalesVsBuysRequest $request): SalesVsBuysCollection
+    public function salesVsBuys(SalesVsBuysRequest $request): JsonResponse
     {
         return $this->handleRequest(function() use ($request) {
             $jwt_decode = $this->getJwtDecoded($request);
