@@ -4,6 +4,7 @@ namespace App\Http\Services;
 
 use App\Repositories\ClickHouse\ClickHouseRepository;
 use App\Repositories\ClickHouse\DashboardRepository;
+use App\Http\Services\DashboardService;
 use Exception;
 use Illuminate\Support\Facades\Log;
 
@@ -14,24 +15,19 @@ use App\Providers\Addons\Facades\JWTAuth;
 
 class ClickHouseService
 {
-    const ROL_PROVIDERS_SALES   = 1;
-    const ROL_CUSTOMERS_SALES   = 2;
-    const ROL_TREASURY          = 3;
-    const ROL_REPORTS           = 4;
-    const ROL_TOOLS             = 5;
-    const ROL_RRHH              = 6;
-    const ROL_ACCOUNTING        = 7;
-    const ROL_INVENTORIES       = 8;
 
     protected $clickhouseRepository;
     protected $dashboardRepository;
+    protected $dashboardService;
 
     public function __construct(
         ClickHouseRepository $clickhouseRepository,
-        DashboardRepository $dashboardRepository
+        DashboardRepository $dashboardRepository,
+        DashboardService $dashboardService
     ) {
         $this->clickhouseRepository = $clickhouseRepository;
         $this->dashboardRepository = $dashboardRepository;
+        $this->dashboardService = $dashboardService;
     }
 
     /**
@@ -55,82 +51,10 @@ class ClickHouseService
     }
 
     /**
-     * Obtener comparación de ventas vs compras
-     *
-     * @param int $userId
-     * @param string $startDate
-     * @param string $endDate
-     * @param string $reportCurrency
-     * @return array
-     */
-    public function getSalesVsBuys(int $userId, string $startDate, string $endDate, string $reportCurrency = 'ARS'): array
-    {
-        try {
-            $result = $this->dashboardRepository->getSalesVsBuys($userId, $startDate, $endDate, $reportCurrency);
-            return $result;
-        } catch (Exception $e) {
-            Log::error('Error obteniendo ventas vs compras: ' . $e->getMessage(), [
-                'user_id' => $userId,
-                'start_date' => $startDate,
-                'end_date' => $endDate,
-                'report_currency' => $reportCurrency
-            ]);
-            throw new ContabiliumException('INTERNAL_CODE_ERROR');
-        }
-    }
-
-    /**
-     * Obtener ranking de clientes
-     *
-     * @param int $userId
-     * @param string $startDate
-     * @param string $endDate
-     * @param int $limit
-     * @param string $reportCurrency
-     * @return array
-     */
-    public function getCustomersRanking(int $userId, string $startDate, string $endDate, int $limit = 10, string $reportCurrency = 'ARS'): array
-    {
-        try {
-            $result = $this->dashboardRepository->getCustomersRanking($userId, $startDate, $endDate, $limit, $reportCurrency);
-            return $result;
-        } catch (Exception $e) {
-            Log::error('Error obteniendo ranking de clientes: ' . $e->getMessage(), [
-                'user_id' => $userId,
-                'start_date' => $startDate,
-                'end_date' => $endDate,
-                'limit' => $limit,
-                'report_currency' => $reportCurrency
-            ]);
-            throw new ContabiliumException('INTERNAL_CODE_ERROR');
-        }
-    }
-
-    /**
-     * Obtener pagos pendientes
-     *
-     * @param int $userId
-     * @return array
-     */
-    public function getPendingPayments(int $userId): array
-    {
-        try {
-            $result = $this->dashboardRepository->getPendingPayments($userId);
-            return $result;
-        } catch (Exception $e) {
-            Log::error('Error obteniendo pagos pendientes: ' . $e->getMessage(), [
-                'user_id' => $userId
-            ]);
-            throw new ContabiliumException('INTERNAL_CODE_ERROR');
-        }
-    }
-
-    /**
      * Obtener posición de IVA
      *
      * @param int $userId
-     * @param string $startDate
-     * @param string $endDate
+     * @param bool $currentMonth
      * @return array
      */
     public function getVatPosition(int $userId, bool $currentMonth): array
@@ -148,65 +72,6 @@ class ClickHouseService
     }
 
     /**
-     * Obtener unidades vendidas
-     *
-     * @param int $userId
-     * @return array
-     */
-    public function getUnitsSold(int $userId): array
-    {
-        try {
-            $result = $this->dashboardRepository->getUnitsSold($userId);
-            return $result;
-        } catch (Exception $e) {
-            Log::error('Error obteniendo unidades vendidas: ' . $e->getMessage(), [
-                'user_id' => $userId
-            ]);
-            throw new ContabiliumException('INTERNAL_CODE_ERROR');
-        }
-    }
-
-    /**
-     * Obtener ventas del mes, mes anterior y año actual
-     *
-     * @param int $userId
-     * @param string $reportCurrency
-     * @return array
-     */
-    public function getSales(int $userId, string $reportCurrency = 'ARS'): array
-    {
-        try {
-            $result = $this->dashboardRepository->getSales($userId, $reportCurrency);
-            return $result;
-        } catch (Exception $e) {
-            Log::error('Error obteniendo ventas: ' . $e->getMessage(), [
-                'user_id' => $userId,
-                'report_currency' => $reportCurrency
-            ]);
-            throw new ContabiliumException('INTERNAL_CODE_ERROR');
-        }
-    }
-
-    /**
-     * Obtener facturas pendientes (para dashboard)
-     *
-     * @param int $userId
-     * @return array
-     */
-    public function getPendingBills(int $userId): array
-    {
-        try {
-            $result = $this->dashboardRepository->getPendingBills($userId);
-            return $result;
-        } catch (Exception $e) {
-            Log::error('Error obteniendo facturas pendientes: ' . $e->getMessage(), [
-                'user_id' => $userId
-            ]);
-            throw new ContabiliumException('INTERNAL_CODE_ERROR');
-        }
-    }
-
-    /**
      * Obtener última actualización del dashboard por usuario
      *
      * @param int $userId
@@ -218,6 +83,266 @@ class ClickHouseService
             $result = $this->dashboardRepository->getLastDashboardUpdate($userId);
             return $result;
         } catch (Exception $e) {
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
+    /**
+     * Obtener ventas del mes, mes anterior y año actual (con detección de país)
+     *
+     * @param int $userId
+     * @param string $reportCurrency
+     * @param string $dbCountry
+     * @return array
+     */
+    public function getSales(int $userId, string $reportCurrency = 'ARS', string $dbCountry = 'ar'): array
+    {
+        try {
+            // Validar país válido
+            $validCountries = ['ar', 'mx', 'co', 'cl', 'pe', 'uy'];
+            if (!in_array($dbCountry, $validCountries)) {
+                Log::warning('País no válido detectado, usando Argentina por defecto', [
+                    'user_id' => $userId,
+                    'db_country' => $dbCountry
+                ]);
+                $dbCountry = 'ar';
+            }
+
+            if ($dbCountry === 'ar') {
+                // Usar ClickHouse para Argentina
+                $result = $this->dashboardRepository->getSales($userId, $reportCurrency);
+            } else {
+                // Usar SQL Server para otros países
+                $result = $this->dashboardService->getSalesSql($userId, $dbCountry);
+            }
+            return $result;
+        } catch (Exception $e) {
+            Log::error('Error obteniendo ventas: ' . $e->getMessage(), [
+                'user_id' => $userId,
+                'report_currency' => $reportCurrency,
+                'db_country' => $dbCountry
+            ]);
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
+    /**
+     * Obtener unidades vendidas (con detección de país)
+     *
+     * @param int $userId
+     * @param string $dbCountry
+     * @return array
+     */
+    public function getUnitsSold(int $userId, string $dbCountry = 'ar'): array
+    {
+        try {
+            // Validar país válido
+            $validCountries = ['ar', 'mx', 'co', 'cl', 'pe', 'uy'];
+            if (!in_array($dbCountry, $validCountries)) {
+                Log::warning('País no válido detectado, usando Argentina por defecto', [
+                    'user_id' => $userId,
+                    'db_country' => $dbCountry
+                ]);
+                $dbCountry = 'ar';
+            }
+
+            if ($dbCountry === 'ar') {
+                // Usar ClickHouse para Argentina
+                $result = $this->dashboardRepository->getUnitsSold($userId);
+            } else {
+                // Usar SQL Server para otros países
+                $result = $this->dashboardService->getUnitsSoldSql($userId, $dbCountry);
+            }
+            return $result;
+        } catch (Exception $e) {
+            Log::error('Error obteniendo unidades vendidas: ' . $e->getMessage(), [
+                'user_id' => $userId,
+                'db_country' => $dbCountry
+            ]);
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
+    /**
+     * Obtener ranking de clientes (con detección de país)
+     *
+     * @param int $userId
+     * @param string $startDate
+     * @param string $endDate
+     * @param int $limit
+     * @param string $reportCurrency
+     * @param string $dbCountry
+     * @return array
+     */
+    public function getCustomersRanking(int $userId, string $startDate = '', string $endDate = '', int $limit = 10, string $reportCurrency = 'ARS', string $dbCountry = 'ar'): array
+    {
+        try {
+            // Validar país válido
+            $validCountries = ['ar', 'mx', 'co', 'cl', 'pe', 'uy'];
+            if (!in_array($dbCountry, $validCountries)) {
+                Log::warning('País no válido detectado, usando Argentina por defecto', [
+                    'user_id' => $userId,
+                    'db_country' => $dbCountry
+                ]);
+                $dbCountry = 'ar';
+            }
+
+            // Validar límite
+            $limit = min($limit, 100);
+            $limit = max($limit, 1);
+
+            if ($dbCountry === 'ar') {
+                // Usar ClickHouse para Argentina
+                $result = $this->dashboardRepository->getCustomersRanking($userId, $startDate, $endDate, $limit, $reportCurrency);
+            } else {
+                // Usar SQL Server para otros países
+                $result = $this->dashboardService->getCustomersRankingSql($userId, $dbCountry, $limit);
+            }
+            return $result;
+        } catch (Exception $e) {
+            Log::error('Error obteniendo ranking de clientes: ' . $e->getMessage(), [
+                'user_id' => $userId,
+                'start_date' => $startDate,
+                'end_date' => $endDate,
+                'limit' => $limit,
+                'report_currency' => $reportCurrency,
+                'db_country' => $dbCountry
+            ]);
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
+    /**
+     * Obtener comparación de ventas vs compras (con detección de país)
+     *
+     * @param int $userId
+     * @param string $reportCurrency
+     * @param string $dbCountry
+     * @param string $user_type
+     * @param bool $is_additional
+     * @param int $additional_id
+     * @return array
+     */
+    public function getSalesVsBuys(int $userId, string $reportCurrency = 'ARS', string $dbCountry = 'ar', string $user_type, bool $is_additional, int $additional_id): array
+    {
+        try {
+            // Validar país válido
+            $validCountries = ['ar', 'mx', 'co', 'cl', 'pe', 'uy'];
+            if (!in_array($dbCountry, $validCountries)) {
+                Log::warning('País no válido detectado, usando Argentina por defecto', [
+                    'user_id' => $userId,
+                    'db_country' => $dbCountry
+                ]);
+                $dbCountry = 'ar';
+            }
+
+            if ($dbCountry === 'ar') {
+                // Usar ClickHouse para Argentina
+                $result = $this->dashboardRepository->getSalesVsBuys($userId, $reportCurrency);
+            } else {
+                // Usar SQL Server para otros países
+                $result = $this->dashboardService->salesVsBuys($userId, $user_type, $is_additional, $additional_id, $dbCountry);
+            }
+            return $result;
+        } catch (Exception $e) {
+            Log::error('Error obteniendo comparación ventas vs compras: ' . $e->getMessage(), [
+                'user_id' => $userId,
+                'report_currency' => $reportCurrency,
+                'db_country' => $dbCountry
+            ]);
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
+    /**
+     * Obtener pagos pendientes (con detección de país)
+     *
+     * @param int $userId
+     * @param string $dbCountry
+     * @return array
+     */
+    public function getPendingPayments(int $userId, string $dbCountry = 'ar'): array
+    {
+        try {
+            // Validar país válido
+            $validCountries = ['ar', 'mx', 'co', 'cl', 'pe', 'uy'];
+            if (!in_array($dbCountry, $validCountries)) {
+                Log::warning('País no válido detectado, usando Argentina por defecto', [
+                    'user_id' => $userId,
+                    'db_country' => $dbCountry
+                ]);
+                $dbCountry = 'ar';
+            }
+
+            if ($dbCountry === 'ar') {
+                // Usar ClickHouse para Argentina
+                $result = $this->dashboardRepository->getPendingPayments($userId);
+            } else {
+                // Usar SQL Server para otros países
+                $result = $this->dashboardService->getPendingBills($userId, false, 0, 'A', $dbCountry);
+                
+                Log::info('ClickHouseService - getPendingBills result (before conversion):', [
+                    'user_id' => $userId,
+                    'db_country' => $dbCountry,
+                    'result' => $result,
+                    'result_type' => gettype($result)
+                ]);
+                
+                // Convertir stdClass a array si es necesario
+                if (is_object($result)) {
+                    $result = json_decode(json_encode($result), true);
+                }
+                
+                Log::info('ClickHouseService - getPendingBills result (after conversion):', [
+                    'user_id' => $userId,
+                    'db_country' => $dbCountry,
+                    'result' => $result,
+                    'result_type' => gettype($result)
+                ]);
+            }
+            return $result;
+        } catch (Exception $e) {
+            Log::error('Error obteniendo pagos pendientes: ' . $e->getMessage(), [
+                'user_id' => $userId,
+                'db_country' => $dbCountry
+            ]);
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
+    /**
+     * Obtener facturas pendientes (con detección de país)
+     *
+     * @param int $userId
+     * @param string $dbCountry
+     * @return array
+     */
+    public function getPendingBills(int $userId, string $dbCountry, string $user_type, bool $is_additional, int $additional_id): array
+    {
+        try {
+            // Validar país válido
+            $validCountries = ['ar', 'mx', 'co', 'cl', 'pe', 'uy'];
+            if (!in_array($dbCountry, $validCountries)) {
+                Log::warning('País no válido detectado, usando Argentina por defecto', [
+                    'user_id' => $userId,
+                    'db_country' => $dbCountry
+                ]);
+                $dbCountry = 'ar';
+            }
+
+            if ($dbCountry === 'ar') {
+                // Usar ClickHouse para Argentina
+                $result = $this->dashboardRepository->getPendingBills($userId);
+            } else {
+                // Usar SQL Server para otros países - usar stored procedure ObtenerPendienteDeCobro
+                $result = $this->dashboardService->getPendingPayment($userId, $is_additional, $additional_id, $user_type, $dbCountry);
+            }
+            return $result;
+        } catch (Exception $e) {
+            Log::error('Error obteniendo facturas pendientes: ' . $e->getMessage(), [
+                'user_id' => $userId,
+                'db_country' => $dbCountry
+            ]);
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }

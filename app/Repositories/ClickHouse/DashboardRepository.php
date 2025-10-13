@@ -45,12 +45,19 @@ class DashboardRepository extends ClickHouseRepository
      * @param string $endDate (no se usa, se calculan automáticamente los últimos 6 meses)
      * @return array
      */
-    public function getSalesVsBuys(int $userId, string $startDate = '', string $endDate = '', string $reportCurrency = 'ARS'): array
+    public function getSalesVsBuys(int $userId, string $reportCurrency = 'ARS'): array
     {
         try {
 
             // Obtener información de moneda del usuario
             $currency = $this->getUserAndCurrency($userId);
+            
+            \Log::info('DashboardRepository - getUserAndCurrency result:', [
+                'user_id' => $userId,
+                'currency' => $currency,
+                'currency_type' => gettype($currency),
+                'currency_symbol' => $currency ? $currency->curencySymbol : 'null'
+            ]);
             
             if (!$currency) {
                 throw new \Exception('No se pudo obtener la información de moneda del usuario');
@@ -69,21 +76,25 @@ class DashboardRepository extends ClickHouseRepository
             $formattedBuys = $this->formatSixMonthsData($buysData);
             
             return [
-                [
-                    "name" => "Ventas",
-                    "data" => $formattedSales
+                "data" => [
+                    [
+                        "name" => "Ventas",
+                        "data" => $formattedSales
+                    ],
+                    [
+                        "name" => "Compras", 
+                        "data" => $formattedBuys
+                    ]
                 ],
-                [
-                    "name" => "Compras", 
-                    "data" => $formattedBuys
-                ],
-                [
-                    "lastUpdate" => null,
-                    "Currency" => $currency->curencySymbol
-                ]
+                "lastUpdate" => null,
+                "currency" => $currency->curencySymbol
             ];
         } catch (\Exception $e) {
-            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+            Log::error('Error obteniendo comparación ventas vs compras: ' . $e->getMessage(), [
+                'user_id' => $userId,
+                'report_currency' => $reportCurrency
+            ]);
+            throw new ContabiliumException('SALES_VS_BUYS_ERROR');
         }
     }
 
@@ -228,21 +239,32 @@ class DashboardRepository extends ClickHouseRepository
      * @param string $startDate
      * @param string $endDate
      * @param int $limit
+     * @param string $reportCurrency
      * @return array
      */
     public function getCustomersRanking(int $userId, string $startDate = '', string $endDate = '', int $limit = 5, string $reportCurrency = 'ARS'): array
     {
         try {
+            // Validar límite máximo para evitar sobrecarga de la base de datos
+            $limit = min($limit, 100);
+            $limit = max($limit, 1);
 
-            $lastWeekStart = $this->getLastWeekStart();
-            $lastWeekEnd = $this->getLastWeekEnd();
+            // Usar fechas proporcionadas o usar un período más amplio por defecto
+            if (!empty($startDate) && !empty($endDate)) {
+                $periodStart = $startDate;
+                $periodEnd = $endDate;
+            } else {
+                // Usar los últimos 30 días por defecto en lugar de solo la semana anterior
+                $periodStart = (new \DateTime('-30 days'))->format('Y-m-d');
+                $periodEnd = (new \DateTime())->format('Y-m-d');
+            }
             
             $rankingQuery = "
                 WITH
                     ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
                     {user_id:UInt32}  AS V_IDUsuario, 
-                    toDate('$lastWeekStart') AS week_start,
-                    toDate('$lastWeekEnd') AS week_end,
+                    toDate('$periodStart') AS period_start,
+                    toDate('$periodEnd') AS period_end,
                     {report_currency:String} AS MonedaReporte 
                 SELECT
                     c.IDPersona,
@@ -275,15 +297,23 @@ class DashboardRepository extends ClickHouseRepository
                 INNER JOIN MonedasBase mb ON m.IDMonedaBase = mb.IDMonedaBase
                 WHERE
                     cd.IDUsuario = V_IDUsuario
-                    AND cd.FechaComprobante >= week_start
-                    AND cd.FechaComprobante <= week_end
-                    AND c.FechaComprobante >= week_start
-                    AND c.FechaComprobante <= week_end
+                    AND cd.FechaComprobante >= period_start
+                    AND cd.FechaComprobante <= period_end
+                    AND c.FechaComprobante >= period_start
+                    AND c.FechaComprobante <= period_end
                 GROUP BY c.IDPersona, p.RazonSocial
                 HAVING ImporteTotal != 0
                 ORDER BY ImporteTotal DESC, Cantidad DESC
                 LIMIT {limit:UInt32};
             ";
+
+            \Log::info('DashboardRepository - customersRanking query parameters:', [
+                'user_id' => $userId,
+                'period_start' => $periodStart,
+                'period_end' => $periodEnd,
+                'limit' => $limit,
+                'report_currency' => $reportCurrency
+            ]);
 
             $result = $this->select($rankingQuery, [
                 'user_id' => $userId,
@@ -291,6 +321,11 @@ class DashboardRepository extends ClickHouseRepository
                 'report_currency' => $reportCurrency
             ]);
 
+            \Log::info('DashboardRepository - customersRanking query result:', [
+                'user_id' => $userId,
+                'result_count' => count($result),
+                'result' => $result
+            ]);
 
             $formattedResult = [];
             foreach ($result as $row) {
@@ -301,10 +336,21 @@ class DashboardRepository extends ClickHouseRepository
                 ];
             }
 
+            \Log::info('DashboardRepository - customersRanking formatted result:', [
+                'user_id' => $userId,
+                'formatted_count' => count($formattedResult),
+                'formatted_result' => $formattedResult
+            ]);
+
             return $formattedResult;
 
         } catch (\Exception $e) {
-            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+            Log::error('Error obteniendo ranking de clientes: ' . $e->getMessage(), [
+                'user_id' => $userId,
+                'limit' => $limit,
+                'report_currency' => $reportCurrency
+            ]);
+            throw new ContabiliumException('CUSTOMERS_RANKING_ERROR');
         }
     }
 
@@ -357,8 +403,16 @@ class DashboardRepository extends ClickHouseRepository
                 'user_id' => $userId
             ]);
 
+            \Log::info('DashboardRepository - Currency query result:', [
+                'user_id' => $userId,
+                'query_result' => $currencyResult,
+                'result_count' => count($currencyResult)
+            ]);
        
             if (empty($currencyResult)) {
+                \Log::warning('DashboardRepository - No currency found for user', [
+                    'user_id' => $userId
+                ]);
                 return null;
             }
 
@@ -373,13 +427,10 @@ class DashboardRepository extends ClickHouseRepository
             return $moneda;
 
         } catch (Exception $e) {
-            // throw new ContabiliumException('INTERNAL_CODE_ERROR');
-            // Temporal: retornar datos mockeados
-            $moneda = new \stdClass();
-            $moneda->idCurrency = 3195;
-            $moneda->idCurrencyBase = 3195;
-            $moneda->curencySymbol = '$';
-            return $moneda;
+            Log::error('Error obteniendo información de moneda del usuario: ' . $e->getMessage(), [
+                'user_id' => $userId
+            ]);
+            throw new ContabiliumException('USER_CURRENCY_ERROR');
         }
     }
 
@@ -452,7 +503,11 @@ class DashboardRepository extends ClickHouseRepository
             ];
 
         } catch (Exception $e) {
-            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+            Log::error('Error obteniendo datos de ventas: ' . $e->getMessage(), [
+                'user_id' => $userId,
+                'report_currency' => $reportCurrency
+            ]);
+            throw new ContabiliumException('SALES_DATA_ERROR');
         }
     }
 
@@ -508,7 +563,7 @@ class DashboardRepository extends ClickHouseRepository
                     'expirationDate' => date("Y-m-d", strtotime($row['FechaPrimerVencimiento'])),
                     'socialReason' => $row['RazonSocial'],
                     'number' => "{$row['Tipo']} {$row['NroFactura']}",
-                    'curencySymbol' => $row['CodigoMoneda'],
+                    'currencySymbol' => $row['CodigoMoneda'],
                     'totalAmount' => (float) $row['Saldo']
                 ];
             }
@@ -519,7 +574,11 @@ class DashboardRepository extends ClickHouseRepository
                 "TotalItems" => $this->countPendingBills($userId)
             ];
         } catch (Exception $e) {
-            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+            Log::error('Error obteniendo pagos pendientes: ' . $e->getMessage(), [
+                'user_id' => $userId,
+                'limit' => $limit
+            ]);
+            throw new ContabiliumException('PENDING_PAYMENTS_ERROR');
         }
 
        
@@ -564,14 +623,6 @@ class DashboardRepository extends ClickHouseRepository
     public function getUnitsSold(int $userId): array
     {
         try {
-            // Caché por 5 minutos para evitar consultas repetidas
-            $cacheKey = "units_sold_{$userId}_" . date('Y-m-d-H-i');
-            $cached = cache()->get($cacheKey);
-            
-            if ($cached !== null) {
-                return $cached;
-            }
-
             $query = "
                 WITH 
                     ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
@@ -620,20 +671,18 @@ class DashboardRepository extends ClickHouseRepository
                 $variation = 100;
             }
 
-            $response = [
+            return [
                 "total" => $currentMonthTotal,
                 "lastMonth" => $lastMonthTotal,
                 "lastYearSameMonth" => $lastYearSameMonthTotal,
                 "variation" => round($variation, 2)
             ];
 
-            // Guardar en caché por 5 minutos
-            cache()->put($cacheKey, $response, 300);
-
-            return $response;
-
         } catch (Exception $e) {
-            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+            Log::error('Error obteniendo unidades vendidas: ' . $e->getMessage(), [
+                'user_id' => $userId
+            ]);
+            throw new ContabiliumException('UNITS_SOLD_ERROR');
         }
     }
 
@@ -729,7 +778,10 @@ class DashboardRepository extends ClickHouseRepository
             ];
 
         } catch (Exception $e) {
-            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+            Log::error('Error obteniendo facturas pendientes: ' . $e->getMessage(), [
+                'user_id' => $userId
+            ]);
+            throw new ContabiliumException('PENDING_BILLS_ERROR');
         }
     }
 
@@ -761,16 +813,33 @@ class DashboardRepository extends ClickHouseRepository
                 ];
             }
 
-            // Formatear la fecha a dd/mm/yyyy
+            // Formatear la fecha a dd/mm/yyyy con validación robusta
             $fecha = $result[0]['FechaUltimaActualizacion'];
             $fechaFormateada = null;
             
             if ($fecha) {
                 try {
-                    $fechaObj = new \DateTime($fecha);
-                    $fechaFormateada = $fechaObj->format('d/m/Y');
+                    // Intentar diferentes formatos de fecha
+                    $formatos = ['Y-m-d H:i:s', 'Y-m-d', 'd/m/Y', 'Y-m-d\TH:i:s\Z'];
+                    $fechaObj = null;
+                    
+                    foreach ($formatos as $formato) {
+                        $fechaObj = \DateTime::createFromFormat($formato, $fecha);
+                        if ($fechaObj !== false) {
+                            break;
+                        }
+                    }
+                    
+                    if ($fechaObj !== false) {
+                        $fechaFormateada = $fechaObj->format('d/m/Y');
+                    } else {
+                        // Si no se puede parsear, usar la fecha original
+                        $fechaFormateada = $fecha;
+                    }
                 } catch (\Exception $e) {
-                    // Si hay error al formatear, usar la fecha original
+                    Log::warning('Error formateando fecha de última actualización: ' . $e->getMessage(), [
+                        'fecha_original' => $fecha
+                    ]);
                     $fechaFormateada = $fecha;
                 }
             }
@@ -780,7 +849,10 @@ class DashboardRepository extends ClickHouseRepository
             ];
 
         } catch (Exception $e) {
-            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+            Log::error('Error obteniendo última actualización del dashboard: ' . $e->getMessage(), [
+                'user_id' => $userId
+            ]);
+            throw new ContabiliumException('LAST_UPDATE_ERROR');
         }
     }
 

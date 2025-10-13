@@ -159,5 +159,13 @@
     "USER_EXPIRED_PLAN": "The plan is expired",
     "USER_ADDIN_NOT_EXIST": "The addin doesn't exist",
     "USER_NOT_ALLOWED": "The user is not allowed to access this resource",
-    "USER_PLAN_NOT_ALLOWED": "The user plan is not allowed to access this resource"
+    "USER_PLAN_NOT_ALLOWED": "The user plan is not allowed to access this resource",
+    "SALES_VS_BUYS_ERROR": "Error getting sales vs buys comparison",
+    "CUSTOMERS_RANKING_ERROR": "Error getting customers ranking",
+    "USER_CURRENCY_ERROR": "Error getting user currency information",
+    "SALES_DATA_ERROR": "Error getting sales data",
+    "PENDING_PAYMENTS_ERROR": "Error getting pending payments",
+    "UNITS_SOLD_ERROR": "Error getting units sold",
+    "PENDING_BILLS_ERROR": "Error getting pending bills",
+    "LAST_UPDATE_ERROR": "Error getting last dashboard update"
 }

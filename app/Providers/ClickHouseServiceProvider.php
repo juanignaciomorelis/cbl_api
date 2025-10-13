@@ -3,6 +3,7 @@
 namespace App\Providers;
 
 use App\Http\Services\ClickHouseService;
+use App\Http\Services\DashboardService;
 use App\Repositories\ClickHouse\ClickHouseRepository;
 use App\Repositories\ClickHouse\DashboardRepository;
 use Illuminate\Support\ServiceProvider;
@@ -31,7 +32,8 @@ class ClickHouseServiceProvider extends ServiceProvider implements DeferrablePro
         $this->app->singleton(ClickHouseService::class, function ($app) {
             return new ClickHouseService(
                 $app->make(ClickHouseRepository::class),
-                $app->make(DashboardRepository::class)
+                $app->make(DashboardRepository::class),
+                $app->make(DashboardService::class)
             );
         });
     }
@@ -57,6 +59,7 @@ class ClickHouseServiceProvider extends ServiceProvider implements DeferrablePro
             ClickHouseRepository::class,
             DashboardRepository::class,
             ClickHouseService::class,
+            DashboardService::class,
         ];
     }
 }

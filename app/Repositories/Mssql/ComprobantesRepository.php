@@ -46,6 +46,7 @@ class ComprobantesRepository
     public function getTotalCurrentMonth( int $IDMoneda) {
         
         $startOfMonth = date('Y/m/01');
+        $yesterday = date('Y/m/d', strtotime('yesterday'));
        
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
         
@@ -59,7 +60,8 @@ class ComprobantesRepository
         FROM 
             Comprobantes c (nolock)
         ".$condition."
-        and FechaComprobante <= GETDATE()
+        and FechaAlta <= '$yesterday'
+        and FechaComprobante <= '$yesterday'
         and FechaComprobante >= '$startOfMonth'
          ";
 
@@ -97,6 +99,7 @@ class ComprobantesRepository
 
         $currentMonth   = date('Y/m/01');
         $previusMonth   = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
+        $yesterday = date('Y/m/d', strtotime('yesterday'));
         
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
         
@@ -110,6 +113,8 @@ class ComprobantesRepository
         FROM 
             Comprobantes c (nolock)
         ".$condition."
+        and FechaAlta <= '$yesterday'
+        and FechaComprobante <= '$yesterday'
         and FechaComprobante < '$currentMonth'
         and FechaComprobante >= '$previusMonth'
          ";
@@ -262,5 +267,284 @@ class ComprobantesRepository
         }
 
         return $response;
+    }
+
+    /**
+     * Obtener unidades vendidas del mes actual
+     */
+    public function getCurrentMonthUnits(int $IDMoneda) {
+        $startOfMonth = date('Y/m/01');
+        $yesterday = date('Y/m/d', strtotime('yesterday'));
+        $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
+
+        $query = "
+        SELECT
+            CAST(c.FechaComprobante AS DATE) Clave,
+            SUM(cd.Cantidad) as Total        
+        FROM 
+            Comprobantes c (nolock)
+            INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
+        ".$condition."
+        and c.FechaAlta <= '$yesterday'
+        and c.FechaComprobante <= '$yesterday'
+        and c.FechaComprobante >= '$startOfMonth'
+        GROUP BY CAST(c.FechaComprobante AS DATE);
+        ";
+
+        return DB::connection($this->country)->select($query);
+    }
+
+    /**
+     * Obtener total de unidades vendidas del mes actual
+     */
+    public function getTotalCurrentMonthUnits(int $IDMoneda) {
+        $startOfMonth = date('Y/m/01');
+        $yesterday = date('Y/m/d', strtotime('yesterday'));
+        $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
+        
+        $query = "
+        SELECT
+            SUM(cd.Cantidad) as Total        
+        FROM 
+            Comprobantes c (nolock)
+            INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
+        ".$condition."
+        and c.FechaAlta <= '$yesterday'
+        and c.FechaComprobante <= '$yesterday'
+        and c.FechaComprobante >= '$startOfMonth'
+        ";
+
+        $result = DB::connection($this->country)->select($query);
+        return $result[0]->Total ?? 0;
+    }
+
+    /**
+     * Obtener unidades vendidas del mes anterior
+     */
+    public function getPreviousMonthUnits(int $IDMoneda) {
+        $currentMonth = date('Y/m/01');
+        $previousMonth = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
+        $yesterday = date('Y/m/d', strtotime('yesterday'));
+        $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
+
+        $query = "
+        SELECT
+            CAST(c.FechaComprobante AS DATE) Clave,
+            SUM(cd.Cantidad) as Total        
+        FROM 
+            Comprobantes c (nolock)
+            INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
+        ".$condition."
+        and c.FechaAlta <= '$yesterday'
+        and c.FechaComprobante <= '$yesterday'
+        and c.FechaComprobante < '$currentMonth'
+        and c.FechaComprobante >= '$previousMonth'
+        GROUP BY CAST(c.FechaComprobante AS DATE)
+        ";
+
+        return DB::connection($this->country)->select($query);
+    }
+
+    /**
+     * Obtener total de unidades vendidas del mes anterior
+     */
+    public function getTotalPreviousMonthUnits(int $IDMoneda) {
+        $currentMonth = date('Y/m/01');
+        $previousMonth = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
+        $yesterday = date('Y/m/d', strtotime('yesterday'));
+        $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
+        
+        $query = "
+        SELECT
+            SUM(cd.Cantidad) as Total        
+        FROM 
+            Comprobantes c (nolock)
+            INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
+        ".$condition."
+        and c.FechaAlta <= '$yesterday'
+        and c.FechaComprobante <= '$yesterday'
+        and c.FechaComprobante < '$currentMonth'
+        and c.FechaComprobante >= '$previousMonth'
+        ";
+
+        $result = DB::connection($this->country)->select($query);
+        return $result[0]->Total ?? 0;
+    }
+
+    /**
+     * Obtener unidades vendidas del mismo mes año pasado
+     */
+    public function getLastYearSameMonthUnits(int $IDMoneda) {
+        $currentMonth = date('Y/m/01');
+        $lastYearSameMonth = date('Y/m/d', strtotime($currentMonth. ' - 1 year'));
+        $lastYearSameMonthEnd = date('Y/m/d', strtotime($currentMonth. ' - 1 year + 1 month - 1 day'));
+        $yesterday = date('Y/m/d', strtotime('yesterday'));
+        $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
+
+        $query = "
+        SELECT
+            CAST(c.FechaComprobante AS DATE) Clave,
+            SUM(cd.Cantidad) as Total        
+        FROM 
+            Comprobantes c (nolock)
+            INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
+        ".$condition."
+        and c.FechaAlta <= '$yesterday'
+        and c.FechaComprobante <= '$yesterday'
+        and c.FechaComprobante >= '$lastYearSameMonth'
+        and c.FechaComprobante <= '$lastYearSameMonthEnd'
+        GROUP BY CAST(c.FechaComprobante AS DATE)
+        ";
+
+        return DB::connection($this->country)->select($query);
+    }
+
+    /**
+     * Obtener total de unidades vendidas del mismo mes año pasado
+     */
+    public function getTotalLastYearSameMonthUnits(int $IDMoneda) {
+        $currentMonth = date('Y/m/01');
+        $lastYearSameMonth = date('Y/m/d', strtotime($currentMonth. ' - 1 year'));
+        $lastYearSameMonthEnd = date('Y/m/d', strtotime($currentMonth. ' - 1 year + 1 month - 1 day'));
+        $yesterday = date('Y/m/d', strtotime('yesterday'));
+        $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
+        
+        $query = "
+        SELECT
+            SUM(cd.Cantidad) as Total        
+        FROM 
+            Comprobantes c (nolock)
+            INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
+        ".$condition."
+        and c.FechaAlta <= '$yesterday'
+        and c.FechaComprobante <= '$yesterday'
+        and c.FechaComprobante >= '$lastYearSameMonth'
+        and c.FechaComprobante <= '$lastYearSameMonthEnd'
+        ";
+
+        $result = DB::connection($this->country)->select($query);
+        return $result[0]->Total ?? 0;
+    }
+
+    /**
+     * Obtener ranking de clientes
+     */
+    public function getCustomersRanking(int $IDMoneda, string $startDate, string $endDate, int $limit = 5) {
+        // Obtener el código de moneda de reporte
+        $monedaReporte = $this->getMonedaReporte($IDMoneda);
+        
+        $query = "
+        DECLARE @V_IDUsuario INT = $this->user_id;
+        DECLARE @MonedaReporte NVARCHAR(10) = '$monedaReporte';
+        DECLARE @WeekStart DATE = '$startDate';
+        DECLARE @WeekEnd DATE = '$endDate';
+
+        WITH NC AS (
+            SELECT 'NCA' AS Tipo UNION ALL SELECT 'NCB' UNION ALL SELECT 'NCC'
+            UNION ALL SELECT 'NCT' UNION ALL SELECT 'NCE' UNION ALL SELECT 'NCM'
+        ),
+        Totales AS (
+            SELECT
+                c.IDPersona,
+                p.RazonSocial,
+                SUM(
+                    CAST(cd.PrecioUnitario * cd.Cantidad AS DECIMAL(18,10))
+                    * CASE 
+                        WHEN nc.Tipo IS NOT NULL THEN -1 
+                        ELSE 1 
+                      END
+                    * CASE
+                        WHEN @MonedaReporte = 'ARS' AND ISNULL(mb.CodigoISO,'ARS') <> 'ARS' THEN ISNULL(c.TipoDeCambio,1)
+                        WHEN @MonedaReporte <> 'ARS' AND ISNULL(mb.CodigoISO,'ARS') = 'ARS' THEN 1 / NULLIF(ISNULL(c.TipoDeCambio,1),0)
+                        ELSE 1
+                      END
+                ) AS ImporteTotal,
+                SUM(cd.Cantidad) AS Cantidad
+            FROM ComprobantesDetalle cd
+            INNER JOIN Comprobantes c 
+                ON cd.IDComprobante = c.IDComprobante
+                AND c.IDUsuario = @V_IDUsuario
+            LEFT JOIN Personas p 
+                ON c.IDPersona = p.IDPersona
+                AND p.IDUsuario = @V_IDUsuario
+            LEFT JOIN Monedas m 
+                ON c.IDMoneda = m.IDMoneda
+                AND m.IDUsuario = @V_IDUsuario
+            LEFT JOIN MonedasBase mb 
+                ON m.IDMonedaBase = mb.IDMonedaBase
+            LEFT JOIN NC nc 
+                ON LEFT(c.Tipo,3) = nc.Tipo
+            WHERE c.FechaComprobante BETWEEN @WeekStart AND @WeekEnd
+            GROUP BY c.IDPersona, p.RazonSocial
+        )
+        SELECT TOP $limit *
+        FROM Totales
+        WHERE ImporteTotal <> 0
+        ORDER BY ImporteTotal DESC, Cantidad DESC;
+        ";
+
+
+
+        try {
+            $result = DB::connection($this->country)->select($query);
+
+            return $result;
+        } catch (\Exception $e) {
+
+            throw $e;
+        }
+    }
+
+    /**
+     * Obtener el código de moneda de reporte
+     */
+    private function getMonedaReporte(int $IDMoneda): string {
+        try {
+            $query = "
+            SELECT mb.CodigoISO
+            FROM Monedas m
+            INNER JOIN MonedasBase mb ON m.IDMonedaBase = mb.IDMonedaBase
+            WHERE m.IDMoneda = $IDMoneda AND m.IDUsuario = $this->user_id
+            ";
+            
+            $result = DB::connection($this->country)->select($query);
+            return $result[0]->CodigoISO ?? 'ARS';
+        } catch (\Exception $e) {
+            return 'ARS'; // Por defecto ARS si hay error
+        }
+    }
+
+    /**
+     * Obtener total de ventas del año actual
+     */
+    public function getTotalCurrentYear(int $IDMoneda) {
+        $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
+        
+        $start = date('Y/01/01');
+        $yesterday = date('Y/m/d', strtotime('yesterday'));
+
+        $query = "
+        SELECT
+            sum(dbo.ObtenerImporteTotalMonedaDelRpt(
+                IDUsuario, 
+                CASE 
+                    WHEN SUBSTRING(Tipo,1,2) <> 'NC' 
+                        THEN ImporteTotalBruto 
+                        ELSE ImporteTotalBruto * -1 
+                    END, 
+                TipoDeCambio, 
+                $IDMoneda, 
+                IDMoneda, 
+                $IDMoneda)
+            ) as Total        
+        FROM 
+            Comprobantes c (nolock)
+        WHERE IDUsuario = " . $this->user_id .  " 
+        and FechaAlta <= '$yesterday'
+        and FechaComprobante <= '$yesterday'
+        and FechaComprobante >= '$start'
+         ";
+
+       return DB::connection($this->country)->select($query);
     }
 }

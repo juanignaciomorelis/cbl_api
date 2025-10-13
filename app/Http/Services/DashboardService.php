@@ -49,41 +49,31 @@ class DashboardService {
                 !in_array(SELF::ROL_CUSTOMERS_SALES, $rol) ||
                 !in_array(SELF::ROL_REPORTS, $rol)
             ) {
-                return response(null, 403);
+                return ['Error' => 'No tiene permisos'];
             }
-        }
+        }   
 
         $moneda = $this->getUserAndCurrency($is_additional, $additional_id, $user_id, $db_country);
 
-        // Usar ClickHouse únicamente
-        $clickHouseService = app(ClickHouseService::class);
-        $result = $clickHouseService->getPendingBills($user_id, 5);
+        $compras_repository = new ComprasRepository($user_id, $db_country);
+        $results = $compras_repository->getPendingBillsBuilder();
 
-
-        if (!$result['success']) {
-            // Retornar error en lugar de fallback
-            return response()->json([
-                'error' => 'ClickHouse no disponible',
-                'message' => $result['message'] ?? 'Error accediendo a los datos'
-            ], 500);
-        }
-
-        
-        $clickHouseData = $result['data'];
         $pendingBills = new \stdClass();
         $pendingBills->Items = array();
-        $pendingBills->TotalItems = $clickHouseData['total_items'];
+        $pendingBills->TotalItems = $results->count();
 
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
-        foreach ($clickHouseData['items'] as $factura) {
+        foreach ($results->orderBy('Fecha','DESC')->take(5)->get() as $factura) {
+
             $data = new \stdClass();
-            $data->ID = $factura['IDCompra'];
-            $data->Fecha = date("d/m/Y", strtotime($factura['Fecha']));
-            $data->RazonSocial = strtoupper(($factura['NombreFantansia'] ?? '') == "" ? $factura['RazonSocial'] : $factura['NombreFantansia']);
-            $data->Numero = "{$factura['Tipo']} {$factura['NroFactura']}";
+            $data->ID = $factura->IDCompra;
+            $data->Fecha = date("d/m/Y", strtotime($factura->Fecha));
+            $data->RazonSocial = strtoupper($factura->persona->NombreFantansia == "" ? $factura->persona->RazonSocial : $factura->persona->NombreFantansia);
+            $data->Numero = "{$factura->Tipo} {$factura->NroFactura}";
             $data->Currency = $currencySymbol;
-            $data->ImporteTotalNeto = $db_country == "cl" ? (float) round($factura['Saldo'], 0) : (float) round($factura['Saldo'], 2);
+
+            $data->ImporteTotalNeto = $db_country == "cl" ? (float) round($factura->Saldo,0) : (float) round($factura->Saldo,2);
             array_push($pendingBills->Items, $data);
         }
 
@@ -110,12 +100,9 @@ class DashboardService {
 
         $results = $db_country == "cl" ? (float)(round($results,0)) : (float)(round($results,2));
 
-        $response = [
-            'pendingPayment' => ['pendingPayment' => $results,
-            'Currency' => $currencySymbol]
+        return [
+            'total' => $results
         ];
-
-        return $response;
 
     }
 
@@ -373,20 +360,19 @@ class DashboardService {
         $salesIncome = $comprobantesRepository->salesVsBuys($moneda->IDMoneda);
         $buysExpense = $comprasRepository->salesVsBuys($moneda->IDMoneda);
 
-        return
-        [
-            (object)[
-                'name' => "Ventas",
-                'data' => $comprobantesRepository->sixPreviusMonth($salesIncome)
+        return [
+            "data" => [
+                (object)[
+                    'name' => "Ventas",
+                    'data' => $comprobantesRepository->sixPreviusMonth($salesIncome)
+                ],
+                (object)[
+                    'name' => "Compras",
+                    'data' => $comprobantesRepository->sixPreviusMonth($buysExpense)
+                ]
             ],
-            (object)[
-                'name' => "Compras",
-                'data' => $comprobantesRepository->sixPreviusMonth($buysExpense)
-            ],
-            (object)[
-                'lastUpdate' => NULL,
-                'Currency' => $currencySymbol
-            ]
+            "lastUpdate" => null,
+            "currency" => $currencySymbol
         ];
 
     }
@@ -767,5 +753,171 @@ class DashboardService {
         
         // Remover "New" del nombre si existe (como en el código C#)
         return str_replace('New', '', $planName);
+    }
+
+    /**
+     * Obtener unidades vendidas del mes actual, mes anterior y mismo mes año pasado (SQL Server)
+     *
+     * @param int $user_id
+     * @param string $db_country
+     * @return array
+     */
+    public function getUnitsSoldSql(int $user_id, string $db_country): array
+    {
+        $moneda = $this->getUserAndCurrency(false, null, $user_id, $db_country);
+        $IDMoneda = $moneda->IDMoneda;
+
+        $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
+
+        // Obtener datos del mes actual
+        $currentMonth = $comprobantes_repository->getCurrentMonthUnits($IDMoneda);
+        $currentMonthTotal = $comprobantes_repository->getTotalCurrentMonthUnits($IDMoneda);
+
+        // Obtener datos del mes anterior
+        $previousMonth = $comprobantes_repository->getPreviousMonthUnits($IDMoneda);
+        $previousMonthTotal = $comprobantes_repository->getTotalPreviousMonthUnits($IDMoneda);
+
+        // Obtener datos del mismo mes año pasado
+        $lastYearSameMonth = $comprobantes_repository->getLastYearSameMonthUnits($IDMoneda);
+        $lastYearSameMonthTotal = $comprobantes_repository->getTotalLastYearSameMonthUnits($IDMoneda);
+
+        $currentMonthTotal = (float) round($currentMonthTotal, 2);
+        $previousMonthTotal = (float) round($previousMonthTotal, 2);
+        $lastYearSameMonthTotal = (float) round($lastYearSameMonthTotal, 2);
+
+        $variation = 0;
+        if ($lastYearSameMonthTotal > 0) {
+            $variation = (($currentMonthTotal - $lastYearSameMonthTotal) / $lastYearSameMonthTotal) * 100;
+        } elseif ($currentMonthTotal > 0) {
+            $variation = 100;
+        }
+
+        return [
+            "total" => $currentMonthTotal,
+            "lastMonth" => $previousMonthTotal,
+            "lastYearSameMonth" => $lastYearSameMonthTotal,
+            "variation" => round($variation, 2)
+        ];
+    }
+
+    /**
+     * Obtener ranking de clientes (SQL Server)
+     *
+     * @param int $user_id
+     * @param string $db_country
+     * @param int $limit
+     * @return array
+     */
+    public function getCustomersRankingSql(int $user_id, string $db_country, int $limit = 5): array
+    {
+        $moneda = $this->getUserAndCurrency(false, null, $user_id, $db_country);
+        $IDMoneda = $moneda->IDMoneda;
+
+        $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
+
+        // Obtener ranking de clientes hasta el día anterior
+        $yesterdayDate = $this->getYesterdayDate();
+        
+        \Log::info('Using date range for ranking (SQL Server)', [
+            'end_date' => $yesterdayDate,
+            'user_id' => $user_id,
+            'db_country' => $db_country
+        ]);
+
+        $rankingData = $comprobantes_repository->getCustomersRanking($IDMoneda, '', $yesterdayDate, $limit);
+
+        // Log para debugging
+        \Log::info('Ranking data from SQL', [
+            'user_id' => $user_id,
+            'db_country' => $db_country,
+            'data_count' => count($rankingData),
+            'raw_data' => $rankingData
+        ]);
+
+        $formattedResult = [];
+        foreach ($rankingData as $row) {
+            $formattedResult[] = [
+                'customer' => (string) $row->RazonSocial,
+                'total' => (float) round($row->ImporteTotal, 6),
+                'totalProduct' => (int) $row->Cantidad
+            ];
+        }
+
+        \Log::info('Formatted ranking result', [
+            'formatted_count' => count($formattedResult),
+            'formatted_data' => $formattedResult
+        ]);
+
+        return $formattedResult;
+    }
+
+    /**
+     * Obtener ventas del mes, mes anterior y año actual (SQL Server) - adaptado para ClickHouse
+     *
+     * @param int $user_id
+     * @param string $db_country
+     * @return array
+     */
+    public function getSalesSql(int $user_id, string $db_country): array
+    {
+        $moneda = $this->getUserAndCurrency(false, null, $user_id, $db_country);
+        $IDMoneda = $moneda->IDMoneda;
+
+        $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
+
+        $currentMonthTotal = $comprobantes_repository->getTotalCurrentMonth($IDMoneda);
+        $previousMonthTotal = $comprobantes_repository->getTotalPreviousMonth($IDMoneda);
+        $currentYearTotal = $comprobantes_repository->getTotalCurrentYear($IDMoneda);
+
+        $currentMonthTotal = (float) round($currentMonthTotal[0]->Total, 2);
+        $previousMonthTotal = (float) round($previousMonthTotal[0]->Total, 2);
+        $currentYearTotal = (float) round($currentYearTotal[0]->Total, 2);
+
+        $variation = 0;
+        if ($previousMonthTotal > 0) {
+            $variation = (($currentMonthTotal - $previousMonthTotal) / $previousMonthTotal) * 100;
+        } elseif ($currentMonthTotal > 0) {
+            $variation = 100;
+        }
+
+        return [
+            "total" => $currentMonthTotal,
+            "lastMonth" => $previousMonthTotal,
+            "actualYear" => $currentYearTotal,
+            "variation" => round($variation, 2)
+        ];
+    }
+
+    /**
+     * Obtener la fecha de ayer para filtros SQL Server
+     *
+     * @return string
+     */
+    private function getYesterdayDate(): string
+    {
+        $yesterday = new \DateTime('yesterday');
+        return $yesterday->format('Y-m-d');
+    }
+
+    /**
+     * Obtener el inicio de la semana anterior (lunes)
+     *
+     * @return string
+     */
+    private function getLastWeekStart(): string
+    {
+        $lastWeek = new \DateTime('last week monday');
+        return $lastWeek->format('Y-m-d');
+    }
+
+    /**
+     * Obtener el final de la semana anterior (domingo)
+     *
+     * @return string
+     */
+    private function getLastWeekEnd(): string
+    {
+        $lastWeek = new \DateTime('last week sunday');
+        return $lastWeek->format('Y-m-d');
     }
 }

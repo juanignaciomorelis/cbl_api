@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Http\Requests\ClickHouse;
+
+use App\Exceptions\ContabiliumException;
+use App\Providers\Addons\Facades\JWTAuth;
+use Illuminate\Foundation\Http\FormRequest;
+
+class VatPositionRequest extends FormRequest
+{
+
+    const ROL_PROVIDERS_SALES   = 1;
+    const ROL_CUSTOMERS_SALES   = 2;
+    const ROL_REPORTS           = 4;
+    /**
+     * Determine if the user is authorized to make this request.
+     */
+    public function authorize(): bool
+    {
+        $jwtDecode = JWTAuth::user();
+        
+        // Validar tipo de usuario - usuarios tipo C no tienen permisos
+        if ($jwtDecode->user_type === "C") {
+            throw new ContabiliumException('USER_NOT_ALLOWED');
+        }
+        
+       // Si es usuario adicional tipo B, debe tener TODOS los roles requeridos
+        if ($jwtDecode->is_additional && $jwtDecode->user_type === "B") {
+            $requiredRoles = [self::ROL_CUSTOMERS_SALES, self::ROL_PROVIDERS_SALES, self::ROL_REPORTS];
+            foreach ($requiredRoles as $role) {
+                if (!JWTAuth::hasRole([$role])) {
+                    throw new ContabiliumException('USER_NOT_ALLOWED');
+                }
+            }
+        }
+        
+        return true;
+    }
+
+    /**
+     * Get the validation rules that apply to the request.
+     */
+    public function rules(): array
+    {
+        return [
+            'currentMonth' => 'sometimes|boolean',
+        ];
+    }
+
+    /**
+     * Prepare the data for validation.
+     */
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'currentMonth' => filter_var($this->input('currentMonth', false), FILTER_VALIDATE_BOOLEAN),
+        ]);
+    }
+}
+

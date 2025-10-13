@@ -30,7 +30,7 @@ class ComprasRepository
 
     public function salesVsBuys($IDMoneda)
     {
-        $today_date = (new \DateTime('now'))->format('Y-m-d H:i:s');
+        $yesterday_date = (new \DateTime('yesterday'))->format('Y-m-d H:i:s');
 
         $query =
         "SELECT 
@@ -42,11 +42,12 @@ class ComprasRepository
             TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as y
         FROM Compras c (nolock)
         where IDUsuario = $this->user_id
+        and FechaAlta <= '" . $yesterday_date . "'
         and (
             FechaEmision between
-            Dateadd(Month, Datediff(Month, 0, DATEADD(m, -5,'" . $today_date . "')), 0)
+            Dateadd(Month, Datediff(Month, 0, DATEADD(m, -5,'" . $yesterday_date . "')), 0)
 		    and
-		    cast('". $today_date ."' as datetime)
+		    cast('". $yesterday_date ."' as datetime)
         ) group by format(FechaEmision, 'yyyy-MM');";
 
         return DB::connection($this->country)->select($query);
