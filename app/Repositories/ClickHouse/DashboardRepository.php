@@ -76,18 +76,18 @@ class DashboardRepository extends ClickHouseRepository
             $formattedBuys = $this->formatSixMonthsData($buysData);
             
             return [
-                "data" => [
-                    [
-                        "name" => "Ventas",
-                        "data" => $formattedSales
-                    ],
-                    [
-                        "name" => "Compras", 
-                        "data" => $formattedBuys
-                    ]
+                [
+                    "name" => "Ventas",
+                    "data" => $formattedSales
                 ],
-                "lastUpdate" => null,
-                "currency" => $currency->curencySymbol
+                [
+                    "name" => "Compras", 
+                    "data" => $formattedBuys
+                ],
+                [
+                    "lastUpdate" => null,
+                    "Currency" => $currency->curencySymbol
+                ]
             ];
         } catch (\Exception $e) {
             Log::error('Error obteniendo comparación ventas vs compras: ' . $e->getMessage(), [

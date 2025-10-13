@@ -256,11 +256,7 @@ class ClickHouseService
                 }
                 
                 // Estandarizar la estructura para que coincida con ClickHouse
-                $result = [
-                    'data' => $sqlResult['data'] ?? [],
-                    'lastUpdate' => $sqlResult['lastUpdate'] ?? null,
-                    'currency' => $sqlResult['currency'] ?? null
-                ];
+                $result = $sqlResult;
                 
                 Log::info('ClickHouseService - salesVsBuys result (after standardization):', [
                     'user_id' => $userId,

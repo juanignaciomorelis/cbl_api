@@ -58,24 +58,12 @@ class ClickHouseController extends Controller
             \Log::info('ClickHouseController - salesVsBuys result:', [
                 'result' => $result,
                 'result_type' => gettype($result),
-                'has_data_key' => isset($result['data']),
-                'has_lastUpdate' => isset($result['lastUpdate']),
-                'has_currency' => isset($result['currency'])
+                'is_array' => is_array($result),
+                'count' => is_array($result) ? count($result) : 'not_array'
             ]);
             
-            // Separar los datos y metadatos correctamente
-            $items = $result['data'] ?? $result; // Si no hay 'data', usar el resultado completo
-            $metadata = [
-                'lastUpdate' => $result['lastUpdate'] ?? null,
-                'currency' => $result['currency'] ?? null
-            ];
-            
-            \Log::info('ClickHouseController - Separated data:', [
-                'items' => $items,
-                'metadata' => $metadata
-            ]);
-            
-            return new SalesVsBuysCollection($items, $metadata);
+            // La respuesta ahora viene directamente como array con la estructura correcta
+            return response()->json($result);
         });
     }
 

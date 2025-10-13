@@ -361,18 +361,18 @@ class DashboardService {
         $buysExpense = $comprasRepository->salesVsBuys($moneda->IDMoneda);
 
         return [
-            "data" => [
-                (object)[
-                    'name' => "Ventas",
-                    'data' => $comprobantesRepository->sixPreviusMonth($salesIncome)
-                ],
-                (object)[
-                    'name' => "Compras",
-                    'data' => $comprobantesRepository->sixPreviusMonth($buysExpense)
-                ]
+            [
+                'name' => "Ventas",
+                'data' => $comprobantesRepository->sixPreviusMonth($salesIncome)
             ],
-            "lastUpdate" => null,
-            "currency" => $currencySymbol
+            [
+                'name' => "Compras",
+                'data' => $comprobantesRepository->sixPreviusMonth($buysExpense)
+            ],
+            [
+                'lastUpdate' => null,
+                'Currency' => $currencySymbol
+            ]
         ];
 
     }
