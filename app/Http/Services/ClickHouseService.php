@@ -241,7 +241,33 @@ class ClickHouseService
                 $result = $this->dashboardRepository->getSalesVsBuys($userId, $reportCurrency);
             } else {
                 // Usar SQL Server para otros países
-                $result = $this->dashboardService->salesVsBuys($userId, $user_type, $is_additional, $additional_id, $dbCountry);
+                $sqlResult = $this->dashboardService->salesVsBuys($userId, $user_type, $is_additional, $additional_id, $dbCountry);
+                
+                Log::info('ClickHouseService - salesVsBuys result (before conversion):', [
+                    'user_id' => $userId,
+                    'db_country' => $dbCountry,
+                    'result' => $sqlResult,
+                    'result_type' => gettype($sqlResult)
+                ]);
+                
+                // Convertir stdClass a array si es necesario
+                if (is_object($sqlResult)) {
+                    $sqlResult = json_decode(json_encode($sqlResult), true);
+                }
+                
+                // Estandarizar la estructura para que coincida con ClickHouse
+                $result = [
+                    'data' => $sqlResult['data'] ?? [],
+                    'lastUpdate' => $sqlResult['lastUpdate'] ?? null,
+                    'currency' => $sqlResult['currency'] ?? null
+                ];
+                
+                Log::info('ClickHouseService - salesVsBuys result (after standardization):', [
+                    'user_id' => $userId,
+                    'db_country' => $dbCountry,
+                    'result' => $result,
+                    'result_type' => gettype($result)
+                ]);
             }
             return $result;
         } catch (Exception $e) {
@@ -279,21 +305,27 @@ class ClickHouseService
                 $result = $this->dashboardRepository->getPendingPayments($userId);
             } else {
                 // Usar SQL Server para otros países
-                $result = $this->dashboardService->getPendingBills($userId, false, 0, 'A', $dbCountry);
+                $sqlResult = $this->dashboardService->getPendingBills($userId, false, 0, 'A', $dbCountry);
                 
                 Log::info('ClickHouseService - getPendingBills result (before conversion):', [
                     'user_id' => $userId,
                     'db_country' => $dbCountry,
-                    'result' => $result,
-                    'result_type' => gettype($result)
+                    'result' => $sqlResult,
+                    'result_type' => gettype($sqlResult)
                 ]);
                 
                 // Convertir stdClass a array si es necesario
-                if (is_object($result)) {
-                    $result = json_decode(json_encode($result), true);
+                if (is_object($sqlResult)) {
+                    $sqlResult = json_decode(json_encode($sqlResult), true);
                 }
                 
-                Log::info('ClickHouseService - getPendingBills result (after conversion):', [
+                // Estandarizar la estructura para que coincida con ClickHouse
+                $result = [
+                    'Items' => $sqlResult['Items'] ?? [],
+                    'TotalItems' => $sqlResult['TotalItems'] ?? 0
+                ];
+                
+                Log::info('ClickHouseService - getPendingBills result (after standardization):', [
                     'user_id' => $userId,
                     'db_country' => $dbCountry,
                     'result' => $result,
