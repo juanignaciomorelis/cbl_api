@@ -816,16 +816,18 @@ class DashboardService {
 
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
-        // Obtener ranking de clientes hasta el día anterior
-        $yesterdayDate = $this->getYesterdayDate();
+        // Obtener ranking de clientes de los últimos 30 días
+        $endDate = $this->getYesterdayDate();
+        $startDate = (new \DateTime('-30 days'))->format('Y-m-d');
         
         \Log::info('Using date range for ranking (SQL Server)', [
-            'end_date' => $yesterdayDate,
+            'start_date' => $startDate,
+            'end_date' => $endDate,
             'user_id' => $user_id,
             'db_country' => $db_country
         ]);
 
-        $rankingData = $comprobantes_repository->getCustomersRanking($IDMoneda, '', $yesterdayDate, $limit);
+        $rankingData = $comprobantes_repository->getCustomersRanking($IDMoneda, $startDate, $endDate, $limit);
 
         // Log para debugging
         \Log::info('Ranking data from SQL', [

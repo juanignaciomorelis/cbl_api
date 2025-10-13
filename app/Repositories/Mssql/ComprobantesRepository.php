@@ -474,7 +474,8 @@ class ComprobantesRepository
                 ON m.IDMonedaBase = mb.IDMonedaBase
             LEFT JOIN NC nc 
                 ON LEFT(c.Tipo,3) = nc.Tipo
-            WHERE c.FechaComprobante BETWEEN @WeekStart AND @WeekEnd
+            WHERE c.FechaComprobante >= @WeekStart 
+            AND c.FechaComprobante <= @WeekEnd
             GROUP BY c.IDPersona, p.RazonSocial
         )
         SELECT TOP $limit *
