@@ -27,7 +27,7 @@ class PendingPaymentsResource extends JsonResource
             'expirationDate' => $resourceData['FechaPrimerVencimiento'] ?? $resourceData['expirationDate'] ?? null,
             'socialReason' => (string) ($resourceData['RazonSocial'] ?? $resourceData['socialReason'] ?? ''),
             'number' => (string) ($resourceData['Numero'] ?? $resourceData['number'] ?? ''),
-            'curencySymbol' => (string) ($resourceData['Currency'] ?? $resourceData['curencySymbol'] ?? ''),
+            'currencySymbol' => (string) ($resourceData['Currency'] ?? $resourceData['currencySymbol'] ?? $resourceData['curencySymbol'] ?? ''),
             'totalAmount' => (float) ($resourceData['ImporteTotalNeto'] ?? $resourceData['totalAmount'] ?? 0),
         ];
     }

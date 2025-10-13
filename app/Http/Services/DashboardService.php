@@ -68,7 +68,8 @@ class DashboardService {
 
             $data = new \stdClass();
             $data->ID = $factura->IDCompra;
-            $data->Fecha = date("d/m/Y", strtotime($factura->Fecha));
+            $data->Fecha = date("Y-m-d", strtotime($factura->Fecha));
+            $data->FechaPrimerVencimiento = date("Y-m-d", strtotime($factura->FechaPrimerVencimiento));
             $data->RazonSocial = strtoupper($factura->persona->NombreFantansia == "" ? $factura->persona->RazonSocial : $factura->persona->NombreFantansia);
             $data->Numero = "{$factura->Tipo} {$factura->NroFactura}";
             $data->Currency = $currencySymbol;
