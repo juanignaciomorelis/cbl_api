@@ -81,7 +81,7 @@ class MyAccountController extends Controller
             throw new ContabiliumException('UNAUTHORIZED');
         }
 
-        $allowedPlans = [4, 5, 103, 104, 105];
+        $allowedPlans = [5, 104, 105];
 
         if (!in_array(JWTAuth::plan(), $allowedPlans)) {
             throw new ContabiliumException('UNAUTHORIZED');
