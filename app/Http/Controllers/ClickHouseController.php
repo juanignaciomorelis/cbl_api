@@ -137,10 +137,14 @@ class ClickHouseController extends Controller
         return $this->handleRequest(function() use ($request) {
             $jwt_decode = $this->getJwtDecoded($request);
             $validated = $request->validated();
+            
+            // Obtener país únicamente del JWT
+            $dbCountry = $jwt_decode->country ?? 'ar';
 
             $result = $this->clickHouseService->getVatPosition(
                 $jwt_decode->userId,
-                $validated['currentMonth'] ?? false
+                $validated['currentMonth'] ?? false,
+                $dbCountry
             );
             
             return new VatPositionResource($result);

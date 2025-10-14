@@ -51,21 +51,52 @@ class ClickHouseService
     }
 
     /**
-     * Obtener posición de IVA
+     * Obtener posición de IVA (con detección de país)
      *
      * @param int $userId
      * @param bool $currentMonth
+     * @param string $dbCountry
      * @return array
      */
-    public function getVatPosition(int $userId, bool $currentMonth): array
+    public function getVatPosition(int $userId, bool $currentMonth, string $dbCountry = 'ar'): array
     {
         try {
-            $result = $this->dashboardRepository->getVatPosition($userId, $currentMonth);
+            // Validar país válido
+            $validCountries = ['ar', 'mx', 'co', 'cl', 'pe', 'uy', 'py'];
+            if (!in_array($dbCountry, $validCountries)) {
+                Log::warning('País no válido detectado, usando Argentina por defecto', [
+                    'user_id' => $userId,
+                    'db_country' => $dbCountry
+                ]);
+                $dbCountry = 'ar';
+            }
+
+            if ($dbCountry === 'ar') {
+                // Usar ClickHouse para Argentina
+                $result = $this->dashboardRepository->getVatPosition($userId, $currentMonth);
+            } else {
+                // Usar SQL Server para otros países - usar stored procedure RptIvaPosicion
+                try {
+                    $result = $this->dashboardService->getVatPositionSql($userId, $currentMonth, $dbCountry);
+                } catch (ContabiliumException $e) {
+                    Log::error('DashboardService lanzó excepción específica: ' . $e->getMessage(), [
+                        'user_id' => $userId,
+                        'current_month' => $currentMonth,
+                        'db_country' => $dbCountry,
+                        'exception_code' => $e->getCode()
+                    ]);
+                    throw $e;
+                }
+            }
             return $result;
+        } catch (ContabiliumException $e) {
+            // Re-lanzar excepciones específicas de Contabilium
+            throw $e;
         } catch (Exception $e) {
             Log::error('Error obteniendo posición de IVA: ' . $e->getMessage(), [
                 'user_id' => $userId,
-                'current_month' => $currentMonth
+                'current_month' => $currentMonth,
+                'db_country' => $dbCountry
             ]);
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
