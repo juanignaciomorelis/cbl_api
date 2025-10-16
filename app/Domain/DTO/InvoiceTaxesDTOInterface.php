@@ -8,8 +8,6 @@ interface InvoiceTaxesDTOInterface
 
     public function setTaxBase(?float $taxBase): void;
 
-    public function setAmount(?float $amount): void;
-
     public function setDescription(?string $description): void;
 
     public function setType(?int $type): void;

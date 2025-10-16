@@ -675,8 +675,7 @@ class ReceiptService extends Service
         if (ReceiptTypeEnum::isTypeOfExport($receipt->Tipo)) {
             $taxes->isNotEmpty() && $taxes->each(function (InvoiceTaxesDTOInterface $tax) use ($receipt, $subtotal) {
                 if ($tax->getIva() > 0) {
-                    $tax->setTaxBase(round($subtotal, 2));
-                    $tax->setAmount(round(($subtotal * $tax->getIva()) / 100, 2));
+                    $tax->setTaxBase($subtotal);
                     $tax->setDescription("Impuestos Internos");
                     $tax->setType(4);
                 }

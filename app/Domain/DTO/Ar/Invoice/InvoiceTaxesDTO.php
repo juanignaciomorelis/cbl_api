@@ -10,15 +10,13 @@ class InvoiceTaxesDTO implements InvoiceTaxesDTOInterface
     private ?float $iva;
     private ?float $taxBase;
     private ?string $description;
-    private ?float $amount;
     private ?int $type;
 
     public function __construct(array $payload)
     {
         $this->id = $this->getPayloadValue($payload, 'id', 'IDTributo');
         $this->iva = $this->getPayloadValue($payload, 'iva', 'Iva');
-        $this->taxBase = floatval($this->getPayloadValue($payload, 'taxBase', 'BaseImp'));
-        $this->amount = $this->getPayloadValue($payload, 'amount', 'Importe');
+        $this->taxBase = $this->getPayloadValue($payload, 'taxBase', 'BaseImp');
         $this->description = $this->getPayloadValue($payload, 'description', 'Descripcion');
         $this->type = $this->getPayloadValue($payload, 'type', 'Tipo');
     }
@@ -36,11 +34,6 @@ class InvoiceTaxesDTO implements InvoiceTaxesDTOInterface
     public function setTaxBase(?float $taxBase): void
     {
         $this->taxBase = $taxBase;
-    }
-
-    public function setAmount(?float $amount): void
-    {
-        $this->amount = $amount;
     }
 
     /**
@@ -74,8 +67,8 @@ class InvoiceTaxesDTO implements InvoiceTaxesDTOInterface
     {
         return [
             'Iva' => $this->iva,
-            'BaseImp' => $this->getTaxBase(),
-            'Importe' => $this->getAmount(),
+            'BaseImp' => round($this->taxBase, 2),
+            'Importe' => round($this->taxBase * $this->iva / 100, 2),
             'Descripcion' => $this->description,
             'Tipo' => $this->type,
         ];
@@ -83,15 +76,15 @@ class InvoiceTaxesDTO implements InvoiceTaxesDTOInterface
 
     public function getAmount(): ?float
     {
-        return $this->amount ?? ($this->iva ? round($this->subtotal * $this->iva / 100, 2) : null);
+        return $this->amount ?? null;
     }
 
     private function getTaxBase(): ?float
     {
-        return $this->taxBase ?? ($this->iva ? round($this->subtotal, 2) : null);
+        return $this->taxBase ?? null;
     }
 
     private function getPayloadValue(array $payload, string $key, string $alternativeKey = null) {
-        return isset($payload[$key]) ? $payload[$key] : ($alternativeKey !== null && isset($payload[$alternativeKey]) ? $payload[$alternativeKey] : null);
+        return $payload[$key] ?? ($alternativeKey !== null && isset($payload[$alternativeKey]) ? $payload[$alternativeKey] : null);
     }
 }
