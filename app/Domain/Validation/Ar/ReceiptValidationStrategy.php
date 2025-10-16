@@ -174,7 +174,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             $rules = array_merge($rules, $this->receiptDetailValidation->getRules($dataItems));
         }
 
-        if (!empty($data['taxes']) && !in_array($data['typeReceipt'], ReceiptTypeEnum::typeOfExport())) {
+        if (!empty($data['taxes']) && ReceiptTypeEnum::isTypeOfExport($data['typeReceipt'])) {
             $rules = array_merge($rules, $this->receiptTaxesValidation->getRules($data['taxes']));
         }
 
@@ -298,7 +298,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             $messages = array_merge($messages, $this->receiptDetailValidation->getMessages());
         }
 
-        if (!empty($this->data['taxes']) && !in_array($this->data['typeReceipt'], ReceiptTypeEnum::typeOfExport())) {
+        if (!empty($this->data['taxes']) && ReceiptTypeEnum::isTypeOfExport($this->data['typeReceipt'])) {
             $messages = array_merge($messages, $this->receiptTaxesValidation->getMessages());
         }
 
@@ -370,7 +370,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             $attributes = array_merge($attributes, $this->receiptDetailValidation->getAttributes());
         }
 
-        if (!empty($this->data['taxes']) && !in_array($this->data['typeReceipt'], ReceiptTypeEnum::typeOfExport())) {
+        if (!empty($this->data['taxes']) && ReceiptTypeEnum::isTypeOfExport($this->data['typeReceipt'])) {
             $attributes = array_merge($attributes, $this->receiptTaxesValidation->getAttributes());
         }
 

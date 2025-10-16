@@ -34,13 +34,13 @@ enum ReceiptTypeEnum: string
     case VOI = 'VOI';
     case NCV = 'NCV';
 
-    public static function typeOfExport(): array
+    public static function isTypeOfExport(?string $type): bool
     {
-        return [
-            self::FCE,
-            self::NCE,
-            self::NDE,
-        ];
+        if (!$type) {
+            return false;
+        }
+
+        return !in_array(self::from(strtoupper($type)), [self::FCE, self::NCE]) || self::NDE->equals($type);
     }
 
     public static function isCotOrNct(?string $type): bool

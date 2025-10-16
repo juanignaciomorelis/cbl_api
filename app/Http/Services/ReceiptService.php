@@ -2,11 +2,10 @@
 
 namespace App\Http\Services;
 
-use App\Domain\DTO\Ar\Invoice\InvoiceTaxesDTO;
 use App\Domain\DTO\InvoiceDetailDTOInterface;
 use App\Domain\DTO\InvoiceDTOInterface;
+use App\Domain\DTO\InvoiceTaxesDTOInterface;
 use App\Domain\Services\Net\InvoiceService;
-use App\Domain\Services\Net\NetService;
 use App\Domain\Services\Receipt\ReceiptValidationService;
 use App\Domain\Services\Stock\Contracts\StockServiceFactoryInterface;
 use App\Domain\Services\Stock\SaleStockServiceFactory;
@@ -45,7 +44,6 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Request;
 use Luecano\NumeroALetras\NumeroALetras;
 use Maatwebsite\Excel\Facades\Excel;
@@ -674,13 +672,18 @@ class ReceiptService extends Service
 
     private function processTaxes(Collection $taxes, Receipt $receipt, ?float $subtotal): void
     {
-        $taxes->isNotEmpty() && $taxes->each(function (InvoiceTaxesDTO $tax) use ($receipt, $subtotal) {
-            $taxModel = $receipt->receiptTaxes();
-            $tax->setSubtotal($subtotal);
-            !empty($tax->getId())
-                ? $taxModel->where('IDTributo', $tax->getId())->update($tax->toArray())
-                : $taxModel->create($tax->toArray());
-        });
+        if (ReceiptTypeEnum::isTypeOfExport($receipt->Tipo)) {
+            $taxes->isNotEmpty() && $taxes->each(function (InvoiceTaxesDTOInterface $tax) use ($receipt, $subtotal) {
+                if ($tax->getIva() > 0) {
+                    $tax->setTaxBase(round($subtotal, 2));
+                    $tax->setAmount(round(($subtotal * $tax->getIva()) / 100, 2));
+                    $tax->setDescription("Impuestos Internos");
+                    $tax->setType(4);
+                }
+
+                $receipt->receiptTaxes()->create($tax->toArray());
+            });
+        }
     }
 
     /**
