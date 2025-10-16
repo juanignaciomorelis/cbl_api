@@ -30,7 +30,7 @@ class ComprasRepository
 
     public function salesVsBuys($IDMoneda)
     {
-        $yesterday_date = (new \DateTime('yesterday'))->format('Y-m-d H:i:s');
+        $yesterday_date = gmdate('Y-m-d H:i:s', strtotime('yesterday'));
 
         $query =
         "SELECT 
@@ -52,4 +52,5 @@ class ComprasRepository
 
         return DB::connection($this->country)->select($query);
     }
+
 }
