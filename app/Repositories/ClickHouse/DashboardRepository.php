@@ -594,23 +594,148 @@ class DashboardRepository extends ClickHouseRepository
      */
     public function getVatPosition(int $userId, bool $currentMonth): array
     {
-        // TODO: Implementar consulta a ClickHouse
-        // Por ahora retorna datos mock para validar la estructura
-        
-        if ($currentMonth) {
-            // Datos para el mes actual
+        try {
+            // Calcular fechas según el parámetro currentMonth
+            if ($currentMonth) {
+                // Mes actual - desde el primer día a las 00:00:00 hasta el último día a las 23:59:59
+                $fechaDesde = "toStartOfMonth(now())";
+                $fechaHasta = "toDateTime(formatDateTime(toStartOfMonth(addMonths(now(), 1)) - INTERVAL 1 SECOND, '%Y-%m-%d 23:59:59'))";
+            } else {
+                // Mes anterior - desde el primer día a las 00:00:00 hasta el último día a las 23:59:59
+                $fechaDesde = "toStartOfMonth(addMonths(now(), -1))";
+                $fechaHasta = "toDateTime(formatDateTime(toStartOfMonth(now()) - INTERVAL 1 SECOND, '%Y-%m-%d 23:59:59'))";
+            }
+
+            $query = "
+                WITH
+                    {user_id:UInt32} AS V_IDUsuario,
+                    $fechaDesde AS FechaDesde,
+                    $fechaHasta AS FechaHasta,
+                    (
+                        SELECT IDMoneda 
+                        FROM Monedas 
+                        WHERE IDUsuario = V_IDUsuario AND PorDefecto = 1 
+                        LIMIT 1
+                    ) AS IDMonedaDefecto
+
+                -- DebitoFiscal
+                , DebitoFiscal AS (
+                    SELECT round(SUM(
+                        multiIf(
+                            c.Tipo IN ('NCA','NCB','NCC','NCE','NCM'),
+                            t.TotalIVA * -1 * if(c.IDMoneda = IDMonedaDefecto, 1, c.TipoDeCambio),
+                            t.TotalIVA * if(c.IDMoneda = IDMonedaDefecto, 1, c.TipoDeCambio)
+                        )
+                    ), 2) AS Valor
+                    FROM Comprobantes_old AS c
+                    INNER JOIN (
+                        SELECT 
+                            cd.IDComprobante, 
+                            SUM(
+                                toDecimal128(
+                                    cd.Cantidad * cd.Iva * 
+                                    (cd.PrecioUnitario - multiIf(cd.Bonificacion = 0, 0, (cd.PrecioUnitario * cd.Bonificacion) / 100)) / 100,
+                                    12
+                                )
+                            ) AS TotalIVA
+                        FROM ComprobantesDetalle_old AS cd
+                        WHERE cd.IDUsuario = V_IDUsuario
+                          AND cd.FechaComprobante BETWEEN FechaDesde AND FechaHasta
+                        GROUP BY cd.IDComprobante
+                    ) AS t ON t.IDComprobante = c.IDComprobante
+                    WHERE c.IDUsuario = V_IDUsuario
+                      AND ((upper(c.Modo) = 'E' AND c.FechaCAE IS NOT NULL) OR upper(c.Modo) = 'T')
+                      AND c.FechaComprobante BETWEEN FechaDesde AND FechaHasta
+                      AND c.Tipo NOT IN ('COT','NCT')
+                )
+
+                -- CreditoFiscal
+                , CreditoFiscal AS (
+                    SELECT round(SUM(
+                        multiIf(
+                            Tipo IN ('NCA','NCB','NCC','NCE','NCM'),
+                            IVA * -1 * if(IDMoneda = IDMonedaDefecto, 1, TipoDeCambio),
+                            IVA * if(IDMoneda = IDMonedaDefecto, 1, TipoDeCambio)
+                        )
+                    ) * -1, 2) AS Valor
+                    FROM Compras
+                    WHERE IDUsuario = V_IDUsuario
+                      AND IVA > 0
+                      AND Fecha BETWEEN FechaDesde AND FechaHasta
+                      AND Tipo NOT IN ('COT','NCT')
+                )
+
+                -- PercepcionesIVA
+                , PercepcionesIVA AS (
+                    SELECT round(SUM(
+                        multiIf(
+                            Tipo IN ('NCA','NCB','NCC','NCE','NCM'),
+                            (PercepcionIVA+PercepcionRG5329) * -1 * if(IDMoneda = IDMonedaDefecto, 1, TipoDeCambio),
+                            (PercepcionIVA+PercepcionRG5329) * if(IDMoneda = IDMonedaDefecto, 1, TipoDeCambio)
+                        )
+                    ) * -1, 2) AS Valor
+                    FROM Compras
+                    WHERE IDUsuario = V_IDUsuario
+                      AND (PercepcionIVA>0 OR PercepcionRG5329>0)
+                      AND Fecha BETWEEN FechaDesde AND FechaHasta
+                      AND Tipo NOT IN ('COT','NCT')
+                )
+
+                -- RetencionesIVA
+                , RetencionesIVA AS (
+                    SELECT round(SUM(
+                        multiIf(c.Tipo IN ('NCA','NCB','NCC','NCE','NCM'), cr.Importe * -1, cr.Importe)
+                    ) * -1, 2) AS Valor
+                    FROM Cobranzas AS c
+                    INNER JOIN CobranzasRetenciones AS cr ON cr.IDCobranza = c.IDCobranza
+                    WHERE c.IDUsuario = V_IDUsuario
+                      AND cr.Tipo='IVA'
+                      AND c.FechaCobranza BETWEEN FechaDesde AND FechaHasta
+                      AND ((upper(c.Modo)='E' AND c.FechaAlta IS NOT NULL) OR upper(c.Modo)='T')
+                      AND c.Tipo NOT IN ('COT','NCT')
+                )
+
+                SELECT
+                    (SELECT Valor FROM DebitoFiscal) AS DebitoFiscal,
+                    (SELECT Valor FROM CreditoFiscal) AS CreditoFiscal,
+                    (SELECT Valor FROM PercepcionesIVA) AS PercepcionesIVA,
+                    (SELECT Valor FROM RetencionesIVA) AS RetencionesIVA,
+                    (SELECT Valor FROM DebitoFiscal) +
+                    (SELECT Valor FROM CreditoFiscal) +
+                    (SELECT Valor FROM PercepcionesIVA) +
+                    (SELECT Valor FROM RetencionesIVA) AS PosicionIVA;
+            ";
+
+            $result = $this->select($query, [
+                'user_id' => $userId
+            ]);
+
+            if (empty($result)) {
+                return [
+                    "salesVat" => 0,
+                    "buysVat" => 0,
+                    "totalVat" => 0
+                ];
+            }
+
+            $row = $result[0];
+            
+            // Mapear los resultados a la estructura esperada
+            $debitoFiscal = (float) ($row['DebitoFiscal'] ?? 0);
+            $creditoFiscal = (float) ($row['CreditoFiscal'] ?? 0);
+            $percepcionesIVA = (float) ($row['PercepcionesIVA'] ?? 0);
+            $retencionesIVA = (float) ($row['RetencionesIVA'] ?? 0);
+            $posicionIVA = (float) ($row['PosicionIVA'] ?? 0);
+
             return [
-                "salesVat" => 28500.50,
-                "buysVat" => 12000.25,
-                "totalVat" => 16500.25
+                "salesVat" => $debitoFiscal + $percepcionesIVA,      // IVA de ventas (Débito Fiscal)
+                "buysVat" => $creditoFiscal + $retencionesIVA + $percepcionesIVA,      // IVA de compras (Crédito Fiscal)
+                "totalVat" => $posicionIVA        // Posición total de IVA
             ];
-        } else {
-            // Datos para período diferente (año completo, trimestre, etc.)
-            return [
-                "salesVat" => 125000.75,
-                "buysVat" => 45000.30,
-                "totalVat" => 80000.45
-            ];
+
+        } catch (Exception $e) {
+
+            throw new ContabiliumException('VAT_POSITION_ERROR');
         }
     }
 

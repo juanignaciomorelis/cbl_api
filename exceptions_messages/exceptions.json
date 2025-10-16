@@ -167,5 +167,6 @@
     "PENDING_PAYMENTS_ERROR": "Error getting pending payments",
     "UNITS_SOLD_ERROR": "Error getting units sold",
     "PENDING_BILLS_ERROR": "Error getting pending bills",
-    "LAST_UPDATE_ERROR": "Error getting last dashboard update"
+    "LAST_UPDATE_ERROR": "Error getting last dashboard update",
+    "VAT_POSITION_ERROR": "Error getting VAT position"
 }
