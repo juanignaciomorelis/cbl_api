@@ -232,7 +232,7 @@ class ClickHouseController extends Controller
 
             // Si el país no es Argentina, devolver fecha de ayer
             if ($dbCountry !== 'ar') {
-                $yesterday = gmdate('Y-m-d', strtotime('yesterday'));
+                $yesterday = gmdate('d-m-Y', strtotime('yesterday'));
                 return response()->json([
                     'lastUpdate' => $yesterday
                 ]);
