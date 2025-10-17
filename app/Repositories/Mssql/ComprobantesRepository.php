@@ -22,7 +22,7 @@ class ComprobantesRepository
         
         $startOfMonth = date('Y/m/01');
         // Usar UTC para evitar problemas de zona horaria
-        $yesterday = gmdate('Y/m/d', strtotime('yesterday'));
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
 
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
 
@@ -49,7 +49,7 @@ class ComprobantesRepository
         
         $startOfMonth = date('Y/m/01');
         // Usar UTC para evitar problemas de zona horaria
-        $yesterday = gmdate('Y/m/d', strtotime('yesterday'));
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
        
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
         
@@ -103,7 +103,7 @@ class ComprobantesRepository
         $currentMonth   = date('Y/m/01');
         $previusMonth   = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
         // Usar UTC para evitar problemas de zona horaria
-        $yesterday = gmdate('Y/m/d', strtotime('yesterday'));
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
         
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
         
@@ -159,7 +159,7 @@ class ComprobantesRepository
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
 
         // Usar UTC para evitar problemas de zona horaria
-        $yesterday_date = gmdate('Y-m-d H:i:s', strtotime('yesterday'));
+        $yesterday_date = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
 
         $query =
         "SELECT 
@@ -240,7 +240,7 @@ class ComprobantesRepository
         
         $start = date('Y/01/01');
         // Usar UTC para evitar problemas de zona horaria
-        $yesterday = gmdate('Y/m/d', strtotime('yesterday'));
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
 
         $query =
         "SELECT
@@ -283,7 +283,7 @@ class ComprobantesRepository
     public function getCurrentMonthUnits(int $IDMoneda) {
         $startOfMonth = date('Y/m/01');
         // Usar UTC para evitar problemas de zona horaria
-        $yesterday = gmdate('Y/m/d', strtotime('yesterday'));
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
         $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
 
         $query = "
@@ -309,7 +309,7 @@ class ComprobantesRepository
     public function getTotalCurrentMonthUnits(int $IDMoneda) {
         $startOfMonth = date('Y/m/01');
         // Usar UTC para evitar problemas de zona horaria
-        $yesterday = gmdate('Y/m/d', strtotime('yesterday'));
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
         $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
         
         $query = "
@@ -335,7 +335,7 @@ class ComprobantesRepository
         $currentMonth = date('Y/m/01');
         $previousMonth = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
         // Usar UTC para evitar problemas de zona horaria
-        $yesterday = gmdate('Y/m/d', strtotime('yesterday'));
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
         $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
 
         $query = "
@@ -363,7 +363,7 @@ class ComprobantesRepository
         $currentMonth = date('Y/m/01');
         $previousMonth = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
         // Usar UTC para evitar problemas de zona horaria
-        $yesterday = gmdate('Y/m/d', strtotime('yesterday'));
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
         $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
         
         $query = "
@@ -391,7 +391,7 @@ class ComprobantesRepository
         $lastYearSameMonth = date('Y/m/d', strtotime($currentMonth. ' - 1 year'));
         $lastYearSameMonthEnd = date('Y/m/d', strtotime($currentMonth. ' - 1 year + 1 month - 1 day'));
         // Usar UTC para evitar problemas de zona horaria
-        $yesterday = gmdate('Y/m/d', strtotime('yesterday'));
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
         $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
 
         $query = "
@@ -420,7 +420,7 @@ class ComprobantesRepository
         $lastYearSameMonth = date('Y/m/d', strtotime($currentMonth. ' - 1 year'));
         $lastYearSameMonthEnd = date('Y/m/d', strtotime($currentMonth. ' - 1 year + 1 month - 1 day'));
         // Usar UTC para evitar problemas de zona horaria
-        $yesterday = gmdate('Y/m/d', strtotime('yesterday'));
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
         $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
         
         $query = "
@@ -554,7 +554,7 @@ class ComprobantesRepository
         
         $start = date('Y/01/01');
         // Usar UTC para evitar problemas de zona horaria
-        $yesterday = gmdate('Y/m/d', strtotime('yesterday'));
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
 
         $query = "
         SELECT

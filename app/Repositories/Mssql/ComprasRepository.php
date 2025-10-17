@@ -30,7 +30,7 @@ class ComprasRepository
 
     public function salesVsBuys($IDMoneda)
     {
-        $yesterday_date = gmdate('Y-m-d H:i:s', strtotime('yesterday'));
+        $yesterday_date = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
 
         $query =
         "SELECT 
