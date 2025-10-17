@@ -64,7 +64,7 @@ class DashboardService {
 
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
-        foreach ($results->orderBy('Fecha','DESC')->take(5)->get() as $factura) {
+        foreach ($results->orderBy('FechaPrimerVencimiento','ASC')->take(5)->get() as $factura) {
 
             $data = new \stdClass();
             $data->ID = $factura->IDCompra;
