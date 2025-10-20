@@ -819,27 +819,8 @@ class DashboardService {
         // Obtener ranking de clientes de la semana anterior (lunes a domingo)
         $lastWeekStart = $this->getLastWeekStart();
         $lastWeekEnd = $this->getLastWeekEnd();
-        
-        // Logging detallado para debugging
-        \Log::info('Using date range for ranking (SQL Server)', [
-            'start_date' => $lastWeekStart,
-            'end_date' => $lastWeekEnd,
-            'user_id' => $user_id,
-            'db_country' => $db_country,
-            'current_date' => date('Y-m-d'),
-            'current_day_of_week' => date('l'),
-            'date_range_days' => (strtotime($lastWeekEnd) - strtotime($lastWeekStart)) / (60 * 60 * 24) + 1
-        ]);
 
         $rankingData = $comprobantes_repository->getCustomersRanking($IDMoneda, $lastWeekStart, $lastWeekEnd, $limit);
-
-        // Log para debugging
-        \Log::info('Ranking data from SQL', [
-            'user_id' => $user_id,
-            'db_country' => $db_country,
-            'data_count' => count($rankingData),
-            'raw_data' => $rankingData
-        ]);
 
         $formattedResult = [];
         foreach ($rankingData as $row) {
@@ -849,11 +830,6 @@ class DashboardService {
                 'totalProduct' => (int) $row->Cantidad
             ];
         }
-
-        \Log::info('Formatted ranking result', [
-            'formatted_count' => count($formattedResult),
-            'formatted_data' => $formattedResult
-        ]);
 
         return $formattedResult;
     }
@@ -960,12 +936,9 @@ class DashboardService {
                 $fechaHasta = new \DateTime('last day of last month');
             }
 
-            // Formatear fechas para SQL Server
             $fechaDesdeStr = $fechaDesde->format('Y-m-d 00:00:00');
             $fechaHastaStr = $fechaHasta->format('Y-m-d 23:59:59');
 
-            
-            // Ejecutar el stored procedure usando SET NOCOUNT ON (único enfoque que funciona)
             $results = \DB::connection($db_country)->select(
                 "SET NOCOUNT ON; EXEC [dbo].[RptIvaPosicion] ?, ?, ?",
                 [$fechaDesdeStr, $fechaHastaStr, $user_id]
@@ -985,30 +958,27 @@ class DashboardService {
                         $debitoFiscal = $sumatoria;
                         break;
                     case 'Crédito fiscal':
-                        // Los créditos fiscales pueden ser negativos, los convertimos a positivo para el cálculo
                         $creditoFiscal = abs($sumatoria);
                         break;
                     case 'Percepciones de IVA':
-                        // Las percepciones pueden ser negativas, las convertimos a positivo para el cálculo
                         $percepcionesIva = abs($sumatoria);
                         break;
                     case 'Retenciones de IVA':
-                        // Las retenciones pueden ser negativas, las convertimos a positivo para el cálculo
                         $retencionesIva = abs($sumatoria);
+
+                    case 'PosicionIVA':
+                        $posicionIva = abs($sumatoria);
                         break;
                 }
             }
 
-            // Calcular valores según las fórmulas especificadas
             $salesVat = $debitoFiscal;
             $buysVat = $creditoFiscal + $percepcionesIva + $retencionesIva;
-            $totalVat = $debitoFiscal - $buysVat;
-
 
         return [
             'salesVat' => round($salesVat, 2),
             'buysVat' => round($buysVat, 2),
-            'totalVat' => round($totalVat, 2),
+            'totalVat' => round($posicionIva, 2),
         ];
     }
 
@@ -1028,194 +998,8 @@ class DashboardService {
             
             return isset($result[0]) && $result[0]->count > 0;
         } catch (\Exception $e) {
-            \Log::error('Error verificando existencia del stored procedure: ' . $e->getMessage(), [
-                'procedure_name' => $procedureName,
-                'db_country' => $db_country
-            ]);
             return false;
         }
     }
 
-    /**
-     * Obtener posición de IVA usando consulta SQL directa (fallback)
-     *
-     * @param string $fechaDesde
-     * @param string $fechaHasta
-     * @param int $user_id
-     * @param string $db_country
-     * @return array
-     */
-    private function getVatPositionDirectQuery_DISABLED(string $fechaDesde, string $fechaHasta, int $user_id, string $db_country): array
-    {
-        try {
-            \Log::info("VAT Position - Ejecutando consulta SQL directa", [
-                'user_id' => $user_id,
-                'db_country' => $db_country,
-                'fecha_desde' => $fechaDesde,
-                'fecha_hasta' => $fechaHasta
-            ]);
-
-            // Obtener moneda por defecto del usuario
-            $monedaResult = \DB::connection($db_country)->select(
-                'SELECT dbo.ObtenerMonedaPorDefecto(?) as IDMonedaDefecto',
-                [$user_id]
-            );
-            $IDMonedaDefecto = $monedaResult[0]->IDMonedaDefecto ?? 1;
-
-            // Débito fiscal - replicando exactamente la lógica del stored procedure
-            $debitoFiscalResult = \DB::connection($db_country)->select(
-                "SELECT ISNULL(SUM(
-                    CASE WHEN Tipo IN ('NCA','NCB','NCC','NCE','NCM')
-                        THEN (CASE WHEN IDMoneda = ? 
-                            THEN (dbo.ObtenerTotalIVA(idcomprobante)) * -1 
-                            ELSE (dbo.ObtenerTotalIVA(idcomprobante)) * TipoDeCambio * -1 
-                            END)
-                        ELSE (CASE WHEN IDMoneda = ? 
-                            THEN (dbo.ObtenerTotalIVA(idcomprobante))  
-                            ELSE (dbo.ObtenerTotalIVA(idcomprobante)) * TipoDeCambio 
-                            END)
-                        END), 0) as Total
-                 FROM comprobantes (nolock)
-                 WHERE IDUsuario = ? 
-                 AND ((UPPER(Modo)='E' AND FechaCAE IS NOT NULL AND FechaCAE <> '') OR (UPPER(Modo)='T'))
-                 AND FechaComprobante >= ? AND FechaComprobante <= ?
-                 AND tipo NOT IN ('COT', 'NCT')",
-                [$IDMonedaDefecto, $IDMonedaDefecto, $user_id, $fechaDesde, $fechaHasta]
-            );
-            $debitoFiscal = (float) ($debitoFiscalResult[0]->Total ?? 0);
-
-            // Crédito fiscal - usando la misma lógica que el stored procedure
-            // El SP probablemente usa una lógica diferente, vamos a simplificar
-            $creditoFiscalResult = \DB::connection($db_country)->select(
-                "SELECT ISNULL(SUM(iva), 0) as Total
-                 FROM compras (nolock)
-                 WHERE IDUsuario = ?
-                 AND Iva > 0
-                 AND Fecha >= ? AND Fecha <= ?
-                 AND tipo NOT IN ('COT', 'NCT')",
-                [$user_id, $fechaDesde, $fechaHasta]
-            );
-            $creditoFiscal = abs((float) ($creditoFiscalResult[0]->Total ?? 0));
-
-            // Log detallado para debug
-            \Log::info('VAT Position - Debug Crédito fiscal', [
-                'user_id' => $user_id,
-                'IDMonedaDefecto' => $IDMonedaDefecto,
-                'fecha_desde' => $fechaDesde,
-                'fecha_hasta' => $fechaHasta,
-                'credito_fiscal_raw' => $creditoFiscalResult[0]->Total ?? 0,
-                'credito_fiscal_abs' => $creditoFiscal
-            ]);
-
-            // Consulta adicional para ver qué registros está encontrando
-            $debugCompras = \DB::connection($db_country)->select(
-                "SELECT Tipo, iva, TipoDeCambio, IDMoneda, Fecha,
-                 CASE WHEN Tipo IN ('NCA','NCB','NCC','NCE','NCM')
-                     THEN (CASE WHEN IDMoneda = ? 
-                         THEN (iva) * -1 
-                         ELSE (iva) * TipoDeCambio * -1 
-                         END)
-                     ELSE (CASE WHEN IDMoneda = ? 
-                         THEN (iva)  
-                         ELSE (iva) * TipoDeCambio 
-                         END)
-                     END as CalculoIndividual
-                 FROM compras (nolock)
-                 WHERE IDUsuario = ?
-                 AND Iva > 0
-                 AND Fecha >= ? AND Fecha <= ?
-                 AND tipo NOT IN ('COT', 'NCT')
-                 ORDER BY Fecha DESC",
-                [$IDMonedaDefecto, $IDMonedaDefecto, $user_id, $fechaDesde, $fechaHasta]
-            );
-            \Log::info('VAT Position - Debug registros compras con cálculos individuales', [
-                'user_id' => $user_id,
-                'registros_count' => count($debugCompras),
-                'registros' => $debugCompras,
-                'suma_manual' => array_sum(array_column($debugCompras, 'CalculoIndividual'))
-            ]);
-
-            // Percepciones de IVA - usando solo PercepcionIva por ahora
-            $percepcionesResult = \DB::connection($db_country)->select(
-                "SELECT ISNULL(SUM(
-                    CASE WHEN Tipo IN ('NCA','NCB','NCC','NCE','NCM')
-                        THEN (CASE WHEN IDMoneda = ? 
-                            THEN (PercepcionIva) * -1 
-                            ELSE (PercepcionIva) * TipoDeCambio * -1 
-                            END)
-                        ELSE (CASE WHEN IDMoneda = ? 
-                            THEN (PercepcionIva)  
-                            ELSE (PercepcionIva) * TipoDeCambio 
-                            END)
-                        END), 0) * -1 as Total
-                 FROM compras (nolock)
-                 WHERE IDUsuario = ?
-                 AND PercepcionIva > 0
-                 AND Fecha >= ? AND Fecha <= ?
-                 AND tipo NOT IN ('COT', 'NCT')",
-                [$IDMonedaDefecto, $IDMonedaDefecto, $user_id, $fechaDesde, $fechaHasta]
-            );
-            $percepcionesIva = abs((float) ($percepcionesResult[0]->Total ?? 0));
-
-            // Retenciones de IVA - replicando exactamente la lógica del stored procedure
-            $retencionesResult = \DB::connection($db_country)->select(
-                "SELECT ISNULL(SUM(
-                    CASE WHEN c.Tipo IN ('NCA','NCB','NCC','NCE','NCM')
-                        THEN (CASE WHEN IDMoneda = ? 
-                            THEN (cr.Importe) * -1 
-                            ELSE (cr.Importe) * -1 
-                            END)
-                        ELSE (CASE WHEN c.IDMoneda = ? 
-                            THEN (cr.Importe)  
-                            ELSE (cr.Importe) 
-                            END)
-                        END), 0) * -1 as Total
-                 FROM cobranzas c
-                 INNER JOIN CobranzasRetenciones cr ON cr.idcobranza = c.idcobranza
-                 WHERE IDUsuario = ?
-                 AND cr.Tipo = 'IVA'
-                 AND FechaCobranza >= ? AND FechaCobranza <= ?
-                 AND ((UPPER(c.Modo)='E' AND c.FechaCAE IS NOT NULL AND c.FechaCAE <> '') OR (UPPER(c.Modo)='T'))
-                 AND c.Tipo NOT IN ('COT','NCT')",
-                [$IDMonedaDefecto, $IDMonedaDefecto, $user_id, $fechaDesde, $fechaHasta]
-            );
-            $retencionesIva = abs((float) ($retencionesResult[0]->Total ?? 0));
-
-            // Crear array de resultados en el formato esperado
-            $results = [
-                (object) ['Label' => 'Débito fiscal', 'Sumatoria' => $debitoFiscal],
-                (object) ['Label' => 'Crédito fiscal', 'Sumatoria' => -$creditoFiscal],
-                (object) ['Label' => 'Percepciones de IVA', 'Sumatoria' => -$percepcionesIva],
-                (object) ['Label' => 'Retenciones de IVA', 'Sumatoria' => -$retencionesIva],
-                (object) ['Label' => 'PosicionIVA', 'Sumatoria' => $debitoFiscal - $creditoFiscal - $percepcionesIva - $retencionesIva]
-            ];
-
-            \Log::info("VAT Position - Consulta SQL directa completada", [
-                'user_id' => $user_id,
-                'debito_fiscal' => $debitoFiscal,
-                'credito_fiscal' => $creditoFiscal,
-                'percepciones_iva' => $percepcionesIva,
-                'retenciones_iva' => $retencionesIva
-            ]);
-
-            return $results;
-
-        } catch (\Exception $e) {
-            \Log::error('Error en consulta SQL directa: ' . $e->getMessage(), [
-                'user_id' => $user_id,
-                'db_country' => $db_country,
-                'fecha_desde' => $fechaDesde,
-                'fecha_hasta' => $fechaHasta
-            ]);
-            
-            // Devolver valores por defecto si falla
-            return [
-                (object) ['Label' => 'Débito fiscal', 'Sumatoria' => 0],
-                (object) ['Label' => 'Crédito fiscal', 'Sumatoria' => 0],
-                (object) ['Label' => 'Percepciones de IVA', 'Sumatoria' => 0],
-                (object) ['Label' => 'Retenciones de IVA', 'Sumatoria' => 0],
-                (object) ['Label' => 'PosicionIVA', 'Sumatoria' => 0]
-            ];
-        }
-    }
 }
