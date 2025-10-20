@@ -802,31 +802,22 @@ class DashboardRepository extends ClickHouseRepository
     public function getPendingBills(int $userId): array
     {
         try {
-            $corte = date('Y-m-d H:i:s'); 
+            $fechaHoy = date('Y-m-d H:i:s');
 
             $pendingBillsQuery = "
-                WITH
-                    toDateTime('$corte') AS corte,
-                    ['NCA','NCB','NCC','NCE','NCM','NCT'] AS NC,
-                    {user_id:UInt32} as V_IDUsuario
-                SELECT 
-                    (
-                        (SELECT SUM(c.ImporteTotalNeto) FROM Comprobantes c WHERE NOT has(NC,c.Tipo) AND c.FechaComprobante <= corte AND c.IDUsuario = V_IDUsuario)
-                        -
-                        (SELECT SUM(c.Saldo) FROM Comprobantes c WHERE has(NC, c.Tipo) AND c.Saldo > 0 AND c.FechaComprobante <= corte AND c.IDUsuario = V_IDUsuario)
-                        -
-                        (SELECT SUM(c.ImporteTotalNeto) FROM PendientesDeCobroComprobantesCobranzasDetalle c WHERE c.FechaCobranza <= corte AND c.IDUsuario = V_IDUsuario AND c.Saldo = 0 AND has(NC, c.Tipo) AND ifnull(c.IDCobranza,0)!=0)
-                    )
-                    +
-                    (
-                        -(SELECT SUM(pdc.Importe) FROM CobranzasDetalle pdc WHERE pdc.FechaCobranza <= corte AND pdc.IDUsuario = V_IDUsuario)
-                        -(SELECT SUM(pdc.Importe) FROM PendientesDeCobroCobranzasFormasDePagoSaldoAFavor pdc WHERE pdc.FechaCobranza <= corte AND pdc.IDUsuario = V_IDUsuario)
-                    ) AS total
+                SELECT sum(pc.Saldo) as total FROM (
+                    SELECT IDPersona, sum(Importe) AS Saldo
+                    FROM saldos_movs_detalle
+                    WHERE Fecha < toDate('$fechaHoy')
+                    AND IDUsuario = {user_id:UInt32}
+                    GROUP BY IDUsuario, IDPersona
+                    HAVING sum(Importe) > 0.01 OR sum(Importe) < -0.01
+                ) pc 
             ";
 
             $result = $this->select($pendingBillsQuery, [
-            'user_id' => $userId
-        ]);
+                'user_id' => $userId
+            ]);
 
             $total = 0;
             if (isset($result[0]['total'])) {
