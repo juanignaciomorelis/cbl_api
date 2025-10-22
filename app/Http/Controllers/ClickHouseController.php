@@ -231,17 +231,15 @@ class ClickHouseController extends Controller
             $dbCountry = $jwt_decode->country ?? 'ar';
 
             // Si el país no es Argentina, devolver fecha de ayer
-            if ($dbCountry !== 'ar') {
-                $yesterday = gmdate('d-m-Y', strtotime('yesterday'));
-                return response()->json([
-                    'lastUpdate' => $yesterday
-                ]);
-            }
+            $yesterday = gmdate('d/m/Y', strtotime('yesterday'));
+            return response()->json([
+                'lastUpdate' => $yesterday
+            ]);
 
             // Para Argentina, usar ClickHouse
-            $result = $this->clickHouseService->getLastDashboardUpdate(
-                $jwt_decode->userId
-            );
+            // $result = $this->clickHouseService->getLastDashboardUpdate(
+            //     $jwt_decode->userId
+            // );
             
             return response()->json($result);
         });

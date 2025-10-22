@@ -96,33 +96,31 @@ class DashboardRepository extends ClickHouseRepository
      */
     private function getSalesDataForSixMonths(int $userId, string $reportCurrency = 'ARS'): array
     {
-        $salesQuery = "
-            WITH 
-                ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
-                {report_currency:String} AS MonedaReporte,
-                {user_id:UInt32} AS V_IDUsuario
-            SELECT 
-                formatDateTime(c.FechaComprobante, '%Y-%m') as x,
-                sum(
-                    toDecimal128(c.ImporteTotalBruto, 10)
-                        * if(has(NC, c.Tipo), -1, 1)
-                        * case
-                            when MonedaReporte = 'ARS' and c.IDMoneda IS NOT NULL and coalesce(mb.CodigoISO, 'ARS') != 'ARS'
-                                then c.TipoDeCambio
-                            when MonedaReporte != 'ARS' and (c.IDMoneda IS NULL or coalesce(mb.CodigoISO, 'ARS') = 'ARS')
-                                then toDecimal128(1, 10) / toDecimal128(c.TipoDeCambio, 10)
-                            else 1
-                        end
-                ) as y
-            FROM Comprobantes AS c
-            INNER JOIN Monedas AS m ON c.IDMoneda = m.IDMoneda AND m.IDUsuario = V_IDUsuario
-            INNER JOIN MonedasBase AS mb ON m.IDMonedaBase = mb.IDMonedaBase
-            WHERE c.IDUsuario = V_IDUsuario
-            AND c.FechaComprobante >= addMonths(toStartOfMonth(today()), -5)
-            AND c.FechaComprobante <= today()
-            GROUP BY formatDateTime(c.FechaComprobante, '%Y-%m')
-            ORDER BY x
-        ";
+            $salesQuery = "
+                WITH 
+                    ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
+                    1 AS MonedaReporte,
+                    {user_id:UInt32} AS V_IDUsuario
+                SELECT 
+                    formatDateTime(c.FechaComprobante, '%Y-%m') as x,
+                    sum(
+                        if(has(NC, c.Tipo), -1, 1)
+                        * ObtenerImporteTotalMonedaDelRpt(
+                            c.ImporteTotalBruto,                     -- Precio
+                            c.TipoDeCambio,                          -- TipoDeCambio
+                            md.IDMoneda,                             -- IDMonedaDef (moneda del usuario)
+                            c.IDMoneda,                              -- IDMonedaComp (moneda del comprobante)
+                            MonedaReporte                            -- BaseDef (1 si la base es ARS)
+                        )
+                    ) as y
+                FROM Comprobantes AS c
+                INNER JOIN MonedasDefecto AS md ON c.IDUsuario = md.IDUsuario
+                WHERE c.IDUsuario = V_IDUsuario
+                    AND c.FechaComprobante >= addMonths(toStartOfMonth(today()), -5)
+                    AND c.FechaComprobante <= today()
+                GROUP BY formatDateTime(c.FechaComprobante, '%Y-%m')
+                ORDER BY x
+            ";
 
         return $this->select($salesQuery, [
             'user_id' => $userId,
@@ -139,33 +137,31 @@ class DashboardRepository extends ClickHouseRepository
      */
     private function getBuysDataForSixMonths(int $userId, string $reportCurrency = 'ARS'): array
     {
-        $buysQuery = "
-            WITH 
-                ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
-                {report_currency:String} AS MonedaReporte,
-                {user_id:UInt32} AS V_IDUsuario
-            SELECT 
-                formatDateTime(FechaEmision, '%Y-%m') as x,
-                sum(  
-                    toDecimal128(c.Total, 10)
-                    * if(has(NC, c.Tipo), -1, 1)
-                    * case
-                        when MonedaReporte = 'ARS' and c.IDMoneda IS NOT NULL and coalesce(mb.CodigoISO, 'ARS') != 'ARS'
-                            then c.TipoDeCambio
-                        when MonedaReporte != 'ARS' and c.IDMoneda IS NOT NULL and coalesce(mb.CodigoISO, 'ARS') = 'ARS'
-                            then toDecimal128(1, 10) / toDecimal128(c.TipoDeCambio, 10)
-                    else 1
-                    end
-                ) as y
-            FROM Compras AS c
-            INNER JOIN Monedas AS m ON c.IDMoneda = m.IDMoneda AND m.IDUsuario = V_IDUsuario
-            INNER JOIN MonedasBase AS mb ON m.IDMonedaBase = mb.IDMonedaBase
-            WHERE c.IDUsuario = V_IDUsuario
-            AND FechaEmision >= addMonths(toStartOfMonth(today()), -5)
-            AND FechaEmision <= today()
-            GROUP BY formatDateTime(FechaEmision, '%Y-%m')
-            ORDER BY x
-        ";
+            $buysQuery = "
+                WITH 
+                    ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
+                    1 AS MonedaReporte,
+                    {user_id:UInt32} AS V_IDUsuario
+                SELECT 
+                    formatDateTime(FechaEmision, '%Y-%m') as x,
+                    sum(  
+                        if(has(NC, c.Tipo), -1, 1)
+                        * ObtenerImporteTotalMonedaDelRpt(
+                            c.Total,                     -- Precio
+                            c.TipoDeCambio,                          -- TipoDeCambio
+                            md.IDMoneda,                             -- IDMonedaDef (moneda del reporte)
+                            c.IDMoneda,                              -- IDMonedaComp (moneda del comprobante)
+                            MonedaReporte                          -- BaseDef (1 si la base es ARS)
+                        )
+                    ) as y
+                FROM Compras AS c
+                INNER JOIN MonedasDefecto AS md ON c.IDUsuario = md.IDUsuario
+                WHERE c.IDUsuario = V_IDUsuario
+                    AND FechaEmision >= addMonths(toStartOfMonth(today()), -5)
+                    AND FechaEmision <= today()
+                GROUP BY formatDateTime(FechaEmision, '%Y-%m')
+                ORDER BY x
+            ";
 
         $result = $this->select($buysQuery, [
             'user_id' => $userId,
@@ -231,7 +227,7 @@ class DashboardRepository extends ClickHouseRepository
      * @param string $reportCurrency
      * @return array
      */
-    public function getCustomersRanking(int $userId, string $startDate = '', string $endDate = '', int $limit = 5, string $reportCurrency = 'ARS'): array
+    public function getCustomersRanking(int $userId, string $startDate = '', string $endDate = '', int $limit = 5, string $reportCurrency = 1): array
     {
         try {
             // Validar límite máximo para evitar sobrecarga de la base de datos
@@ -254,23 +250,19 @@ class DashboardRepository extends ClickHouseRepository
                     {user_id:UInt32}  AS V_IDUsuario, 
                     toDate('$periodStart') AS period_start,
                     toDate('$periodEnd') AS period_end,
-                    {report_currency:String} AS MonedaReporte 
+                    1 AS MonedaReporte 
                 SELECT
                     c.IDPersona,
                     p.RazonSocial,
                     sum(
-                        toDecimal128(c.ImporteTotalBruto, 10)
-                        * multiIf(
-                            has(NC, c.Tipo), -1,
-                            1
+                        if(has(NC, c.Tipo), -1, 1)
+                        * ObtenerImporteTotalMonedaDelRpt(
+                            toDecimal128(c.ImporteTotalBruto, 10),   -- Precio
+                            c.TipoDeCambio,                          -- TipoDeCambio
+                            md.IDMoneda,                             -- IDMonedaDef (moneda del reporte)
+                            c.IDMoneda,                              -- IDMonedaComp (moneda del comprobante)
+                            MonedaReporte                            -- BaseDef (1 si la base es ARS)
                         )
-                        * case
-                            when MonedaReporte = 'ARS' and coalesce(mb.CodigoISO, 'ARS') != 'ARS'
-                                then c.TipoDeCambio
-                            when MonedaReporte != 'ARS' and coalesce(mb.CodigoISO, 'ARS') = 'ARS'
-                                then toDecimal128(1, 10) / toDecimal128(c.TipoDeCambio, 10)
-                            else 1
-                        end
                     ) AS ImporteTotal,
                     sum(cd.Cantidad) AS Cantidad
                 FROM ComprobantesDetalle AS cd
@@ -282,8 +274,7 @@ class DashboardRepository extends ClickHouseRepository
                     FROM Personas
                     WHERE IDUsuario = V_IDUsuario
                 ) AS p ON c.IDPersona = p.IDPersona
-                INNER JOIN Monedas m ON c.IDMoneda = m.IDMoneda AND m.IDUsuario = V_IDUsuario
-                INNER JOIN MonedasBase mb ON m.IDMonedaBase = mb.IDMonedaBase
+                INNER JOIN MonedasDefecto md ON c.IDMoneda = md.IDMoneda
                 WHERE
                     cd.IDUsuario = V_IDUsuario
                     AND cd.FechaComprobante >= period_start
@@ -353,16 +344,12 @@ class DashboardRepository extends ClickHouseRepository
 
             $currencyQuery = "
                 SELECT 
-                    m.IDMoneda as idCurrency,
-                    m.IDMonedaBase as idCurrencyBase,
-                    mb.CodigoMoneda as curencySymbol
-                FROM Monedas m
-                LEFT JOIN MonedasBase mb ON m.IDMonedaBase = mb.IDMonedaBase
-                WHERE m.IDUsuario = {user_id:UInt32} 
-                AND m.PorDefecto = 1
-                LIMIT 1
+                    md.IDMoneda as idCurrency,
+                    md.IDMonedaBase as idCurrencyBase,
+                    md.CodigoMoneda as curencySymbol
+                FROM MonedasDefecto md
+                WHERE md.IDUsuario = {user_id:UInt32}
             ";
-
 
             $currencyResult = $this->select($currencyQuery, [
                 'user_id' => $userId
@@ -375,7 +362,6 @@ class DashboardRepository extends ClickHouseRepository
 
             $currency = $currencyResult[0];
             
-        
             $moneda = new \stdClass();
             $moneda->idCurrency = $currency['idCurrency'];
             $moneda->idCurrencyBase = $currency['idCurrencyBase'];
@@ -402,33 +388,29 @@ class DashboardRepository extends ClickHouseRepository
                 WITH 
                     ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
                     {user_id:UInt32} AS V_IDUsuario,         
-                    {report_currency:String} AS MonedaReporte          
+                    1 AS MonedaReporte          
                 SELECT
                     COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(now())
                                                 AND c.FechaComprobante < toStartOfMonth(addMonths(now(), 1))), 0) AS total_mes_actual,
-
                     COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(addMonths(now(), -1))
                                                 AND c.FechaComprobante < toStartOfMonth(now())), 0) AS total_mes_anterior,
-
                     COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfYear(now())
                                                 AND c.FechaComprobante < toStartOfYear(addYears(now(), 1))), 0) AS total_anio_actual
                 FROM (
                     SELECT 
                         c.FechaComprobante,
                         (
-                            toDecimal128(c.ImporteTotalBruto, 10)
-                            * if(has(NC, c.Tipo), -1, 1)
-                            * case
-                                when MonedaReporte = 'ARS' and mb.CodigoISO != 'ARS'
-                                    then c.TipoDeCambio
-                                when MonedaReporte != 'ARS' and mb.CodigoISO = 'ARS'
-                                    then toDecimal128(1, 10) / toDecimal128(c.TipoDeCambio, 10)
-                                else 1
-                            end
+                            if(has(NC, c.Tipo), -1, 1)
+                            * ObtenerImporteTotalMonedaDelRpt(
+                                toDecimal128(c.ImporteTotalBruto, 10),   -- Precio
+                                c.TipoDeCambio,                          -- TipoDeCambio 
+                                md.IDMoneda,                             -- IDMonedaDef (moneda defecto del usuario)
+                                c.IDMoneda,                              -- IDMonedaComp (moneda del comprobante)
+                                MonedaReporte                            -- BaseDef (1 si la base es ARS)
+                            )
                         ) AS monto
                     FROM Comprobantes c
-                        LEFT JOIN Monedas m ON c.IDMoneda = m.IDMoneda AND m.IDUsuario = V_IDUsuario
-                        LEFT JOIN MonedasBase mb ON m.IDMonedaBase = mb.IDMonedaBase
+                    INNER JOIN MonedasDefecto md ON c.IDMoneda = md.IDMoneda
                     WHERE c.IDUsuario = V_IDUsuario
                 ) c;
             ";
@@ -494,8 +476,8 @@ class DashboardRepository extends ClickHouseRepository
                 INNER JOIN MonedasBase AS mb
                     ON m.IDMonedaBase = mb.IDMonedaBase
                 WHERE c.IDUsuario = V_IDUsuario 
-                AND c.Saldo > 0
-                AND NOT has(NC, c.Tipo)
+                    AND c.Saldo > 0
+                    AND NOT has(NC, c.Tipo)
                 ORDER BY c.FechaPrimerVencimiento ASC
                 LIMIT {limit:UInt32};
             ";
@@ -556,24 +538,19 @@ class DashboardRepository extends ClickHouseRepository
                 WITH
                     {user_id:UInt32} AS V_IDUsuario,
                     $fechaDesde AS FechaDesde,
-                    $fechaHasta AS FechaHasta,
-                    (
-                        SELECT IDMoneda 
-                        FROM Monedas 
-                        WHERE IDUsuario = V_IDUsuario AND PorDefecto = 1 
-                        LIMIT 1
-                    ) AS IDMonedaDefecto
+                    $fechaHasta AS FechaHasta
 
                 -- DebitoFiscal
                 , DebitoFiscal AS (
                     SELECT round(SUM(
                         multiIf(
                             c.Tipo IN ('NCA','NCB','NCC','NCE','NCM'),
-                            t.TotalIVA * -1 * if(c.IDMoneda = IDMonedaDefecto, 1, c.TipoDeCambio),
-                            t.TotalIVA * if(c.IDMoneda = IDMonedaDefecto, 1, c.TipoDeCambio)
+                            ObtenerImporteTotalMonedaDelRpt(t.TotalIVA, c.TipoDeCambio, md.IDMoneda, c.IDMoneda, md.IDMonedaBase) * (-1),
+                            ObtenerImporteTotalMonedaDelRpt(t.TotalIVA, c.TipoDeCambio, md.IDMoneda, c.IDMoneda, md.IDMonedaBase)
                         )
                     ), 2) AS Valor
-                    FROM Comprobantes_old AS c
+                    FROM Comprobantes AS c
+                    INNER JOIN MonedasDefecto md ON c.IDUsuario = md.IDUsuario
                     INNER JOIN (
                         SELECT 
                             cd.IDComprobante, 
@@ -584,15 +561,15 @@ class DashboardRepository extends ClickHouseRepository
                                     12
                                 )
                             ) AS TotalIVA
-                        FROM ComprobantesDetalle_old AS cd
+                        FROM ComprobantesDetalle AS cd
                         WHERE cd.IDUsuario = V_IDUsuario
-                          AND cd.FechaComprobante BETWEEN FechaDesde AND FechaHasta
+                            AND cd.FechaComprobante BETWEEN FechaDesde AND FechaHasta
                         GROUP BY cd.IDComprobante
                     ) AS t ON t.IDComprobante = c.IDComprobante
                     WHERE c.IDUsuario = V_IDUsuario
-                      AND ((upper(c.Modo) = 'E' AND c.FechaCAE IS NOT NULL) OR upper(c.Modo) = 'T')
-                      AND c.FechaComprobante BETWEEN FechaDesde AND FechaHasta
-                      AND c.Tipo NOT IN ('COT','NCT')
+                        AND ((upper(c.Modo) = 'E' AND c.FechaCAE IS NOT NULL) OR upper(c.Modo) = 'T')
+                        AND c.FechaComprobante BETWEEN FechaDesde AND FechaHasta
+                        AND c.Tipo NOT IN ('COT','NCT')
                 )
 
                 -- CreditoFiscal
@@ -600,31 +577,33 @@ class DashboardRepository extends ClickHouseRepository
                     SELECT round(SUM(
                         multiIf(
                             Tipo IN ('NCA','NCB','NCC','NCE','NCM'),
-                            IVA * -1 * if(IDMoneda = IDMonedaDefecto, 1, TipoDeCambio),
-                            IVA * if(IDMoneda = IDMonedaDefecto, 1, TipoDeCambio)
+                            ObtenerImporteTotalMonedaDelRpt(IVA, c.TipoDeCambio, md.IDMoneda, c.IDMoneda, md.IDMonedaBase) * (-1),
+                            ObtenerImporteTotalMonedaDelRpt(IVA, c.TipoDeCambio, md.IDMoneda, c.IDMoneda, md.IDMonedaBase) 
                         )
                     ) * -1, 2) AS Valor
-                    FROM Compras
+                    FROM Compras c
+                    INNER JOIN MonedasDefecto md ON c.IDUsuario = md.IDUsuario
                     WHERE IDUsuario = V_IDUsuario
-                      AND IVA > 0
-                      AND Fecha BETWEEN FechaDesde AND FechaHasta
-                      AND Tipo NOT IN ('COT','NCT')
+                        AND IVA > 0
+                        AND Fecha BETWEEN FechaDesde AND FechaHasta
+                        AND Tipo NOT IN ('COT','NCT')
                 )
 
                 -- PercepcionesIVA
                 , PercepcionesIVA AS (
                     SELECT round(SUM(
                         multiIf(
-                            Tipo IN ('NCA','NCB','NCC','NCE','NCM'),
-                            (PercepcionIVA+PercepcionRG5329) * -1 * if(IDMoneda = IDMonedaDefecto, 1, TipoDeCambio),
-                            (PercepcionIVA+PercepcionRG5329) * if(IDMoneda = IDMonedaDefecto, 1, TipoDeCambio)
+                            Tipo IN ('NCA','NCB','NCC','NCE','NCM'),          
+                            ObtenerImporteTotalMonedaDelRpt((PercepcionIVA + PercepcionRG5329), c.TipoDeCambio, md.IDMoneda, c.IDMoneda, md.IDMonedaBase) * (-1),
+                            ObtenerImporteTotalMonedaDelRpt((PercepcionIVA + PercepcionRG5329), c.TipoDeCambio, md.IDMoneda, c.IDMoneda, md.IDMonedaBase)
                         )
                     ) * -1, 2) AS Valor
-                    FROM Compras
+                    FROM Compras c
+                    INNER JOIN MonedasDefecto md ON c.IDUsuario = md.IDUsuario
                     WHERE IDUsuario = V_IDUsuario
-                      AND (PercepcionIVA>0 OR PercepcionRG5329>0)
-                      AND Fecha BETWEEN FechaDesde AND FechaHasta
-                      AND Tipo NOT IN ('COT','NCT')
+                        AND (PercepcionIVA>0 OR PercepcionRG5329>0)
+                        AND Fecha BETWEEN FechaDesde AND FechaHasta
+                        AND Tipo NOT IN ('COT','NCT')
                 )
 
                 -- RetencionesIVA
@@ -635,10 +614,10 @@ class DashboardRepository extends ClickHouseRepository
                     FROM Cobranzas AS c
                     INNER JOIN CobranzasRetenciones AS cr ON cr.IDCobranza = c.IDCobranza
                     WHERE c.IDUsuario = V_IDUsuario
-                      AND cr.Tipo='IVA'
-                      AND c.FechaCobranza BETWEEN FechaDesde AND FechaHasta
-                      AND ((upper(c.Modo)='E' AND c.FechaAlta IS NOT NULL) OR upper(c.Modo)='T')
-                      AND c.Tipo NOT IN ('COT','NCT')
+                        AND cr.Tipo='IVA'
+                        AND c.FechaCobranza BETWEEN FechaDesde AND FechaHasta
+                        AND ((upper(c.Modo)='E' AND c.FechaCAE IS NOT NULL AND c.FechaCAE <> '') OR upper(c.Modo)='T')
+                        AND c.Tipo NOT IN ('COT','NCT')
                 )
 
                 SELECT
@@ -701,10 +680,8 @@ class DashboardRepository extends ClickHouseRepository
                 SELECT
                     COALESCE(SUM(total) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(now())
                                                 AND c.FechaComprobante < toStartOfMonth(addMonths(now(), 1))), 0) AS total_current_month,
-
                     COALESCE(SUM(total) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(addMonths(now(), -1))
                                                 AND c.FechaComprobante < toStartOfMonth(now())), 0) AS total_last_month,
-
                     COALESCE(SUM(total) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(addYears(now(), -1))
                                                 AND c.FechaComprobante < toStartOfMonth(addMonths(addYears(now(), -1), 1))), 0) AS total_same_month_last_year
                 FROM (
@@ -809,7 +786,7 @@ class DashboardRepository extends ClickHouseRepository
                     SELECT IDPersona, sum(Importe) AS Saldo
                     FROM saldos_movs_detalle
                     WHERE Fecha < toDate('$fechaHoy')
-                    AND IDUsuario = {user_id:UInt32}
+                        AND IDUsuario = {user_id:UInt32}
                     GROUP BY IDUsuario, IDPersona
                     HAVING sum(Importe) > 0.01 OR sum(Importe) < -0.01
                 ) pc 
