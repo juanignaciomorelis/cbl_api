@@ -948,6 +948,7 @@ class DashboardService {
             $creditoFiscal = 0;
             $percepcionesIva = 0;
             $retencionesIva = 0;
+            $posicionIva = 0;
 
             foreach ($results as $row) {
                 $label = $row->Label ?? '';
@@ -965,7 +966,7 @@ class DashboardService {
                         break;
                     case 'Retenciones de IVA':
                         $retencionesIva = abs($sumatoria);
-
+                        break;
                     case 'PosicionIVA':
                         $posicionIva = abs($sumatoria);
                         break;
