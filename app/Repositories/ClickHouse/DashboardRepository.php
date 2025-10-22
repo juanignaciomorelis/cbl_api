@@ -239,17 +239,17 @@ class DashboardRepository extends ClickHouseRepository
                 $periodStart = $startDate;
                 $periodEnd = $endDate;
             } else {
-                // Usar los últimos 30 días por defecto en lugar de solo la semana anterior
-                $periodStart = (new \DateTime('-30 days'))->format('Y-m-d');
-                $periodEnd = (new \DateTime())->format('Y-m-d');
+                // Usar la semana previa de lunes a domingo por defecto
+                $periodStart = (new \DateTime('last week monday'))->format('Y-m-d 00:00:00');
+                $periodEnd = (new \DateTime('last week sunday'))->format('Y-m-d 23:59:59');
             }
             
             $rankingQuery = "
                 WITH
                     ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
                     {user_id:UInt32}  AS V_IDUsuario, 
-                    toDate('$periodStart') AS period_start,
-                    toDate('$periodEnd') AS period_end,
+                    toDateTime('$periodStart') AS period_start,
+                    toDateTime('$periodEnd') AS period_end,
                     1 AS MonedaReporte 
                 SELECT
                     c.IDPersona,
