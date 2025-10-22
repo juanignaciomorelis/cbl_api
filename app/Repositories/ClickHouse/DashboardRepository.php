@@ -227,7 +227,7 @@ class DashboardRepository extends ClickHouseRepository
      * @param string $reportCurrency
      * @return array
      */
-    public function getCustomersRanking(int $userId, string $startDate = '', string $endDate = '', int $limit = 5, string $reportCurrency = 1): array
+    public function getCustomersRanking(int $userId, string $startDate = '', string $endDate = '', int $limit = 5, string $reportCurrency = 'ARS'): array
     {
         try {
             // Validar límite máximo para evitar sobrecarga de la base de datos
