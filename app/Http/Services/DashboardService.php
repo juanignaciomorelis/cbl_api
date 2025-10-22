@@ -893,7 +893,7 @@ class DashboardService {
         $thisWeekMonday = new \DateTime('monday this week');
         // Restar 7 días para obtener el lunes de la semana anterior
         $lastWeekMonday = $thisWeekMonday->modify('-7 days');
-        return $lastWeekMonday->format('Y-m-d');
+        return $lastWeekMonday->format('Y-m-d 00:00:00');
     }
 
     /**
@@ -907,7 +907,7 @@ class DashboardService {
         $thisWeekSunday = new \DateTime('sunday this week');
         // Restar 7 días para obtener el domingo de la semana anterior
         $lastWeekSunday = $thisWeekSunday->modify('-7 days');
-        return $lastWeekSunday->format('Y-m-d');
+        return $lastWeekSunday->format('Y-m-d 23:59:59');
     }
 
     /**
