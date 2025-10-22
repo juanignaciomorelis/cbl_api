@@ -2,6 +2,8 @@
 
 namespace App\Http\Resources\Collection;
 
+use App\Providers\Addons\Facades\JWTAuth;
+use App\Repositories\Mssql\UserConfigRepository;
 use Illuminate\Http\Resources\Json\ResourceCollection;
 
 class ReceiptDetailCollection extends ResourceCollection
@@ -16,6 +18,7 @@ class ReceiptDetailCollection extends ResourceCollection
     public function toArray($request)
     {
         $data = [];
+        $decimal = UserConfigRepository::getQuantityDecimals();
         foreach ($this->collection as $item) {
             $data[] = [
                 'receiptDetailId' => $item->IDDetalle,
@@ -23,7 +26,7 @@ class ReceiptDetailCollection extends ResourceCollection
                 'code' => $item->conceptModel?->Codigo ?? null,
                 'description' => $item->Concepto,
                 'total' => (float) $item->Cantidad,
-                'unitPrice' => (float) $item->PrecioUnitario,
+                'unitPrice' => round($item->PrecioUnitario, $decimal),
                 'iva' => (float) $item->Iva,
                 'bonus' => (float) $item->Bonificacion,
                 'conceptId' => $item->IDConcepto,

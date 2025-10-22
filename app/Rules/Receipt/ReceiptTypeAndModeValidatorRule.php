@@ -30,9 +30,9 @@ class ReceiptTypeAndModeValidatorRule implements Rule
             return true;
         }
 
-/*        if (ReceiptTypeEnum::isCotOrNct($this->type) && ModeTypeEnum::O->notEquals($this->mode)) {
-            return false;
-        }*/
+       if (ReceiptTypeEnum::isCotOrNct($this->type)) {
+            return true;
+        }
 
         if (ModeTypeEnum::E->notEquals($this->mode) || !ReceiptTypeEnum::isCotOrNct($this->type)) {
             if (empty($value)) {

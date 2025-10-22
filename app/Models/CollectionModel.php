@@ -35,6 +35,11 @@ class CollectionModel extends MasterModel
         return $this->hasMany(CollectionPaymentMethod::class, 'IDCobranza', 'IDCobranza');
     }
 
+    public function collectionWithholdings()
+    {
+        return $this->hasMany(CollectionWithholdings::class, 'IDCobranza', 'IDCobranza');
+    }
+
     public function salesPoint(): \Illuminate\Database\Eloquent\Relations\BelongsTo
     {
         return $this->belongsTo(PuntosDeVenta::class, 'IDPuntoVenta', 'IDPuntoVenta');

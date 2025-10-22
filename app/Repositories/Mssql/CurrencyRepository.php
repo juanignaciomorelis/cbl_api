@@ -7,31 +7,35 @@ use App\Models\UserChangeTypes;
 use Illuminate\Support\Carbon;
 
 class CurrencyRepository extends Currency{
-    
-    public function __construct(){parent::__construct();}    
-    
-    public function getCurrencies(){        
+
+    public function __construct()
+    {
+        parent::__construct();
+    }
+
+    public function getCurrencies()
+    {
         $currencies = Currency::join('MonedasBase', 'Monedas.IDMonedaBase', '=', 'MonedasBase.IDMonedaBase')
                 ->orderBy('CodigoMoneda', 'desc')
                 ->get();
-        
+
         return $currencies;
     }
-    
+
     public function lastChangeType($idMoneda) {
         $changeType = UserChangeTypes::where('IDMoneda', $idMoneda)
                 ->orderBy('IDTipoDeCambioUsuario', 'desc')
                 ->first();
-        
+
         $changeTypeResult = (is_null($changeType)) ? 0:$changeType->Valor;
-        
+
         return $changeTypeResult;
     }
 
     public function getCurrency($id){
         return Currency::find($id);
     }
-    
+
     public function getCurrencyByCode(string $code) {
         return Currency::join('MonedasBase', 'Monedas.IDMonedaBase', '=', 'MonedasBase.IDMonedaBase')
                 ->where('MonedasBase.CodigoISO', $code)
@@ -41,17 +45,14 @@ class CurrencyRepository extends Currency{
     /**
      * Checks if the currency is active for the given user.
      *
-     * @param int $userId The ID of the user.
      * @param int $currencyId The ID of the currency.
-     * @return bool Returns true if the currency is active, false otherwise.
+     * @return bool Returns true if the currency is active for the user, false otherwise.
      */
-    public function isActiveCurrency(int $userId, int $currencyId): bool
+    public function isActiveCurrency(int $currencyId): bool
     {
-        $currency = Currency::where('IDUsuario', $userId)
-            ->where('IDMoneda', $currencyId)
-            ->firstOrFail();
-
-        return $currency->Activa === 'true';
+        return Currency::where('IDMoneda', $currencyId)
+        ->where('Activa', true)
+        ->exists();
     }
 
     /**
@@ -98,7 +99,7 @@ class CurrencyRepository extends Currency{
     {
         return !$lastExchangeRate || $lastExchangeRate != $newExchangeRate;
     }
-    
+
     public function createCurrencyByUserId($userId, $currencyBaseId)
     {
         $currency = Currency::create([

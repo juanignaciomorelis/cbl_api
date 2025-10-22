@@ -2,7 +2,7 @@
 
 namespace Domain\Strategy;
 
-use App\Domain\DTO\Ar\InvoiceDTO;
+use App\Domain\DTO\Ar\Invoice\InvoiceDTO;
 use App\Domain\DTO\InvoiceDTOInterface;
 use App\Domain\DTO\ReceiptHandler;
 use App\Domain\DTO\VATCalculator;
