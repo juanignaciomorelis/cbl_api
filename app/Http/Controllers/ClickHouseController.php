@@ -71,7 +71,7 @@ class ClickHouseController extends Controller
      * Obtener ranking de clientes
      *
      * @param CustomersRankingRequest $request
-     * @return \Illuminate\Http\Resources\Json\AnonymousResourceCollection
+     * @return \Illuminate\Http\JsonResponse
      */
     public function customersRanking(CustomersRankingRequest $request)
     {
@@ -89,7 +89,7 @@ class ClickHouseController extends Controller
                 $dbCountry
             );
             
-            return CustomersRankingResource::collection($result);
+            return response()->json($result);
         });
     }
 

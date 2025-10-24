@@ -64,10 +64,6 @@ class ClickHouseService
             // Validar país válido
             $validCountries = ['ar', 'mx', 'co', 'cl', 'pe', 'uy', 'py'];
             if (!in_array($dbCountry, $validCountries)) {
-                Log::warning('País no válido detectado, usando Argentina por defecto', [
-                    'user_id' => $userId,
-                    'db_country' => $dbCountry
-                ]);
                 $dbCountry = 'ar';
             }
 
@@ -79,12 +75,6 @@ class ClickHouseService
                 try {
                     $result = $this->dashboardService->getVatPositionSql($userId, $currentMonth, $dbCountry);
                 } catch (ContabiliumException $e) {
-                    Log::error('DashboardService lanzó excepción específica: ' . $e->getMessage(), [
-                        'user_id' => $userId,
-                        'current_month' => $currentMonth,
-                        'db_country' => $dbCountry,
-                        'exception_code' => $e->getCode()
-                    ]);
                     throw $e;
                 }
             }
@@ -93,11 +83,6 @@ class ClickHouseService
             // Re-lanzar excepciones específicas de Contabilium
             throw $e;
         } catch (Exception $e) {
-            Log::error('Error obteniendo posición de IVA: ' . $e->getMessage(), [
-                'user_id' => $userId,
-                'current_month' => $currentMonth,
-                'db_country' => $dbCountry
-            ]);
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
@@ -132,10 +117,6 @@ class ClickHouseService
             // Validar país válido
             $validCountries = ['ar', 'mx', 'co', 'cl', 'pe', 'uy'];
             if (!in_array($dbCountry, $validCountries)) {
-                Log::warning('País no válido detectado, usando Argentina por defecto', [
-                    'user_id' => $userId,
-                    'db_country' => $dbCountry
-                ]);
                 $dbCountry = 'ar';
             }
 
@@ -148,11 +129,6 @@ class ClickHouseService
             }
             return $result;
         } catch (Exception $e) {
-            Log::error('Error obteniendo ventas: ' . $e->getMessage(), [
-                'user_id' => $userId,
-                'report_currency' => $reportCurrency,
-                'db_country' => $dbCountry
-            ]);
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
@@ -170,10 +146,6 @@ class ClickHouseService
             // Validar país válido
             $validCountries = ['ar', 'mx', 'co', 'cl', 'pe', 'uy'];
             if (!in_array($dbCountry, $validCountries)) {
-                Log::warning('País no válido detectado, usando Argentina por defecto', [
-                    'user_id' => $userId,
-                    'db_country' => $dbCountry
-                ]);
                 $dbCountry = 'ar';
             }
 
@@ -186,10 +158,6 @@ class ClickHouseService
             }
             return $result;
         } catch (Exception $e) {
-            Log::error('Error obteniendo unidades vendidas: ' . $e->getMessage(), [
-                'user_id' => $userId,
-                'db_country' => $dbCountry
-            ]);
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
@@ -211,10 +179,6 @@ class ClickHouseService
             // Validar país válido
             $validCountries = ['ar', 'mx', 'co', 'cl', 'pe', 'uy'];
             if (!in_array($dbCountry, $validCountries)) {
-                Log::warning('País no válido detectado, usando Argentina por defecto', [
-                    'user_id' => $userId,
-                    'db_country' => $dbCountry
-                ]);
                 $dbCountry = 'ar';
             }
 
@@ -231,14 +195,6 @@ class ClickHouseService
             }
             return $result;
         } catch (Exception $e) {
-            Log::error('Error obteniendo ranking de clientes: ' . $e->getMessage(), [
-                'user_id' => $userId,
-                'start_date' => $startDate,
-                'end_date' => $endDate,
-                'limit' => $limit,
-                'report_currency' => $reportCurrency,
-                'db_country' => $dbCountry
-            ]);
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
@@ -260,10 +216,6 @@ class ClickHouseService
             // Validar país válido
             $validCountries = ['ar', 'mx', 'co', 'cl', 'pe', 'uy'];
             if (!in_array($dbCountry, $validCountries)) {
-                Log::warning('País no válido detectado, usando Argentina por defecto', [
-                    'user_id' => $userId,
-                    'db_country' => $dbCountry
-                ]);
                 $dbCountry = 'ar';
             }
 
@@ -274,13 +226,6 @@ class ClickHouseService
                 // Usar SQL Server para otros países
                 $sqlResult = $this->dashboardService->salesVsBuys($userId, $user_type, $is_additional, $additional_id, $dbCountry);
                 
-                Log::info('ClickHouseService - salesVsBuys result (before conversion):', [
-                    'user_id' => $userId,
-                    'db_country' => $dbCountry,
-                    'result' => $sqlResult,
-                    'result_type' => gettype($sqlResult)
-                ]);
-                
                 // Convertir stdClass a array si es necesario
                 if (is_object($sqlResult)) {
                     $sqlResult = json_decode(json_encode($sqlResult), true);
@@ -288,21 +233,10 @@ class ClickHouseService
                 
                 // Estandarizar la estructura para que coincida con ClickHouse
                 $result = $sqlResult;
-                
-                Log::info('ClickHouseService - salesVsBuys result (after standardization):', [
-                    'user_id' => $userId,
-                    'db_country' => $dbCountry,
-                    'result' => $result,
-                    'result_type' => gettype($result)
-                ]);
+
             }
             return $result;
         } catch (Exception $e) {
-            Log::error('Error obteniendo comparación ventas vs compras: ' . $e->getMessage(), [
-                'user_id' => $userId,
-                'report_currency' => $reportCurrency,
-                'db_country' => $dbCountry
-            ]);
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
@@ -320,10 +254,6 @@ class ClickHouseService
             // Validar país válido
             $validCountries = ['ar', 'mx', 'co', 'cl', 'pe', 'uy'];
             if (!in_array($dbCountry, $validCountries)) {
-                Log::warning('País no válido detectado, usando Argentina por defecto', [
-                    'user_id' => $userId,
-                    'db_country' => $dbCountry
-                ]);
                 $dbCountry = 'ar';
             }
 
@@ -333,13 +263,6 @@ class ClickHouseService
             } else {
                 // Usar SQL Server para otros países
                 $sqlResult = $this->dashboardService->getPendingBills($userId, false, 0, 'A', $dbCountry);
-                
-                Log::info('ClickHouseService - getPendingBills result (before conversion):', [
-                    'user_id' => $userId,
-                    'db_country' => $dbCountry,
-                    'result' => $sqlResult,
-                    'result_type' => gettype($sqlResult)
-                ]);
                 
                 // Convertir stdClass a array si es necesario
                 if (is_object($sqlResult)) {
@@ -352,19 +275,9 @@ class ClickHouseService
                     'TotalItems' => $sqlResult['TotalItems'] ?? 0
                 ];
                 
-                Log::info('ClickHouseService - getPendingBills result (after standardization):', [
-                    'user_id' => $userId,
-                    'db_country' => $dbCountry,
-                    'result' => $result,
-                    'result_type' => gettype($result)
-                ]);
             }
             return $result;
         } catch (Exception $e) {
-            Log::error('Error obteniendo pagos pendientes: ' . $e->getMessage(), [
-                'user_id' => $userId,
-                'db_country' => $dbCountry
-            ]);
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
@@ -382,10 +295,6 @@ class ClickHouseService
             // Validar país válido
             $validCountries = ['ar', 'mx', 'co', 'cl', 'pe', 'uy'];
             if (!in_array($dbCountry, $validCountries)) {
-                Log::warning('País no válido detectado, usando Argentina por defecto', [
-                    'user_id' => $userId,
-                    'db_country' => $dbCountry
-                ]);
                 $dbCountry = 'ar';
             }
 
@@ -398,10 +307,6 @@ class ClickHouseService
             }
             return $result;
         } catch (Exception $e) {
-            Log::error('Error obteniendo facturas pendientes: ' . $e->getMessage(), [
-                'user_id' => $userId,
-                'db_country' => $dbCountry
-            ]);
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }

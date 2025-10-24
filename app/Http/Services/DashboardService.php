@@ -831,7 +831,13 @@ class DashboardService {
             ];
         }
 
-        return $formattedResult;
+        // Formatear el rango de fechas
+        $dateRange = $this->formatDateRange($lastWeekStart, $lastWeekEnd);
+
+        return [
+            'items' => $formattedResult,
+            'dateRange' => $dateRange
+        ];
     }
 
     /**
@@ -908,6 +914,35 @@ class DashboardService {
         // Restar 7 días para obtener el domingo de la semana anterior
         $lastWeekSunday = $thisWeekSunday->modify('-7 days');
         return $lastWeekSunday->format('Y-m-d 23:59:59');
+    }
+
+    /**
+     * Formatear rango de fechas como DD/MM al DD/MM
+     *
+     * @param string $startDate
+     * @param string $endDate
+     * @return string
+     */
+    private function formatDateRange(string $startDate, string $endDate): string
+    {
+        try {
+            // Extraer solo la fecha (sin hora) si viene con hora
+            $startDateOnly = explode(' ', $startDate)[0];
+            $endDateOnly = explode(' ', $endDate)[0];
+            
+            // Validar que las fechas no estén vacías
+            if (empty($startDateOnly) || empty($endDateOnly)) {
+                return 'N/A';
+            }
+            
+            $start = new \DateTime($startDateOnly);
+            $end = new \DateTime($endDateOnly);
+            
+            return $start->format('d/m') . ' al ' . $end->format('d/m');
+        } catch (\Exception $e) {
+            // En caso de error, devolver un formato por defecto
+            return 'N/A';
+        }
     }
 
     /**

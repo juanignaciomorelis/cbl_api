@@ -48,13 +48,16 @@ class DashboardRepository extends ClickHouseRepository
     public function getSalesVsBuys(int $userId, string $reportCurrency = 'ARS'): array
     {
         try {
-
             // Obtener información de moneda del usuario
             $currency = $this->getUserAndCurrency($userId);
             
-            
+            // Si no hay moneda, usar valores por defecto
             if (!$currency) {
-                throw new \Exception('No se pudo obtener la información de moneda del usuario');
+                $currency = (object) [
+                    'idCurrency' => 1,
+                    'idCurrencyBase' => 1,
+                    'curencySymbol' => 'ARS'
+                ];
             }
 
             // Obtener ventas de los últimos 6 meses
@@ -65,7 +68,6 @@ class DashboardRepository extends ClickHouseRepository
             
             // Formatear datos para los últimos 6 meses
             $formattedSales = $this->formatSixMonthsData($salesData);
-
             $formattedBuys = $this->formatSixMonthsData($buysData);
             
             return [
@@ -96,25 +98,17 @@ class DashboardRepository extends ClickHouseRepository
      */
     private function getSalesDataForSixMonths(int $userId, string $reportCurrency = 'ARS'): array
     {
+        try {
             $salesQuery = "
                 WITH 
                     ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
-                    1 AS MonedaReporte,
                     {user_id:UInt32} AS V_IDUsuario
                 SELECT 
                     formatDateTime(c.FechaComprobante, '%Y-%m') as x,
-                    sum(
-                        if(has(NC, c.Tipo), -1, 1)
-                        * ObtenerImporteTotalMonedaDelRpt(
-                            c.ImporteTotalBruto,                     -- Precio
-                            c.TipoDeCambio,                          -- TipoDeCambio
-                            md.IDMoneda,                             -- IDMonedaDef (moneda del usuario)
-                            c.IDMoneda,                              -- IDMonedaComp (moneda del comprobante)
-                            MonedaReporte                            -- BaseDef (1 si la base es ARS)
-                        )
-                    ) as y
+                    COALESCE(sum(
+                        if(has(NC, c.Tipo), -1, 1) * c.ImporteTotalBruto
+                    ), 0) as y
                 FROM Comprobantes AS c
-                INNER JOIN MonedasDefecto AS md ON c.IDUsuario = md.IDUsuario
                 WHERE c.IDUsuario = V_IDUsuario
                     AND c.FechaComprobante >= addMonths(toStartOfMonth(today()), -5)
                     AND c.FechaComprobante <= today()
@@ -122,10 +116,15 @@ class DashboardRepository extends ClickHouseRepository
                 ORDER BY x
             ";
 
-        return $this->select($salesQuery, [
-            'user_id' => $userId,
-            'report_currency' => $reportCurrency
-        ]);
+            $result = $this->select($salesQuery, [
+                'user_id' => $userId
+            ]);
+
+            return is_array($result) ? $result : [];
+        } catch (\Exception $e) {
+            \Log::error('Error en getSalesDataForSixMonths: ' . $e->getMessage(), ['user_id' => $userId]);
+            return [];
+        }
     }
 
     /**
@@ -137,25 +136,17 @@ class DashboardRepository extends ClickHouseRepository
      */
     private function getBuysDataForSixMonths(int $userId, string $reportCurrency = 'ARS'): array
     {
+        try {
             $buysQuery = "
                 WITH 
                     ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
-                    1 AS MonedaReporte,
                     {user_id:UInt32} AS V_IDUsuario
                 SELECT 
                     formatDateTime(FechaEmision, '%Y-%m') as x,
-                    sum(  
-                        if(has(NC, c.Tipo), -1, 1)
-                        * ObtenerImporteTotalMonedaDelRpt(
-                            c.Total,                     -- Precio
-                            c.TipoDeCambio,                          -- TipoDeCambio
-                            md.IDMoneda,                             -- IDMonedaDef (moneda del reporte)
-                            c.IDMoneda,                              -- IDMonedaComp (moneda del comprobante)
-                            MonedaReporte                          -- BaseDef (1 si la base es ARS)
-                        )
-                    ) as y
+                    COALESCE(sum(  
+                        if(has(NC, c.Tipo), -1, 1) * c.Total
+                    ), 0) as y
                 FROM Compras AS c
-                INNER JOIN MonedasDefecto AS md ON c.IDUsuario = md.IDUsuario
                 WHERE c.IDUsuario = V_IDUsuario
                     AND FechaEmision >= addMonths(toStartOfMonth(today()), -5)
                     AND FechaEmision <= today()
@@ -163,13 +154,15 @@ class DashboardRepository extends ClickHouseRepository
                 ORDER BY x
             ";
 
-        $result = $this->select($buysQuery, [
-            'user_id' => $userId,
-            'report_currency' => $reportCurrency
-        ]);
+            $result = $this->select($buysQuery, [
+                'user_id' => $userId
+            ]);
 
-     
-        return $result;
+            return is_array($result) ? $result : [];
+        } catch (\Exception $e) {
+            \Log::error('Error en getBuysDataForSixMonths: ' . $e->getMessage(), ['user_id' => $userId]);
+            return [];
+        }
     }
 
     /**
@@ -249,19 +242,17 @@ class DashboardRepository extends ClickHouseRepository
                     ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
                     {user_id:UInt32}  AS V_IDUsuario, 
                     toDateTime('$periodStart') AS period_start,
-                    toDateTime('$periodEnd') AS period_end,
-                    1 AS MonedaReporte 
+                    toDateTime('$periodEnd') AS period_end
                 SELECT
                     c.IDPersona,
                     p.RazonSocial,
                     sum(
-                        if(has(NC, c.Tipo), -1, 1)
-                        * ObtenerImporteTotalMonedaDelRpt(
-                            toDecimal128(c.ImporteTotalBruto, 10),   -- Precio
-                            c.TipoDeCambio,                          -- TipoDeCambio
-                            md.IDMoneda,                             -- IDMonedaDef (moneda del reporte)
-                            c.IDMoneda,                              -- IDMonedaComp (moneda del comprobante)
-                            MonedaReporte                            -- BaseDef (1 si la base es ARS)
+                        multiIf(
+                            NOT has(NC, c.Tipo),
+                                (cd.PrecioUnitario * (1 - (cd.Bonificacion / 100))) * cd.Cantidad,
+                            has(NC, c.Tipo),
+                                -((cd.PrecioUnitario * (1 - (cd.Bonificacion / 100))) * cd.Cantidad),
+                            0
                         )
                     ) AS ImporteTotal,
                     sum(cd.Cantidad) AS Cantidad
@@ -274,23 +265,21 @@ class DashboardRepository extends ClickHouseRepository
                     FROM Personas
                     WHERE IDUsuario = V_IDUsuario
                 ) AS p ON c.IDPersona = p.IDPersona
-                INNER JOIN MonedasDefecto md ON c.IDMoneda = md.IDMoneda
                 WHERE
                     cd.IDUsuario = V_IDUsuario
-                    AND cd.FechaComprobante >= period_start
-                    AND cd.FechaComprobante <= period_end
-                    AND c.FechaComprobante >= period_start
-                    AND c.FechaComprobante <= period_end
+                    AND cd.FechaComprobante >= week_start
+                    AND cd.FechaComprobante <= week_end
+                    AND c.FechaComprobante >= week_start
+                    AND c.FechaComprobante <= week_end
                 GROUP BY c.IDPersona, p.RazonSocial
                 HAVING ImporteTotal != 0
-                ORDER BY ImporteTotal DESC, Cantidad DESC
+                ORDER BY ImporteTotal DESC, Cantidad DESC        
                 LIMIT {limit:UInt32};
             ";
 
             $result = $this->select($rankingQuery, [
                 'user_id' => $userId,
-                'limit' => $limit,
-                'report_currency' => $reportCurrency
+                'limit' => $limit
             ]);
 
             $formattedResult = [];
@@ -302,11 +291,45 @@ class DashboardRepository extends ClickHouseRepository
                 ];
             }
 
+            // Formatear el rango de fechas
+            $dateRange = $this->formatDateRange($periodStart, $periodEnd);
 
-            return $formattedResult;
+            return [
+                'items' => $formattedResult,
+                'dateRange' => $dateRange
+            ];
 
         } catch (\Exception $e) {
             throw new ContabiliumException('CUSTOMERS_RANKING_ERROR');
+        }
+    }
+
+    /**
+     * Formatear rango de fechas como DD/MM al DD/MM
+     *
+     * @param string $startDate
+     * @param string $endDate
+     * @return string
+     */
+    private function formatDateRange(string $startDate, string $endDate): string
+    {
+        try {
+            // Extraer solo la fecha (sin hora) si viene con hora
+            $startDateOnly = explode(' ', $startDate)[0];
+            $endDateOnly = explode(' ', $endDate)[0];
+            
+            // Validar que las fechas no estén vacías
+            if (empty($startDateOnly) || empty($endDateOnly)) {
+                return 'N/A';
+            }
+            
+            $start = new \DateTime($startDateOnly);
+            $end = new \DateTime($endDateOnly);
+            
+            return $start->format('d/m') . ' al ' . $end->format('d/m');
+        } catch (\Exception $e) {
+            // En caso de error, devolver un formato por defecto
+            return 'N/A';
         }
     }
 
