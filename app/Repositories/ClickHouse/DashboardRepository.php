@@ -267,10 +267,10 @@ class DashboardRepository extends ClickHouseRepository
                 ) AS p ON c.IDPersona = p.IDPersona
                 WHERE
                     cd.IDUsuario = V_IDUsuario
-                    AND cd.FechaComprobante >= week_start
-                    AND cd.FechaComprobante <= week_end
-                    AND c.FechaComprobante >= week_start
-                    AND c.FechaComprobante <= week_end
+                    AND cd.FechaComprobante >= period_start
+                    AND cd.FechaComprobante <= period_end
+                    AND c.FechaComprobante >= period_start
+                    AND c.FechaComprobante <= period_end
                 GROUP BY c.IDPersona, p.RazonSocial
                 HAVING ImporteTotal != 0
                 ORDER BY ImporteTotal DESC, Cantidad DESC        
