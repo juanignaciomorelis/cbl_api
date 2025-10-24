@@ -242,7 +242,8 @@ class DashboardRepository extends ClickHouseRepository
                     ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
                     {user_id:UInt32}  AS V_IDUsuario, 
                     toDateTime('$periodStart') AS period_start,
-                    toDateTime('$periodEnd') AS period_end
+                    toDateTime('$periodEnd') AS period_end,
+                    'ARS' AS MonedaReporte
                 SELECT
                     c.IDPersona,
                     p.RazonSocial,
@@ -254,17 +255,39 @@ class DashboardRepository extends ClickHouseRepository
                                 -((cd.PrecioUnitario * (1 - (cd.Bonificacion / 100))) * cd.Cantidad),
                             0
                         )
+                        *
+                        case
+                            when MonedaReporte = 'ARS'
+                                and c.IDMoneda IS NOT NULL
+                                and coalesce(mb.CodigoISO, 'ARS') != 'ARS'
+                                then c.TipoDeCambio
+
+                            when MonedaReporte != 'ARS'
+                                and (c.IDMoneda IS NULL or coalesce(mb.CodigoISO, 'ARS') = 'ARS')
+                                then toDecimal128(1, 10) / toDecimal128(c.TipoDeCambio, 10)
+
+                            else 1
+                        end
                     ) AS ImporteTotal,
                     sum(cd.Cantidad) AS Cantidad
                 FROM ComprobantesDetalle AS cd
                 JOIN Comprobantes AS c 
-                    ON cd.IDComprobante = c.IDComprobante 
+                    ON cd.IDComprobante = c.IDComprobante
                     AND c.IDUsuario = V_IDUsuario
+
+                ANY LEFT JOIN Monedas AS m
+                    ON c.IDMoneda = m.IDMoneda
+                    AND m.IDUsuario = V_IDUsuario
+
+                ANY LEFT JOIN MonedasBase AS mb
+                    ON m.IDMonedaBase = mb.IDMonedaBase
+
                 ANY LEFT JOIN (
                     SELECT IDPersona, RazonSocial
                     FROM Personas
                     WHERE IDUsuario = V_IDUsuario
                 ) AS p ON c.IDPersona = p.IDPersona
+
                 WHERE
                     cd.IDUsuario = V_IDUsuario
                     AND cd.FechaComprobante >= period_start
@@ -722,6 +745,7 @@ class DashboardRepository extends ClickHouseRepository
                         ON c.IDComprobante = cd.IDComprobante
                         AND cd.IDUsuario = V_IDUsuario
                     WHERE c.IDUsuario = V_IDUsuario
+                        AND cd.IDConcepto IS NOT NULL
                         AND c.FechaComprobante >= toStartOfMonth(addYears(now(), -1))  
                     GROUP BY c.FechaComprobante
                 ) c;

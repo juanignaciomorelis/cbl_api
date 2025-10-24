@@ -444,12 +444,9 @@ class ComprobantesRepository
      * Obtener ranking de clientes
      */
     public function getCustomersRanking(int $IDMoneda, string $startDate, string $endDate, int $limit = 5) {
-        // Obtener el código de moneda de reporte
-        $monedaReporte = $this->getMonedaReporte($IDMoneda);
-        
         $query = "
         DECLARE @V_IDUsuario INT = $this->user_id;
-        DECLARE @MonedaReporte NVARCHAR(10) = '$monedaReporte';
+        DECLARE @MonedaReporte NVARCHAR(10) = 'ARS';
         DECLARE @WeekStart DATE = '$startDate';
         DECLARE @WeekEnd DATE = '$endDate';
 
@@ -462,7 +459,7 @@ class ComprobantesRepository
                 c.IDPersona,
                 p.RazonSocial,
                 SUM(
-                    CAST(cd.PrecioUnitario * cd.Cantidad AS DECIMAL(18,10))
+                    CAST((cd.PrecioUnitario * (1 - (ISNULL(cd.Bonificacion, 0) / 100))) * cd.Cantidad AS DECIMAL(18,10))
                     * CASE 
                         WHEN nc.Tipo IS NOT NULL THEN -1 
                         ELSE 1 
@@ -508,8 +505,7 @@ class ComprobantesRepository
                 'IDMoneda' => $IDMoneda,
                 'startDate' => $startDate,
                 'endDate' => $endDate,
-                'limit' => $limit,
-                'monedaReporte' => $monedaReporte
+                'limit' => $limit
             ]);
             
             $result = DB::connection($this->country)->select($query);
