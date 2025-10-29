@@ -831,7 +831,7 @@ class DashboardRepository extends ClickHouseRepository
             $pendingBillsQuery = "
                 SELECT sum(pc.Saldo) as total FROM (
                     SELECT IDPersona, sum(Importe) AS Saldo
-                    FROM saldos_movs_detalle
+                    FROM PendientesCobro
                     WHERE Fecha < toDate('$fechaHoy')
                         AND IDUsuario = {user_id:UInt32}
                     GROUP BY IDUsuario, IDPersona
