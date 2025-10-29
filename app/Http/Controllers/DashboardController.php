@@ -7,6 +7,8 @@ use App\Http\Services\JwtService;
 use App\Http\Services\DashboardService;
 use App\Http\Requests\ReadNotificationRequest;
 use App\Http\Requests\ChangeTypeRequest;
+use App\Http\Requests\DashboardConfigurationRequest;
+use App\Models\DashboardConfiguration;
 use App\Enums\Plans;
 
 class DashboardController extends Controller
@@ -262,6 +264,308 @@ class DashboardController extends Controller
         );
 
         return response()->json($modalData, 200);
+    }
+
+    /**
+     * Obtiene la configuración del dashboard para un usuario
+     *
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getConfiguration(Request $request) {
+        $jwtService = $this->mockJwtService();
+        $jwtDecode = $jwtService->decode($request->header('Authorization'));
+
+        if (!$jwtDecode || !isset($jwtDecode->userId)) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $userId = (int) $jwtDecode->userId;
+        $parentId = isset($jwtDecode->parent_id) ? (int) $jwtDecode->parent_id : null;
+        $country = $jwtDecode->country ?? null;
+
+        if (!$country) {
+            return response()->json(['error' => 'Country not found in JWT'], 400);
+        }
+
+        // Buscar la configuración por userId y country
+        $configuration = DashboardConfiguration::where('userId', $userId)
+            ->where('country', $country)
+            ->first();
+
+        if (!$configuration) {
+            // Si no existe, crear configuración inicial por defecto
+            $defaultConfiguration = $this->getDefaultConfiguration();
+            
+            $dashboardConfig = new DashboardConfiguration();
+            $dashboardConfig->userId = $userId;
+            $dashboardConfig->parentId = $parentId;
+            $dashboardConfig->country = $country;
+            $dashboardConfig->configuration = $defaultConfiguration;
+            $dashboardConfig->save();
+
+            // Procesar configuración por defecto para remover filters vacíos
+            $processedDefaultConfiguration = [];
+            foreach ($defaultConfiguration as $widget) {
+                $processedWidget = [
+                    'widgetName' => $widget['widgetName']
+                ];
+                
+                if (isset($widget['grid'])) {
+                    $processedWidget['grid'] = $widget['grid'];
+                }
+                
+                // Solo incluir filters si existen y no están vacíos
+                if (isset($widget['filters']) && is_array($widget['filters']) && !empty($widget['filters'])) {
+                    $processedWidget['filters'] = $widget['filters'];
+                }
+                
+                $processedDefaultConfiguration[] = $processedWidget;
+            }
+            
+            $responseData = [
+                'userId' => $userId,
+                'country' => $country,
+                'configuration' => $processedDefaultConfiguration
+            ];
+            
+            if ($parentId !== null) {
+                $responseData['parentId'] = $parentId;
+            }
+            
+            return response()->json($responseData, 200);
+        }
+
+        // Procesar configuración para remover filters vacíos
+        $processedConfiguration = [];
+        if (!empty($configuration->configuration)) {
+            foreach ($configuration->configuration as $widget) {
+                $processedWidget = [
+                    'widgetName' => $widget['widgetName'] ?? $widget['widgetKey'] ?? ''
+                ];
+                
+                if (isset($widget['grid'])) {
+                    $processedWidget['grid'] = $widget['grid'];
+                }
+                
+                // Solo incluir filters si existen y no están vacíos
+                if (isset($widget['filters']) && is_array($widget['filters']) && !empty($widget['filters'])) {
+                    $processedWidget['filters'] = $widget['filters'];
+                }
+                
+                $processedConfiguration[] = $processedWidget;
+            }
+        }
+        
+        $responseData = [
+            'userId' => $configuration->userId,
+            'country' => $configuration->country,
+            'configuration' => $processedConfiguration
+        ];
+        
+        if (isset($configuration->parentId) && $configuration->parentId !== null) {
+            $responseData['parentId'] = $configuration->parentId;
+        }
+        
+        return response()->json($responseData, 200);
+    }
+
+    /**
+     * Guarda o actualiza la configuración del dashboard para un usuario
+     *
+     * @param DashboardConfigurationRequest $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function saveConfiguration(DashboardConfigurationRequest $request) {
+        try {
+            $jwtService = $this->mockJwtService();
+            $jwtDecode = $jwtService->decode($request->header('Authorization'));
+
+            if (!$jwtDecode || !isset($jwtDecode->userId)) {
+                return response()->json(['error' => 'Unauthorized'], 401);
+            }
+
+        $userId = (int) $jwtDecode->userId;
+        $parentId = isset($jwtDecode->parent_id) ? (int) $jwtDecode->parent_id : null;
+        $country = $jwtDecode->country ?? null;
+
+        // Validar que userId del JWT coincida con el validado
+        if (!is_int($userId) || $userId <= 0) {
+            return response()->json(['error' => 'Invalid userId'], 400);
+        }
+
+        if (!is_string($country) || empty($country)) {
+            return response()->json(['error' => 'Country not found in JWT'], 400);
+        }
+
+        // Preparar los datos de configuración manteniendo el orden
+        $configurationData = [];
+        foreach ($request->input('configuration', []) as $widget) {
+            $widgetData = [
+                'widgetName' => $widget['widgetName']
+            ];
+            
+            // Agregar filters solo si existen y no están vacíos
+            if (isset($widget['filters']) && is_array($widget['filters']) && !empty($widget['filters'])) {
+                $widgetData['filters'] = $widget['filters'];
+            }
+            
+            // Agregar grid solo si existe y tiene las propiedades necesarias
+            if (isset($widget['grid']) && is_array($widget['grid']) && !empty($widget['grid'])) {
+                $gridData = [];
+                if (isset($widget['grid']['row'])) {
+                    $gridData['row'] = (int) $widget['grid']['row'];
+                }
+                if (isset($widget['grid']['col'])) {
+                    $gridData['col'] = (int) $widget['grid']['col'];
+                }
+                if (isset($widget['grid']['colSpan'])) {
+                    $gridData['colSpan'] = (int) $widget['grid']['colSpan'];
+                }
+                if (isset($widget['grid']['rowSpan'])) {
+                    $gridData['rowSpan'] = (int) $widget['grid']['rowSpan'];
+                }
+                
+                if (!empty($gridData)) {
+                    $widgetData['grid'] = $gridData;
+                }
+            }
+            
+            $configurationData[] = $widgetData;
+        }
+
+            // Buscar configuración existente
+            $existingConfig = DashboardConfiguration::where('userId', $userId)
+                ->where('country', $country)
+                ->first();
+
+            if ($existingConfig) {
+                // Actualizar configuración existente
+                $existingConfig->parentId = $parentId;
+                $existingConfig->country = $country;
+                $existingConfig->configuration = $configurationData;
+                $saved = $existingConfig->save();
+            } else {
+                // Crear nueva configuración
+                $dashboardConfig = new DashboardConfiguration();
+                $dashboardConfig->userId = $userId;
+                $dashboardConfig->parentId = $parentId;
+                $dashboardConfig->country = $country;
+                $dashboardConfig->configuration = $configurationData;
+                $saved = $dashboardConfig->save();
+            }
+
+            if (!$saved) {
+                \Log::error('Error saving dashboard configuration', [
+                    'userId' => $userId,
+                    'country' => $country,
+                    'parentId' => $parentId
+                ]);
+                return response()->json(['error' => 'Error saving configuration'], 500);
+            }
+
+            // Verificar que el documento se guardó correctamente
+            $savedConfig = DashboardConfiguration::where('userId', $userId)
+                ->where('country', $country)
+                ->first();
+
+            if (!$savedConfig) {
+                \Log::error('Dashboard configuration not found after save', [
+                    'userId' => $userId,
+                    'country' => $country
+                ]);
+                return response()->json(['error' => 'Configuration saved but not found'], 500);
+            }
+
+            return response(null, 200);
+        } catch (\Exception $e) {
+            \Log::error('Exception saving dashboard configuration: ' . $e->getMessage(), [
+                'trace' => $e->getTraceAsString()
+            ]);
+            return response()->json([
+                'error' => 'Error saving configuration',
+                'message' => $e->getMessage()
+            ], 500);
+        }
+    }
+    
+    /**
+     * Retorna la configuración por defecto de widgets
+     *
+     * @return array
+     */
+    private function getDefaultConfiguration()
+    {
+        return [
+            [
+                'widgetName' => 'getSales',
+                'grid' => [
+                    'row' => 0,
+                    'col' => 0,
+                    'colSpan' => 4,
+                    'rowSpan' => 1
+                ]
+            ],
+            [
+                'widgetName' => 'pendingBills',
+                'grid' => [
+                    'row' => 0,
+                    'col' => 4,
+                    'colSpan' => 4,
+                    'rowSpan' => 1
+                ]
+            ],
+            [
+                'widgetName' => 'unitsSold',
+                'grid' => [
+                    'row' => 0,
+                    'col' => 8,
+                    'colSpan' => 4,
+                    'rowSpan' => 1
+                ]
+            ],
+            [
+                'widgetName' => 'salesVsBuys',
+                'grid' => [
+                    'row' => 1,
+                    'col' => 0,
+                    'colSpan' => 8,
+                    'rowSpan' => 2
+                ],
+                'filters' => ['period' => 90]
+            ],
+            [
+                'widgetName' => 'customerRanking',
+                'grid' => [
+                    'row' => 1,
+                    'col' => 8,
+                    'colSpan' => 4,
+                    'rowSpan' => 2
+                ],
+                'filters' => ['period' => 7]
+            ],
+            [
+                'widgetName' => 'pendingPayments',
+                'grid' => [
+                    'row' => 3,
+                    'col' => 0,
+                    'colSpan' => 8,
+                    'rowSpan' => 2
+                ]
+            ],
+            [
+                'widgetName' => 'vatPosition',
+                'grid' => [
+                    'row' => 3,
+                    'col' => 8,
+                    'colSpan' => 4,
+                    'rowSpan' => 1
+                ],
+                'filters' => [
+                    'currentMonth' => 1
+                ]
+            ]
+        ];
     }
     
     private function mockJwtService()

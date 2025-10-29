@@ -89,6 +89,8 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
         Route::post('/closedpopup', 'closedPopUp');
         Route::get('/accountSetupProgress', 'getAccountSetupProgress');
         Route::get('/getPendingPaymentModal', 'getPendingPaymentModal');
+        Route::get('/configuration', 'getConfiguration');
+        Route::post('/configuration', 'saveConfiguration');
 });
 
 Route::controller(CompanyController::class)->middleware(['auth'])->prefix('company')->group(function()
