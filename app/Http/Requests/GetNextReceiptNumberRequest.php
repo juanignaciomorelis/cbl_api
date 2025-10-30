@@ -26,7 +26,7 @@ class GetNextReceiptNumberRequest extends FormRequest
     public function rules()
     {
         return [
-            'type' => ['required', 'string', Rule::enum(ReceiptTypeEnum::class)],
+            'typeReceipt' => ['required', 'string', Rule::enum(ReceiptTypeEnum::class)],
             'salePointId' => ['required', 'integer', 'exists:PuntosDeVenta,IDPuntoVenta'],
         ];
     }

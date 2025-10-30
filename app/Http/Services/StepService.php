@@ -152,21 +152,12 @@ class StepService extends Service
                 $firstId = collect($concepts[0])->pluck('id')->search($variants[0]['id']);
                 if($firstId != 0) $this->checkErrors(['FOR_ALL_FIRST_CONCEPT_NOT_EXIST']);
             }
-               
+
             //Busca duplicados dentro del obj de front
             $SKU_duplicated = $this->duplicateSKU($variants);
 
             if($SKU_duplicated){
                 $this->checkErrors(['SKU_DUPLICATED']);
-            }
-
-            //Busca duplicados dentro de redis
-            foreach($variants as $variant){
-                foreach($concepts[0] as $concept){
-                    if($variant['id'] != $concept->id)
-                        if($variant['code'] == $concept->code)
-                            $this->checkErrors(['SKU_DUPLICATED']);
-                }
             }
 
             //Busca duplicados dentro de la DB
@@ -185,6 +176,13 @@ class StepService extends Service
             }
 
             if($conceptsError) $this->checkErrors(['SKU_DUPLICATED']);
+
+            //Busca duplicados dentro de redis
+            $SKU_redis_duplicated = $this->duplicateSKU(json_decode(json_encode($concepts[0]), true));
+
+            if($SKU_redis_duplicated){
+                $this->checkErrors(['SKU_DUPLICATED']);
+            }
 
             //Toma el iva y el precio unitario de la primer variante y se lo aplica a las demas
             if($ivaForAll || $unitPriceForAll) {

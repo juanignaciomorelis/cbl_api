@@ -2,7 +2,7 @@
 
 namespace App\Http\Controller;
 
-use App\Domain\DTO\Ar\InvoiceDTO;
+use App\Domain\DTO\Ar\Invoice\InvoiceDTO;
 use App\Models\CondicionesVenta;
 use App\Models\Currency;
 use App\Models\CurrencyBase;

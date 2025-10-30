@@ -14,11 +14,11 @@ class CollectionPaymentMethod extends MasterModel
     public $timestamps = false;
     protected $primaryKey = 'IDForma';
     protected $guarded = [];
-    
+
     public static function booted(): void{
         static::addGlobalScope(new CountryScope);
     }
-    
+
     protected $casts = [
         "IDForma" => "integer",
         "IDCobranza" => 'integer',
@@ -40,5 +40,20 @@ class CollectionPaymentMethod extends MasterModel
     public function receipt(): BelongsTo
     {
         return $this->belongsTo(Receipt::class, 'IDComprobanteAsociado', 'IDComprobante');
+    }
+
+    public function bank(): BelongsTo
+    {
+        return $this->belongsTo(Bank::class, 'IDBanco', 'IDBanco');
+    }
+
+    public function box(): BelongsTo
+    {
+        return $this->belongsTo(Caja::class, 'IDCaja', 'IDCaja');
+    }
+
+    public function check(): BelongsTo
+    {
+        return $this->belongsTo(Check::class, 'IDCheque', 'IDCheque');
     }
 }

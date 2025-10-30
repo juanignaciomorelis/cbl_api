@@ -2,13 +2,13 @@
 
 namespace App\Http\Requests;
 
+use App\Domain\DTO\InvoiceDTOInterface;
+use App\Domain\Strategy\ReceiptStrategyFactory;
 use App\Domain\Validation\ReceiptValidationInterface;
 use App\Domain\Validation\ReceiptValidationStrategyFactory;
+use App\Exceptions\ContabiliumException;
 use App\Exceptions\ValidationErrorProcessingException;
-use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
-use App\Repositories\Mssql\InventariosRepository;
-use App\Repositories\Mssql\ReceiptRepository;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -17,14 +17,7 @@ class ReceiptRequest extends FormRequest
 
     private ReceiptValidationInterface $validationStrategy;
 
-    private Usuario $user;
-
-    public function __construct(array $query = [], array $request = [], array $attributes = [], array $cookies = [], array $files = [], array $server = [], $content = null)
-    {
-        parent::__construct($query, $request, $attributes, $cookies, $files, $server, $content);
-        $this->user = JWTAuth::user();
-        $this->validationStrategy = ReceiptValidationStrategyFactory::create($this->user, JWTAuth::emailJwt(), JWTAuth::country());
-    }
+    private InvoiceDTOInterface $invoiceDTO;
 
     /**
      * Determine if the user is authorized to make this request.
@@ -33,7 +26,7 @@ class ReceiptRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        return true;
+        return $this->validationStrategy->authorize($this);
     }
 
     /**
@@ -43,10 +36,7 @@ class ReceiptRequest extends FormRequest
      */
     public function rules(): array
     {
-        $data = $this->only($this->getFields());
-        $data['id'] = $this->route('receipt');
-        $data['inventoryId'] = $this->input('inventoryId') ?? (new InventariosRepository())
-            ->getInventoryByUserAndDefault($this->user->IDUsuario);
+        $data = array_merge($this->all(), $this->route()->parameters());
         return $this->validationStrategy->getRules($data);
     }
 
@@ -78,22 +68,28 @@ class ReceiptRequest extends FormRequest
         throw new ValidationErrorProcessingException($validator);
     }
 
+    /**
+     * @throws \Throwable
+     */
     protected function prepareForValidation(): void
     {
-        if ($this->isMethod('PUT')) {
-            $receipt = resolve(ReceiptRepository::class)->getReceiptsById($this->route('receipt'));
-
-            if ($receipt && !empty($receipt->FechaCAE)) {
-                abort(403, 'No se puede modificar el comprobante.');
-            }
-        }
-    }
-
-    public function passedValidation(): void
-    {
-        if (!$this->filled('isDraft')) {
-            $this->merge(['isDraft' => false]);
-        }
+        throw_if(empty($this->all()), new ContabiliumException('REQUEST_EMPTY'));
+        $user = JWTAuth::user();
+        $this->invoiceDTO = ReceiptStrategyFactory::createFromArray(
+            $this->only($this->getFields()),
+            $user,
+            JWTAuth::country(),
+            JWTAuth::isMultiCurrency(),
+        );
+        $this->validationStrategy = ReceiptValidationStrategyFactory::create(
+            $user,
+            JWTAuth::emailJwt(),
+            JWTAuth::country(),
+            JWTAuth::isMultiCurrency(),
+            $this->invoiceDTO
+        );
+        $this->validationStrategy->prepareForValidation($this);
+        $this->validationStrategy->setDto($this->invoiceDTO);
     }
 
     /**
@@ -107,53 +103,38 @@ class ReceiptRequest extends FormRequest
             'userId',
             'salePointId',
             'personId',
-            'recipientType',
             'mode',
             'channel',
-            'type',
-            'receiptDate',
+            'typeReceipt',
+            'createdAt',
             'expirationDate',
-            'totalNetAmount',
-            'totalGrossAmount',
             'number',
             'typeConcept',
-            'sent',
-            'balance',
             'amountNotRecorded',
             'ivaPerception',
             'perceptionIIBB',
             'currencyId',
             'exchangeRate',
             'applyPerceptionRG5329',
-            'highDate',
-            'processDate',
             'saleConditionId',
             'saleCondition',
-            'attributes',
-            'cae',
-            'caeDate',
-            'error',
-            'sendDate',
             'shippingError',
             'receivedDate',
             'observations',
             'jurisdictionId',
-            'userHigh',
-            'userModify',
             'saleIntegrationId',
             'integrationId',
             'inventoryId',
             'remittanceNumber',
             'purchaseOrderNumber',
             'additionalUserId',
-            'commission',
             'saleOrderId',
             'associatedReceipt',
+            'associatedReceiptId',
             'dateServiceSince',
             'dateServiceTo',
             'externalRef',
             'posOriginId',
-            'modificationDate',
             'sellerId',
             'ivaPerceptionRG53293',
             'ivaPerceptionRG532915',
@@ -162,7 +143,27 @@ class ReceiptRequest extends FormRequest
             'items',
             'taxes',
             'person',
-            'isDraft',
+            'issue',
+            'applyVat',
+            'cancelInSameCurrency',
         ];
+    }
+
+    /**
+     * @throws \Throwable
+     */
+    protected function passedValidation(): void
+    {
+        $this->validationStrategy->passedValidation($this);
+    }
+
+    /**
+     * Obtiene el DTO generado a partir del request
+     *
+     * @return \App\Domain\DTO\InvoiceDTOInterface
+     */
+    public function getDTO(): \App\Domain\DTO\InvoiceDTOInterface
+    {
+        return $this->invoiceDTO;
     }
 }

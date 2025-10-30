@@ -5,11 +5,13 @@ namespace App\Domain\Services\Stock;
 use App\Domain\Services\Stock\Contracts\StockModifierInterface;
 use App\Domain\Services\Stock\Contracts\StockServiceFactoryInterface;
 use App\Enums\AffectedTypeEnum;
+use App\Exceptions\ContabiliumException;
 use App\Models\Compras;
 use App\Models\MasterModel;
 use App\Models\Receipt;
 use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Redis\OpnRedis;
+use Illuminate\Support\Facades\DB;
 
 abstract class StockModifier implements StockModifierInterface
 {
@@ -19,7 +21,7 @@ abstract class StockModifier implements StockModifierInterface
     {
     }
 
-    protected function generatePayloadConcept(int $inventoryId, $detail, $concept, $operator): array
+    protected function generatePayloadConcept(int $inventoryId, $detail, $concept, $operator, AffectedTypeEnum $affectedTypeEnum): array
     {
         if ($concept->Tipo == 'P') {
             return [
@@ -29,7 +31,7 @@ abstract class StockModifier implements StockModifierInterface
                 'quantity' => is_array($detail) ? $detail['Cantidad'] : $detail->Cantidad,
                 'name' => $concept->Nombre,
                 'code' => $concept->Codigo,
-                'affectedStockType' => AffectedTypeEnum::STOCK,
+                'affectedStockType' => $affectedTypeEnum,
                 'originOperator' => $operator,
                 'destinationOperator' => null,
             ];
@@ -38,21 +40,20 @@ abstract class StockModifier implements StockModifierInterface
         return [];
     }
 
-    protected function generatePayloadCombos(int $inventoryId, $receiptDetail, $concept, $operator): array
+    protected function generatePayloadCombos(int $inventoryId, $receiptDetail, $concept, $operator, AffectedTypeEnum $affectedTypeEnum): array
     {
         $payloadCombos = [];
-
         if ($concept->Tipo == 'C' && $concept->combo->isNotEmpty()) {
             foreach ($concept->combo as $comboConcept) {
-                if ($comboConcept->concept->Tipo == 'P') {
+                if ($comboConcept->item->Tipo == 'P') {
                     $payloadCombos[] = [
                         'originInventoryId' => $inventoryId,
                         'destinationInventoryId' => null,
-                        'conceptId' => $comboConcept->concept->IDConcepto,
+                        'conceptId' => $comboConcept->item->IDConcepto,
                         'quantity' => (is_array($receiptDetail) ? $receiptDetail['Cantidad'] : $receiptDetail->Cantidad) * $comboConcept->Cantidad,
-                        'name' => $comboConcept->concept->Nombre,
-                        'code' => $comboConcept->concept->Codigo,
-                        'affectedStockType' => AffectedTypeEnum::STOCK,
+                        'name' => $comboConcept->item->Nombre,
+                        'code' => $comboConcept->item->Codigo,
+                        'affectedStockType' => $affectedTypeEnum,
                         'originOperator' => $operator,
                         'destinationOperator' => null,
                     ];
@@ -67,16 +68,16 @@ abstract class StockModifier implements StockModifierInterface
      * @throws \Throwable
      */
     protected function operateStock(
-        int $userId,
+        int    $userId,
         string $movementType,
         string $description,
         string $email,
-        array $concept,
-        bool $conceptChange,
-        MasterModel $model,
-        bool $isNew = true,
-        bool $salesOrderChange = false,
-        bool $isInventoryDestination = false
+        array  $concept,
+        bool   $conceptChange,
+               $model,
+        bool   $isNew = true,
+        bool   $salesOrderChange = false,
+        bool   $isInventoryDestination = false
     ): void
     {
         if ($conceptChange) {
@@ -85,6 +86,7 @@ abstract class StockModifier implements StockModifierInterface
 
             $quantity = $this->determineQuantity($configuredConcept);
             $affectedStockType = $this->determineAffectedStockType($configuredConcept);
+
             $procedureParams = [
                 $configuredConcept['conceptId'] ?? 0,
                 $inventoryId,
@@ -132,7 +134,7 @@ abstract class StockModifier implements StockModifierInterface
 
     private function determineAffectedStockType(array $concept): string
     {
-        return isset($concept['affectedStockType']) ? ($concept['affectedStockType'] === AffectedTypeEnum::STOCK ? 'S' : 'R') : 'null';
+        return isset($concept['affectedStockType']) ? (AffectedTypeEnum::STOCK->equals($concept['affectedStockType']) ? 'S' : 'R') : 'null';
     }
 
     private function getDescription(array $concept, string $description): string

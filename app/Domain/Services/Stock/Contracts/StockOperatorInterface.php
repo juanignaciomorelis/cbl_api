@@ -10,9 +10,9 @@ interface StockOperatorInterface
     /**
      * Get the operator for the stock movement.
      *
-     * @param string $receiptType The type of the receipt.
+     * @param $model
      * @param bool $add Whether to add or subtract the stock.
      * @return string The operator for the stock movement.
      */
-    public function getOperator(string $receiptType, bool $add = true): string;
+    public function getOperator($model, bool $add = true): string;
 }
