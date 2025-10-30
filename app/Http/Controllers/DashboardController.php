@@ -326,14 +326,9 @@ class DashboardController extends Controller
             }
             
             $responseData = [
-                'userId' => $userId,
-                'country' => $country,
                 'configuration' => $processedDefaultConfiguration
             ];
             
-            if ($parentId !== null) {
-                $responseData['parentId'] = $parentId;
-            }
             
             return response()->json($responseData, 200);
         }
@@ -360,8 +355,6 @@ class DashboardController extends Controller
         }
         
         $responseData = [
-            'userId' => $configuration->userId,
-            'country' => $country,
             'configuration' => $processedConfiguration
         ];
         
