@@ -288,19 +288,21 @@ class DashboardController extends Controller
             return response()->json(['error' => 'Country not found in JWT'], 400);
         }
 
-        // Buscar la configuración por userId y country
-        $configuration = DashboardConfiguration::where('userId', $userId)
-            ->where('country', $country)
-            ->first();
+        // Usar colección dinámica users-[country]
+        $model = DashboardConfiguration::forCountry($country);
+        
+        // Buscar la configuración por userId (country está implícito en la colección)
+        $configuration = $model->where('userId', $userId)->first();
 
         if (!$configuration) {
             // Si no existe, crear configuración inicial por defecto
             $defaultConfiguration = $this->getDefaultConfiguration();
             
-            $dashboardConfig = new DashboardConfiguration();
+            $dashboardConfig = DashboardConfiguration::forCountry($country);
             $dashboardConfig->userId = $userId;
-            $dashboardConfig->parentId = $parentId;
-            $dashboardConfig->country = $country;
+            if ($parentId !== null) {
+                $dashboardConfig->parentId = $parentId;
+            }
             $dashboardConfig->configuration = $defaultConfiguration;
             $dashboardConfig->save();
 
@@ -359,7 +361,7 @@ class DashboardController extends Controller
         
         $responseData = [
             'userId' => $configuration->userId,
-            'country' => $configuration->country,
+            'country' => $country,
             'configuration' => $processedConfiguration
         ];
         
@@ -434,54 +436,57 @@ class DashboardController extends Controller
             $configurationData[] = $widgetData;
         }
 
-            // Buscar configuración existente
-            $existingConfig = DashboardConfiguration::where('userId', $userId)
-                ->where('country', $country)
-                ->first();
+        // Buscar configuración existente usando colección dinámica
+        $collectionName = 'users-' . strtolower($country);
+        $query = DashboardConfiguration::forCountry($country);
+        $existingConfig = $query->where('userId', $userId)->first();
 
-            if ($existingConfig) {
-                // Actualizar configuración existente
+        if ($existingConfig) {
+            // Asegurar que el modelo recuperado tiene la colección correcta antes de guardar
+            $existingConfig->setTable($collectionName);
+            
+            // Actualizar configuración existente (sin guardar country)
+            if ($parentId !== null) {
                 $existingConfig->parentId = $parentId;
-                $existingConfig->country = $country;
-                $existingConfig->configuration = $configurationData;
-                $saved = $existingConfig->save();
             } else {
-                // Crear nueva configuración
-                $dashboardConfig = new DashboardConfiguration();
-                $dashboardConfig->userId = $userId;
-                $dashboardConfig->parentId = $parentId;
-                $dashboardConfig->country = $country;
-                $dashboardConfig->configuration = $configurationData;
-                $saved = $dashboardConfig->save();
+                $existingConfig->parentId = null;
             }
+            $existingConfig->configuration = $configurationData;
+            
+            \Log::info('Saving dashboard config - Update', [
+                'collection' => $existingConfig->getTable(),
+                'userId' => $userId,
+                'country' => $country
+            ]);
+            
+            $saved = $existingConfig->save();
+        } else {
+            // Crear nueva configuración (sin guardar country)
+            $dashboardConfig = new DashboardConfiguration();
+            $dashboardConfig->setTable($collectionName);
+            $dashboardConfig->userId = $userId;
+            if ($parentId !== null) {
+                $dashboardConfig->parentId = $parentId;
+            }
+            $dashboardConfig->configuration = $configurationData;
+            
+            $saved = $dashboardConfig->save();
+        }
 
             if (!$saved) {
-                \Log::error('Error saving dashboard configuration', [
-                    'userId' => $userId,
-                    'country' => $country,
-                    'parentId' => $parentId
-                ]);
                 return response()->json(['error' => 'Error saving configuration'], 500);
             }
 
             // Verificar que el documento se guardó correctamente
-            $savedConfig = DashboardConfiguration::where('userId', $userId)
-                ->where('country', $country)
-                ->first();
+            $query = DashboardConfiguration::forCountry($country);
+            $savedConfig = $query->where('userId', $userId)->first();
 
             if (!$savedConfig) {
-                \Log::error('Dashboard configuration not found after save', [
-                    'userId' => $userId,
-                    'country' => $country
-                ]);
                 return response()->json(['error' => 'Configuration saved but not found'], 500);
             }
 
             return response(null, 200);
         } catch (\Exception $e) {
-            \Log::error('Exception saving dashboard configuration: ' . $e->getMessage(), [
-                'trace' => $e->getTraceAsString()
-            ]);
             return response()->json([
                 'error' => 'Error saving configuration',
                 'message' => $e->getMessage()
