@@ -337,7 +337,7 @@ class DashboardService {
         return $response;
     }
 
-    public function salesVsBuys(int $user_id, string $user_type, bool $is_additional, int $additional_id, string $db_country)
+    public function salesVsBuys(int $user_id, string $user_type, bool $is_additional, int $additional_id, string $db_country, ?string $period = null)
     {
         if ($is_additional && $user_type === "B") {
             $rol = $this->getRoles($additional_id, $db_country);
@@ -355,20 +355,43 @@ class DashboardService {
 
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
+        // Calcular fechas segun el periodo
+        $dateRange = $this->calculateDateRangeForPeriodSql($period);
+        $startDate = $dateRange['start'];
+        $endDate = $dateRange['end'];
+
         $comprobantesRepository = new ComprobantesRepositorySql($user_id, $db_country);
         $comprasRepository      = new ComprasRepository($user_id,$db_country);
 
-        $salesIncome = $comprobantesRepository->salesVsBuys($moneda->IDMoneda);
-        $buysExpense = $comprasRepository->salesVsBuys($moneda->IDMoneda);
+        // Obtener datos segun el periodo
+        if ($period === 'lastWeek') {
+            // Obtener datos por dia (ultimos 7 dias)
+            $salesIncome = $comprobantesRepository->salesVsBuysDays($moneda->IDMoneda, $startDate, $endDate);
+            $buysExpense = $comprasRepository->salesVsBuysDays($moneda->IDMoneda, $startDate, $endDate);
+            $formattedSales = $comprobantesRepository->formatDaysData($salesIncome, $startDate, $endDate, $db_country);
+            $formattedBuys = $comprobantesRepository->formatDaysData($buysExpense, $startDate, $endDate, $db_country);
+        } elseif ($period === 'currentMonth') {
+            // Obtener datos por semana (semanas del mes)
+            $salesIncome = $comprobantesRepository->salesVsBuysWeeks($moneda->IDMoneda, $startDate, $endDate);
+            $buysExpense = $comprasRepository->salesVsBuysWeeks($moneda->IDMoneda, $startDate, $endDate);
+            $formattedSales = $comprobantesRepository->formatWeeksData($salesIncome, $startDate, $endDate, $db_country);
+            $formattedBuys = $comprobantesRepository->formatWeeksData($buysExpense, $startDate, $endDate, $db_country);
+        } else {
+            // Obtener datos por mes (comportamiento por defecto)
+            $salesIncome = $comprobantesRepository->salesVsBuys($moneda->IDMoneda, $startDate, $endDate);
+            $buysExpense = $comprasRepository->salesVsBuys($moneda->IDMoneda, $startDate, $endDate);
+            $formattedSales = $comprobantesRepository->formatPeriodData($salesIncome, $startDate, $endDate, $db_country);
+            $formattedBuys = $comprobantesRepository->formatPeriodData($buysExpense, $startDate, $endDate, $db_country);
+        }
 
         return [
             [
                 'name' => "Ventas",
-                'data' => $comprobantesRepository->sixPreviusMonth($salesIncome)
+                'data' => $formattedSales
             ],
             [
                 'name' => "Compras",
-                'data' => $comprobantesRepository->sixPreviusMonth($buysExpense)
+                'data' => $formattedBuys
             ],
             [
                 'lastUpdate' => null,
@@ -802,25 +825,129 @@ class DashboardService {
     }
 
     /**
+     * Calcular fechas de inicio y fin segun el periodo (SQL Server)
+     *
+     * @param string|null $period
+     * @return array
+     */
+    private function calculateDateRangeForPeriodSql(?string $period): array
+    {
+        if (empty($period)) {
+            // Por defecto: semana anterior
+            $lastMonday = new \DateTime('last week monday');
+            $lastSunday = new \DateTime('last week sunday');
+            return [
+                'start' => $lastMonday->format('Y-m-d 00:00:00'),
+                'end' => $lastSunday->format('Y-m-d 23:59:59')
+            ];
+        }
+
+        switch ($period) {
+            case 'lastWeek':
+                // Semana anterior cerrada (lunes a domingo)
+                $lastMonday = new \DateTime('last week monday');
+                $lastSunday = new \DateTime('last week sunday');
+                return [
+                    'start' => $lastMonday->format('Y-m-d 00:00:00'),
+                    'end' => $lastSunday->format('Y-m-d 23:59:59')
+                ];
+
+            case 'currentMonth':
+                // Todos los dias del mes en curso
+                $firstDay = new \DateTime('first day of this month');
+                $lastDay = new \DateTime('last day of this month');
+                return [
+                    'start' => $firstDay->format('Y-m-d 00:00:00'),
+                    'end' => $lastDay->format('Y-m-d 23:59:59')
+                ];
+
+            case 'last3Months':
+                // Mes en curso y los 2 anteriores mas (total 3 meses)
+                // Ejemplo: si estamos en nov 2025, debe ser: sep 2025, oct 2025, nov 2025
+                $now = new \DateTime();
+                $currentYear = (int)$now->format('Y');
+                $currentMonth = (int)$now->format('m');
+                
+                // Calcular mes de inicio (2 meses atras)
+                $startMonth = $currentMonth - 2;
+                $startYear = $currentYear;
+                if ($startMonth <= 0) {
+                    $startMonth += 12;
+                    $startYear -= 1;
+                }
+                
+                $firstDay = new \DateTime(sprintf('%04d-%02d-01', $startYear, $startMonth));
+                $lastDay = new \DateTime('last day of this month');
+                
+                return [
+                    'start' => $firstDay->format('Y-m-d 00:00:00'),
+                    'end' => $lastDay->format('Y-m-d 23:59:59')
+                ];
+
+            case 'last6Months':
+                // Mes actual y 5 meses para atras (total 6 meses)
+                $now = new \DateTime();
+                $currentYear = (int)$now->format('Y');
+                $currentMonth = (int)$now->format('m');
+                
+                // Calcular mes de inicio (5 meses atras)
+                $startMonth = $currentMonth - 5;
+                $startYear = $currentYear;
+                if ($startMonth <= 0) {
+                    $startMonth += 12;
+                    $startYear -= 1;
+                }
+                
+                $firstDay = new \DateTime(sprintf('%04d-%02d-01', $startYear, $startMonth));
+                $lastDay = new \DateTime('last day of this month');
+                
+                return [
+                    'start' => $firstDay->format('Y-m-d 00:00:00'),
+                    'end' => $lastDay->format('Y-m-d 23:59:59')
+                ];
+
+            case 'currentYear':
+                // El anio en curso
+                $firstDay = new \DateTime('first day of January this year');
+                $lastDay = new \DateTime('last day of December this year');
+                return [
+                    'start' => $firstDay->format('Y-m-d 00:00:00'),
+                    'end' => $lastDay->format('Y-m-d 23:59:59')
+                ];
+
+            default:
+                // Por defecto: semana anterior
+                $lastMonday = new \DateTime('last week monday');
+                $lastSunday = new \DateTime('last week sunday');
+                return [
+                    'start' => $lastMonday->format('Y-m-d 00:00:00'),
+                    'end' => $lastSunday->format('Y-m-d 23:59:59')
+                ];
+        }
+    }
+
+    /**
      * Obtener ranking de clientes (SQL Server)
      *
      * @param int $user_id
      * @param string $db_country
      * @param int $limit
+     * @param string|null $period
      * @return array
      */
-    public function getCustomersRankingSql(int $user_id, string $db_country, int $limit = 5): array
+    public function getCustomersRankingSql(int $user_id, string $db_country, int $limit = 5, ?string $period = null): array
     {
         $moneda = $this->getUserAndCurrency(false, null, $user_id, $db_country);
         $IDMoneda = $moneda->IDMoneda;
 
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
-        // Obtener ranking de clientes de la semana anterior (lunes a domingo)
-        $lastWeekStart = $this->getLastWeekStart();
-        $lastWeekEnd = $this->getLastWeekEnd();
+        // Calcular fechas segun el periodo
+        $dateRange = $this->calculateDateRangeForPeriodSql($period);
+        $startDate = $dateRange['start'];
+        $endDate = $dateRange['end'];
 
-        $rankingData = $comprobantes_repository->getCustomersRanking($IDMoneda, $lastWeekStart, $lastWeekEnd, $limit);
+        $rankingData = $comprobantes_repository->getCustomersRanking($IDMoneda, $startDate, $endDate, $limit);
 
         $formattedResult = [];
         foreach ($rankingData as $row) {
@@ -832,11 +959,11 @@ class DashboardService {
         }
 
         // Formatear el rango de fechas
-        $dateRange = $this->formatDateRange($lastWeekStart, $lastWeekEnd);
+        $dateRangeFormatted = $this->formatDateRange($startDate, $endDate);
 
         return [
             'items' => $formattedResult,
-            'dateRange' => $dateRange
+            'dateRange' => $dateRangeFormatted
         ];
     }
 

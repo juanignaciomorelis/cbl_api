@@ -163,6 +163,108 @@ class ClickHouseService
     }
 
     /**
+     * Calcular fechas de inicio y fin segun el periodo
+     *
+     * @param string|null $period
+     * @return array
+     */
+    private function calculateDateRangeForPeriod(?string $period): array
+    {
+        if (empty($period)) {
+            // Por defecto: semana anterior
+            $lastMonday = new \DateTime('last week monday');
+            $lastSunday = new \DateTime('last week sunday');
+            return [
+                'start' => $lastMonday->format('Y-m-d 00:00:00'),
+                'end' => $lastSunday->format('Y-m-d 23:59:59')
+            ];
+        }
+
+        switch ($period) {
+            case 'lastWeek':
+                // Semana anterior cerrada (lunes a domingo)
+                $lastMonday = new \DateTime('last week monday');
+                $lastSunday = new \DateTime('last week sunday');
+                return [
+                    'start' => $lastMonday->format('Y-m-d 00:00:00'),
+                    'end' => $lastSunday->format('Y-m-d 23:59:59')
+                ];
+
+            case 'currentMonth':
+                // Todos los dias del mes en curso
+                $firstDay = new \DateTime('first day of this month');
+                $lastDay = new \DateTime('last day of this month');
+                return [
+                    'start' => $firstDay->format('Y-m-d 00:00:00'),
+                    'end' => $lastDay->format('Y-m-d 23:59:59')
+                ];
+
+            case 'last3Months':
+                // Mes en curso y los 2 anteriores mas (total 3 meses)
+                // Ejemplo: si estamos en nov 2025, debe ser: sep 2025, oct 2025, nov 2025
+                $now = new \DateTime();
+                $currentYear = (int)$now->format('Y');
+                $currentMonth = (int)$now->format('m');
+                
+                // Calcular mes de inicio (2 meses atras)
+                $startMonth = $currentMonth - 2;
+                $startYear = $currentYear;
+                if ($startMonth <= 0) {
+                    $startMonth += 12;
+                    $startYear -= 1;
+                }
+                
+                $firstDay = new \DateTime(sprintf('%04d-%02d-01', $startYear, $startMonth));
+                $lastDay = new \DateTime('last day of this month');
+                
+                return [
+                    'start' => $firstDay->format('Y-m-d 00:00:00'),
+                    'end' => $lastDay->format('Y-m-d 23:59:59')
+                ];
+
+            case 'last6Months':
+                // Mes actual y 5 meses para atras (total 6 meses)
+                $now = new \DateTime();
+                $currentYear = (int)$now->format('Y');
+                $currentMonth = (int)$now->format('m');
+                
+                // Calcular mes de inicio (5 meses atras)
+                $startMonth = $currentMonth - 5;
+                $startYear = $currentYear;
+                if ($startMonth <= 0) {
+                    $startMonth += 12;
+                    $startYear -= 1;
+                }
+                
+                $firstDay = new \DateTime(sprintf('%04d-%02d-01', $startYear, $startMonth));
+                $lastDay = new \DateTime('last day of this month');
+                
+                return [
+                    'start' => $firstDay->format('Y-m-d 00:00:00'),
+                    'end' => $lastDay->format('Y-m-d 23:59:59')
+                ];
+
+            case 'currentYear':
+                // El anio en curso
+                $firstDay = new \DateTime('first day of January this year');
+                $lastDay = new \DateTime('last day of December this year');
+                return [
+                    'start' => $firstDay->format('Y-m-d 00:00:00'),
+                    'end' => $lastDay->format('Y-m-d 23:59:59')
+                ];
+
+            default:
+                // Por defecto: semana anterior
+                $lastMonday = new \DateTime('last week monday');
+                $lastSunday = new \DateTime('last week sunday');
+                return [
+                    'start' => $lastMonday->format('Y-m-d 00:00:00'),
+                    'end' => $lastSunday->format('Y-m-d 23:59:59')
+                ];
+        }
+    }
+
+    /**
      * Obtener ranking de clientes (con detección de país)
      *
      * @param int $userId
@@ -187,12 +289,19 @@ class ClickHouseService
             $limit = min($limit, 100);
             $limit = max($limit, 1);
 
+            // Calcular fechas segun el periodo si se proporciona
+            if (!empty($period)) {
+                $dateRange = $this->calculateDateRangeForPeriod($period);
+                $startDate = $dateRange['start'];
+                $endDate = $dateRange['end'];
+            }
+
             if ($dbCountry === 'ar') {
                 // Usar ClickHouse para Argentina
                 $result = $this->dashboardRepository->getCustomersRanking($userId, $startDate, $endDate, $limit, $reportCurrency);
             } else {
                 // Usar SQL Server para otros países
-                $result = $this->dashboardService->getCustomersRankingSql($userId, $dbCountry, $limit);
+                $result = $this->dashboardService->getCustomersRankingSql($userId, $dbCountry, $limit, $period);
             }
             return $result;
         } catch (Exception $e) {
@@ -221,12 +330,21 @@ class ClickHouseService
                 $dbCountry = 'ar';
             }
 
+            // Calcular fechas segun el periodo si se proporciona
+            $startDate = null;
+            $endDate = null;
+            if (!empty($period)) {
+                $dateRange = $this->calculateDateRangeForPeriod($period);
+                $startDate = $dateRange['start'];
+                $endDate = $dateRange['end'];
+            }
+
             if ($dbCountry === 'ar') {
                 // Usar ClickHouse para Argentina
-                $result = $this->dashboardRepository->getSalesVsBuys($userId, $reportCurrency);
+                $result = $this->dashboardRepository->getSalesVsBuys($userId, $reportCurrency, $startDate, $endDate, $period);
             } else {
                 // Usar SQL Server para otros países
-                $sqlResult = $this->dashboardService->salesVsBuys($userId, $user_type, $is_additional, $additional_id, $dbCountry);
+                $sqlResult = $this->dashboardService->salesVsBuys($userId, $user_type, $is_additional, $additional_id, $dbCountry, $period);
                 
                 // Convertir stdClass a array si es necesario
                 if (is_object($sqlResult)) {

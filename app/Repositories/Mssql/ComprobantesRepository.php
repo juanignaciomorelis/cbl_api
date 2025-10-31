@@ -154,12 +154,18 @@ class ComprobantesRepository
 
 
 
-    public function salesVsBuys($IDMoneda)
+    public function salesVsBuys($IDMoneda, ?string $startDate = null, ?string $endDate = null)
     {
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
 
         // Usar UTC para evitar problemas de zona horaria
         $yesterday_date = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
+
+        // Si no se proporcionan fechas, usar ultimos 6 meses por defecto
+        if (empty($startDate) || empty($endDate)) {
+            $startDate = (new \DateTime('first day of -5 months'))->format('Y-m-d 00:00:00');
+            $endDate = $yesterday_date;
+        }
 
         $query =
         "SELECT 
@@ -171,10 +177,8 @@ class ComprobantesRepository
             TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as y
         FROM Comprobantes c (nolock)
         WHERE IDUsuario = " . $this->user_id . "  
-        and FechaAlta <= '" . $yesterday_date . "'
-        and (FechaComprobante between Dateadd(Month, Datediff(Month, 0, DATEADD(m, -5,'" . $yesterday_date . "')), 0)
-		and 
-		cast('". $yesterday_date ."' as datetime))
+        and FechaAlta <= '" . $endDate . "'
+        and FechaComprobante between '" . $startDate . "' and '" . $endDate . "'
         group by format(FechaComprobante, 'yyyy-MM');";
 
         return DB::connection($this->country)->select($query);
@@ -185,9 +189,45 @@ class ComprobantesRepository
     {
         $startDate = (new \DateTime('first day of this month'))->modify("-5 months");
         $endDate = new \DateTime('last day of this month');
-        $interval = new \DateInterval('P1M');
+        return $this->formatPeriodData($rows, $startDate->format('Y-m-d 00:00:00'), $endDate->format('Y-m-d 23:59:59'));
+    }
 
-        $periods = new \DatePeriod($startDate, $interval, $endDate);
+    public function formatPeriodData($rows, ?string $startDate = null, ?string $endDate = null, ?string $db_country = null)
+    {
+        // Si no se proporcionan fechas, usar ultimos 6 meses por defecto
+        if (empty($startDate) || empty($endDate)) {
+            $startDateObj = (new \DateTime('first day of -5 months'));
+            $endDateObj = new \DateTime('last day of this month');
+        } else {
+            $startDateObj = new \DateTime($startDate);
+            $endDateObj = new \DateTime($endDate);
+        }
+
+        // Calcular el primer dia del mes de inicio y el ultimo dia del mes de fin
+        $startMonth = new \DateTime($startDateObj->format('Y-m-01'));
+        // Usar el último día del mes de endDate, pero no más allá
+        $endMonthDate = new \DateTime($endDateObj->format('Y-m-t'));
+        // Si endDate es menor que el último día del mes, usar endDate directamente
+        if ($endDateObj < $endMonthDate) {
+            $endMonth = clone $endDateObj;
+        } else {
+            $endMonth = $endMonthDate;
+        }
+
+        // Calcular cuantos meses hay entre start y end (inclusive)
+        $startYear = (int)$startMonth->format('Y');
+        $startMonthNum = (int)$startMonth->format('m');
+        $endYear = (int)$endMonth->format('Y');
+        $endMonthNum = (int)$endMonth->format('m');
+
+        // Calcular diferencia en meses: (año_fin - año_inicio) * 12 + (mes_fin - mes_inicio) + 1
+        // Ejemplo: ago (08) a oct (10): (2025-2025)*12 + (10-8) + 1 = 3
+        $totalMonths = ($endYear - $startYear) * 12 + ($endMonthNum - $startMonthNum) + 1;
+
+        $interval = new \DateInterval('P1M');
+        // Usar el numero de meses como recurrencias (DatePeriod cuenta desde startMonth, totalMonths veces)
+        // Pero limitar a la fecha final para evitar incluir meses fuera del rango
+        $periods = new \DatePeriod($startMonth, $interval, $totalMonths);
 
         $strMonths = [
             '01'    =>  'ENE',
@@ -204,10 +244,14 @@ class ComprobantesRepository
             '12'    =>  'DIC'
         ];
 
-
         $periods_string = [];
+        $endDateLimit = $endDateObj->format('Y-m');
         foreach($periods as $period) {
-            $periods_string[] =  date_format($period, "Y-m");
+            $periodString = date_format($period, "Y-m");
+            // Solo incluir meses hasta el mes de endDate (inclusive)
+            if ($periodString <= $endDateLimit) {
+                $periods_string[] = $periodString;
+            }
         }
         
         $rows_periods = [];
@@ -219,7 +263,9 @@ class ComprobantesRepository
         foreach($periods_string as $period_string) {
             $date = new \DateTime($period_string);
 
-            if ($this->country == "cl") {
+            // Usar db_country si se proporciona, sino usar $this->country
+            $country = $db_country ?? $this->country;
+            if ($country == "cl") {
                 $y = (key_exists($period_string, $rows_periods)) ? (float) round($rows_periods[$period_string], 0) : 0;
             } else {
                 $y = (key_exists($period_string, $rows_periods)) ? (float) round($rows_periods[$period_string], 2) : 0;
@@ -228,6 +274,231 @@ class ComprobantesRepository
             $response[] = (object) [
                 'x' => $strMonths[date_format($date, "m")] . " " . date_format($date, "Y"),
                 'y' => $y
+            ];
+        }
+
+        return $response;
+    }
+
+    /**
+     * Obtener datos de ventas por dia (para currentWeek)
+     *
+     * @param int $IDMoneda
+     * @param string|null $startDate
+     * @param string|null $endDate
+     * @return array
+     */
+    public function salesVsBuysDays(int $IDMoneda, ?string $startDate = null, ?string $endDate = null)
+    {
+        $yesterday_date = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
+
+        if (empty($startDate) || empty($endDate)) {
+            $endDate = (new \DateTime('today'))->format('Y-m-d 23:59:59');
+            $startDate = (new \DateTime('-6 days'))->format('Y-m-d 00:00:00');
+        }
+
+        $query =
+        "SELECT 
+            format(FechaComprobante, 'yyyy-MM-dd') as x,
+            sum(dbo.ObtenerImporteTotalMonedaDelRpt(IDUsuario, 
+                CASE WHEN SUBSTRING(Tipo,1,2) <> 'NC' THEN ImporteTotalBruto 
+                ELSE ImporteTotalBruto * -1 
+                END,
+            TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as y
+        FROM Comprobantes c (nolock)
+        WHERE IDUsuario = " . $this->user_id . "  
+        and FechaAlta <= '" . $endDate . "'
+        and FechaComprobante between '" . $startDate . "' and '" . $endDate . "'
+        group by format(FechaComprobante, 'yyyy-MM-dd');";
+
+        return DB::connection($this->country)->select($query);
+    }
+
+    /**
+     * Obtener datos de ventas por semana (para currentMonth)
+     * Obtiene datos por dia, luego se agrupan en semanas en formatWeeksData
+     *
+     * @param int $IDMoneda
+     * @param string|null $startDate
+     * @param string|null $endDate
+     * @return array
+     */
+    public function salesVsBuysWeeks(int $IDMoneda, ?string $startDate = null, ?string $endDate = null)
+    {
+        $yesterday_date = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
+
+        if (empty($startDate) || empty($endDate)) {
+            $firstDay = new \DateTime('first day of this month');
+            $lastDay = new \DateTime('last day of this month');
+            $startDate = $firstDay->format('Y-m-d 00:00:00');
+            $endDate = $lastDay->format('Y-m-d 23:59:59');
+        }
+
+        // Obtener datos por dia para luego agrupar en semanas
+        $query =
+        "SELECT 
+            format(FechaComprobante, 'yyyy-MM-dd') as x,
+            sum(dbo.ObtenerImporteTotalMonedaDelRpt(IDUsuario, 
+                CASE WHEN SUBSTRING(Tipo,1,2) <> 'NC' THEN ImporteTotalBruto 
+                ELSE ImporteTotalBruto * -1 
+                END,
+            TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as y
+        FROM Comprobantes c (nolock)
+        WHERE IDUsuario = " . $this->user_id . "  
+        and FechaAlta <= '" . $endDate . "'
+        and FechaComprobante between '" . $startDate . "' and '" . $endDate . "'
+        group by format(FechaComprobante, 'yyyy-MM-dd')
+        order by x;";
+
+        return DB::connection($this->country)->select($query);
+    }
+
+    /**
+     * Formatear datos por dia (para currentWeek)
+     *
+     * @param array $rows
+     * @param string|null $startDate
+     * @param string|null $endDate
+     * @param string|null $db_country
+     * @return array
+     */
+    public function formatDaysData($rows, ?string $startDate = null, ?string $endDate = null, ?string $db_country = null)
+    {
+        // Si no se proporcionan fechas, usar ultimos 7 dias por defecto
+        if (empty($startDate) || empty($endDate)) {
+            $endDateObj = new \DateTime('today');
+            $startDateObj = clone $endDateObj;
+            $startDateObj->modify('-6 days');
+        } else {
+            $startDateObj = new \DateTime($startDate);
+            $endDateObj = new \DateTime($endDate);
+        }
+
+        // Crear un mapa de datos por fecha (key: 'Y-m-d', value: y)
+        $dataMap = [];
+        foreach ($rows as $row) {
+            $dataMap[$row->x] = (float) $row->y;
+        }
+
+        $strMonths = [
+            '01' => 'ENE', '02' => 'FEB', '03' => 'MAR', '04' => 'ABR',
+            '05' => 'MAY', '06' => 'JUN', '07' => 'JUL', '08' => 'AGO',
+            '09' => 'SEP', '10' => 'OCT', '11' => 'NOV', '12' => 'DIC'
+        ];
+
+        $response = [];
+        $currentDate = clone $startDateObj;
+        $interval = new \DateInterval('P1D');
+        $endDateObj->setTime(23, 59, 59);
+
+        // Usar db_country si se proporciona, sino usar $this->country
+        $country = $db_country ?? $this->country;
+
+        // Generar los 7 dias con datos reales
+        $days = 0;
+        while ($currentDate <= $endDateObj && $days < 7) {
+            $dateKey = $currentDate->format('Y-m-d');
+            $monthAbbr = $strMonths[$currentDate->format('m')];
+            $dayNumber = (int)$currentDate->format('d');
+
+            // Obtener el valor real del día o 0 si no existe
+            $y = isset($dataMap[$dateKey]) ? (float) $dataMap[$dateKey] : 0;
+            
+            if ($country == "cl") {
+                $y = round($y, 0);
+            } else {
+                $y = round($y, 2);
+            }
+
+            $response[] = (object) [
+                'x' => $dayNumber . " " . $monthAbbr,
+                'y' => (float) $y
+            ];
+
+            $currentDate->add($interval);
+            $days++;
+        }
+
+        return $response;
+    }
+
+    /**
+     * Formatear datos por semana (para currentMonth)
+     * Divide el mes en semanas (1-7, 8-14, 15-21, 22-fin del mes) usando datos reales por dia
+     *
+     * @param array $rows
+     * @param string|null $startDate
+     * @param string|null $endDate
+     * @param string|null $db_country
+     * @return array
+     */
+    public function formatWeeksData($rows, ?string $startDate = null, ?string $endDate = null, ?string $db_country = null)
+    {
+        // Si no se proporcionan fechas, usar mes actual por defecto
+        if (empty($startDate) || empty($endDate)) {
+            $startDateObj = new \DateTime('first day of this month');
+            $endDateObj = new \DateTime('last day of this month');
+        } else {
+            $startDateObj = new \DateTime($startDate);
+            $endDateObj = new \DateTime($endDate);
+        }
+
+        // Crear un mapa de datos por fecha (key: 'Y-m-d', value: y)
+        $dataMap = [];
+        foreach ($rows as $row) {
+            $dataMap[$row->x] = (float) $row->y;
+        }
+
+        $strMonths = [
+            '01' => 'ENE', '02' => 'FEB', '03' => 'MAR', '04' => 'ABR',
+            '05' => 'MAY', '06' => 'JUN', '07' => 'JUL', '08' => 'AGO',
+            '09' => 'SEP', '10' => 'OCT', '11' => 'NOV', '12' => 'DIC'
+        ];
+
+        $monthAbbr = $strMonths[$startDateObj->format('m')];
+        $lastDay = (int)$endDateObj->format('d');
+        
+        // Calcular semanas del mes
+        $weeks = [];
+        $currentStart = 1;
+        
+        while ($currentStart <= $lastDay) {
+            $currentEnd = min($currentStart + 6, $lastDay);
+            $weeks[] = [
+                'start' => $currentStart,
+                'end' => $currentEnd
+            ];
+            $currentStart = $currentEnd + 1;
+        }
+
+        // Usar db_country si se proporciona, sino usar $this->country
+        $country = $db_country ?? $this->country;
+
+        // Agrupar datos reales por semana
+        $response = [];
+        $year = $startDateObj->format('Y');
+        $month = $startDateObj->format('m');
+        
+        foreach ($weeks as $week) {
+            $weekTotal = 0;
+            
+            // Sumar los valores reales de cada dia de la semana
+            for ($day = $week['start']; $day <= $week['end']; $day++) {
+                $dateKey = sprintf('%s-%s-%02d', $year, $month, $day);
+                if (isset($dataMap[$dateKey])) {
+                    $weekTotal += $dataMap[$dateKey];
+                }
+            }
+
+            if ($country == "cl") {
+                $weekTotal = round($weekTotal, 0);
+            } else {
+                $weekTotal = round($weekTotal, 2);
+            }
+
+            $response[] = (object) [
+                'x' => $week['start'] . '-' . $week['end'] . " " . $monthAbbr,
+                'y' => (float) $weekTotal
             ];
         }
 

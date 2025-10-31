@@ -41,11 +41,12 @@ class DashboardRepository extends ClickHouseRepository
      * Obtener comparación de ventas vs compras
      *
      * @param int $userId
-     * @param string $startDate (no se usa, se calculan automáticamente los últimos 6 meses)
-     * @param string $endDate (no se usa, se calculan automáticamente los últimos 6 meses)
+     * @param string $reportCurrency
+     * @param string|null $startDate
+     * @param string|null $endDate
      * @return array
      */
-    public function getSalesVsBuys(int $userId, string $reportCurrency = 'ARS'): array
+    public function getSalesVsBuys(int $userId, string $reportCurrency = 'ARS', ?string $startDate = null, ?string $endDate = null, ?string $period = null): array
     {
         try {
             // Obtener información de moneda del usuario
@@ -60,15 +61,26 @@ class DashboardRepository extends ClickHouseRepository
                 ];
             }
 
-            // Obtener ventas de los últimos 6 meses
-            $salesData = $this->getSalesDataForSixMonths($userId, $reportCurrency);
-          
-            // Obtener compras de los últimos 6 meses
-            $buysData = $this->getBuysDataForSixMonths($userId, $reportCurrency);
-            
-            // Formatear datos para los últimos 6 meses
-            $formattedSales = $this->formatSixMonthsData($salesData);
-            $formattedBuys = $this->formatSixMonthsData($buysData);
+            // Determinar como obtener y formatear los datos segun el periodo
+            if ($period === 'lastWeek') {
+                // Obtener datos por dia (ultimos 7 dias)
+                $salesData = $this->getSalesDataForDays($userId, $reportCurrency, $startDate, $endDate);
+                $buysData = $this->getBuysDataForDays($userId, $reportCurrency, $startDate, $endDate);
+                $formattedSales = $this->formatDaysData($salesData, $startDate, $endDate);
+                $formattedBuys = $this->formatDaysData($buysData, $startDate, $endDate);
+            } elseif ($period === 'currentMonth') {
+                // Obtener datos por semana (semanas del mes)
+                $salesData = $this->getSalesDataForWeeks($userId, $reportCurrency, $startDate, $endDate);
+                $buysData = $this->getBuysDataForWeeks($userId, $reportCurrency, $startDate, $endDate);
+                $formattedSales = $this->formatWeeksData($salesData, $startDate, $endDate);
+                $formattedBuys = $this->formatWeeksData($buysData, $startDate, $endDate);
+            } else {
+                // Obtener datos por mes (comportamiento por defecto)
+                $salesData = $this->getSalesDataForPeriod($userId, $reportCurrency, $startDate, $endDate);
+                $buysData = $this->getBuysDataForPeriod($userId, $reportCurrency, $startDate, $endDate);
+                $formattedSales = $this->formatPeriodData($salesData, $startDate, $endDate);
+                $formattedBuys = $this->formatPeriodData($buysData, $startDate, $endDate);
+            }
             
             return [
                 [
@@ -90,19 +102,29 @@ class DashboardRepository extends ClickHouseRepository
     }
 
     /**
-     * Obtener datos de ventas para los últimos 6 meses
+     * Obtener datos de ventas para un periodo
      *
      * @param int $userId
-     * @param int $currencyId
+     * @param string $reportCurrency
+     * @param string|null $startDate
+     * @param string|null $endDate
      * @return array
      */
-    private function getSalesDataForSixMonths(int $userId, string $reportCurrency = 'ARS'): array
+    private function getSalesDataForPeriod(int $userId, string $reportCurrency = 'ARS', ?string $startDate = null, ?string $endDate = null): array
     {
         try {
+            // Si no se proporcionan fechas, usar ultimos 6 meses por defecto
+            if (empty($startDate) || empty($endDate)) {
+                $startDate = (new \DateTime('first day of -5 months'))->format('Y-m-d 00:00:00');
+                $endDate = (new \DateTime('last day of this month'))->format('Y-m-d 23:59:59');
+            }
+
             $salesQuery = "
                 WITH 
                     ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
-                    {user_id:UInt32} AS V_IDUsuario
+                    {user_id:UInt32} AS V_IDUsuario,
+                    toDateTime('$startDate') AS period_start,
+                    toDateTime('$endDate') AS period_end
                 SELECT 
                     formatDateTime(c.FechaComprobante, '%Y-%m') as x,
                     COALESCE(sum(
@@ -110,8 +132,8 @@ class DashboardRepository extends ClickHouseRepository
                     ), 0) as y
                 FROM Comprobantes AS c
                 WHERE c.IDUsuario = V_IDUsuario
-                    AND c.FechaComprobante >= addMonths(toStartOfMonth(today()), -5)
-                    AND c.FechaComprobante <= today()
+                    AND c.FechaComprobante >= period_start
+                    AND c.FechaComprobante <= period_end
                 GROUP BY formatDateTime(c.FechaComprobante, '%Y-%m')
                 ORDER BY x
             ";
@@ -122,25 +144,231 @@ class DashboardRepository extends ClickHouseRepository
 
             return is_array($result) ? $result : [];
         } catch (\Exception $e) {
-            \Log::error('Error en getSalesDataForSixMonths: ' . $e->getMessage(), ['user_id' => $userId]);
+            \Log::error('Error en getSalesDataForPeriod: ' . $e->getMessage(), ['user_id' => $userId]);
             return [];
         }
     }
 
     /**
-     * Obtener datos de compras para los últimos 6 meses
+     * Obtener datos de ventas por dia (para currentWeek)
      *
      * @param int $userId
-     * @param int $currencyId
+     * @param string $reportCurrency
+     * @param string|null $startDate
+     * @param string|null $endDate
      * @return array
      */
-    private function getBuysDataForSixMonths(int $userId, string $reportCurrency = 'ARS'): array
+    private function getSalesDataForDays(int $userId, string $reportCurrency = 'ARS', ?string $startDate = null, ?string $endDate = null): array
     {
         try {
+            if (empty($startDate) || empty($endDate)) {
+                $endDate = (new \DateTime('today'))->format('Y-m-d 23:59:59');
+                $startDate = (new \DateTime('-6 days'))->format('Y-m-d 00:00:00');
+            }
+
+            $salesQuery = "
+                WITH 
+                    ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
+                    {user_id:UInt32} AS V_IDUsuario,
+                    toDateTime('$startDate') AS period_start,
+                    toDateTime('$endDate') AS period_end
+                SELECT 
+                    formatDateTime(c.FechaComprobante, '%Y-%m-%d') as x,
+                    COALESCE(sum(
+                        if(has(NC, c.Tipo), -1, 1) * c.ImporteTotalBruto
+                    ), 0) as y
+                FROM Comprobantes AS c
+                WHERE c.IDUsuario = V_IDUsuario
+                    AND c.FechaComprobante >= period_start
+                    AND c.FechaComprobante <= period_end
+                GROUP BY formatDateTime(c.FechaComprobante, '%Y-%m-%d')
+                ORDER BY x
+            ";
+
+            $result = $this->select($salesQuery, [
+                'user_id' => $userId
+            ]);
+
+            return is_array($result) ? $result : [];
+        } catch (\Exception $e) {
+            \Log::error('Error en getSalesDataForDays: ' . $e->getMessage(), ['user_id' => $userId]);
+            return [];
+        }
+    }
+
+    /**
+     * Obtener datos de compras por dia (para currentWeek)
+     *
+     * @param int $userId
+     * @param string $reportCurrency
+     * @param string|null $startDate
+     * @param string|null $endDate
+     * @return array
+     */
+    private function getBuysDataForDays(int $userId, string $reportCurrency = 'ARS', ?string $startDate = null, ?string $endDate = null): array
+    {
+        try {
+            if (empty($startDate) || empty($endDate)) {
+                $endDate = (new \DateTime('today'))->format('Y-m-d 23:59:59');
+                $startDate = (new \DateTime('-6 days'))->format('Y-m-d 00:00:00');
+            }
+
             $buysQuery = "
                 WITH 
                     ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
-                    {user_id:UInt32} AS V_IDUsuario
+                    {user_id:UInt32} AS V_IDUsuario,
+                    toDateTime('$startDate') AS period_start,
+                    toDateTime('$endDate') AS period_end
+                SELECT 
+                    formatDateTime(FechaEmision, '%Y-%m-%d') as x,
+                    COALESCE(sum(  
+                        if(has(NC, c.Tipo), -1, 1) * c.Total
+                    ), 0) as y
+                FROM Compras AS c
+                WHERE c.IDUsuario = V_IDUsuario
+                    AND FechaEmision >= period_start
+                    AND FechaEmision <= period_end
+                GROUP BY formatDateTime(FechaEmision, '%Y-%m-%d')
+                ORDER BY x
+            ";
+
+            $result = $this->select($buysQuery, [
+                'user_id' => $userId
+            ]);
+
+            return is_array($result) ? $result : [];
+        } catch (\Exception $e) {
+            \Log::error('Error en getBuysDataForDays: ' . $e->getMessage(), ['user_id' => $userId]);
+            return [];
+        }
+    }
+
+    /**
+     * Obtener datos de ventas por semana (para currentMonth)
+     * Obtiene datos por dia, luego se agrupan en semanas en formatWeeksData
+     *
+     * @param int $userId
+     * @param string $reportCurrency
+     * @param string|null $startDate
+     * @param string|null $endDate
+     * @return array
+     */
+    private function getSalesDataForWeeks(int $userId, string $reportCurrency = 'ARS', ?string $startDate = null, ?string $endDate = null): array
+    {
+        try {
+            if (empty($startDate) || empty($endDate)) {
+                $firstDay = new \DateTime('first day of this month');
+                $lastDay = new \DateTime('last day of this month');
+                $startDate = $firstDay->format('Y-m-d 00:00:00');
+                $endDate = $lastDay->format('Y-m-d 23:59:59');
+            }
+
+            // Obtener datos por dia para luego agrupar en semanas
+            $salesQuery = "
+                WITH 
+                    ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
+                    {user_id:UInt32} AS V_IDUsuario,
+                    toDateTime('$startDate') AS period_start,
+                    toDateTime('$endDate') AS period_end
+                SELECT 
+                    formatDateTime(c.FechaComprobante, '%Y-%m-%d') as x,
+                    COALESCE(sum(
+                        if(has(NC, c.Tipo), -1, 1) * c.ImporteTotalBruto
+                    ), 0) as y
+                FROM Comprobantes AS c
+                WHERE c.IDUsuario = V_IDUsuario
+                    AND c.FechaComprobante >= period_start
+                    AND c.FechaComprobante <= period_end
+                GROUP BY formatDateTime(c.FechaComprobante, '%Y-%m-%d')
+                ORDER BY x
+            ";
+
+            $result = $this->select($salesQuery, [
+                'user_id' => $userId
+            ]);
+
+            return is_array($result) ? $result : [];
+        } catch (\Exception $e) {
+            \Log::error('Error en getSalesDataForWeeks: ' . $e->getMessage(), ['user_id' => $userId]);
+            return [];
+        }
+    }
+
+    /**
+     * Obtener datos de compras por semana (para currentMonth)
+     * Obtiene datos por dia, luego se agrupan en semanas en formatWeeksData
+     *
+     * @param int $userId
+     * @param string $reportCurrency
+     * @param string|null $startDate
+     * @param string|null $endDate
+     * @return array
+     */
+    private function getBuysDataForWeeks(int $userId, string $reportCurrency = 'ARS', ?string $startDate = null, ?string $endDate = null): array
+    {
+        try {
+            if (empty($startDate) || empty($endDate)) {
+                $firstDay = new \DateTime('first day of this month');
+                $lastDay = new \DateTime('last day of this month');
+                $startDate = $firstDay->format('Y-m-d 00:00:00');
+                $endDate = $lastDay->format('Y-m-d 23:59:59');
+            }
+
+            // Obtener datos por dia para luego agrupar en semanas
+            $buysQuery = "
+                WITH 
+                    ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
+                    {user_id:UInt32} AS V_IDUsuario,
+                    toDateTime('$startDate') AS period_start,
+                    toDateTime('$endDate') AS period_end
+                SELECT 
+                    formatDateTime(FechaEmision, '%Y-%m-%d') as x,
+                    COALESCE(sum(  
+                        if(has(NC, c.Tipo), -1, 1) * c.Total
+                    ), 0) as y
+                FROM Compras AS c
+                WHERE c.IDUsuario = V_IDUsuario
+                    AND FechaEmision >= period_start
+                    AND FechaEmision <= period_end
+                GROUP BY formatDateTime(FechaEmision, '%Y-%m-%d')
+                ORDER BY x
+            ";
+
+            $result = $this->select($buysQuery, [
+                'user_id' => $userId
+            ]);
+
+            return is_array($result) ? $result : [];
+        } catch (\Exception $e) {
+            \Log::error('Error en getBuysDataForWeeks: ' . $e->getMessage(), ['user_id' => $userId]);
+            return [];
+        }
+    }
+
+    /**
+     * Obtener datos de compras para un periodo
+     *
+     * @param int $userId
+     * @param string $reportCurrency
+     * @param string|null $startDate
+     * @param string|null $endDate
+     * @return array
+     */
+    private function getBuysDataForPeriod(int $userId, string $reportCurrency = 'ARS', ?string $startDate = null, ?string $endDate = null): array
+    {
+        try {
+            // Si no se proporcionan fechas, usar ultimos 6 meses por defecto
+            if (empty($startDate) || empty($endDate)) {
+                $startDate = (new \DateTime('first day of -5 months'))->format('Y-m-d 00:00:00');
+                $endDate = (new \DateTime('last day of this month'))->format('Y-m-d 23:59:59');
+            }
+
+            $buysQuery = "
+                WITH 
+                    ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
+                    {user_id:UInt32} AS V_IDUsuario,
+                    toDateTime('$startDate') AS period_start,
+                    toDateTime('$endDate') AS period_end
                 SELECT 
                     formatDateTime(FechaEmision, '%Y-%m') as x,
                     COALESCE(sum(  
@@ -148,8 +376,8 @@ class DashboardRepository extends ClickHouseRepository
                     ), 0) as y
                 FROM Compras AS c
                 WHERE c.IDUsuario = V_IDUsuario
-                    AND FechaEmision >= addMonths(toStartOfMonth(today()), -5)
-                    AND FechaEmision <= today()
+                    AND FechaEmision >= period_start
+                    AND FechaEmision <= period_end
                 GROUP BY formatDateTime(FechaEmision, '%Y-%m')
                 ORDER BY x
             ";
@@ -160,24 +388,55 @@ class DashboardRepository extends ClickHouseRepository
 
             return is_array($result) ? $result : [];
         } catch (\Exception $e) {
-            \Log::error('Error en getBuysDataForSixMonths: ' . $e->getMessage(), ['user_id' => $userId]);
+            \Log::error('Error en getBuysDataForPeriod: ' . $e->getMessage(), ['user_id' => $userId]);
             return [];
         }
     }
 
     /**
-     * Formatear datos para mostrar los últimos 6 meses
+     * Formatear datos para mostrar segun el periodo
      *
      * @param array $data
+     * @param string|null $startDate
+     * @param string|null $endDate
      * @return array
      */
-    private function formatSixMonthsData(array $data): array
+    private function formatPeriodData(array $data, ?string $startDate = null, ?string $endDate = null): array
     {
-        $startDate = (new \DateTime('first day of this month'))->modify("-5 months");
-        $endDate = new \DateTime('last day of this month');
-        $interval = new \DateInterval('P1M');
+        // Si no se proporcionan fechas, usar ultimos 6 meses por defecto
+        if (empty($startDate) || empty($endDate)) {
+            $startDateObj = (new \DateTime('first day of -5 months'));
+            $endDateObj = new \DateTime('last day of this month');
+        } else {
+            $startDateObj = new \DateTime($startDate);
+            $endDateObj = new \DateTime($endDate);
+        }
 
-        $periods = new \DatePeriod($startDate, $interval, $endDate);
+        // Calcular el primer dia del mes de inicio y el ultimo dia del mes de fin
+        $startMonth = new \DateTime($startDateObj->format('Y-m-01'));
+        // Usar el último día del mes de endDate, pero no más allá
+        $endMonthDate = new \DateTime($endDateObj->format('Y-m-t'));
+        // Si endDate es menor que el último día del mes, usar endDate directamente
+        if ($endDateObj < $endMonthDate) {
+            $endMonth = clone $endDateObj;
+        } else {
+            $endMonth = $endMonthDate;
+        }
+
+        // Calcular cuantos meses hay entre start y end (inclusive)
+        $startYear = (int)$startMonth->format('Y');
+        $startMonthNum = (int)$startMonth->format('m');
+        $endYear = (int)$endMonth->format('Y');
+        $endMonthNum = (int)$endMonth->format('m');
+
+        // Calcular diferencia en meses: (año_fin - año_inicio) * 12 + (mes_fin - mes_inicio) + 1
+        // Ejemplo: ago (08) a oct (10): (2025-2025)*12 + (10-8) + 1 = 3
+        $totalMonths = ($endYear - $startYear) * 12 + ($endMonthNum - $startMonthNum) + 1;
+
+        $interval = new \DateInterval('P1M');
+        // Usar el numero de meses como recurrencias (DatePeriod cuenta desde startMonth, totalMonths veces)
+        // Pero limitar a la fecha final para evitar incluir meses fuera del rango
+        $periods = new \DatePeriod($startMonth, $interval, $totalMonths);
 
         $strMonths = [
             '01' => 'ENE', '02' => 'FEB', '03' => 'MAR', '04' => 'ABR',
@@ -186,8 +445,13 @@ class DashboardRepository extends ClickHouseRepository
         ];
 
         $periods_string = [];
+        $endDateLimit = $endDateObj->format('Y-m');
         foreach($periods as $period) {
-            $periods_string[] = date_format($period, "Y-m");
+            $periodString = date_format($period, "Y-m");
+            // Solo incluir meses hasta el mes de endDate (inclusive)
+            if ($periodString <= $endDateLimit) {
+                $periods_string[] = $periodString;
+            }
         }
         
         $rows_periods = [];
@@ -204,6 +468,138 @@ class DashboardRepository extends ClickHouseRepository
             $response[] = [
                 'x' => $strMonths[date_format($date, "m")] . " " . date_format($date, "Y"),
                 'y' => $y
+            ];
+        }
+
+        return $response;
+    }
+
+    /**
+     * Formatear datos por dia (para currentWeek)
+     *
+     * @param array $data
+     * @param string|null $startDate
+     * @param string|null $endDate
+     * @return array
+     */
+    private function formatDaysData(array $data, ?string $startDate = null, ?string $endDate = null): array
+    {
+        // Si no se proporcionan fechas, usar ultimos 7 dias por defecto
+        if (empty($startDate) || empty($endDate)) {
+            $endDateObj = new \DateTime('today');
+            $startDateObj = clone $endDateObj;
+            $startDateObj->modify('-6 days');
+        } else {
+            $startDateObj = new \DateTime($startDate);
+            $endDateObj = new \DateTime($endDate);
+        }
+
+        // Crear un mapa de datos por fecha (key: 'Y-m-d', value: y)
+        $dataMap = [];
+        foreach ($data as $row) {
+            $dataMap[$row['x']] = (float) $row['y'];
+        }
+
+        $strMonths = [
+            '01' => 'ENE', '02' => 'FEB', '03' => 'MAR', '04' => 'ABR',
+            '05' => 'MAY', '06' => 'JUN', '07' => 'JUL', '08' => 'AGO',
+            '09' => 'SEP', '10' => 'OCT', '11' => 'NOV', '12' => 'DIC'
+        ];
+
+        $response = [];
+        $currentDate = clone $startDateObj;
+        $interval = new \DateInterval('P1D');
+        $endDateObj->setTime(23, 59, 59);
+
+        // Generar los 7 dias con datos reales
+        $days = 0;
+        while ($currentDate <= $endDateObj && $days < 7) {
+            $dateKey = $currentDate->format('Y-m-d');
+            $monthAbbr = $strMonths[$currentDate->format('m')];
+            $dayNumber = (int)$currentDate->format('d');
+
+            // Obtener el valor real del día o 0 si no existe
+            $y = isset($dataMap[$dateKey]) ? (float) round($dataMap[$dateKey], 2) : 0;
+
+            $response[] = [
+                'x' => $dayNumber . " " . $monthAbbr,
+                'y' => $y
+            ];
+
+            $currentDate->add($interval);
+            $days++;
+        }
+
+        return $response;
+    }
+
+    /**
+     * Formatear datos por semana (para currentMonth)
+     * Divide el mes en semanas (1-7, 8-14, 15-21, 22-fin del mes) usando datos reales por dia
+     *
+     * @param array $data
+     * @param string|null $startDate
+     * @param string|null $endDate
+     * @return array
+     */
+    private function formatWeeksData(array $data, ?string $startDate = null, ?string $endDate = null): array
+    {
+        // Si no se proporcionan fechas, usar mes actual por defecto
+        if (empty($startDate) || empty($endDate)) {
+            $startDateObj = new \DateTime('first day of this month');
+            $endDateObj = new \DateTime('last day of this month');
+        } else {
+            $startDateObj = new \DateTime($startDate);
+            $endDateObj = new \DateTime($endDate);
+        }
+
+        // Crear un mapa de datos por fecha (key: 'Y-m-d', value: y)
+        $dataMap = [];
+        foreach ($data as $row) {
+            $dataMap[$row['x']] = (float) $row['y'];
+        }
+
+        $strMonths = [
+            '01' => 'ENE', '02' => 'FEB', '03' => 'MAR', '04' => 'ABR',
+            '05' => 'MAY', '06' => 'JUN', '07' => 'JUL', '08' => 'AGO',
+            '09' => 'SEP', '10' => 'OCT', '11' => 'NOV', '12' => 'DIC'
+        ];
+
+        $monthAbbr = $strMonths[$startDateObj->format('m')];
+        $lastDay = (int)$endDateObj->format('d');
+        
+        // Calcular semanas del mes
+        $weeks = [];
+        $currentStart = 1;
+        
+        while ($currentStart <= $lastDay) {
+            $currentEnd = min($currentStart + 6, $lastDay);
+            $weeks[] = [
+                'start' => $currentStart,
+                'end' => $currentEnd
+            ];
+            $currentStart = $currentEnd + 1;
+        }
+
+        // Agrupar datos reales por semana
+        $response = [];
+        $year = $startDateObj->format('Y');
+        $month = $startDateObj->format('m');
+        
+        foreach ($weeks as $week) {
+            $weekTotal = 0;
+            
+            // Sumar los valores reales de cada dia de la semana
+            for ($day = $week['start']; $day <= $week['end']; $day++) {
+                $dateKey = sprintf('%s-%s-%02d', $year, $month, $day);
+                if (isset($dataMap[$dateKey])) {
+                    $weekTotal += $dataMap[$dateKey];
+                }
+            }
+
+            $response[] = [
+                'x' => $week['start'] . '-' . $week['end'] . " " . $monthAbbr,
+                'y' => (float) round($weekTotal, 2)
             ];
         }
 
