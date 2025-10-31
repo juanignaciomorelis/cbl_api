@@ -38,6 +38,7 @@ class CustomersRankingRequest extends FormRequest
         return [
             'limit' => 'sometimes|integer|min:1|max:50',
             'reportCurrency' => 'sometimes|string|in:ARS,USD,EUR',
+            'period' => 'sometimes|string|in:lastWeek,currentMonth,last3Months,last6Months,currentYear',
         ];
     }
 
@@ -50,6 +51,7 @@ class CustomersRankingRequest extends FormRequest
             'limit.max' => 'El límite no puede ser mayor a 50',
             'limit.min' => 'El límite debe ser al menos 1',
             'reportCurrency.in' => 'La moneda de reporte debe ser ARS, USD o EUR',
+            'period.in' => 'El período debe ser uno de: lastWeek, currentMonth, last3Months, last6Months, currentYear',
         ];
     }
 
@@ -61,6 +63,7 @@ class CustomersRankingRequest extends FormRequest
         $this->merge([
             'limit' => $this->input('limit', 5),
             'reportCurrency' => $this->input('reportCurrency', 'ARS'),
+            'period' => $this->input('period', null),
         ]);
     }
 }

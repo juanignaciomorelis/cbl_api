@@ -15,6 +15,8 @@ use App\Http\Requests\ClickHouse\PendingBillsRequest;
 use App\Http\Requests\ClickHouse\SalesVsBuysRequest;
 use App\Http\Requests\ClickHouse\UnitsSoldRequest;
 use App\Http\Requests\ClickHouse\LastUpdateRequest;
+use App\Http\Requests\ClickHouse\SalesByChannelRequest;
+use App\Http\Requests\ClickHouse\MinimumStockRequest;
 use App\Http\Resources\ClickHouse\SalesResource;
 use App\Http\Resources\ClickHouse\CustomersRankingResource;
 use App\Http\Resources\ClickHouse\PendingPaymentsCollection;
@@ -44,14 +46,16 @@ class ClickHouseController extends Controller
         return $this->handleRequest(function() use ($request) {
             $jwt_decode = $this->getJwtDecoded($request);
             $dbCountry = $jwt_decode->country ?? 'ar';
+            $validated = $request->validated();
 
             $result = $this->clickHouseService->getSalesVsBuys(
                 $jwt_decode->userId,
-                $request->validated()['reportCurrency'],
+                $validated['reportCurrency'],
                 $dbCountry,
                 $jwt_decode->user_type,
                 $jwt_decode->is_additional,
-                $jwt_decode->additional_id ?? 0
+                $jwt_decode->additional_id ?? 0,
+                $validated['period'] ?? null
             );
             
             // Log para debugging
@@ -86,6 +90,7 @@ class ClickHouseController extends Controller
                 '', // end_date no se usa
                 $validated['limit'],
                 $validated['reportCurrency'],
+                $validated['period'] ?? null,
                 $dbCountry
             );
             
@@ -235,6 +240,51 @@ class ClickHouseController extends Controller
             return response()->json([
                 'lastUpdate' => $yesterday
             ]);
+        });
+    }
+
+    /**
+     * Obtener ventas por canal
+     *
+     * @param SalesByChannelRequest $request
+     * @return JsonResponse
+     */
+    public function salesByChannel(SalesByChannelRequest $request): JsonResponse
+    {
+        return $this->handleRequest(function() use ($request) {
+            $jwt_decode = $this->getJwtDecoded($request);
+            $dbCountry = $jwt_decode->country ?? 'ar';
+            $validated = $request->validated();
+
+            $result = $this->clickHouseService->getSalesByChannel(
+                $jwt_decode->userId,
+                $validated['period'] ?? 'last3Months',
+                $validated['channelsId'] ?? '',
+                $dbCountry
+            );
+            
+            return response()->json($result);
+        });
+    }
+
+    /**
+     * Obtener stock mínimo
+     *
+     * @param MinimumStockRequest $request
+     * @return JsonResponse
+     */
+    public function minimumStock(MinimumStockRequest $request): JsonResponse
+    {
+        return $this->handleRequest(function() use ($request) {
+            $jwt_decode = $this->getJwtDecoded($request);
+            $dbCountry = $jwt_decode->country ?? 'ar';
+
+            $result = $this->clickHouseService->getMinimumStock(
+                $jwt_decode->userId,
+                $dbCountry
+            );
+            
+            return response()->json($result);
         });
     }
 

@@ -91,6 +91,7 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
         Route::get('/getPendingPaymentModal', 'getPendingPaymentModal');
         Route::get('/configuration', 'getConfiguration');
         Route::post('/configuration', 'saveConfiguration');
+        Route::get('/salesChannelFilter', 'getSalesChannelFilter');
 });
 
 Route::controller(CompanyController::class)->middleware(['auth'])->prefix('company')->group(function()

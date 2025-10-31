@@ -488,6 +488,26 @@ class DashboardController extends Controller
     }
     
     /**
+     * Obtiene los canales de ventas para el filtro del dashboard
+     *
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getSalesChannelFilter(Request $request)
+    {
+        $dashboard_service = new DashboardService();
+        $jwt_service = $this->mockJwtService();
+        $jwt_decode = $jwt_service->decode($request->header('Authorization'));
+
+        $channels = $dashboard_service->getSalesChannelFilter(
+            $jwt_decode->userId,
+            $jwt_decode->country
+        );
+
+        return response()->json($channels, 200);
+    }
+
+    /**
      * Retorna la configuración por defecto de widgets
      *
      * @return array

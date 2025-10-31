@@ -31,4 +31,10 @@ Route::controller(ClickHouseController::class)
         
         // Última actualización - autorización manejada en LastUpdateRequest
         Route::get('/lastUpdate', 'lastDashboardUpdate');
+        
+        // Ventas por canal - autorización manejada en SalesByChannelRequest
+        Route::get('/salesByChannel', 'salesByChannel');
+        
+        // Stock mínimo - autorización manejada en MinimumStockRequest
+        Route::get('/minimumStock', 'minimumStock');
     });

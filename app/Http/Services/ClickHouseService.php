@@ -170,10 +170,11 @@ class ClickHouseService
      * @param string $endDate
      * @param int $limit
      * @param string $reportCurrency
+     * @param string|null $period
      * @param string $dbCountry
      * @return array
      */
-    public function getCustomersRanking(int $userId, string $startDate = '', string $endDate = '', int $limit = 10, string $reportCurrency = 'ARS', string $dbCountry = 'ar'): array
+    public function getCustomersRanking(int $userId, string $startDate = '', string $endDate = '', int $limit = 10, string $reportCurrency = 'ARS', ?string $period = null, string $dbCountry = 'ar'): array
     {
         try {
             // Validar país válido
@@ -208,9 +209,10 @@ class ClickHouseService
      * @param string $user_type
      * @param bool $is_additional
      * @param int $additional_id
+     * @param string|null $period
      * @return array
      */
-    public function getSalesVsBuys(int $userId, string $reportCurrency = 'ARS', string $dbCountry = 'ar', string $user_type, bool $is_additional, int $additional_id): array
+    public function getSalesVsBuys(int $userId, string $reportCurrency = 'ARS', string $dbCountry = 'ar', string $user_type, bool $is_additional, int $additional_id, ?string $period = null): array
     {
         try {
             // Validar país válido
@@ -306,6 +308,88 @@ class ClickHouseService
                 $result = $this->dashboardService->getPendingPayment($userId, $is_additional, $additional_id, $user_type, $dbCountry);
             }
             return $result;
+        } catch (Exception $e) {
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
+    /**
+     * Obtener ventas por canal (datos mockeados)
+     *
+     * @param int $userId
+     * @param string $period
+     * @param string $channelsId
+     * @param string $dbCountry
+     * @return array
+     */
+    public function getSalesByChannel(int $userId, string $period = 'last3Months', string $channelsId = '', string $dbCountry = 'ar'): array
+    {
+        try {
+            // Datos mockeados
+            $mockData = [
+                'items' => [
+                    [
+                        'id' => 1,
+                        'type' => 'MercadoLibre',
+                        'name' => 'TREKASHOP GRANJA',
+                        'total' => 450000.0,
+                        'percent' => 45
+                    ],
+                    [
+                        'id' => 3,
+                        'type' => 'TiendaNube',
+                        'name' => 'TIENDA ONLINE',
+                        'total' => 150000.0,
+                        'percent' => 15
+                    ],
+                    [
+                        'id' => 4,
+                        'type' => 'Facebook',
+                        'name' => 'FACEBOOK SHOP',
+                        'total' => 80000.0,
+                        'percent' => 8
+                    ],
+                    [
+                        'id' => 2,
+                        'type' => 'App',
+                        'name' => 'Ventas Directas',
+                        'total' => 280000.0,
+                        'percent' => 28
+                    ],
+                    [
+                        'id' => 5,
+                        'type' => '',
+                        'name' => 'PDV',
+                        'total' => 40000.0,
+                        'percent' => 4
+                    ]
+                ],
+                'total' => 1000000.0
+            ];
+
+            return $mockData;
+        } catch (Exception $e) {
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
+    /**
+     * Obtener stock mínimo (datos mockeados)
+     *
+     * @param int $userId
+     * @param string $dbCountry
+     * @return array
+     */
+    public function getMinimumStock(int $userId, string $dbCountry = 'ar'): array
+    {
+        try {
+            // Datos mockeados
+            $mockData = [
+                'totalProducts' => 125,
+                'totalCombos' => 42
+            ];
+
+            return $mockData;
         } catch (Exception $e) {
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }

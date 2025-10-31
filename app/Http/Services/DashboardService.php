@@ -1038,4 +1038,96 @@ class DashboardService {
         }
     }
 
+    /**
+     * Obtener canales de ventas para el filtro del dashboard
+     *
+     * @param int $user_id
+     * @param string $db_country
+     * @return array
+     */
+    public function getSalesChannelFilter(int $user_id, string $db_country): array
+    {
+        $channels = [];
+
+        // 1. Obtener integraciones
+        $integrationsQuery = "
+            SELECT 
+                i.IDIntegracion as id,
+                i.Tipo as type,
+                MAX(CASE WHEN pi1.Clave = 'email' THEN pi1.Valor END) AS email,
+                MAX(CASE WHEN pi1.Clave = 'nickname' THEN pi1.Valor END) AS nickname,
+                MAX(CASE WHEN pi1.Clave = 'account name' THEN pi1.Valor END) AS accountName
+            FROM Integraciones i
+            INNER JOIN ParametrosIntegracion pi1 
+                ON i.IDIntegracion = pi1.IDIntegracion
+            WHERE 
+                i.IDUsuario = 3385
+                AND i.FechaEliminacion IS NULL
+            GROUP BY 
+                i.IDIntegracion,
+                i.Tipo
+        ";
+
+        $integrations = \DB::connection($db_country)->select($integrationsQuery, [$user_id]);
+
+        foreach ($integrations as $integration) {
+            // Determinar el name: nickname > accountName > email
+            $name = $integration->nickname;
+            if (empty($name)) {
+                $name = $integration->accountName;
+            }
+            if (empty($name)) {
+                $name = $integration->email;
+            }
+
+            $channels[] = [
+                'id' => (int) $integration->id,
+                'name' => $name ?? '',
+                'type' => $integration->type ?? null
+            ];
+        }
+
+        // 2. Obtener PDV (Punto de Venta) si tiene addin activo
+        $addinQuery = "
+            SELECT TOP 1
+                a.IDAddin AS id,
+                a.Nombre AS name
+            FROM Addins a
+            INNER JOIN UsuarioAddins ua 
+                ON a.IDAddin = ua.IDAddin
+            WHERE 
+                ua.IDUsuario = ?
+                AND a.IDAddin = 23
+                AND ua.FechaHasta > GETDATE()
+        ";
+
+        $addin = \DB::connection($db_country)->select($addinQuery, [$user_id]);
+
+        if (!empty($addin)) {
+            $channels[] = [
+                'id' => (int) $addin[0]->id,
+                'name' => 'PDV',
+                'type' => null
+            ];
+        }
+
+        // 3. Siempre agregar App
+        $channels[] = [
+            'id' => 1,
+            'name' => 'App',
+            'type' => null
+        ];
+
+        // 4. Si el total es mayor a 10, agregar "Otros"
+        if (count($channels) > 10) {
+            $channels[] = [
+                'id' => 2,
+                'name' => 'Otros',
+                'type' => 'Resto de canales'
+            ];
+        }
+
+        return $channels;
+    }
+
 }
