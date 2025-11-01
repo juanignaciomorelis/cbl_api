@@ -1238,11 +1238,18 @@ class DashboardService {
             ];
         }
 
-        // 3. Siempre agregar App
-        $channels[] = [
-            'id' => 1,
+         $channels[] = [
+         // 3. Siempre agregar App
+          'id' => 1,
             'name' => 'App',
             'type' => null
+        ];
+
+        // 3. Siempre agregar Mayores ventas
+        $channels[] = [
+            'id' => 3,
+            'name' => 'Mayores ventas',
+            'type' => 'Por defecto'
         ];
 
         // 4. Si el total es mayor a 10, agregar "Otros"
