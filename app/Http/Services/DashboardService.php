@@ -1197,6 +1197,13 @@ class DashboardService {
 
         $integrations = \DB::connection($db_country)->select($integrationsQuery, [$user_id]);
 
+          // 1. Siempre agregar Mayores ventas
+          $channels[] = [
+            'id' => 1,
+            'name' => 'Top 5 de ventas',
+            'type' => 'Predeterminado'
+        ];
+
         foreach ($integrations as $integration) {
             // Determinar el name: nickname > accountName > email
             $name = $integration->nickname;
@@ -1213,6 +1220,8 @@ class DashboardService {
                 'type' => $integration->type ?? null
             ];
         }
+
+      
 
         // 2. Obtener PDV (Punto de Venta) si tiene addin activo
         $addinQuery = "
@@ -1240,22 +1249,16 @@ class DashboardService {
 
          $channels[] = [
          // 3. Siempre agregar App
-          'id' => 1,
+          'id' => 2,
             'name' => 'App',
             'type' => null
         ];
 
-        // 3. Siempre agregar Mayores ventas
-        $channels[] = [
-            'id' => 3,
-            'name' => 'Mayores ventas',
-            'type' => 'Por defecto'
-        ];
 
         // 4. Si el total es mayor a 10, agregar "Otros"
         if (count($channels) > 10) {
             $channels[] = [
-                'id' => 2,
+                'id' => 3,
                 'name' => 'Otros',
                 'type' => 'Resto de canales'
             ];
