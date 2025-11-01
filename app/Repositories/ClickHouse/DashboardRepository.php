@@ -524,7 +524,7 @@ class DashboardRepository extends ClickHouseRepository
                 WHERE c.IDUsuario = V_IDUsuario 
                     AND c.Saldo > 0
                     AND NOT has(NC, c.Tipo)
-                ORDER BY c.FechaPrimerVencimiento ASC
+                ORDER BY c.FechaPrimerVencimiento DESC
                 LIMIT {limit:UInt32};
             ";
 
