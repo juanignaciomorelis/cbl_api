@@ -553,7 +553,7 @@ class DashboardController extends Controller
                     'colSpan' => 8,
                     'rowSpan' => 2
                 ],
-                'filters' => ['period' => 90]
+                'filters' => ['period' => 'last6Months']
             ],
             [
                 'widgetName' => 'customerRanking',
@@ -563,7 +563,7 @@ class DashboardController extends Controller
                     'colSpan' => 4,
                     'rowSpan' => 2
                 ],
-                'filters' => ['period' => 7]
+                'filters' => ['period' => 'lastWeek']
             ],
             [
                 'widgetName' => 'pendingPayments',
