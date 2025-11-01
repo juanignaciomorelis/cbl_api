@@ -298,7 +298,10 @@ class DashboardController extends Controller
             // Si no existe, crear configuración inicial por defecto
             $defaultConfiguration = $this->getDefaultConfiguration();
             
-            $dashboardConfig = DashboardConfiguration::forCountry($country);
+            // Crear nueva instancia del modelo con la colección correcta
+            $collectionName = 'users-' . strtolower($country);
+            $dashboardConfig = new DashboardConfiguration();
+            $dashboardConfig->setTable($collectionName);
             $dashboardConfig->userId = $userId;
             if ($parentId !== null) {
                 $dashboardConfig->parentId = $parentId;

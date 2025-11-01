@@ -48,10 +48,10 @@ class CustomersRankingRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'limit.max' => 'El límite no puede ser mayor a 50',
-            'limit.min' => 'El límite debe ser al menos 1',
-            'reportCurrency.in' => 'La moneda de reporte debe ser ARS, USD o EUR',
-            'period.in' => 'El período debe ser uno de: lastWeek, currentMonth, last3Months, last6Months, currentYear',
+            'limit.max' => 'Limit max is 50',
+            'limit.min' => 'Limit min is 1',
+            'reportCurrency.in' => 'Report currency must be ARS, USD or EUR',
+            'period.in' => 'Period must be one of: lastWeek, currentMonth, last3Months, last6Months, currentYear',
         ];
     }
 

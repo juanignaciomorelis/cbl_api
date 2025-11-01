@@ -58,7 +58,7 @@ class SalesByChannelRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'period.in' => 'El período debe ser uno de: last3Months, last6Months, last12Months, thisMonth, lastMonth, thisYear',
+            'period.in' => 'Period must be one of: lastWeek, currentMonth, last3Months, last6Months, currentYear',
         ];
     }
 
