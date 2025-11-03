@@ -50,12 +50,12 @@ class ClickHouseController extends Controller
 
             $result = $this->clickHouseService->getSalesVsBuys(
                 $jwt_decode->userId,
-                $validated['reportCurrency'],
+                $validated['reportCurrency'] ?? 'ARS',
                 $dbCountry,
                 $jwt_decode->user_type,
                 $jwt_decode->is_additional,
                 $jwt_decode->additional_id ?? 0,
-                $validated['period'] ?? null
+                $validated['period'] ?? 'last6Months'
             );
             
             // Log para debugging
@@ -88,9 +88,9 @@ class ClickHouseController extends Controller
                 $jwt_decode->userId,
                 '', // start_date no se usa
                 '', // end_date no se usa
-                $validated['limit'],
-                $validated['reportCurrency'],
-                $validated['period'] ?? null,
+                $validated['limit'] ?? 5,
+                $validated['reportCurrency'] ?? 'ARS',
+                $validated['period'] ?? 'lastWeek',
                 $dbCountry
             );
             

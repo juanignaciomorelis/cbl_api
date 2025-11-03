@@ -65,7 +65,7 @@ class SalesVsBuysRequest extends FormRequest
     {
         $this->merge([
             'reportCurrency' => $this->input('reportCurrency', 'ARS'),
-            'period' => $this->input('period', null),
+            'period' => $this->input('period', 'last6Months'),
         ]);
     }
 }

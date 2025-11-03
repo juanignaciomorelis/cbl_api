@@ -289,19 +289,18 @@ class ClickHouseService
             $limit = min($limit, 100);
             $limit = max($limit, 1);
 
-            // Calcular fechas segun el periodo si se proporciona
-            if (!empty($period)) {
-                $dateRange = $this->calculateDateRangeForPeriod($period);
-                $startDate = $dateRange['start'];
-                $endDate = $dateRange['end'];
-            }
+            // Calcular fechas segun el periodo (usar lastWeek por defecto para customersRanking)
+            $defaultPeriod = !empty($period) ? $period : 'lastWeek';
+            $dateRange = $this->calculateDateRangeForPeriod($defaultPeriod);
+            $startDate = $dateRange['start'];
+            $endDate = $dateRange['end'];
 
             if ($dbCountry === 'ar') {
                 // Usar ClickHouse para Argentina
                 $result = $this->dashboardRepository->getCustomersRanking($userId, $startDate, $endDate, $limit, $reportCurrency);
             } else {
                 // Usar SQL Server para otros países
-                $result = $this->dashboardService->getCustomersRankingSql($userId, $dbCountry, $limit, $period);
+                $result = $this->dashboardService->getCustomersRankingSql($userId, $dbCountry, $limit, $defaultPeriod);
             }
             return $result;
         } catch (Exception $e) {
@@ -330,21 +329,18 @@ class ClickHouseService
                 $dbCountry = 'ar';
             }
 
-            // Calcular fechas segun el periodo si se proporciona
-            $startDate = null;
-            $endDate = null;
-            if (!empty($period)) {
-                $dateRange = $this->calculateDateRangeForPeriod($period);
-                $startDate = $dateRange['start'];
-                $endDate = $dateRange['end'];
-            }
+            // Calcular fechas segun el periodo (usar last6Months por defecto para salesVsBuys)
+            $defaultPeriod = !empty($period) ? $period : 'last6Months';
+            $dateRange = $this->calculateDateRangeForPeriod($defaultPeriod);
+            $startDate = $dateRange['start'];
+            $endDate = $dateRange['end'];
 
             if ($dbCountry === 'ar') {
                 // Usar ClickHouse para Argentina
-                $result = $this->dashboardRepository->getSalesVsBuys($userId, $reportCurrency, $startDate, $endDate, $period);
+                $result = $this->dashboardRepository->getSalesVsBuys($userId, $reportCurrency, $startDate, $endDate, $defaultPeriod);
             } else {
                 // Usar SQL Server para otros países
-                $sqlResult = $this->dashboardService->salesVsBuys($userId, $user_type, $is_additional, $additional_id, $dbCountry, $period);
+                $sqlResult = $this->dashboardService->salesVsBuys($userId, $user_type, $is_additional, $additional_id, $dbCountry, $defaultPeriod);
                 
                 // Convertir stdClass a array si es necesario
                 if (is_object($sqlResult)) {

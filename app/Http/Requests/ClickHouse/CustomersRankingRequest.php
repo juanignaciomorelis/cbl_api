@@ -63,7 +63,7 @@ class CustomersRankingRequest extends FormRequest
         $this->merge([
             'limit' => $this->input('limit', 5),
             'reportCurrency' => $this->input('reportCurrency', 'ARS'),
-            'period' => $this->input('period', null),
+            'period' => $this->input('period', 'lastWeek'),
         ]);
     }
 }

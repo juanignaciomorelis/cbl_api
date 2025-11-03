@@ -355,22 +355,23 @@ class DashboardService {
 
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
-        // Calcular fechas segun el periodo
-        $dateRange = $this->calculateDateRangeForPeriodSql($period);
+        // Calcular fechas segun el periodo (usar last6Months por defecto para salesVsBuys)
+        $defaultPeriod = !empty($period) ? $period : 'last6Months';
+        $dateRange = $this->calculateDateRangeForPeriodSql($defaultPeriod);
         $startDate = $dateRange['start'];
         $endDate = $dateRange['end'];
 
         $comprobantesRepository = new ComprobantesRepositorySql($user_id, $db_country);
         $comprasRepository      = new ComprasRepository($user_id,$db_country);
 
-        // Obtener datos segun el periodo
-        if ($period === 'lastWeek') {
+        // Obtener datos segun el periodo (usar defaultPeriod para las comparaciones)
+        if ($defaultPeriod === 'lastWeek') {
             // Obtener datos por dia (ultimos 7 dias)
             $salesIncome = $comprobantesRepository->salesVsBuysDays($moneda->IDMoneda, $startDate, $endDate);
             $buysExpense = $comprasRepository->salesVsBuysDays($moneda->IDMoneda, $startDate, $endDate);
             $formattedSales = $comprobantesRepository->formatDaysData($salesIncome, $startDate, $endDate, $db_country);
             $formattedBuys = $comprobantesRepository->formatDaysData($buysExpense, $startDate, $endDate, $db_country);
-        } elseif ($period === 'currentMonth') {
+        } elseif ($defaultPeriod === 'currentMonth') {
             // Obtener datos por semana (semanas del mes)
             $salesIncome = $comprobantesRepository->salesVsBuysWeeks($moneda->IDMoneda, $startDate, $endDate);
             $buysExpense = $comprasRepository->salesVsBuysWeeks($moneda->IDMoneda, $startDate, $endDate);
@@ -942,8 +943,9 @@ class DashboardService {
 
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
-        // Calcular fechas segun el periodo
-        $dateRange = $this->calculateDateRangeForPeriodSql($period);
+        // Calcular fechas segun el periodo (usar lastWeek por defecto para customersRanking)
+        $defaultPeriod = !empty($period) ? $period : 'lastWeek';
+        $dateRange = $this->calculateDateRangeForPeriodSql($defaultPeriod);
         $startDate = $dateRange['start'];
         $endDate = $dateRange['end'];
 
