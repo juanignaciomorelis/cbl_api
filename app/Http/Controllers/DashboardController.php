@@ -639,7 +639,13 @@ class DashboardController extends Controller
                 ],
                 'filters' => [
                     'period' => 'currentMonth',
-                    'channels' => []
+                    'channels' => [
+                        [
+                            'id' => 1,
+                            'name' => 'Top 5 de ventas',
+                            'type' => 'Predeterminado'
+                        ]
+                    ]
                 ],
                 'isVisible' => false,
                 'planRestricted' => in_array('salesByChannel', $restrictedWidgets)

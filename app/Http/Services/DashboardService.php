@@ -1190,7 +1190,7 @@ class DashboardService {
             INNER JOIN ParametrosIntegracion pi1 
                 ON i.IDIntegracion = pi1.IDIntegracion
             WHERE 
-                i.IDUsuario = 3385
+                i.IDUsuario = ?
                 AND i.FechaEliminacion IS NULL
             GROUP BY 
                 i.IDIntegracion,
