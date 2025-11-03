@@ -168,5 +168,7 @@
     "UNITS_SOLD_ERROR": "Error getting units sold",
     "PENDING_BILLS_ERROR": "Error getting pending bills",
     "LAST_UPDATE_ERROR": "Error getting last dashboard update",
-    "VAT_POSITION_ERROR": "Error getting VAT position"
+    "VAT_POSITION_ERROR": "Error getting VAT position",
+    "DASHBOARD_CONFIG_SAVE_NOT_ALLOWED": "Only Pro plan or higher can save dashboard configuration",
+    "DASHBOARD_WIDGET_NOT_ALLOWED": "Widget not allowed for your plan"
 }
