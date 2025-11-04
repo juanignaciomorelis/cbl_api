@@ -18,7 +18,7 @@ class PendingPaymentsRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        $jwtDecode = JWTAuth::user();
+        $jwtDecode = JWTAuth::decode();
         
         // Validar tipo de usuario - usuarios tipo C no tienen permisos
         if ($jwtDecode->user_type === "C") {
