@@ -23,6 +23,7 @@ class DashboardConfiguration extends Model
     protected $casts = [
         'userId' => 'integer',
         'parentId' => 'integer',
+        'planId' => 'integer',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];

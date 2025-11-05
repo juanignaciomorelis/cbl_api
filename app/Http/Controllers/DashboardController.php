@@ -303,6 +303,9 @@ class DashboardController extends Controller
             if ($parentId !== null) {
                 $dashboardConfig->parentId = $parentId;
             }
+            if ($planId !== null) {
+                $dashboardConfig->planId = $planId;
+            }
             $dashboardConfig->configuration = $defaultConfiguration;
             $dashboardConfig->save();
 
@@ -333,6 +336,52 @@ class DashboardController extends Controller
                 'configuration' => $processedDefaultConfiguration
             ];
             
+            
+            return response()->json($responseData, 200);
+        }
+
+        // Validar si el planId del JWT es distinto del guardado en MongoDB
+        // Solo reiniciar si existe el registro y el planId es distinto
+        $storedPlanId = isset($configuration->planId) ? (int) $configuration->planId : null;
+        if ($planId !== null && $storedPlanId !== null && $planId !== $storedPlanId) {
+            // Reiniciar la configuración con la configuración del plan correspondiente
+            $defaultConfiguration = $this->getDefaultConfiguration($planId);
+            
+            // Actualizar la configuración y el planId
+            $configuration->configuration = $defaultConfiguration;
+            $configuration->planId = $planId;
+            $configuration->save();
+            
+            // Procesar configuración por defecto para remover filters vacíos e incluir isVisible y planRestricted
+            $processedConfiguration = [];
+            foreach ($defaultConfiguration as $widget) {
+                $processedWidget = [
+                    'widgetName' => $widget['widgetName']
+                ];
+                
+                if (isset($widget['grid'])) {
+                    $processedWidget['grid'] = $widget['grid'];
+                }
+                
+                // Solo incluir filters si existen y no están vacíos
+                if (isset($widget['filters']) && is_array($widget['filters']) && !empty($widget['filters'])) {
+                    $processedWidget['filters'] = $widget['filters'];
+                }
+                
+                // Agregar isVisible y planRestricted
+                $processedWidget['isVisible'] = isset($widget['isVisible']) ? $widget['isVisible'] : false;
+                $processedWidget['planRestricted'] = isset($widget['planRestricted']) ? $widget['planRestricted'] : false;
+                
+                $processedConfiguration[] = $processedWidget;
+            }
+            
+            $responseData = [
+                'configuration' => $processedConfiguration
+            ];
+            
+            if (isset($configuration->parentId) && $configuration->parentId !== null) {
+                $responseData['parentId'] = $configuration->parentId;
+            }
             
             return response()->json($responseData, 200);
         }
