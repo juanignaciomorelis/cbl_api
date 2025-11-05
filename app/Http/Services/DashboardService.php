@@ -1202,8 +1202,7 @@ class DashboardService {
           // 1. Siempre agregar Mayores ventas
           $channels[] = [
             'id' => 1,
-            'name' => 'Top 5 de ventas',
-            'type' => 'Predeterminado'
+            'name' => 'Predeterminado - Top 5 de ventas',
         ];
 
         foreach ($integrations as $integration) {
@@ -1218,8 +1217,7 @@ class DashboardService {
 
             $channels[] = [
                 'id' => (int) $integration->id,
-                'name' => $name ?? '',
-                'type' => $integration->type ?? null
+                'name' => ($integration->type ?? '') . ' - ' . ($name ?? ''),
             ];
         }
 
@@ -1244,16 +1242,14 @@ class DashboardService {
         if (!empty($addin)) {
             $channels[] = [
                 'id' => (int) $addin[0]->id,
-                'name' => 'PDV',
-                'type' => null
+                'name' => 'PDV - Punto de venta'
             ];
         }
 
          $channels[] = [
          // 3. Siempre agregar App
           'id' => 2,
-            'name' => 'App',
-            'type' => null
+          'name' => 'App - Web',
         ];
 
 
@@ -1261,8 +1257,7 @@ class DashboardService {
         if (count($channels) > 10) {
             $channels[] = [
                 'id' => 3,
-                'name' => 'Otros',
-                'type' => 'Resto de canales'
+                'name' => 'Otros - Resto de canales',
             ];
         }
 
