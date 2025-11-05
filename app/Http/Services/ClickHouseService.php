@@ -444,36 +444,31 @@ class ClickHouseService
                 'items' => [
                     [
                         'id' => 1,
-                        'type' => 'MercadoLibre',
-                        'name' => 'TREKASHOP GRANJA',
+                        'name' => 'MercadoLibre - TREKASHOP GRANJA',
                         'total' => 450000.0,
                         'percent' => 45
                     ],
                     [
                         'id' => 3,
-                        'type' => 'TiendaNube',
-                        'name' => 'TIENDA ONLINE',
+                        'name' => 'TiendaNube - TIENDA ONLINE',
                         'total' => 150000.0,
                         'percent' => 15
                     ],
                     [
                         'id' => 4,
-                        'type' => 'Facebook',
-                        'name' => 'FACEBOOK SHOP',
+                        'name' => 'Facebook - FACEBOOK SHOP',
                         'total' => 80000.0,
                         'percent' => 8
                     ],
                     [
                         'id' => 2,
-                        'type' => 'App',
-                        'name' => 'Ventas Directas',
+                        'name' => 'App - Web',
                         'total' => 280000.0,
                         'percent' => 28
                     ],
                     [
                         'id' => 5,
-                        'type' => '',
-                        'name' => 'PDV',
+                        'name' => 'PDV - Punto de venta',
                         'total' => 40000.0,
                         'percent' => 4
                     ]
