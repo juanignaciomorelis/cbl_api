@@ -490,7 +490,7 @@ class ClickHouseService
     }
 
     /**
-     * Obtener stock mínimo (datos mockeados)
+     * Obtener stock mínimo (con detección de país)
      *
      * @param int $userId
      * @param string $dbCountry
@@ -499,13 +499,16 @@ class ClickHouseService
     public function getMinimumStock(int $userId, string $dbCountry = 'ar'): array
     {
         try {
-            // Datos mockeados
-            $mockData = [
-                'totalProducts' => 125,
-                'totalCombos' => 42
-            ];
 
-            return $mockData;
+            if ($dbCountry === 'ar') {
+                // Usar ClickHouse para Argentina
+                $result = $this->dashboardRepository->getMinimumStock($userId);
+                return $result;
+            } else {
+                // Usar SQL Server para otros países
+                $result = $this->dashboardService->getMinimumStockSql($userId, $dbCountry);
+                return $result;
+            }
         } catch (Exception $e) {
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }

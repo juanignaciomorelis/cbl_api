@@ -1426,4 +1426,75 @@ class DashboardService {
         return $channels;
     }
 
+    /**
+     * Obtener stock mínimo (SQL Server) - para países distintos de Argentina
+     *
+     * @param int $user_id
+     * @param string $db_country
+     * @return array
+     */
+    public function getMinimumStockSql(int $user_id, string $db_country): array
+    {
+        try {
+            $query = "
+                SELECT
+                    Tipo,
+                    COUNT(*) AS TotalProducts,
+                    SUM(CASE WHEN StockDisponible <= StockMinimo THEN 1 ELSE 0 END) AS TotalMinimunStock
+                FROM
+                (
+                    SELECT
+                        c.Tipo,
+                        c.Codigo,
+                        c.Nombre,
+                        SUM(s.Stock) AS Stock,
+                        (SUM(s.Stock) - ISNULL(SUM(s.Reserva), 0)) AS StockDisponible,
+                        ISNULL(AVG(s.StockMinimo), 0) AS StockMinimo
+                    FROM Conceptos AS c
+                    INNER JOIN StockConceptos AS s 
+                        ON s.IDConcepto = c.IDConcepto
+                    WHERE 
+                        c.IDUsuario = ?
+                        AND c.Tipo IN ('P', 'C')
+                        AND s.StockMinimo > 0
+                        AND c.Estado = 'A'
+                    GROUP BY
+                        c.Codigo,
+                        c.Tipo,
+                        c.Nombre
+                ) AS sub
+                GROUP BY
+                    Tipo
+                ORDER BY
+                    Tipo ASC
+            ";
+
+            $results = \DB::connection($db_country)->select($query, [$user_id]);
+
+            // Inicializar valores por defecto
+            $totalProducts = 0;
+            $totalCombos = 0;
+
+            // Procesar resultados
+            foreach ($results as $row) {
+                if ($row->Tipo === 'P') {
+                    $totalProducts = (int) $row->TotalMinimunStock;
+                } elseif ($row->Tipo === 'C') {
+                    $totalCombos = (int) $row->TotalMinimunStock;
+                }
+            }
+
+            return [
+                'totalProducts' => $totalProducts,
+                'totalCombos' => $totalCombos
+            ];
+        } catch (\Exception $e) {
+            \Log::error('Error en getMinimumStockSql: ' . $e->getMessage(), [
+                'user_id' => $user_id,
+                'db_country' => $db_country
+            ]);
+            throw new \App\Exceptions\ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
 }

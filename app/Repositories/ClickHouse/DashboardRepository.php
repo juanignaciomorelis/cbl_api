@@ -1326,6 +1326,77 @@ class DashboardRepository extends ClickHouseRepository
         }
     }
 
+    /**
+     * Obtener stock mínimo (ClickHouse) - para Argentina
+     *
+     * @param int $userId
+     * @return array
+     */
+    public function getMinimumStock(int $userId): array
+    {
+        try {
+            $query = "
+                WITH
+                    {user_id:UInt32} AS V_IDUsuario
+                SELECT
+                    Tipo,
+                    count() AS TotalProducts,
+                    countIf(StockDisponible <= StockMinimo) AS TotalMinimunStock
+                FROM
+                (
+                    SELECT
+                        c.Tipo,
+                        c.Codigo,
+                        c.Nombre,
+                        sum(s.Stock) AS Stock,
+                        (sum(s.Stock) - ifNull(sum(s.Reserva), 0)) AS StockDisponible,
+                        ifNull(avg(s.StockMinimo), 0) AS StockMinimo
+                    FROM contabilium.Conceptos AS c
+                    INNER JOIN contabilium.StockConceptos AS s ON s.IDConcepto = c.IDConcepto
+                    WHERE 
+                        c.IDUsuario = V_IDUsuario
+                        AND c.Tipo IN ('P', 'C')
+                        AND s.StockMinimo > 0
+                    GROUP BY
+                        c.Codigo,
+                        c.Tipo,
+                        c.Nombre
+                )
+                GROUP BY
+                    Tipo
+                ORDER BY
+                    Tipo ASC
+            ";
+
+            $results = $this->select($query, [
+                'user_id' => $userId
+            ]);
+
+            // Inicializar valores por defecto
+            $totalProducts = 0;
+            $totalCombos = 0;
+
+            // Procesar resultados
+            foreach ($results as $row) {
+                if ($row['Tipo'] === 'P') {
+                    $totalProducts = (int) $row['TotalMinimunStock'];
+                } elseif ($row['Tipo'] === 'C') {
+                    $totalCombos = (int) $row['TotalMinimunStock'];
+                }
+            }
+
+            return [
+                'totalProducts' => $totalProducts,
+                'totalCombos' => $totalCombos
+            ];
+        } catch (Exception $e) {
+            \Log::error('Error en getMinimumStock: ' . $e->getMessage(), [
+                'user_id' => $userId
+            ]);
+            throw new ContabiliumException('MINIMUM_STOCK_ERROR');
+        }
+    }
+
 }
 
 
