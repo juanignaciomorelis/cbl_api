@@ -1148,6 +1148,127 @@ class DashboardService {
     }
 
     /**
+     * Obtener ventas por canal (SQL Server) - para países distintos de Argentina
+     *
+     * @param int $user_id
+     * @param string $period
+     * @param string $channelsId
+     * @param string $db_country
+     * @return array
+     */
+    public function getSalesByChannelSql(int $user_id, string $period, string $channelsId, string $db_country): array
+    {
+        try {
+            // Verificar si el stored procedure existe
+            if (!$this->storedProcedureExists('RptVentasPorIntegracionPorFecha', $db_country)) {
+                throw new \App\Exceptions\ContabiliumException('STORED_PROCEDURE_NOT_FOUND');
+            }
+
+            // Obtener moneda del usuario
+            $moneda = $this->getUserAndCurrency(false, null, $user_id, $db_country);
+            $IDMonedaBase = $moneda->IDMonedaBase;
+
+            // Calcular fechas según el periodo
+            $dateRange = $this->calculateDateRangeForPeriodSql($period);
+            $fechaDesde = $dateRange['start'];
+            $fechaHasta = $dateRange['end'];
+
+            // Ejecutar stored procedure: exec RptVentasPorIntegracionPorFecha userId, fechaDesde, fechaHasta, IDMonedaBase
+            $results = \DB::connection($db_country)->select(
+                "SET NOCOUNT ON; EXEC [dbo].[RptVentasPorIntegracionPorFecha] ?, ?, ?, ?",
+                [$user_id, $fechaDesde, $fechaHasta, $IDMonedaBase]
+            );
+
+            // Procesar resultados: filtrar por integration IDs, sumar por IDIntegracion
+            $isTop5Mode = ($channelsId === '1');
+            $filteredIntegrationIds = [];
+            
+            if (!empty($channelsId) && !$isTop5Mode) {
+                // Parsear channelsId (comma-separated string)
+                $filteredIntegrationIds = array_map('trim', explode(',', $channelsId));
+                $filteredIntegrationIds = array_filter($filteredIntegrationIds, function($id) {
+                    return !empty($id) && is_numeric($id);
+                });
+                $filteredIntegrationIds = array_map('intval', $filteredIntegrationIds);
+            }
+
+            // Agrupar y sumar por IDIntegracion (ya que el SP separa por mes)
+            $groupedData = [];
+            foreach ($results as $row) {
+                $idIntegracion = isset($row->IDIntegracion) ? (int)$row->IDIntegracion : null;
+                
+                // Si hay filtros de integración (y no es modo top 5), aplicar filtro
+                if (!$isTop5Mode && !empty($filteredIntegrationIds) && !in_array($idIntegracion, $filteredIntegrationIds)) {
+                    continue;
+                }
+
+                if ($idIntegracion === null) {
+                    continue;
+                }
+
+                $importeTotalNeto = isset($row->ImporteTotalNeto) ? (float)$row->ImporteTotalNeto : 0;
+                $integracion = isset($row->Integracion) ? (string)$row->Integracion : '';
+                $canal = isset($row->Canal) ? (string)$row->Canal : '';
+
+                // Agrupar por IDIntegracion y sumar ImporteTotalNeto
+                if (!isset($groupedData[$idIntegracion])) {
+                    $groupedData[$idIntegracion] = [
+                        'id' => $idIntegracion,
+                        'name' => !empty($integracion) ? $integracion : (!empty($canal) ? $canal : "Integración {$idIntegracion}"),
+                        'total' => 0
+                    ];
+                }
+
+                $groupedData[$idIntegracion]['total'] += $importeTotalNeto;
+            }
+
+            // Calcular total de todos los canales
+            $total = 0;
+            foreach ($groupedData as $item) {
+                $total += $item['total'];
+            }
+
+            // Calcular porcentajes y ordenar por monto descendente
+            $items = [];
+            foreach ($groupedData as $item) {
+                $percent = $total > 0 ? ($item['total'] / $total) * 100 : 0;
+                $items[] = [
+                    'id' => $item['id'],
+                    'name' => $item['name'],
+                    'total' => round($item['total'], 2),
+                    'percent' => round($percent, 2)
+                ];
+            }
+
+            // Ordenar por total descendente (mayor monto primero)
+            usort($items, function($a, $b) {
+                return $b['total'] <=> $a['total'];
+            });
+
+            // Si channelsId es "1", devolver solo las top 5 integraciones con más ventas
+            // El total se mantiene de todas las integraciones para que los porcentajes sean correctos
+            if ($isTop5Mode) {
+                $items = array_slice($items, 0, 5);
+            }
+
+            return [
+                'items' => $items,
+                'total' => round($total, 2)
+            ];
+        } catch (\App\Exceptions\ContabiliumException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            \Log::error('Error en getSalesByChannelSql: ' . $e->getMessage(), [
+                'user_id' => $user_id,
+                'period' => $period,
+                'channelsId' => $channelsId,
+                'db_country' => $db_country
+            ]);
+            throw new \App\Exceptions\ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
+    /**
      * Verificar si un stored procedure existe en la base de datos
      *
      * @param string $procedureName

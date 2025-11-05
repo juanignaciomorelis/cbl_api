@@ -428,7 +428,7 @@ class ClickHouseService
     }
 
     /**
-     * Obtener ventas por canal (datos mockeados)
+     * Obtener ventas por canal (con detección de país)
      *
      * @param int $userId
      * @param string $period
@@ -439,44 +439,51 @@ class ClickHouseService
     public function getSalesByChannel(int $userId, string $period = 'last3Months', string $channelsId = '', string $dbCountry = 'ar'): array
     {
         try {
-            // Datos mockeados
-            $mockData = [
-                'items' => [
-                    [
-                        'id' => 1,
-                        'name' => 'MercadoLibre - TREKASHOP GRANJA',
-                        'total' => 450000.0,
-                        'percent' => 45
-                    ],
-                    [
-                        'id' => 3,
-                        'name' => 'TiendaNube - TIENDA ONLINE',
-                        'total' => 150000.0,
-                        'percent' => 15
-                    ],
-                    [
-                        'id' => 4,
-                        'name' => 'Facebook - FACEBOOK SHOP',
-                        'total' => 80000.0,
-                        'percent' => 8
-                    ],
-                    [
-                        'id' => 2,
-                        'name' => 'App - Web',
-                        'total' => 280000.0,
-                        'percent' => 28
-                    ],
-                    [
-                        'id' => 5,
-                        'name' => 'PDV - Punto de venta',
-                        'total' => 40000.0,
-                        'percent' => 4
-                    ]
-                ],
-                'total' => 1000000.0
-            ];
 
-            return $mockData;
+            if ($dbCountry === 'ar') {
+                // Usar ClickHouse para Argentina (datos mockeados por ahora)
+                $mockData = [
+                    'items' => [
+                        [
+                            'id' => 1,
+                            'name' => 'MercadoLibre - TREKASHOP GRANJA',
+                            'total' => 450000.0,
+                            'percent' => 45
+                        ],
+                        [
+                            'id' => 3,
+                            'name' => 'TiendaNube - TIENDA ONLINE',
+                            'total' => 150000.0,
+                            'percent' => 15
+                        ],
+                        [
+                            'id' => 4,
+                            'name' => 'Facebook - FACEBOOK SHOP',
+                            'total' => 80000.0,
+                            'percent' => 8
+                        ],
+                        [
+                            'id' => 2,
+                            'name' => 'App - Web',
+                            'total' => 280000.0,
+                            'percent' => 28
+                        ],
+                        [
+                            'id' => 5,
+                            'name' => 'PDV - Punto de venta',
+                            'total' => 40000.0,
+                            'percent' => 4
+                        ]
+                    ],
+                    'total' => 1000000.0
+                ];
+
+                return $mockData;
+            } else {
+                // Usar SQL Server para otros países - usar stored procedure RptVentasPorIntegracionPorFecha
+                $result = $this->dashboardService->getSalesByChannelSql($userId, $period, $channelsId, $dbCountry);
+                return $result;
+            }
         } catch (Exception $e) {
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
