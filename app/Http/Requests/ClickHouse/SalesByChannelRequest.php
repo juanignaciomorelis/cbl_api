@@ -47,7 +47,7 @@ class SalesByChannelRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'period' => 'sometimes|string|in:last3Months,last6Months,last12Months,thisMonth,lastMonth,thisYear',
+            'period' => 'sometimes|string|in:last3Months,last6Months,last12Months,thisMonth,lastMonth,thisYear,currentYear',
             'channelsId' => 'sometimes|string',
         ];
     }
@@ -58,7 +58,7 @@ class SalesByChannelRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'period.in' => 'Period must be one of: lastWeek, currentMonth, last3Months, last6Months, currentYear',
+            'period.in' => 'Period must be one of: last3Months, last6Months, last12Months, thisMonth, lastMonth, thisYear, currentYear',
         ];
     }
 
