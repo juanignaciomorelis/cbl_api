@@ -102,7 +102,10 @@ class DashboardService {
         $results = $db_country == "cl" ? (float)(round($results,0)) : (float)(round($results,2));
 
         return [
-            'total' => $results
+            'total' => $results,
+            'expired' => 500.0,
+            'upcoming' => 700.0,
+            'creditBalance' => 50.5
         ];
 
     }
