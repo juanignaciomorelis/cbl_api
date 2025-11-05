@@ -1221,9 +1221,19 @@ class DashboardService {
                     }
                     
                     if (!isset($groupedData[$groupKey])) {
+                        // Determinar el nombre según el tipo de integración
+                        $name = '';
+                        if (strtolower($integracion) === 'app') {
+                            $name = 'App - Web';
+                        } elseif (strtolower($integracion) === 'posoffline') {
+                            $name = 'PDV - Punto de venta';
+                        } else {
+                            $name = $canal; // Fallback al canal si no coincide
+                        }
+                        
                         $groupedData[$groupKey] = [
                             'id' => 0, // IDIntegracion es 0 para App/PosOffline
-                            'name' => $canal, // Usar el nombre del canal como nombre
+                            'name' => $name,
                             'total' => 0
                         ];
                     }
