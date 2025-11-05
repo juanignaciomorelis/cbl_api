@@ -1193,33 +1193,64 @@ class DashboardService {
             }
 
             // Agrupar y sumar por IDIntegracion (ya que el SP separa por mes)
+            // Para App y PosOffline (IDIntegracion = 0), agrupar por Canal
             $groupedData = [];
             foreach ($results as $row) {
                 $idIntegracion = isset($row->IDIntegracion) ? (int)$row->IDIntegracion : null;
-                
-                // Si hay filtros de integración (y no es modo top 5), aplicar filtro
-                if (!$isTop5Mode && !empty($filteredIntegrationIds) && !in_array($idIntegracion, $filteredIntegrationIds)) {
-                    continue;
-                }
-
-                if ($idIntegracion === null) {
-                    continue;
-                }
-
                 $importeTotalNeto = isset($row->ImporteTotalNeto) ? (float)$row->ImporteTotalNeto : 0;
                 $integracion = isset($row->Integracion) ? (string)$row->Integracion : '';
                 $canal = isset($row->Canal) ? (string)$row->Canal : '';
 
-                // Agrupar por IDIntegracion y sumar ImporteTotalNeto
-                if (!isset($groupedData[$idIntegracion])) {
-                    $groupedData[$idIntegracion] = [
-                        'id' => $idIntegracion,
-                        'name' => !empty($integracion) ? $integracion : (!empty($canal) ? $canal : "Integración {$idIntegracion}"),
-                        'total' => 0
-                    ];
-                }
+                // Si la integración es App o PosOffline y IDIntegracion es 0, agrupar por Canal
+                $isAppOrPosOffline = ($idIntegracion === 0 && (strtolower($integracion) === 'app' || strtolower($integracion) === 'posoffline'));
+                
+                if ($isAppOrPosOffline) {
+                    // Para App y PosOffline, usar Canal como clave de agrupación
+                    if (empty($canal)) {
+                        continue; // Si no hay canal, saltar esta fila
+                    }
+                    
+                    // Crear una clave única basada en Canal para App/PosOffline
+                    $groupKey = 'canal_' . $canal;
+                    
+                    // Si hay filtros de integración (y no es modo top 5), no incluimos App/PosOffline
+                    // porque no tienen IDIntegracion específico para filtrar
+                    if (!$isTop5Mode && !empty($filteredIntegrationIds)) {
+                        // Si hay filtros específicos de integración, no incluimos App/PosOffline
+                        continue;
+                    }
+                    
+                    if (!isset($groupedData[$groupKey])) {
+                        $groupedData[$groupKey] = [
+                            'id' => 0, // IDIntegracion es 0 para App/PosOffline
+                            'name' => $canal, // Usar el nombre del canal como nombre
+                            'total' => 0
+                        ];
+                    }
+                    
+                    $groupedData[$groupKey]['total'] += $importeTotalNeto;
+                } else {
+                    // Para otras integraciones, agrupar por IDIntegracion normalmente
+                    if ($idIntegracion === null) {
+                        continue;
+                    }
+                    
+                    // Si hay filtros de integración (y no es modo top 5), aplicar filtro
+                    if (!$isTop5Mode && !empty($filteredIntegrationIds) && !in_array($idIntegracion, $filteredIntegrationIds)) {
+                        continue;
+                    }
 
-                $groupedData[$idIntegracion]['total'] += $importeTotalNeto;
+                    // Agrupar por IDIntegracion y sumar ImporteTotalNeto
+                    if (!isset($groupedData[$idIntegracion])) {
+                        $groupedData[$idIntegracion] = [
+                            'id' => $idIntegracion,
+                            'name' => !empty($integracion) ? $integracion : (!empty($canal) ? $canal : "Integración {$idIntegracion}"),
+                            'total' => 0
+                        ];
+                    }
+
+                    $groupedData[$idIntegracion]['total'] += $importeTotalNeto;
+                }
             }
 
             // Calcular total de todos los canales
