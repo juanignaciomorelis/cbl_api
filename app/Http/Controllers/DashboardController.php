@@ -487,7 +487,10 @@ class DashboardController extends Controller
             if ($parentId !== null) {
                 $existingConfig->parentId = $parentId;
             } else {
-                $existingConfig->parentId = null;
+                // Si no tiene parentId, eliminarlo del documento si existe
+                if (isset($existingConfig->parentId)) {
+                    $existingConfig->unset('parentId');
+                }
             }
             $existingConfig->configuration = $configurationData;
             // Actualizar canSaveConfiguration desde el plan
