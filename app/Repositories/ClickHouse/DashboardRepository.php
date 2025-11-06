@@ -310,7 +310,7 @@ class DashboardRepository extends ClickHouseRepository
                 $formattedResult[] = [
                     'customer' => (string) $row['RazonSocial'],
                     'total' => (float) round($row['ImporteTotal'], 6),
-                    'totalProduct' => (int) $row['Cantidad']
+                    'totalProduct' => (float) round($row['Cantidad'], 2)
                 ];
             }
 
