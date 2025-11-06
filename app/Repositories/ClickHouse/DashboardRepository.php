@@ -1436,6 +1436,7 @@ class DashboardRepository extends ClickHouseRepository
             $query = "
                 WITH
                     {user_id:UInt32} AS V_IDUsuario,
+                    1 AS V_IDMoneda,
                     toDate('$fechaDesde') AS FechaDesde,
                     toDateTime('$fechaHasta') AS FechaHasta,
                     $integracionesStr AS V_Integraciones,
@@ -1451,23 +1452,20 @@ class DashboardRepository extends ClickHouseRepository
                         WHERE (IDUsuario = V_IDUsuario) AND (IDMonedaBase = 2)
                         LIMIT 1
                     ) AS V_MultiMoneda,
-                    (
-                        SELECT IDMoneda
-                        FROM Monedas
-                        WHERE (IDUsuario = V_IDUsuario) AND (IDMonedaBase = 2)
-                        LIMIT 1
-                    ) AS V_IDMoneda,
                     Datos AS (
                         SELECT
                             c.IDComprobante,
-                            toDecimal128(c.ImporteTotalNeto, 8) AS ImporteTotalNeto,
+                            toDecimal128(c.ImporteTotalNeto, 10) AS ImporteTotalNeto,
                             c.IDMoneda,
                             c.TipoDeCambio,
                             toNullable(toUInt64(c.IDIntegracion)) AS IDIntegracion,
-                            multiIf(c.Tipo IN ('NCA', 'NCB', 'NCC', 'NCE', 'NCM', 'NCT'), -1, 1) AS Multiplicador,
-                            ifNull(i.Tipo, 'App - Web') AS Canal
+                            multiIf(
+                                c.Tipo IN ('NCA', 'NCB', 'NCC', 'NCE', 'NCM', 'NCT'),
+                                -1,
+                                1
+                            ) AS Multiplicador,
+                            if((2 IN V_Integraciones) AND c.IDIntegracion IS NULL, 1, 0) AS EsApp
                         FROM Comprobantes AS c
-                        LEFT JOIN Integraciones AS i ON toUInt64(i.IDIntegracion) = toUInt64(c.IDIntegracion) AND i.IDUsuario = V_IDUsuario 
                         WHERE
                             c.IDUsuario = V_IDUsuario
                             AND c.FechaComprobante BETWEEN FechaDesde AND FechaHasta
@@ -1480,90 +1478,46 @@ class DashboardRepository extends ClickHouseRepository
                     Importes AS (
                         SELECT
                             d.IDIntegracion,
-                            d.Canal,
-                            toDecimal128(
-                                multiIf(
-                                    V_MultiMoneda IS NULL,
-                                    d.ImporteTotalNeto * d.Multiplicador,
-                                    toDecimal128(
-                                        ObtenerImporteTotalMonedaDelRpt(
-                                            d.ImporteTotalNeto * d.Multiplicador,
-                                            d.TipoDeCambio,
-                                            V_IDMoneda,
-                                            d.IDMoneda,
-                                            V_IDMonedaDefecto
-                                        ), 8
-                                    )
-                                ), 8
+                            d.EsApp,
+                            multiIf(
+                                V_MultiMoneda IS NULL,
+                                d.ImporteTotalNeto * toDecimal128(d.Multiplicador, 10),
+                                toDecimal128(
+                                    ObtenerImporteTotalMonedaDelRpt(
+                                        d.ImporteTotalNeto * toDecimal128(d.Multiplicador, 10),
+                                        d.TipoDeCambio,
+                                        V_IDMoneda,
+                                        d.IDMoneda,
+                                        V_IDMonedaDefecto
+                                    ),
+                                    10
+                                )
                             ) AS ImporteTotalNeto
                         FROM Datos AS d
+                    ),
+                    Parametros AS (
+                        SELECT
+                            toUInt64(IDIntegracion) AS IDIntegracion,
+                            maxIf(Valor, Clave = 'Email') AS Email,
+                            maxIf(Valor, Clave = 'AccountName') AS AccountName,
+                            maxIf(Valor, Clave = 'Nickname') AS Nickname
+                        FROM ParametrosIntegracion
+                        GROUP BY IDIntegracion
                     )
                 SELECT
-                    if(
-                        trimBoth(
-                            concat(
-                                ifNull(i.Tipo, ''),
-                                ' - ',
-                                ifNull(
-                                    if(
-                                        trimBoth(ifNull(pNickname.Valor, '')) != '',
-                                        pNickname.Valor,
-                                        concat(
-                                            ifNull(pEmail.Valor, ''),
-                                            if(
-                                                length(ifNull(pEmail.Valor, '')) > 0
-                                                AND length(ifNull(pAccount.Valor, '')) > 0,
-                                                ' ',
-                                                ''
-                                            ),
-                                            ifNull(pAccount.Valor, '')
-                                        )
-                                    ),
-                                    ''
-                                )
-                            )
-                        ) IN ('', '-', ' -'),
-                        'App - Web',
-                        trimBoth(
-                            concat(
-                                ifNull(i.Tipo, ''),
-                                ' - ',
-                                ifNull(
-                                    if(
-                                        trimBoth(ifNull(pNickname.Valor, '')) != '',
-                                        pNickname.Valor,
-                                        concat(
-                                            ifNull(pEmail.Valor, ''),
-                                            if(
-                                                length(ifNull(pEmail.Valor, '')) > 0
-                                                AND length(ifNull(pAccount.Valor, '')) > 0,
-                                                ' ',
-                                                ''
-                                            ),
-                                            ifNull(pAccount.Valor, '')
-                                        )
-                                    ),
-                                    ''
-                                )
-                            )
-                        )
-                    ) AS Canal,
-                    sum(toDecimal128(da.ImporteTotalNeto, 2)) AS ImporteTotalNeto,
+                    if(da.EsApp = 1, 'App', ifNull(i.Tipo, '')) AS Tipo,
+                    if(da.EsApp = 1, 'Web', trimBoth(ifNull(p.Nickname, ''))) AS Nickname,
+                    trimBoth(ifNull(p.Email, '')) AS Email,
+                    trimBoth(ifNull(p.AccountName, '')) AS AccountName,
+                    toDecimal128(sum(da.ImporteTotalNeto), 2) AS ImporteTotalNeto,
                     any(da.IDIntegracion) AS IDIntegracion
                 FROM Importes AS da
-                LEFT JOIN Integraciones AS i 
-                    ON toUInt64(i.IDIntegracion) = da.IDIntegracion 
-                    AND i.IDUsuario = V_IDUsuario 
-                LEFT JOIN ParametrosIntegracion AS pEmail 
-                    ON toUInt64(pEmail.IDIntegracion) = da.IDIntegracion 
-                    AND pEmail.Clave = 'Email'
-                LEFT JOIN ParametrosIntegracion AS pAccount 
-                    ON toUInt64(pAccount.IDIntegracion) = da.IDIntegracion 
-                    AND pAccount.Clave = 'AccountName'
-                LEFT JOIN ParametrosIntegracion AS pNickname
-                    ON toUInt64(pNickname.IDIntegracion) = da.IDIntegracion 
-                    AND pNickname.Clave = 'Nickname'
-                GROUP BY Canal, da.IDIntegracion
+                LEFT JOIN Integraciones AS i
+                    ON toUInt64(i.IDIntegracion) = da.IDIntegracion
+                    AND i.IDUsuario = V_IDUsuario
+                LEFT JOIN Parametros AS p
+                    ON toUInt64(p.IDIntegracion) = da.IDIntegracion
+                GROUP BY Tipo, Nickname, Email, AccountName
                 ORDER BY ImporteTotalNeto DESC
                 LIMIT if(length(V_Integraciones) = 0, 5, 1000)
             ";
@@ -1572,19 +1526,36 @@ class DashboardRepository extends ClickHouseRepository
                 'user_id' => $userId
             ]);
 
-            // Procesar resultados
-            $groupedData = [];
+            // Procesar resultados (la query ya agrupa, solo procesamos cada fila)
+            $items = [];
+            $total = 0;
+            
             foreach ($results as $row) {
                 $idIntegracion = isset($row['IDIntegracion']) ? (int)$row['IDIntegracion'] : null;
                 $importeTotalNeto = isset($row['ImporteTotalNeto']) ? (float)$row['ImporteTotalNeto'] : 0;
-                $canal = isset($row['Canal']) ? (string)$row['Canal'] : 'App - Web';
+                $tipo = isset($row['Tipo']) ? trim((string)$row['Tipo']) : '';
+                $nickname = isset($row['Nickname']) ? trim((string)$row['Nickname']) : '';
+                $email = isset($row['Email']) ? trim((string)$row['Email']) : '';
+                $accountName = isset($row['AccountName']) ? trim((string)$row['AccountName']) : '';
 
-                // Si es App (IDIntegracion es null o 0), usar canal como nombre
+                // Construir nombre: Tipo + " - " + Nickname (o Email o AccountName como fallback)
+                $namePart = '';
+                if (!empty($nickname)) {
+                    $namePart = $nickname;
+                } elseif (!empty($email)) {
+                    $namePart = $email;
+                } elseif (!empty($accountName)) {
+                    $namePart = $accountName;
+                }
+
+                // Concatenar Tipo + " - " + namePart
+                $name = !empty($tipo) && !empty($namePart) 
+                    ? $tipo . ' - ' . $namePart 
+                    : (!empty($tipo) ? $tipo : (!empty($namePart) ? $namePart : 'App - Web'));
+
+                // Si es App (IDIntegracion es null o 0), usar 0
                 if ($idIntegracion === null || $idIntegracion === 0) {
                     $idIntegracion = 0;
-                    $name = $canal;
-                } else {
-                    $name = $canal;
                 }
 
                 // Si hay filtros de integración (y no es modo top 5), aplicar filtro
@@ -1599,37 +1570,22 @@ class DashboardRepository extends ClickHouseRepository
                     }
                 }
 
-                // Agrupar por IDIntegracion y Canal
-                $groupKey = $idIntegracion . '_' . $canal;
-                
-                if (!isset($groupedData[$groupKey])) {
-                    $groupedData[$groupKey] = [
-                        'id' => $idIntegracion,
-                        'name' => $name,
-                        'total' => 0
-                    ];
-                }
-
-                $groupedData[$groupKey]['total'] += $importeTotalNeto;
-            }
-
-            // Calcular total de todos los canales
-            $total = 0;
-            foreach ($groupedData as $item) {
-                $total += $item['total'];
-            }
-
-            // Calcular porcentajes y ordenar por monto descendente
-            $items = [];
-            foreach ($groupedData as $item) {
-                $percent = $total > 0 ? ($item['total'] / $total) * 100 : 0;
+                // Agregar item directamente (la query ya agrupa)
                 $items[] = [
-                    'id' => $item['id'],
-                    'name' => $item['name'],
-                    'total' => round($item['total'], 2),
-                    'percent' => round($percent, 2)
+                    'id' => $idIntegracion,
+                    'name' => $name,
+                    'total' => round($importeTotalNeto, 2)
                 ];
+                
+                $total += $importeTotalNeto;
             }
+
+            // Calcular porcentajes
+            foreach ($items as &$item) {
+                $percent = $total > 0 ? ($item['total'] / $total) * 100 : 0;
+                $item['percent'] = round($percent, 2);
+            }
+            unset($item);
 
             // Ordenar por total descendente (mayor monto primero)
             usort($items, function($a, $b) {
