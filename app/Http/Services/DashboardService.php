@@ -1333,17 +1333,15 @@ class DashboardService {
     }
 
     /**
-     * Obtener canales de ventas para el filtro del dashboard
+     * Obtener integraciones para el filtro del dashboard (SQL Server)
      *
      * @param int $user_id
      * @param string $db_country
      * @return array
      */
-    public function getSalesChannelFilter(int $user_id, string $db_country): array
+    public function getIntegrationsForFilter(int $user_id, string $db_country): array
     {
-        $channels = [];
-
-        // 1. Obtener integraciones
+        // Obtener integraciones
         $integrationsQuery = "
             SELECT 
                 i.IDIntegracion as id,
@@ -1364,12 +1362,7 @@ class DashboardService {
 
         $integrations = \DB::connection($db_country)->select($integrationsQuery, [$user_id]);
 
-          // 1. Siempre agregar Mayores ventas
-          $channels[] = [
-            'id' => 1,
-            'name' => 'Predeterminado - Top 5 de ventas',
-        ];
-
+        $channels = [];
         foreach ($integrations as $integration) {
             // Determinar el name: nickname > accountName > email
             $name = $integration->nickname;
@@ -1386,9 +1379,31 @@ class DashboardService {
             ];
         }
 
-      
+        return $channels;
+    }
 
-        // 2. Obtener PDV (Punto de Venta) si tiene addin activo
+    /**
+     * Obtener canales de ventas para el filtro del dashboard
+     *
+     * @param int $user_id
+     * @param string $db_country
+     * @return array
+     */
+    public function getSalesChannelFilter(int $user_id, string $db_country): array
+    {
+        $channels = [];
+
+        // 1. Siempre agregar Mayores ventas
+        $channels[] = [
+            'id' => 1,
+            'name' => 'Predeterminado - Top 5 de ventas',
+        ];
+
+        // 2. Obtener integraciones
+        $integrations = $this->getIntegrationsForFilter($user_id, $db_country);
+        $channels = array_merge($channels, $integrations);
+
+        // 3. Obtener PDV (Punto de Venta) si tiene addin activo
         $addinQuery = "
             SELECT TOP 1
                 a.IDAddin AS id,
@@ -1406,19 +1421,18 @@ class DashboardService {
 
         if (!empty($addin)) {
             $channels[] = [
-                'id' => (int) $addin[0]->id,
+                'id' => 3,
                 'name' => 'PDV - Punto de venta'
             ];
         }
 
-         $channels[] = [
-         // 3. Siempre agregar App
-          'id' => 2,
-          'name' => 'App - Web',
+        // 4. Siempre agregar App
+        $channels[] = [
+            'id' => 2,
+            'name' => 'App - Web',
         ];
 
-
-        // 4. Si el total es mayor a 10, agregar "Otros"
+        // 5. Si el total es mayor a 10, agregar "Otros"
         if (count($channels) > 10) {
             $channels[] = [
                 'id' => 3,

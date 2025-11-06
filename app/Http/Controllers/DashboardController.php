@@ -548,13 +548,13 @@ class DashboardController extends Controller
      */
     public function getSalesChannelFilter(Request $request)
     {
-        $dashboard_service = new DashboardService();
+        $clickHouse_service = app(\App\Http\Services\ClickHouseService::class);
         $jwt_service = $this->mockJwtService();
         $jwt_decode = $jwt_service->decode($request->header('Authorization'));
 
-        $channels = $dashboard_service->getSalesChannelFilter(
+        $channels = $clickHouse_service->getSalesChannelFilter(
             $jwt_decode->userId,
-            $jwt_decode->country
+            $jwt_decode->country ?? 'ar'
         );
 
         return response()->json($channels, 200);

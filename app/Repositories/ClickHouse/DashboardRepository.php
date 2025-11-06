@@ -1400,6 +1400,412 @@ class DashboardRepository extends ClickHouseRepository
         }
     }
 
+    /**
+     * Obtener ventas por canal (ClickHouse)
+     *
+     * @param int $userId
+     * @param string $period
+     * @param string $channelsId
+     * @return array
+     */
+    public function getSalesByChannel(int $userId, string $period = 'last3Months', string $channelsId = ''): array
+    {
+        try {
+            // Calcular fechas según el periodo
+            $dateRange = $this->calculateDateRangeForPeriod($period);
+            $fechaDesde = $dateRange['start'];
+            $fechaHasta = $dateRange['end'];
+
+            // Procesar channelsId
+            $isTop5Mode = ($channelsId === '1');
+            $integracionesArray = [];
+            
+            if (!empty($channelsId) && !$isTop5Mode) {
+                // Parsear channelsId (comma-separated string)
+                $integracionesArray = array_map('trim', explode(',', $channelsId));
+                $integracionesArray = array_filter($integracionesArray, function($id) {
+                    return !empty($id) && is_numeric($id);
+                });
+                $integracionesArray = array_map('intval', $integracionesArray);
+            }
+
+            // Convertir array de integraciones a formato ClickHouse
+            $integracionesStr = empty($integracionesArray) ? '[]' : '[' . implode(', ', $integracionesArray) . ']';
+
+            // Construir query de ClickHouse
+            $query = "
+                WITH
+                    {user_id:UInt32} AS V_IDUsuario,
+                    toDate('$fechaDesde') AS FechaDesde,
+                    toDateTime('$fechaHasta') AS FechaHasta,
+                    $integracionesStr AS V_Integraciones,
+                    (
+                        SELECT IDMonedaBase
+                        FROM MonedasDefecto
+                        WHERE IDUsuario = V_IDUsuario
+                        LIMIT 1
+                    ) AS V_IDMonedaDefecto,
+                    (
+                        SELECT IDMoneda
+                        FROM Monedas
+                        WHERE (IDUsuario = V_IDUsuario) AND (IDMonedaBase = 2)
+                        LIMIT 1
+                    ) AS V_MultiMoneda,
+                    (
+                        SELECT IDMoneda
+                        FROM Monedas
+                        WHERE (IDUsuario = V_IDUsuario) AND (IDMonedaBase = 2)
+                        LIMIT 1
+                    ) AS V_IDMoneda,
+                    Datos AS (
+                        SELECT
+                            c.IDComprobante,
+                            toDecimal128(c.ImporteTotalNeto, 8) AS ImporteTotalNeto,
+                            c.IDMoneda,
+                            c.TipoDeCambio,
+                            toNullable(toUInt64(c.IDIntegracion)) AS IDIntegracion,
+                            multiIf(c.Tipo IN ('NCA', 'NCB', 'NCC', 'NCE', 'NCM', 'NCT'), -1, 1) AS Multiplicador,
+                            ifNull(i.Tipo, 'App - Web') AS Canal
+                        FROM Comprobantes AS c
+                        LEFT JOIN Integraciones AS i ON toUInt64(i.IDIntegracion) = toUInt64(c.IDIntegracion) AND i.IDUsuario = V_IDUsuario 
+                        WHERE
+                            c.IDUsuario = V_IDUsuario
+                            AND c.FechaComprobante BETWEEN FechaDesde AND FechaHasta
+                            AND (
+                                (length(V_Integraciones) = 0)
+                                OR (c.IDIntegracion IN (V_Integraciones))
+                                OR ((2 IN V_Integraciones) AND c.IDIntegracion IS NULL)
+                            )
+                    ),
+                    Importes AS (
+                        SELECT
+                            d.IDIntegracion,
+                            d.Canal,
+                            toDecimal128(
+                                multiIf(
+                                    V_MultiMoneda IS NULL,
+                                    d.ImporteTotalNeto * d.Multiplicador,
+                                    toDecimal128(
+                                        ObtenerImporteTotalMonedaDelRpt(
+                                            d.ImporteTotalNeto * d.Multiplicador,
+                                            d.TipoDeCambio,
+                                            V_IDMoneda,
+                                            d.IDMoneda,
+                                            V_IDMonedaDefecto
+                                        ), 8
+                                    )
+                                ), 8
+                            ) AS ImporteTotalNeto
+                        FROM Datos AS d
+                    )
+                SELECT
+                    if(
+                        trimBoth(
+                            concat(
+                                ifNull(i.Tipo, ''),
+                                ' - ',
+                                ifNull(
+                                    if(
+                                        trimBoth(ifNull(pNickname.Valor, '')) != '',
+                                        pNickname.Valor,
+                                        concat(
+                                            ifNull(pEmail.Valor, ''),
+                                            if(
+                                                length(ifNull(pEmail.Valor, '')) > 0
+                                                AND length(ifNull(pAccount.Valor, '')) > 0,
+                                                ' ',
+                                                ''
+                                            ),
+                                            ifNull(pAccount.Valor, '')
+                                        )
+                                    ),
+                                    ''
+                                )
+                            )
+                        ) IN ('', '-', ' -'),
+                        'App - Web',
+                        trimBoth(
+                            concat(
+                                ifNull(i.Tipo, ''),
+                                ' - ',
+                                ifNull(
+                                    if(
+                                        trimBoth(ifNull(pNickname.Valor, '')) != '',
+                                        pNickname.Valor,
+                                        concat(
+                                            ifNull(pEmail.Valor, ''),
+                                            if(
+                                                length(ifNull(pEmail.Valor, '')) > 0
+                                                AND length(ifNull(pAccount.Valor, '')) > 0,
+                                                ' ',
+                                                ''
+                                            ),
+                                            ifNull(pAccount.Valor, '')
+                                        )
+                                    ),
+                                    ''
+                                )
+                            )
+                        )
+                    ) AS Canal,
+                    sum(toDecimal128(da.ImporteTotalNeto, 2)) AS ImporteTotalNeto,
+                    any(da.IDIntegracion) AS IDIntegracion
+                FROM Importes AS da
+                LEFT JOIN Integraciones AS i 
+                    ON toUInt64(i.IDIntegracion) = da.IDIntegracion 
+                    AND i.IDUsuario = V_IDUsuario 
+                LEFT JOIN ParametrosIntegracion AS pEmail 
+                    ON toUInt64(pEmail.IDIntegracion) = da.IDIntegracion 
+                    AND pEmail.Clave = 'Email'
+                LEFT JOIN ParametrosIntegracion AS pAccount 
+                    ON toUInt64(pAccount.IDIntegracion) = da.IDIntegracion 
+                    AND pAccount.Clave = 'AccountName'
+                LEFT JOIN ParametrosIntegracion AS pNickname
+                    ON toUInt64(pNickname.IDIntegracion) = da.IDIntegracion 
+                    AND pNickname.Clave = 'Nickname'
+                GROUP BY Canal, da.IDIntegracion
+                ORDER BY ImporteTotalNeto DESC
+                LIMIT if(length(V_Integraciones) = 0, 5, 1000)
+            ";
+
+            $results = $this->select($query, [
+                'user_id' => $userId
+            ]);
+
+            // Procesar resultados
+            $groupedData = [];
+            foreach ($results as $row) {
+                $idIntegracion = isset($row['IDIntegracion']) ? (int)$row['IDIntegracion'] : null;
+                $importeTotalNeto = isset($row['ImporteTotalNeto']) ? (float)$row['ImporteTotalNeto'] : 0;
+                $canal = isset($row['Canal']) ? (string)$row['Canal'] : 'App - Web';
+
+                // Si es App (IDIntegracion es null o 0), usar canal como nombre
+                if ($idIntegracion === null || $idIntegracion === 0) {
+                    $idIntegracion = 0;
+                    $name = $canal;
+                } else {
+                    $name = $canal;
+                }
+
+                // Si hay filtros de integración (y no es modo top 5), aplicar filtro
+                if (!$isTop5Mode && !empty($integracionesArray)) {
+                    // Si es App (IDIntegracion = 0), verificar si 2 está en el array
+                    if ($idIntegracion === 0 && !in_array(2, $integracionesArray)) {
+                        continue;
+                    }
+                    // Si no es App, verificar si está en el array
+                    if ($idIntegracion !== 0 && !in_array($idIntegracion, $integracionesArray)) {
+                        continue;
+                    }
+                }
+
+                // Agrupar por IDIntegracion y Canal
+                $groupKey = $idIntegracion . '_' . $canal;
+                
+                if (!isset($groupedData[$groupKey])) {
+                    $groupedData[$groupKey] = [
+                        'id' => $idIntegracion,
+                        'name' => $name,
+                        'total' => 0
+                    ];
+                }
+
+                $groupedData[$groupKey]['total'] += $importeTotalNeto;
+            }
+
+            // Calcular total de todos los canales
+            $total = 0;
+            foreach ($groupedData as $item) {
+                $total += $item['total'];
+            }
+
+            // Calcular porcentajes y ordenar por monto descendente
+            $items = [];
+            foreach ($groupedData as $item) {
+                $percent = $total > 0 ? ($item['total'] / $total) * 100 : 0;
+                $items[] = [
+                    'id' => $item['id'],
+                    'name' => $item['name'],
+                    'total' => round($item['total'], 2),
+                    'percent' => round($percent, 2)
+                ];
+            }
+
+            // Ordenar por total descendente (mayor monto primero)
+            usort($items, function($a, $b) {
+                return $b['total'] <=> $a['total'];
+            });
+
+            // Si channelsId es "1", devolver solo las top 5 integraciones con más ventas
+            if ($isTop5Mode) {
+                $items = array_slice($items, 0, 5);
+            }
+
+            return [
+                'items' => $items,
+                'total' => round($total, 2)
+            ];
+        } catch (\Exception $e) {
+            \Log::error('Error en getSalesByChannel: ' . $e->getMessage(), [
+                'user_id' => $userId,
+                'period' => $period,
+                'channelsId' => $channelsId
+            ]);
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
+    /**
+     * Calcular rango de fechas según el periodo (similar a calculateDateRangeForPeriodSql)
+     *
+     * @param string $period
+     * @return array
+     */
+    private function calculateDateRangeForPeriod(string $period): array
+    {
+        if (empty($period)) {
+            // Por defecto: semana anterior
+            $lastMonday = new \DateTime('last week monday');
+            $lastSunday = new \DateTime('last week sunday');
+            return [
+                'start' => $lastMonday->format('Y-m-d'),
+                'end' => $lastSunday->format('Y-m-d 23:59:59')
+            ];
+        }
+
+        switch ($period) {
+            case 'lastWeek':
+                $lastMonday = new \DateTime('last week monday');
+                $lastSunday = new \DateTime('last week sunday');
+                return [
+                    'start' => $lastMonday->format('Y-m-d'),
+                    'end' => $lastSunday->format('Y-m-d 23:59:59')
+                ];
+
+            case 'currentMonth':
+                $firstDay = new \DateTime('first day of this month');
+                $lastDay = new \DateTime('last day of this month');
+                return [
+                    'start' => $firstDay->format('Y-m-d'),
+                    'end' => $lastDay->format('Y-m-d 23:59:59')
+                ];
+
+            case 'last3Months':
+                $now = new \DateTime();
+                $currentYear = (int)$now->format('Y');
+                $currentMonth = (int)$now->format('m');
+                
+                $startMonth = $currentMonth - 2;
+                $startYear = $currentYear;
+                if ($startMonth <= 0) {
+                    $startMonth += 12;
+                    $startYear -= 1;
+                }
+                
+                $firstDay = new \DateTime(sprintf('%04d-%02d-01', $startYear, $startMonth));
+                $lastDay = new \DateTime('last day of this month');
+                
+                return [
+                    'start' => $firstDay->format('Y-m-d'),
+                    'end' => $lastDay->format('Y-m-d 23:59:59')
+                ];
+
+            case 'last6Months':
+                $now = new \DateTime();
+                $currentYear = (int)$now->format('Y');
+                $currentMonth = (int)$now->format('m');
+                
+                $startMonth = $currentMonth - 5;
+                $startYear = $currentYear;
+                if ($startMonth <= 0) {
+                    $startMonth += 12;
+                    $startYear -= 1;
+                }
+                
+                $firstDay = new \DateTime(sprintf('%04d-%02d-01', $startYear, $startMonth));
+                $lastDay = new \DateTime('last day of this month');
+                
+                return [
+                    'start' => $firstDay->format('Y-m-d'),
+                    'end' => $lastDay->format('Y-m-d 23:59:59')
+                ];
+
+            case 'currentYear':
+                $firstDay = new \DateTime('first day of January this year');
+                $lastDay = new \DateTime('last day of December this year');
+                return [
+                    'start' => $firstDay->format('Y-m-d'),
+                    'end' => $lastDay->format('Y-m-d 23:59:59')
+                ];
+
+            default:
+                // Por defecto: semana anterior
+                $lastMonday = new \DateTime('last week monday');
+                $lastSunday = new \DateTime('last week sunday');
+                return [
+                    'start' => $lastMonday->format('Y-m-d'),
+                    'end' => $lastSunday->format('Y-m-d 23:59:59')
+                ];
+        }
+    }
+
+    /**
+     * Obtener integraciones para el filtro del dashboard (ClickHouse)
+     *
+     * @param int $userId
+     * @return array
+     */
+    public function getIntegrationsForFilter(int $userId): array
+    {
+        try {
+            // Obtener integraciones desde ClickHouse
+            $integrationsQuery = "
+                WITH {user_id:UInt32} AS V_IDUsuario
+                SELECT 
+                    i.IDIntegracion as id,
+                    i.Tipo as type,
+                    maxIf(pi1.Valor, pi1.Clave = 'Email') AS email,
+                    maxIf(pi1.Valor, pi1.Clave = 'Nickname') AS nickname,
+                    maxIf(pi1.Valor, pi1.Clave = 'Account name') AS accountName
+                FROM Integraciones AS i
+                INNER JOIN ParametrosIntegracion AS pi1 
+                    ON i.IDIntegracion = pi1.IDIntegracion
+                WHERE 
+                    i.IDUsuario = V_IDUsuario
+                    AND i.FechaEliminacion IS NULL
+                GROUP BY 
+                    i.IDIntegracion,
+                    i.Tipo
+            ";
+
+            $integrations = $this->select($integrationsQuery, ['user_id' => $userId]);
+
+            $channels = [];
+            foreach ($integrations as $integration) {
+                // Determinar el name: nickname > accountName > email
+                $name = $integration['nickname'] ?? '';
+                if (empty($name)) {
+                    $name = $integration['accountName'] ?? '';
+                }
+                if (empty($name)) {
+                    $name = $integration['email'] ?? '';
+                }
+
+                $channels[] = [
+                    'id' => (int) $integration['id'],
+                    'name' => ($integration['type'] ?? '') . ' - ' . ($name ?? ''),
+                ];
+            }
+
+            return $channels;
+        } catch (\Exception $e) {
+            \Log::error('Error en getIntegrationsForFilter: ' . $e->getMessage(), [
+                'user_id' => $userId
+            ]);
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
 }
 
 

@@ -441,49 +441,87 @@ class ClickHouseService
         try {
 
             if ($dbCountry === 'ar') {
-                // Usar ClickHouse para Argentina (datos mockeados por ahora)
-                $mockData = [
-                    'items' => [
-                        [
-                            'id' => 1,
-                            'name' => 'MercadoLibre - TREKASHOP GRANJA',
-                            'total' => 450000.0,
-                            'percent' => 45
-                        ],
-                        [
-                            'id' => 3,
-                            'name' => 'TiendaNube - TIENDA ONLINE',
-                            'total' => 150000.0,
-                            'percent' => 15
-                        ],
-                        [
-                            'id' => 4,
-                            'name' => 'Facebook - FACEBOOK SHOP',
-                            'total' => 80000.0,
-                            'percent' => 8
-                        ],
-                        [
-                            'id' => 2,
-                            'name' => 'App - Web',
-                            'total' => 280000.0,
-                            'percent' => 28
-                        ],
-                        [
-                            'id' => 5,
-                            'name' => 'PDV - Punto de venta',
-                            'total' => 40000.0,
-                            'percent' => 4
-                        ]
-                    ],
-                    'total' => 1000000.0
-                ];
-
-                return $mockData;
+                // Usar ClickHouse para Argentina
+                $result = $this->dashboardRepository->getSalesByChannel($userId, $period, $channelsId);
+                return $result;
             } else {
                 // Usar SQL Server para otros países - usar stored procedure RptVentasPorIntegracionPorFecha
                 $result = $this->dashboardService->getSalesByChannelSql($userId, $period, $channelsId, $dbCountry);
                 return $result;
             }
+        } catch (Exception $e) {
+            throw new ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
+    /**
+     * Obtener canales de ventas para el filtro (con detección de país)
+     * Para Argentina: integraciones desde ClickHouse, addin PDV desde SQL
+     *
+     * @param int $userId
+     * @param string $dbCountry
+     * @return array
+     */
+    public function getSalesChannelFilter(int $userId, string $dbCountry = 'ar'): array
+    {
+        try {
+            $channels = [];
+
+            // 1. Siempre agregar Mayores ventas
+            $channels[] = [
+                'id' => 1,
+                'name' => 'Predeterminado - Top 5 de ventas',
+            ];
+
+            // 2. Obtener integraciones
+            if ($dbCountry === 'ar') {
+                // Para Argentina: obtener integraciones desde ClickHouse
+                $integrations = $this->dashboardRepository->getIntegrationsForFilter($userId);
+                $channels = array_merge($channels, $integrations);
+            } else {
+                // Para otros países: obtener integraciones desde SQL
+                $integrations = $this->dashboardService->getIntegrationsForFilter($userId, $dbCountry);
+                $channels = array_merge($channels, $integrations);
+            }
+
+            // 3. Obtener PDV (Punto de Venta) desde SQL (siempre desde SQL)
+            $addinQuery = "
+                SELECT TOP 1
+                    a.IDAddin AS id,
+                    a.Nombre AS name
+                FROM Addins a
+                INNER JOIN UsuarioAddins ua 
+                    ON a.IDAddin = ua.IDAddin
+                WHERE 
+                    ua.IDUsuario = ?
+                    AND a.IDAddin = 23
+                    AND ua.FechaHasta > GETDATE()
+            ";
+
+            $addin = \DB::connection($dbCountry)->select($addinQuery, [$userId]);
+
+            if (!empty($addin)) {
+                $channels[] = [
+                    'id' => 3,
+                    'name' => 'PDV - Punto de venta'
+                ];
+            }
+
+            // 4. Siempre agregar App
+            $channels[] = [
+                'id' => 2,
+                'name' => 'App - Web',
+            ];
+
+            // 5. Si el total es mayor a 10, agregar "Otros"
+            if (count($channels) > 10) {
+                $channels[] = [
+                    'id' => 3,
+                    'name' => 'Otros - Resto de canales',
+                ];
+            }
+
+            return $channels;
         } catch (Exception $e) {
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
