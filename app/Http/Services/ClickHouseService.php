@@ -436,7 +436,7 @@ class ClickHouseService
      * @param string $dbCountry
      * @return array
      */
-    public function getSalesByChannel(int $userId, string $period = 'last3Months', string $channelsId = '', string $dbCountry = 'ar'): array
+    public function getSalesByChannel(int $userId, string $period = 'currentMonth', string $channelsId = '', string $dbCountry = 'ar'): array
     {
         try {
 

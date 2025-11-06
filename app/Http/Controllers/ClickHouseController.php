@@ -258,7 +258,7 @@ class ClickHouseController extends Controller
 
             $result = $this->clickHouseService->getSalesByChannel(
                 $jwt_decode->userId,
-                $validated['period'] ?? 'last3Months',
+                $validated['period'] ?? 'currentMonth',
                 $validated['channelsId'] ?? '',
                 $dbCountry
             );

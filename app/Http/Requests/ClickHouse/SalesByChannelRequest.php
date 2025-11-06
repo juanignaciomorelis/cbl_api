@@ -68,7 +68,7 @@ class SalesByChannelRequest extends FormRequest
     protected function prepareForValidation(): void
     {
         $this->merge([
-            'period' => $this->input('period', 'last3Months'),
+            'period' => $this->input('period', 'currentMonth'),
             'channelsId' => $this->input('channelsId', ''),
         ]);
     }
