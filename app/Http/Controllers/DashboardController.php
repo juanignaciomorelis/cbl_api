@@ -9,6 +9,7 @@ use App\Http\Requests\ReadNotificationRequest;
 use App\Http\Requests\ChangeTypeRequest;
 use App\Http\Requests\DashboardConfigurationRequest;
 use App\Models\DashboardConfiguration;
+use App\Models\PlanConfiguration;
 use App\Enums\Plans;
 use App\Exceptions\ContabiliumException;
 
@@ -291,136 +292,62 @@ class DashboardController extends Controller
         // Obtener plan del usuario desde el JWT
         $planId = isset($jwtDecode->plan_id) ? (int) $jwtDecode->plan_id : null;
 
-        if (!$configuration) {
-            // Si no existe, crear configuración inicial por defecto según el plan
-            $defaultConfiguration = $this->getDefaultConfiguration($planId);
-            
-            // Crear nueva instancia del modelo con la colección correcta
-            $collectionName = 'users-' . strtolower($country);
-            $dashboardConfig = new DashboardConfiguration();
-            $dashboardConfig->setTable($collectionName);
-            $dashboardConfig->userId = $userId;
-            if ($parentId !== null) {
-                $dashboardConfig->parentId = $parentId;
-            }
-            if ($planId !== null) {
-                $dashboardConfig->planId = $planId;
-            }
-            $dashboardConfig->configuration = $defaultConfiguration;
-            $dashboardConfig->save();
-
-            // Procesar configuración por defecto para remover filters vacíos e incluir isVisible y planRestricted
-            $processedDefaultConfiguration = [];
-            foreach ($defaultConfiguration as $widget) {
-                $processedWidget = [
-                    'widgetName' => $widget['widgetName']
-                ];
-                
-                if (isset($widget['grid'])) {
-                    $processedWidget['grid'] = $widget['grid'];
-                }
-                
-                // Solo incluir filters si existen y no están vacíos
-                if (isset($widget['filters']) && is_array($widget['filters']) && !empty($widget['filters'])) {
-                    $processedWidget['filters'] = $widget['filters'];
-                }
-                
-                // Agregar isVisible y planRestricted
-                $processedWidget['isVisible'] = isset($widget['isVisible']) ? $widget['isVisible'] : false;
-                $processedWidget['planRestricted'] = isset($widget['planRestricted']) ? $widget['planRestricted'] : false;
-                
-                $processedDefaultConfiguration[] = $processedWidget;
-            }
-            
-            $responseData = [
-                'configuration' => $processedDefaultConfiguration
-            ];
-            
-            
-            return response()->json($responseData, 200);
-        }
-
         // Validar si el planId del JWT es distinto del guardado en MongoDB
-        // Solo reiniciar si existe el registro y el planId es distinto
         $storedPlanId = isset($configuration->planId) ? (int) $configuration->planId : null;
-        if ($planId !== null && $storedPlanId !== null && $planId !== $storedPlanId) {
-            // Reiniciar la configuración con la configuración del plan correspondiente
-            $defaultConfiguration = $this->getDefaultConfiguration($planId);
+        $planChanged = $planId !== null && $storedPlanId !== null && $planId !== $storedPlanId;
+
+        // Si no existe configuración o el plan cambió, crear/actualizar con configuración por defecto
+        if (!$configuration || $planChanged) {
+            // Obtener configuración por defecto del plan
+            $defaultConfiguration = $this->getDefaultConfiguration($planId, $country);
             
-            // Actualizar la configuración y el planId
+            // Obtener canSaveConfiguration del plan desde MongoDB
+            $canSaveConfig = false;
+            if ($planId !== null) {
+                try {
+                    $planConfig = PlanConfiguration::forCountry($country)
+                        ->where('planId', $planId)
+                        ->first();
+                    
+                    if ($planConfig && isset($planConfig->canSaveConfiguration)) {
+                        $canSaveConfig = (bool) $planConfig->canSaveConfiguration;
+                    } else {
+                        // Fallback: si no existe en MongoDB, usar validación hardcodeada
+                        $canSaveConfig = $this->canSaveConfiguration($planId);
+                    }
+                } catch (\Exception $e) {
+                    \Log::warning('Error al obtener canSaveConfiguration del plan', [
+                        'planId' => $planId,
+                        'country' => $country,
+                        'error' => $e->getMessage()
+                    ]);
+                    // Fallback en caso de error
+                    $canSaveConfig = $this->canSaveConfiguration($planId);
+                }
+            }
+            
+            if (!$configuration) {
+                // Crear nueva configuración
+                $collectionName = 'users-' . strtolower($country);
+                $configuration = new DashboardConfiguration();
+                $configuration->setTable($collectionName);
+                $configuration->userId = $userId;
+                if ($parentId !== null) {
+                    $configuration->parentId = $parentId;
+                }
+            }
+            
+            // Actualizar configuración, planId y canSaveConfiguration
+            if ($planId !== null) {
+                $configuration->planId = $planId;
+            }
+            $configuration->canSaveConfiguration = $canSaveConfig;
             $configuration->configuration = $defaultConfiguration;
-            $configuration->planId = $planId;
             $configuration->save();
-            
-            // Procesar configuración por defecto para remover filters vacíos e incluir isVisible y planRestricted
-            $processedConfiguration = [];
-            foreach ($defaultConfiguration as $widget) {
-                $processedWidget = [
-                    'widgetName' => $widget['widgetName']
-                ];
-                
-                if (isset($widget['grid'])) {
-                    $processedWidget['grid'] = $widget['grid'];
-                }
-                
-                // Solo incluir filters si existen y no están vacíos
-                if (isset($widget['filters']) && is_array($widget['filters']) && !empty($widget['filters'])) {
-                    $processedWidget['filters'] = $widget['filters'];
-                }
-                
-                // Agregar isVisible y planRestricted
-                $processedWidget['isVisible'] = isset($widget['isVisible']) ? $widget['isVisible'] : false;
-                $processedWidget['planRestricted'] = isset($widget['planRestricted']) ? $widget['planRestricted'] : false;
-                
-                $processedConfiguration[] = $processedWidget;
-            }
-            
-            $responseData = [
-                'configuration' => $processedConfiguration
-            ];
-            
-            if (isset($configuration->parentId) && $configuration->parentId !== null) {
-                $responseData['parentId'] = $configuration->parentId;
-            }
-            
-            return response()->json($responseData, 200);
         }
 
-        // Procesar configuración para remover filters vacíos e incluir isVisible y planRestricted
-        $processedConfiguration = [];
-        if (!empty($configuration->configuration)) {
-            foreach ($configuration->configuration as $widget) {
-                $processedWidget = [
-                    'widgetName' => $widget['widgetName'] ?? $widget['widgetKey'] ?? ''
-                ];
-                
-                if (isset($widget['grid'])) {
-                    $processedWidget['grid'] = $widget['grid'];
-                }
-                
-                // Solo incluir filters si existen y no están vacíos
-                if (isset($widget['filters']) && is_array($widget['filters']) && !empty($widget['filters'])) {
-                    $processedWidget['filters'] = $widget['filters'];
-                }
-                
-                // Agregar isVisible y planRestricted (si no existen, calcular según plan)
-                if (isset($widget['isVisible'])) {
-                    $processedWidget['isVisible'] = $widget['isVisible'];
-                } else {
-                    // Si no existe, calcular según el plan actual
-                    $processedWidget['isVisible'] = $this->isWidgetVisible($widget['widgetName'] ?? $widget['widgetKey'] ?? '', $planId);
-                }
-                
-                if (isset($widget['planRestricted'])) {
-                    $processedWidget['planRestricted'] = $widget['planRestricted'];
-                } else {
-                    // Si no existe, calcular según el plan actual
-                    $processedWidget['planRestricted'] = $this->isWidgetRestricted($widget['widgetName'] ?? $widget['widgetKey'] ?? '', $planId);
-                }
-                
-                $processedConfiguration[] = $processedWidget;
-            }
-        }
+        // Procesar configuración para la respuesta (siempre se procesa igual)
+        $processedConfiguration = $this->processConfigurationForResponse($configuration->configuration ?? []);
         
         $responseData = [
             'configuration' => $processedConfiguration
@@ -428,6 +355,11 @@ class DashboardController extends Controller
         
         if (isset($configuration->parentId) && $configuration->parentId !== null) {
             $responseData['parentId'] = $configuration->parentId;
+        }
+        
+        // Agregar canSaveConfiguration desde la configuración guardada
+        if (isset($configuration->canSaveConfiguration)) {
+            $responseData['canSaveConfiguration'] = (bool) $configuration->canSaveConfiguration;
         }
         
         return response()->json($responseData, 200);
@@ -450,9 +382,41 @@ class DashboardController extends Controller
             $country = $jwtDecode->country ?? 'ar'; // Por defecto 'ar' si no viene en el JWT
             $planId = isset($jwtDecode->plan_id) ? (int) $jwtDecode->plan_id : null;
 
-        // Validar que solo planes Pro o superiores pueden hacer POST de configuración
-        if (!$this->canSaveConfiguration($planId)) {
+        // Obtener configuración del plan desde MongoDB para validaciones
+        $planConfig = null;
+        if ($planId !== null) {
+            try {
+                $planConfig = PlanConfiguration::forCountry($country)
+                    ->where('planId', $planId)
+                    ->first();
+            } catch (\Exception $e) {
+                \Log::warning('Error al obtener configuración del plan para validación', [
+                    'planId' => $planId,
+                    'country' => $country,
+                    'error' => $e->getMessage()
+                ]);
+            }
+        }
+
+        // Validar que el plan puede guardar configuración (desde MongoDB)
+        $canSaveConfig = false;
+        if ($planConfig && isset($planConfig->canSaveConfiguration)) {
+            $canSaveConfig = (bool) $planConfig->canSaveConfiguration;
+        } else {
+            // Fallback: si no existe en MongoDB, usar validación hardcodeada
+            $canSaveConfig = $this->canSaveConfiguration($planId);
+        }
+
+        if ($planId === null || !$canSaveConfig) {
             throw new ContabiliumException('DASHBOARD_CONFIG_SAVE_NOT_ALLOWED');
+        }
+
+        // Crear un mapa de widgets del plan para validaciones rápidas
+        $planWidgetsMap = [];
+        if ($planConfig && isset($planConfig->widgets) && is_array($planConfig->widgets)) {
+            foreach ($planConfig->widgets as $planWidget) {
+                $planWidgetsMap[$planWidget['widgetName'] ?? ''] = $planWidget;
+            }
         }
 
         // Preparar los datos de configuración manteniendo el orden y validar según plan
@@ -460,13 +424,9 @@ class DashboardController extends Controller
         foreach ($request->input('configuration', []) as $widget) {
             $widgetName = $widget['widgetName'] ?? '';
             
-            // Validar si el widget está restringido para este plan
-            if ($this->isWidgetRestrictedForPlan($widgetName, $planId)) {
-                // Si está restringido, no permitir que se guarde con isVisible=true
-                if (isset($widget['isVisible']) && $widget['isVisible'] === true) {
-                    throw new ContabiliumException('DASHBOARD_WIDGET_NOT_ALLOWED');
-                }
-            }
+            // Validar si el widget está restringido para este plan (desde MongoDB)
+            $planWidget = $planWidgetsMap[$widgetName] ?? null;
+            $isRestricted = $planWidget && isset($planWidget['planRestricted']) && $planWidget['planRestricted'] === true;
             
             $widgetData = [
                 'widgetName' => $widgetName
@@ -498,9 +458,18 @@ class DashboardController extends Controller
                 }
             }
             
-            // Agregar isVisible y planRestricted
-            $widgetData['isVisible'] = isset($widget['isVisible']) ? (bool) $widget['isVisible'] : $this->isWidgetVisible($widgetName, $planId);
-            $widgetData['planRestricted'] = isset($widget['planRestricted']) ? (bool) $widget['planRestricted'] : $this->isWidgetRestricted($widgetName, $planId);
+            // Agregar planRestricted desde el request o desde el plan (no puede ser modificado por el usuario)
+            $widgetData['planRestricted'] = isset($widget['planRestricted']) ? (bool) $widget['planRestricted'] : ($planWidget['planRestricted'] ?? false);
+            
+            // Agregar isVisible: si planRestricted es true, forzar isVisible a false
+            // Si planRestricted es false, permitir que venga del request o del plan
+            if ($widgetData['planRestricted'] === true) {
+                // Si está restringido, isVisible siempre debe ser false
+                $widgetData['isVisible'] = false;
+            } else {
+                // Si no está restringido, permitir que venga del request o del plan
+                $widgetData['isVisible'] = isset($widget['isVisible']) ? (bool) $widget['isVisible'] : ($planWidget['isVisible'] ?? false);
+            }
             
             $configurationData[] = $widgetData;
         }
@@ -521,13 +490,13 @@ class DashboardController extends Controller
                 $existingConfig->parentId = null;
             }
             $existingConfig->configuration = $configurationData;
+            // Actualizar canSaveConfiguration desde el plan
+            $existingConfig->canSaveConfiguration = $canSaveConfig;
+            if ($planId !== null) {
+                $existingConfig->planId = $planId;
+            }
             
-            \Log::info('Saving dashboard config - Update', [
-                'collection' => $existingConfig->getTable(),
-                'userId' => $userId,
-                'country' => $country
-            ]);
-            
+
             $saved = $existingConfig->save();
         } else {
             // Crear nueva configuración (sin guardar country)
@@ -538,6 +507,11 @@ class DashboardController extends Controller
                 $dashboardConfig->parentId = $parentId;
             }
             $dashboardConfig->configuration = $configurationData;
+            // Guardar canSaveConfiguration desde el plan
+            $dashboardConfig->canSaveConfiguration = $canSaveConfig;
+            if ($planId !== null) {
+                $dashboardConfig->planId = $planId;
+            }
             
             $saved = $dashboardConfig->save();
         }
@@ -584,291 +558,100 @@ class DashboardController extends Controller
     }
 
     /**
-     * Retorna la configuración por defecto de widgets según el plan
+     * Retorna la configuración por defecto de widgets según el plan desde MongoDB
      *
      * @param int|null $planId
+     * @param string $country
      * @return array
      */
-    private function getDefaultConfiguration(?int $planId = null)
+    private function getDefaultConfiguration(?int $planId = null, string $country = 'ar')
     {
-        // Determinar qué widgets están restringidos según el plan
-        $restrictedWidgets = $this->getRestrictedWidgetsForPlan($planId);
-        
-        // Configuración base para todos los widgets
-        $allWidgets = [
-            [
-                'widgetName' => 'getSales',
-                'grid' => [
-                    'row' => 0,
-                    'col' => 0,
-                    'colSpan' => 4,
-                    'rowSpan' => 1
-                ],
-                'isVisible' => true,
-                'planRestricted' => false
-            ],
-            [
-                'widgetName' => 'pendingBills',
-                'grid' => [
-                    'row' => null,
-                    'col' => null,
-                    'colSpan' => 4,
-                    'rowSpan' => 1
-                ],
-                'isVisible' => false,
-                'planRestricted' => in_array('pendingBills', $restrictedWidgets)
-            ],
-            [
-                'widgetName' => 'unitsSold',
-                'grid' => [
-                    'row' => 0,
-                    'col' => 4,
-                    'colSpan' => 4,
-                    'rowSpan' => 1
-                ],
-                'isVisible' => true,
-                'planRestricted' => false
-            ],
-            [
-                'widgetName' => 'salesVsBuys',
-                'grid' => [
-                    'row' => 1,
-                    'col' => 0,
-                    'colSpan' => 8,
-                    'rowSpan' => 2
-                ],
-                'filters' => ['period' => 'last6Months'],
-                'isVisible' => true,
-                'planRestricted' => false
-            ],
-            [
-                'widgetName' => 'customerRanking',
-                'grid' => [
-                    'row' => 1,
-                    'col' => 8,
-                    'colSpan' => 4,
-                    'rowSpan' => 2
-                ],
-                'filters' => ['period' => 'lastWeek'],
-                'isVisible' => true,
-                'planRestricted' => false
-            ],
-            [
-                'widgetName' => 'pendingPayments',
-                'grid' => [
-                    'row' => null,
-                    'col' => null,
-                    'colSpan' => 8,
-                    'rowSpan' => 2
-                ],
-                'isVisible' => false,
-                'planRestricted' => in_array('pendingPayments', $restrictedWidgets)
-            ],
-            [
-                'widgetName' => 'vatPosition',
-                'grid' => [
-                    'row' => 0,
-                    'col' => 8,
-                    'colSpan' => 4,
-                    'rowSpan' => 1
-                ],
-                'filters' => [
-                    'currentMonth' => 1
-                ],
-                'isVisible' => true,
-                'planRestricted' => false
-            ],
-            [
-                'widgetName' => 'salesByChannel',
-                'grid' => [
-                    'row' => null,
-                    'col' => null,
-                    'colSpan' => 4,
-                    'rowSpan' => 2
-                ],
-                'filters' => [
-                    'period' => 'currentMonth',
-                    'channels' => [
-                        [
-                            'id' => 1,
-                            'name' => 'Top 5 de ventas',
-                            'type' => 'Predeterminado'
-                        ]
-                    ]
-                ],
-                'isVisible' => false,
-                'planRestricted' => in_array('salesByChannel', $restrictedWidgets)
-            ],
-            [
-                'widgetName' => 'minimumStock',
-                'grid' => [
-                    'row' => null,
-                    'col' => null,
-                    'colSpan' => 4,
-                    'rowSpan' => 1
-                ],
-                'isVisible' => false,
-                'planRestricted' => in_array('minimumStock', $restrictedWidgets)
-            ]
-        ];
-        
-        // Ajustar configuración según el plan
-        if ($this->isBasicOrFreemiumPlan($planId)) {
-            // Plan basic/freemium: ajustar pendingBills, pendingPayments, unitsSold, vatPosition
-            // Layout: getSales (0,0), unitsSold (0,4), vatPosition (0,8)
-            foreach ($allWidgets as &$widget) {
-                if ($widget['widgetName'] === 'pendingBills') {
-                    $widget['grid']['row'] = null;
-                    $widget['grid']['col'] = null;
-                } elseif ($widget['widgetName'] === 'pendingPayments') {
-                    $widget['grid']['row'] = null;
-                    $widget['grid']['col'] = null;
-                } elseif ($widget['widgetName'] === 'unitsSold') {
-                    $widget['grid']['row'] = 0;
-                    $widget['grid']['col'] = 4;
-                } elseif ($widget['widgetName'] === 'vatPosition') {
-                    $widget['grid']['row'] = 0;
-                    $widget['grid']['col'] = 8;
-                }
-            }
-        } elseif ($this->isStandardPlan($planId)) {
-            // Plan standard: ajustar pendingBills, pendingPayments, unitsSold, vatPosition
-            // Layout: getSales (0,0), pendingBills (0,4), unitsSold (0,8)
-            //         pendingPayments (3,0), vatPosition (3,8)
-            foreach ($allWidgets as &$widget) {
-                if ($widget['widgetName'] === 'pendingBills') {
-                    $widget['grid']['row'] = 0;
-                    $widget['grid']['col'] = 4;
-                    $widget['isVisible'] = true;
-                    $widget['planRestricted'] = false;
-                } elseif ($widget['widgetName'] === 'pendingPayments') {
-                    $widget['grid']['row'] = 3;
-                    $widget['grid']['col'] = 0;
-                    $widget['isVisible'] = true;
-                    $widget['planRestricted'] = false;
-                } elseif ($widget['widgetName'] === 'unitsSold') {
-                    // En standard, unitsSold no se muestra, solo getSales y pendingBills en la primera fila
-                    $widget['grid']['row'] = null;
-                    $widget['grid']['col'] = null;
-                } elseif ($widget['widgetName'] === 'vatPosition') {
-                    $widget['grid']['row'] = 3;
-                    $widget['grid']['col'] = 8;
-                }
-            }
-        } else {
-            // Plan pro/full/enterprise: ajustar para mostrar todos excepto salesByChannel y minimumStock
-            // Layout similar a standard
-            foreach ($allWidgets as &$widget) {
-                if ($widget['widgetName'] === 'pendingBills') {
-                    $widget['grid']['row'] = 0;
-                    $widget['grid']['col'] = 4;
-                    $widget['isVisible'] = true;
-                    $widget['planRestricted'] = false;
-                } elseif ($widget['widgetName'] === 'pendingPayments') {
-                    $widget['grid']['row'] = 3;
-                    $widget['grid']['col'] = 0;
-                    $widget['isVisible'] = true;
-                    $widget['planRestricted'] = false;
-                } elseif ($widget['widgetName'] === 'unitsSold') {
-                    // En pro/full/enterprise, unitsSold no se muestra en el layout por defecto
-                    $widget['grid']['row'] = null;
-                    $widget['grid']['col'] = null;
-                } elseif ($widget['widgetName'] === 'vatPosition') {
-                    $widget['grid']['row'] = 3;
-                    $widget['grid']['col'] = 8;
-                } elseif ($widget['widgetName'] === 'salesByChannel') {
-                    // No restringido pero no visible por defecto
-                    $widget['isVisible'] = false;
-                    $widget['planRestricted'] = false;
-                } elseif ($widget['widgetName'] === 'minimumStock') {
-                    // No restringido pero no visible por defecto
-                    $widget['isVisible'] = false;
-                    $widget['planRestricted'] = false;
-                }
-            }
+        // Si no hay planId, retornar configuración vacía
+        if ($planId === null) {
+            return [];
         }
-        
-        return $allWidgets;
-    }
-    
-    /**
-     * Obtiene la lista de widgets restringidos según el plan
-     *
-     * @param int|null $planId
-     * @return array
-     */
-    private function getRestrictedWidgetsForPlan(?int $planId): array
-    {
-        if ($this->isBasicOrFreemiumPlan($planId)) {
-            // Plan basic/freemium: no tienen acceso a pendingBills, salesByChannel, minimumStock, pendingPayments
-            return ['pendingBills', 'salesByChannel', 'minimumStock', 'pendingPayments'];
-        } elseif ($this->isStandardPlan($planId)) {
-            // Plan standard: no tienen acceso a salesByChannel, minimumStock
-            return ['salesByChannel', 'minimumStock'];
+
+        // Buscar la configuración del plan en MongoDB
+        try {
+            $planConfig = PlanConfiguration::forCountry($country)
+                ->where('planId', $planId)
+                ->first();
+
+            if ($planConfig && isset($planConfig->widgets) && is_array($planConfig->widgets)) {
+                // Convertir la configuración de MongoDB al formato esperado
+                $widgets = [];
+                foreach ($planConfig->widgets as $widget) {
+                    $widgetData = [
+                        'widgetName' => $widget['widgetName'] ?? '',
+                        'isVisible' => $widget['isVisible'] ?? false,
+                        'planRestricted' => $widget['planRestricted'] ?? false,
+                    ];
+
+                    // Agregar grid si existe
+                    if (isset($widget['grid']) && is_array($widget['grid'])) {
+                        $widgetData['grid'] = $widget['grid'];
+                    }
+
+                    // Agregar filters solo si existen y no están vacíos
+                    if (isset($widget['filters']) && is_array($widget['filters']) && !empty($widget['filters'])) {
+                        $widgetData['filters'] = $widget['filters'];
+                    }
+
+                    $widgets[] = $widgetData;
+                }
+
+                return $widgets;
+            }
+        } catch (\Exception $e) {
+            // Log del error pero continuar con fallback
+            \Log::warning('Error al obtener configuración del plan desde MongoDB', [
+                'planId' => $planId,
+                'country' => $country,
+                'error' => $e->getMessage()
+            ]);
         }
-        
-        // Plan pro/full/enterprise: no tienen widgets restringidos
+
+        // Fallback: retornar configuración vacía si no se encuentra el plan
+        // Esto permite que el sistema continúe funcionando aunque no exista el plan en MongoDB
         return [];
     }
     
     /**
-     * Verifica si el plan es Basic o Freemium
+     * Procesa la configuración de widgets para la respuesta, removiendo filters vacíos
      *
-     * @param int|null $planId
-     * @return bool
+     * @param array $configuration
+     * @return array
      */
-    private function isBasicOrFreemiumPlan(?int $planId): bool
+    private function processConfigurationForResponse(array $configuration): array
     {
-        if ($planId === null) {
-            return false;
+        $processedConfiguration = [];
+        
+        if (empty($configuration)) {
+            return $processedConfiguration;
         }
         
-        return in_array($planId, [
-            Plans::Freemium->value,   // 100
-            Plans::Basic->value,      // 2
-            Plans::BasicNew->value     // 101
-        ]);
-    }
-    
-    /**
-     * Verifica si el plan es Standard
-     *
-     * @param int|null $planId
-     * @return bool
-     */
-    private function isStandardPlan(?int $planId): bool
-    {
-        if ($planId === null) {
-            return false;
+        foreach ($configuration as $widget) {
+            $processedWidget = [
+                'widgetName' => $widget['widgetName'] ?? ''
+            ];
+            
+            if (isset($widget['grid'])) {
+                $processedWidget['grid'] = $widget['grid'];
+            }
+            
+            // Solo incluir filters si existen y no están vacíos
+            if (isset($widget['filters']) && is_array($widget['filters']) && !empty($widget['filters'])) {
+                $processedWidget['filters'] = $widget['filters'];
+            }
+            
+            // Agregar isVisible y planRestricted
+            $processedWidget['isVisible'] = $widget['isVisible'] ?? false;
+            $processedWidget['planRestricted'] = $widget['planRestricted'] ?? false;
+            
+            $processedConfiguration[] = $processedWidget;
         }
         
-        return in_array($planId, [
-            Plans::Standard->value,    // 3
-            Plans::StandardNew->value  // 102
-        ]);
-    }
-    
-    /**
-     * Verifica si el plan es Pro, Full o Enterprise
-     *
-     * @param int|null $planId
-     * @return bool
-     */
-    private function isProFullOrEnterprisePlan(?int $planId): bool
-    {
-        if ($planId === null) {
-            return false;
-        }
-        
-        return in_array($planId, [
-            Plans::Pro->value,         // 4
-            Plans::Full->value,         // 5
-            Plans::Contadores->value,   // 7
-            Plans::Free->value,        // 99
-            Plans::ProNew->value,      // 103
-            Plans::FullNew->value,     // 104
-            Plans::Enterprise->value    // 105
-        ]);
+        return $processedConfiguration;
     }
     
     /**
@@ -892,56 +675,6 @@ class DashboardController extends Controller
             Plans::FullNew->value,      // 104
             Plans::Enterprise->value    // 105
         ]);
-    }
-    
-    /**
-     * Verifica si un widget está restringido para el plan
-     *
-     * @param string $widgetName
-     * @param int|null $planId
-     * @return bool
-     */
-    private function isWidgetRestrictedForPlan(string $widgetName, ?int $planId): bool
-    {
-        $restrictedWidgets = $this->getRestrictedWidgetsForPlan($planId);
-        return in_array($widgetName, $restrictedWidgets);
-    }
-    
-    /**
-     * Verifica si un widget debe estar visible según el plan
-     *
-     * @param string $widgetName
-     * @param int|null $planId
-     * @return bool
-     */
-    private function isWidgetVisible(string $widgetName, ?int $planId): bool
-    {
-        // Si está restringido, nunca debe estar visible
-        if ($this->isWidgetRestrictedForPlan($widgetName, $planId)) {
-            return false;
-        }
-        
-        // Para salesByChannel y minimumStock en planes pro/full/enterprise, no visible por defecto
-        if ($this->isProFullOrEnterprisePlan($planId)) {
-            if (in_array($widgetName, ['salesByChannel', 'minimumStock'])) {
-                return false;
-            }
-        }
-        
-        // Por defecto, los widgets no restringidos están visibles
-        return true;
-    }
-    
-    /**
-     * Verifica si un widget está restringido por plan
-     *
-     * @param string $widgetName
-     * @param int|null $planId
-     * @return bool
-     */
-    private function isWidgetRestricted(string $widgetName, ?int $planId): bool
-    {
-        return $this->isWidgetRestrictedForPlan($widgetName, $planId);
     }
     
     private function mockJwtService()

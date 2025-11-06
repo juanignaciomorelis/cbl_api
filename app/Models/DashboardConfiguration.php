@@ -24,6 +24,7 @@ class DashboardConfiguration extends Model
         'userId' => 'integer',
         'parentId' => 'integer',
         'planId' => 'integer',
+        'canSaveConfiguration' => 'boolean',
         'created_at' => 'datetime',
         'updated_at' => 'datetime',
     ];
