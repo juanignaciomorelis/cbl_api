@@ -269,7 +269,7 @@ class DashboardRepository extends ClickHouseRepository
                             else 1
                         end
                     ) AS ImporteTotal,
-                    sum(cd.Cantidad) AS Cantidad
+                     sum(toDecimal64(cd.Cantidad, 2)) AS Cantidad
                 FROM ComprobantesDetalle AS cd
                 JOIN Comprobantes AS c 
                     ON cd.IDComprobante = c.IDComprobante
@@ -535,10 +535,21 @@ class DashboardRepository extends ClickHouseRepository
             
             $formattedResult = [];
             foreach ($items as $row) {
+                $date = $row['Fecha'] ?? '';
+                $expirationDate = $row['FechaPrimerVencimiento'] ?? '';
+                
+                // Si viene como datetime, extraer solo la parte de la fecha (Y-m-d)
+                if (is_string($date) && strlen($date) > 10) {
+                    $date = substr($date, 0, 10);
+                }
+                if (is_string($expirationDate) && strlen($expirationDate) > 10) {
+                    $expirationDate = substr($expirationDate, 0, 10);
+                }
+                
                 $formattedResult[] = [
                     'id' => $row['IDCompra'],
-                    'date' => date("Y-m-d", strtotime($row['Fecha'])),
-                    'expirationDate' => date("Y-m-d", strtotime($row['FechaPrimerVencimiento'])),
+                    'date' => $date,
+                    'expirationDate' => $expirationDate,
                     'socialReason' => $row['RazonSocial'],
                     'number' => "{$row['Tipo']} {$row['NroFactura']}",
                     'currencySymbol' => $row['CodigoMoneda'],
