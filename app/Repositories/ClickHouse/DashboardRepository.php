@@ -111,7 +111,7 @@ class DashboardRepository extends ClickHouseRepository
                 FROM Comprobantes AS c
                 WHERE c.IDUsuario = V_IDUsuario
                     AND c.FechaComprobante >= addMonths(toStartOfMonth(today()), -5)
-                    AND c.FechaComprobante <= today()
+                    AND c.FechaComprobante <= toDateTime(concat(toString(toDate(now() - INTERVAL 1 DAY)), ' 23:59:59'))
                 GROUP BY formatDateTime(c.FechaComprobante, '%Y-%m')
                 ORDER BY x
             ";
@@ -149,7 +149,7 @@ class DashboardRepository extends ClickHouseRepository
                 FROM Compras AS c
                 WHERE c.IDUsuario = V_IDUsuario
                     AND FechaEmision >= addMonths(toStartOfMonth(today()), -5)
-                    AND FechaEmision <= today()
+                    AND FechaEmision <= toDateTime(concat(toString(toDate(now() - INTERVAL 1 DAY)), ' 23:59:59'))
                 GROUP BY formatDateTime(FechaEmision, '%Y-%m')
                 ORDER BY x
             ";
@@ -437,7 +437,7 @@ class DashboardRepository extends ClickHouseRepository
                     1 AS MonedaReporte          
                 SELECT
                     COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(now())
-                                                AND c.FechaComprobante < toStartOfMonth(addMonths(now(), 1))), 0) AS total_mes_actual,
+                                                AND c.FechaComprobante <= toDateTime(concat(toString(toDate(now() - INTERVAL 1 DAY)), ' 23:59:59'))), 0) AS total_mes_actual,
                     COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(addMonths(now(), -1))
                                                 AND c.FechaComprobante < toStartOfMonth(now())), 0) AS total_mes_anterior,
                     COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfYear(now())
@@ -524,6 +524,7 @@ class DashboardRepository extends ClickHouseRepository
                 WHERE c.IDUsuario = V_IDUsuario 
                     AND c.Saldo > 0
                     AND NOT has(NC, c.Tipo)
+                    AND c.Fecha <= toDateTime(concat(toString(toDate(now() - INTERVAL 1 DAY)), ' 23:59:59'))
                 ORDER BY c.FechaPrimerVencimiento ASC
                 LIMIT {limit:UInt32};
             ";
@@ -582,9 +583,9 @@ class DashboardRepository extends ClickHouseRepository
         try {
             // Calcular fechas según el parámetro currentMonth
             if ($currentMonth) {
-                // Mes actual - desde el primer día a las 00:00:00 hasta el último día a las 23:59:59
+                // Mes actual - desde el primer día a las 00:00:00 hasta ayer a las 23:59:59
                 $fechaDesde = "toStartOfMonth(now())";
-                $fechaHasta = "toDateTime(formatDateTime(toStartOfMonth(addMonths(now(), 1)) - INTERVAL 1 SECOND, '%Y-%m-%d 23:59:59'))";
+                $fechaHasta = "toDateTime(concat(toString(toDate(now() - INTERVAL 1 DAY)), ' 23:59:59'))";
             } else {
                 // Mes anterior - desde el primer día a las 00:00:00 hasta el último día a las 23:59:59
                 $fechaDesde = "toStartOfMonth(addMonths(now(), -1))";
@@ -736,7 +737,7 @@ class DashboardRepository extends ClickHouseRepository
                     {user_id:UInt32} AS V_IDUsuario
                 SELECT
                     COALESCE(SUM(total) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(now())
-                                                AND c.FechaComprobante < toStartOfMonth(addMonths(now(), 1))), 0) AS total_current_month,
+                                                AND c.FechaComprobante <= toDateTime(concat(toString(toDate(now() - INTERVAL 1 DAY)), ' 23:59:59'))), 0) AS total_current_month,
                     COALESCE(SUM(total) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(addMonths(now(), -1))
                                                 AND c.FechaComprobante < toStartOfMonth(now())), 0) AS total_last_month,
                     COALESCE(SUM(total) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(addYears(now(), -1))
