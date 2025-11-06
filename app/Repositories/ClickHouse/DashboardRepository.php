@@ -441,7 +441,7 @@ class DashboardRepository extends ClickHouseRepository
                     COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(addMonths(now(), -1))
                                                 AND c.FechaComprobante < toStartOfMonth(now())), 0) AS total_mes_anterior,
                     COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfYear(now())
-                                                AND c.FechaComprobante < toStartOfYear(addYears(now(), 1))), 0) AS total_anio_actual
+                                                AND c.FechaComprobante <= toDateTime(concat(toString(toDate(now() - INTERVAL 1 DAY)), ' 23:59:59'))), 0) AS total_anio_actual
                 FROM (
                     SELECT 
                         c.FechaComprobante,
