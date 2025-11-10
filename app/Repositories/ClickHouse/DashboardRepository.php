@@ -1431,6 +1431,9 @@ class DashboardRepository extends ClickHouseRepository
 
             // Convertir array de integraciones a formato ClickHouse
             $integracionesStr = empty($integracionesArray) ? '[]' : '[' . implode(', ', $integracionesArray) . ']';
+            
+            // Verificar si la integración App está incluida en el array de integraciones
+            $isApp = in_array(2, $integracionesArray, true) ? 1 : 0;
 
             // Construir query de ClickHouse
             $query = "
@@ -1440,6 +1443,7 @@ class DashboardRepository extends ClickHouseRepository
                     toDate('$fechaDesde') AS FechaDesde,
                     toDateTime('$fechaHasta') AS FechaHasta,
                     $integracionesStr AS V_Integraciones,
+                    $isApp AS V_EsApp,
                     (
                         SELECT IDMonedaBase
                         FROM MonedasDefecto
@@ -1464,7 +1468,7 @@ class DashboardRepository extends ClickHouseRepository
                                 -1,
                                 1
                             ) AS Multiplicador,
-                            if((2 IN V_Integraciones) AND c.IDIntegracion IS NULL, 1, 0) AS EsApp
+                            if(V_EsApp = 1 AND c.IDIntegracion IS NULL, 1, 0) AS EsApp
                         FROM Comprobantes AS c
                         WHERE
                             c.IDUsuario = V_IDUsuario
@@ -1472,12 +1476,14 @@ class DashboardRepository extends ClickHouseRepository
                             AND (
                                 (length(V_Integraciones) = 0)
                                 OR (c.IDIntegracion IN (V_Integraciones))
-                                OR ((2 IN V_Integraciones) AND c.IDIntegracion IS NULL)
+                                OR (V_EsApp = 1 AND c.IDIntegracion = 0)
                             )
                     ),
+
+                    -- Cálculo de importes (IDIntegracion nullable)
                     Importes AS (
                         SELECT
-                            d.IDIntegracion,
+                            toNullable(toUInt64(d.IDIntegracion)) AS IDIntegracion,
                             d.EsApp,
                             multiIf(
                                 V_MultiMoneda IS NULL,
@@ -1495,31 +1501,59 @@ class DashboardRepository extends ClickHouseRepository
                             ) AS ImporteTotalNeto
                         FROM Datos AS d
                     ),
+
+                    -- Parámetros de integraciones (IDIntegracion nullable)
                     Parametros AS (
                         SELECT
-                            toUInt64(IDIntegracion) AS IDIntegracion,
+                            toNullable(toUInt64(IDIntegracion)) AS IDIntegracion,
                             maxIf(Valor, Clave = 'Email') AS Email,
                             maxIf(Valor, Clave = 'AccountName') AS AccountName,
                             maxIf(Valor, Clave = 'Nickname') AS Nickname
                         FROM ParametrosIntegracion
                         GROUP BY IDIntegracion
+                    ),
+
+                    -- Integraciones reales filtradas + fila virtual App si corresponde
+                    IntegracionesFiltradas AS (
+                        SELECT
+                            toNullable(toUInt64(i.IDIntegracion)) AS IDIntegracion,
+                            i.Tipo
+                        FROM Integraciones AS i
+                        WHERE
+                            i.IDUsuario = V_IDUsuario
+                            AND (
+                                (length(V_Integraciones) = 0)
+                                OR (i.IDIntegracion IN (V_Integraciones))
+                            )
+
+                        UNION ALL
+
+                        -- Fila virtual para App (sin integración)
+                        SELECT
+                            0 AS IDIntegracion,
+                            'App' AS Tipo
+                        WHERE V_EsApp = 1
                     )
+
+                -- Selección final
                 SELECT
-                    if(da.EsApp = 1, 'App', ifNull(i.Tipo, '')) AS Tipo,
-                    if(da.EsApp = 1, 'Web', trimBoth(ifNull(p.Nickname, ''))) AS Nickname,
+                    if(i.Tipo = 'App', 'App', ifNull(i.Tipo, '')) AS Tipo,
+                    if(i.Tipo = 'App', 'Web', trimBoth(ifNull(p.Nickname, ''))) AS Nickname,
                     trimBoth(ifNull(p.Email, '')) AS Email,
                     trimBoth(ifNull(p.AccountName, '')) AS AccountName,
-                    toDecimal128(sum(da.ImporteTotalNeto), 2) AS ImporteTotalNeto,
-                    any(da.IDIntegracion) AS IDIntegracion
-                FROM Importes AS da
-                LEFT JOIN Integraciones AS i
-                    ON toUInt64(i.IDIntegracion) = da.IDIntegracion
-                    AND i.IDUsuario = V_IDUsuario
+                    coalesce(toDecimal128(sum(da.ImporteTotalNeto), 2), 0) AS ImporteTotalNeto,
+                    i.IDIntegracion
+                FROM IntegracionesFiltradas AS i
+                LEFT JOIN Importes AS da
+                    ON (
+                        (i.IDIntegracion IS NULL AND da.IDIntegracion IS NULL)
+                        OR (i.IDIntegracion = da.IDIntegracion)
+                    )
                 LEFT JOIN Parametros AS p
-                    ON toUInt64(p.IDIntegracion) = da.IDIntegracion
-                GROUP BY Tipo, Nickname, Email, AccountName
+                    ON i.IDIntegracion = p.IDIntegracion
+                GROUP BY Tipo, Nickname, Email, AccountName, i.IDIntegracion
                 ORDER BY ImporteTotalNeto DESC
-                LIMIT if(length(V_Integraciones) = 0, 5, 1000)
+                LIMIT if(length(V_Integraciones) = 0, 5, 1000);
             ";
 
             $results = $this->select($query, [
