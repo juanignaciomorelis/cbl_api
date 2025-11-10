@@ -1162,6 +1162,7 @@ class DashboardService {
     public function getSalesByChannelSql(int $user_id, string $period, string $channelsId, string $db_country): array
     {
         try {
+            
             // Verificar si el stored procedure existe
             if (!$this->storedProcedureExists('RptVentasPorIntegracionPorFecha', $db_country)) {
                 throw new \App\Exceptions\ContabiliumException('STORED_PROCEDURE_NOT_FOUND');
@@ -1175,6 +1176,45 @@ class DashboardService {
             $dateRange = $this->calculateDateRangeForPeriodSql($period);
             $fechaDesde = $dateRange['start'];
             $fechaHasta = $dateRange['end'];
+
+            // Obtener todas las integraciones del usuario con sus parámetros
+            $integrationsQuery = "
+                SELECT 
+                    i.IDIntegracion as id,
+                    i.Tipo as type,
+                    MAX(CASE WHEN pi1.Clave = 'email' THEN pi1.Valor END) AS email,
+                    MAX(CASE WHEN pi1.Clave = 'nickname' THEN pi1.Valor END) AS nickname,
+                    MAX(CASE WHEN pi1.Clave = 'account name' THEN pi1.Valor END) AS accountName
+                FROM Integraciones i
+                LEFT JOIN ParametrosIntegracion pi1 
+                    ON i.IDIntegracion = pi1.IDIntegracion
+                WHERE 
+                    i.IDUsuario = ?
+                    AND i.FechaEliminacion IS NULL
+                GROUP BY 
+                    i.IDIntegracion,
+                    i.Tipo
+            ";
+
+            $allIntegrations = \DB::connection($db_country)->select($integrationsQuery, [$user_id]);
+            
+            // Crear un mapa de integraciones por ID para acceso rápido
+            $integrationsMap = [];
+            foreach ($allIntegrations as $integration) {
+                $name = $integration->nickname;
+                if (empty($name)) {
+                    $name = $integration->accountName;
+                }
+                if (empty($name)) {
+                    $name = $integration->email;
+                }
+                
+                $integrationsMap[(int)$integration->id] = [
+                    'id' => (int)$integration->id,
+                    'name' => ($integration->type ?? '') . ' - ' . ($name ?? ''),
+                    'type' => $integration->type ?? ''
+                ];
+            }
 
             // Ejecutar stored procedure: exec RptVentasPorIntegracionPorFecha userId, fechaDesde, fechaHasta, IDMonedaBase
             $results = \DB::connection($db_country)->select(
@@ -1263,6 +1303,35 @@ class DashboardService {
                     }
 
                     $groupedData[$idIntegracion]['total'] += $importeTotalNeto;
+                }
+            }
+
+            // Si es top 5 o hay filtros múltiples, agregar integraciones que no tuvieron ventas
+            if ($isTop5Mode || (!empty($filteredIntegrationIds) && count($filteredIntegrationIds) > 1)) {
+                // Para top 5, usar todas las integraciones
+                // Para filtros múltiples, usar solo las integraciones filtradas
+                $integrationsToInclude = $isTop5Mode 
+                    ? array_keys($integrationsMap) 
+                    : $filteredIntegrationIds;
+                
+                // Agregar integraciones que no aparecieron en los resultados del SP
+                foreach ($integrationsToInclude as $integrationId) {
+                    // Solo agregar si es una integración real (no App/PosOffline con ID 0)
+                    if ($integrationId > 0 && isset($integrationsMap[$integrationId])) {
+                        if (!isset($groupedData[$integrationId])) {
+                            $groupedData[$integrationId] = [
+                                'id' => $integrationId,
+                                'name' => $integrationsMap[$integrationId]['name'],
+                                'total' => 0
+                            ];
+                        } else {
+                            // Actualizar el nombre si no estaba bien formateado
+                            if (empty($groupedData[$integrationId]['name']) || 
+                                strpos($groupedData[$integrationId]['name'], 'Integración') === 0) {
+                                $groupedData[$integrationId]['name'] = $integrationsMap[$integrationId]['name'];
+                            }
+                        }
+                    }
                 }
             }
 
