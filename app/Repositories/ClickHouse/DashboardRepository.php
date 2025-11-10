@@ -1433,7 +1433,7 @@ class DashboardRepository extends ClickHouseRepository
             $integracionesStr = empty($integracionesArray) ? '[]' : '[' . implode(', ', $integracionesArray) . ']';
             
             // Verificar si la integración App está incluida en el array de integraciones
-            $isApp = in_array(2, $integracionesArray, true) ? 1 : 0;
+            $isApp = (in_array(2, $integracionesArray, true) || $isTop5Mode) ? 1 : 0;
 
             // Construir query de ClickHouse
             $query = "
