@@ -5,6 +5,7 @@ namespace App\Repositories\ClickHouse;
 use ClickHouseDB\Client;
 use Exception;
 use Illuminate\Support\Facades\Log;
+use App\Exceptions\ContabiliumException;
 
 class ClickHouseRepository
 {
@@ -164,5 +165,80 @@ class ClickHouseRepository
     public function getClient(): Client
     {
         return $this->clickhouse;
+    }
+
+    /**
+     * Verificar si una tabla existe en la base de datos
+     *
+     * @param string $tableName
+     * @return bool
+     */
+    public function tableExists(string $tableName): bool
+    {
+        try {
+            // Escapar nombres para evitar inyección SQL
+            $database = addslashes($this->database);
+            $table = addslashes($tableName);
+            
+            $query = "
+                SELECT count() as count
+                FROM system.tables
+                WHERE database = '$database'
+                AND name = '$table'
+            ";
+
+            $result = $this->clickhouse->select($query);
+
+            $rows = $result->rows();
+            return isset($rows[0]['count']) && $rows[0]['count'] > 0;
+        } catch (Exception $e) {
+            Log::error('Error verificando existencia de tabla en ClickHouse: ' . $e->getMessage(), [
+                'table' => $tableName,
+                'database' => $this->database
+            ]);
+            return false;
+        }
+    }
+
+    /**
+     * Obtener el nombre de tabla a usar (principal, _old, o lanza excepción)
+     *
+     * @param string $tableName
+     * @return string
+     * @throws ContabiliumException
+     */
+    public function getTableName(string $tableName): string
+    {
+        // Verificar si existe la tabla principal
+        if ($this->tableExists($tableName)) {
+            return $tableName;
+        }
+
+        // Verificar si existe la tabla _old
+        $oldTableName = $tableName . '_old';
+        if ($this->tableExists($oldTableName)) {
+            return $oldTableName;
+        }
+
+        // Si ninguna existe, lanzar excepción
+        throw new ContabiliumException('DASHBOARD_NOT_AVAILABLE');
+    }
+
+    /**
+     * Validar múltiples tablas y retornar mapeo de nombres
+     *
+     * @param array $tableNames
+     * @return array Array asociativo ['TablaOriginal' => 'TablaAUsar']
+     * @throws ContabiliumException
+     */
+    public function validateTables(array $tableNames): array
+    {
+        $tableMap = [];
+        
+        foreach ($tableNames as $tableName) {
+            $tableMap[$tableName] = $this->getTableName($tableName);
+        }
+
+        return $tableMap;
     }
 }

@@ -13,6 +13,34 @@ class DashboardRepository extends ClickHouseRepository
         parent::__construct($database);
     }
 
+    /**
+     * Preparar query reemplazando nombres de tabla según validación
+     *
+     * @param string $query
+     * @param array $tableNames Array de nombres de tabla a validar
+     * @return string Query con nombres de tabla reemplazados
+     * @throws ContabiliumException
+     */
+    private function prepareQuery(string $query, array $tableNames): string
+    {
+        // Validar todas las tablas y obtener el mapeo
+        $tableMap = $this->validateTables($tableNames);
+        
+        // Reemplazar cada tabla en la query
+        $preparedQuery = $query;
+        foreach ($tableMap as $originalTable => $replacementTable) {
+            if ($originalTable !== $replacementTable) {
+                // Reemplazo directo respetando límites de palabras para evitar reemplazos parciales
+                $preparedQuery = preg_replace(
+                    '/\b' . preg_quote($originalTable, '/') . '\b/',
+                    $replacementTable,
+                    $preparedQuery
+                );
+            }
+        }
+        
+        return $preparedQuery;
+    }
 
     /**
      * Contar total de facturas pendientes de pago
@@ -29,6 +57,8 @@ class DashboardRepository extends ClickHouseRepository
             AND Saldo > 0
             AND Tipo NOT IN ('NCA', 'NCB', 'NCC', 'NCM', 'NCE', 'NCT')
         ";
+
+        $query = $this->prepareQuery($query, ['Compras']);
 
         $result = $this->select($query, [
             'user_id' => $userId
@@ -84,6 +114,9 @@ class DashboardRepository extends ClickHouseRepository
                     "Currency" => $currency->curencySymbol
                 ]
             ];
+        } catch (ContabiliumException $e) {
+            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
+            throw $e;
         } catch (\Exception $e) {
             throw new ContabiliumException('SALES_VS_BUYS_ERROR');
         }
@@ -115,6 +148,8 @@ class DashboardRepository extends ClickHouseRepository
                 GROUP BY formatDateTime(c.FechaComprobante, '%Y-%m')
                 ORDER BY x
             ";
+
+            $salesQuery = $this->prepareQuery($salesQuery, ['Comprobantes']);
 
             $result = $this->select($salesQuery, [
                 'user_id' => $userId
@@ -153,6 +188,8 @@ class DashboardRepository extends ClickHouseRepository
                 GROUP BY formatDateTime(FechaEmision, '%Y-%m')
                 ORDER BY x
             ";
+
+            $buysQuery = $this->prepareQuery($buysQuery, ['Compras']);
 
             $result = $this->select($buysQuery, [
                 'user_id' => $userId
@@ -300,6 +337,14 @@ class DashboardRepository extends ClickHouseRepository
                 LIMIT {limit:UInt32};
             ";
 
+            $rankingQuery = $this->prepareQuery($rankingQuery, [
+                'ComprobantesDetalle',
+                'Comprobantes',
+                'Monedas',
+                'MonedasBase',
+                'Personas'
+            ]);
+
             $result = $this->select($rankingQuery, [
                 'user_id' => $userId,
                 'limit' => $limit
@@ -322,6 +367,9 @@ class DashboardRepository extends ClickHouseRepository
                 'dateRange' => $dateRange
             ];
 
+        } catch (ContabiliumException $e) {
+            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
+            throw $e;
         } catch (\Exception $e) {
             throw new ContabiliumException('CUSTOMERS_RANKING_ERROR');
         }
@@ -397,6 +445,8 @@ class DashboardRepository extends ClickHouseRepository
                 WHERE md.IDUsuario = {user_id:UInt32}
             ";
 
+            $currencyQuery = $this->prepareQuery($currencyQuery, ['MonedasDefecto']);
+
             $currencyResult = $this->select($currencyQuery, [
                 'user_id' => $userId
             ]);
@@ -415,6 +465,9 @@ class DashboardRepository extends ClickHouseRepository
 
             return $moneda;
 
+        } catch (ContabiliumException $e) {
+            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
+            throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('USER_CURRENCY_ERROR');
         }
@@ -461,6 +514,8 @@ class DashboardRepository extends ClickHouseRepository
                 ) c;
             ";
 
+            $query = $this->prepareQuery($query, ['Comprobantes', 'MonedasDefecto']);
+
             $result = $this->select($query, [
                 'user_id' => $userId,
                 'report_currency' => $reportCurrency
@@ -484,6 +539,9 @@ class DashboardRepository extends ClickHouseRepository
                 "variation" => round($variation, 2)
             ];
 
+        } catch (ContabiliumException $e) {
+            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
+            throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('SALES_DATA_ERROR');
         }
@@ -529,6 +587,8 @@ class DashboardRepository extends ClickHouseRepository
                 LIMIT {limit:UInt32};
             ";
 
+            $query = $this->prepareQuery($query, ['Compras', 'Personas', 'Monedas', 'MonedasBase']);
+
             $items = $this->select($query, [
                 'user_id' => $userId,
                 'limit' => $limit
@@ -563,6 +623,9 @@ class DashboardRepository extends ClickHouseRepository
                 "Items" => $formattedResult,
                 "TotalItems" => $this->countPendingBills($userId)
             ];
+        } catch (ContabiliumException $e) {
+            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
+            throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('PENDING_PAYMENTS_ERROR');
         }
@@ -689,6 +752,15 @@ class DashboardRepository extends ClickHouseRepository
                     (SELECT Valor FROM RetencionesIVA) AS PosicionIVA;
             ";
 
+            $query = $this->prepareQuery($query, [
+                'Comprobantes',
+                'ComprobantesDetalle',
+                'MonedasDefecto',
+                'Compras',
+                'Cobranzas',
+                'CobranzasRetenciones'
+            ]);
+
             $result = $this->select($query, [
                 'user_id' => $userId
             ]);
@@ -716,8 +788,10 @@ class DashboardRepository extends ClickHouseRepository
                 "totalVat" => $posicionIVA        // Posición total de IVA
             ];
 
+        } catch (ContabiliumException $e) {
+            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
+            throw $e;
         } catch (Exception $e) {
-
             throw new ContabiliumException('VAT_POSITION_ERROR');
         }
     }
@@ -763,6 +837,8 @@ class DashboardRepository extends ClickHouseRepository
                 ) c;
             ";
 
+            $query = $this->prepareQuery($query, ['Comprobantes', 'ComprobantesDetalle']);
+
             $result = $this->select($query, [
                 'user_id' => $userId
             ]);
@@ -785,6 +861,9 @@ class DashboardRepository extends ClickHouseRepository
                 "variation" => round($variation, 2)
             ];
 
+        } catch (ContabiliumException $e) {
+            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
+            throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('UNITS_SOLD_ERROR');
         }
@@ -851,6 +930,8 @@ class DashboardRepository extends ClickHouseRepository
                 ) pc 
             ";
 
+            $pendingBillsQuery = $this->prepareQuery($pendingBillsQuery, ['PendientesCobro']);
+
             $result = $this->select($pendingBillsQuery, [
                 'user_id' => $userId
             ]);
@@ -872,6 +953,9 @@ class DashboardRepository extends ClickHouseRepository
                 'total' => (float) round($total, 2)
             ];
 
+        } catch (ContabiliumException $e) {
+            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
+            throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('PENDING_BILLS_ERROR');
         }
@@ -894,6 +978,8 @@ class DashboardRepository extends ClickHouseRepository
                 ORDER BY FechaUltimaActualizacion DESC
                 LIMIT 1
             ";
+
+            $query = $this->prepareQuery($query, ['ultima_actualizacion_usuarios']);
 
             $result = $this->select($query, [
                 'user_id' => $userId
@@ -937,6 +1023,9 @@ class DashboardRepository extends ClickHouseRepository
                 'lastUpdate' => $fechaFormateada
             ];
 
+        } catch (ContabiliumException $e) {
+            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
+            throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('LAST_UPDATE_ERROR');
         }

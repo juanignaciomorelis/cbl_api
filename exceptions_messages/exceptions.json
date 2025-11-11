@@ -168,5 +168,6 @@
     "UNITS_SOLD_ERROR": "Error getting units sold",
     "PENDING_BILLS_ERROR": "Error getting pending bills",
     "LAST_UPDATE_ERROR": "Error getting last dashboard update",
-    "VAT_POSITION_ERROR": "Error getting VAT position"
+    "VAT_POSITION_ERROR": "Error getting VAT position",
+    "DASHBOARD_NOT_AVAILABLE": "The dashboard is currently being processed and is not available. Please try again later."
 }

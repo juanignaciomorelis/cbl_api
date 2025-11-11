@@ -98,6 +98,9 @@ class ClickHouseService
         try {
             $result = $this->dashboardRepository->getLastDashboardUpdate($userId);
             return $result;
+        } catch (ContabiliumException $e) {
+            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
+            throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
@@ -128,6 +131,9 @@ class ClickHouseService
                 $result = $this->dashboardService->getSalesSql($userId, $dbCountry);
             }
             return $result;
+        } catch (ContabiliumException $e) {
+            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
+            throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
@@ -157,6 +163,9 @@ class ClickHouseService
                 $result = $this->dashboardService->getUnitsSoldSql($userId, $dbCountry);
             }
             return $result;
+        } catch (ContabiliumException $e) {
+            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
+            throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
@@ -194,6 +203,9 @@ class ClickHouseService
                 $result = $this->dashboardService->getCustomersRankingSql($userId, $dbCountry, $limit);
             }
             return $result;
+        } catch (ContabiliumException $e) {
+            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
+            throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
@@ -236,6 +248,9 @@ class ClickHouseService
 
             }
             return $result;
+        } catch (ContabiliumException $e) {
+            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
+            throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
@@ -277,6 +292,9 @@ class ClickHouseService
                 
             }
             return $result;
+        } catch (ContabiliumException $e) {
+            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
+            throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
@@ -306,6 +324,9 @@ class ClickHouseService
                 $result = $this->dashboardService->getPendingPayment($userId, $is_additional, $additional_id, $user_type, $dbCountry);
             }
             return $result;
+        } catch (ContabiliumException $e) {
+            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
+            throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
