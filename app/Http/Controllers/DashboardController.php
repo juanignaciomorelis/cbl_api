@@ -335,8 +335,8 @@ class DashboardController extends Controller
                 if ($parentId !== null) {
                     $configuration->parentId = $parentId;
                 }
-            }
-            
+        }
+
             // Actualizar configuración, planId y canSaveConfiguration
             if ($planId !== null) {
                 $configuration->planId = $planId;
@@ -344,8 +344,8 @@ class DashboardController extends Controller
             $configuration->canSaveConfiguration = $canSaveConfig;
             $configuration->configuration = $defaultConfiguration;
             $configuration->save();
-        }
-
+                }
+                
         // Procesar configuración para la respuesta (siempre se procesa igual)
         $processedConfiguration = $this->processConfigurationForResponse($configuration->configuration ?? []);
         
@@ -376,7 +376,6 @@ class DashboardController extends Controller
             $jwtService = $this->mockJwtService();
             $jwtDecode = $jwtService->decode($request->header('Authorization'));
 
-            // El middleware 'auth' ya valida el JWT, solo extraemos los datos
             $userId = (int) $jwtDecode->userId;
             $parentId = isset($jwtDecode->parent_id) ? (int) $jwtDecode->parent_id : null;
             $country = $jwtDecode->country ?? 'ar'; // Por defecto 'ar' si no viene en el JWT
@@ -411,67 +410,74 @@ class DashboardController extends Controller
             throw new ContabiliumException('DASHBOARD_CONFIG_SAVE_NOT_ALLOWED');
         }
 
-        // Crear un mapa de widgets del plan para validaciones rápidas
-        $planWidgetsMap = [];
-        if ($planConfig && isset($planConfig->widgets) && is_array($planConfig->widgets)) {
-            foreach ($planConfig->widgets as $planWidget) {
-                $planWidgetsMap[$planWidget['widgetName'] ?? ''] = $planWidget;
+        // Verificar si se debe resetear la configuración
+        $resetDashboard = $request->input('resetDashboard', false);
+        if ($resetDashboard === true || $resetDashboard === '1' || $resetDashboard === 1) {
+            // Si resetDashboard es true, usar la configuración por defecto del plan
+            $configurationData = $this->getDefaultConfiguration($planId, $country);
+        } else {
+            // Crear un mapa de widgets del plan para validaciones rápidas
+            $planWidgetsMap = [];
+            if ($planConfig && isset($planConfig->widgets) && is_array($planConfig->widgets)) {
+                foreach ($planConfig->widgets as $planWidget) {
+                    $planWidgetsMap[$planWidget['widgetName'] ?? ''] = $planWidget;
+                }
             }
-        }
 
-        // Preparar los datos de configuración manteniendo el orden y validar según plan
-        $configurationData = [];
-        foreach ($request->input('configuration', []) as $widget) {
-            $widgetName = $widget['widgetName'] ?? '';
-            
-            // Validar si el widget está restringido para este plan (desde MongoDB)
-            $planWidget = $planWidgetsMap[$widgetName] ?? null;
-            $isRestricted = $planWidget && isset($planWidget['planRestricted']) && $planWidget['planRestricted'] === true;
-            
-            $widgetData = [
-                'widgetName' => $widgetName
-            ];
-            
-            // Agregar filters solo si existen y no están vacíos
-            if (isset($widget['filters']) && is_array($widget['filters']) && !empty($widget['filters'])) {
-                $widgetData['filters'] = $widget['filters'];
-            }
-            
-            // Agregar grid solo si existe y tiene las propiedades necesarias
-            if (isset($widget['grid']) && is_array($widget['grid']) && !empty($widget['grid'])) {
-                $gridData = [];
-                if (isset($widget['grid']['row'])) {
-                    $gridData['row'] = (int) $widget['grid']['row'];
-                }
-                if (isset($widget['grid']['col'])) {
-                    $gridData['col'] = (int) $widget['grid']['col'];
-                }
-                if (isset($widget['grid']['colSpan'])) {
-                    $gridData['colSpan'] = (int) $widget['grid']['colSpan'];
-                }
-                if (isset($widget['grid']['rowSpan'])) {
-                    $gridData['rowSpan'] = (int) $widget['grid']['rowSpan'];
+            // Preparar los datos de configuración manteniendo el orden y validar según plan
+            $configurationData = [];
+            foreach ($request->input('configuration', []) as $widget) {
+                $widgetName = $widget['widgetName'] ?? '';
+                
+                // Validar si el widget está restringido para este plan (desde MongoDB)
+                $planWidget = $planWidgetsMap[$widgetName] ?? null;
+                $isRestricted = $planWidget && isset($planWidget['planRestricted']) && $planWidget['planRestricted'] === true;
+                
+                $widgetData = [
+                    'widgetName' => $widgetName
+                ];
+                
+                // Agregar filters solo si existen y no están vacíos
+                if (isset($widget['filters']) && is_array($widget['filters']) && !empty($widget['filters'])) {
+                    $widgetData['filters'] = $widget['filters'];
                 }
                 
-                if (!empty($gridData)) {
-                    $widgetData['grid'] = $gridData;
+                // Agregar grid solo si existe y tiene las propiedades necesarias
+                if (isset($widget['grid']) && is_array($widget['grid']) && !empty($widget['grid'])) {
+                    $gridData = [];
+                    if (isset($widget['grid']['row'])) {
+                        $gridData['row'] = (int) $widget['grid']['row'];
+                    }
+                    if (isset($widget['grid']['col'])) {
+                        $gridData['col'] = (int) $widget['grid']['col'];
+                    }
+                    if (isset($widget['grid']['colSpan'])) {
+                        $gridData['colSpan'] = (int) $widget['grid']['colSpan'];
+                    }
+                    if (isset($widget['grid']['rowSpan'])) {
+                        $gridData['rowSpan'] = (int) $widget['grid']['rowSpan'];
+                    }
+                    
+                    if (!empty($gridData)) {
+                        $widgetData['grid'] = $gridData;
+                    }
                 }
+                
+                // Agregar planRestricted desde el request o desde el plan (no puede ser modificado por el usuario)
+                $widgetData['planRestricted'] = isset($widget['planRestricted']) ? (bool) $widget['planRestricted'] : ($planWidget['planRestricted'] ?? false);
+                
+                // Agregar isVisible: si planRestricted es true, forzar isVisible a false
+                // Si planRestricted es false, permitir que venga del request o del plan
+                if ($widgetData['planRestricted'] === true) {
+                    // Si está restringido, isVisible siempre debe ser false
+                    $widgetData['isVisible'] = false;
+                } else {
+                    // Si no está restringido, permitir que venga del request o del plan
+                    $widgetData['isVisible'] = isset($widget['isVisible']) ? (bool) $widget['isVisible'] : ($planWidget['isVisible'] ?? false);
+                }
+                
+                $configurationData[] = $widgetData;
             }
-            
-            // Agregar planRestricted desde el request o desde el plan (no puede ser modificado por el usuario)
-            $widgetData['planRestricted'] = isset($widget['planRestricted']) ? (bool) $widget['planRestricted'] : ($planWidget['planRestricted'] ?? false);
-            
-            // Agregar isVisible: si planRestricted es true, forzar isVisible a false
-            // Si planRestricted es false, permitir que venga del request o del plan
-            if ($widgetData['planRestricted'] === true) {
-                // Si está restringido, isVisible siempre debe ser false
-                $widgetData['isVisible'] = false;
-            } else {
-                // Si no está restringido, permitir que venga del request o del plan
-                $widgetData['isVisible'] = isset($widget['isVisible']) ? (bool) $widget['isVisible'] : ($planWidget['isVisible'] ?? false);
-            }
-            
-            $configurationData[] = $widgetData;
         }
 
         // Buscar configuración existente usando colección dinámica
@@ -499,7 +505,7 @@ class DashboardController extends Controller
                 $existingConfig->planId = $planId;
             }
             
-
+            
             $saved = $existingConfig->save();
         } else {
             // Crear nueva configuración (sin guardar country)
@@ -588,12 +594,12 @@ class DashboardController extends Controller
                         'widgetName' => $widget['widgetName'] ?? '',
                         'isVisible' => $widget['isVisible'] ?? false,
                         'planRestricted' => $widget['planRestricted'] ?? false,
-                    ];
-
+        ];
+        
                     // Agregar grid si existe
                     if (isset($widget['grid']) && is_array($widget['grid'])) {
                         $widgetData['grid'] = $widget['grid'];
-                    }
+                }
 
                     // Agregar filters solo si existen y no están vacíos
                     if (isset($widget['filters']) && is_array($widget['filters']) && !empty($widget['filters'])) {
@@ -640,13 +646,13 @@ class DashboardController extends Controller
             
             if (isset($widget['grid'])) {
                 $processedWidget['grid'] = $widget['grid'];
-            }
-            
+    }
+    
             // Solo incluir filters si existen y no están vacíos
             if (isset($widget['filters']) && is_array($widget['filters']) && !empty($widget['filters'])) {
                 $processedWidget['filters'] = $widget['filters'];
-            }
-            
+    }
+    
             // Agregar isVisible y planRestricted
             $processedWidget['isVisible'] = $widget['isVisible'] ?? false;
             $processedWidget['planRestricted'] = $widget['planRestricted'] ?? false;
