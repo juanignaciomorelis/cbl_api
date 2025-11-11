@@ -1441,8 +1441,8 @@ class DashboardRepository extends ClickHouseRepository
                     {user_id:UInt32} AS V_IDUsuario,
                     toDate('$fechaDesde') AS FechaDesde,
                     toDateTime('$fechaHasta') AS FechaHasta,
-                    [] AS V_Integraciones,
-                    1 AS V_EsApp,
+                    $integracionesStr AS V_Integraciones,
+                    $isApp AS V_EsApp,
                     (SELECT IDMonedaBase FROM MonedasDefecto WHERE IDUsuario = V_IDUsuario LIMIT 1) AS V_IDMonedaBase,
                     (SELECT IDMoneda FROM MonedasDefecto WHERE IDUsuario = V_IDUsuario LIMIT 1) AS V_IDMoneda
 
