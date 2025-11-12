@@ -142,8 +142,8 @@ class DashboardRepository extends ClickHouseRepository
                     ), 0) as y
                 FROM Comprobantes AS c
                 WHERE c.IDUsuario = V_IDUsuario
-                    AND c.FechaComprobante >= addMonths(toStartOfMonth(today('America/Argentina/Buenos_Aires')), -5)
-                    AND c.FechaComprobante <= toDateTime(concat(toString(toDate(now('America/Argentina/Buenos_Aires') - INTERVAL 1 DAY)), ' 23:59:59'))
+                    AND FechaEmision >= toDateTime(addMonths(toStartOfMonth(today('America/Argentina/Buenos_Aires')), -5))
+                    AND FechaEmision <= toDateTime(toStartOfDay(now('America/Argentina/Buenos_Aires')) - INTERVAL 1 SECOND)
                 GROUP BY formatDateTime(c.FechaComprobante, '%Y-%m')
                 ORDER BY x
             ";
@@ -181,7 +181,7 @@ class DashboardRepository extends ClickHouseRepository
                     ), 0) as y
                 FROM Compras AS c
                 WHERE c.IDUsuario = V_IDUsuario
-                    AND FechaEmision >= addMonths(toStartOfMonth(today('America/Argentina/Buenos_Aires')), -5)
+                    AND FechaEmision >= toDateTime(addMonths(toStartOfMonth(today('America/Argentina/Buenos_Aires')), -5))
                     AND FechaEmision <= toDateTime(concat(toString(toDate(now('America/Argentina/Buenos_Aires') - INTERVAL 1 DAY)), ' 23:59:59'))
                 GROUP BY formatDateTime(FechaEmision, '%Y-%m')
                 ORDER BY x
@@ -914,7 +914,7 @@ class DashboardRepository extends ClickHouseRepository
                 SELECT sum(pc.Saldo) as total FROM (
                     SELECT IDPersona, sum(Importe) AS Saldo
                     FROM PendientesCobro
-                    WHERE Fecha < toDate('$fechaHasta')
+                    WHERE Fecha < $fechaHasta
                         AND IDUsuario = {user_id:UInt32}
                     GROUP BY IDUsuario, IDPersona
                     HAVING sum(Importe) > 0.01 OR sum(Importe) < -0.01
