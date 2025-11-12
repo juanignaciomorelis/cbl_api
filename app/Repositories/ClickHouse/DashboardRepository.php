@@ -142,8 +142,8 @@ class DashboardRepository extends ClickHouseRepository
                     ), 0) as y
                 FROM Comprobantes AS c
                 WHERE c.IDUsuario = V_IDUsuario
-                    AND FechaEmision >= toDateTime(addMonths(toStartOfMonth(toDate(now('America/Argentina/Buenos_Aires'))), -5))
-                    AND FechaEmision <= toDateTime(toStartOfDay(now('America/Argentina/Buenos_Aires')) - INTERVAL 1 SECOND)
+                    AND FechaComprobante >= toDateTime(addMonths(toStartOfMonth(toDate(now('America/Argentina/Buenos_Aires'))), -5))
+                    AND FechaComprobante <= toDateTime(toStartOfDay(now('America/Argentina/Buenos_Aires')) - INTERVAL 1 SECOND)
                 GROUP BY formatDateTime(c.FechaComprobante, '%Y-%m')
                 ORDER BY x
             ";
