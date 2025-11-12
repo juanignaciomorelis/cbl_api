@@ -152,7 +152,6 @@ class ClickHouseRepository
             $rows = $result->rows();
             return $rows[0] ?? [];
         } catch (Exception $e) {
-            Log::error('Error obteniendo info de ClickHouse: ' . $e->getMessage());
             return [];
         }
     }
@@ -192,10 +191,6 @@ class ClickHouseRepository
             $rows = $result->rows();
             return isset($rows[0]['count']) && $rows[0]['count'] > 0;
         } catch (Exception $e) {
-            Log::error('Error verificando existencia de tabla en ClickHouse: ' . $e->getMessage(), [
-                'table' => $tableName,
-                'database' => $this->database
-            ]);
             return false;
         }
     }
