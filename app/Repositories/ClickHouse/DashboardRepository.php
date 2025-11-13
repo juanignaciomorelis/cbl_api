@@ -577,7 +577,7 @@ class DashboardRepository extends ClickHouseRepository
                     AND c.Saldo > 0
                     AND NOT has(NC, c.Tipo)
                     AND c.Fecha <= toDateTime(concat(toString(toDate(now('America/Argentina/Buenos_Aires') - INTERVAL 1 DAY)), ' 23:59:59'))
-                ORDER BY c.FechaPrimerVencimiento ASC
+                ORDER BY c.FechaPrimerVencimiento ASC, c.Fecha ASC
                 LIMIT {limit:UInt32};
             ";
 
