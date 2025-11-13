@@ -17,7 +17,7 @@ class ComprasRepository
     }
 
     public function getPendingBillsBuilder() {
-        return Compras::on($this->country)->with('persona')->where([
+        return Compras::on($this->country)->with(['persona', 'moneda.monedabase'])->where([
             ['IDUsuario', '=', $this->user_id], 
             ['Saldo', '>', 0], 
             ['Tipo', '!=', 'NCA'], 

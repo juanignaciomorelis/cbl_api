@@ -62,7 +62,6 @@ class DashboardService {
         $pendingBills->Items = array();
         $pendingBills->TotalItems = $results->count();
 
-        $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
         foreach ($results->orderBy('FechaPrimerVencimiento','ASC')->take(5)->get() as $factura) {
 
@@ -72,7 +71,10 @@ class DashboardService {
             $data->FechaPrimerVencimiento = date("Y-m-d", strtotime($factura->FechaPrimerVencimiento));
             $data->RazonSocial = strtoupper($factura->persona->NombreFantansia == "" ? $factura->persona->RazonSocial : $factura->persona->NombreFantansia);
             $data->Numero = "{$factura->Tipo} {$factura->NroFactura}";
-            $data->Currency = $currencySymbol;
+            $invoiceCurrencySymbol = isset($factura->moneda) && isset($factura->moneda->monedabase)
+                ? $factura->moneda->monedabase->CodigoMoneda
+                : $currencySymbol;
+            $data->Currency = $invoiceCurrencySymbol;
 
             $data->ImporteTotalNeto = $db_country == "cl" ? (float) round($factura->Saldo,0) : (float) round($factura->Saldo,2);
             array_push($pendingBills->Items, $data);

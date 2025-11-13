@@ -39,6 +39,7 @@ class ComprobantesRepository
         ".$condition."
         and FechaComprobante <= '$yesterday'
         and FechaComprobante >= '$startOfMonth'
+        and FechaAlta <= '$yesterday'
         GROUP BY CAST(FechaComprobante AS DATE);
          ";
 
@@ -261,6 +262,7 @@ class ComprobantesRepository
         WHERE IDUsuario = " . $this->user_id .  " 
         and FechaComprobante <= '$yesterday'
         and FechaComprobante >= '$start'
+        and FechaAlta <= '$yesterday'
          ";
 
        return DB::connection($this->country)->select($query);
@@ -444,6 +446,8 @@ class ComprobantesRepository
      * Obtener ranking de clientes
      */
     public function getCustomersRanking(int $IDMoneda, string $startDate, string $endDate, int $limit = 5) {
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));   
+        
         $query = "
         DECLARE @V_IDUsuario INT = $this->user_id;
         DECLARE @MonedaReporte NVARCHAR(10) = 'ARS';
@@ -487,6 +491,7 @@ class ComprobantesRepository
                 ON LEFT(c.Tipo,3) = nc.Tipo
             WHERE c.FechaComprobante >= @WeekStart 
             AND c.FechaComprobante <= @WeekEnd
+            AND c.FechaAlta <= '$yesterday'
             GROUP BY c.IDPersona, p.RazonSocial
         )
         SELECT TOP $limit *
@@ -495,27 +500,10 @@ class ComprobantesRepository
         ORDER BY ImporteTotal DESC, Cantidad DESC;
         ";
 
-
-
         try {
-            // Log de la consulta para debugging
-            \Log::info('ComprobantesRepository - getCustomersRanking query', [
-                'user_id' => $this->user_id,
-                'country' => $this->country,
-                'IDMoneda' => $IDMoneda,
-                'startDate' => $startDate,
-                'endDate' => $endDate,
-                'limit' => $limit
-            ]);
-            
-            $result = DB::connection($this->country)->select($query);
-            
-            \Log::info('ComprobantesRepository - getCustomersRanking result', [
-                'user_id' => $this->user_id,
-                'result_count' => count($result),
-                'result' => $result
-            ]);
 
+            $result = DB::connection($this->country)->select($query);
+    
             return $result;
         } catch (\Exception $e) {
             \Log::error('Error en getCustomersRanking: ' . $e->getMessage());

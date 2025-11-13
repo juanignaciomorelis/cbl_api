@@ -62,7 +62,7 @@ class ClickHouseService
     {
         try {
             // Validar país válido
-            $validCountries = ['ar', 'mx', 'co', 'cl', 'pe', 'uy', 'py'];
+            $validCountries = ['ar', 'cl', 'uy', 'py'];
             if (!in_array($dbCountry, $validCountries)) {
                 $dbCountry = 'ar';
             }
@@ -118,7 +118,7 @@ class ClickHouseService
     {
         try {
             // Validar país válido
-            $validCountries = ['ar', 'mx', 'co', 'cl', 'pe', 'uy'];
+            $validCountries = ['ar', 'cl', 'uy', 'py'];
             if (!in_array($dbCountry, $validCountries)) {
                 $dbCountry = 'ar';
             }
@@ -150,7 +150,7 @@ class ClickHouseService
     {
         try {
             // Validar país válido
-            $validCountries = ['ar', 'mx', 'co', 'cl', 'pe', 'uy'];
+            $validCountries = ['ar', 'cl', 'uy', 'py'];
             if (!in_array($dbCountry, $validCountries)) {
                 $dbCountry = 'ar';
             }
@@ -186,7 +186,7 @@ class ClickHouseService
     {
         try {
             // Validar país válido
-            $validCountries = ['ar', 'mx', 'co', 'cl', 'pe', 'uy'];
+            $validCountries = ['ar', 'cl', 'uy', 'py'];
             if (!in_array($dbCountry, $validCountries)) {
                 $dbCountry = 'ar';
             }
@@ -226,7 +226,7 @@ class ClickHouseService
     {
         try {
             // Validar país válido
-            $validCountries = ['ar', 'mx', 'co', 'cl', 'pe', 'uy'];
+            $validCountries = ['ar', 'cl', 'uy', 'py'];
             if (!in_array($dbCountry, $validCountries)) {
                 $dbCountry = 'ar';
             }
@@ -267,7 +267,7 @@ class ClickHouseService
     {
         try {
             // Validar país válido
-            $validCountries = ['ar', 'mx', 'co', 'cl', 'pe', 'uy'];
+            $validCountries = ['ar', 'cl', 'uy', 'py'];
             if (!in_array($dbCountry, $validCountries)) {
                 $dbCountry = 'ar';
             }
@@ -311,7 +311,7 @@ class ClickHouseService
     {
         try {
             // Validar país válido
-            $validCountries = ['ar', 'mx', 'co', 'cl', 'pe', 'uy'];
+            $validCountries = ['ar', 'cl', 'uy', 'py'];
             if (!in_array($dbCountry, $validCountries)) {
                 $dbCountry = 'ar';
             }
