@@ -115,7 +115,6 @@ class DashboardRepository extends ClickHouseRepository
                 ]
             ];
         } catch (ContabiliumException $e) {
-            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
             throw $e;
         } catch (\Exception $e) {
             throw new ContabiliumException('SALES_VS_BUYS_ERROR');
@@ -143,8 +142,8 @@ class DashboardRepository extends ClickHouseRepository
                     ), 0) as y
                 FROM Comprobantes AS c
                 WHERE c.IDUsuario = V_IDUsuario
-                    AND c.FechaComprobante >= addMonths(toStartOfMonth(today()), -5)
-                    AND c.FechaComprobante <= toDateTime(concat(toString(toDate(now() - INTERVAL 1 DAY)), ' 23:59:59'))
+                    AND FechaComprobante >= toDateTime(addMonths(toStartOfMonth(toDate(now('America/Argentina/Buenos_Aires'))), -5))
+                    AND FechaComprobante <= toDateTime(toStartOfDay(now('America/Argentina/Buenos_Aires')) - INTERVAL 1 SECOND)
                 GROUP BY formatDateTime(c.FechaComprobante, '%Y-%m')
                 ORDER BY x
             ";
@@ -157,7 +156,6 @@ class DashboardRepository extends ClickHouseRepository
 
             return is_array($result) ? $result : [];
         } catch (\Exception $e) {
-            \Log::error('Error en getSalesDataForSixMonths: ' . $e->getMessage(), ['user_id' => $userId]);
             return [];
         }
     }
@@ -183,8 +181,8 @@ class DashboardRepository extends ClickHouseRepository
                     ), 0) as y
                 FROM Compras AS c
                 WHERE c.IDUsuario = V_IDUsuario
-                    AND FechaEmision >= addMonths(toStartOfMonth(today()), -5)
-                    AND FechaEmision <= toDateTime(concat(toString(toDate(now() - INTERVAL 1 DAY)), ' 23:59:59'))
+                    AND FechaEmision >= toDateTime(addMonths(toStartOfMonth(toDate(now('America/Argentina/Buenos_Aires'))), -5))
+                    AND FechaEmision <= toDateTime(toStartOfDay(now('America/Argentina/Buenos_Aires')) - INTERVAL 1 SECOND)
                 GROUP BY formatDateTime(FechaEmision, '%Y-%m')
                 ORDER BY x
             ";
@@ -197,7 +195,6 @@ class DashboardRepository extends ClickHouseRepository
 
             return is_array($result) ? $result : [];
         } catch (\Exception $e) {
-            \Log::error('Error en getBuysDataForSixMonths: ' . $e->getMessage(), ['user_id' => $userId]);
             return [];
         }
     }
@@ -278,8 +275,8 @@ class DashboardRepository extends ClickHouseRepository
                 WITH
                     ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
                     {user_id:UInt32}  AS V_IDUsuario, 
-                    toDateTime('$periodStart') AS period_start,
-                    toDateTime('$periodEnd') AS period_end,
+                    toDateTime('$periodStart','America/Argentina/Buenos_Aires') AS period_start,
+                    toDateTime('$periodEnd','America/Argentina/Buenos_Aires') AS period_end,
                     'ARS' AS MonedaReporte
                 SELECT
                     c.IDPersona,
@@ -368,7 +365,6 @@ class DashboardRepository extends ClickHouseRepository
             ];
 
         } catch (ContabiliumException $e) {
-            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
             throw $e;
         } catch (\Exception $e) {
             throw new ContabiliumException('CUSTOMERS_RANKING_ERROR');
@@ -466,7 +462,6 @@ class DashboardRepository extends ClickHouseRepository
             return $moneda;
 
         } catch (ContabiliumException $e) {
-            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
             throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('USER_CURRENCY_ERROR');
@@ -489,12 +484,12 @@ class DashboardRepository extends ClickHouseRepository
                     {user_id:UInt32} AS V_IDUsuario,         
                     1 AS MonedaReporte          
                 SELECT
-                    COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(now())
-                                                AND c.FechaComprobante <= toDateTime(concat(toString(toDate(now() - INTERVAL 1 DAY)), ' 23:59:59'))), 0) AS total_mes_actual,
-                    COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(addMonths(now(), -1))
-                                                AND c.FechaComprobante < toStartOfMonth(now())), 0) AS total_mes_anterior,
-                    COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfYear(now())
-                                                AND c.FechaComprobante <= toDateTime(concat(toString(toDate(now() - INTERVAL 1 DAY)), ' 23:59:59'))), 0) AS total_anio_actual
+                    COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(now('America/Argentina/Buenos_Aires'))
+                                                AND c.FechaComprobante <= toDateTime(concat(toString(toDate(now('America/Argentina/Buenos_Aires') - INTERVAL 1 DAY)), ' 23:59:59'))), 0) AS total_mes_actual,
+                    COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(addMonths(now('America/Argentina/Buenos_Aires'), -1))
+                                                AND c.FechaComprobante < toStartOfMonth(now('America/Argentina/Buenos_Aires'))), 0) AS total_mes_anterior,
+                    COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfYear(now('America/Argentina/Buenos_Aires'))
+                                                AND c.FechaComprobante <= toDateTime(concat(toString(toDate(now('America/Argentina/Buenos_Aires') - INTERVAL 1 DAY)), ' 23:59:59'))), 0) AS total_anio_actual
                 FROM (
                     SELECT 
                         c.FechaComprobante,
@@ -540,7 +535,6 @@ class DashboardRepository extends ClickHouseRepository
             ];
 
         } catch (ContabiliumException $e) {
-            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
             throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('SALES_DATA_ERROR');
@@ -582,8 +576,8 @@ class DashboardRepository extends ClickHouseRepository
                 WHERE c.IDUsuario = V_IDUsuario 
                     AND c.Saldo > 0
                     AND NOT has(NC, c.Tipo)
-                    AND c.Fecha <= toDateTime(concat(toString(toDate(now() - INTERVAL 1 DAY)), ' 23:59:59'))
-                ORDER BY c.FechaPrimerVencimiento ASC
+                    AND c.Fecha <= toDateTime(concat(toString(toDate(now('America/Argentina/Buenos_Aires') - INTERVAL 1 DAY)), ' 23:59:59'))
+                ORDER BY c.FechaPrimerVencimiento ASC, c.Fecha ASC
                 LIMIT {limit:UInt32};
             ";
 
@@ -624,7 +618,6 @@ class DashboardRepository extends ClickHouseRepository
                 "TotalItems" => $this->countPendingBills($userId)
             ];
         } catch (ContabiliumException $e) {
-            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
             throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('PENDING_PAYMENTS_ERROR');
@@ -647,12 +640,12 @@ class DashboardRepository extends ClickHouseRepository
             // Calcular fechas según el parámetro currentMonth
             if ($currentMonth) {
                 // Mes actual - desde el primer día a las 00:00:00 hasta ayer a las 23:59:59
-                $fechaDesde = "toStartOfMonth(now())";
-                $fechaHasta = "toDateTime(concat(toString(toDate(now() - INTERVAL 1 DAY)), ' 23:59:59'))";
+                $fechaDesde = "toStartOfMonth(now('America/Argentina/Buenos_Aires'))";
+                $fechaHasta = "toDateTime(concat(toString(toDate(now('America/Argentina/Buenos_Aires') - INTERVAL 1 DAY)), ' 23:59:59'))";
             } else {
                 // Mes anterior - desde el primer día a las 00:00:00 hasta el último día a las 23:59:59
-                $fechaDesde = "toStartOfMonth(addMonths(now(), -1))";
-                $fechaHasta = "toDateTime(formatDateTime(toStartOfMonth(now()) - INTERVAL 1 SECOND, '%Y-%m-%d 23:59:59'))";
+                $fechaDesde = "toStartOfMonth(addMonths(now('America/Argentina/Buenos_Aires'), -1))";
+                $fechaHasta = "toDateTime(formatDateTime(toStartOfMonth(now('America/Argentina/Buenos_Aires')) - INTERVAL 1 SECOND, '%Y-%m-%d 23:59:59'))";
             }
 
             $query = "
@@ -789,7 +782,6 @@ class DashboardRepository extends ClickHouseRepository
             ];
 
         } catch (ContabiliumException $e) {
-            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
             throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('VAT_POSITION_ERROR');
@@ -810,12 +802,12 @@ class DashboardRepository extends ClickHouseRepository
                     ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
                     {user_id:UInt32} AS V_IDUsuario
                 SELECT
-                    COALESCE(SUM(total) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(now())
-                                                AND c.FechaComprobante <= toDateTime(concat(toString(toDate(now() - INTERVAL 1 DAY)), ' 23:59:59'))), 0) AS total_current_month,
-                    COALESCE(SUM(total) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(addMonths(now(), -1))
-                                                AND c.FechaComprobante < toStartOfMonth(now())), 0) AS total_last_month,
-                    COALESCE(SUM(total) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(addYears(now(), -1))
-                                                AND c.FechaComprobante < toStartOfMonth(addMonths(addYears(now(), -1), 1))), 0) AS total_same_month_last_year
+                    COALESCE(SUM(total) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(now('America/Argentina/Buenos_Aires'))
+                                                AND c.FechaComprobante <= toDateTime(concat(toString(toDate(now('America/Argentina/Buenos_Aires') - INTERVAL 1 DAY)), ' 23:59:59'))), 0) AS total_current_month,
+                    COALESCE(SUM(total) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(addMonths(now('America/Argentina/Buenos_Aires'), -1))
+                                                AND c.FechaComprobante < toStartOfMonth(now('America/Argentina/Buenos_Aires'))), 0) AS total_last_month,
+                    COALESCE(SUM(total) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(addYears(now('America/Argentina/Buenos_Aires'), -1))
+                                                AND c.FechaComprobante < toStartOfMonth(addMonths(addYears(now('America/Argentina/Buenos_Aires'), -1), 1))), 0) AS total_same_month_last_year
                 FROM (
                     SELECT 
                         c.FechaComprobante,
@@ -862,7 +854,6 @@ class DashboardRepository extends ClickHouseRepository
             ];
 
         } catch (ContabiliumException $e) {
-            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
             throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('UNITS_SOLD_ERROR');
@@ -917,13 +908,13 @@ class DashboardRepository extends ClickHouseRepository
     public function getPendingBills(int $userId): array
     {
         try {
-            $fechaHoy = date('Y-m-d H:i:s');
-
+            $fechaHasta = "toDateTime(concat(toString(toDate(now('America/Argentina/Buenos_Aires') - INTERVAL 1 DAY)), ' 23:59:59'))";
+            
             $pendingBillsQuery = "
                 SELECT sum(pc.Saldo) as total FROM (
                     SELECT IDPersona, sum(Importe) AS Saldo
                     FROM PendientesCobro
-                    WHERE Fecha < toDate('$fechaHoy')
+                    WHERE Fecha < $fechaHasta
                         AND IDUsuario = {user_id:UInt32}
                     GROUP BY IDUsuario, IDPersona
                     HAVING sum(Importe) > 0.01 OR sum(Importe) < -0.01
@@ -954,7 +945,6 @@ class DashboardRepository extends ClickHouseRepository
             ];
 
         } catch (ContabiliumException $e) {
-            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
             throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('PENDING_BILLS_ERROR');
@@ -1024,7 +1014,6 @@ class DashboardRepository extends ClickHouseRepository
             ];
 
         } catch (ContabiliumException $e) {
-            // Permitir que las ContabiliumException se propaguen (especialmente DASHBOARD_NOT_AVAILABLE)
             throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('LAST_UPDATE_ERROR');
