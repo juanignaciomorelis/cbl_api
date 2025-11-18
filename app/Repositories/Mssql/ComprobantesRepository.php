@@ -541,7 +541,8 @@ class ComprobantesRepository
         )
         SELECT TOP $limit *
         FROM Totales
-        WHERE ImporteTotal <> 0
+        WHERE ImporteTotal > 0
+        AND Cantidad > 0
         ORDER BY ImporteTotal DESC, Cantidad DESC;
         ";
 
