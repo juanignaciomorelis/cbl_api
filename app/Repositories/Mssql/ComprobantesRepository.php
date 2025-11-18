@@ -489,7 +489,7 @@ class ComprobantesRepository
         
         $query = "
         DECLARE @V_IDUsuario INT = $this->user_id;
-        DECLARE @MonedaReporte NVARCHAR(10) = $monedaReporte;
+        DECLARE @MonedaReporte NVARCHAR(10) = '$monedaReporte';
         DECLARE @WeekStart DATE = '$startDate';
         DECLARE @WeekEnd DATE = '$endDate';
 
@@ -509,8 +509,8 @@ class ComprobantesRepository
                         ELSE -1
                       END
                     * CASE
-                        WHEN @MonedaReporte = $monedaReporte AND ISNULL(mb.CodigoISO,$monedaReporte) <> $monedaReporte THEN ISNULL(c.TipoDeCambio,1)
-                        WHEN @MonedaReporte <> $monedaReporte AND ISNULL(mb.CodigoISO,$monedaReporte) = $monedaReporte THEN 1 / NULLIF(ISNULL(c.TipoDeCambio,1),0)
+                        WHEN @MonedaReporte = '$monedaReporte' AND ISNULL(mb.CodigoISO,'$monedaReporte') <> '$monedaReporte' THEN ISNULL(c.TipoDeCambio,1)
+                        WHEN @MonedaReporte <> '$monedaReporte' AND ISNULL(mb.CodigoISO,'$monedaReporte') = '$monedaReporte' THEN 1 / NULLIF(ISNULL(c.TipoDeCambio,1),0)
                         ELSE 1
                       END
                 ) AS ImporteTotal,
