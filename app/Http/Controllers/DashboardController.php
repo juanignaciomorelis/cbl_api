@@ -316,12 +316,6 @@ class DashboardController extends Controller
                         $canSaveConfig = $this->canSaveConfiguration($planId);
                     }
                 } catch (\Exception $e) {
-                    \Log::warning('Error al obtener canSaveConfiguration del plan', [
-                        'planId' => $planId,
-                        'country' => $country,
-                        'error' => $e->getMessage()
-                    ]);
-                    // Fallback en caso de error
                     $canSaveConfig = $this->canSaveConfiguration($planId);
                 }
             }
@@ -348,6 +342,7 @@ class DashboardController extends Controller
                 
         // Procesar configuración para la respuesta (siempre se procesa igual)
         $processedConfiguration = $this->processConfigurationForResponse($configuration->configuration ?? []);
+        $processedConfiguration = $this->sortWidgetsByPlanRestriction($processedConfiguration);
         
         $responseData = [
             'configuration' => $processedConfiguration
@@ -661,6 +656,34 @@ class DashboardController extends Controller
         }
         
         return $processedConfiguration;
+    }
+
+    /**
+     * Reordena los widgets colocando los planRestricted al final
+     *
+     * @param array $widgets
+     * @return array
+     */
+    private function sortWidgetsByPlanRestriction(array $widgets): array
+    {
+        if (empty($widgets)) {
+            return $widgets;
+        }
+
+        $unrestrictedWidgets = [];
+        $restrictedWidgets = [];
+
+        foreach ($widgets as $widget) {
+            $isRestricted = (bool)($widget['planRestricted'] ?? false);
+            if ($isRestricted) {
+                $restrictedWidgets[] = $widget;
+                continue;
+            }
+
+            $unrestrictedWidgets[] = $widget;
+        }
+
+        return array_merge($unrestrictedWidgets, $restrictedWidgets);
     }
     
     /**
