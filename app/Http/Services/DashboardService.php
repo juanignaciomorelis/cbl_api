@@ -996,16 +996,16 @@ class DashboardService {
                         $debitoFiscal = $sumatoria;
                         break;
                     case 'Crédito fiscal':
-                        $creditoFiscal = abs($sumatoria);
+                        $creditoFiscal = $sumatoria;
                         break;
                     case 'Percepciones de IVA':
-                        $percepcionesIva = abs($sumatoria);
+                        $percepcionesIva = $sumatoria;
                         break;
                     case 'Retenciones de IVA':
-                        $retencionesIva = abs($sumatoria);
+                        $retencionesIva = $sumatoria;
                         break;
                     case 'PosicionIVA':
-                        $posicionIva = abs($sumatoria);
+                        $posicionIva = $sumatoria;
                         break;
                 }
             }

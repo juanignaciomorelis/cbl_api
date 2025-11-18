@@ -303,7 +303,11 @@ class DashboardRepository extends ClickHouseRepository
                             else 1
                         end
                     ) AS ImporteTotal,
-                     sum(toDecimal64(cd.Cantidad, 2)) AS Cantidad
+                     sum(multiIf(
+                                NOT has(NC, c.Tipo), cd.Cantidad,
+                                has(NC, c.Tipo), -cd.Cantidad,
+                                0
+                            )) AS Cantidad
                 FROM ComprobantesDetalle AS cd
                 JOIN Comprobantes AS c 
                     ON cd.IDComprobante = c.IDComprobante
