@@ -13,6 +13,34 @@ class DashboardRepository extends ClickHouseRepository
         parent::__construct($database);
     }
 
+    /**
+     * Preparar query reemplazando nombres de tabla según validación
+     *
+     * @param string $query
+     * @param array $tableNames Array de nombres de tabla a validar
+     * @return string Query con nombres de tabla reemplazados
+     * @throws ContabiliumException
+     */
+    private function prepareQuery(string $query, array $tableNames): string
+    {
+        // Validar todas las tablas y obtener el mapeo
+        $tableMap = $this->validateTables($tableNames);
+        
+        // Reemplazar cada tabla en la query
+        $preparedQuery = $query;
+        foreach ($tableMap as $originalTable => $replacementTable) {
+            if ($originalTable !== $replacementTable) {
+                // Reemplazo directo respetando límites de palabras para evitar reemplazos parciales
+                $preparedQuery = preg_replace(
+                    '/\b' . preg_quote($originalTable, '/') . '\b/',
+                    $replacementTable,
+                    $preparedQuery
+                );
+            }
+        }
+        
+        return $preparedQuery;
+    }
 
     /**
      * Contar total de facturas pendientes de pago
@@ -29,6 +57,8 @@ class DashboardRepository extends ClickHouseRepository
             AND Saldo > 0
             AND Tipo NOT IN ('NCA', 'NCB', 'NCC', 'NCM', 'NCE', 'NCT')
         ";
+
+        $query = $this->prepareQuery($query, ['Compras']);
 
         $result = $this->select($query, [
             'user_id' => $userId
@@ -96,6 +126,8 @@ class DashboardRepository extends ClickHouseRepository
                     "Currency" => $currency->curencySymbol
                 ]
             ];
+        } catch (ContabiliumException $e) {
+            throw $e;
         } catch (\Exception $e) {
             throw new ContabiliumException('SALES_VS_BUYS_ERROR');
         }
@@ -132,11 +164,13 @@ class DashboardRepository extends ClickHouseRepository
                     ), 0) as y
                 FROM Comprobantes AS c
                 WHERE c.IDUsuario = V_IDUsuario
-                    AND c.FechaComprobante >= period_start
-                    AND c.FechaComprobante <= period_end
+                    AND FechaComprobante >= toDateTime(addMonths(toStartOfMonth(toDate(now('America/Argentina/Buenos_Aires'))), -5))
+                    AND FechaComprobante <= toDateTime(toStartOfDay(now('America/Argentina/Buenos_Aires')) - INTERVAL 1 SECOND)
                 GROUP BY formatDateTime(c.FechaComprobante, '%Y-%m')
                 ORDER BY x
             ";
+
+            $salesQuery = $this->prepareQuery($salesQuery, ['Comprobantes']);
 
             $result = $this->select($salesQuery, [
                 'user_id' => $userId
@@ -144,7 +178,6 @@ class DashboardRepository extends ClickHouseRepository
 
             return is_array($result) ? $result : [];
         } catch (\Exception $e) {
-            \Log::error('Error en getSalesDataForPeriod: ' . $e->getMessage(), ['user_id' => $userId]);
             return [];
         }
     }
@@ -376,11 +409,13 @@ class DashboardRepository extends ClickHouseRepository
                     ), 0) as y
                 FROM Compras AS c
                 WHERE c.IDUsuario = V_IDUsuario
-                    AND FechaEmision >= period_start
-                    AND FechaEmision <= period_end
+                    AND FechaEmision >= toDateTime(addMonths(toStartOfMonth(toDate(now('America/Argentina/Buenos_Aires'))), -5))
+                    AND FechaEmision <= toDateTime(toStartOfDay(now('America/Argentina/Buenos_Aires')) - INTERVAL 1 SECOND)
                 GROUP BY formatDateTime(FechaEmision, '%Y-%m')
                 ORDER BY x
             ";
+
+            $buysQuery = $this->prepareQuery($buysQuery, ['Compras']);
 
             $result = $this->select($buysQuery, [
                 'user_id' => $userId
@@ -388,7 +423,6 @@ class DashboardRepository extends ClickHouseRepository
 
             return is_array($result) ? $result : [];
         } catch (\Exception $e) {
-            \Log::error('Error en getBuysDataForPeriod: ' . $e->getMessage(), ['user_id' => $userId]);
             return [];
         }
     }
@@ -637,8 +671,8 @@ class DashboardRepository extends ClickHouseRepository
                 WITH
                     ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
                     {user_id:UInt32}  AS V_IDUsuario, 
-                    toDateTime('$periodStart') AS period_start,
-                    toDateTime('$periodEnd') AS period_end,
+                    toDateTime('$periodStart','America/Argentina/Buenos_Aires') AS period_start,
+                    toDateTime('$periodEnd','America/Argentina/Buenos_Aires') AS period_end,
                     'ARS' AS MonedaReporte
                 SELECT
                     c.IDPersona,
@@ -665,7 +699,11 @@ class DashboardRepository extends ClickHouseRepository
                             else 1
                         end
                     ) AS ImporteTotal,
-                    sum(cd.Cantidad) AS Cantidad
+                     sum(multiIf(
+                                NOT has(NC, c.Tipo), cd.Cantidad,
+                                has(NC, c.Tipo), -cd.Cantidad,
+                                0
+                            )) AS Cantidad
                 FROM ComprobantesDetalle AS cd
                 JOIN Comprobantes AS c 
                     ON cd.IDComprobante = c.IDComprobante
@@ -696,6 +734,14 @@ class DashboardRepository extends ClickHouseRepository
                 LIMIT {limit:UInt32};
             ";
 
+            $rankingQuery = $this->prepareQuery($rankingQuery, [
+                'ComprobantesDetalle',
+                'Comprobantes',
+                'Monedas',
+                'MonedasBase',
+                'Personas'
+            ]);
+
             $result = $this->select($rankingQuery, [
                 'user_id' => $userId,
                 'limit' => $limit
@@ -706,7 +752,7 @@ class DashboardRepository extends ClickHouseRepository
                 $formattedResult[] = [
                     'customer' => (string) $row['RazonSocial'],
                     'total' => (float) round($row['ImporteTotal'], 6),
-                    'totalProduct' => (int) $row['Cantidad']
+                    'totalProduct' => (float) round($row['Cantidad'], 2)
                 ];
             }
 
@@ -718,6 +764,8 @@ class DashboardRepository extends ClickHouseRepository
                 'dateRange' => $dateRange
             ];
 
+        } catch (ContabiliumException $e) {
+            throw $e;
         } catch (\Exception $e) {
             throw new ContabiliumException('CUSTOMERS_RANKING_ERROR');
         }
@@ -793,6 +841,8 @@ class DashboardRepository extends ClickHouseRepository
                 WHERE md.IDUsuario = {user_id:UInt32}
             ";
 
+            $currencyQuery = $this->prepareQuery($currencyQuery, ['MonedasDefecto']);
+
             $currencyResult = $this->select($currencyQuery, [
                 'user_id' => $userId
             ]);
@@ -811,6 +861,8 @@ class DashboardRepository extends ClickHouseRepository
 
             return $moneda;
 
+        } catch (ContabiliumException $e) {
+            throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('USER_CURRENCY_ERROR');
         }
@@ -832,12 +884,12 @@ class DashboardRepository extends ClickHouseRepository
                     {user_id:UInt32} AS V_IDUsuario,         
                     1 AS MonedaReporte          
                 SELECT
-                    COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(now())
-                                                AND c.FechaComprobante < toStartOfMonth(addMonths(now(), 1))), 0) AS total_mes_actual,
-                    COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(addMonths(now(), -1))
-                                                AND c.FechaComprobante < toStartOfMonth(now())), 0) AS total_mes_anterior,
-                    COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfYear(now())
-                                                AND c.FechaComprobante < toStartOfYear(addYears(now(), 1))), 0) AS total_anio_actual
+                    COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(now('America/Argentina/Buenos_Aires'))
+                                                AND c.FechaComprobante <= toDateTime(concat(toString(toDate(now('America/Argentina/Buenos_Aires') - INTERVAL 1 DAY)), ' 23:59:59'))), 0) AS total_mes_actual,
+                    COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(addMonths(now('America/Argentina/Buenos_Aires'), -1))
+                                                AND c.FechaComprobante < toStartOfMonth(now('America/Argentina/Buenos_Aires'))), 0) AS total_mes_anterior,
+                    COALESCE(SUM(monto) FILTER (WHERE c.FechaComprobante >= toStartOfYear(now('America/Argentina/Buenos_Aires'))
+                                                AND c.FechaComprobante <= toDateTime(concat(toString(toDate(now('America/Argentina/Buenos_Aires') - INTERVAL 1 DAY)), ' 23:59:59'))), 0) AS total_anio_actual
                 FROM (
                     SELECT 
                         c.FechaComprobante,
@@ -856,6 +908,8 @@ class DashboardRepository extends ClickHouseRepository
                     WHERE c.IDUsuario = V_IDUsuario
                 ) c;
             ";
+
+            $query = $this->prepareQuery($query, ['Comprobantes', 'MonedasDefecto']);
 
             $result = $this->select($query, [
                 'user_id' => $userId,
@@ -880,6 +934,8 @@ class DashboardRepository extends ClickHouseRepository
                 "variation" => round($variation, 2)
             ];
 
+        } catch (ContabiliumException $e) {
+            throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('SALES_DATA_ERROR');
         }
@@ -920,9 +976,12 @@ class DashboardRepository extends ClickHouseRepository
                 WHERE c.IDUsuario = V_IDUsuario 
                     AND c.Saldo > 0
                     AND NOT has(NC, c.Tipo)
-                ORDER BY c.FechaPrimerVencimiento ASC
+                    AND c.Fecha <= toDateTime(concat(toString(toDate(now('America/Argentina/Buenos_Aires') - INTERVAL 1 DAY)), ' 23:59:59'))
+                ORDER BY c.FechaPrimerVencimiento ASC, c.Fecha ASC
                 LIMIT {limit:UInt32};
             ";
+
+            $query = $this->prepareQuery($query, ['Compras', 'Personas', 'Monedas', 'MonedasBase']);
 
             $items = $this->select($query, [
                 'user_id' => $userId,
@@ -931,10 +990,21 @@ class DashboardRepository extends ClickHouseRepository
             
             $formattedResult = [];
             foreach ($items as $row) {
+                $date = $row['Fecha'] ?? '';
+                $expirationDate = $row['FechaPrimerVencimiento'] ?? '';
+                
+                // Si viene como datetime, extraer solo la parte de la fecha (Y-m-d)
+                if (is_string($date) && strlen($date) > 10) {
+                    $date = substr($date, 0, 10);
+                }
+                if (is_string($expirationDate) && strlen($expirationDate) > 10) {
+                    $expirationDate = substr($expirationDate, 0, 10);
+                }
+                
                 $formattedResult[] = [
                     'id' => $row['IDCompra'],
-                    'date' => date("Y-m-d", strtotime($row['Fecha'])),
-                    'expirationDate' => date("Y-m-d", strtotime($row['FechaPrimerVencimiento'])),
+                    'date' => $date,
+                    'expirationDate' => $expirationDate,
                     'socialReason' => $row['RazonSocial'],
                     'number' => "{$row['Tipo']} {$row['NroFactura']}",
                     'currencySymbol' => $row['CodigoMoneda'],
@@ -947,6 +1017,8 @@ class DashboardRepository extends ClickHouseRepository
                 "Items" => $formattedResult,
                 "TotalItems" => $this->countPendingBills($userId)
             ];
+        } catch (ContabiliumException $e) {
+            throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('PENDING_PAYMENTS_ERROR');
         }
@@ -967,13 +1039,13 @@ class DashboardRepository extends ClickHouseRepository
         try {
             // Calcular fechas según el parámetro currentMonth
             if ($currentMonth) {
-                // Mes actual - desde el primer día a las 00:00:00 hasta el último día a las 23:59:59
-                $fechaDesde = "toStartOfMonth(now())";
-                $fechaHasta = "toDateTime(formatDateTime(toStartOfMonth(addMonths(now(), 1)) - INTERVAL 1 SECOND, '%Y-%m-%d 23:59:59'))";
+                // Mes actual - desde el primer día a las 00:00:00 hasta ayer a las 23:59:59
+                $fechaDesde = "toStartOfMonth(now('America/Argentina/Buenos_Aires'))";
+                $fechaHasta = "toDateTime(concat(toString(toDate(now('America/Argentina/Buenos_Aires') - INTERVAL 1 DAY)), ' 23:59:59'))";
             } else {
                 // Mes anterior - desde el primer día a las 00:00:00 hasta el último día a las 23:59:59
-                $fechaDesde = "toStartOfMonth(addMonths(now(), -1))";
-                $fechaHasta = "toDateTime(formatDateTime(toStartOfMonth(now()) - INTERVAL 1 SECOND, '%Y-%m-%d 23:59:59'))";
+                $fechaDesde = "toStartOfMonth(addMonths(now('America/Argentina/Buenos_Aires'), -1))";
+                $fechaHasta = "toDateTime(formatDateTime(toStartOfMonth(now('America/Argentina/Buenos_Aires')) - INTERVAL 1 SECOND, '%Y-%m-%d 23:59:59'))";
             }
 
             $query = "
@@ -1073,6 +1145,15 @@ class DashboardRepository extends ClickHouseRepository
                     (SELECT Valor FROM RetencionesIVA) AS PosicionIVA;
             ";
 
+            $query = $this->prepareQuery($query, [
+                'Comprobantes',
+                'ComprobantesDetalle',
+                'MonedasDefecto',
+                'Compras',
+                'Cobranzas',
+                'CobranzasRetenciones'
+            ]);
+
             $result = $this->select($query, [
                 'user_id' => $userId
             ]);
@@ -1100,8 +1181,9 @@ class DashboardRepository extends ClickHouseRepository
                 "totalVat" => $posicionIVA        // Posición total de IVA
             ];
 
+        } catch (ContabiliumException $e) {
+            throw $e;
         } catch (Exception $e) {
-
             throw new ContabiliumException('VAT_POSITION_ERROR');
         }
     }
@@ -1120,12 +1202,12 @@ class DashboardRepository extends ClickHouseRepository
                     ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
                     {user_id:UInt32} AS V_IDUsuario
                 SELECT
-                    COALESCE(SUM(total) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(now())
-                                                AND c.FechaComprobante < toStartOfMonth(addMonths(now(), 1))), 0) AS total_current_month,
-                    COALESCE(SUM(total) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(addMonths(now(), -1))
-                                                AND c.FechaComprobante < toStartOfMonth(now())), 0) AS total_last_month,
-                    COALESCE(SUM(total) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(addYears(now(), -1))
-                                                AND c.FechaComprobante < toStartOfMonth(addMonths(addYears(now(), -1), 1))), 0) AS total_same_month_last_year
+                    COALESCE(SUM(total) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(now('America/Argentina/Buenos_Aires'))
+                                                AND c.FechaComprobante <= toDateTime(concat(toString(toDate(now('America/Argentina/Buenos_Aires') - INTERVAL 1 DAY)), ' 23:59:59'))), 0) AS total_current_month,
+                    COALESCE(SUM(total) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(addMonths(now('America/Argentina/Buenos_Aires'), -1))
+                                                AND c.FechaComprobante < toStartOfMonth(now('America/Argentina/Buenos_Aires'))), 0) AS total_last_month,
+                    COALESCE(SUM(total) FILTER (WHERE c.FechaComprobante >= toStartOfMonth(addYears(now('America/Argentina/Buenos_Aires'), -1))
+                                                AND c.FechaComprobante < toStartOfMonth(addMonths(addYears(now('America/Argentina/Buenos_Aires'), -1), 1))), 0) AS total_same_month_last_year
                 FROM (
                     SELECT 
                         c.FechaComprobante,
@@ -1146,6 +1228,8 @@ class DashboardRepository extends ClickHouseRepository
                     GROUP BY c.FechaComprobante
                 ) c;
             ";
+
+            $query = $this->prepareQuery($query, ['Comprobantes', 'ComprobantesDetalle']);
 
             $result = $this->select($query, [
                 'user_id' => $userId
@@ -1169,6 +1253,8 @@ class DashboardRepository extends ClickHouseRepository
                 "variation" => round($variation, 2)
             ];
 
+        } catch (ContabiliumException $e) {
+            throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('UNITS_SOLD_ERROR');
         }
@@ -1222,18 +1308,20 @@ class DashboardRepository extends ClickHouseRepository
     public function getPendingBills(int $userId): array
     {
         try {
-            $fechaHoy = date('Y-m-d H:i:s');
-
+            $fechaHasta = "toDateTime(concat(toString(toDate(now('America/Argentina/Buenos_Aires') - INTERVAL 1 DAY)), ' 23:59:59'))";
+            
             $pendingBillsQuery = "
                 SELECT sum(pc.Saldo) as total FROM (
                     SELECT IDPersona, sum(Importe) AS Saldo
                     FROM PendientesCobro
-                    WHERE Fecha < toDate('$fechaHoy')
+                    WHERE Fecha < $fechaHasta
                         AND IDUsuario = {user_id:UInt32}
                     GROUP BY IDUsuario, IDPersona
                     HAVING sum(Importe) > 0.01 OR sum(Importe) < -0.01
                 ) pc 
             ";
+
+            $pendingBillsQuery = $this->prepareQuery($pendingBillsQuery, ['PendientesCobro']);
 
             $result = $this->select($pendingBillsQuery, [
                 'user_id' => $userId
@@ -1259,6 +1347,8 @@ class DashboardRepository extends ClickHouseRepository
                 'creditBalance' => 50.5
             ];
 
+        } catch (ContabiliumException $e) {
+            throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('PENDING_BILLS_ERROR');
         }
@@ -1281,6 +1371,8 @@ class DashboardRepository extends ClickHouseRepository
                 ORDER BY FechaUltimaActualizacion DESC
                 LIMIT 1
             ";
+
+            $query = $this->prepareQuery($query, ['ultima_actualizacion_usuarios']);
 
             $result = $this->select($query, [
                 'user_id' => $userId
@@ -1324,6 +1416,8 @@ class DashboardRepository extends ClickHouseRepository
                 'lastUpdate' => $fechaFormateada
             ];
 
+        } catch (ContabiliumException $e) {
+            throw $e;
         } catch (Exception $e) {
             throw new ContabiliumException('LAST_UPDATE_ERROR');
         }

@@ -22,7 +22,7 @@ class UnitsSoldRequest extends FormRequest
         
         // Si es usuario adicional tipo B, debe tener el rol requerido
         if ($jwtDecode->is_additional && $jwtDecode->user_type === "B") {
-            if (!JWTAuth::hasRole([2])) { // ROL_CUSTOMERS_SALES
+            if (!JWTAuth::hasRole([2]) || !JWTAuth::hasRole([8]) || !JWTAuth::hasRole([4])) { 
                 throw new ContabiliumException('USER_NOT_ALLOWED');
             }
         }
