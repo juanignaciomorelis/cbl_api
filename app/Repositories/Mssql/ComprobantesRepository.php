@@ -39,6 +39,7 @@ class ComprobantesRepository
         ".$condition."
         and FechaComprobante <= '$yesterday'
         and FechaComprobante >= '$startOfMonth'
+        and FechaAlta <= '$yesterday'
         GROUP BY CAST(FechaComprobante AS DATE);
          ";
 
@@ -532,6 +533,7 @@ class ComprobantesRepository
         WHERE IDUsuario = " . $this->user_id .  " 
         and FechaComprobante <= '$yesterday'
         and FechaComprobante >= '$start'
+        and FechaAlta <= '$yesterday'
          ";
 
        return DB::connection($this->country)->select($query);
@@ -560,7 +562,12 @@ class ComprobantesRepository
         $query = "
         SELECT
             CAST(c.FechaComprobante AS DATE) Clave,
-            SUM(cd.Cantidad) as Total        
+            SUM(CASE 
+                WHEN SUBSTRING(Tipo,1,2) <> 'NC' 
+                    THEN cd.Cantidad 
+                    ELSE cd.Cantidad * -1 
+                END
+            ) AS Total         
         FROM 
             Comprobantes c (nolock)
             INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
@@ -585,7 +592,12 @@ class ComprobantesRepository
         
         $query = "
         SELECT
-            SUM(cd.Cantidad) as Total        
+            SUM(CASE 
+                WHEN SUBSTRING(Tipo,1,2) <> 'NC' 
+                    THEN cd.Cantidad 
+                    ELSE cd.Cantidad * -1 
+                END
+            ) AS Total  
         FROM 
             Comprobantes c (nolock)
             INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
@@ -612,7 +624,12 @@ class ComprobantesRepository
         $query = "
         SELECT
             CAST(c.FechaComprobante AS DATE) Clave,
-            SUM(cd.Cantidad) as Total        
+            SUM(CASE 
+                WHEN SUBSTRING(Tipo,1,2) <> 'NC' 
+                    THEN cd.Cantidad 
+                    ELSE cd.Cantidad * -1 
+                END
+            ) AS Total        
         FROM 
             Comprobantes c (nolock)
             INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
@@ -639,7 +656,12 @@ class ComprobantesRepository
         
         $query = "
         SELECT
-            SUM(cd.Cantidad) as Total        
+            SUM(CASE 
+                WHEN SUBSTRING(Tipo,1,2) <> 'NC' 
+                    THEN cd.Cantidad 
+                    ELSE cd.Cantidad * -1 
+                END
+            ) AS Total          
         FROM 
             Comprobantes c (nolock)
             INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
@@ -668,7 +690,12 @@ class ComprobantesRepository
         $query = "
         SELECT
             CAST(c.FechaComprobante AS DATE) Clave,
-            SUM(cd.Cantidad) as Total        
+            SUM(CASE 
+                WHEN SUBSTRING(Tipo,1,2) <> 'NC' 
+                    THEN cd.Cantidad 
+                    ELSE cd.Cantidad * -1 
+                END
+            ) AS Total          
         FROM 
             Comprobantes c (nolock)
             INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
@@ -696,7 +723,12 @@ class ComprobantesRepository
         
         $query = "
         SELECT
-            SUM(cd.Cantidad) as Total        
+            SUM(CASE 
+                WHEN SUBSTRING(Tipo,1,2) <> 'NC' 
+                    THEN cd.Cantidad 
+                    ELSE cd.Cantidad * -1 
+                END
+            ) AS Total          
         FROM 
             Comprobantes c (nolock)
             INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
@@ -715,9 +747,20 @@ class ComprobantesRepository
      * Obtener ranking de clientes
      */
     public function getCustomersRanking(int $IDMoneda, string $startDate, string $endDate, int $limit = 5) {
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday')); 
+        
+        $monedaReporte = 'CLP';
+        if ($this->country == 'cl') {
+            $monedaReporte = 'CLP';
+        } else if ($this->country == 'uy')  {
+            $monedaReporte = 'UYU';
+        } else if ($this->country == 'py')  {
+            $monedaReporte = 'GS';
+        }
+        
         $query = "
         DECLARE @V_IDUsuario INT = $this->user_id;
-        DECLARE @MonedaReporte NVARCHAR(10) = 'ARS';
+        DECLARE @MonedaReporte NVARCHAR(10) = $monedaReporte;
         DECLARE @WeekStart DATE = '$startDate';
         DECLARE @WeekEnd DATE = '$endDate';
 
@@ -732,16 +775,22 @@ class ComprobantesRepository
                 SUM(
                     CAST((cd.PrecioUnitario * (1 - (ISNULL(cd.Bonificacion, 0) / 100))) * cd.Cantidad AS DECIMAL(18,10))
                     * CASE 
-                        WHEN nc.Tipo IS NOT NULL THEN -1 
-                        ELSE 1 
+                        WHEN SUBSTRING(c.Tipo,1,2) <> 'NC' 
+                        THEN 1
+                        ELSE -1
                       END
                     * CASE
-                        WHEN @MonedaReporte = 'ARS' AND ISNULL(mb.CodigoISO,'ARS') <> 'ARS' THEN ISNULL(c.TipoDeCambio,1)
-                        WHEN @MonedaReporte <> 'ARS' AND ISNULL(mb.CodigoISO,'ARS') = 'ARS' THEN 1 / NULLIF(ISNULL(c.TipoDeCambio,1),0)
+                        WHEN @MonedaReporte = $monedaReporte AND ISNULL(mb.CodigoISO,$monedaReporte) <> $monedaReporte THEN ISNULL(c.TipoDeCambio,1)
+                        WHEN @MonedaReporte <> $monedaReporte AND ISNULL(mb.CodigoISO,$monedaReporte) = $monedaReporte THEN 1 / 
                         ELSE 1
                       END
                 ) AS ImporteTotal,
-                SUM(cd.Cantidad) AS Cantidad
+                SUM(CASE 
+                    WHEN SUBSTRING(c.Tipo,1,2) <> 'NC' 
+                        THEN cd.Cantidad 
+                        ELSE cd.Cantidad * -1 
+                    END
+                ) AS Cantidad
             FROM ComprobantesDetalle cd
             INNER JOIN Comprobantes c 
                 ON cd.IDComprobante = c.IDComprobante
@@ -758,11 +807,13 @@ class ComprobantesRepository
                 ON LEFT(c.Tipo,3) = nc.Tipo
             WHERE c.FechaComprobante >= @WeekStart 
             AND c.FechaComprobante <= @WeekEnd
+            AND c.FechaAlta <= '$yesterday'
             GROUP BY c.IDPersona, p.RazonSocial
         )
         SELECT TOP $limit *
         FROM Totales
-        WHERE ImporteTotal <> 0
+        WHERE ImporteTotal > 0
+        AND Cantidad > 0
         ORDER BY ImporteTotal DESC, Cantidad DESC;
         ";
 
