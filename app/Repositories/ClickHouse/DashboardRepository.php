@@ -160,9 +160,14 @@ class DashboardRepository extends ClickHouseRepository
                 SELECT 
                     formatDateTime(c.FechaComprobante, '%Y-%m') as x,
                     COALESCE(sum(
-                        if(has(NC, c.Tipo), -1, 1) * c.ImporteTotalBruto
+                        multiIf(
+                            has(NC, c.Tipo),
+                            ObtenerImporteTotalMonedaDelRpt(c.ImporteTotalBruto, c.TipoDeCambio, md.IDMoneda, c.IDMoneda, md.IDMonedaBase) * (-1),
+                            ObtenerImporteTotalMonedaDelRpt(c.ImporteTotalBruto, c.TipoDeCambio, md.IDMoneda, c.IDMoneda, md.IDMonedaBase)
+                        )
                     ), 0) as y
                 FROM Comprobantes AS c
+                INNER JOIN MonedasDefecto md ON c.IDUsuario = md.IDUsuario
                 WHERE c.IDUsuario = V_IDUsuario
                     AND FechaComprobante >= toDateTime(addMonths(toStartOfMonth(toDate(now('America/Argentina/Buenos_Aires'))), -5))
                     AND FechaComprobante <= toDateTime(toStartOfDay(now('America/Argentina/Buenos_Aires')) - INTERVAL 1 SECOND)
@@ -208,9 +213,14 @@ class DashboardRepository extends ClickHouseRepository
                 SELECT 
                     formatDateTime(c.FechaComprobante, '%Y-%m-%d') as x,
                     COALESCE(sum(
-                        if(has(NC, c.Tipo), -1, 1) * c.ImporteTotalBruto
+                        multiIf(
+                            has(NC, c.Tipo),
+                            ObtenerImporteTotalMonedaDelRpt(c.ImporteTotalBruto, c.TipoDeCambio, md.IDMoneda, c.IDMoneda, md.IDMonedaBase) * (-1),
+                            ObtenerImporteTotalMonedaDelRpt(c.ImporteTotalBruto, c.TipoDeCambio, md.IDMoneda, c.IDMoneda, md.IDMonedaBase)
+                        )
                     ), 0) as y
                 FROM Comprobantes AS c
+                INNER JOIN MonedasDefecto md ON c.IDUsuario = md.IDUsuario
                 WHERE c.IDUsuario = V_IDUsuario
                     AND c.FechaComprobante >= period_start
                     AND c.FechaComprobante <= period_end
@@ -224,7 +234,6 @@ class DashboardRepository extends ClickHouseRepository
 
             return is_array($result) ? $result : [];
         } catch (\Exception $e) {
-            \Log::error('Error en getSalesDataForDays: ' . $e->getMessage(), ['user_id' => $userId]);
             return [];
         }
     }
@@ -255,9 +264,14 @@ class DashboardRepository extends ClickHouseRepository
                 SELECT 
                     formatDateTime(FechaEmision, '%Y-%m-%d') as x,
                     COALESCE(sum(  
-                        if(has(NC, c.Tipo), -1, 1) * c.Total
+                        multiIf(
+                            has(NC, c.Tipo),
+                            ObtenerImporteTotalMonedaDelRpt(c.Total, c.TipoDeCambio, md.IDMoneda, c.IDMoneda, md.IDMonedaBase) * (-1),
+                            ObtenerImporteTotalMonedaDelRpt(c.Total, c.TipoDeCambio, md.IDMoneda, c.IDMoneda, md.IDMonedaBase)
+                        )
                     ), 0) as y
                 FROM Compras AS c
+                INNER JOIN MonedasDefecto md ON c.IDUsuario = md.IDUsuario
                 WHERE c.IDUsuario = V_IDUsuario
                     AND FechaEmision >= period_start
                     AND FechaEmision <= period_end
@@ -306,9 +320,14 @@ class DashboardRepository extends ClickHouseRepository
                 SELECT 
                     formatDateTime(c.FechaComprobante, '%Y-%m-%d') as x,
                     COALESCE(sum(
-                        if(has(NC, c.Tipo), -1, 1) * c.ImporteTotalBruto
+                        multiIf(
+                            has(NC, c.Tipo),
+                            ObtenerImporteTotalMonedaDelRpt(c.ImporteTotalBruto, c.TipoDeCambio, md.IDMoneda, c.IDMoneda, md.IDMonedaBase) * (-1),
+                            ObtenerImporteTotalMonedaDelRpt(c.ImporteTotalBruto, c.TipoDeCambio, md.IDMoneda, c.IDMoneda, md.IDMonedaBase)
+                        )
                     ), 0) as y
                 FROM Comprobantes AS c
+                INNER JOIN MonedasDefecto md ON c.IDUsuario = md.IDUsuario
                 WHERE c.IDUsuario = V_IDUsuario
                     AND c.FechaComprobante >= period_start
                     AND c.FechaComprobante <= period_end
@@ -322,7 +341,6 @@ class DashboardRepository extends ClickHouseRepository
 
             return is_array($result) ? $result : [];
         } catch (\Exception $e) {
-            \Log::error('Error en getSalesDataForWeeks: ' . $e->getMessage(), ['user_id' => $userId]);
             return [];
         }
     }
@@ -357,9 +375,14 @@ class DashboardRepository extends ClickHouseRepository
                 SELECT 
                     formatDateTime(FechaEmision, '%Y-%m-%d') as x,
                     COALESCE(sum(  
-                        if(has(NC, c.Tipo), -1, 1) * c.Total
+                        multiIf(
+                            has(NC, c.Tipo),
+                            ObtenerImporteTotalMonedaDelRpt(c.Total, c.TipoDeCambio, md.IDMoneda, c.IDMoneda, md.IDMonedaBase) * (-1),
+                            ObtenerImporteTotalMonedaDelRpt(c.Total, c.TipoDeCambio, md.IDMoneda, c.IDMoneda, md.IDMonedaBase)
+                        )
                     ), 0) as y
                 FROM Compras AS c
+                INNER JOIN MonedasDefecto md ON c.IDUsuario = md.IDUsuario
                 WHERE c.IDUsuario = V_IDUsuario
                     AND FechaEmision >= period_start
                     AND FechaEmision <= period_end
@@ -373,7 +396,6 @@ class DashboardRepository extends ClickHouseRepository
 
             return is_array($result) ? $result : [];
         } catch (\Exception $e) {
-            \Log::error('Error en getBuysDataForWeeks: ' . $e->getMessage(), ['user_id' => $userId]);
             return [];
         }
     }
@@ -405,9 +427,14 @@ class DashboardRepository extends ClickHouseRepository
                 SELECT 
                     formatDateTime(FechaEmision, '%Y-%m') as x,
                     COALESCE(sum(  
-                        if(has(NC, c.Tipo), -1, 1) * c.Total
+                        multiIf(
+                            has(NC, c.Tipo),
+                            ObtenerImporteTotalMonedaDelRpt(c.Total, c.TipoDeCambio, md.IDMoneda, c.IDMoneda, md.IDMonedaBase) * (-1),
+                            ObtenerImporteTotalMonedaDelRpt(c.Total, c.TipoDeCambio, md.IDMoneda, c.IDMoneda, md.IDMonedaBase)
+                        )
                     ), 0) as y
                 FROM Compras AS c
+                INNER JOIN MonedasDefecto md ON c.IDUsuario = md.IDUsuario
                 WHERE c.IDUsuario = V_IDUsuario
                     AND FechaEmision >= toDateTime(addMonths(toStartOfMonth(toDate(now('America/Argentina/Buenos_Aires'))), -5))
                     AND FechaEmision <= toDateTime(toStartOfDay(now('America/Argentina/Buenos_Aires')) - INTERVAL 1 SECOND)
@@ -729,7 +756,8 @@ class DashboardRepository extends ClickHouseRepository
                     AND c.FechaComprobante >= period_start
                     AND c.FechaComprobante <= period_end
                 GROUP BY c.IDPersona, p.RazonSocial
-                HAVING ImporteTotal != 0
+                HAVING ImporteTotal > 0
+                AND Cantidad > 0
                 ORDER BY ImporteTotal DESC, Cantidad DESC        
                 LIMIT {limit:UInt32};
             ";
