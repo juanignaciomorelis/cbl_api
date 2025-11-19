@@ -1535,26 +1535,20 @@ class DashboardService {
                         c.Tipo,
                         c.Codigo,
                         c.Nombre,
-                        SUM(s.Stock) AS Stock,
-                        (SUM(s.Stock) - ISNULL(SUM(s.Reserva), 0)) AS StockDisponible,
-                        ISNULL(AVG(s.StockMinimo), 0) AS StockMinimo
+                        s.Stock,
+                        (s.Stock - ISNULL(s.Reserva, 0)) AS StockDisponible,
+                        s.StockMinimo
                     FROM Conceptos AS c
-                    INNER JOIN StockConceptos AS s 
+                    INNER JOIN StockConceptos AS s
                         ON s.IDConcepto = c.IDConcepto
                     WHERE 
                         c.IDUsuario = ?
                         AND c.Tipo IN ('P', 'C')
                         AND s.StockMinimo > 0
                         AND c.Estado = 'A'
-                    GROUP BY
-                        c.Codigo,
-                        c.Tipo,
-                        c.Nombre
                 ) AS sub
-                GROUP BY
-                    Tipo
-                ORDER BY
-                    Tipo ASC
+                GROUP BY Tipo
+                ORDER BY Tipo ASC;
             ";
 
             $results = \DB::connection($db_country)->select($query, [$user_id]);

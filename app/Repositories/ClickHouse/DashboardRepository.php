@@ -1467,31 +1467,17 @@ class DashboardRepository extends ClickHouseRepository
                     Tipo,
                     count() AS TotalProducts,
                     countIf(StockDisponible <= StockMinimo) AS TotalMinimunStock
-                FROM
-                (
-                    SELECT
-                        c.Tipo,
-                        c.Codigo,
-                        c.Nombre,
-                        sum(s.Stock) AS Stock,
-                        (sum(s.Stock) - ifNull(sum(s.Reserva), 0)) AS StockDisponible,
-                        ifNull(avg(s.StockMinimo), 0) AS StockMinimo
-                    FROM contabilium.Conceptos AS c
-                    INNER JOIN contabilium.StockConceptos AS s ON s.IDConcepto = c.IDConcepto
-                    WHERE 
-                        c.IDUsuario = V_IDUsuario
-                        AND c.Tipo IN ('P', 'C')
-                        AND s.StockMinimo > 0
-                    GROUP BY
-                        c.Codigo,
-                        c.Tipo,
-                        c.Nombre
-                )
-                GROUP BY
-                    Tipo
-                ORDER BY
-                    Tipo ASC
+                FROM Conceptos c
+                INNER JOIN StockConceptos AS s ON s.IDConcepto = c.IDConcepto
+                WHERE 
+                    c.IDUsuario = V_IDUsuario
+                    AND c.Tipo IN ('P', 'C')
+                    AND s.StockMinimo > 0
+                GROUP BY c.Tipo
+                ORDER BY c.Tipo ASC;
             ";
+
+            $query = $this->prepareQuery($query, ['Conceptos', 'StockConceptos']);
 
             $results = $this->select($query, [
                 'user_id' => $userId
@@ -1556,6 +1542,7 @@ class DashboardRepository extends ClickHouseRepository
             
             // Verificar si la integración App está incluida en el array de integraciones
             $isApp = (in_array(2, $integracionesArray, true) || $isTop5Mode) ? 1 : 0;
+            $isPos = (in_array(3, $integracionesArray, true) || $isTop5Mode) ? 1 : 0;
 
             // Construir query de ClickHouse
             $query = "
@@ -1565,20 +1552,31 @@ class DashboardRepository extends ClickHouseRepository
                     toDateTime('$fechaHasta') AS FechaHasta,
                     $integracionesStr AS V_Integraciones,
                     $isApp AS V_EsApp,
+                    $isPos AS V_EsPos,
                     (SELECT IDMonedaBase FROM MonedasDefecto WHERE IDUsuario = V_IDUsuario LIMIT 1) AS V_IDMonedaBase,
                     (SELECT IDMoneda FROM MonedasDefecto WHERE IDUsuario = V_IDUsuario LIMIT 1) AS V_IDMoneda
 
-                -- Datos base
+                -- DATOS BASE
                 , Datos AS (
                     SELECT
                         c.IDComprobante,
-                        toDecimal128(c.ImporteTotalBruto, 10) AS ImporteTotalBruto,
+                        c.ImporteTotalBruto,
                         c.IDMoneda,
                         c.TipoDeCambio,
                         c.Tipo,
-                        coalesce(toUInt64(c.IDIntegracion), 0) AS IDIntegracion,
-                        if(V_EsApp = 1 AND c.IDIntegracion IS NULL, 1, 0) AS EsApp
+
+                        CASE
+                            WHEN V_EsPos = 1 AND c.IDOrigenPos IS NOT NULL THEN 3   -- POS
+                            WHEN V_EsApp = 1 AND c.IDIntegracion IS NULL THEN 0    -- APP
+                            ELSE coalesce(toUInt64(c.IDIntegracion), 0)            -- Integraciones
+                        END AS IDIntegracion,
+
+                        -- Flags opcionales
+                        if(V_EsApp = 1 AND c.IDIntegracion IS NULL, 1, 0) AS EsApp,
+                        if(V_EsPos = 1 AND c.IDOrigenPos IS NOT NULL, 1, 0) AS EsPos
+
                     FROM Comprobantes AS c
+                    LEFT JOIN OrigenPos o ON c.IDOrigenPos = o.ID
                     WHERE
                         c.IDUsuario = V_IDUsuario
                         AND c.FechaComprobante BETWEEN FechaDesde AND FechaHasta
@@ -1586,27 +1584,34 @@ class DashboardRepository extends ClickHouseRepository
                             V_Integraciones = []
                             OR has(V_Integraciones, c.IDIntegracion)
                             OR (V_EsApp = 1 AND c.IDIntegracion IS NULL)
+                            OR (V_EsPos = 1 AND c.IDOrigenPos IS NOT NULL)
                         )
                 )
 
-                -- Cálculo de importes
+                -- IMPORTES CONVERSIÓN
                 , PreImportes AS (
                     SELECT
                         d.*,
                         ObtenerImporteTotalMonedaDelRpt(
-                            d.ImporteTotalBruto, d.TipoDeCambio, V_IDMoneda, d.IDMoneda, V_IDMonedaBase
+                            d.ImporteTotalBruto, d.TipoDeCambio,
+                            V_IDMoneda, d.IDMoneda, V_IDMonedaBase
                         ) AS ImporteConvertido
                     FROM Datos AS d
                 )
+
                 , Importes AS (
                     SELECT
                         IDIntegracion,
                         EsApp,
-                        if(Tipo IN ('NCA','NCB','NCC','NCE','NCM'), ImporteConvertido * -1, ImporteConvertido) AS ImporteTotalBruto
+                        EsPos,
+                        if(Tipo IN ('NCA','NCB','NCC','NCE','NCM'),
+                        ImporteConvertido * -1,
+                        ImporteConvertido
+                        ) AS ImporteTotalBruto
                     FROM PreImportes
                 )
 
-                -- Parámetros
+                -- PARÁMETROS DE INTEGRACIONES
                 , Parametros AS (
                     SELECT
                         coalesce(toUInt64(IDIntegracion), 0) AS IDIntegracion,
@@ -1615,27 +1620,40 @@ class DashboardRepository extends ClickHouseRepository
                         maxIf(Valor, Clave = 'Nickname') AS Nickname
                     FROM ParametrosIntegracion
                     WHERE IDIntegracion IN (
-                        SELECT DISTINCT IDIntegracion FROM Integraciones WHERE IDUsuario = V_IDUsuario
+                        SELECT DISTINCT IDIntegracion
+                        FROM Integraciones
+                        WHERE IDUsuario = V_IDUsuario
                     )
                     GROUP BY IDIntegracion
                 )
 
-                -- Integraciones + App
+                -- INTEGRACIONES + APP + POS
                 , IntegracionesFiltradas AS (
                     SELECT
                         i.IDIntegracion,
                         i.Tipo
                     FROM Integraciones AS i
-                    WHERE i.IDUsuario = V_IDUsuario
-                    AND (V_Integraciones = [] OR has(V_Integraciones, i.IDIntegracion))
+                    WHERE
+                        i.IDUsuario = V_IDUsuario
+                        AND (V_Integraciones = [] OR has(V_Integraciones, i.IDIntegracion))
+
                     UNION ALL
                     SELECT 0 AS IDIntegracion, 'App' AS Tipo WHERE V_EsApp = 1
+
+                    UNION ALL
+                    SELECT 3 AS IDIntegracion, 'PDV' AS Tipo WHERE V_EsPos = 1
                 )
 
-                -- Resultado final
+                -- RESULTADO FINAL
                 SELECT
-                    if(i.Tipo = 'App', 'App', ifNull(i.Tipo, '')) AS Tipo,
-                    if(i.Tipo = 'App', 'Web', trimBoth(ifNull(p.Nickname, ''))) AS Nickname,
+                    i.Tipo AS Tipo,
+
+                    CASE
+                        WHEN i.Tipo = 'PDV' THEN 'Punto de venta'
+                        WHEN i.Tipo = 'App' THEN 'Web'
+                        ELSE trimBoth(ifNull(p.Nickname, ''))
+                    END AS Nickname,
+
                     trimBoth(ifNull(p.Email, '')) AS Email,
                     trimBoth(ifNull(p.AccountName, '')) AS AccountName,
                     coalesce(toDecimal128(sum(da.ImporteTotalBruto), 2), 0) AS ImporteTotalBruto,
@@ -1643,7 +1661,8 @@ class DashboardRepository extends ClickHouseRepository
                 FROM IntegracionesFiltradas AS i
                 LEFT JOIN Importes AS da ON i.IDIntegracion = da.IDIntegracion
                 LEFT JOIN Parametros AS p ON i.IDIntegracion = p.IDIntegracion
-                GROUP BY Tipo, Nickname, Email, AccountName, i.IDIntegracion
+                GROUP BY
+                    i.Tipo, Nickname, Email, AccountName, i.IDIntegracion
                 ORDER BY ImporteTotalBruto DESC
                 LIMIT 5;
             ";
@@ -1683,6 +1702,7 @@ class DashboardRepository extends ClickHouseRepository
                 if ($idIntegracion === null || $idIntegracion === 0) {
                     $idIntegracion = 0;
                 }
+
 
                 // Si hay filtros de integración (y no es modo top 5), aplicar filtro
                 if (!$isTop5Mode && !empty($integracionesArray)) {
