@@ -301,6 +301,7 @@ class ComprobantesRepository
             Comprobantes c (nolock)
             INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
         ".$condition."
+        and cd.IDConcepto IS NOT NULL
         and c.FechaAlta <= '$yesterday'
         and c.FechaComprobante <= '$yesterday'
         and c.FechaComprobante >= '$startOfMonth'
@@ -331,6 +332,7 @@ class ComprobantesRepository
             Comprobantes c (nolock)
             INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
         ".$condition."
+        and cd.IDConcepto IS NOT NULL
         and c.FechaAlta <= '$yesterday'
         and c.FechaComprobante <= '$yesterday'
         and c.FechaComprobante >= '$startOfMonth'
@@ -363,6 +365,7 @@ class ComprobantesRepository
             Comprobantes c (nolock)
             INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
         ".$condition."
+        and cd.IDConcepto IS NOT NULL
         and c.FechaAlta <= '$yesterday'
         and c.FechaComprobante <= '$yesterday'
         and c.FechaComprobante < '$currentMonth'
@@ -395,6 +398,7 @@ class ComprobantesRepository
             Comprobantes c (nolock)
             INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
         ".$condition."
+        and cd.IDConcepto IS NOT NULL
         and c.FechaAlta <= '$yesterday'
         and c.FechaComprobante <= '$yesterday'
         and c.FechaComprobante < '$currentMonth'
@@ -429,6 +433,7 @@ class ComprobantesRepository
             Comprobantes c (nolock)
             INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
         ".$condition."
+        and cd.IDConcepto IS NOT NULL
         and c.FechaAlta <= '$yesterday'
         and c.FechaComprobante <= '$yesterday'
         and c.FechaComprobante >= '$lastYearSameMonth'
@@ -462,6 +467,7 @@ class ComprobantesRepository
             Comprobantes c (nolock)
             INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
         ".$condition."
+        and cd.IDConcepto IS NOT NULL
         and c.FechaAlta <= '$yesterday'
         and c.FechaComprobante <= '$yesterday'
         and c.FechaComprobante >= '$lastYearSameMonth'
