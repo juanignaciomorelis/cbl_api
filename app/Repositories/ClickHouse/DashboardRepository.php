@@ -1465,16 +1465,24 @@ class DashboardRepository extends ClickHouseRepository
                     {user_id:UInt32} AS V_IDUsuario
                 SELECT
                     Tipo,
-                    count() AS TotalProducts,
+                    count(*) AS TotalProducts,
                     countIf(StockDisponible <= StockMinimo) AS TotalMinimunStock
-                FROM Conceptos c
-                INNER JOIN StockConceptos AS s ON s.IDConcepto = c.IDConcepto
-                WHERE 
-                    c.IDUsuario = V_IDUsuario
-                    AND c.Tipo IN ('P', 'C')
-                    AND s.StockMinimo > 0
-                GROUP BY c.Tipo
-                ORDER BY c.Tipo ASC;
+                FROM (
+                    SELECT
+                        c.Tipo,
+                        s.Stock,
+                        (s.Stock - coalesce(s.Reserva, 0)) AS StockDisponible,
+                        s.StockMinimo
+                    FROM Conceptos AS c
+                    INNER JOIN StockConceptos AS s ON s.IDConcepto = c.IDConcepto
+                    WHERE 
+                        c.IDUsuario = V_IDUsuario
+                        AND c.Tipo IN ('P', 'C')
+                        AND s.StockMinimo > 0
+                        AND c.Estado = 'A'
+                ) AS sub
+                GROUP BY Tipo
+                ORDER BY Tipo ASC;
             ";
 
             $query = $this->prepareQuery($query, ['Conceptos', 'StockConceptos']);
