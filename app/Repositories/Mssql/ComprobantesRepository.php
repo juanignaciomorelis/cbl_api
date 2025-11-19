@@ -282,35 +282,6 @@ class ComprobantesRepository
     /**
      * Obtener unidades vendidas del mes actual
      */
-    public function getCurrentMonthUnits(int $IDMoneda) {
-        $startOfMonth = date('Y/m/01');
-        // Usar UTC para evitar problemas de zona horaria
-        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
-        $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
-
-        $query = "
-        SELECT
-            CAST(c.FechaComprobante AS DATE) Clave,
-            SUM(CASE 
-                WHEN SUBSTRING(Tipo,1,2) <> 'NC' 
-                    THEN cd.Cantidad 
-                    ELSE cd.Cantidad * -1 
-                END
-            ) AS Total        
-        FROM 
-            Comprobantes c (nolock)
-            INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
-        ".$condition."
-        and cd.IDConcepto IS NOT NULL
-        and c.FechaAlta <= '$yesterday'
-        and c.FechaComprobante <= '$yesterday'
-        and c.FechaComprobante >= '$startOfMonth'
-        GROUP BY CAST(c.FechaComprobante AS DATE);
-        ";
-
-        return DB::connection($this->country)->select($query);
-    }
-
     /**
      * Obtener total de unidades vendidas del mes actual
      */
@@ -340,40 +311,6 @@ class ComprobantesRepository
 
         $result = DB::connection($this->country)->select($query);
         return $result[0]->Total ?? 0;
-    }
-
-    /**
-     * Obtener unidades vendidas del mes anterior
-     */
-    public function getPreviousMonthUnits(int $IDMoneda) {
-        $currentMonth = date('Y/m/01');
-        $previousMonth = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
-        // Usar UTC para evitar problemas de zona horaria
-        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
-        $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
-
-        $query = "
-        SELECT
-            CAST(c.FechaComprobante AS DATE) Clave,
-            SUM(CASE 
-                WHEN SUBSTRING(Tipo,1,2) <> 'NC' 
-                    THEN cd.Cantidad 
-                    ELSE cd.Cantidad * -1 
-                END
-            ) AS Total        
-        FROM 
-            Comprobantes c (nolock)
-            INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
-        ".$condition."
-        and cd.IDConcepto IS NOT NULL
-        and c.FechaAlta <= '$yesterday'
-        and c.FechaComprobante <= '$yesterday'
-        and c.FechaComprobante < '$currentMonth'
-        and c.FechaComprobante >= '$previousMonth'
-        GROUP BY CAST(c.FechaComprobante AS DATE)
-        ";
-
-        return DB::connection($this->country)->select($query);
     }
 
     /**
@@ -407,41 +344,6 @@ class ComprobantesRepository
 
         $result = DB::connection($this->country)->select($query);
         return $result[0]->Total ?? 0;
-    }
-
-    /**
-     * Obtener unidades vendidas del mismo mes año pasado
-     */
-    public function getLastYearSameMonthUnits(int $IDMoneda) {
-        $currentMonth = date('Y/m/01');
-        $lastYearSameMonth = date('Y/m/d', strtotime($currentMonth. ' - 1 year'));
-        $lastYearSameMonthEnd = date('Y/m/d', strtotime($currentMonth. ' - 1 year + 1 month - 1 day'));
-        // Usar UTC para evitar problemas de zona horaria
-        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
-        $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
-
-        $query = "
-        SELECT
-            CAST(c.FechaComprobante AS DATE) Clave,
-            SUM(CASE 
-                WHEN SUBSTRING(Tipo,1,2) <> 'NC' 
-                    THEN cd.Cantidad 
-                    ELSE cd.Cantidad * -1 
-                END
-            ) AS Total        
-        FROM 
-            Comprobantes c (nolock)
-            INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
-        ".$condition."
-        and cd.IDConcepto IS NOT NULL
-        and c.FechaAlta <= '$yesterday'
-        and c.FechaComprobante <= '$yesterday'
-        and c.FechaComprobante >= '$lastYearSameMonth'
-        and c.FechaComprobante <= '$lastYearSameMonthEnd'
-        GROUP BY CAST(c.FechaComprobante AS DATE)
-        ";
-
-        return DB::connection($this->country)->select($query);
     }
 
     /**

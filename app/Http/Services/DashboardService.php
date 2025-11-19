@@ -772,16 +772,9 @@ class DashboardService {
 
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
-        // Obtener datos del mes actual
-        $currentMonth = $comprobantes_repository->getCurrentMonthUnits($IDMoneda);
+        // Obtener totales
         $currentMonthTotal = $comprobantes_repository->getTotalCurrentMonthUnits($IDMoneda);
-
-        // Obtener datos del mes anterior
-        $previousMonth = $comprobantes_repository->getPreviousMonthUnits($IDMoneda);
         $previousMonthTotal = $comprobantes_repository->getTotalPreviousMonthUnits($IDMoneda);
-
-        // Obtener datos del mismo mes año pasado
-        $lastYearSameMonth = $comprobantes_repository->getLastYearSameMonthUnits($IDMoneda);
         $lastYearSameMonthTotal = $comprobantes_repository->getTotalLastYearSameMonthUnits($IDMoneda);
 
         $currentMonthTotal = (float) round($currentMonthTotal, 2);
