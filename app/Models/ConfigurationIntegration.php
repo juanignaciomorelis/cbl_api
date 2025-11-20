@@ -12,7 +12,11 @@ class ConfigurationIntegration extends Model
 
     protected $table = 'ConfiguracionIntegracion';
 
+    protected $guarded = [];
+
     protected $primaryKey = 'IDConfiguracion';
+
+    public $timestamps = false;
 
     public static function booted(): void{
         static::addGlobalScope(new CountryScope);

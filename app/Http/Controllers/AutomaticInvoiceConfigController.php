@@ -65,6 +65,69 @@ class AutomaticInvoiceConfigController extends Controller
         return response()->json($config, $statusCode);
     }
 
+    public function setConfig(AutomaticInvoiceRequest $request)
+    {
+        $data = $request->validated();
+
+        // Verificar que todos los parámetros requeridos existen
+        $config = $this->userService->getAutomaticInvoiceConfig(JWTAuth::country(), JWTAuth::id());
+        
+        if(empty($config)) {
+            $required_params = ["FAEstadoFacturacion", "FAFechaInicio", "FADiasHastaOV", "FAIntegraciones"];
+            foreach ($required_params as $param) {
+                if (!array_key_exists($param, $data) || ($param === 'FAIntegraciones' && (!is_array($data[$param]) || empty($data[$param])))) {
+                    return response()->json([
+                        'success' => false,
+                        'error' => "Falta el parámetro requerido: $param o está vacío"
+                    ], 400);
+                }
+            }
+
+            $country = JWTAuth::country();
+            $userId = JWTAuth::id();
+
+            \DB::connection($country)->beginTransaction();
+            try {
+                // Guardar FAEstadoFacturacion, FAFechaInicio, FADiasHastaOV
+                foreach (["FAEstadoFacturacion", "FAFechaInicio", "FADiasHastaOV"] as $param) {
+                    \App\Models\ConfiguracionUsuario::on($country)->updateOrCreate(
+                        [
+                            'IDUsuario' => $userId,
+                            'Nombre' => $param
+                        ],
+                        [
+                            'Valor' => $data[$param]
+                        ]
+                    );
+                }
+                // Insertar en ConfiguracionIntegracion
+                foreach ($data['FAIntegraciones'] as $integration) {
+                    \App\Models\ConfigurationIntegration::on($country)->updateOrCreate(
+                        [
+                            'IDIntegracion' => $integration['IDIntegracion'],
+                            'Nombre' => 'FAIntegracionActivo',
+                            'Descripcion' => 'Facturar desde integracion'
+                        ],
+                        [
+                            'Valor' => isset($integration['FAIntegracionActivo']) ? 1 : 0
+                        ]
+                    );
+                }
+
+                \DB::connection($country)->commit();
+                return response()->json(['success' => true]);
+            } catch (\Throwable $e) {
+                \DB::connection($country)->rollBack();
+                return response()->json([
+                    'success' => false,
+                    'error' => $e->getMessage()
+                ], 500);
+            }
+        } else {
+            return response()->json(null, 409);
+        }
+    }
+
     /**
      * Validates if user is authenticated and has an allowed plan
      *

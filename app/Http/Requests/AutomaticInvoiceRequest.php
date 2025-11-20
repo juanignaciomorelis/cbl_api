@@ -32,7 +32,6 @@ class AutomaticInvoiceRequest extends FormRequest
 
     public function prepareForValidation()
     {
-        $this->checkRouteParameterInteger('receipt');
         $this->checkSelect();
         $this->checkDistinct();
     }
