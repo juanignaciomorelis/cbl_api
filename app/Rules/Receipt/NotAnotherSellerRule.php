@@ -33,7 +33,7 @@ class NotAnotherSellerRule implements Rule
         $additional = $this->repository->getAdditionalUser(JWTAuth::aditionalId());
 
         if (!empty($additional) && $additional->Tipo !== 'A') {
-            return !empty($additionalUserId) && $additionalUserId === $value;
+            return !empty($additionalUserId) && $additionalUserId == $value;
         }
 
         return true;

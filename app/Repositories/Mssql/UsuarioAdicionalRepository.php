@@ -38,14 +38,14 @@ class UsuarioAdicionalRepository
      */
     public function getAdditionalUser(?int $userId = null)
     {
+        $query = UsuariosAdicionales::on($this->country);
+
         if (!empty($userId)) {
-            return UsuariosAdicionales::on($this->country)
-                ->where('Activo', true)
+            return $query->where('Activo', true)
                 ->find($userId);
         }
 
-        return UsuariosAdicionales::on($this->country)
-            ->where('IDUsuario', $this->user_id)
+        return $query->where('IDUsuario', $this->user_id)
             ->orWhere('IDUsuarioAdicional', $this->user_id)
             ->first();
     }
