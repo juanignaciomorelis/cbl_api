@@ -15,6 +15,7 @@ use App\Models\UsuariosAdicionales;
 use App\Models\TokenV2;
 use App\Models\City;
 use App\Models\Province;
+use App\Models\ConfiguracionUsuario;
 
 // Repositories MSSQL
 use App\Repositories\Mssql\BancosRepository;
@@ -859,5 +860,26 @@ class UserService
     private function isFromLandingTelecom(Request $request)
     {
         return isset($request->promotion_code) && $request->promotion_code == "standard|partners|Lead|abierta|Telecom-arg";
+    }
+
+    public function getAutomaticInvoiceConfig(string $country, int $userId) {
+        $config = ConfiguracionUsuario::on($country)
+            ->where('IDUsuario', $userId)
+            ->whereIn('Nombre', [
+                'FADiasHastaOV',
+                'FAEstadoFacturacion',
+                'FAFechaInicio',
+                'FAFechaUltimaOV'
+            ])
+            ->get();
+        
+        $configArray = [];
+        if(!$config->isEmpty()) {
+            foreach($config as $item) {
+                $configArray[$item->Nombre] = $item->Valor;
+            }
+        }
+
+        return $configArray;
     }
 }
