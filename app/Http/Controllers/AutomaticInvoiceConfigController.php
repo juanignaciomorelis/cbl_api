@@ -19,6 +19,8 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
+use App\Repositories\Mssql\IntegrationRepository;
+
 use Throwable;
 
 class AutomaticInvoiceConfigController extends Controller
@@ -61,19 +63,19 @@ class AutomaticInvoiceConfigController extends Controller
     {
         $data = $request->validated();
 
+        $required_params = ["FAEstadoFacturacion", "FAFechaInicio", "FADiasHastaOV", "FAIntegraciones"];
+        foreach ($required_params as $param) {
+            if (!array_key_exists($param, $data) || ($param === 'FAIntegraciones' && (!is_array($data[$param]) || empty($data[$param])))) {
+                return response()->json([
+                    'success' => false,
+                    'error' => "Falta el parámetro requerido: $param o está vacío"
+                ], 400);
+            }
+        }
+
         $config = $this->userService->getAutomaticInvoiceConfig(JWTAuth::country(), JWTAuth::id());
         
         if($config['FADiasHastaOV'] == null && $config['FAFechaInicio'] == null && $config['FAFechaUltimaOV'] == null) {
-            $required_params = ["FAEstadoFacturacion", "FAFechaInicio", "FADiasHastaOV", "FAIntegraciones"];
-            foreach ($required_params as $param) {
-                if (!array_key_exists($param, $data) || ($param === 'FAIntegraciones' && (!is_array($data[$param]) || empty($data[$param])))) {
-                    return response()->json([
-                        'success' => false,
-                        'error' => "Falta el parámetro requerido: $param o está vacío"
-                    ], 400);
-                }
-            }
-
             $country = JWTAuth::country();
             $userId = JWTAuth::id();
 
@@ -93,16 +95,20 @@ class AutomaticInvoiceConfigController extends Controller
                 }
                 // Insertar en ConfiguracionIntegracion
                 foreach ($data['FAIntegraciones'] as $integration) {
-                    \App\Models\ConfigurationIntegration::on($country)->updateOrCreate(
-                        [
-                            'IDIntegracion' => $integration['IDIntegracion'],
-                            'Nombre' => 'FAIntegracionActivo',
-                            'Descripcion' => 'Facturar desde integracion'
-                        ],
-                        [
-                            'Valor' => isset($integration['FAIntegracionActivo']) ? 1 : 0
-                        ]
-                    );
+                    $integrationService = new IntegrationRepository(JWTAuth::id(), JWTAuth::country());
+                    $integrationExists = $integrationService->getIntegration($integration['IDIntegracion']);
+                    if(!empty($integrationExists)) {
+                        \App\Models\ConfigurationIntegration::on($country)->updateOrCreate(
+                            [
+                                'IDIntegracion' => $integration['IDIntegracion'],
+                                'Nombre' => 'FAIntegracionActivo',
+                                'Descripcion' => 'Facturar desde integracion'
+                            ],
+                            [
+                                'Valor' => isset($integration['FAIntegracionActivo']) ? 1 : 0
+                            ]
+                        );
+                    }
                 }
 
                 \DB::connection($country)->commit();
