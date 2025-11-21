@@ -5,7 +5,7 @@ return [
         'FAEstadoFacturacion' => ['required', 'string', 'in:N,P,S,A'],
         'FAFechaInicio' => ['string'],
         'FAFechaUltimaOV' => ['nullable','string'],
-        'FADiasHastaOV' => ['integer'],
+        'FADiasHastaOV' => ['nullable', 'integer'],
         'FAIntegraciones' => ['required', 'array'],
         'FAIntegraciones.*.IDIntegracion' => ['required', 'integer'],
         'FAIntegraciones.*.Nombre' => ['required', 'string'],
