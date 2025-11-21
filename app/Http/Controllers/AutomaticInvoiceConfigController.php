@@ -20,6 +20,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use App\Repositories\Mssql\IntegrationRepository;
+use App\Repositories\Mssql\LogMassiveProcessRepository;
 
 use Throwable;
 
@@ -110,6 +111,8 @@ class AutomaticInvoiceConfigController extends Controller
                         );
                     }
                 }
+                $logMassiveProcess = new LogMassiveProcessRepository($userId, $db_country);
+                $lastProcessDate = $logMassiveProcess->create(0, 'ActivacionFacturacionAutomatica');
 
                 \DB::connection($country)->commit();
                 return response()->json(['success' => true]);
