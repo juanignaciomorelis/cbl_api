@@ -519,7 +519,7 @@ class DashboardRepository extends ClickHouseRepository
                             )
                         ) AS monto
                     FROM Comprobantes c
-                    INNER JOIN MonedasDefecto md ON c.IDMoneda = md.IDMoneda
+                    INNER JOIN MonedasDefecto md ON c.IDUsuario = md.IDUsuario
                     WHERE c.IDUsuario = V_IDUsuario
                 ) c;
             ";
