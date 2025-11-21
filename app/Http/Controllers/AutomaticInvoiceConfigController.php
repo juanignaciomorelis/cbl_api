@@ -73,9 +73,9 @@ class AutomaticInvoiceConfigController extends Controller
             }
         }
 
-        $config = $this->userService->getAutomaticInvoiceConfig(JWTAuth::country(), JWTAuth::id());
+        //$config = $this->userService->getAutomaticInvoiceConfig(JWTAuth::country(), JWTAuth::id());
         
-        if(empty($config['FADiasHastaOV']) && empty($config['FAFechaInicio']) && empty($config['FAFechaUltimaOV'])) {
+        //if(empty($config['FADiasHastaOV']) && empty($config['FAFechaInicio']) && empty($config['FAFechaUltimaOV'])) {
             $country = JWTAuth::country();
             $userId = JWTAuth::id();
 
@@ -120,9 +120,9 @@ class AutomaticInvoiceConfigController extends Controller
                     'error' => $e->getMessage()
                 ], 500);
             }
-        } else {
+        /*} else {
             return response()->json(null, 409);
-        }
+        }*/
     }
 
     /**
