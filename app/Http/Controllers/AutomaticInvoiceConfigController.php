@@ -136,7 +136,7 @@ class AutomaticInvoiceConfigController extends Controller
             throw new ContabiliumException('UNAUTHORIZED');
         }
 
-        $allowedPlans = [5, 7, 99, 104, 105];
+        $allowedPlans = [103,104,105];
 
         if (!in_array(JWTAuth::plan(), $allowedPlans)) {
             throw new ContabiliumException('UNAUTHORIZED');
