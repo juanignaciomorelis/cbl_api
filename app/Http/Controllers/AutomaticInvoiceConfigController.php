@@ -111,7 +111,7 @@ class AutomaticInvoiceConfigController extends Controller
                         );
                     }
                 }
-                $logMassiveProcess = new LogMassiveProcessRepository($userId, $db_country);
+                $logMassiveProcess = new LogMassiveProcessRepository(JWTAuth::id(), JWTAuth::country());
                 $lastProcessDate = $logMassiveProcess->create(0, 'ActivacionFacturacionAutomatica');
 
                 \DB::connection($country)->commit();
