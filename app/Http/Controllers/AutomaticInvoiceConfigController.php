@@ -45,7 +45,7 @@ class AutomaticInvoiceConfigController extends Controller
         $integrationsConfig = $this->userService->getIntegrationInvoiceConfig(JWTAuth::country(), JWTAuth::id());
 
         if(empty($integrationsConfig)) {
-            return response()->json(null,418);
+            return response()->json(null,204);
         }
 
         $config = $this->userService->getAutomaticInvoiceConfig(JWTAuth::country(), JWTAuth::id());
@@ -61,7 +61,6 @@ class AutomaticInvoiceConfigController extends Controller
     {
         $data = $request->validated();
 
-        // Verificar que todos los parámetros requeridos existen
         $config = $this->userService->getAutomaticInvoiceConfig(JWTAuth::country(), JWTAuth::id());
         
         if(empty($config)) {
