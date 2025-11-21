@@ -800,15 +800,12 @@ class DashboardService {
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
         // Obtener datos del mes actual
-        $currentMonth = $comprobantes_repository->getCurrentMonthUnits($IDMoneda);
         $currentMonthTotal = $comprobantes_repository->getTotalCurrentMonthUnits($IDMoneda);
 
         // Obtener datos del mes anterior
-        $previousMonth = $comprobantes_repository->getPreviousMonthUnits($IDMoneda);
         $previousMonthTotal = $comprobantes_repository->getTotalPreviousMonthUnits($IDMoneda);
 
         // Obtener datos del mismo mes año pasado
-        $lastYearSameMonth = $comprobantes_repository->getLastYearSameMonthUnits($IDMoneda);
         $lastYearSameMonthTotal = $comprobantes_repository->getTotalLastYearSameMonthUnits($IDMoneda);
 
         $currentMonthTotal = (float) round($currentMonthTotal, 2);
@@ -1227,6 +1224,8 @@ class DashboardService {
             // Procesar resultados: filtrar por integration IDs, sumar por IDIntegracion
             $isTop5Mode = ($channelsId === '1');
             $filteredIntegrationIds = [];
+            $includeApp = false;
+            $includePosOffline = false;
             
             if (!empty($channelsId) && !$isTop5Mode) {
                 // Parsear channelsId (comma-separated string)
@@ -1235,6 +1234,10 @@ class DashboardService {
                     return !empty($id) && is_numeric($id);
                 });
                 $filteredIntegrationIds = array_map('intval', $filteredIntegrationIds);
+                
+                // Detectar si se debe incluir App (ID 2) o PosOffline (ID 3)
+                $includeApp = in_array(2, $filteredIntegrationIds, true);
+                $includePosOffline = in_array(3, $filteredIntegrationIds, true);
             }
 
             // Agrupar y sumar por IDIntegracion (ya que el SP separa por mes)
@@ -1247,7 +1250,9 @@ class DashboardService {
                 $canal = isset($row->Canal) ? (string)$row->Canal : '';
 
                 // Si la integración es App o PosOffline y IDIntegracion es 0, agrupar por Canal
-                $isAppOrPosOffline = ($idIntegracion === 0 && (strtolower($integracion) === 'app' || strtolower($integracion) === 'posoffline'));
+                $isApp = ($idIntegracion === 0 && strtolower($integracion) === 'app');
+                $isPosOffline = ($idIntegracion === 0 && strtolower($integracion) === 'posoffline');
+                $isAppOrPosOffline = $isApp || $isPosOffline;
                 
                 if ($isAppOrPosOffline) {
                     // Para App y PosOffline, usar Canal como clave de agrupación
@@ -1255,29 +1260,37 @@ class DashboardService {
                         continue; // Si no hay canal, saltar esta fila
                     }
                     
-                    // Crear una clave única basada en Canal para App/PosOffline
-                    $groupKey = 'canal_' . $canal;
-                    
-                    // Si hay filtros de integración (y no es modo top 5), no incluimos App/PosOffline
-                    // porque no tienen IDIntegracion específico para filtrar
+                    // Si hay filtros de integración (y no es modo top 5), verificar si se debe incluir
                     if (!$isTop5Mode && !empty($filteredIntegrationIds)) {
-                        // Si hay filtros específicos de integración, no incluimos App/PosOffline
-                        continue;
+                        // Si es App, verificar si está en los filtros (ID 2)
+                        if ($isApp && !$includeApp) {
+                            continue;
+                        }
+                        // Si es PosOffline, verificar si está en los filtros (ID 3)
+                        if ($isPosOffline && !$includePosOffline) {
+                            continue;
+                        }
                     }
+                    
+                    // Crear una clave única basada en el tipo y Canal para App/PosOffline
+                    $groupKey = ($isApp ? 'app_' : 'pos_') . $canal;
                     
                     if (!isset($groupedData[$groupKey])) {
                         // Determinar el nombre según el tipo de integración
                         $name = '';
-                        if (strtolower($integracion) === 'app') {
+                        $id = 0;
+                        if ($isApp) {
                             $name = 'App - Web';
-                        } elseif (strtolower($integracion) === 'posoffline') {
+                            $id = 2; // ID para App
+                        } elseif ($isPosOffline) {
                             $name = 'PDV - Punto de venta';
+                            $id = 3; // ID para PosOffline
                         } else {
                             $name = $canal; // Fallback al canal si no coincide
                         }
                         
                         $groupedData[$groupKey] = [
-                            'id' => 0, // IDIntegracion es 0 para App/PosOffline
+                            'id' => $id,
                             'name' => $name,
                             'total' => 0
                         ];
@@ -1333,6 +1346,42 @@ class DashboardService {
                                 $groupedData[$integrationId]['name'] = $integrationsMap[$integrationId]['name'];
                             }
                         }
+                    }
+                }
+                
+                // Agregar App (ID 2) si está en los filtros y no apareció en los resultados
+                if ($includeApp) {
+                    $appFound = false;
+                    foreach ($groupedData as $item) {
+                        if ($item['id'] === 2) {
+                            $appFound = true;
+                            break;
+                        }
+                    }
+                    if (!$appFound) {
+                        $groupedData['app_default'] = [
+                            'id' => 2,
+                            'name' => 'App - Web',
+                            'total' => 0
+                        ];
+                    }
+                }
+                
+                // Agregar PosOffline (ID 3) si está en los filtros y no apareció en los resultados
+                if ($includePosOffline) {
+                    $posFound = false;
+                    foreach ($groupedData as $item) {
+                        if ($item['id'] === 3) {
+                            $posFound = true;
+                            break;
+                        }
+                    }
+                    if (!$posFound) {
+                        $groupedData['pos_default'] = [
+                            'id' => 3,
+                            'name' => 'PDV - Punto de venta',
+                            'total' => 0
+                        ];
                     }
                 }
             }
