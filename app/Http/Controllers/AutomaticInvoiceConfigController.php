@@ -63,7 +63,7 @@ class AutomaticInvoiceConfigController extends Controller
 
         $config = $this->userService->getAutomaticInvoiceConfig(JWTAuth::country(), JWTAuth::id());
         
-        if(empty($config)) {
+        if($config['FADiasHastaOV'] == null && $config['FAFechaInicio'] == null && $config['FAFechaUltimaOV'] == null) {
             $required_params = ["FAEstadoFacturacion", "FAFechaInicio", "FADiasHastaOV", "FAIntegraciones"];
             foreach ($required_params as $param) {
                 if (!array_key_exists($param, $data) || ($param === 'FAIntegraciones' && (!is_array($data[$param]) || empty($data[$param])))) {
