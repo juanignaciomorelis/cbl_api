@@ -4,8 +4,6 @@ namespace App\Repositories\Mssql;
 
 use App\Models\Seat;
 use App\Utilities\DateParser;
-use DateTime;
-use Illuminate\Support\Facades\DB;
 
 class SeatRepository
 {
@@ -20,7 +18,7 @@ class SeatRepository
             return DateParser::lte(DateParser::parse($date), DateParser::parse($latestClosure->Fecha));
         }
 
-        return true;
+        return false;
     }
 
     public function getByReceiptId(int $receiptId, int $userId): ?Seat
