@@ -10,7 +10,7 @@ return [
         'FAIntegraciones.*.IDIntegracion' => ['required', 'integer'],
         'FAIntegraciones.*.Nombre' => ['required', 'string'],
         'FAIntegraciones.*.Tipo' => ['required', 'string'],
-        'FAIntegraciones.*.FAIntegracionActivo' => ['sometimes', 'boolean'],
+        'FAIntegraciones.*.FAIntegracionActivo' => ['boolean'],
     ],
     "map" => [
         "FAEstadoFacturacion" => "estadoFacturacion",

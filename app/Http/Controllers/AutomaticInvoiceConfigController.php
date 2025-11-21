@@ -105,7 +105,7 @@ class AutomaticInvoiceConfigController extends Controller
                                 'Descripcion' => 'Facturar desde integracion'
                             ],
                             [
-                                'Valor' => isset($integration['FAIntegracionActivo']) ? 1 : 0
+                                'Valor' => $integration['FAIntegracionActivo']
                             ]
                         );
                     }
