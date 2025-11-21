@@ -873,13 +873,64 @@ class UserService
             ])
             ->get();
         
-        $configArray = [];
+        $configArray = [
+            "FADiasHastaOV" => null,
+            "FAEstadoFacturacion" => "N",
+            "FAFechaInicio" => null,
+            "FAFechaUltimaOV" => null,
+        ];
+
         if(!$config->isEmpty()) {
             foreach($config as $item) {
                 $configArray[$item->Nombre] = $item->Valor;
             }
         }
 
+        return $configArray;
+    }
+
+    public function getIntegrationInvoiceConfig(string $country, int $userId) {
+        $config = \DB::connection($country)
+            ->table('Integraciones as i')
+            ->select([
+                'i.IDIntegracion',
+                'i.Tipo',
+                'ci.Nombre as ConfiguracionIntegracionNombre',
+                'ci.Valor as ConfiguracionIntegracionValor',
+                'pii.Valor as NombreIntegracion',
+
+            ])
+            ->leftJoin('ConfiguracionIntegracion as ci', function($join) {
+                $join->on('i.IDIntegracion', '=', 'ci.IDIntegracion')
+                    ->where('ci.Nombre', '=', 'FAIntegracionActivo');
+            })
+            ->leftJoin('ParametrosIntegracion as pii', 'i.IDIntegracion', '=', 'pii.IDIntegracion')
+            ->where('i.IDUsuario', $userId)
+            ->where('pii.Clave', 'NickName')
+            ->whereNull('i.FechaEliminacion')
+            ->whereIn('i.Tipo', ['MercadoLibre', 'TiendaNube'])
+            ->groupBy(
+                'i.IDIntegracion',
+                'i.Tipo',
+                'ci.Nombre',
+                'ci.Valor',
+                'pii.Valor'
+            )
+            ->get();
+            
+        $configArray = [];
+    
+        if(!$config->isEmpty()) {
+            $integrations = [];
+            foreach($config as $item) {
+                $integrationConfig['IDIntegracion'] = $item->IDIntegracion;
+                $integrationConfig['Tipo'] = $item->Tipo;
+                $integrationConfig['Nombre'] = $item->NombreIntegracion;
+                $integrationConfig['FAIntegracionActivo'] = $item->ConfiguracionIntegracionValor ? 1 : 0;
+                
+                $configArray[] = $integrationConfig;
+            }
+        }
         return $configArray;
     }
 }

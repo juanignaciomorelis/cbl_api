@@ -42,27 +42,19 @@ class AutomaticInvoiceConfigController extends Controller
         $integrationService = new IntegrationService(JWTAuth::id(), JWTAuth::country());
         $integrations = $integrationService->getIntegrationsConfig();
         
-        $config = null;
-        
-        if($integrations->isEmpty()) {
-            $statusCode = 400;
-        } else {
-            $integrationBody = [];
-            $config = $this->userService->getAutomaticInvoiceConfig(JWTAuth::country(), JWTAuth::id());
-            foreach($integrations as $integration) {
-                $integrationBody[] = [
-                    'IDIntegracion' => $integration->IDIntegracion,
-                    'Nombre' => $integration->Nombre,
-                    'Tipo' => $integration->Tipo,
-                    'FAIntegracionActivo' => $integration->FAActivo ?? 1,
-                ];
-            }
-            $config['FAIntegraciones'] = $integrationBody;
+        $integrationsConfig = $this->userService->getIntegrationInvoiceConfig(JWTAuth::country(), JWTAuth::id());
 
-            $statusCode = 200;
+        if(empty($integrationsConfig)) {
+            return response()->json(null,418);
         }
 
-        return response()->json($config, $statusCode);
+        $config = $this->userService->getAutomaticInvoiceConfig(JWTAuth::country(), JWTAuth::id());
+        
+        
+        $config['FAIntegraciones'] = $integrationsConfig;
+
+
+        return response()->json($config, 200);
     }
 
     public function setConfig(AutomaticInvoiceRequest $request)
