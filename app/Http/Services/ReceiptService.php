@@ -128,7 +128,7 @@ class ReceiptService extends Service
             fn($stockModified) => $this->rollbackStockIfModified($stockModified, $stockService, $user, $receipt)
         );
 
-        $seat = $this->seatService->addOrUpdateSaleEntry($user, $receipt);
+        $seat[] = $this->seatService->addOrUpdateSaleEntry($user, $receipt);
 
         //$seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt);
 
