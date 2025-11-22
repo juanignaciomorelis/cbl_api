@@ -26,7 +26,6 @@ use App\Models\Receipt;
 use App\Models\ReceiptDetail;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
-use App\Repositories\Mssql\CollectionRepository;
 use App\Repositories\Mssql\KardexRepository;
 use App\Repositories\Mssql\ReceiptDetailPurchaseImportDetailRepository;
 use App\Repositories\Mssql\ReceiptRepository;
@@ -129,7 +128,9 @@ class ReceiptService extends Service
             fn($stockModified) => $this->rollbackStockIfModified($stockModified, $stockService, $user, $receipt)
         );
 
-        $seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt);
+        $seat = $this->seatService->addOrUpdateSaleEntry($user, $receipt);
+
+        //$seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt);
 
         if ($invoiceDTO->getIssue() && $invoiceDTO->getMode()->equals('E')) {
             return $this->validateAndProcessReceipt($invoiceDTO, $receipt, $errors, $seat);
@@ -488,10 +489,10 @@ class ReceiptService extends Service
     {
         $response[] = $this->seatService->addOrUpdateSaleEntry($user, $receipt);
 
-        if (($invoiceDTO->getSalesCondition()?->CobranzaAutomatica ?? false) && $invoiceDTO->getChannelEnum()->notEquals('posoffline')) {
+        /*if (($invoiceDTO->getSalesCondition()?->CobranzaAutomatica ?? false) && $invoiceDTO->getChannelEnum()->notEquals('posoffline')) {
             $collection = resolve(CollectionRepository::class)->getCollectionByReceiptId($receipt->IDComprobante);
             $response[] = $this->seatService->addCollectionEntryUnified($user, $collection, ReceiptTypeEnum::isCreditNote($receipt->Tipo));
-        }
+        }*/
 
         return $response;
     }
