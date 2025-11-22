@@ -169,8 +169,8 @@ class DashboardRepository extends ClickHouseRepository
                 FROM Comprobantes AS c
                 INNER JOIN MonedasDefecto md ON c.IDUsuario = md.IDUsuario
                 WHERE c.IDUsuario = V_IDUsuario
-                    AND FechaComprobante >= toDateTime(addMonths(toStartOfMonth(toDate(now('America/Argentina/Buenos_Aires'))), -5))
-                    AND FechaComprobante <= toDateTime(toStartOfDay(now('America/Argentina/Buenos_Aires')) - INTERVAL 1 SECOND)
+                    AND c.FechaComprobante >= period_start
+                    AND c.FechaComprobante <= period_end
                 GROUP BY formatDateTime(c.FechaComprobante, '%Y-%m')
                 ORDER BY x
             ";
@@ -436,8 +436,8 @@ class DashboardRepository extends ClickHouseRepository
                 FROM Compras AS c
                 INNER JOIN MonedasDefecto md ON c.IDUsuario = md.IDUsuario
                 WHERE c.IDUsuario = V_IDUsuario
-                    AND FechaEmision >= toDateTime(addMonths(toStartOfMonth(toDate(now('America/Argentina/Buenos_Aires'))), -5))
-                    AND FechaEmision <= toDateTime(toStartOfDay(now('America/Argentina/Buenos_Aires')) - INTERVAL 1 SECOND)
+                    AND c.FechaEmision >= period_start
+                    AND c.FechaEmision <= period_end
                 GROUP BY formatDateTime(FechaEmision, '%Y-%m')
                 ORDER BY x
             ";
@@ -932,7 +932,7 @@ class DashboardRepository extends ClickHouseRepository
                             )
                         ) AS monto
                     FROM Comprobantes c
-                    INNER JOIN MonedasDefecto md ON c.IDMoneda = md.IDMoneda
+                    INNER JOIN MonedasDefecto md ON md.IDUsuario = V_IDUsuario
                     WHERE c.IDUsuario = V_IDUsuario
                 ) c;
             ";
@@ -1005,7 +1005,7 @@ class DashboardRepository extends ClickHouseRepository
                     AND c.Saldo > 0
                     AND NOT has(NC, c.Tipo)
                     AND c.Fecha <= toDateTime(concat(toString(toDate(now('America/Argentina/Buenos_Aires') - INTERVAL 1 DAY)), ' 23:59:59'))
-                ORDER BY c.FechaPrimerVencimiento ASC, c.Fecha ASC
+                ORDER BY c.FechaPrimerVencimiento ASC, c.Fecha ASC, c.Saldo ASC
                 LIMIT {limit:UInt32};
             ";
 
@@ -1472,6 +1472,7 @@ class DashboardRepository extends ClickHouseRepository
                 WHERE 
                     c.IDUsuario = V_IDUsuario
                     AND c.Tipo IN ('P', 'C')
+                    AND c.Estado = 'A'
                     AND s.StockMinimo > 0
                 GROUP BY
                     c.Tipo
@@ -1501,9 +1502,6 @@ class DashboardRepository extends ClickHouseRepository
                 'totalCombos' => $totalCombos
             ];
         } catch (Exception $e) {
-            \Log::error('Error en getMinimumStock: ' . $e->getMessage(), [
-                'user_id' => $userId
-            ]);
             throw new ContabiliumException('MINIMUM_STOCK_ERROR');
         }
     }
@@ -1748,11 +1746,6 @@ class DashboardRepository extends ClickHouseRepository
                 'total' => round($total, 2)
             ];
         } catch (\Exception $e) {
-            \Log::error('Error en getSalesByChannel: ' . $e->getMessage(), [
-                'user_id' => $userId,
-                'period' => $period,
-                'channelsId' => $channelsId
-            ]);
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
