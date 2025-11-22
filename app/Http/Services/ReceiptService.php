@@ -485,17 +485,17 @@ class ReceiptService extends Service
      * @throws ContabiliumException
      * @throws Throwable
      */
-    private function addOrUpdateSaleAndCollections(InvoiceDTOInterface $invoiceDTO, Usuario $user, Receipt $receipt): ?array
+    /*private function addOrUpdateSaleAndCollections(InvoiceDTOInterface $invoiceDTO, Usuario $user, Receipt $receipt): ?array
     {
         $response[] = $this->seatService->addOrUpdateSaleEntry($user, $receipt);
 
-        /*if (($invoiceDTO->getSalesCondition()?->CobranzaAutomatica ?? false) && $invoiceDTO->getChannelEnum()->notEquals('posoffline')) {
+        if (($invoiceDTO->getSalesCondition()?->CobranzaAutomatica ?? false) && $invoiceDTO->getChannelEnum()->notEquals('posoffline')) {
             $collection = resolve(CollectionRepository::class)->getCollectionByReceiptId($receipt->IDComprobante);
             $response[] = $this->seatService->addCollectionEntryUnified($user, $collection, ReceiptTypeEnum::isCreditNote($receipt->Tipo));
-        }*/
+        }
 
         return $response;
-    }
+    }*/
 
     /**
      * @throws Throwable
