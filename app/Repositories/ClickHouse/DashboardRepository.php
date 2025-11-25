@@ -1551,8 +1551,14 @@ class DashboardRepository extends ClickHouseRepository
                     $integracionesStr AS V_Integraciones,
                     $isApp AS V_EsApp,
                     $isPos AS V_EsPos,
-                    (SELECT IDMonedaBase FROM MonedasDefecto WHERE IDUsuario = V_IDUsuario LIMIT 1) AS V_IDMonedaBase,
-                    (SELECT IDMoneda FROM MonedasDefecto WHERE IDUsuario = V_IDUsuario LIMIT 1) AS V_IDMoneda
+                    (SELECT
+                            any(IDMonedaBase),
+                            any(IDMoneda)
+                        FROM MonedasDefecto
+                        WHERE IDUsuario = V_IDUsuario
+                    ) AS m,
+                    m.1 AS V_IDMonedaBase,
+                    m.2 AS V_IDMoneda
 
                 -- DATOS BASE
                 , Datos AS (
@@ -1669,82 +1675,47 @@ class DashboardRepository extends ClickHouseRepository
                 'user_id' => $userId
             ]);
 
-            // Procesar resultados (la query ya agrupa, solo procesamos cada fila)
+            // Procesar resultados
             $items = [];
             $total = 0;
             
             foreach ($results as $row) {
-                $idIntegracion = isset($row['i.IDIntegracion']) ? (int)$row['i.IDIntegracion'] : null;
-                $importeTotalNeto = isset($row['ImporteTotalBruto']) ? (float)$row['ImporteTotalBruto'] : 0;
-                $tipo = isset($row['Tipo']) ? trim((string)$row['Tipo']) : '';
-                $nickname = isset($row['Nickname']) ? trim((string)$row['Nickname']) : '';
-                $email = isset($row['Email']) ? trim((string)$row['Email']) : '';
-                $accountName = isset($row['AccountName']) ? trim((string)$row['AccountName']) : '';
+                $idIntegracion = (int)($row['i.IDIntegracion'] ?? 0);
+                $importeTotalNeto = (float)($row['ImporteTotalBruto'] ?? 0);
+                
+                // Construir nombre
+                $tipo = trim($row['Tipo'] ?? '');
+                $namePart = trim($row['Nickname'] ?? $row['Email'] ?? $row['AccountName'] ?? '');
+                $name = $tipo && $namePart ? "$tipo - $namePart" : ($tipo ?: ($namePart ?: 'App - Web'));
 
-                // Construir nombre: Tipo + " - " + Nickname (o Email o AccountName como fallback)
-                $namePart = '';
-                if (!empty($nickname)) {
-                    $namePart = $nickname;
-                } elseif (!empty($email)) {
-                    $namePart = $email;
-                } elseif (!empty($accountName)) {
-                    $namePart = $accountName;
-                }
-
-                // Concatenar Tipo + " - " + namePart
-                $name = !empty($tipo) && !empty($namePart) 
-                    ? $tipo . ' - ' . $namePart 
-                    : (!empty($tipo) ? $tipo : (!empty($namePart) ? $namePart : 'App - Web'));
-
-                // Si es App (IDIntegracion es null o 0), usar 0
-                if ($idIntegracion === null || $idIntegracion === 0) {
-                    $idIntegracion = 0;
-                }
-
-
-                // Si hay filtros de integración (y no es modo top 5), aplicar filtro
+                // Aplicar filtro de integraciones
                 if (!$isTop5Mode && !empty($integracionesArray)) {
-                    // Si es App (IDIntegracion = 0), verificar si 2 está en el array
-                    if ($idIntegracion === 0 && !in_array(2, $integracionesArray)) {
-                        continue;
-                    }
-                    // Si no es App, verificar si está en el array
-                    if ($idIntegracion !== 0 && !in_array($idIntegracion, $integracionesArray)) {
-                        continue;
-                    }
+                    $shouldInclude = ($idIntegracion === 0 && in_array(2, $integracionesArray)) 
+                        || ($idIntegracion !== 0 && in_array($idIntegracion, $integracionesArray));
+                    if (!$shouldInclude) continue;
                 }
 
-                // Agregar item directamente (la query ya agrupa)
                 $items[] = [
                     'id' => $idIntegracion,
                     'name' => $name,
                     'total' => round($importeTotalNeto, 2)
                 ];
-                
                 $total += $importeTotalNeto;
             }
 
-            // Calcular porcentajes
-            foreach ($items as &$item) {
-                $percent = $total > 0 ? ($item['total'] / $total) * 100 : 0;
-                $item['percent'] = round($percent, 2);
-            }
-            unset($item);
-
-            // Ordenar por total descendente (mayor monto primero)
-            usort($items, function($a, $b) {
-                return $b['total'] <=> $a['total'];
+            // Calcular porcentajes y ordenar
+            $total = round($total, 2);
+            array_walk($items, function(&$item) use ($total) {
+                $item['percent'] = round($total > 0 ? ($item['total'] / $total) * 100 : 0, 2);
             });
+            usort($items, fn($a, $b) => $b['total'] <=> $a['total']);
 
-            // Si channelsId es "1", devolver solo las top 5 integraciones con más ventas
+            // Aplicar límite top 5 si es necesario
             if ($isTop5Mode) {
                 $items = array_slice($items, 0, 5);
             }
 
-            return [
-                'items' => $items,
-                'total' => round($total, 2)
-            ];
+            return ['items' => $items, 'total' => $total];
         } catch (\Exception $e) {
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
