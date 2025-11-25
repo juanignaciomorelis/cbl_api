@@ -5,10 +5,13 @@ namespace App\Repositories\Mssql;
 use App\Enums\ModeTypeEnum;
 use App\Enums\ReceiptTypeEnum;
 use App\Models\Receipt;
+use App\Providers\Addons\Facades\Transactions;
 use App\Traits\DocumentNumberTrait;
 use App\Utilities\DateParser;
+use DateTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Throwable;
 
 class ReceiptRepository
 {
@@ -16,7 +19,7 @@ class ReceiptRepository
 
     const INT_MAX = 2147483647;
 
-    public function  getReceipts($queryParams, $isAdditional = false, $userAdditional = null)
+    public function getReceipts($queryParams, $isAdditional = false, $userAdditional = null)
     {
         $query = Receipt::with([
             'user',
@@ -46,14 +49,10 @@ class ReceiptRepository
      * @param int|null $id The ID of the receipt
      * @return Receipt|null The receipt
      */
-    public function getReceiptsById(?int $id, array $with = []): ?Receipt
+    public function getReceiptsById(?int $id): ?Receipt
     {
         if (is_null($id)) {
             return null;
-        }
-
-        if (!empty($with)) {
-            return Receipt::with($with)->find($id);
         }
 
         return Receipt::with([
@@ -79,36 +78,28 @@ class ReceiptRepository
      * Get a receipt by its ID
      *
      * @param int $id The ID of the receipt
-     * @param array $with The relationships to load
      * @return Receipt|null The receipt
      */
-    public function getAssociatedReceipt($id, $with = []): ?Receipt
+    public function getAssociatedReceipt(int $id): ?Receipt
     {
-        return Receipt::with($with)->where("IDComprobanteAsociado", $id)->first();
+        return Receipt::where("IDComprobanteAsociado", $id)->first();
     }
 
     /**
      * Get the next receipt number for a given type, user ID, and sale point ID
      *
      * @param string $type The type of the receipt
-     * @param int $userId The ID of the user
      * @param int $salePointId The ID of the sale point
-     * @return string The next receipt number
+     * @return int The next receipt number
      */
-    public function getNextReceiptNumber(string $type, int $userId, int $salePointId): string
+    public function getNextReceiptNumber(string $type, int $salePointId): int
     {
-        $number = "00000001";
-
-        $max = Receipt::where('IDUsuario', $userId)
-            ->where('Tipo', $type)
+        $maxNumero = Receipt::where('Tipo', $type)
             ->where('IDPuntoVenta', $salePointId)
-            ->max(DB::raw('CAST(Numero AS BIGINT)'));
+            ->lockForUpdate()
+            ->max('Numero');
 
-        if ($max > 0) {
-            $number = str_pad($max + 1, 8, '0', STR_PAD_LEFT);
-        }
-
-        return $number;
+        return $maxNumero ? ($maxNumero + 1) : 1;
     }
 
     /**
@@ -117,7 +108,7 @@ class ReceiptRepository
      * @param array $payload
      * @param Receipt|null $receipt
      * @return Receipt|null
-     * @throws \Throwable
+     * @throws Throwable
      */
     public function saveOrUpdate(array $payload, ?Receipt $receipt): ?Receipt
     {
@@ -151,20 +142,6 @@ class ReceiptRepository
         Receipt::destroy($id);
     }
 
-    public function findExistingInvoice(
-        string $type,
-        int $number,
-        int $personId,
-        int $salePointId,
-    ): ?Receipt
-    {
-        return Receipt::where('Tipo', $type)
-            ->where('Numero', $number)
-            ->where('IDPersona', $personId)
-            ->where('IDPuntoVenta', $salePointId)
-            ->first();
-    }
-
     public function findReceiptByTypes(int $personId, int $point, int $numeric, array $types): ?Receipt
     {
         return Receipt::where('IDPersona', $personId)
@@ -183,17 +160,42 @@ class ReceiptRepository
     }
 
     /**
-     * @throws \Throwable
+     * @throws Throwable
      */
     public function linkReceiptDetailPurchasesImportDetail(?Receipt $receipt, $receiptDetail, $userConfig, int $inventoryId): array
     {
         $receipt->receiptDetailPurchaseImportDetail()->delete();
         $purchasesImportDetail = resolve(PurchaseImportDetailRepository::class)
-            ->getPurchasesImportDetailByInventoryValuation($userConfig, $receiptDetail['concept_id'], $inventoryId);
+            ->getPurchasesImportDetailByInventoryValuation($userConfig, $receiptDetail['conceptId'], $inventoryId);
 
         return resolve(ReceiptDetailPurchaseImportDetailRepository::class)
             ->calculateDispatchesToUse($receiptDetail, $inventoryId, $purchasesImportDetail);
     }
+
+    public function validatorCorrelative(
+        ?int $receiptId,
+        int $userId,
+        string $mode,
+        int $salePointId,
+        string $number,
+        string $receiptType,
+        bool $isFceMiPYME
+    ): bool {
+        if (ModeTypeEnum::E->equals($mode) && $receiptType !== 'COT') {
+            return false;
+        }
+
+        return $this->buildCorrelativeQuery(
+            $receiptId,
+            $userId,
+            $salePointId,
+            $number,
+            $receiptType,
+            $isFceMiPYME
+        )->exists();
+
+    }
+
 
     public function checkReceiptExistence(
         int $personId,
@@ -242,6 +244,25 @@ class ReceiptRepository
             ->where('IDComprobanteAsociado', $associatedReceiptId)
             ->where('Tipo', 'like', 'NC%')
             ->get();
+    }
+
+    public function getIssuedReceiptById(int $id): ?Receipt
+    {
+        return Receipt::whereNotNull('CAE')->find($id);
+    }
+
+    public function getLastIssuedReceiptByTypeAndSalePoint(string $type, int $salePointId)
+    {
+        return Receipt::where('Tipo', $type)
+            ->where('IDPuntoVenta', $salePointId)
+            ->whereNotNull('CAE')
+            ->orderBy('FechaProceso', 'DESC')
+            ->first();
+    }
+
+    public function updateBalancesByReceipts(int $receiptId): void
+    {
+        Transactions::runProcedure("exec dbo.ActualizarSaldosPorComprobante ?", [$receiptId]);
     }
 
     private function executeSqlQuery(string $procedure, array $params): array
@@ -312,5 +333,54 @@ class ReceiptRepository
 
         $query->orderBy('FechaComprobante', 'DESC');
         $query->configQuery($queryParams);
+    }
+
+    public function getLastReceiptBySalesPointAndType(string $receiptType): ?Receipt
+    {
+        $tenDaysAgo = now()->subDays(10);
+        return Receipt::where('Tipo', $receiptType)
+            ->whereDate('FechaComprobante', '>=', $tenDaysAgo)
+            ->whereNotNull('FechaCAE')
+            ->orderBy('FechaComprobante', 'DESC')
+            ->first();
+    }
+
+    public function getLockedReceipt(int $receiptId): ?Receipt
+    {
+        return DB::transaction(function () use ($receiptId) {
+            return Receipt::query()
+                ->where('IDComprobante', $receiptId)
+                ->lockForUpdate()
+                ->first();
+        });
+    }
+
+    private function buildCorrelativeQuery(
+        ?int $receiptId,
+        int $userId,
+        int $salePointId,
+        string $number,
+        string $receiptType,
+        bool $isFceMiPYME
+    ): \Illuminate\Database\Eloquent\Builder {
+        $query = Receipt::where('Tipo', $receiptType)
+            ->where('Numero', intval($number))
+            ->where('IDPuntoVenta', $salePointId)
+            ->where('IDUsuario', $userId)
+            ->where('Modo', '!=', 'E')
+            ->where('IDComprobante', '!=', $receiptId);
+
+        // Agregar condiciones específicas para FCE MiPYME
+        if ($isFceMiPYME) {
+            $query->whereNotNull('Atributos')
+                ->where('Atributos', '!=', '');
+        } else {
+            $query->where(function($q) {
+                $q->whereNull('Atributos')
+                    ->orWhere('Atributos', '');
+            });
+        }
+
+        return $query;
     }
 }

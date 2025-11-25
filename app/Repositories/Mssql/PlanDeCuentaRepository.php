@@ -6,9 +6,9 @@ use App\Models\PlanDeCuenta;
 
 
 class PlanDeCuentaRepository
-{   
-    private int $user_id;
-    private string $country;
+{
+    private ?int $user_id;
+    private ?string $country;
 
     public function __construct(int $user_id = null, $country = null)
     {

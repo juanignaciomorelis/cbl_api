@@ -42,4 +42,9 @@ class CollectionDetailRepository
             })
             ->get();
     }
+
+    public function deleteByCollectionId(int $collectionId): void
+    {
+        CollectionDetail::where('IDCobranza', $collectionId)->delete();
+    }
 }

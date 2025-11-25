@@ -2,8 +2,8 @@
 
 namespace Domain\DTO\Ar;
 
-use App\Domain\DTO\Ar\InvoiceDetailDTO;
-use App\Domain\DTO\Ar\InvoiceDTO;
+use App\Domain\DTO\Ar\Invoice\InvoiceDetailDTO;
+use App\Domain\DTO\Ar\Invoice\InvoiceDTO;
 use App\Domain\DTO\ReceiptHandler;
 use App\Domain\DTO\VATCalculator;
 use App\Models\CondicionesVenta;

@@ -10,13 +10,15 @@ use Illuminate\Support\Arr;
 
 class ValidateCorrelative implements Rule
 {
+    private ?ReceiptRepository $repository = null;
     /**
      * Create a new rule instance.
      *
      * @return void
      */
-    public function __construct(private readonly array $data)
+    public function __construct(private readonly int $userId, private readonly array $data)
     {
+        $this->repository = new ReceiptRepository;
     }
 
     /**
@@ -26,23 +28,27 @@ class ValidateCorrelative implements Rule
      * @param  mixed  $value
      * @return bool
      */
-    public function passes($attribute, $value)
+    public function passes($attribute, $value): bool
     {
-
-        foreach (['mode', 'salePointId', 'number', 'fceMiPYME', 'personId', 'type'] as $key) {
+        foreach (['mode', 'salePointId', 'fceMiPYME', 'typeReceipt'] as $key) {
             if (!isset($this->data[$key])) {
                 return true;
             }
         }
 
-        if (empty($this->data['id']) && ReceiptTypeEnum::COT->notEquals($this->data['type']) && ModeTypeEnum::E->notEquals($this->data['mode'])) {
-            return resolve(ReceiptRepository::class)->checkReceiptExistence(
-                $this->data['personId'],
-                $this->data['type'],
+        if (!is_numeric($value)) {
+            return true;
+        }
+
+        if (empty($this->data['id']) && ReceiptTypeEnum::COT->notEquals($this->data['typeReceipt'])) {
+            return !$this->repository->validatorCorrelative(
+                $this->data['id'] ?? null,
+                $this->userId,
+                $this->data['mode'],
                 $this->data['salePointId'],
                 intval($value),
+                $this->data['typeReceipt'],
                 $this->data['fceMiPYME'],
-                true
             );
         }
 
@@ -52,10 +58,9 @@ class ValidateCorrelative implements Rule
     /**
      * Get the validation error message.
      *
-     * @return string
+     * @return void
      */
-    public function message()
+    public function message(): void
     {
-        return '';
     }
 }

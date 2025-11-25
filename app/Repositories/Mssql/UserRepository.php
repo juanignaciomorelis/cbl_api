@@ -3,8 +3,6 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\Usuario;
-use App\Utilities\DateParser;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
@@ -19,7 +17,7 @@ class UserRepository
     {
         return (bool)Usuario::find($userId)?->EsAgenteRetencion;
     }
-    
+
     public function createChildUser($params, $currentUser)
     {
         $user = Usuario::on($params->country)->create([
@@ -78,10 +76,10 @@ class UserRepository
             'CantIntentos' => 0,
             'ApiKey' => str_replace('-', '', Str::uuid()->toString())
         ]);
-        
+
         return $user;
     }
-    
+
     public function inactivateChildUser($childUserDB, $params)
     {
         $childUserDB->categoriaBaja = $params->CategoriaBaja;
@@ -89,5 +87,14 @@ class UserRepository
         $childUserDB->Activo = false;
         $childUserDB->FechaBaja = Carbon::now();
         $childUserDB->save();
+    }
+
+    /**
+     * @param int $userId
+     * @return Usuario|null
+     */
+    public function getById(int $userId): ?Usuario
+    {
+        return Usuario::find($userId);
     }
 }

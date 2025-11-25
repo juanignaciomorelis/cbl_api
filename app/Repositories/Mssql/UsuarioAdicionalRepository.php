@@ -5,7 +5,7 @@ namespace App\Repositories\Mssql;
 use App\Models\UsuariosAdicionales;
 
 class UsuarioAdicionalRepository
-{   
+{
     private  $user_id;
     private  $country;
 
@@ -35,12 +35,17 @@ class UsuarioAdicionalRepository
     /**
      * Get the additional user ID.
      *
-     * @return UsuariosAdicionales|null The additional user ID.
      */
-    public function getAdditionalUser(): ?UsuariosAdicionales
+    public function getAdditionalUser(?int $userId = null)
     {
-        return UsuariosAdicionales::on($this->country)
-            ->where('IDUsuario', $this->user_id)
+        $query = UsuariosAdicionales::on($this->country);
+
+        if (!empty($userId)) {
+            return $query->where('Activo', true)
+                ->find($userId);
+        }
+
+        return $query->where('IDUsuario', $this->user_id)
             ->orWhere('IDUsuarioAdicional', $this->user_id)
             ->first();
     }

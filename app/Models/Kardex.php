@@ -7,6 +7,7 @@ use App\Models\Scopes\UserScope;
 use App\Models\Scopes\CountryScope;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Kardex extends MasterModel
 {
@@ -20,5 +21,10 @@ class Kardex extends MasterModel
     public static function booted(): void{
         static::addGlobalScope(new CountryScope);
         static::addGlobalScope(new UserScope);
+    }
+
+    public function concept(): BelongsTo
+    {
+        return $this->belongsTo(Concept::class, 'IDConcepto', 'IDConcepto');
     }
 }
