@@ -886,37 +886,48 @@ class BudgetPdfService {
             return ['html' => '', 'base64' => ''];
         }
 
-        $fileLogo = $this->getUserLogo($logoPath, JWTAuth::country(), 'pdf');
-        $logo = $this->fileToBase64('image', '*', $fileLogo);
+        try {
+            $fileLogo = $this->getUserLogo($logoPath, JWTAuth::country(), 'pdf');
+            $logo = $this->fileToBase64('image', '*', $fileLogo);
 
-        $imageInfo = @getimagesize($fileLogo);
+            // Verificar que se obtuvo el base64
+            if (empty($logo)) {
+                logger()->warning("No se pudo generar base64 para: {$fileLogo}");
+                return ['html' => '', 'base64' => ''];
+            }
 
-        if ($imageInfo === false) {
+            // Para obtener dimensiones desde base64
+            $imageData = base64_decode(explode(',', $logo)[1]);
+            $imageInfo = @getimagesizefromstring($imageData);
+
+            if ($imageInfo === false) {
+                logger()->warning("No se pudieron obtener dimensiones de la imagen");
+                return ['html' => '', 'base64' => ''];
+            }
+
+            list($originalWidth, $originalHeight) = $imageInfo;
+
+            $maxWidth = 180;
+            $maxHeight = 35;
+
+            $ratioWidth = $maxWidth / $originalWidth;
+            $ratioHeight = $maxHeight / $originalHeight;
+            $ratio = min($ratioWidth, $ratioHeight);
+
+            $newWidth = round($originalWidth * $ratio);
+            $newHeight = round($originalHeight * $ratio);
+
+            $html = '<img width="'.$newWidth.'" height="'.$newHeight.'" src="'.$logo.'" alt="logo" />';
+
+            return [
+                'html' => $html,
+                'base64' => $logo,
+                'width' => $newWidth,
+                'height' => $newHeight
+            ];
+        } catch (\Exception $e) {
+            logger()->error("Error procesando logo: " . $e->getMessage());
             return ['html' => '', 'base64' => ''];
         }
-
-        list($originalWidth, $originalHeight) = $imageInfo;
-
-        // Dimensiones máximas
-        $maxWidth = 180;
-        $maxHeight = 35;
-
-        // Calcular ratio manteniendo proporción
-        $ratioWidth = $maxWidth / $originalWidth;
-        $ratioHeight = $maxHeight / $originalHeight;
-        $ratio = min($ratioWidth, $ratioHeight);
-
-        // Nuevas dimensiones proporcionales
-        $newWidth = round($originalWidth * $ratio);
-        $newHeight = round($originalHeight * $ratio);
-
-        $html = '<img width="'.$newWidth.'" height="'.$newHeight.'" src="'.$logo.'" alt="logo" />';
-
-        return [
-            'html' => $html,
-            'base64' => $logo,
-            'width' => $newWidth,
-            'height' => $newHeight
-        ];
     }
 }
