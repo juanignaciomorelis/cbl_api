@@ -29,9 +29,35 @@ trait fileManagementTrait{
      * params: jpg, png, gif o * //Extencion de la imagen
      * file: //ruta del archivo (path o url)
      */
-    public function fileToBase64($fileType, $params, $file) {
+    /*public function fileToBase64($fileType, $params, $file) {
         return 'data:' . $fileType . '/' . $params . ';base64,' . base64_encode(file_get_contents($file));
         $imageBase64 = "data:image/png;base64," . base64_encode(file_get_contents($imagePath));
+    }*/
+
+    public function fileToBase64($fileType, $params, $file) {
+        try {
+            // Si es URL, usar Http de Laravel
+            if (filter_var($file, FILTER_VALIDATE_URL)) {
+                $response = Http::timeout(10)
+                    ->withOptions(['verify' => env('APP_ENV') !== 'local'])
+                    ->get($file);
+
+                if (!$response->successful()) {
+                    logger()->warning("No se pudo obtener el archivo: {$file}");
+                    return '';
+                }
+
+                $content = $response->body();
+            } else {
+                // Si es ruta local
+                $content = file_get_contents($file);
+            }
+
+            return 'data:' . $fileType . '/' . $params . ';base64,' . base64_encode($content);
+        } catch (\Exception $e) {
+            logger()->error("Error al convertir archivo a base64: " . $e->getMessage());
+            return '';
+        }
     }
 
     public function getFileBudgetTemplatePersonalized($last, $templateNombre, $country){
