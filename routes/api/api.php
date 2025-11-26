@@ -7,7 +7,6 @@ use App\Http\Controllers\RegisterController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\PasswordController;
 use App\Http\Controllers\FillableController;
-use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\MessageController;
 use App\Http\Controllers\QualityAssuranceController;
 use App\Http\Middleware\QualityAssurance;
@@ -72,18 +71,6 @@ Route::controller(PasswordController::class)->prefix('password')->group(function
 
 Route::controller(UserController::class)->middleware(['auth'])->group(function() {
         Route::get('/permissions', 'getPermissions');
-});
-
-Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
-        Route::get('/get_saving_banks', 'getSavingBanks');
-        Route::get('/get_change_type', 'getChangeType');
-        Route::put('/changeType', 'updateChangeType');
-        Route::get('/get_notifications', 'getNotifications');
-        Route::post('/readnotification', 'readNotification');
-        Route::get('/expiredplannotifications', 'expiredPlanNotifications');
-        Route::post('/closedpopup', 'closedPopUp');
-        Route::get('/accountSetupProgress', 'getAccountSetupProgress');
-        Route::get('/getPendingPaymentModal', 'getPendingPaymentModal');
 });
 
 Route::controller(CompanyController::class)->middleware(['auth'])->prefix('company')->group(function()
