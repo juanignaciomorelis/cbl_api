@@ -75,16 +75,11 @@ Route::controller(UserController::class)->middleware(['auth'])->group(function()
 });
 
 Route::controller(DashboardController::class)->middleware(['auth'])->prefix('dashboard')->group(function() {
-        Route::get('/get_pending_bills', 'getPendingBills');
-        Route::get('/get_pending_payment', 'getPendingPayment');
         Route::get('/get_saving_banks', 'getSavingBanks');
         Route::get('/get_change_type', 'getChangeType');
         Route::put('/changeType', 'updateChangeType');
         Route::get('/get_notifications', 'getNotifications');
         Route::post('/readnotification', 'readNotification');
-        Route::get('/comparativesales', 'ComparativeSales');
-        Route::get('/annualsales', 'AnnualSales');
-        Route::get('/salesvsbuys', 'salesVsBuys');
         Route::get('/expiredplannotifications', 'expiredPlanNotifications');
         Route::post('/closedpopup', 'closedPopUp');
         Route::get('/accountSetupProgress', 'getAccountSetupProgress');
