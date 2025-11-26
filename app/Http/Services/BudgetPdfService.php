@@ -891,8 +891,8 @@ class BudgetPdfService {
             $logo = $this->fileToBase64('image', '*', $fileLogo);
 
             // Verificar que se obtuvo el base64
-            if (empty($logo)) {
-                logger()->warning("No se pudo generar base64 para: {$fileLogo}");
+            if (empty($logo) || !str_contains($logo, 'base64,')) {
+                logger()->warning("No se pudo generar base64 válido para: {$fileLogo}");
                 return ['html' => '', 'base64' => ''];
             }
 
@@ -905,7 +905,13 @@ class BudgetPdfService {
                 return ['html' => '', 'base64' => ''];
             }
 
-            list($originalWidth, $originalHeight) = $imageInfo;
+            list($originalWidth, $originalHeight, $imageType) = $imageInfo;
+
+            // Obtener el tipo MIME correcto
+            $mimeType = image_type_to_mime_type($imageType);
+
+            // Reconstruir el base64 con el tipo MIME correcto
+            $logo = 'data:' . $mimeType . ';base64,' . explode(',', $logo)[1];
 
             $maxWidth = 180;
             $maxHeight = 35;

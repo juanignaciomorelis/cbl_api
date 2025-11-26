@@ -38,8 +38,11 @@ trait fileManagementTrait{
         try {
             // Si es URL, usar Http de Laravel
             if (filter_var($file, FILTER_VALIDATE_URL)) {
-                $response = Http::timeout(10)
-                    ->withOptions(['verify' => env('APP_ENV') !== 'local'])
+                $response = \Illuminate\Support\Facades\Http::timeout(10)
+                    ->withOptions([
+                        'verify' => env('APP_ENV') !== 'local',
+                        'stream' => false
+                    ])
                     ->get($file);
 
                 if (!$response->successful()) {
@@ -48,12 +51,37 @@ trait fileManagementTrait{
                 }
 
                 $content = $response->body();
+
+                // Intentar detectar el tipo de imagen desde los headers
+                $contentType = $response->header('Content-Type');
+                if ($contentType && str_starts_with($contentType, 'image/')) {
+                    $mimeType = $contentType;
+                } else {
+                    // Detectar desde el contenido
+                    $finfo = finfo_open(FILEINFO_MIME_TYPE);
+                    $mimeType = finfo_buffer($finfo, $content);
+                    finfo_close($finfo);
+                }
             } else {
                 // Si es ruta local
+                if (!file_exists($file)) {
+                    logger()->warning("Archivo local no encontrado: {$file}");
+                    return '';
+                }
                 $content = file_get_contents($file);
+                $mimeType = mime_content_type($file);
             }
 
-            return 'data:' . $fileType . '/' . $params . ';base64,' . base64_encode($content);
+            if (empty($content)) {
+                return '';
+            }
+
+            // Si no se detectó el tipo MIME, usar el parámetro por defecto
+            if (empty($mimeType) || $mimeType === 'application/octet-stream') {
+                $mimeType = $fileType . '/' . ($params === '*' ? 'png' : $params);
+            }
+
+            return 'data:' . $mimeType . ';base64,' . base64_encode($content);
         } catch (\Exception $e) {
             logger()->error("Error al convertir archivo a base64: " . $e->getMessage());
             return '';
