@@ -29,63 +29,9 @@ trait fileManagementTrait{
      * params: jpg, png, gif o * //Extencion de la imagen
      * file: //ruta del archivo (path o url)
      */
-    /*public function fileToBase64($fileType, $params, $file) {
+    public function fileToBase64($fileType, $params, $file) {
         return 'data:' . $fileType . '/' . $params . ';base64,' . base64_encode(file_get_contents($file));
         $imageBase64 = "data:image/png;base64," . base64_encode(file_get_contents($imagePath));
-    }*/
-
-    public function fileToBase64($fileType, $params, $file) {
-        try {
-            // Si es URL, usar Http de Laravel
-            if (filter_var($file, FILTER_VALIDATE_URL)) {
-                $response = \Illuminate\Support\Facades\Http::timeout(10)
-                    ->withOptions([
-                        'verify' => env('APP_ENV') !== 'local',
-                        'stream' => false
-                    ])
-                    ->get($file);
-
-                if (!$response->successful()) {
-                    logger()->warning("No se pudo obtener el archivo: {$file}");
-                    return '';
-                }
-
-                $content = $response->body();
-
-                // Intentar detectar el tipo de imagen desde los headers
-                $contentType = $response->header('Content-Type');
-                if ($contentType && str_starts_with($contentType, 'image/')) {
-                    $mimeType = $contentType;
-                } else {
-                    // Detectar desde el contenido
-                    $finfo = finfo_open(FILEINFO_MIME_TYPE);
-                    $mimeType = finfo_buffer($finfo, $content);
-                    finfo_close($finfo);
-                }
-            } else {
-                // Si es ruta local
-                if (!file_exists($file)) {
-                    logger()->warning("Archivo local no encontrado: {$file}");
-                    return '';
-                }
-                $content = file_get_contents($file);
-                $mimeType = mime_content_type($file);
-            }
-
-            if (empty($content)) {
-                return '';
-            }
-
-            // Si no se detectó el tipo MIME, usar el parámetro por defecto
-            if (empty($mimeType) || $mimeType === 'application/octet-stream') {
-                $mimeType = $fileType . '/' . ($params === '*' ? 'png' : $params);
-            }
-
-            return 'data:' . $mimeType . ';base64,' . base64_encode($content);
-        } catch (\Exception $e) {
-            logger()->error("Error al convertir archivo a base64: " . $e->getMessage());
-            return '';
-        }
     }
 
     public function getFileBudgetTemplatePersonalized($last, $templateNombre, $country){

@@ -300,13 +300,11 @@ class BudgetPdfService {
     public function htmlHeader($header){
 
         //Hay 3 tipos de datos [user], [person], [budget]
-        /*$logo = '';
+        $logo = '';
         if (!empty($header['user']['logo'])){
             $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
             $logo = $this->fileToBase64('image', '*', $fileLogo);
-        }*/
-
-        $logo = $this->processLogo($header['user']['logo'] ?? '');
+        }
 
         $squareLetter = (JWTAuth::country() == 'cl') ? 'C' : 'X';
 
@@ -347,7 +345,7 @@ class BudgetPdfService {
                             <tr height="20" class="headerTableRow topHeaderTable">
                                 <td rowspan="2" width="242" height="35" class="noSpacing">
                                     <table><tr><td height="10" class="noSpacing"></td></tr></table>
-                                    '.$logo.'
+                                    <img width="180" height="35" src="'.$logo.'" alt="logo"  />
                                 </td>
                                 <td valign="middle" height="35" width="52" align="center" rowspan="3" class="codeCell" style="padding: 0; margin: 0;">
                                     <table align="center" width="52" cellspacing="0" cellpadding="0" padding="0" margin="0">
@@ -880,95 +878,4 @@ class BudgetPdfService {
         return substr($observation, 0,500);
    }
 
-    private function processLogo($logoPath)
-    {
-        if (empty($logoPath)) {
-            return '';
-        }
-
-        $tempPath = null;
-
-        try {
-            $fileLogo = $this->getUserLogo($logoPath, JWTAuth::country(), 'pdf');
-
-            // Descargar y guardar temporalmente si es URL
-            if (filter_var($fileLogo, FILTER_VALIDATE_URL)) {
-                $tempPath = $this->downloadImageTemporarily($fileLogo);
-
-                if (!$tempPath) {
-                    logger()->warning("No se pudo descargar la imagen: {$fileLogo}");
-                    return '';
-                }
-
-                $fileLogo = $tempPath;
-            }
-
-            // Leer desde archivo (temporal o local)
-            $logo = $this->fileToBase64('image', '*', $fileLogo);
-
-            if (empty($logo) || !str_contains($logo, 'base64,')) {
-                logger()->warning("No se pudo generar base64 válido");
-                return '';
-            }
-
-            $imageData = base64_decode(explode(',', $logo)[1]);
-            $imageInfo = @getimagesizefromstring($imageData);
-
-            if ($imageInfo === false) {
-                logger()->warning("No se pudieron obtener dimensiones de la imagen");
-                return '';
-            }
-
-            list($originalWidth, $originalHeight, $imageType) = $imageInfo;
-
-            $mimeType = image_type_to_mime_type($imageType);
-            $logo = 'data:' . $mimeType . ';base64,' . explode(',', $logo)[1];
-
-            $maxWidth = 180;
-            $maxHeight = 35;
-
-            $ratioWidth = $maxWidth / $originalWidth;
-            $ratioHeight = $maxHeight / $originalHeight;
-            $ratio = min($ratioWidth, $ratioHeight);
-
-            $newWidth = round($originalWidth * $ratio);
-            $newHeight = round($originalHeight * $ratio);
-
-            return '<img width="'.$newWidth.'" height="'.$newHeight.'" src="'.$logo.'" alt="logo" />';
-        } catch (\Exception $e) {
-            logger()->error("Error procesando logo: " . $e->getMessage());
-            return '';
-        } finally {
-            // Limpiar archivo temporal
-            if ($tempPath && file_exists($tempPath)) {
-                @unlink($tempPath);
-            }
-        }
-    }
-
-    private function downloadImageTemporarily($url)
-    {
-        try {
-            $response = \Illuminate\Support\Facades\Http::timeout(10)
-                ->withOptions([
-                    'verify' => env('APP_ENV') !== 'local',
-                ])
-                ->get($url);
-
-            if (!$response->successful()) {
-                logger()->warning("Respuesta HTTP no exitosa: " . $response->status());
-                return null;
-            }
-
-            $extension = pathinfo(parse_url($url, PHP_URL_PATH), PATHINFO_EXTENSION) ?: 'png';
-            $tempPath = sys_get_temp_dir() . '/' . uniqid('logo_', true) . '.' . $extension;
-
-            file_put_contents($tempPath, $response->body());
-
-            return $tempPath;
-        } catch (\Exception $e) {
-            logger()->error("Error descargando imagen: " . $e->getMessage());
-            return null;
-        }
-    }
 }
