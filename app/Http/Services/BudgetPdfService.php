@@ -4,18 +4,17 @@ namespace App\Http\Services;
 
 use App\Exceptions\ContabiliumException;
 use App\Models\City;
-use App\Models\Province;
-use App\Models\Usuario;
-use App\Models\Persona;
 use App\Models\Concept;
 use App\Models\Currency;
 use App\Models\CurrencyBase;
+use App\Models\Persona;
+use App\Models\Province;
+use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\BudgetRepository;
+use App\Traits\fileManagementTrait;
 use Carbon\Carbon;
 use Luecano\NumeroALetras\NumeroALetras;
-use App\Http\Services\CalculateService;
-use App\Traits\fileManagementTrait;
 
 class BudgetPdfService {
     private int $decimals;
@@ -23,9 +22,9 @@ class BudgetPdfService {
     private $logoFooter = '';
 
     private string $ivaCondition = '';
-    
+
     use fileManagementTrait;
-    
+
     public function __construct(){
         $this->logoFooter = public_path('images/footer-logo.png');
     }
@@ -33,10 +32,10 @@ class BudgetPdfService {
     public function makeBudget($id){
         $repository = (new BudgetRepository)->getBudget($id);
         if (!$repository) throw new ContabiliumException('BUDGET_NOT_FOUND');
-        
+
         $this->decimals = $repository->user->CantidadDecimales ?? 2;
         $this->theme = (JWTAuth::country() == 'ar') ? $repository->user->TemplateFc : 'default';
-        
+
         $this->ivaCondition = $repository->user->CondicionIva ?? '';
 
         $budgetDetails = $this->makeBudgetDetails($repository->budgetDetails);
@@ -63,7 +62,7 @@ class BudgetPdfService {
              ],
         ];
     }
-    
+
 
     private function makeUserData($user) : array {
         return [
@@ -78,7 +77,7 @@ class BudgetPdfService {
             'logo' => $user->Logo ?? '',
         ];
     }
-    
+
     private function makePersonData($person) : array {
         //En base a .NET Revisar
         if(($person->TipoDocumento) == 'CUIT' && ($person->NroDocumento) != '')
@@ -133,7 +132,7 @@ class BudgetPdfService {
                 $repository->ImporteTotalNeto,
                 $repository->TipoDeCambio
         );
-        
+
         return [
             'currencySymbol' => $repository->currency->currencyBase->CodigoMoneda,
             'netAmount' => number_format($netAmount, $this->decimals, ',', '.'),
@@ -156,13 +155,13 @@ class BudgetPdfService {
 
             $amount = ($subtotal * ($budgetDetails->Iva / 100));
             $bonus = 0;
-            
+
             if(isset($budgetDetails->Bonificacion)) {
                 //Calculo la bonificaciòn
                 $amount -= ($amount * ($budgetDetails->Bonificacion / 100));
                 $bonus = number_format($budgetDetails->Bonificacion,2, '.', '');
             }
-            
+
             $iva = 0;
             if(isset($budgetDetails->Iva)) $iva = $budgetDetails->Iva;
 
@@ -197,9 +196,9 @@ class BudgetPdfService {
         return preg_replace("/[\r\n|\n|\r]+/", '', $html);
     }
 
-    
+
     private function htmlStyle($personalized){
-        
+
         if ($personalized) {
             $html = '
             <style>
@@ -292,8 +291,8 @@ class BudgetPdfService {
                 .itemText { padding-top: 10px }
             </style>';
         }
-        
-        
+
+
         return $html;
     }
 
@@ -306,7 +305,7 @@ class BudgetPdfService {
             $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
             $logo = $this->fileToBase64('image', '*', $fileLogo);
         }
-        
+
         $squareLetter = (JWTAuth::country() == 'cl') ? 'C' : 'X';
 
         $documentType = '';
@@ -325,10 +324,10 @@ class BudgetPdfService {
         }
 
         //$documentType = (JWTAuth::country() != 'ar') ? 'RUT' : 'CUIT';
-        
+
         $budgetName = (JWTAuth::country() == 'cl') ? 'Cotización' : 'Presupuesto';
         $startActivities = (JWTAuth::country() == 'ar') ? "<p>Inicio de actividades: ".$header['user']['startActivities']."</p>": '';
-        
+
         //Person
         $city = $header['person']['city'] != 'SIN IDENTIFICAR' ? $header['person']['city'] : '';
         $floor = isset($header['person']['floor']) ? $header['person']['floor'] : '';
@@ -462,7 +461,7 @@ class BudgetPdfService {
                     <td class="noSpacing" margin="0" height="5" colspan="2"></td>
                 </tr>
             </table>';
-        
+
         return preg_replace("/[\r\n|\n|\r]+/", '', $html);
     }
 
@@ -472,7 +471,7 @@ class BudgetPdfService {
         $total = number_format(round($footer['total'], $this->decimals), $this->decimals, ',', '.');
         $symbol = $footer['currencySymbol'];
         $symbolDescription = config('currency.'.$symbol);
-        
+
         $logoFooter = $personalized ? ''
                 : '<table height="15">
                     <tr height="15" class="noSpacing">
@@ -481,15 +480,15 @@ class BudgetPdfService {
                         </td>
                     </tr>
                   </table>';
-        
+
         $bonus = $this->totalHTMLMake(number_format(round($footer['bonus'], $this->decimals), $this->decimals, ',', '.'), $symbol, 'Bonificación');
-        
+
         $netAmount = $this->totalHTMLMake($footer['netAmount'], $symbol, 'Importe Neto Gravado');
-        
+
         $ivaAmount = $this->totalHTMLMake($footer['ivaAmount'], $symbol, 'IVA');
-        
+
         $nonTaxed = $this->totalHTMLMake(number_format(round($footer['nonTaxed'], $this->decimals), $this->decimals, ',', '.'), $symbol, 'No Gravado/Exento');
-        
+
 
         return '
             <table class="footerTable">
@@ -516,7 +515,7 @@ class BudgetPdfService {
                 </tr>
             </table>' . $logoFooter;
     }
-    
+
     private function totalHTMLMake($footer, $symbol, $title){
         return !(int)$footer ? ''
                              : '<tr><td height="12" align="right" class="footerTableNumber"><p>'. $title .': '. $symbol.' '. $footer .'</p></td></tr>';
@@ -527,7 +526,7 @@ class BudgetPdfService {
         if (!$values['ivas']) return '<td align="right" class="footerTableData"><p></p></td>';
 
         $html = '';
-        
+
         foreach ($values['ivas'] as $key => $value) {
             $iva = !is_numeric($key) ? CalculateService::StrToNumConverter($key) : (float)$key;
             if ($iva == 0) continue; // Omitir este caso
@@ -540,16 +539,16 @@ class BudgetPdfService {
                 <td height="12" align="right" class="footerTableData"><p>IVA '.$iva.'%: '.$values['currencySymbol'].' '.$total.'</p></td>
             </tr>';
         }
-    
+
         return $html;
     }
 
 
     public function htmlItems($items, $personalized){
         $tableWidth = $personalized
-                    ? config('previewpdf.budget.tableWidth.personalized') 
+                    ? config('previewpdf.budget.tableWidth.personalized')
                     : config('previewpdf.budget.tableWidth.default');
-        
+
         $html = $personalized ? '
         <table cellpadding="3" class="itemsTable itemsTableBody">
             <thead class="itemsTableHead">
@@ -600,29 +599,31 @@ class BudgetPdfService {
         $noTable = isset($items['noTable']) ? $items['noTable'] : 0;
         unset($items['noTable']);
         foreach ($items as $item) {
-            
-            //Se caulcula el precio unitario en base al iva
-            $unitPrice  = ($item['iva'] ?? 0)
-                        //Si el producto tiene IVA > 0
-                        ? CalculateService::calculatePriceWithIva($item['unitPrice'], $item['iva']) * $item['quantity']
-                        //Si el producto no tiene IVA o IVA es 0
-                        : $item['unitPrice'] * $item['quantity'];
+
+            // 1. Calcular precio unitario (sin cantidad)
+            $unitPrice = ($item['iva'] ?? 0)
+                ? CalculateService::calculatePriceWithIva($item['unitPrice'], $item['iva'])
+                : $item['unitPrice'];
 
             $code = $item['code'] ?? '';
 
-            $bonus = CalculateService::calculateBonus($unitPrice, $item['bonus']);
-            
-            //Se calcula el importe en base a el bonus
-            $total  = ($item['bonus'] > 0) ? ($unitPrice - $bonus) : $unitPrice;
-            
+            // 2. Calcular subtotal (precio unitario × cantidad)
+            $subtotal = $unitPrice * $item['quantity'];
+
+            // 3. Calcular bonificación sobre el subtotal
+            $bonus = CalculateService::calculateBonus($subtotal, $item['bonus']);
+
+            // 4. Calcular total (subtotal - bonificación)
+            $total = ($item['bonus'] > 0) ? ($subtotal - $bonus) : $subtotal;
+
             $unitPriceNumber = number_format(round($unitPrice, $this->decimals), $this->decimals, ',', '.');
             if (is_numeric($total)) $totalNumber = number_format(round($total, $this->decimals),$this->decimals, ',', '.');
-            
+
             // Para usuarios de Chile o cuando la condición de IVA no es 'MO', 'EX' o 'PEQUY',
             // se debe mostrar el precio unitario sin IVA y el importe total con IVA
             if (JWTAuth::country() == 'cl' || !in_array($this->ivaCondition, ['MO', 'EX', 'PEQUY']))
                 $unitPriceNumber = number_format(round($item['unitPrice'], $this->decimals), $this->decimals, ',', '.');
-                
+
             $bonusHtml = rtrim(rtrim(number_format($item['bonus'], 2, ',', ''),'0'), ',');
             $html .= '
                 <tr height="'.$item['itemHeight'].'" valign="middle"  class="itemsTableRow">
@@ -639,9 +640,9 @@ class BudgetPdfService {
             if ($item == end($items)){
                 $isBeforeLast = isset($item['isBeforeLast']) && $item['isBeforeLast'] == true;
                 $isLast = isset($item['isLast']) && $item['isLast'] == true;
-            
+
                 $footerItemHeight = ($isBeforeLast || $isLast) ? 155 : 0;
-                
+
                 //El usuario de CBL tiene un template con un tamaño distinto a los pdfs de los
                 //usuarios productivos, por esto se le fuerza el alto.
                 //Se debería quitar a futuro
@@ -659,7 +660,7 @@ class BudgetPdfService {
                         <td height="'.$total.'" class="noSpacing itemsTableData last lastItemBorder"></td>
                     </tr>';
             }
-            
+
             if (!$personalized) {
                 if ($item == end($items) && !isset($item['isBeforeLast']) && !isset($item['isLast'])){
                     $html .='
@@ -686,7 +687,7 @@ class BudgetPdfService {
                    </tr>';
             }
         }
-        
+
         return $html;
     }
 
@@ -698,7 +699,7 @@ class BudgetPdfService {
 
     private function makeFooterBody($items) : array {
         $items = collect($items);
-    
+
         $netAmount = $items->where('iva', '>', 0)->sum(function ($bd) {
             $subtotal = $bd['unitPrice']; // Correct key names
             if ($bd['bonus'] > 0) {
@@ -706,11 +707,11 @@ class BudgetPdfService {
             }
             return $bd['quantity'] * $subtotal;
         });
-    
+
         $iva = $items->sum(function ($x) {
             return (($x['unitPrice'] * (1 - $x['bonus'] / 100)) * ($x['iva'] / 100)) * $x['quantity'];
         });
-    
+
         $nonTaxed = $items->where('iva', 0)->sum(function ($bd) {
             $subtotal = $bd['unitPrice'];
             if ($bd['bonus'] > 0) {
@@ -718,14 +719,14 @@ class BudgetPdfService {
             }
             return $bd['quantity'] * $subtotal;
         });
-    
+
         $bonus = $items->where('bonus', '>', 0)->sum(function ($bd) {
             $unitPrice = $bd['iva'] > 0 ? CalculateService::calculatePriceWithIva($bd['unitPrice'], $bd['iva'])
                                         : $bd['unitPrice'];
-    
+
             return $bd['quantity'] * (($unitPrice * $bd['bonus']) / 100);
         });
-    
+
         return [
             'netAmount' => number_format($netAmount, $this->decimals, ',', '.'),
             'nonTaxed' => $nonTaxed,
@@ -743,7 +744,7 @@ class BudgetPdfService {
                 //Moneda dif entre presupuesto e item se realiza la modif
                 if ($currencyId != $concept->IDMoneda) {
                     $currencyConcept = Currency::with('currencybase')->find($concept->IDMoneda);
-        
+
                     //Conversion a tipo de cambio
                     if ($currencyConcept->currencybase->CodigoMoneda == 'U$S') { //De Dolar a Peso
                         $item['unitPrice'] = $item['unitPrice'] * $exchangeRate;
@@ -819,26 +820,26 @@ class BudgetPdfService {
                 $amount = CalculateService::calculateIva($subtotal, $budgetItem['iva']);
 
                 if (isset($budgetItem['bonus'])) $amount -= ($amount * ($budgetItem['bonus'] / 100));
-                
+
                 // Formatea el IVA
                 $iva = number_format($budgetItem['iva'], 2, '.', '');
-    
+
                 // Suma el monto al IVA correspondiente
                 if (isset($ivas["$iva"])) $ivas["$iva"] += $amount;
                 else $ivas["$iva"] = $amount;
 
             }
         }
-        
+
         return $ivas;
     }
-    
+
     private function makeObservations(int $currencyBudgetDefault, ?string $observation, float $ImporteTotalNeto, float $TipoDeCambio){
         if ($observation) $observation = substr($observation, 0,500);
-        
+
         //Moneda por defecto del usuario
         $currencyUserDefault = (int)JWTAuth::user()->currencies->where('PorDefecto',1)->first()->IDMonedaBase;
-        
+
         //Moneda por defecto por pais
         $currencyId = CurrencyBase::on(JWTAuth::country())
                 ->where('CodigoMoneda', config('countries.currency.' . JWTAuth::country()))
@@ -849,7 +850,7 @@ class BudgetPdfService {
         if ($currencyBudgetDefault !== $currencyId) {
             $multyCurrencyObservation = (JWTAuth::user()->config->firstWhere('Nombre', 'ObservacionesPresupuestoMultiMoneda')?->Valor ?? '');
             $multyCurrencyObservation = substr($multyCurrencyObservation, 0,500);
-            
+
             $observationMessage = str_contains(($observation ?? ''), ($multyCurrencyObservation ?? ''))
                                 ? $observation
                                 : trim(($multyCurrencyObservation ?? '') . PHP_EOL . ($observation ?? ''));
