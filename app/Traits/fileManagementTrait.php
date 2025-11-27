@@ -30,7 +30,6 @@ trait fileManagementTrait{
      * file: //ruta del archivo (path o url)
      */
     public function fileToBase64($fileType, $params, $file) {
-        logger()->info("$fileType, $params, $file");
         return 'data:' . $fileType . '/' . $params . ';base64,' . base64_encode(file_get_contents($file));
         $imageBase64 = "data:image/png;base64," . base64_encode(file_get_contents($imagePath));
     }

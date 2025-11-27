@@ -301,9 +301,45 @@ class BudgetPdfService {
 
         //Hay 3 tipos de datos [user], [person], [budget]
         $logo = '';
-        if (!empty($header['user']['logo'])){
-            $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
-            $logo = $this->fileToBase64('image', '*', $fileLogo);
+        $logoWidth = 180;
+        $logoHeight = 30;
+
+        if (!empty($header['user']['logo'])) {
+            // Detectar ambiente (ajusta la condición según tu proyecto)
+            $isDev = app()->environment('local') || app()->environment('development');
+
+            if ($isDev) {
+                // Logo de pruebas en `public`
+                $fileLogo = public_path('images/logo-contabilium.png');
+                if (!file_exists($fileLogo)) {
+                    // Fallback: si no existe el de dev, usar el habitual
+                    $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
+                }
+            } else {
+                // Comportamiento actual en otros ambientes
+                $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
+            }
+
+            if (file_exists($fileLogo)) {
+                // Detectar tamaño real de la imagen
+                [$origWidth, $origHeight] = getimagesize($fileLogo);
+
+                // Límites máximos
+                $maxWidth = 180;
+                $maxHeight = 30;
+
+                // Calcular factor de escala para no superar ancho ni alto
+                $scaleW = $maxWidth / $origWidth;
+                $scaleH = $maxHeight / $origHeight;
+                $scale = min($scaleW, $scaleH, 1); // nunca agrandar, solo achicar
+
+                // Definir width/height finales
+                $logoWidth = (int) floor($origWidth * $scale);
+                $logoHeight = (int) floor($origHeight * $scale);
+
+                // Convertir a base64
+                $logo = $this->fileToBase64('image', '*', $fileLogo);
+            }
         }
 
 
@@ -346,7 +382,7 @@ class BudgetPdfService {
                             <tr height="20" class="headerTableRow topHeaderTable">
                                 <td rowspan="2" width="242" height="35" class="noSpacing">
                                     <table><tr><td height="10" class="noSpacing"></td></tr></table>
-                                    <img width="180" height="35" src="'.$logo.'" alt="logo"  />
+                                    <img width="'.$logoWidth.'" height="'.$logoHeight.'" src="'.$logo.'" alt="logo" />
                                 </td>
                                 <td valign="middle" height="35" width="52" align="center" rowspan="3" class="codeCell" style="padding: 0; margin: 0;">
                                     <table align="center" width="52" cellspacing="0" cellpadding="0" padding="0" margin="0">
