@@ -884,70 +884,74 @@ class BudgetPdfService {
         return substr($observation, 0,500);
    }
 
-
     /**
      * Procesa una imagen local: obtiene dimensiones reales, redimensiona si supera los límites
      * manteniendo aspect-ratio y devuelve array con 'base64', 'width', 'height'.
      */
     private function processLogoBase64($filePath, int $maxWidth = 180, int $maxHeight = 35) : array {
-        if (empty($filePath) || !file_exists($filePath)) {
+        if (empty($filePath)) {
             return ['base64' => '', 'width' => 0, 'height' => 0];
         }
 
-        $info = @getimagesize($filePath);
+        $raw = $this->getFileContentAndMime($filePath);
+        if (empty($raw['content'])) {
+            return ['base64' => '', 'width' => 0, 'height' => 0];
+        }
+
+        $info = @getimagesizefromstring($raw['content']);
         if ($info === false) {
             return ['base64' => '', 'width' => 0, 'height' => 0];
         }
 
         [$origW, $origH] = [$info[0], $info[1]];
-        $mime = $info['mime'] ?? 'image/png';
+        $mime = $raw['mime'] ?? ($info['mime'] ?? 'image/png');
 
-        // Calcula ratio (no ampliar si ya está dentro de límites)
+        // No redimensionar si ya está dentro de límites
         $ratio = min($maxWidth / $origW, $maxHeight / $origH, 1);
         $newW = (int) max(1, round($origW * $ratio));
         $newH = (int) max(1, round($origH * $ratio));
 
-        $data = file_get_contents($filePath);
-        if ($data === false) {
-            return ['base64' => '', 'width' => 0, 'height' => 0];
-        }
-
-        // Si no necesita redimensionar, devolvemos base64 original
+        // Si no necesita redimensionar devolvemos original
         if ($ratio === 1) {
-            return ['base64' => 'data:'.$mime.';base64,'.base64_encode($data), 'width' => $origW, 'height' => $origH];
+            return ['base64' => 'data:' . $mime . ';base64,' . base64_encode($raw['content']), 'width' => $origW, 'height' => $origH];
         }
 
-        // Crear imagen fuente
-        $src = @imagecreatefromstring($data);
+        $src = @imagecreatefromstring($raw['content']);
         if ($src === false) {
-            return ['base64' => 'data:'.$mime.';base64,'.base64_encode($data), 'width' => $origW, 'height' => $origH];
+            return ['base64' => 'data:' . $mime . ';base64,' . base64_encode($raw['content']), 'width' => $origW, 'height' => $origH];
         }
 
         $dst = imagecreatetruecolor($newW, $newH);
 
-        // Manejo de transparencia para PNG/GIF
-        if (in_array($mime, ['image/png','image/x-png','image/gif'])) {
-            imagecolortransparent($dst, imagecolorallocatealpha($dst, 0, 0, 0, 127));
+        // Manejo transparencia para PNG/GIF
+        if (in_array($mime, ['image/png', 'image/x-png'])) {
             imagealphablending($dst, false);
             imagesavealpha($dst, true);
+            $transparent = imagecolorallocatealpha($dst, 0, 0, 0, 127);
+            imagefilledrectangle($dst, 0, 0, $newW, $newH, $transparent);
+        } elseif ($mime === 'image/gif') {
+            $tr_index = imagecolortransparent($src);
+            if ($tr_index >= 0) {
+                $tr_color = imagecolorsforindex($src, $tr_index);
+                $tr_index_dst = imagecolorallocate($dst, $tr_color['red'], $tr_color['green'], $tr_color['blue']);
+                imagefill($dst, 0, 0, $tr_index_dst);
+                imagecolortransparent($dst, $tr_index_dst);
+            }
         } else {
             // fondo blanco para jpeg u otros
-            $white = imagecolorallocate($dst, 255, 255, 255);
-            imagefilledrectangle($dst, 0, 0, $newW, $newH, $white);
+            $bg = imagecolorallocate($dst, 255, 255, 255);
+            imagefilledrectangle($dst, 0, 0, $newW, $newH, $bg);
         }
 
         imagecopyresampled($dst, $src, 0, 0, 0, 0, $newW, $newH, $origW, $origH);
 
-        // Volcar imagen a buffer
         ob_start();
-        if (in_array($mime, ['image/png','image/x-png'])) {
+        if (in_array($mime, ['image/png', 'image/x-png'])) {
             imagepng($dst);
         } elseif ($mime === 'image/gif') {
             imagegif($dst);
         } else {
-            // JPEG por defecto, calidad 85
-            imagejpeg($dst, null, 85);
-            $mime = 'image/jpeg';
+            imagejpeg($dst, null, 90);
         }
         $out = ob_get_clean();
 
@@ -955,9 +959,39 @@ class BudgetPdfService {
         imagedestroy($dst);
 
         return [
-            'base64' => 'data:'.$mime.';base64,'.base64_encode($out),
+            'base64' => 'data:' . $mime . ';base64,' . base64_encode($out),
             'width' => $newW,
             'height' => $newH,
         ];
+    }
+
+    public function getFileContentAndMime($file): array
+    {
+        $isUrl = filter_var($file, FILTER_VALIDATE_URL) !== false;
+
+        try {
+            if ($isUrl) {
+                $response = Http::timeout(5)->get($file);
+                if (!$response->successful()) {
+                    \Log::warning("getFileContentAndMime: HTTP request failed for {$file} status {$response->status()}");
+                    return ['content' => null, 'mime' => null];
+                }
+                $content = $response->body();
+                $contentType = $response->header('Content-Type');
+                $mime = $contentType ? explode(';', $contentType)[0] : (new \finfo(FILEINFO_MIME_TYPE))->buffer($content);
+            } else {
+                if (!file_exists($file) || !is_readable($file)) {
+                    \Log::warning("getFileContentAndMime: local file not found or unreadable: {$file}");
+                    return ['content' => null, 'mime' => null];
+                }
+                $content = file_get_contents($file);
+                $mime = (new \finfo(FILEINFO_MIME_TYPE))->buffer($content);
+            }
+
+            return ['content' => $content, 'mime' => $mime];
+        } catch (\Throwable $e) {
+            \Log::warning("getFileContentAndMime exception for {$file}: {$e->getMessage()}");
+            return ['content' => null, 'mime' => null];
+        }
     }
 }
