@@ -887,7 +887,7 @@ class BudgetPdfService {
         $isDev = app()->environment('local') || app()->environment('development');
 
         if ($isDev) {
-            $fileLogo = public_path('images/logo-contabilium.png');
+            $fileLogo = public_path('images/' . env('APP_LOGO_DEV_PATH', 'logo-contabilium.png'));
             if (!file_exists($fileLogo)) {
                 $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
             }
