@@ -300,48 +300,7 @@ class BudgetPdfService {
     public function htmlHeader($header){
 
         //Hay 3 tipos de datos [user], [person], [budget]
-        $logo = '';
-        $logoWidth = 180;
-        $logoHeight = 30;
-
-        if (!empty($header['user']['logo'])) {
-            // Detectar ambiente (ajusta la condición según tu proyecto)
-            $isDev = app()->environment('local') || app()->environment('development');
-
-            if ($isDev) {
-                // Logo de pruebas en `public`
-                $fileLogo = public_path('images/logo-contabilium.png');
-                if (!file_exists($fileLogo)) {
-                    // Fallback: si no existe el de dev, usar el habitual
-                    $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
-                }
-            } else {
-                // Comportamiento actual en otros ambientes
-                $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
-            }
-
-            if (file_exists($fileLogo)) {
-                // Detectar tamaño real de la imagen
-                [$origWidth, $origHeight] = getimagesize($fileLogo);
-
-                // Límites máximos
-                $maxWidth = 180;
-                $maxHeight = 30;
-
-                // Calcular factor de escala para no superar ancho ni alto
-                $scaleW = $maxWidth / $origWidth;
-                $scaleH = $maxHeight / $origHeight;
-                $scale = min($scaleW, $scaleH, 1); // nunca agrandar, solo achicar
-
-                // Definir width/height finales
-                $logoWidth = (int) floor($origWidth * $scale);
-                $logoHeight = (int) floor($origHeight * $scale);
-
-                // Convertir a base64
-                $logo = $this->fileToBase64('image', '*', $fileLogo);
-            }
-        }
-
+        [$logo, $logoWidth, $logoHeight] = array_values($this->getHeaderLogo($header));
 
         $squareLetter = (JWTAuth::country() == 'cl') ? 'C' : 'X';
 
@@ -914,4 +873,46 @@ class BudgetPdfService {
 
         return substr($observation, 0,500);
    }
+
+    private function getHeaderLogo(array $header): array
+    {
+        $logo = '';
+        $logoWidth = 180;
+        $logoHeight = 30;
+
+        if (empty($header['user']['logo'])) {
+            return compact('logo', 'logoWidth', 'logoHeight');
+        }
+
+        $isDev = app()->environment('local') || app()->environment('development');
+
+        if ($isDev) {
+            $fileLogo = public_path('images/logo-contabilium.png');
+            if (!file_exists($fileLogo)) {
+                $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
+            }
+        } else {
+            $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
+        }
+
+        if (!file_exists($fileLogo)) {
+            return compact('logo', 'logoWidth', 'logoHeight');
+        }
+
+        [$origWidth, $origHeight] = getimagesize($fileLogo);
+
+        $maxWidth = 180;
+        $maxHeight = 30;
+
+        $scaleW = $maxWidth / $origWidth;
+        $scaleH = $maxHeight / $origHeight;
+        $scale = min($scaleW, $scaleH, 1);
+
+        $logoWidth = (int) floor($origWidth * $scale);
+        $logoHeight = (int) floor($origHeight * $scale);
+
+        $logo = $this->fileToBase64('image', '*', $fileLogo);
+
+        return compact('logo', 'logoWidth', 'logoHeight');
+    }
 }
