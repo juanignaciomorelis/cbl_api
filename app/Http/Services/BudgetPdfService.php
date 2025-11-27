@@ -300,10 +300,16 @@ class BudgetPdfService {
     public function htmlHeader($header){
 
         //Hay 3 tipos de datos [user], [person], [budget]
-        $logo = '';
+        // Procesa logo y obtiene base64 + dimensiones finales
+        $logoBase64 = '';
+        $logoWidth = 180;
+        $logoHeight = 35;
         if (!empty($header['user']['logo'])){
             $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
-            $logo = $this->fileToBase64('image', '*', $fileLogo);
+            $processed = $this->processLogoBase64($fileLogo, 180, 35);
+            $logoBase64 = $processed['base64'] ?? '';
+            $logoWidth = $processed['width'] ?? $logoWidth;
+            $logoHeight = $processed['height'] ?? $logoHeight;
         }
 
         $squareLetter = (JWTAuth::country() == 'cl') ? 'C' : 'X';
@@ -345,7 +351,7 @@ class BudgetPdfService {
                             <tr height="20" class="headerTableRow topHeaderTable">
                                 <td rowspan="2" width="242" height="35" class="noSpacing">
                                     <table><tr><td height="10" class="noSpacing"></td></tr></table>
-                                    <img width="180" height="35" src="'.$logo.'" alt="logo"  />
+                                    <img width="'.$logoWidth.'" height="'.$logoHeight.'" src="'.$logoBase64.'" alt="logo"  />
                                 </td>
                                 <td valign="middle" height="35" width="52" align="center" rowspan="3" class="codeCell" style="padding: 0; margin: 0;">
                                     <table align="center" width="52" cellspacing="0" cellpadding="0" padding="0" margin="0">
@@ -878,4 +884,80 @@ class BudgetPdfService {
         return substr($observation, 0,500);
    }
 
+
+    /**
+     * Procesa una imagen local: obtiene dimensiones reales, redimensiona si supera los límites
+     * manteniendo aspect-ratio y devuelve array con 'base64', 'width', 'height'.
+     */
+    private function processLogoBase64($filePath, int $maxWidth = 180, int $maxHeight = 35) : array {
+        if (empty($filePath) || !file_exists($filePath)) {
+            return ['base64' => '', 'width' => 0, 'height' => 0];
+        }
+
+        $info = @getimagesize($filePath);
+        if ($info === false) {
+            return ['base64' => '', 'width' => 0, 'height' => 0];
+        }
+
+        [$origW, $origH] = [$info[0], $info[1]];
+        $mime = $info['mime'] ?? 'image/png';
+
+        // Calcula ratio (no ampliar si ya está dentro de límites)
+        $ratio = min($maxWidth / $origW, $maxHeight / $origH, 1);
+        $newW = (int) max(1, round($origW * $ratio));
+        $newH = (int) max(1, round($origH * $ratio));
+
+        $data = file_get_contents($filePath);
+        if ($data === false) {
+            return ['base64' => '', 'width' => 0, 'height' => 0];
+        }
+
+        // Si no necesita redimensionar, devolvemos base64 original
+        if ($ratio === 1) {
+            return ['base64' => 'data:'.$mime.';base64,'.base64_encode($data), 'width' => $origW, 'height' => $origH];
+        }
+
+        // Crear imagen fuente
+        $src = @imagecreatefromstring($data);
+        if ($src === false) {
+            return ['base64' => 'data:'.$mime.';base64,'.base64_encode($data), 'width' => $origW, 'height' => $origH];
+        }
+
+        $dst = imagecreatetruecolor($newW, $newH);
+
+        // Manejo de transparencia para PNG/GIF
+        if (in_array($mime, ['image/png','image/x-png','image/gif'])) {
+            imagecolortransparent($dst, imagecolorallocatealpha($dst, 0, 0, 0, 127));
+            imagealphablending($dst, false);
+            imagesavealpha($dst, true);
+        } else {
+            // fondo blanco para jpeg u otros
+            $white = imagecolorallocate($dst, 255, 255, 255);
+            imagefilledrectangle($dst, 0, 0, $newW, $newH, $white);
+        }
+
+        imagecopyresampled($dst, $src, 0, 0, 0, 0, $newW, $newH, $origW, $origH);
+
+        // Volcar imagen a buffer
+        ob_start();
+        if (in_array($mime, ['image/png','image/x-png'])) {
+            imagepng($dst);
+        } elseif ($mime === 'image/gif') {
+            imagegif($dst);
+        } else {
+            // JPEG por defecto, calidad 85
+            imagejpeg($dst, null, 85);
+            $mime = 'image/jpeg';
+        }
+        $out = ob_get_clean();
+
+        imagedestroy($src);
+        imagedestroy($dst);
+
+        return [
+            'base64' => 'data:'.$mime.';base64,'.base64_encode($out),
+            'width' => $newW,
+            'height' => $newH,
+        ];
+    }
 }
