@@ -320,7 +320,7 @@ class ComprobantesRepository
         $currentMonth = date('Y-m-d 00:00:00', strtotime('first day of this month'));
         $previousMonth = date('Y-m-d 00:00:00', strtotime('first day of last month'));
         // Usar UTC para evitar problemas de zona horaria
-        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
+        $yesterday = date('Y-m-d 23:59:59', strtotime('yesterday'));
         $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
         
         $query = "
