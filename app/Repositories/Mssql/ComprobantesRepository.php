@@ -286,7 +286,7 @@ class ComprobantesRepository
      * Obtener total de unidades vendidas del mes actual
      */
     public function getTotalCurrentMonthUnits(int $IDMoneda) {
-        $startOfMonth = date('Y/m/01');
+        $startOfMonth = date('Y-m-d 00:00:00', strtotime('first day of this month'));
         // Usar UTC para evitar problemas de zona horaria
         $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
         $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
@@ -317,8 +317,8 @@ class ComprobantesRepository
      * Obtener total de unidades vendidas del mes anterior
      */
     public function getTotalPreviousMonthUnits(int $IDMoneda) {
-        $currentMonth = date('Y/m/01');
-        $previousMonth = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
+        $currentMonth = date('Y-m-d 00:00:00', strtotime('first day of this month'));
+        $previousMonth = date('Y-m-d 00:00:00', strtotime('first day of last month'));
         // Usar UTC para evitar problemas de zona horaria
         $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
         $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
@@ -350,9 +350,8 @@ class ComprobantesRepository
      * Obtener total de unidades vendidas del mismo mes año pasado
      */
     public function getTotalLastYearSameMonthUnits(int $IDMoneda) {
-        $currentMonth = date('Y/m/01');
-        $lastYearSameMonth = date('Y/m/d', strtotime($currentMonth. ' - 1 year'));
-        $lastYearSameMonthEnd = date('Y/m/d', strtotime($currentMonth. ' - 1 year + 1 month - 1 day'));
+        $lastYearSameMonth = date('Y-m-d 00:00:00', strtotime('first day of this month - 1 year'));
+        $lastYearSameMonthEnd = date('Y-m-d 23:59:59', strtotime('last day of this month - 1 year'));
         // Usar UTC para evitar problemas de zona horaria
         $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
         $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
@@ -398,8 +397,8 @@ class ComprobantesRepository
         $query = "
         DECLARE @V_IDUsuario INT = $this->user_id;
         DECLARE @MonedaReporte NVARCHAR(10) = '$monedaReporte';
-        DECLARE @WeekStart DATE = '$startDate';
-        DECLARE @WeekEnd DATE = '$endDate';
+        DECLARE @WeekStart DATETIME = '$startDate';
+        DECLARE @WeekEnd DATETIME = '$endDate';
 
         WITH NC AS (
             SELECT 'NCA' AS Tipo UNION ALL SELECT 'NCB' UNION ALL SELECT 'NCC'
@@ -460,7 +459,6 @@ class ComprobantesRepository
     
             return $result;
         } catch (\Exception $e) {
-            \Log::error('Error en getCustomersRanking: ' . $e->getMessage());
             throw $e;
         }
     }
