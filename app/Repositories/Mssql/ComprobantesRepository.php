@@ -385,18 +385,8 @@ class ComprobantesRepository
     public function getCustomersRanking(int $IDMoneda, string $startDate, string $endDate, int $limit = 5) {
         $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday')); 
         
-        $monedaReporte = 'CLP';
-        if ($this->country == 'cl') {
-            $monedaReporte = 'CLP';
-        } else if ($this->country == 'uy')  {
-            $monedaReporte = 'UYU';
-        } else if ($this->country == 'py')  {
-            $monedaReporte = 'GS';
-        }
-        
         $query = "
         DECLARE @V_IDUsuario INT = $this->user_id;
-        DECLARE @MonedaReporte NVARCHAR(10) = '$monedaReporte';
         DECLARE @WeekStart DATETIME = '$startDate';
         DECLARE @WeekEnd DATETIME = '$endDate';
 
@@ -408,18 +398,17 @@ class ComprobantesRepository
             SELECT
                 c.IDPersona,
                 p.RazonSocial,
-                SUM(
-                    CAST((cd.PrecioUnitario * (1 - (ISNULL(cd.Bonificacion, 0) / 100))) * cd.Cantidad AS DECIMAL(18,10))
-                    * CASE 
-                        WHEN SUBSTRING(c.Tipo,1,2) <> 'NC' 
-                        THEN 1
-                        ELSE -1
-                      END
-                    * CASE
-                        WHEN @MonedaReporte = '$monedaReporte' AND ISNULL(mb.CodigoISO,'$monedaReporte') <> '$monedaReporte' THEN ISNULL(c.TipoDeCambio,1)
-                        WHEN @MonedaReporte <> '$monedaReporte' AND ISNULL(mb.CodigoISO,'$monedaReporte') = '$monedaReporte' THEN 1 / NULLIF(ISNULL(c.TipoDeCambio,1),0)
-                        ELSE 1
-                      END
+                SUM(dbo.ObtenerImporteTotalMonedaDelRpt(
+                        @V_IDUsuario, 
+                        CASE 
+                            WHEN SUBSTRING(c.Tipo,1,2) <> 'NC' 
+                                THEN CAST((cd.PrecioUnitario * (1 - (ISNULL(cd.Bonificacion, 0) / 100))) * cd.Cantidad AS DECIMAL(18,10)) 
+                                ELSE CAST((cd.PrecioUnitario * (1 - (ISNULL(cd.Bonificacion, 0) / 100))) * cd.Cantidad AS DECIMAL(18,10)) * -1 
+                            END, 
+                        c.TipoDeCambio, 
+                        $IDMoneda, 
+                        c.IDMoneda, 
+                        $IDMoneda)
                 ) AS ImporteTotal,
                 SUM(CASE 
                     WHEN SUBSTRING(c.Tipo,1,2) <> 'NC' 
