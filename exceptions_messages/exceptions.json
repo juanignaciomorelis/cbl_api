@@ -159,6 +159,18 @@
     "USER_INTEGER_ERROR": "The cuit parameter must be numerical.",
     "USER_EXPIRED_PLAN": "The plan is expired",
     "USER_ADDIN_NOT_EXIST": "The addin doesn't exist",
+    "USER_NOT_ALLOWED": "The user is not allowed to access this resource",
+    "USER_PLAN_NOT_ALLOWED": "The user plan is not allowed to access this resource",
+    "SALES_VS_BUYS_ERROR": "Error getting sales vs buys comparison",
+    "CUSTOMERS_RANKING_ERROR": "Error getting customers ranking",
+    "USER_CURRENCY_ERROR": "Error getting user currency information",
+    "SALES_DATA_ERROR": "Error getting sales data",
+    "PENDING_PAYMENTS_ERROR": "Error getting pending payments",
+    "UNITS_SOLD_ERROR": "Error getting units sold",
+    "PENDING_BILLS_ERROR": "Error getting pending bills",
+    "LAST_UPDATE_ERROR": "Error getting last dashboard update",
+    "VAT_POSITION_ERROR": "Error getting VAT position",
+    "DASHBOARD_NOT_AVAILABLE": "The dashboard is currently being processed and is not available. Please try again later.",
     "NO_CONCEPTS_TO_DELETE_OR_INACTIVATE": "There are no concepts to delete or inactivate",
     "CONCEPT_PARAM_INT": "The concept ID must be an integer.",
     "CONFIG_ACCOUNT_PLAN_NOT_FOUND": "You must configure automatic seats.",
@@ -175,3 +187,4 @@
     "CANNOT_DELETE_COLLECTION_WITH_ARCHAEO_DATE": "The collection cannot be eliminated since it has been reconciled.",
     "CANNOT_DELETE_RECEIPT_WITH_MULTIPLE_COLLECTIONS": "It cannot be deleted because it has more than one associated collection."
 }
+

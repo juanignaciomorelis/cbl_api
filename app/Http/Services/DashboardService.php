@@ -23,6 +23,8 @@ use App\Repositories\Redis\expirationPlanPopUp;
 use App\Repositories\Mssql\MonedasRepository;
 use App\Http\Services\UserChangeTypeService;
 use App\Repositories\Mssql\CajasUsuariosAdicionalesRepository;
+use App\Domain\DTO\AccountSetupProgressDTO;
+use App\Http\Services\ClickHouseService;
 use DateInterval;
 use DateTime;
 use DateTimeImmutable;
@@ -47,9 +49,9 @@ class DashboardService {
                 !in_array(SELF::ROL_CUSTOMERS_SALES, $rol) ||
                 !in_array(SELF::ROL_REPORTS, $rol)
             ) {
-                return response(null, 403);
+                return ['Error' => 'No tiene permisos'];
             }
-        }
+        }   
 
         $moneda = $this->getUserAndCurrency($is_additional, $additional_id, $user_id, $db_country);
 
@@ -60,16 +62,19 @@ class DashboardService {
         $pendingBills->Items = array();
         $pendingBills->TotalItems = $results->count();
 
-        $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
-        foreach ($results->orderBy('Fecha','DESC')->take(5)->get() as $factura) {
+        foreach ($results->orderBy('FechaPrimerVencimiento','ASC')->take(5)->get() as $factura) {
 
             $data = new \stdClass();
             $data->ID = $factura->IDCompra;
-            $data->Fecha = date("d/m/Y", strtotime($factura->Fecha));
+            $data->Fecha = date("Y-m-d", strtotime($factura->Fecha));
+            $data->FechaPrimerVencimiento = date("Y-m-d", strtotime($factura->FechaPrimerVencimiento));
             $data->RazonSocial = strtoupper($factura->persona->NombreFantansia == "" ? $factura->persona->RazonSocial : $factura->persona->NombreFantansia);
             $data->Numero = "{$factura->Tipo} {$factura->NroFactura}";
-            $data->Currency = $currencySymbol;
+            $invoiceCurrencySymbol = isset($factura->moneda) && isset($factura->moneda->monedabase)
+                ? $factura->moneda->monedabase->CodigoMoneda
+                : $currencySymbol;
+            $data->Currency = $invoiceCurrencySymbol;
 
             $data->ImporteTotalNeto = $db_country == "cl" ? (float) round($factura->Saldo,0) : (float) round($factura->Saldo,2);
             array_push($pendingBills->Items, $data);
@@ -98,12 +103,9 @@ class DashboardService {
 
         $results = $db_country == "cl" ? (float)(round($results,0)) : (float)(round($results,2));
 
-        $response = [
-            'pendingPayment' => ['pendingPayment' => $results,
-            'Currency' => $currencySymbol]
+        return [
+            'total' => $results
         ];
-
-        return $response;
 
     }
 
@@ -361,18 +363,17 @@ class DashboardService {
         $salesIncome = $comprobantesRepository->salesVsBuys($moneda->IDMoneda);
         $buysExpense = $comprasRepository->salesVsBuys($moneda->IDMoneda);
 
-        return
-        [
-            (object)[
+        return [
+            [
                 'name' => "Ventas",
                 'data' => $comprobantesRepository->sixPreviusMonth($salesIncome)
             ],
-            (object)[
+            [
                 'name' => "Compras",
                 'data' => $comprobantesRepository->sixPreviusMonth($buysExpense)
             ],
-            (object)[
-                'lastUpdate' => NULL,
+            [
+                'lastUpdate' => null,
                 'Currency' => $currencySymbol
             ]
         ];
@@ -515,7 +516,13 @@ class DashboardService {
 
     public function getSavingBankView(int $user_id, int $id_saving_bank, string $db_country)
     {
-        return CajaView::on($db_country)->where('IDUsuario', $user_id)->where('IDCajas', $id_saving_bank)->get();
+        $yesterday = date('Y-m-d', strtotime('-1 day'));
+        
+        return CajaView::on($db_country)
+            ->where('IDUsuario', $user_id)
+            ->where('IDCajas', $id_saving_bank)
+            ->whereDate('Fecha', '<=', $yesterday)
+            ->get();
     }
 
     private function getRoles($additional_id, $db_country)
@@ -540,4 +547,485 @@ class DashboardService {
         
         return  $moneda;
     }
+
+    public function getAccountSetupProgress(int $user_id, string $user_type, string $db_country): AccountSetupProgressDTO
+    {
+        // Verificar si el usuario está en período de prueba
+        if (!$this->isUserInTrialPeriod($user_id, $db_country)) {
+            return new AccountSetupProgressDTO(
+                showWidget: false,
+                progress: 0,
+                steps: []
+            );
+        }
+
+        $progress = 0;
+
+        // Paso 1: Configurar cuenta (25%)
+        $accountConfigured = $this->isAccountConfigured($user_id, $db_country);
+        if ($accountConfigured) {
+            $progress += 25;
+        }
+
+        // Paso 2: Crear producto/servicio (25%)
+        $productCreated = $this->hasProductsOrServices($user_id, $db_country);
+        if ($productCreated) {
+            $progress += 25;
+        }
+
+        // Paso 3: Crear cliente (25%)
+        $clientCreated = $this->hasCustomers($user_id, $db_country);
+        if ($clientCreated) {
+            $progress += 25;
+        }
+
+        // Paso 4: Emitir primera factura (25%)
+        $firstInvoiceEmitted = $this->hasEmittedInvoice($user_id, $db_country);
+        if ($firstInvoiceEmitted) {
+            $progress += 25;
+        }
+
+        return new AccountSetupProgressDTO(
+            showWidget: true,
+            progress: $progress,
+            steps: [
+                'accountConfigured' => $accountConfigured,
+                'productCreated' => $productCreated,
+                'clientCreated' => $clientCreated,
+                'firstInvoiceEmitted' => $firstInvoiceEmitted
+            ]
+        );
+    }
+
+    private function isUserInTrialPeriod(int $user_id, string $db_country): bool
+    {
+        // Obtener el plan del usuario
+        $user = Usuario::on($db_country)->find($user_id);
+
+        if (!$user) {
+            return false;
+        }
+
+        $planRepository = new PlanesPagosRepository($user_id, $db_country);
+        $currentPlan = $planRepository->getCurrentPlan($user_id);
+
+        if (!$currentPlan) {
+            return false;
+        }
+
+        return $currentPlan->plan->Nombre === 'Prueba' || 
+               $currentPlan->plan->IDPlan === 6; // PLAN_PRUEBA = 6
+    }
+
+    private function isAccountConfigured(int $user_id, string $db_country): bool
+    {
+        $user = Usuario::on($db_country)->find($user_id);
+
+        if (!$user) {
+            return false;
+        }
+
+        $requiredFields = [
+            'RazonSocial' => $user->RazonSocial,
+            'CUIT' => $user->CUIT,
+            'Email' => $user->Email,
+            'CondicionIva' => $user->CondicionIva,
+            'Personeria' => $user->Personeria,
+            'FechaInicioActividades' => $user->FechaInicioActividades,
+            'IDProvincia' => $user->IDProvincia,
+            'IDCiudad' => $user->IDCiudad,
+            'Domicilio' => $user->Domicilio
+        ];
+
+        foreach ($requiredFields as $field => $value) {
+            if (empty($value)) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    private function hasProductsOrServices(int $user_id, string $db_country): bool
+    {
+        $conceptsCount = \App\Models\Concept::on($db_country)
+            ->where('IDUsuario', $user_id)
+            ->count();
+
+        return $conceptsCount > 0;
+    }
+
+    private function hasCustomers(int $user_id, string $db_country): bool
+    {
+
+        $customersCount = \App\Models\Persona::on($db_country)
+            ->where('IDUsuario', $user_id)
+            ->count();
+
+        return $customersCount > 0;
+    }
+
+    private function hasEmittedInvoice(int $user_id, string $db_country): bool
+    {
+
+        $receiptsCount = \App\Models\Receipt::on($db_country)
+            ->where('IDUsuario', $user_id)
+            ->count();
+
+        return $receiptsCount > 0;
+    }
+
+    public function getPendingPaymentModal(int $user_id, string $db_country): array
+    {
+        $result = [
+            'show' => false,
+            'plan' => ''
+        ];
+
+        try {
+            // Obtener el usuario para verificar si tiene débito automático
+            $user = Usuario::on($db_country)->find($user_id);
+            
+            if (!$user || !$user->TieneDebitoAutomatico) {
+                return $result;
+            }
+
+            // Obtener fecha actual
+            $hoy = new DateTime();
+            $hasta = env('DAYS_GRACE_DEBIT', 14);
+
+            // Verificar si la fecha actual está entre el día 2 y el día configurado
+            if ($hoy->format('j') < 2 || $hoy->format('j') > $hasta) {
+                return $result;
+            }
+
+            $planActual = $this->getUltimoPlanAceptado($user_id, $db_country);
+
+            if (!$planActual || $planActual->FechaFinPlan >= $hoy->format('Y-m-d H:i:s')) {
+                return $result;
+            }
+
+            $primerDiaMesActual = new DateTime($hoy->format('Y-m-01 00:00:00'));
+
+            $existeContrato = \App\Models\Contrato::on($db_country)
+                ->where('IDUsuario', $user_id)
+                ->where('EstadoContrato', 'P')
+                ->where('FechaAlta', $primerDiaMesActual->format('Y-m-d H:i:s'))
+                ->orderBy('FechaAlta', 'desc')
+                ->first();
+
+            if ($existeContrato) {
+                $planName = $this->getPlanName($existeContrato->IDPlan);
+                
+                $result = [
+                    'show' => true,
+                    'plan' => $planName
+                ];
+            }
+
+            return $result;
+
+        } catch (\Exception $e) {
+            throw new \Exception($e->getMessage(), 400);
+        }
+    }
+
+    private function getUltimoPlanAceptado(int $user_id, string $db_country)
+    {
+        // Obtener el último plan con estado "Aceptado" (equivalente a CheckoutCommon.ObtenerUltimoPlanAceptado())
+        return PlanesPagos::on($db_country)
+            ->where('IDUsuario', $user_id)
+            ->where('Estado', 'Aceptado')
+            ->orderBy('IDPlanesPagos', 'desc')
+            ->first();
+    }
+
+    private function getPlanName(int $planId): string
+    {
+        // Mapeo de IDs de plan a nombres (ajustar según los planes disponibles)
+        $planNames = [
+            1 => 'Basic',
+            2 => 'Standard', 
+            3 => 'Premium',
+            4 => 'Enterprise',
+            5 => 'Trial',
+            6 => 'Prueba'
+        ];
+
+        $planName = $planNames[$planId] ?? 'Plan' . $planId;
+        
+        // Remover "New" del nombre si existe (como en el código C#)
+        return str_replace('New', '', $planName);
+    }
+
+    /**
+     * Obtener unidades vendidas del mes actual, mes anterior y mismo mes año pasado (SQL Server)
+     *
+     * @param int $user_id
+     * @param string $db_country
+     * @return array
+     */
+    public function getUnitsSoldSql(int $user_id, string $db_country): array
+    {
+        $moneda = $this->getUserAndCurrency(false, null, $user_id, $db_country);
+        $IDMoneda = $moneda->IDMoneda;
+
+        $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
+
+        // Obtener totales
+        $currentMonthTotal = $comprobantes_repository->getTotalCurrentMonthUnits($IDMoneda);
+        $previousMonthTotal = $comprobantes_repository->getTotalPreviousMonthUnits($IDMoneda);
+        $lastYearSameMonthTotal = $comprobantes_repository->getTotalLastYearSameMonthUnits($IDMoneda);
+
+        $currentMonthTotal = (float) round($currentMonthTotal, 2);
+        $previousMonthTotal = (float) round($previousMonthTotal, 2);
+        $lastYearSameMonthTotal = (float) round($lastYearSameMonthTotal, 2);
+
+        $variation = 0;
+        if ($lastYearSameMonthTotal > 0) {
+            $variation = (($currentMonthTotal - $lastYearSameMonthTotal) / $lastYearSameMonthTotal) * 100;
+        } elseif ($currentMonthTotal > 0) {
+            $variation = 100;
+        }
+
+        return [
+            "total" => $currentMonthTotal,
+            "lastMonth" => $previousMonthTotal,
+            "lastYearSameMonth" => $lastYearSameMonthTotal,
+            "variation" => round($variation, 2)
+        ];
+    }
+
+    /**
+     * Obtener ranking de clientes (SQL Server)
+     *
+     * @param int $user_id
+     * @param string $db_country
+     * @param int $limit
+     * @return array
+     */
+    public function getCustomersRankingSql(int $user_id, string $db_country, int $limit = 5): array
+    {
+        $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
+
+        $lastWeekStart = $this->getLastWeekStart();
+        $lastWeekEnd = $this->getLastWeekEnd();
+
+        $rankingData = $comprobantes_repository->getCustomersRanking($lastWeekStart, $lastWeekEnd, $limit);
+
+        $formattedResult = [];
+        foreach ($rankingData as $row) {
+            $formattedResult[] = [
+                'customer' => (string) $row->RazonSocial,
+                'total' => (float) round($row->ImporteTotal, 6),
+                'totalProduct' => (int) $row->Cantidad
+            ];
+        }
+
+        $dateRange = $this->formatDateRange($lastWeekStart, $lastWeekEnd);
+
+        return [
+            'items' => $formattedResult,
+            'dateRange' => $dateRange
+        ];
+    }
+
+    /**
+     * Obtener ventas del mes, mes anterior y año actual (SQL Server) - adaptado para ClickHouse
+     *
+     * @param int $user_id
+     * @param string $db_country
+     * @return array
+     */
+    public function getSalesSql(int $user_id, string $db_country): array
+    {
+        $moneda = $this->getUserAndCurrency(false, null, $user_id, $db_country);
+        $IDMoneda = $moneda->IDMoneda;
+
+        $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
+
+        $currentMonthTotal = $comprobantes_repository->getTotalCurrentMonth($IDMoneda);
+        $previousMonthTotal = $comprobantes_repository->getTotalPreviousMonth($IDMoneda);
+        $currentYearTotal = $comprobantes_repository->getTotalCurrentYear($IDMoneda);
+
+        $currentMonthTotal = (float) round($currentMonthTotal[0]->Total, 2);
+        $previousMonthTotal = (float) round($previousMonthTotal[0]->Total, 2);
+        $currentYearTotal = (float) round($currentYearTotal[0]->Total, 2);
+
+        $variation = 0;
+        if ($previousMonthTotal > 0) {
+            $variation = (($currentMonthTotal - $previousMonthTotal) / $previousMonthTotal) * 100;
+        } elseif ($currentMonthTotal > 0) {
+            $variation = 100;
+        }
+
+        return [
+            "total" => $currentMonthTotal,
+            "lastMonth" => $previousMonthTotal,
+            "actualYear" => $currentYearTotal,
+            "variation" => round($variation, 2)
+        ];
+    }
+
+    /**
+     * Obtener la fecha de ayer para filtros SQL Server
+     *
+     * @return string
+     */
+    private function getYesterdayDate(): string
+    {
+        $yesterday = new \DateTime('yesterday');
+        return $yesterday->format('Y-m-d');
+    }
+
+    /**
+     * Obtener el inicio de la semana anterior (lunes)
+     *
+     * @return string
+     */
+    private function getLastWeekStart(): string
+    {
+        // Obtener el lunes de esta semana
+        $thisWeekMonday = new \DateTime('monday this week');
+        // Restar 7 días para obtener el lunes de la semana anterior
+        $lastWeekMonday = $thisWeekMonday->modify('-7 days');
+        return $lastWeekMonday->format('Y-m-d 00:00:00');
+    }
+
+    /**
+     * Obtener el final de la semana anterior (domingo)
+     *
+     * @return string
+     */
+    private function getLastWeekEnd(): string
+    {
+        // Obtener el domingo de esta semana
+        $thisWeekSunday = new \DateTime('sunday this week');
+        // Restar 7 días para obtener el domingo de la semana anterior
+        $lastWeekSunday = $thisWeekSunday->modify('-7 days');
+        return $lastWeekSunday->format('Y-m-d 23:59:59');
+    }
+
+    /**
+     * Formatear rango de fechas como DD/MM al DD/MM
+     *
+     * @param string $startDate
+     * @param string $endDate
+     * @return string
+     */
+    private function formatDateRange(string $startDate, string $endDate): string
+    {
+        try {
+            // Extraer solo la fecha (sin hora) si viene con hora
+            $startDateOnly = explode(' ', $startDate)[0];
+            $endDateOnly = explode(' ', $endDate)[0];
+            
+            // Validar que las fechas no estén vacías
+            if (empty($startDateOnly) || empty($endDateOnly)) {
+                return 'N/A';
+            }
+            
+            $start = new \DateTime($startDateOnly);
+            $end = new \DateTime($endDateOnly);
+            
+            return $start->format('d/m') . ' al ' . $end->format('d/m');
+        } catch (\Exception $e) {
+            // En caso de error, devolver un formato por defecto
+            return 'N/A';
+        }
+    }
+
+    /**
+     * Obtener posición de IVA (SQL Server) - para países distintos de Argentina
+     *
+     * @param int $user_id
+     * @param bool $currentMonth
+     * @param string $db_country
+     * @return array
+     */
+    public function getVatPositionSql(int $user_id, bool $currentMonth, string $db_country): array
+    {
+        // Verificar si el stored procedure existe
+        if (!$this->storedProcedureExists('RptIvaPosicion', $db_country)) {
+            throw new \App\Exceptions\ContabiliumException('STORED_PROCEDURE_NOT_FOUND');
+        }
+
+            // Lógica dinámica de fechas basada en el parámetro currentMonth
+            if ($currentMonth) {
+                // Mes actual hasta ayer
+                $fechaDesde = new \DateTime('first day of this month');
+                $fechaHasta = new \DateTime('yesterday');
+            } else {
+                // Mes anterior completo
+                $fechaDesde = new \DateTime('first day of last month');
+                $fechaHasta = new \DateTime('last day of last month');
+            }
+
+            $fechaDesdeStr = $fechaDesde->format('Y-m-d 00:00:00');
+            $fechaHastaStr = $fechaHasta->format('Y-m-d 23:59:59');
+
+            $results = \DB::connection($db_country)->select(
+                "SET NOCOUNT ON; EXEC [dbo].[RptIvaPosicion] ?, ?, ?",
+                [$fechaDesdeStr, $fechaHastaStr, $user_id]
+            );
+
+            $debitoFiscal = 0;
+            $creditoFiscal = 0;
+            $percepcionesIva = 0;
+            $retencionesIva = 0;
+            $posicionIva = 0;
+
+            foreach ($results as $row) {
+                $label = $row->Label ?? '';
+                $sumatoria = (float) ($row->Sumatoria ?? 0);
+
+                switch ($label) {
+                    case 'Débito fiscal':
+                        $debitoFiscal = $sumatoria;
+                        break;
+                    case 'Crédito fiscal':
+                        $creditoFiscal = $sumatoria;
+                        break;
+                    case 'Percepciones de IVA':
+                        $percepcionesIva = $sumatoria;
+                        break;
+                    case 'Retenciones de IVA':
+                        $retencionesIva = $sumatoria;
+                        break;
+                    case 'PosicionIVA':
+                        $posicionIva = $sumatoria;
+                        break;
+                }
+            }
+
+            $salesVat = $debitoFiscal;
+            $buysVat = $creditoFiscal + $percepcionesIva + $retencionesIva;
+
+        return [
+            'salesVat' => round($salesVat, 2),
+            'buysVat' => round($buysVat, 2),
+            'totalVat' => round($posicionIva, 2),
+        ];
+    }
+
+    /**
+     * Verificar si un stored procedure existe en la base de datos
+     *
+     * @param string $procedureName
+     * @param string $db_country
+     * @return bool
+     */
+    private function storedProcedureExists(string $procedureName, string $db_country): bool
+    {
+        try {
+            $result = \DB::connection($db_country)->select(
+                "SELECT COUNT(*) as count FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[{$procedureName}]') AND type in (N'P', N'PC')"
+            );
+            
+            return isset($result[0]) && $result[0]->count > 0;
+        } catch (\Exception $e) {
+            return false;
+        }
+    }
+
 }

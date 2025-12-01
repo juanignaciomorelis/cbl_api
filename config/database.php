@@ -175,6 +175,18 @@ return [
             'prefix_indexes' => true,
         ],
 
+        'clickhouse' => [
+            'host' => env('CLICKHOUSE_HOST', 'localhost'),
+            'port' => env('CLICKHOUSE_PORT', '8123'),
+            'username' => env('CLICKHOUSE_USERNAME', 'default'),
+            'password' => env('CLICKHOUSE_PASSWORD', ''),
+            'database' => env('CLICKHOUSE_DATABASE', 'default'),
+            'timeout_connect' => env('CLICKHOUSE_TIMEOUT_CONNECT', 5),
+            'timeout_query' => env('CLICKHOUSE_TIMEOUT_QUERY', 30),
+            'https' => env('CLICKHOUSE_HTTPS', false),
+            'retries' => env('CLICKHOUSE_RETRIES', 0),
+        ],
+
     ],
 
     /*
