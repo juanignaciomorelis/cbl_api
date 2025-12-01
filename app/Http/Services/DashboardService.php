@@ -806,16 +806,12 @@ class DashboardService {
      */
     public function getCustomersRankingSql(int $user_id, string $db_country, int $limit = 5): array
     {
-        $moneda = $this->getUserAndCurrency(false, null, $user_id, $db_country);
-        $IDMoneda = $moneda->IDMoneda;
-
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
-        // Obtener ranking de clientes de la semana anterior (lunes a domingo)
         $lastWeekStart = $this->getLastWeekStart();
         $lastWeekEnd = $this->getLastWeekEnd();
 
-        $rankingData = $comprobantes_repository->getCustomersRanking($IDMoneda, $lastWeekStart, $lastWeekEnd, $limit);
+        $rankingData = $comprobantes_repository->getCustomersRanking($lastWeekStart, $lastWeekEnd, $limit);
 
         $formattedResult = [];
         foreach ($rankingData as $row) {
@@ -826,7 +822,6 @@ class DashboardService {
             ];
         }
 
-        // Formatear el rango de fechas
         $dateRange = $this->formatDateRange($lastWeekStart, $lastWeekEnd);
 
         return [

@@ -382,7 +382,7 @@ class ComprobantesRepository
     /**
      * Obtener ranking de clientes
      */
-    public function getCustomersRanking(int $IDMoneda, string $startDate, string $endDate, int $limit = 5) {
+    public function getCustomersRanking(string $startDate, string $endDate, int $limit = 5) {
         $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday')); 
         
         $query = "
@@ -406,30 +406,22 @@ class ComprobantesRepository
                                 ELSE CAST((cd.PrecioUnitario * (1 - (ISNULL(cd.Bonificacion, 0) / 100))) * cd.Cantidad AS DECIMAL(18,10)) * -1 
                             END, 
                         c.TipoDeCambio, 
-                        $IDMoneda, 
+                        m.IDMoneda, 
                         c.IDMoneda, 
-                        $IDMoneda)
+                        m.IDMoneda)
                 ) AS ImporteTotal,
                 SUM(CASE 
                     WHEN SUBSTRING(c.Tipo,1,2) <> 'NC' 
                         THEN cd.Cantidad 
-                        ELSE cd.Cantidad * -1 
+                        ELSE -abs(cd.Cantidad)
                     END
                 ) AS Cantidad
             FROM ComprobantesDetalle cd
-            INNER JOIN Comprobantes c 
-                ON cd.IDComprobante = c.IDComprobante
-                AND c.IDUsuario = @V_IDUsuario
-            LEFT JOIN Personas p 
-                ON c.IDPersona = p.IDPersona
-                AND p.IDUsuario = @V_IDUsuario
-            LEFT JOIN Monedas m 
-                ON c.IDMoneda = m.IDMoneda
-                AND m.IDUsuario = @V_IDUsuario
-            LEFT JOIN MonedasBase mb 
-                ON m.IDMonedaBase = mb.IDMonedaBase
-            LEFT JOIN NC nc 
-                ON LEFT(c.Tipo,3) = nc.Tipo
+            INNER JOIN Comprobantes c ON cd.IDComprobante = c.IDComprobante AND c.IDUsuario = @V_IDUsuario
+            INNER JOIN Personas p ON c.IDPersona = p.IDPersona AND p.IDUsuario = @V_IDUsuario
+            -- INNER JOIN Monedas m ON c.IDMoneda = m.IDMoneda AND m.IDUsuario = @V_IDUsuario
+			INNER JOIN Monedas m on m.IDUsuario = c.IDUsuario and m.PorDefecto = 1
+            LEFT JOIN NC nc ON LEFT(c.Tipo,3) = nc.Tipo
             WHERE c.FechaComprobante >= @WeekStart 
             AND c.FechaComprobante <= @WeekEnd
             AND c.FechaAlta <= '$yesterday'
