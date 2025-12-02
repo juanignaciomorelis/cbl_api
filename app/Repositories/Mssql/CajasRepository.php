@@ -3,12 +3,12 @@
 namespace App\Repositories\Mssql;
 
 use App\Models\Caja;
+use App\Models\CajaView;
 use App\Utilities\DateParser;
-use Carbon\Carbon;
 use DateTime;
 
 class CajasRepository
-{   
+{
     private ?int $user_id;
     private ?string $country;
 
@@ -29,8 +29,9 @@ class CajasRepository
 
     public function getActiveSavingBanks() {
         return Caja::on($this->country)->with('moneda.monedabase')->where([
-            ['IDUsuario', '=', $this->user_id], 
-            ['FechaBaja', '=', null]])->orderBy('Nombre','ASC')->get();
+            ['IDUsuario', '=', $this->user_id],
+            ['FechaBaja', '=', null]])
+            ->orderBy('Nombre','ASC')->get();
     }
 
     public static function validateArcheoDate(DateTime $date, int $boxId): bool
@@ -42,5 +43,17 @@ class CajasRepository
         }
 
         return DateParser::lt($date, DateParser::parse($box->FechaArqueo));
+    }
+
+    public function getBalancesGroupedByCajaForUser(array $bankIds)
+    {
+        if (empty($bankIds)) {
+            return [];
+        }
+
+        return CajaView::whereIn('IDCajas', $bankIds)
+            ->select('IDCajas', 'Importe', 'TipoMovimiento', 'TipoDeCambio', 'IDMonedaMovimiento')
+            ->get()
+            ->groupBy('IDCajas');
     }
 }

@@ -2,29 +2,26 @@
 
 namespace App\Http\Services;
 
+use App\Domain\DTO\AccountSetupProgressDTO;
 use App\Http\Requests\ChangeTypeRequest;
-use App\Repositories\Mssql\ComprasRepository;
-use App\Repositories\Mssql\CajasRepository;
-use App\Models\CajasUsuariosAdicionales;
-use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
-use App\Repositories\Mssql\PlanesPagosRepository;
-use App\Repositories\Mssql\ComprobantesRepository as ComprobantesRepositorySql;
-use App\Repositories\Mssql\LogMassiveProcessRepository;
 use App\Models\CajaView;
-use App\Repositories\Mssql\MonedaBaseRepository;
 use App\Models\Monedas;
-use App\Models\Usuario;
-use App\Models\UsuariosAdicionales;
 use App\Models\PlanesPagos;
 use App\Models\RolesUsuariosAdicionales;
+use App\Models\Usuario;
+use App\Models\UsuariosAdicionales;
 use App\Models\UsuarioView;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
-use App\Repositories\Redis\expirationPlanPopUp;
-use App\Repositories\Mssql\MonedasRepository;
-use App\Http\Services\UserChangeTypeService;
+use App\Repositories\Mssql\CajasRepository;
 use App\Repositories\Mssql\CajasUsuariosAdicionalesRepository;
-use App\Domain\DTO\AccountSetupProgressDTO;
-use App\Http\Services\ClickHouseService;
+use App\Repositories\Mssql\ComprasRepository;
+use App\Repositories\Mssql\ComprobantesRepository as ComprobantesRepositorySql;
+use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
+use App\Repositories\Mssql\LogMassiveProcessRepository;
+use App\Repositories\Mssql\MonedaBaseRepository;
+use App\Repositories\Mssql\MonedasRepository;
+use App\Repositories\Mssql\PlanesPagosRepository;
+use App\Repositories\Redis\expirationPlanPopUp;
 use DateInterval;
 use DateTime;
 use DateTimeImmutable;
@@ -45,13 +42,13 @@ class DashboardService {
         if ($is_additional && $user_type != "A") {
             $rol = $this->getRoles($additional_id, $db_country);
             if (
-                !in_array(SELF::ROL_PROVIDERS_SALES, $rol) ||
-                !in_array(SELF::ROL_CUSTOMERS_SALES, $rol) ||
-                !in_array(SELF::ROL_REPORTS, $rol)
+                !in_array(self::ROL_PROVIDERS_SALES, $rol) ||
+                !in_array(self::ROL_CUSTOMERS_SALES, $rol) ||
+                !in_array(self::ROL_REPORTS, $rol)
             ) {
                 return ['Error' => 'No tiene permisos'];
             }
-        }   
+        }
 
         $moneda = $this->getUserAndCurrency($is_additional, $additional_id, $user_id, $db_country);
 
@@ -62,6 +59,7 @@ class DashboardService {
         $pendingBills->Items = array();
         $pendingBills->TotalItems = $results->count();
 
+        $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
         foreach ($results->orderBy('FechaPrimerVencimiento','ASC')->take(5)->get() as $factura) {
 
@@ -85,10 +83,10 @@ class DashboardService {
 
 
     public function getPendingPayment(int $user_id, bool $is_additional, int $additional_id, string $user_type, string $db_country)
-    { 
+    {
         if ($is_additional && $user_type != "A") {
             $rol = $this->getRoles($additional_id, $db_country);
-            if (!in_array(SELF::ROL_CUSTOMERS_SALES, $rol)){
+            if (!in_array(self::ROL_CUSTOMERS_SALES, $rol)){
                 return ['Error'];
             }
         }
@@ -109,20 +107,23 @@ class DashboardService {
 
     }
 
+    /**
+     * @deprecated
+     */
     public function getSavingBanks(int $user_id, string $user_type, bool $is_additional, int $additional_id, string $plan_name, string $db_country)
     {
-        
+
         if ($plan_name == "Lite") {
             return ['Error'];
         }
-        
+
         if ($is_additional && $user_type === "B") {
             $rol = $this->getRoles($additional_id, $db_country);
         }
 
-        if ($is_additional && $user_type != "A") 
+        if ($is_additional && $user_type != "A")
         {
-            if (empty($rol) || !in_array(SELF::ROL_TREASURY, $rol)) 
+            if (empty($rol) || !in_array(SELF::ROL_TREASURY, $rol))
             {
                 return ['Error'];
             }
@@ -130,12 +131,12 @@ class DashboardService {
         }
 
         $keyBank = [];
-        
+
         if ($is_additional)
         {
             $bankAdditionalUser = new CajasUsuariosAdicionalesRepository($additional_id, $db_country);
             $banksList = $bankAdditionalUser->getSavingBanks();
-            
+
             foreach ($banksList as $bank) {
                 $keyBank[] = $bank->IDCaja;
             }
@@ -161,10 +162,33 @@ class DashboardService {
         return $savingBanks;
     }
 
+    public function getSavingBanksWithBalances(
+        int $userId,
+        string $userType,
+        bool $isAdditional,
+        int $additionalId,
+        string $planName,
+        string $dbCountry
+    ): array {
+        if (!$this->canAccessTreasury($userType, $isAdditional, $additionalId, $planName, $dbCountry)) {
+            return ['Error'];
+        }
+
+        $allowedBankIds = $this->getAllowedBankIds($isAdditional, $additionalId, $dbCountry);
+        $defaultCurrencyId = $this->getDefaultCurrencyId($userId, $dbCountry);
+        $boxRepository = new CajasRepository($userId, $dbCountry);
+        $activeBanks = $boxRepository->getActiveSavingBanks();
+
+        $bankIds = $activeBanks->pluck('IDCaja')->toArray();
+        $balances = $this->getCachedBalances($boxRepository, $userId, $bankIds, $dbCountry, $defaultCurrencyId);
+
+        return $this->buildSavingBanksResponse($activeBanks, $allowedBankIds, $balances, $isAdditional);
+    }
+
     public function getChangeType(int $userId, string $db_country) {
         $configuracionusuario_repository = new ConfiguracionUsuarioRepository($userId, $db_country);
         $changeType = $configuracionusuario_repository->getChangeType();
-        
+
         $logMassiveProcess = new LogMassiveProcessRepository($userId, $db_country);
         $lastProcessDate = $logMassiveProcess->getLastUpdateChageType();
 
@@ -205,7 +229,7 @@ class DashboardService {
 
             if(!is_null($secondaryCurrency)) {
                 $userChangeTypeService->saveUserChangeType($secondaryCurrency->IDMoneda, $changeTypeValue);
-                
+
                 /*  INTEGRACIONES A REVISAR
                 // Se paso la logica de ProductService a ConceptService
                 if($updateIntegrations) {
@@ -259,12 +283,12 @@ class DashboardService {
             $data->message = $alert->NroComprobante . (($data->type == "1") ? " Al Proveedor: " : " Al Cliente: ") . $alert->persona->RazonSocial;
             array_push($response->generatedAlerts, $data);
         }
-        
+
         if (!$this->getUsesAutomaticDebit($user_id, $db_country)) {
             $plan = $pagosplanes_repository->getActivePlan();
-            
+
             if ($plan != null) {
-                
+
                 $planes = PlanesPagos::on($db_country)->where([
                     ['IDUsuario', '=', $plan->IDUsuario],
                     ['FechaInicioPlan', '<=', $plan->FechaFinPlan]
@@ -278,7 +302,7 @@ class DashboardService {
                         $response->planAlert->message = $diferencia == 1 ? "Su plan vence en " . $diferencia . " día." : "Su plan vence en " . $diferencia . " días.";
                     }
                 }
-            }                
+            }
         }
 
         return $response;
@@ -299,9 +323,9 @@ class DashboardService {
             $rol = $this->getRoles($additional_id, $db_country);
         }
 
-        if ($is_additional && $user_type != "A") 
+        if ($is_additional && $user_type != "A")
         {
-            if (empty($rol) || !in_array(SELF::ROL_CUSTOMERS_SALES, $rol) || !in_array(SELF::ROL_REPORTS, $rol)) 
+            if (empty($rol) || !in_array(self::ROL_CUSTOMERS_SALES, $rol) || !in_array(self::ROL_REPORTS, $rol))
             {
                 return ["Error"];
             }
@@ -345,9 +369,9 @@ class DashboardService {
             $rol = $this->getRoles($additional_id, $db_country);
         }
 
-        if ($is_additional && $user_type != "A") 
+        if ($is_additional && $user_type != "A")
         {
-            if (empty($rol) || !in_array(SELF::ROL_CUSTOMERS_SALES, $rol) || !in_array(SELF::ROL_PROVIDERS_SALES, $rol) || !in_array(SELF::ROL_REPORTS, $rol)) 
+            if (empty($rol) || !in_array(self::ROL_CUSTOMERS_SALES, $rol) || !in_array(self::ROL_PROVIDERS_SALES, $rol) || !in_array(self::ROL_REPORTS, $rol))
             {
                 return ["Error"];
             }
@@ -386,9 +410,9 @@ class DashboardService {
             $rol = $this->getRoles($additional_id, $db_country);
         }
 
-        if ($is_additional && $user_type != "A") 
+        if ($is_additional && $user_type != "A")
         {
-            if (empty($rol) || !in_array(SELF::ROL_CUSTOMERS_SALES, $rol)) 
+            if (empty($rol) || !in_array(self::ROL_CUSTOMERS_SALES, $rol))
             {
                 return ["Error"];
             }
@@ -401,7 +425,7 @@ class DashboardService {
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
         $currentYear = $comprobantes_repository->getCurrentYear($IDMoneda);
-        
+
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
         return [
@@ -410,11 +434,14 @@ class DashboardService {
         ];
     }
 
+    /**
+     * @deprecated
+     */
     public function getTotalFromSavingBank(int $user_id, int $id_saving_bank, int $id_coin, string $db_country) {
         $idMonedaCaja = $id_coin;
         $idMonedaDef = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first()->IDMoneda;
         $savingBankView = $this->getSavingBankView($user_id, $id_saving_bank, $db_country);
-        
+
         foreach ($savingBankView as $sbv) {
             if ($sbv->TipoDeCambio == 0) $sbv->TipoDeCambio = 1;
             if ($sbv->TipoMovimiento == 'Egreso')
@@ -423,13 +450,13 @@ class DashboardService {
                 $sbv->Importe = $this->getTotalChange($sbv->Importe, $sbv->TipoDeCambio, $idMonedaCaja, $sbv->IDMonedaMovimiento, $idMonedaDef);
         }
 
-        $balance = $db_country == "cl"  ?   (float)(round($savingBankView->sum('Importe'),0)) 
+        $balance = $db_country == "cl"  ?   (float)(round($savingBankView->sum('Importe'),0))
                                         :   (float)(round($savingBankView->sum('Importe'),2))
         ;
-        
+
         return $balance;
     }
-    
+
 
     public function getTotalChange($mount, $change_type, $id_saving_bank_coin, $id_movement_coin, $id_default_coin) {
         if ($id_saving_bank_coin == $id_movement_coin){
@@ -465,9 +492,9 @@ class DashboardService {
         $response       = response(null,403);
         $visibleAlert   = false;
         $visiblePopUp   = false;
-        
+
         if ($userType == "A" && is_null($parentID) && !is_null($daysExpired)) {
-            
+
             $showPopUp          = false;
             $daysExpired        = (int)$daysExpired;
             $daysAlertDebit     = (int)env('DAYS_MSG_EXP_DEBIT');
@@ -480,7 +507,7 @@ class DashboardService {
             if ($plan && new DateTime('now') >= $plan->FechaFinPlan ){
                 $plan = null;
             }
-           
+
             if ($automaticDebit && is_null($plan)) {
                 $visibleAlert = $daysExpired >= $daysAlertDebit ? true : false;
                 $visiblePopUp = $daysExpired >= $daysPopUpDebit ? true : false;
@@ -491,33 +518,33 @@ class DashboardService {
             }
 
 
-            if ($visiblePopUp) 
+            if ($visiblePopUp)
             {
                 $expirationPlanPopUp    = new expirationPlanPopUp($dbCountry, $userID);
                 $popUpKey               = $expirationPlanPopUp->getTtlByUserId();
-        
-                if (!$popUpKey) 
+
+                if (!$popUpKey)
                 {
                     $showPopUp   = true;
-                }                   
+                }
             }
 
-            $response = response()->json(["show_alert" => $visibleAlert,"show_popup" => $showPopUp], 200);            
+            $response = response()->json(["show_alert" => $visibleAlert,"show_popup" => $showPopUp], 200);
         }
 
-                
+
         return $response;
     }
 
     public function getUsesAutomaticDebit(int $user_id, string $db_country)
-    {        
+    {
         return Usuario::on($db_country)->where('IDUsuario', $user_id)->first()->TieneDebitoAutomatico;
     }
 
     public function getSavingBankView(int $user_id, int $id_saving_bank, string $db_country)
     {
         $yesterday = date('Y-m-d', strtotime('-1 day'));
-        
+
         return CajaView::on($db_country)
             ->where('IDUsuario', $user_id)
             ->where('IDCajas', $id_saving_bank)
@@ -531,7 +558,7 @@ class DashboardService {
         return json_decode($rol, true);
     }
 
-    private function getUserAndCurrency($is_additional, $additional_id, $user_id, $db_country) 
+    private function getUserAndCurrency($is_additional, $additional_id, $user_id, $db_country)
     {
         if($is_additional) {
             $user_id  = UsuariosAdicionales::on($db_country)
@@ -544,7 +571,7 @@ class DashboardService {
         } else {
             $moneda = Monedas::on($db_country)->where('IDUsuario', $user_id)->where('PorDefecto', 1)->first();
         }
-        
+
         return  $moneda;
     }
 
@@ -613,7 +640,7 @@ class DashboardService {
             return false;
         }
 
-        return $currentPlan->plan->Nombre === 'Prueba' || 
+        return $currentPlan->plan->Nombre === 'Prueba' ||
                $currentPlan->plan->IDPlan === 6; // PLAN_PRUEBA = 6
     }
 
@@ -685,7 +712,7 @@ class DashboardService {
         try {
             // Obtener el usuario para verificar si tiene débito automático
             $user = Usuario::on($db_country)->find($user_id);
-            
+
             if (!$user || !$user->TieneDebitoAutomatico) {
                 return $result;
             }
@@ -716,7 +743,7 @@ class DashboardService {
 
             if ($existeContrato) {
                 $planName = $this->getPlanName($existeContrato->IDPlan);
-                
+
                 $result = [
                     'show' => true,
                     'plan' => $planName
@@ -745,7 +772,7 @@ class DashboardService {
         // Mapeo de IDs de plan a nombres (ajustar según los planes disponibles)
         $planNames = [
             1 => 'Basic',
-            2 => 'Standard', 
+            2 => 'Standard',
             3 => 'Premium',
             4 => 'Enterprise',
             5 => 'Trial',
@@ -753,7 +780,7 @@ class DashboardService {
         ];
 
         $planName = $planNames[$planId] ?? 'Plan' . $planId;
-        
+
         // Remover "New" del nombre si existe (como en el código C#)
         return str_replace('New', '', $planName);
     }
@@ -919,15 +946,15 @@ class DashboardService {
             // Extraer solo la fecha (sin hora) si viene con hora
             $startDateOnly = explode(' ', $startDate)[0];
             $endDateOnly = explode(' ', $endDate)[0];
-            
+
             // Validar que las fechas no estén vacías
             if (empty($startDateOnly) || empty($endDateOnly)) {
                 return 'N/A';
             }
-            
+
             $start = new \DateTime($startDateOnly);
             $end = new \DateTime($endDateOnly);
-            
+
             return $start->format('d/m') . ' al ' . $end->format('d/m');
         } catch (\Exception $e) {
             // En caso de error, devolver un formato por defecto
@@ -1021,11 +1048,117 @@ class DashboardService {
             $result = \DB::connection($db_country)->select(
                 "SELECT COUNT(*) as count FROM sys.objects WHERE object_id = OBJECT_ID(N'[dbo].[{$procedureName}]') AND type in (N'P', N'PC')"
             );
-            
+
             return isset($result[0]) && $result[0]->count > 0;
         } catch (\Exception $e) {
             return false;
         }
     }
 
+    private function canAccessTreasury(
+        string $userType,
+        bool $isAdditional,
+        int $additionalId,
+        string $planName,
+        string $dbCountry
+    ): bool {
+        if ($planName === "Lite") {
+            return false;
+        }
+
+        if (!$isAdditional || $userType === "A") {
+            return true;
+        }
+
+        $roles = $this->getRoles($additionalId, $dbCountry);
+        return !empty($roles) && in_array(self::ROL_TREASURY, $roles);
+    }
+
+    private function getAllowedBankIds(bool $isAdditional, int $additionalId, string $dbCountry): array
+    {
+        if (!$isAdditional) {
+            return [];
+        }
+
+        $repository = new CajasUsuariosAdicionalesRepository($additionalId, $dbCountry);
+        return $repository->getSavingBanks()->pluck('IDCaja')->toArray();
+    }
+
+    private function getDefaultCurrencyId(int $userId, string $dbCountry): ?int
+    {
+        return Monedas::on($dbCountry)
+            ->where('IDUsuario', $userId)
+            ->where('PorDefecto', 1)
+            ->value('IDMoneda');
+    }
+
+    private function getCachedBalances(CajasRepository $boxRepository, int $userId, array $bankIds, string $dbCountry, ?int $defaultCurrencyId): array
+    {
+        if (empty($bankIds)) {
+            return [];
+        }
+
+        sort($bankIds);
+        $cacheKey = "balances_{$dbCountry}_{$userId}_" . md5(implode(',', $bankIds));
+
+        return cache()->remember($cacheKey, now()->addMinutes(5), function () use ($userId, $bankIds, $dbCountry, $defaultCurrencyId, $boxRepository) {
+            $movements = $boxRepository->getBalancesGroupedByCajaForUser($bankIds);
+            return $this->calculateBalances($movements, $dbCountry, $defaultCurrencyId);
+        });
+    }
+
+    private function calculateBalances($movements, string $dbCountry, ?int $defaultCurrencyId): array
+    {
+        $balances = [];
+
+        foreach ($movements as $bankId => $bankMovements) {
+            $total = 0;
+
+            foreach ($bankMovements as $movement) {
+                $exchangeRate = $movement->TipoDeCambio == 0 ? 1 : $movement->TipoDeCambio;
+                $amount = $movement->Importe;
+                $currencyId = $movement->IDMonedaMovimiento ?? $defaultCurrencyId;
+
+                if ($movement->TipoMovimiento === 'Egreso') {
+                    $amount = $currencyId != $defaultCurrencyId
+                        ? ($amount * -1) / $exchangeRate
+                        : $amount * -1;
+                } elseif ($movement->TipoMovimiento === 'Ingreso' && $currencyId != $defaultCurrencyId) {
+                    $amount = $this->getTotalChange(
+                        $amount,
+                        $exchangeRate,
+                        $currencyId,
+                        $movement->IDMonedaMovimiento,
+                        $defaultCurrencyId
+                    );
+                }
+
+                $total += $amount;
+            }
+
+            $balances[$bankId] = $dbCountry === "cl" ? round($total) : round($total, 2);
+        }
+
+        return $balances;
+    }
+
+    private function buildSavingBanksResponse($banks, array $allowedBankIds, array $balances, bool $isAdditional): array
+    {
+        $savingBanks = [];
+
+        foreach ($banks as $bank) {
+            if ($isAdditional && !in_array($bank->IDCaja, $allowedBankIds)) {
+                continue;
+            }
+
+            $savingBanks[] = (object) [
+                'ID' => $bank->IDCaja,
+                'Nombre' => $bank->Nombre,
+                'Currency' => $bank->moneda->monedabase->CodigoMoneda,
+                'Total' => $balances[$bank->IDCaja] ?? 0
+            ];
+        }
+
+        return $savingBanks;
+    }
 }

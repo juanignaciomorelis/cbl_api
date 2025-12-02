@@ -5,7 +5,7 @@ namespace App\Repositories\Mssql;
 use App\Models\CajasUsuariosAdicionales;
 
 class CajasUsuariosAdicionalesRepository
-{   
+{
     private int $user_id;
     private string $country;
 
@@ -16,7 +16,10 @@ class CajasUsuariosAdicionalesRepository
     }
 
     public function getSavingBanks() {
-        return CajasUsuariosAdicionales::on($this->country)->where('IDUsuarioAdicional', $this->user_id)->get();
+        return CajasUsuariosAdicionales::on($this->country)
+            ->with(['moneda.monedabase'])
+            ->where('IDUsuarioAdicional', $this->user_id)
+            ->get();
     }
 
     public function createSavingBanks($idBank, $additionalUserId)

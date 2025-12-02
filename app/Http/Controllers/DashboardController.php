@@ -2,12 +2,12 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Http\Services\JwtService;
-use App\Http\Services\DashboardService;
-use App\Http\Requests\ReadNotificationRequest;
-use App\Http\Requests\ChangeTypeRequest;
 use App\Enums\Plans;
+use App\Http\Requests\ChangeTypeRequest;
+use App\Http\Requests\ReadNotificationRequest;
+use App\Http\Services\DashboardService;
+use App\Http\Services\JwtService;
+use Illuminate\Http\Request;
 
 class DashboardController extends Controller
 {
@@ -56,13 +56,13 @@ class DashboardController extends Controller
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
         if (isset($jwt_decode->plan_id) && (
-            $jwt_decode->plan_id == Plans::Freemium->value || 
-            $jwt_decode->plan_id == Plans::Basic->value || 
+            $jwt_decode->plan_id == Plans::Freemium->value ||
+            $jwt_decode->plan_id == Plans::Basic->value ||
             $jwt_decode->plan_id == Plans::BasicNew->value)) {
             throw new ContabiliumException('USER_PLAN_NOT_ALLOWED');
         }
 
-        $savingBanks = ['savingBanks' => $dashboard_service->getSavingBanks(
+        $savingBanks = ['savingBanks' => $dashboard_service->getSavingBanksWithBalances(
             $jwt_decode->userId,
             $jwt_decode->user_type,
             $jwt_decode->is_additional,
@@ -77,7 +77,7 @@ class DashboardController extends Controller
 
         return response()->json($savingBanks, 200);
     }
-    
+
 
     public function getChangeType(Request $request) {
         $dashboard_service = new DashboardService();
@@ -98,7 +98,7 @@ class DashboardController extends Controller
         $update = $dashboardService->updateChangeType($jwtDecode->userId, $request, $jwtDecode->country);
 
         $message = $update ? null : ['error' => 'Error while update user change type'];
-        
+
         return response($message, ($update ? 200 : 400));
     }
 
@@ -114,7 +114,7 @@ class DashboardController extends Controller
                 $jwt_decode->additional_id ?? 0,
                 $jwt_decode->country
         );
-        
+
         $notifications = ['getNotifications' => $notifications];
 
         return response()->json($notifications, 200);
@@ -191,14 +191,14 @@ class DashboardController extends Controller
                 $jwt_decode->additional_id ?? 0,
                 $jwt_decode->country
         );
-            
+
         if (in_array("Error", $annualSales)) {
             return response(null,403);
         }
         if (in_array(400, $annualSales)) {
             return response()->json($annualSales[0], 400);
         }
-    
+
         return response()->json($annualSales, 200);
     }
 
@@ -263,7 +263,7 @@ class DashboardController extends Controller
 
         return response()->json($modalData, 200);
     }
-    
+
     private function mockJwtService()
     {
         return new JwtService();
