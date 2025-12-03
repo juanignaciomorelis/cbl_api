@@ -56,4 +56,26 @@ class CajasRepository
             ->get()
             ->groupBy('IDCajas');
     }
+
+    public function getBalancesGroupedByCajaForUserWithBankCurrency(array $bankIds)
+    {
+        // Reusar la implementación existente que agrupa movimientos por caja
+        $movements = $this->getBalancesGroupedByCajaForUser($bankIds);
+
+        // Obtener mapa [IDCaja => IDMonedaCaja]
+        $activeBanks = $this->getActiveSavingBanks();
+        $bankCurrencyMap = [];
+        foreach ($activeBanks as $bank) {
+            $bankCurrencyMap[$bank->IDCaja] = $bank->moneda->IDMoneda ?? $bank->moneda->IdMoneda ?? null;
+        }
+
+        // Inyectar IDMonedaCaja en cada movimiento para que el servicio lo use
+        foreach ($movements as $bankId => $bankMovements) {
+            foreach ($bankMovements as $movement) {
+                $movement->IDMonedaCaja = $bankCurrencyMap[$bankId] ?? null;
+            }
+        }
+
+        return $movements;
+    }
 }

@@ -178,9 +178,18 @@ class DashboardService {
         $defaultCurrencyId = $this->getDefaultCurrencyId($userId, $dbCountry);
         $boxRepository = new CajasRepository($userId, $dbCountry);
         $activeBanks = $boxRepository->getActiveSavingBanks();
-
         $bankIds = $activeBanks->pluck('IDCaja')->toArray();
-        $balances = $this->getCachedBalances($boxRepository, $userId, $bankIds, $dbCountry, $defaultCurrencyId);
+
+        // Obtener las divisas de las cajas activas y armar un mapa [IDCaja => IDMonedaCaja]
+        $activeBanks = $boxRepository->getActiveSavingBanks();
+        $bankCurrencyMap = [];
+        foreach ($activeBanks as $bank) {
+            if (in_array($bank->IDCaja, $bankIds)) {
+                $bankCurrencyMap[$bank->IDCaja] = $bank->moneda->IDMoneda ?? $bank->moneda->IdMoneda ?? null;
+            }
+        }
+
+        $balances = $this->getCachedBalances($boxRepository, $userId, $bankIds, $bankCurrencyMap, $dbCountry, $defaultCurrencyId);
 
         return $this->buildSavingBanksResponse($activeBanks, $allowedBankIds, $balances, $isAdditional);
     }
@@ -1092,7 +1101,7 @@ class DashboardService {
             ->value('IDMoneda');
     }
 
-    private function getCachedBalances(CajasRepository $boxRepository, int $userId, array $bankIds, string $dbCountry, ?int $defaultCurrencyId): array
+    private function getCachedBalances(CajasRepository $boxRepository, int $userId, array $bankIds, array $bankCurrencyMap, string $dbCountry, ?int $defaultCurrencyId): array
     {
         if (empty($bankIds)) {
             return [];
@@ -1101,33 +1110,40 @@ class DashboardService {
         sort($bankIds);
         $cacheKey = "balances_{$dbCountry}_{$userId}_" . md5(implode(',', $bankIds));
 
-        return cache()->remember($cacheKey, now()->addMinutes(5), function () use ($userId, $bankIds, $dbCountry, $defaultCurrencyId, $boxRepository) {
-            $movements = $boxRepository->getBalancesGroupedByCajaForUser($bankIds);
-            return $this->calculateBalances($movements, $dbCountry, $defaultCurrencyId);
+        return cache()->remember($cacheKey, now()->addMinutes(5), function () use ($userId, $bankIds, $dbCountry, $defaultCurrencyId, $boxRepository, $bankCurrencyMap) {
+            $movements = $boxRepository->getBalancesGroupedByCajaForUserWithBankCurrency($bankIds);
+            return $this->calculateBalances($movements, $dbCountry, $defaultCurrencyId, $bankCurrencyMap);
         });
     }
 
-    private function calculateBalances($movements, string $dbCountry, ?int $defaultCurrencyId): array
+    private function calculateBalances($movements, string $dbCountry, ?int $defaultCurrencyId, array $bankCurrencyMap): array
     {
         $balances = [];
 
         foreach ($movements as $bankId => $bankMovements) {
             $total = 0;
+            // Preferir la moneda inyectada en el movimiento, si existe; sino usar el mapa pasado
+            $bankCurrencyId = $bankCurrencyMap[$bankId] ?? $defaultCurrencyId;
 
             foreach ($bankMovements as $movement) {
                 $exchangeRate = $movement->TipoDeCambio == 0 ? 1 : $movement->TipoDeCambio;
                 $amount = $movement->Importe;
-                $currencyId = $movement->IDMonedaMovimiento ?? $defaultCurrencyId;
+                $movementCurrencyId = $movement->IDMonedaMovimiento ?? $defaultCurrencyId;
 
+                // Si el repositorio inyectó la moneda bancaria, usarla
+                $bankCurrencyId = $movement->IDMonedaCaja ?? $bankCurrencyId;
+
+                // Para Egreso, comparar la divisa de la caja (bankCurrencyId) con la divisa por defecto
                 if ($movement->TipoMovimiento === 'Egreso') {
-                    $amount = $currencyId != $defaultCurrencyId
+                    $amount = $bankCurrencyId != $defaultCurrencyId
                         ? ($amount * -1) / $exchangeRate
                         : $amount * -1;
-                } elseif ($movement->TipoMovimiento === 'Ingreso' && $currencyId != $defaultCurrencyId) {
+                } elseif ($movement->TipoMovimiento === 'Ingreso' && $movementCurrencyId != $bankCurrencyId) {
+                    // Para Ingreso, convertir cuando la moneda del movimiento difiere de la moneda de la caja
                     $amount = $this->getTotalChange(
                         $amount,
                         $exchangeRate,
-                        $currencyId,
+                        $bankCurrencyId,
                         $movement->IDMonedaMovimiento,
                         $defaultCurrencyId
                     );
