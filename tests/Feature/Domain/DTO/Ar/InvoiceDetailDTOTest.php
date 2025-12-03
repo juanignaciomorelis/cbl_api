@@ -2,7 +2,7 @@
 
 namespace Domain\DTO\Ar;
 
-use App\Domain\DTO\Ar\InvoiceDetailDTO;
+use App\Domain\DTO\Ar\Invoice\InvoiceDetailDTO;
 use App\Models\Concept;
 use App\Repositories\Mssql\ConceptsRepository;
 use Mockery\MockInterface;

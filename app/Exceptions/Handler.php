@@ -47,8 +47,8 @@ class Handler extends ExceptionHandler
     ];
 
 
-    protected function context()
-{
+    protected function context(): array
+    {
     return array_merge(parent::context(), [
         'user_id' => JWTAuth::check() ? JWTAuth::id() : null,
     ]);
@@ -60,19 +60,19 @@ class Handler extends ExceptionHandler
      *
      * @return void
      */
-    public function register()
+    public function register(): void
     {
-        $this->reportable(function (Throwable $e) {
-            if (
-                class_basename($e) !== "ContabiliumValidatorException" ||
-                class_basename($e) !== "ValidationErrorProcessingException"
-            ) {
+        $classExceptions = [
+            ContabiliumValidatorException::class,
+            ValidationErrorProcessingException::class,
+        ];
+
+        $this->reportable(function (Throwable $e) use ($classExceptions) {
+            if (!in_array(get_class($e), $classExceptions)) {
                 $this->createErrorLog($e);
             }
         });
-    
     }
-
 
     public function render($request, Throwable $e)
     {
@@ -94,7 +94,7 @@ class Handler extends ExceptionHandler
         return parent::render($request, $e);
     }
 
-    private function createErrorLog(Throwable $e)
+    private function createErrorLog(Throwable $e): void
     {
         ErrorLog::create([
             "type" => class_basename($e),
@@ -108,7 +108,7 @@ class Handler extends ExceptionHandler
         ]);
     }
 
-    private function isDefinedException($exceptionBaseName)
+    private function isDefinedException($exceptionBaseName): bool
     {
         return in_array($exceptionBaseName, [
             "ContabiliumException",

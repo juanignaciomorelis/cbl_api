@@ -102,4 +102,13 @@ class IntegrationService extends Service
         $integrationRepository = new IntegrationRepository($this->userId, $this->dbCountry);
         return $integrationRepository->getConfiguration($id)->first();
     }
+
+    public function getIntegrationsConfig(array $queryParams = [])
+    {
+        $this->defaultLimit($queryParams['limit'] ?? null);
+        $integrationRepository = new IntegrationRepository($this->userId, $this->dbCountry);
+        $query = $integrationRepository->getConfigurations($queryParams);
+        
+        return $query;
+    }
 }

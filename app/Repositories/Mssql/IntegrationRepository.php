@@ -4,6 +4,7 @@ namespace App\Repositories\Mssql;
 
 use App\Models\Integration;
 use Carbon\Carbon;
+use App\Models\ConfigurationIntegration;
 
 class IntegrationRepository
 {
@@ -61,6 +62,27 @@ class IntegrationRepository
             ->whereIn('IDIntegracion', $ids);
 
         return $query->update(['FechaEliminacion' => Carbon::now()]);
+    }
+
+    public function getConfigurations()
+    {
+        // Query equivalente al SQL solicitado
+        return \DB::connection($this->dbCountry)
+            ->table('Integraciones as i')
+            ->select([
+                'i.IDIntegracion',
+                'i.Tipo',
+                'ci.Valor as FAActivo',
+                'pa.Valor as Nombre',
+            ])
+            ->leftJoin('ConfiguracionIntegracion as ci', 'i.IDIntegracion', '=', 'ci.IDIntegracion')
+            ->leftJoin('ParametrosIntegracion as pa', 'ci.IDIntegracion', '=', 'pa.IDIntegracion')
+            ->where('i.IDUsuario', $this->userId)
+            ->whereNull('i.FechaEliminacion')
+            ->whereIn('i.Tipo', ['MercadoLibre', 'TiendaNube'])
+            ->where('ci.Nombre', 'FAIntegracionActivo')
+            ->where('pa.Clave', 'NickName')
+            ->get();
     }
 
 }

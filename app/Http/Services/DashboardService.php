@@ -798,14 +798,11 @@ class DashboardService {
         $IDMoneda = $moneda->IDMoneda;
 
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
-
-        // Obtener datos del mes actual
+        
         $currentMonthTotal = $comprobantes_repository->getTotalCurrentMonthUnits($IDMoneda);
 
-        // Obtener datos del mes anterior
         $previousMonthTotal = $comprobantes_repository->getTotalPreviousMonthUnits($IDMoneda);
 
-        // Obtener datos del mismo mes año pasado
         $lastYearSameMonthTotal = $comprobantes_repository->getTotalLastYearSameMonthUnits($IDMoneda);
 
         $currentMonthTotal = (float) round($currentMonthTotal, 2);
@@ -940,9 +937,6 @@ class DashboardService {
      */
     public function getCustomersRankingSql(int $user_id, string $db_country, int $limit = 5, ?string $period = null): array
     {
-        $moneda = $this->getUserAndCurrency(false, null, $user_id, $db_country);
-        $IDMoneda = $moneda->IDMoneda;
-
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
         // Calcular fechas segun el periodo (usar lastWeek por defecto para customersRanking)
@@ -951,7 +945,7 @@ class DashboardService {
         $startDate = $dateRange['start'];
         $endDate = $dateRange['end'];
 
-        $rankingData = $comprobantes_repository->getCustomersRanking($IDMoneda, $startDate, $endDate, $limit);
+        $rankingData = $comprobantes_repository->getCustomersRanking($startDate, $endDate, $limit);
 
         $formattedResult = [];
         foreach ($rankingData as $row) {

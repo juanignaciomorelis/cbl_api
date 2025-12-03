@@ -73,7 +73,7 @@ class Receipt extends MasterModel
 
     public function person(): BelongsTo
     {
-        return $this->belongsTo(Personas::class, 'IDPersona', 'IDPersona');
+        return $this->belongsTo(Persona::class, 'IDPersona', 'IDPersona');
     }
 
     public function currency(): BelongsTo
@@ -128,7 +128,7 @@ class Receipt extends MasterModel
 
     public function associatedReceipt(): BelongsTo
     {
-        return $this->belongsTo(Receipt::class, 'IDComprobanteAsociado', 'IDComprobante');
+        return $this->belongsTo(Receipt::class, 'IDComprobante', 'IDComprobanteAsociado');
     }
 
     public function receiptDetailPurchaseImportDetail(): HasMany

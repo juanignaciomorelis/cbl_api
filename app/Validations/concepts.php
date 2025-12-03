@@ -13,7 +13,8 @@ return [
         "heading" => ['integer'],
         "subheading" => ['integer'],
         "variants" => ['boolean'],
-        "personId" => ['nullable', 'integer']
+        "personId" => ['nullable', 'integer'],
+        "salesVisible" => ['nullable', 'boolean']
     ],
     "select" => ["id", "name", "code", "type", "description"],
     "distinct" => ["id", "type"],
@@ -33,7 +34,9 @@ return [
         "PrecioFinal" => "finalPrice",
         "CodigoBarras" => "barcode",
         "IDConceptoPadre" => "parentConceptId",
-        "IDTasaIva" => "ivaRateId"
+        "IDTasaIva" => "ivaRateId",
+        "Visible" => "visible",
+        "salesVisible" => "salesVisible"
     ],
     "map" => [
         "Nombre" => "name",
@@ -68,11 +71,24 @@ return [
         "FechaModificacion" => "updatedAt",
         "FechaModificacionPrecio" => "updatedAtPrice",
         "CodigoProveedor" => "providerCode",
-        "AplicaRG5329" => "RG5329",
-        "IDTasaIva" => "ivaRateId"
+        "IDTasaIva" => "ivaRateId",
     ],
     "aditional-map" => [
         "IDConcepto" => "id",
         "IDUsuario" => "userId",
+    ],
+    "single-relation" => [
+        "stock" => [
+            'Stock' => 'stock',
+            'StockMinimo' => 'minStock',
+            'Reserva' => 'reserve',
+        ],
+    ],
+    "relations" => [
+        'saleAccount' => [
+            'IDPlanDeCuenta' => 'accountPlanId',
+            'Codigo' => 'code',
+            'Nombre' => 'name',
+        ],
     ],
 ];

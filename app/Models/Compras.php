@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+// TODO: Reemplazar/migrar esta clase por el modelo Purchase ya que tiene implementado el método booted() correctamente
 class Compras extends Model
 {
     use HasFactory;

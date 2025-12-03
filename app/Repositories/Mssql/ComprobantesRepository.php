@@ -21,7 +21,6 @@ class ComprobantesRepository
     public function getCurrentMonth( int $IDMoneda ) {
         
         $startOfMonth = date('Y/m/01');
-        // Usar UTC para evitar problemas de zona horaria
         $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
 
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
@@ -49,7 +48,6 @@ class ComprobantesRepository
     public function getTotalCurrentMonth( int $IDMoneda) {
         
         $startOfMonth = date('Y/m/01');
-        // Usar UTC para evitar problemas de zona horaria
         $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
        
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
@@ -103,7 +101,6 @@ class ComprobantesRepository
 
         $currentMonth   = date('Y/m/01');
         $previusMonth   = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
-        // Usar UTC para evitar problemas de zona horaria
         $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
         
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
@@ -159,10 +156,8 @@ class ComprobantesRepository
     {
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
 
-        // Usar UTC para evitar problemas de zona horaria
         $yesterday_date = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
 
-        // Si no se proporcionan fechas, usar ultimos 6 meses por defecto
         if (empty($startDate) || empty($endDate)) {
             $startDate = (new \DateTime('first day of -5 months'))->format('Y-m-d 00:00:00');
             $endDate = $yesterday_date;
@@ -204,30 +199,23 @@ class ComprobantesRepository
             $endDateObj = new \DateTime($endDate);
         }
 
-        // Calcular el primer dia del mes de inicio y el ultimo dia del mes de fin
+
         $startMonth = new \DateTime($startDateObj->format('Y-m-01'));
-        // Usar el último día del mes de endDate, pero no más allá
         $endMonthDate = new \DateTime($endDateObj->format('Y-m-t'));
-        // Si endDate es menor que el último día del mes, usar endDate directamente
         if ($endDateObj < $endMonthDate) {
             $endMonth = clone $endDateObj;
         } else {
             $endMonth = $endMonthDate;
         }
 
-        // Calcular cuantos meses hay entre start y end (inclusive)
         $startYear = (int)$startMonth->format('Y');
         $startMonthNum = (int)$startMonth->format('m');
         $endYear = (int)$endMonth->format('Y');
         $endMonthNum = (int)$endMonth->format('m');
 
-        // Calcular diferencia en meses: (año_fin - año_inicio) * 12 + (mes_fin - mes_inicio) + 1
-        // Ejemplo: ago (08) a oct (10): (2025-2025)*12 + (10-8) + 1 = 3
         $totalMonths = ($endYear - $startYear) * 12 + ($endMonthNum - $startMonthNum) + 1;
 
         $interval = new \DateInterval('P1M');
-        // Usar el numero de meses como recurrencias (DatePeriod cuenta desde startMonth, totalMonths veces)
-        // Pero limitar a la fecha final para evitar incluir meses fuera del rango
         $periods = new \DatePeriod($startMonth, $interval, $totalMonths);
 
         $strMonths = [
@@ -249,7 +237,6 @@ class ComprobantesRepository
         $endDateLimit = $endDateObj->format('Y-m');
         foreach($periods as $period) {
             $periodString = date_format($period, "Y-m");
-            // Solo incluir meses hasta el mes de endDate (inclusive)
             if ($periodString <= $endDateLimit) {
                 $periods_string[] = $periodString;
             }
@@ -264,7 +251,6 @@ class ComprobantesRepository
         foreach($periods_string as $period_string) {
             $date = new \DateTime($period_string);
 
-            // Usar db_country si se proporciona, sino usar $this->country
             $country = $db_country ?? $this->country;
             if ($country == "cl") {
                 $y = (key_exists($period_string, $rows_periods)) ? (float) round($rows_periods[$period_string], 0) : 0;
@@ -425,7 +411,6 @@ class ComprobantesRepository
 
     /**
      * Formatear datos por semana (para currentMonth)
-     * Divide el mes en semanas (1-7, 8-14, 15-21, 22-fin del mes) usando datos reales por dia
      *
      * @param array $rows
      * @param string|null $startDate
@@ -511,7 +496,6 @@ class ComprobantesRepository
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
         
         $start = date('Y/01/01');
-        // Usar UTC para evitar problemas de zona horaria
         $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
 
         $query =
@@ -555,7 +539,6 @@ class ComprobantesRepository
      */
     public function getTotalCurrentMonthUnits(int $IDMoneda) {
         $startOfMonth = date('Y/m/01');
-        // Usar UTC para evitar problemas de zona horaria
         $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
         $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
         
@@ -621,7 +604,6 @@ class ComprobantesRepository
         $currentMonth = date('Y/m/01');
         $lastYearSameMonth = date('Y/m/d', strtotime($currentMonth. ' - 1 year'));
         $lastYearSameMonthEnd = date('Y/m/d', strtotime($currentMonth. ' - 1 year + 1 month - 1 day'));
-        // Usar UTC para evitar problemas de zona horaria
         $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
         $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
         
@@ -651,23 +633,13 @@ class ComprobantesRepository
     /**
      * Obtener ranking de clientes
      */
-    public function getCustomersRanking(int $IDMoneda, string $startDate, string $endDate, int $limit = 5) {
+    public function getCustomersRanking(string $startDate, string $endDate, int $limit = 5) {
         $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday')); 
-        
-        $monedaReporte = 'CLP';
-        if ($this->country == 'cl') {
-            $monedaReporte = 'CLP';
-        } else if ($this->country == 'uy')  {
-            $monedaReporte = 'UYU';
-        } else if ($this->country == 'py')  {
-            $monedaReporte = 'GS';
-        }
         
         $query = "
         DECLARE @V_IDUsuario INT = $this->user_id;
-        DECLARE @MonedaReporte NVARCHAR(10) = '$monedaReporte';
-        DECLARE @WeekStart DATE = '$startDate';
-        DECLARE @WeekEnd DATE = '$endDate';
+        DECLARE @WeekStart DATETIME = '$startDate';
+        DECLARE @WeekEnd DATETIME = '$endDate';
 
         WITH NC AS (
             SELECT 'NCA' AS Tipo UNION ALL SELECT 'NCB' UNION ALL SELECT 'NCC'
@@ -677,38 +649,30 @@ class ComprobantesRepository
             SELECT
                 c.IDPersona,
                 p.RazonSocial,
-                SUM(
-                    CAST((cd.PrecioUnitario * (1 - (ISNULL(cd.Bonificacion, 0) / 100))) * cd.Cantidad AS DECIMAL(18,10))
-                    * CASE 
-                        WHEN SUBSTRING(c.Tipo,1,2) <> 'NC' 
-                        THEN 1
-                        ELSE -1
-                      END
-                    * CASE
-                        WHEN ISNULL(mb.CodigoISO,'$monedaReporte') <> '$monedaReporte' THEN ISNULL(c.TipoDeCambio,1)
-                        ELSE 1
-                      END
+                SUM(dbo.ObtenerImporteTotalMonedaDelRpt(
+                        @V_IDUsuario, 
+                        CASE 
+                            WHEN SUBSTRING(c.Tipo,1,2) <> 'NC' 
+                                THEN CAST((cd.PrecioUnitario * (1 - (ISNULL(cd.Bonificacion, 0) / 100))) * cd.Cantidad AS DECIMAL(18,10)) 
+                                ELSE CAST((cd.PrecioUnitario * (1 - (ISNULL(cd.Bonificacion, 0) / 100))) * cd.Cantidad AS DECIMAL(18,10)) * -1 
+                            END, 
+                        c.TipoDeCambio, 
+                        m.IDMoneda, 
+                        c.IDMoneda, 
+                        m.IDMoneda)
                 ) AS ImporteTotal,
                 SUM(CASE 
                     WHEN SUBSTRING(c.Tipo,1,2) <> 'NC' 
                         THEN cd.Cantidad 
-                        ELSE cd.Cantidad * -1 
+                        ELSE -abs(cd.Cantidad)
                     END
                 ) AS Cantidad
             FROM ComprobantesDetalle cd
-            INNER JOIN Comprobantes c 
-                ON cd.IDComprobante = c.IDComprobante
-                AND c.IDUsuario = @V_IDUsuario
-            LEFT JOIN Personas p 
-                ON c.IDPersona = p.IDPersona
-                AND p.IDUsuario = @V_IDUsuario
-            LEFT JOIN Monedas m 
-                ON c.IDMoneda = m.IDMoneda
-                AND m.IDUsuario = @V_IDUsuario
-            LEFT JOIN MonedasBase mb 
-                ON m.IDMonedaBase = mb.IDMonedaBase
-            LEFT JOIN NC nc 
-                ON LEFT(c.Tipo,3) = nc.Tipo
+            INNER JOIN Comprobantes c ON cd.IDComprobante = c.IDComprobante AND c.IDUsuario = @V_IDUsuario
+            INNER JOIN Personas p ON c.IDPersona = p.IDPersona AND p.IDUsuario = @V_IDUsuario
+            -- INNER JOIN Monedas m ON c.IDMoneda = m.IDMoneda AND m.IDUsuario = @V_IDUsuario
+			INNER JOIN Monedas m on m.IDUsuario = c.IDUsuario and m.PorDefecto = 1
+            LEFT JOIN NC nc ON LEFT(c.Tipo,3) = nc.Tipo
             WHERE c.FechaComprobante >= @WeekStart 
             AND c.FechaComprobante <= @WeekEnd
             AND c.FechaAlta <= '$yesterday'
@@ -723,28 +687,10 @@ class ComprobantesRepository
 
 
 
-        try {
-            // Log de la consulta para debugging
-            \Log::info('ComprobantesRepository - getCustomersRanking query', [
-                'user_id' => $this->user_id,
-                'country' => $this->country,
-                'IDMoneda' => $IDMoneda,
-                'startDate' => $startDate,
-                'endDate' => $endDate,
-                'limit' => $limit
-            ]);
-            
+        try {  
             $result = DB::connection($this->country)->select($query);
-            
-            \Log::info('ComprobantesRepository - getCustomersRanking result', [
-                'user_id' => $this->user_id,
-                'result_count' => count($result),
-                'result' => $result
-            ]);
-
             return $result;
         } catch (\Exception $e) {
-            \Log::error('Error en getCustomersRanking: ' . $e->getMessage());
             throw $e;
         }
     }
@@ -775,7 +721,6 @@ class ComprobantesRepository
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
         
         $start = date('Y/01/01');
-        // Usar UTC para evitar problemas de zona horaria
         $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
 
         $query = "

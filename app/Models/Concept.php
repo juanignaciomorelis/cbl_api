@@ -6,6 +6,7 @@ use App\Models\Scopes\CountryScope;
 use App\Models\Scopes\UserScope;
 use Carbon\Carbon;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Facades\Config;
 
 /**
@@ -104,12 +105,19 @@ class Concept extends MasterModel
     public function purchaseOrdersDetail(){
         return $this->hasMany(PurchaseOrdersDetail::class, 'IDConcepto', 'IDConcepto');
     }
+    //TODO: Chequear la relacion
     public function purchasePlan(){
         return $this->belongsTo(Usuario::class, 'IDPlanDeCuenta', 'IDPlanDeCuentaCompras');
     }
+    //TODO: Chequear la relacion
     public function salePlan(){
         return $this->belongsTo(Usuario::class, 'IDPlanDeCuenta', 'IDPlanDeCuentaVentas');
     }
+    public function saleAccount(): BelongsTo
+    {
+        return $this->belongsTo(PlanDeCuenta::class, 'IDPlanDeCuentaVentas', 'IDPlanDeCuenta');
+    }
+    //TODO: Chequear la relacion
     public function merchandisePlan(){
         return $this->belongsTo(Usuario::class, 'IDPlanDeCuenta', 'IDPlanDeCuentaMercaderia');
     }
@@ -145,5 +153,10 @@ class Concept extends MasterModel
 
     public function publications(){
         return $this->hasMany(IntegrationPubConfig::class, 'IDConcepto', 'IDConcepto');
+    }
+
+    public function comboItems()
+    {
+        return $this->hasMany(ComboConcept::class, 'IDConceptoItem', 'IDConcepto');
     }
 }

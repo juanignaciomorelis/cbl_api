@@ -4,12 +4,13 @@ namespace App\Repositories\Mssql;
 
 use App\Models\CondicionesVenta;
 use App\Models\Banco;
+use App\Models\SaleCondition;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
 
 class CondicionesVentaRepository
-{   
+{
     private ?int $user_id;
     private ?string $country;
 
@@ -50,7 +51,7 @@ class CondicionesVentaRepository
                 'CobranzaAutomatica' => true,
                 'PorDefecto' => 0,
                 'IDCaja' => null,
-                'Activa' => 1, 
+                'Activa' => 1,
                 'FormaDePago' => 'Débito'
             ]
         ];
@@ -64,11 +65,11 @@ class CondicionesVentaRepository
         }
 
         foreach($condiciones as $condicion => $parametros) {
-            
+
             $idBank = null;
             if ($condicion == 'Tarjeta de credito') $idBank = $baseBanks['Default']['IDBanco'];
             if ($condicion == 'MercadoPago') $idBank = $baseBanks['MercadoPago']['IDBanco'];
-            
+
             CondicionesVenta::on($this->country)->create([
                 'IDUsuario'     => $this->user_id,
                 'Activa'        => $parametros['Activa'],
@@ -89,14 +90,14 @@ class CondicionesVentaRepository
      * it defaults to "Cuenta Corriente".
      *
      * @param int|string $condition
-     * @return CondicionesVenta|null The retrieved condition of sale
+     * @return SaleCondition|null The retrieved condition of sale
      */
-    public function getCondition(int|string $condition): ?CondicionesVenta
+    public function getCondition(int|string $condition): ?SaleCondition
     {
-        return CondicionesVenta::when(is_int($condition), function(Builder $query) use ($condition) {
+        return SaleCondition::when(is_numeric($condition), function(Builder $query) use ($condition) {
                 $query->where('IDCondicionVenta', $condition);
             })
-            ->when(is_string($condition), function(Builder $query) use ($condition) {
+            ->when(!is_numeric($condition), function(Builder $query) use ($condition) {
                 $query->where('Nombre', Str::ucfirst($condition));
             })
             ->first();

@@ -5,6 +5,8 @@ namespace App\Domain\DTO;
 use App\Enums\ModeTypeEnum;
 use App\Enums\ReceiptTypeEnum;
 use App\Models\CondicionesVenta;
+use App\Models\SaleCondition;
+use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\CondicionesVentaRepository;
 use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\PersonaRepository;
@@ -18,8 +20,13 @@ use Illuminate\Support\Collection;
 
 class ReceiptHandler
 {
+    private const INVALID_RECEIPT_NUMBER = '0';
     private const SPACE_SYMBOL = ' ';
     private const HYPHEN_SYMBOL = '-';
+
+    private ?int $userId;
+
+    private ?string $country;
 
     private ReceiptRepository $receiptRepository;
 
@@ -34,8 +41,6 @@ class ReceiptHandler
     private SaleOrderDetailRepository $saleOrderDetailRepository;
 
     public function __construct(
-        private readonly int       $userId,
-        private readonly string    $country,
         ReceiptRepository          $receiptRepository = null,
         UsuarioAdicionalRepository $additionalUserRepository = null,
         CondicionesVentaRepository $salesConditionsRepository = null,
@@ -44,6 +49,8 @@ class ReceiptHandler
         SaleOrderDetailRepository  $saleOrderDetailRepository = null,
     )
     {
+        $this->userId = JWTAuth::id();
+        $this->country = JWTAuth::country();
         $this->receiptRepository = $receiptRepository ?? new ReceiptRepository;
         $this->usuarioAdicionalRepository = $additionalUserRepository ?? new UsuarioAdicionalRepository($this->userId, $this->country);
         $this->condicionesVentaRepository = $salesConditionsRepository ?? new CondicionesVentaRepository($this->userId, $this->country);
@@ -66,7 +73,15 @@ class ReceiptHandler
             return null;
         }
 
+        if (!(ReceiptTypeEnum::isCreditNote($type) || ReceiptTypeEnum::isDebitNote($type))) {
+            return null;
+        }
+
         $associatedReceiptHyphen = explode(self::HYPHEN_SYMBOL, $associatedReceipt);
+
+        if (count($associatedReceiptHyphen) === 1) {
+            return null;
+        }
 
         $receipt = $this->receiptRepository->findReceiptByTypes(
             $personId,
@@ -85,7 +100,7 @@ class ReceiptHandler
      * @return CondicionesVenta|null
      * @throws \Throwable
      */
-    public function getSalesCondition(int|string $salesCondition = null): ?CondicionesVenta
+    public function getSalesCondition(int|string $salesCondition = null): ?SaleCondition
     {
         if ($salesCondition === null) {
             return null;
@@ -103,7 +118,7 @@ class ReceiptHandler
      */
     public function getCommission(?int $sellerId, ?int $additionalUserId): ?float
     {
-        if ($sellerId === null && $additionalUserId === null) {
+        if (empty($sellerId) && empty($additionalUserId)) {
             return null;
         }
 
@@ -117,24 +132,35 @@ class ReceiptHandler
      * @param int|null $userId
      * @param int|null $receiptId
      * @param array $payload
-     * @return string
-     * @throws \Throwable
+     * @return int
      */
-    public function getUpdatedReceiptNumber(?int $userId, ?int $receiptId, array $payload): string
+    public function getUpdatedReceiptNumber(?int $userId, ?int $receiptId, array $payload): int
     {
-        if (!Arr::has($payload, ['salePointId', 'type',]) || empty($userId)) {
-            return '0';
+        // Verificar si tenemos los datos necesarios
+        if ($this->hasMissingRequiredData($payload, $userId)) {
+            return self::INVALID_RECEIPT_NUMBER;
         }
 
-        if (data_get($payload, 'isDraft')) {
-            return '0';
+        // Para recibos nuevos de tipo COT o NCT, generar número automáticamente
+        if ($this->isNewCotOrNctReceipt($receiptId, $payload)) {
+            return $this->receiptRepository->getNextReceiptNumber(
+                $payload['typeReceipt'],
+                $payload['salePointId']
+            );
         }
 
-        if (empty($receiptId) && ReceiptTypeEnum::isCotOrNct($payload['type']) || ModeTypeEnum::E->equals($payload['mode'])) {
-            return $this->receiptRepository->getNextReceiptNumber($payload['type'], $userId, $payload['salePointId']);
+        // Si no es modo electrónico, usar número proporcionado o generar uno nuevo
+        if (ModeTypeEnum::E->notEquals($payload['mode'])) {
+            return $this->getReceiptNumberForNonElectronicMode($payload);
         }
 
-        return $payload['number'] ?? '0';
+        // En modo electrónico, verificamos si es para emisión
+        if ($this->isValidElectronicIssue($payload)) {
+            return self::INVALID_RECEIPT_NUMBER;
+        }
+
+        // Usar número proporcionado o devolver inválido
+        return $payload['number'] ?? self::INVALID_RECEIPT_NUMBER;
     }
 
     /**
@@ -197,8 +223,16 @@ class ReceiptHandler
     public function hasSaleOrderChanged(int $saleOrderId, Collection $items): bool
     {
         $saleOrderQuantities = $this->saleOrderDetailRepository->getBySaleOrderId($saleOrderId);
-        $itemQuantities = $items->pluck('quantity', 'conceptId');
+        $itemQuantities = $items->pluck('total', 'conceptId');
         return $saleOrderQuantities->diffAssoc($itemQuantities)->isEmpty();
+    }
+
+    public function getLoggedAdditionalUser(int $userId = null): ?\App\Models\UsuariosAdicionales
+    {
+        if (!JWTAuth::isAditional()) {
+            return null;
+        }
+        return $this->usuarioAdicionalRepository->getAdditionalUser($userId);
     }
 
     private function getPoint(string $associatedReceipt): int
@@ -213,5 +247,41 @@ class ReceiptHandler
         }
 
         return intval($point);
+    }
+
+    /**
+     * Verifica si faltan datos requeridos para generar el número de recibo
+     */
+    private function hasMissingRequiredData(array $payload, ?int $userId): bool
+    {
+        $requiredFields = ['salePointId', 'typeReceipt', 'issue', 'mode'];
+        return !Arr::has($payload, $requiredFields) || empty($userId);
+    }
+
+    /**
+     * Obtiene el número de recibo para modos no electrónicos
+     */
+    private function getReceiptNumberForNonElectronicMode(array $payload): string
+    {
+        return $payload['number'] ?? $this->receiptRepository->getNextReceiptNumber(
+            $payload['typeReceipt'],
+            $payload['salePointId']
+        );
+    }
+
+    /**
+     * Verifica si es una emisión electrónica válida
+     */
+    private function isValidElectronicIssue(array $payload): bool
+    {
+        return !data_get($payload, 'issue') || ModeTypeEnum::E->equals($payload['mode']);
+    }
+
+    /**
+     * Verifica si es un recibo nuevo de tipo COT o NCT
+     */
+    private function isNewCotOrNctReceipt(?int $receiptId, array $payload): bool
+    {
+        return empty($receiptId) && ReceiptTypeEnum::isCotOrNct($payload['typeReceipt']);
     }
 }

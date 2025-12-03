@@ -76,7 +76,7 @@ class Usuario extends Model
     {
         return $this->hasMany(PlanesPagos::class, 'IDUsuario', 'IDUsuario');
     }
-    
+
 
     public function puntosDeVenta()
     {
@@ -214,5 +214,25 @@ class Usuario extends Model
     public function isContabiliumUser(): bool
     {
         return str_contains($this->Email, '@contabilium.com');
+    }
+
+    public function isMultiCurrencyUser(): bool
+    {
+        return $this->monedas()
+                ->where('Activa', 1)
+                ->count() > 1;
+    }
+
+    public function usesFinalPriceWithVAT(): bool
+    {
+        return (bool) $this->UsaPrecioFinalConIVA;
+    }
+
+    public function getDefaultCurrency()
+    {
+        return $this->monedas()
+            ->where('Activa', 1)
+            ->where('PorDefecto', 1)
+            ->first();
     }
 }

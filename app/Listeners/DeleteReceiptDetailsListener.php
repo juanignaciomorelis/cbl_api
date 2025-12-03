@@ -9,11 +9,11 @@ class DeleteReceiptDetailsListener
     public function handle(InvoiceCreatingEvent $event): void
     {
         if ($event->receipt) {
-            if ($event->receipt->receiptTaxes()) {
+            if (!empty($event->receipt->receiptTaxes())) {
                 $event->receipt->receiptTaxes()->delete();
             }
 
-            if ($event->receipt->receiptDetails()) {
+            if (!empty($event->receipt->receiptDetails())) {
                 $event->receipt->receiptDetails()->delete();
             }
         }

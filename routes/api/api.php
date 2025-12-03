@@ -119,3 +119,5 @@ Route::controller(QualityAssuranceController::class)->middleware(['auth','qa'])-
 
 Route::get('/health', HealthCheckController::class);
 
+// Include myAccount routes
+require __DIR__.'/myAccount.php';

@@ -3,11 +3,12 @@
 namespace App\Domain\Services\Stock;
 
 use App\Domain\Services\Stock\Contracts\StockServiceFactoryInterface;
-use App\Enums\StockMovementTypeEnum;
+use App\Enums\AffectedTypeEnum;
+use App\Enums\MoveType;
 use App\Models\Compras;
-use App\Models\MasterModel;
 use App\Models\Receipt;
 use App\Models\Usuario;
+use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\ConceptsRepository;
 
 class SaleStockModifier extends StockModifier
@@ -22,28 +23,28 @@ class SaleStockModifier extends StockModifier
      * @throws \Throwable
      */
     public function modify(
-        Usuario $user,
+        Usuario         $user,
         Receipt|Compras $model,
-        string $description,
-        StockMovementTypeEnum $movementType,
-        bool $conceptChange = true,
-        bool $salesOrderChange = false,
-        bool $isAddition = true,
-        bool $isNew = true
+        string          $description,
+        MoveType        $movementType,
+        bool            $conceptChange = true,
+        bool            $salesOrderChange = false,
+        bool            $isAddition = true,
+        bool            $isNew = true
     ): void
     {
-        foreach ($model->receiptDetails()->get() as $receiptDetail) {
+        foreach ($model->receiptDetails as $receiptDetail) {
             $concept = $this->getConcept($receiptDetail);
             $operator = $this->getOperator($model, $isAddition);
 
-            if ($concept) {
-                $payloadConcept = $this->generatePayloadConcept($model->IDInventario, $receiptDetail, $concept, $operator);
-                $payloadCombos = $this->generatePayloadCombos($model->IDInventario, $receiptDetail, $concept, $operator);
+            if (!empty($concept)) {
+                $payloadConcept = $this->generatePayloadConcept($model->IDInventario, $receiptDetail, $concept, $operator, AffectedTypeEnum::STOCK);
+                $payloadCombos = $this->generatePayloadCombos($model->IDInventario, $receiptDetail, $concept, $operator, AffectedTypeEnum::STOCK);
 
                 $this->operateStockForPayloads(
                     $user,
                     $model,
-                    $movementType->name,
+                    $movementType->value,
                     $description,
                     $conceptChange,
                     $salesOrderChange,
@@ -59,14 +60,14 @@ class SaleStockModifier extends StockModifier
      */
     public function modifyReservation(
         Usuario $user,
-        array $concepts,
-        string $description,
-        ?int $inventoryId,
-        bool $isAddition = true,
-        ?int $integrationId = null,
-        bool $isfullFilment = true,
-        bool $notifyIntegration = true,
-        bool $isNew = true,
+        array   $concepts,
+        string  $description,
+        ?int    $inventoryId,
+        bool    $isAddition = true,
+        ?int    $integrationId = null,
+        bool    $isfullFilment = true,
+        bool    $notifyIntegration = true,
+        bool    $isNew = true,
     ): void
     {
         if ($integrationId) {
@@ -78,16 +79,16 @@ class SaleStockModifier extends StockModifier
             $conceptAux = $conceptsAux->where('IDConcepto', $concept['IDConcepto'])->first();
             $operator = $this->getOperator($conceptAux, $isAddition);
 
-            $payloadConcept = $this->generatePayloadConcept($inventoryId, $concept, $conceptAux, $operator);
-            $payloadCombos = $this->generatePayloadCombos($inventoryId, $concept, $conceptAux, $operator);
+            $payloadConcept = $this->generatePayloadConcept($inventoryId, $concept, $conceptAux, $operator, AffectedTypeEnum::RESERVE);
+            $payloadCombos = $this->generatePayloadCombos($inventoryId, $concept, $conceptAux, $operator, AffectedTypeEnum::RESERVE);
 
             $this->operateStockForPayloads(
                 $user,
                 $conceptAux,
-                StockMovementTypeEnum::Reserva->name,
+                MoveType::Booking->value,
                 $description,
                 true,
-                false,
+                true,
                 $payloadConcept,
                 $payloadCombos,
             );
@@ -101,7 +102,7 @@ class SaleStockModifier extends StockModifier
 
     private function getOperator($model, bool $isAddition): string
     {
-        return $this->factory->createStockOperator()->getOperator($model->Tipo, $isAddition);
+        return $this->factory->createStockOperator()->getOperator($model, $isAddition);
     }
 
     /**
@@ -109,19 +110,24 @@ class SaleStockModifier extends StockModifier
      */
     private function operateStockForPayloads(
         Usuario $user,
-        MasterModel $model,
-        string $movementType,
-        string $description,
-        bool $conceptChange,
-        bool $salesOrderChange,
-        array $payloadConcept,
-        array $payloadCombos
+                $model,
+        string  $movementType,
+        string  $description,
+        bool    $conceptChange,
+        bool    $salesOrderChange,
+        array   $payloadConcept,
+        array   $payloadCombos
     ): void
     {
-        $this->operateStock($user->IDUsuario, $movementType, $description, $user->Email, $payloadConcept, $conceptChange, $model, $salesOrderChange);
+        $email = JWTAuth::isAditional() ? $user->usuariosAdicionales()->find(JWTAuth::aditionalId())->Email : $user->Email;
+        if (!empty($payloadConcept)) {
+            $this->operateStock($user->IDUsuario, $movementType, $description, $email, $payloadConcept, $conceptChange, $model, $salesOrderChange);
+        }
 
-        foreach ($payloadCombos as $combo) {
-            $this->operateStock($user->IDUsuario, $movementType, $description, $user->Email, $combo, $conceptChange, $model, $salesOrderChange);
+        if (!empty($payloadCombos)) {
+            foreach ($payloadCombos as $combo) {
+                $this->operateStock($user->IDUsuario, $movementType, $description, $email, $combo, $conceptChange, $model, $salesOrderChange);
+            }
         }
     }
 }
