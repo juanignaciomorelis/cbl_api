@@ -1549,37 +1549,34 @@ class DashboardRepository extends ClickHouseRepository
                     toDate('$fechaDesde') AS FechaDesde,
                     toDateTime('$fechaHasta') AS FechaHasta,
                     $integracionesStr AS V_Integraciones,
-                    $isApp AS V_EsApp,
-                    $isPos AS V_EsPos,
-                    (SELECT
-                            any(IDMonedaBase),
-                            any(IDMoneda)
-                        FROM MonedasDefecto
-                        WHERE IDUsuario = V_IDUsuario
-                    ) AS m,
-                    m.1 AS V_IDMonedaBase,
-                    m.2 AS V_IDMoneda
-
-                -- DATOS BASE
+                    $isApp AS V_IncluirApp,
+                    $isPos AS V_IncluirPDV
                 , Datos AS (
                     SELECT
                         c.IDComprobante,
-                        c.ImporteTotalBruto,
+                        c.Tipo,
                         c.IDMoneda,
                         c.TipoDeCambio,
-                        c.Tipo,
-
                         CASE
-                            WHEN V_EsPos = 1 AND c.IDOrigenPos IS NOT NULL THEN 3   -- POS
-                            WHEN V_EsApp = 1 AND c.IDIntegracion IS NULL THEN 0    -- APP
-                            ELSE coalesce(toUInt64(c.IDIntegracion), 0)            -- Integraciones
+                            WHEN V_IncluirPDV = 1 AND c.IDOrigenPos IS NOT NULL THEN 1
+                            WHEN V_IncluirApp = 1 AND c.IDIntegracion IS NULL THEN 0
+                            ELSE coalesce(toUInt64(c.IDIntegracion), 0)
                         END AS IDIntegracion,
-
-                        -- Flags opcionales
-                        if(V_EsApp = 1 AND c.IDIntegracion IS NULL, 1, 0) AS EsApp,
-                        if(V_EsPos = 1 AND c.IDOrigenPos IS NOT NULL, 1, 0) AS EsPos
+                        if(V_IncluirApp = 1 AND c.IDIntegracion IS NULL, 1, 0) AS EsApp,
+                        if(V_IncluirPDV = 1 AND c.IDOrigenPos IS NOT NULL, 1, 0) AS EsPos,
+                        (
+                            ObtenerImporteTotalMonedaDelRpt(
+                                c.ImporteTotalBruto,
+                                c.TipoDeCambio,
+                                md.IDMoneda,
+                                c.IDMoneda,
+                                md.IDMonedaBase
+                            ) * if(c.Tipo IN ('NCA','NCB','NCC','NCT','NCE','NCM'), -1, 1)
+                        ) AS ImporteTotalBruto
 
                     FROM Comprobantes AS c
+                    INNER JOIN MonedasDefecto md 
+                        ON md.IDUsuario = c.IDUsuario
                     LEFT JOIN OrigenPos o ON c.IDOrigenPos = o.ID
                     WHERE
                         c.IDUsuario = V_IDUsuario
@@ -1587,35 +1584,10 @@ class DashboardRepository extends ClickHouseRepository
                         AND (
                             V_Integraciones = []
                             OR has(V_Integraciones, c.IDIntegracion)
-                            OR (V_EsApp = 1 AND c.IDIntegracion IS NULL)
-                            OR (V_EsPos = 1 AND c.IDOrigenPos IS NOT NULL)
+                            OR (V_IncluirApp = 1 AND c.IDIntegracion IS NULL)
+                            OR (V_IncluirPDV = 1 AND c.IDOrigenPos IS NOT NULL)
                         )
                 )
-
-                -- IMPORTES CONVERSIÓN
-                , PreImportes AS (
-                    SELECT
-                        d.*,
-                        ObtenerImporteTotalMonedaDelRpt(
-                            d.ImporteTotalBruto, d.TipoDeCambio,
-                            V_IDMoneda, d.IDMoneda, V_IDMonedaBase
-                        ) AS ImporteConvertido
-                    FROM Datos AS d
-                )
-
-                , Importes AS (
-                    SELECT
-                        IDIntegracion,
-                        EsApp,
-                        EsPos,
-                        if(Tipo IN ('NCA','NCB','NCC','NCE','NCM'),
-                        ImporteConvertido * -1,
-                        ImporteConvertido
-                        ) AS ImporteTotalBruto
-                    FROM PreImportes
-                )
-
-                -- PARÁMETROS DE INTEGRACIONES
                 , Parametros AS (
                     SELECT
                         coalesce(toUInt64(IDIntegracion), 0) AS IDIntegracion,
@@ -1630,41 +1602,33 @@ class DashboardRepository extends ClickHouseRepository
                     )
                     GROUP BY IDIntegracion
                 )
-
-                -- INTEGRACIONES + APP + POS
                 , IntegracionesFiltradas AS (
-                    SELECT
-                        i.IDIntegracion,
-                        i.Tipo
+                    SELECT i.IDIntegracion, i.Tipo
                     FROM Integraciones AS i
                     WHERE
                         i.IDUsuario = V_IDUsuario
                         AND (V_Integraciones = [] OR has(V_Integraciones, i.IDIntegracion))
-
+                        AND i.FechaEliminacion IS NULL
                     UNION ALL
-                    SELECT 0 AS IDIntegracion, 'App' AS Tipo WHERE V_EsApp = 1
-
+                    SELECT 0, 'App' WHERE V_IncluirApp = 1
                     UNION ALL
-                    SELECT 3 AS IDIntegracion, 'PDV' AS Tipo WHERE V_EsPos = 1
+                    SELECT 1, 'PDV' WHERE V_IncluirPDV = 1
                 )
-
                 -- RESULTADO FINAL
                 SELECT
                     i.Tipo AS Tipo,
-
                     CASE
                         WHEN i.Tipo = 'PDV' THEN 'Punto de venta'
                         WHEN i.Tipo = 'App' THEN 'Web'
                         ELSE trimBoth(ifNull(p.Nickname, ''))
                     END AS Nickname,
-
                     trimBoth(ifNull(p.Email, '')) AS Email,
                     trimBoth(ifNull(p.AccountName, '')) AS AccountName,
-                    coalesce(toDecimal128(sum(da.ImporteTotalBruto), 2), 0) AS ImporteTotalBruto,
+                    coalesce(toDecimal128(sum(d.ImporteTotalBruto), 2), 0) AS ImporteTotalBruto,
                     i.IDIntegracion
                 FROM IntegracionesFiltradas AS i
-                LEFT JOIN Importes AS da ON i.IDIntegracion = da.IDIntegracion
-                LEFT JOIN Parametros AS p ON i.IDIntegracion = p.IDIntegracion
+                    LEFT JOIN Datos AS d ON i.IDIntegracion = d.IDIntegracion
+                    LEFT JOIN Parametros AS p ON i.IDIntegracion = p.IDIntegracion
                 GROUP BY
                     i.Tipo, Nickname, Email, AccountName, i.IDIntegracion
                 ORDER BY ImporteTotalBruto DESC

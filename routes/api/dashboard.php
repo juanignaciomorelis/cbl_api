@@ -16,4 +16,6 @@ Route::controller(ClickHouseController::class)
         Route::get('/vatPosition', 'vatPosition');
         Route::get('/unitsSold', 'unitsSold');
         Route::get('/lastUpdate', 'lastDashboardUpdate');
+        Route::get('/salesByChannel', 'salesByChannel');
+        Route::get('/minimumStock', 'minimumStock');
     });
