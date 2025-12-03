@@ -45,23 +45,40 @@ class CajasRepository
         return DateParser::lt($date, DateParser::parse($box->FechaArqueo));
     }
 
+    /**
+     * Retrieves balances grouped by Caja (bank) for the specified user.
+     *
+     * @param array $bankIds Array of Caja (bank) IDs to filter the balances.
+     * @return \Illuminate\Support\Collection<int, \Illuminate\Support\Collection<int, \App\Models\CajaView>>
+     *         A collection grouped by 'IDCajas', where each group contains a collection of CajaView movements
+     *         with the fields: 'IDCajas', 'Importe', 'TipoMovimiento', 'TipoDeCambio', 'IDMonedaMovimiento'.
+     */
     public function getBalancesGroupedByCajaForUser(array $bankIds)
     {
         if (empty($bankIds)) {
-            return [];
+            return null;
         }
-
-        $yesterday = date('Y-m-d', strtotime('-1 day'));
 
         return CajaView::on($this->country)
             ->where('IDUsuario', $this->user_id)
             ->whereIn('IDCajas', $bankIds)
-            //->whereDate('Fecha', '<=', $yesterday)
             ->select('IDCajas', 'Importe', 'TipoMovimiento', 'TipoDeCambio', 'IDMonedaMovimiento')
             ->get()
             ->groupBy('IDCajas');
     }
 
+    /**
+     * Returns movements grouped by Caja (bank) for the given user, with each movement object
+     * injected with the corresponding bank currency ID (`IDMonedaCaja`).
+     *
+     * @param array $bankIds Array of bank (Caja) IDs to filter movements.
+     * @return \Illuminate\Support\Collection<int, \Illuminate\Support\Collection<int, object>>
+     *         A collection grouped by bank ID, each containing movement objects.
+     *         Each movement object will have an additional property `IDMonedaCaja` representing
+     *         the currency ID of the corresponding bank (Caja).
+     *
+     * @sideeffect Modifies each movement object by adding the `IDMonedaCaja` property.
+     */
     public function getBalancesGroupedByCajaForUserWithBankCurrency(array $bankIds, array $bankCurrencyMap = [])
     {
         // Reusar la implementación existente que agrupa movimientos por caja
