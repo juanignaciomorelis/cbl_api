@@ -51,22 +51,28 @@ class CajasRepository
             return [];
         }
 
-        return CajaView::whereIn('IDCajas', $bankIds)
+        $yesterday = date('Y-m-d', strtotime('-1 day'));
+
+        return CajaView::on($this->country)
+            ->where('IDUsuario', $this->user_id)
+            ->whereIn('IDCajas', $bankIds)
+            //->whereDate('Fecha', '<=', $yesterday)
             ->select('IDCajas', 'Importe', 'TipoMovimiento', 'TipoDeCambio', 'IDMonedaMovimiento')
             ->get()
             ->groupBy('IDCajas');
     }
 
-    public function getBalancesGroupedByCajaForUserWithBankCurrency(array $bankIds)
+    public function getBalancesGroupedByCajaForUserWithBankCurrency(array $bankIds, array $bankCurrencyMap = [])
     {
         // Reusar la implementación existente que agrupa movimientos por caja
         $movements = $this->getBalancesGroupedByCajaForUser($bankIds);
 
-        // Obtener mapa [IDCaja => IDMonedaCaja]
-        $activeBanks = $this->getActiveSavingBanks();
-        $bankCurrencyMap = [];
-        foreach ($activeBanks as $bank) {
-            $bankCurrencyMap[$bank->IDCaja] = $bank->moneda->IDMoneda ?? $bank->moneda->IdMoneda ?? null;
+        // Si no se proporcionó el mapa, obtenerlo (retrocompatibilidad)
+        if (empty($bankCurrencyMap)) {
+            $activeBanks = $this->getActiveSavingBanks();
+            foreach ($activeBanks as $bank) {
+                $bankCurrencyMap[$bank->IDCaja] = $bank->moneda->IDMoneda ?? $bank->moneda->IdMoneda ?? null;
+            }
         }
 
         // Inyectar IDMonedaCaja en cada movimiento para que el servicio lo use

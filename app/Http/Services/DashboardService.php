@@ -177,16 +177,16 @@ class DashboardService {
         $allowedBankIds = $this->getAllowedBankIds($isAdditional, $additionalId, $dbCountry);
         $defaultCurrencyId = $this->getDefaultCurrencyId($userId, $dbCountry);
         $boxRepository = new CajasRepository($userId, $dbCountry);
-        $activeBanks = $boxRepository->getActiveSavingBanks();
-        $bankIds = $activeBanks->pluck('IDCaja')->toArray();
 
-        // Obtener las divisas de las cajas activas y armar un mapa [IDCaja => IDMonedaCaja]
+        // Obtener las cajas activas UNA SOLA VEZ
         $activeBanks = $boxRepository->getActiveSavingBanks();
+
+        // Construir el mapa de monedas y array de IDs en un solo loop
+        $bankIds = [];
         $bankCurrencyMap = [];
         foreach ($activeBanks as $bank) {
-            if (in_array($bank->IDCaja, $bankIds)) {
-                $bankCurrencyMap[$bank->IDCaja] = $bank->moneda->IDMoneda ?? $bank->moneda->IdMoneda ?? null;
-            }
+            $bankIds[] = $bank->IDCaja;
+            $bankCurrencyMap[$bank->IDCaja] = $bank->moneda->IDMoneda ?? $bank->moneda->IdMoneda ?? null;
         }
 
         $balances = $this->getCachedBalances($boxRepository, $userId, $bankIds, $bankCurrencyMap, $dbCountry, $defaultCurrencyId);
@@ -1122,7 +1122,7 @@ class DashboardService {
 
         foreach ($movements as $bankId => $bankMovements) {
             $total = 0;
-            // Preferir la moneda inyectada en el movimiento, si existe; sino usar el mapa pasado
+            // Obtener la moneda de la caja del mapa
             $bankCurrencyId = $bankCurrencyMap[$bankId] ?? $defaultCurrencyId;
 
             foreach ($bankMovements as $movement) {
@@ -1130,21 +1130,23 @@ class DashboardService {
                 $amount = $movement->Importe;
                 $movementCurrencyId = $movement->IDMonedaMovimiento ?? $defaultCurrencyId;
 
-                // Si el repositorio inyectó la moneda bancaria, usarla
+                // Si el repositorio inyectó la moneda bancaria, usarla (override)
                 $bankCurrencyId = $movement->IDMonedaCaja ?? $bankCurrencyId;
 
-                // Para Egreso, comparar la divisa de la caja (bankCurrencyId) con la divisa por defecto
-                if ($movement->TipoMovimiento === 'Egreso') {
+                // Lógica igual a getTotalFromSavingBank
+                if ($movement->TipoMovimiento == 'Egreso') {
                     $amount = $bankCurrencyId != $defaultCurrencyId
                         ? ($amount * -1) / $exchangeRate
                         : $amount * -1;
-                } elseif ($movement->TipoMovimiento === 'Ingreso' && $movementCurrencyId != $bankCurrencyId) {
-                    // Para Ingreso, convertir cuando la moneda del movimiento difiere de la moneda de la caja
+                }
+
+                // IF separado, no elseif - para que siempre evalúe Ingresos independientemente
+                if ($movement->TipoMovimiento == 'Ingreso' && $movementCurrencyId != $bankCurrencyId) {
                     $amount = $this->getTotalChange(
                         $amount,
                         $exchangeRate,
                         $bankCurrencyId,
-                        $movement->IDMonedaMovimiento,
+                        $movementCurrencyId,
                         $defaultCurrencyId
                     );
                 }
@@ -1152,7 +1154,7 @@ class DashboardService {
                 $total += $amount;
             }
 
-            $balances[$bankId] = $dbCountry === "cl" ? round($total) : round($total, 2);
+            $balances[$bankId] = $dbCountry == "cl" ? round($total, 0) : round($total, 2);
         }
 
         return $balances;
