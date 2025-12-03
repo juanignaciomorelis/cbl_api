@@ -1101,6 +1101,20 @@ class DashboardService {
             ->value('IDMoneda');
     }
 
+    /**
+     * Retrieves and caches the balances for the specified user and saving banks.
+     *
+     * Generates a cache key based on the country, user ID, and bank IDs. The balances are cached for 5 minutes.
+     *
+     * @param CajasRepository $boxRepository      Repository to fetch balances from the database.
+     * @param int            $userId             The ID of the user whose balances are being retrieved.
+     * @param array          $bankIds            Array of saving bank IDs to retrieve balances for.
+     * @param array          $bankCurrencyMap    Mapping of bank IDs to their currency IDs.
+     * @param string         $dbCountry          The database country/connection name.
+     * @param int|null       $defaultCurrencyId  The default currency ID for the user, or null if not set.
+     *
+     * @return array         Associative array of balances grouped by bank ID.
+     */
     private function getCachedBalances(CajasRepository $boxRepository, int $userId, array $bankIds, array $bankCurrencyMap, string $dbCountry, ?int $defaultCurrencyId): array
     {
         if (empty($bankIds)) {
@@ -1108,7 +1122,8 @@ class DashboardService {
         }
 
         sort($bankIds);
-        $cacheKey = "balances_{$dbCountry}_{$userId}_" . md5(implode(',', $bankIds));
+        $currencyMapHash = md5(json_encode($bankCurrencyMap));
+        $cacheKey = "balances_{$dbCountry}_{$userId}_" . md5(implode(',', $bankIds)) . "_{$currencyMapHash}";
 
         return cache()->remember($cacheKey, now()->addMinutes(5), function () use ($userId, $bankIds, $dbCountry, $defaultCurrencyId, $boxRepository, $bankCurrencyMap) {
             $movements = $boxRepository->getBalancesGroupedByCajaForUserWithBankCurrency($bankIds);
@@ -1116,6 +1131,32 @@ class DashboardService {
         });
     }
 
+    /**
+     * Calculates the balances for each bank based on movements, handling currency conversion and movement types.
+     *
+     * @param $movements
+     *     An associative array where each key is a bank ID and each value is an array of movement objects.
+     *     Each movement object should contain:
+     *         - Importe (float): The amount of the movement.
+     *         - TipoDeCambio (float): The exchange rate for the movement.
+     *         - TipoMovimiento (string): The type of movement ('Ingreso' or 'Egreso').
+     *         - IDMonedaMovimiento (int|null): The currency ID of the movement.
+     *         - IDMonedaCaja (int|null): The currency ID of the bank (optional).
+     * @param string $dbCountry
+     *     The country code for the database connection (e.g., 'cl', 'ar').
+     * @param int|null $defaultCurrencyId
+     *     The default currency ID for the user.
+     * @param array $bankCurrencyMap
+     *     An associative array mapping bank IDs to their currency IDs.
+     *
+     * @return array
+     *     An associative array mapping bank IDs to their calculated balances (float).
+     *
+     * The method handles currency conversion for each movement, taking into account the movement type
+     * ('Ingreso' or 'Egreso'), the exchange rate, and the relevant currency IDs. For 'Egreso', amounts are
+     * subtracted and converted if necessary. For 'Ingreso', amounts are converted if the movement currency
+     * differs from the bank currency. The result is rounded according to the country.
+     */
     private function calculateBalances($movements, string $dbCountry, ?int $defaultCurrencyId, array $bankCurrencyMap): array
     {
         $balances = [];
