@@ -1517,17 +1517,14 @@ class DashboardRepository extends ClickHouseRepository
     public function getSalesByChannel(int $userId, string $period = 'last3Months', string $channelsId = ''): array
     {
         try {
-            // Calcular fechas según el periodo
             $dateRange = $this->calculateDateRangeForPeriod($period);
             $fechaDesde = $dateRange['start'];
             $fechaHasta = $dateRange['end'];
 
-            // Procesar channelsId
             $isTop5Mode = ($channelsId === '1');
             $integracionesArray = [];
             
             if (!empty($channelsId) && !$isTop5Mode) {
-                // Parsear channelsId (comma-separated string)
                 $integracionesArray = array_map('trim', explode(',', $channelsId));
                 $integracionesArray = array_filter($integracionesArray, function($id) {
                     return !empty($id) && is_numeric($id);
@@ -1535,14 +1532,11 @@ class DashboardRepository extends ClickHouseRepository
                 $integracionesArray = array_map('intval', $integracionesArray);
             }
 
-            // Convertir array de integraciones a formato ClickHouse
             $integracionesStr = empty($integracionesArray) ? '[]' : '[' . implode(', ', $integracionesArray) . ']';
             
-            // Verificar si la integración App está incluida en el array de integraciones
             $isApp = (in_array(2, $integracionesArray, true) || $isTop5Mode) ? 1 : 0;
             $isPos = (in_array(3, $integracionesArray, true) || $isTop5Mode) ? 1 : 0;
 
-            // Construir query de ClickHouse
             $query = "
                 WITH
                     {user_id:UInt32} AS V_IDUsuario,
@@ -1587,6 +1581,7 @@ class DashboardRepository extends ClickHouseRepository
                             OR (V_IncluirApp = 1 AND c.IDIntegracion IS NULL)
                             OR (V_IncluirPDV = 1 AND c.IDOrigenPos IS NOT NULL)
                         )
+                        AND NOT (V_IncluirPDV = 0 AND c.IDOrigenPos IS NOT NULL)
                 )
                 , Parametros AS (
                     SELECT
@@ -1639,7 +1634,6 @@ class DashboardRepository extends ClickHouseRepository
                 'user_id' => $userId
             ]);
 
-            // Procesar resultados
             $items = [];
             $total = 0;
             
@@ -1647,12 +1641,30 @@ class DashboardRepository extends ClickHouseRepository
                 $idIntegracion = (int)($row['i.IDIntegracion'] ?? 0);
                 $importeTotalNeto = (float)($row['ImporteTotalBruto'] ?? 0);
                 
-                // Construir nombre
                 $tipo = trim($row['Tipo'] ?? '');
-                $namePart = trim($row['Nickname'] ?? $row['Email'] ?? $row['AccountName'] ?? '');
-                $name = $tipo && $namePart ? "$tipo - $namePart" : ($tipo ?: ($namePart ?: 'App - Web'));
+                $email = trim($row['Email'] ?? '');
+                $nickname = trim($row['Nickname'] ?? '');
+                $accountName = trim($row['AccountName'] ?? '');
+                
+                // Construir el nombre según el tipo
+                if ($tipo === 'App' || $idIntegracion === 0) {
+                    $name = 'App - Web';
+                } elseif ($tipo === 'PDV' || $idIntegracion === 1) {
+                    $name = 'PDV - Punto de venta';
+                } else {
+                    // Para integraciones normales: #id - email (nickname || accountName)
+                    $name = "#{$idIntegracion}";
+                    
+                    if (!empty($email)) {
+                        $name .= " - {$email}";
+                    }
+                    
+                    $nameOrAccount = !empty($nickname) ? $nickname : $accountName;
+                    if (!empty($nameOrAccount)) {
+                        $name .= " {$nameOrAccount}";
+                    }
+                }
 
-                // Aplicar filtro de integraciones
                 if (!$isTop5Mode && !empty($integracionesArray)) {
                     $shouldInclude = ($idIntegracion === 0 && in_array(2, $integracionesArray)) 
                         || ($idIntegracion !== 0 && in_array($idIntegracion, $integracionesArray));
