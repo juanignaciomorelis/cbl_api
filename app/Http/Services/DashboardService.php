@@ -1205,6 +1205,7 @@ class DashboardService {
             $fechaHastaEscaped = str_replace("'", "''", $fechaHasta);
 
             $query = "
+                SET NOCOUNT ON;
                 DECLARE @V_IDUsuario INT = " . (int)$user_id . ";
                 DECLARE @FechaDesde DATETIME = '" . $fechaDesdeEscaped . "';
                 DECLARE @FechaHasta DATETIME = '" . $fechaHastaEscaped . "';
@@ -1304,9 +1305,62 @@ class DashboardService {
                 ORDER BY SUM(ISNULL(d.ImporteTotalBruto, 0)) DESC;
             ";
 
-            // Ejecutar la query sin parámetros preparados ya que los valores están sanitizados en la query
+            // Ejecutar la query usando DB::unprepared() para manejar múltiples declaraciones
+            // Luego obtener los resultados del último SELECT
             try {
-                $results = \DB::connection($db_country)->select($query);
+                $pdo = \DB::connection($db_country)->getPdo();
+                $pdo->setAttribute(\PDO::ATTR_EMULATE_PREPARES, true);
+                
+                // Ejecutar la query completa
+                $stmt = $pdo->prepare($query);
+                $stmt->execute();
+                
+                // Obtener todos los rowsets y quedarnos con el último (que contiene el SELECT)
+                $results = [];
+                do {
+                    $rows = $stmt->fetchAll(\PDO::FETCH_OBJ);
+                    // Solo considerar rowsets que tienen datos y las columnas esperadas
+                    if (!empty($rows) && isset($rows[0]) && (property_exists($rows[0], 'Tipo') || property_exists($rows[0], 'IDIntegracion'))) {
+                        $results = $rows;
+                    }
+                } while ($stmt->nextRowset());
+                
+                // Si no se obtuvieron resultados, intentar obtenerlos directamente
+                if (empty($results)) {
+                    $stmt->execute();
+                    $allRows = $stmt->fetchAll(\PDO::FETCH_OBJ);
+                    // Filtrar solo los que tienen las columnas esperadas del SELECT
+                    foreach ($allRows as $row) {
+                        if (property_exists($row, 'Tipo') || property_exists($row, 'IDIntegracion')) {
+                            $results[] = $row;
+                        }
+                    }
+                }
+            } catch (\PDOException $e) {
+                // Si nextRowset() no está disponible o falla, usar método alternativo
+                try {
+                    // Usar DB::unprepared() y luego una query SELECT separada
+                    \DB::connection($db_country)->unprepared($query);
+                    
+                    // Ejecutar solo el SELECT final (las variables ya están declaradas)
+                    // Pero esto no funcionará porque las variables no persisten
+                    // Mejor usar el método raw de PDO con SET NOCOUNT ON
+                    $pdo = \DB::connection($db_country)->getPdo();
+                    $pdo->setAttribute(\PDO::ATTR_EMULATE_PREPARES, true);
+                    $stmt = $pdo->query($query);
+                    $results = $stmt->fetchAll(\PDO::FETCH_OBJ);
+                } catch (\Exception $e2) {
+                    \Log::error('Error en getSalesByChannelSql query', [
+                        'user_id' => $user_id,
+                        'period' => $period,
+                        'channelsId' => $channelsId,
+                        'integracionesArray' => $integracionesArray,
+                        'integracionesMapped' => $integracionesMapped,
+                        'error' => $e2->getMessage(),
+                        'query' => substr($query, 0, 1000)
+                    ]);
+                    throw new \App\Exceptions\ContabiliumException('INTERNAL_CODE_ERROR');
+                }
             } catch (\Exception $e) {
                 \Log::error('Error en getSalesByChannelSql query', [
                     'user_id' => $user_id,
@@ -1315,7 +1369,7 @@ class DashboardService {
                     'integracionesArray' => $integracionesArray,
                     'integracionesMapped' => $integracionesMapped,
                     'error' => $e->getMessage(),
-                    'query' => substr($query, 0, 500) // Primeros 500 caracteres para debug
+                    'query' => substr($query, 0, 1000)
                 ]);
                 throw new \App\Exceptions\ContabiliumException('INTERNAL_CODE_ERROR');
             }
