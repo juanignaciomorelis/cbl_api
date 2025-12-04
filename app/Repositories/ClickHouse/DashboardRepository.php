@@ -1532,7 +1532,14 @@ class DashboardRepository extends ClickHouseRepository
                 $integracionesArray = array_map('intval', $integracionesArray);
             }
 
-            $integracionesStr = empty($integracionesArray) ? '[]' : '[' . implode(', ', $integracionesArray) . ']';
+            // Mapear IDs de filtro: si contiene 2 o 3, removerlos del array y usar flags
+            // Filtro ID 2 (App) → se maneja con V_IncluirApp
+            // Filtro ID 3 (PDV) → se maneja con V_IncluirPDV
+            // Otros IDs → se mantienen en V_Integraciones
+            $integracionesParaQuery = array_filter($integracionesArray, function($id) {
+                return $id != 2 && $id != 3; // Excluir App (2) y PDV (3) del array
+            });
+            $integracionesStr = empty($integracionesParaQuery) ? '[]' : '[' . implode(', ', $integracionesParaQuery) . ']';
             
             $isApp = (in_array(2, $integracionesArray, true) || $isTop5Mode) ? 1 : 0;
             $isPos = (in_array(3, $integracionesArray, true) || $isTop5Mode) ? 1 : 0;
@@ -1666,8 +1673,13 @@ class DashboardRepository extends ClickHouseRepository
                 }
 
                 if (!$isTop5Mode && !empty($integracionesArray)) {
+                    // Mapear IDs de filtro a IDIntegracion de la query:
+                    // Filtro ID 2 (App) → IDIntegracion 0
+                    // Filtro ID 3 (PDV) → IDIntegracion 1
+                    // Otros filtros → IDIntegracion = filtro ID
                     $shouldInclude = ($idIntegracion === 0 && in_array(2, $integracionesArray)) 
-                        || ($idIntegracion !== 0 && in_array($idIntegracion, $integracionesArray));
+                        || ($idIntegracion === 1 && in_array(3, $integracionesArray))
+                        || ($idIntegracion !== 0 && $idIntegracion !== 1 && in_array($idIntegracion, $integracionesArray));
                     if (!$shouldInclude) continue;
                 }
 
