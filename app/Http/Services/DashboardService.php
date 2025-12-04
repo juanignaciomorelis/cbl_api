@@ -1174,35 +1174,42 @@ class DashboardService {
             $isPos = (in_array(3, $integracionesArray, true) || $isTop5Mode) ? 1 : 0;
 
 
-            $integracionesTableVar = '';
+            // Mapear IDs de filtro a IDIntegracion de SQL:
+            // Filtro ID 2 (App) → SQL IDIntegracion 0
+            // Filtro ID 3 (PDV) → SQL IDIntegracion 1
+            // Otros filtros → SQL IDIntegracion = filtro ID
+            $integracionesMapped = [];
             if (!empty($integracionesArray)) {
-                // Mapear IDs de filtro a IDIntegracion de SQL:
-                // Filtro ID 2 (App) → SQL IDIntegracion 0
-                // Filtro ID 3 (PDV) → SQL IDIntegracion 1
-                // Otros filtros → SQL IDIntegracion = filtro ID
                 $integracionesMapped = array_map(function($id) {
                     if ($id == 2) return 0; // App
                     if ($id == 3) return 1; // PDV
                     return $id; // Otros IDs se mantienen igual
                 }, $integracionesArray);
                 // Remover duplicados y valores null después del mapeo
-                $integracionesMapped = array_filter(array_unique($integracionesMapped), function($id) {
-                    return $id !== null;
-                });
-                $integracionesValues = array_map(function($id) {
-                    return "({$id})";
-                }, $integracionesMapped);
-                if (!empty($integracionesValues)) {
-                    $integracionesTableVar = 'INSERT INTO @V_Integraciones VALUES ' . implode(', ', $integracionesValues) . ';';
-                }
+                $integracionesMapped = array_values(array_filter(array_unique($integracionesMapped), function($id) {
+                    return $id !== null && is_numeric($id);
+                }));
             }
 
+            // Construir la parte del INSERT para la tabla variable
+            $integracionesTableVar = '';
+            if (!empty($integracionesMapped)) {
+                $integracionesValues = array_map(function($id) {
+                    return "(" . (int)$id . ")";
+                }, $integracionesMapped);
+                $integracionesTableVar = 'INSERT INTO @V_Integraciones VALUES ' . implode(', ', $integracionesValues) . ';';
+            }
+
+            // Sanitizar fechas para evitar inyección SQL
+            $fechaDesdeEscaped = str_replace("'", "''", $fechaDesde);
+            $fechaHastaEscaped = str_replace("'", "''", $fechaHasta);
+
             $query = "
-                DECLARE @V_IDUsuario INT = ?;
-                DECLARE @FechaDesde DATETIME = ?;
-                DECLARE @FechaHasta DATETIME = ?;
-                DECLARE @V_IncluirApp BIT = ?;
-                DECLARE @V_IncluirPDV BIT = ?;
+                DECLARE @V_IDUsuario INT = " . (int)$user_id . ";
+                DECLARE @FechaDesde DATETIME = '" . $fechaDesdeEscaped . "';
+                DECLARE @FechaHasta DATETIME = '" . $fechaHastaEscaped . "';
+                DECLARE @V_IncluirApp BIT = " . (int)$isApp . ";
+                DECLARE @V_IncluirPDV BIT = " . (int)$isPos . ";
                 DECLARE @V_Integraciones TABLE (IDIntegracion BIGINT);
                 
                 {$integracionesTableVar}
@@ -1297,13 +1304,21 @@ class DashboardService {
                 ORDER BY SUM(ISNULL(d.ImporteTotalBruto, 0)) DESC;
             ";
 
-            $results = \DB::connection($db_country)->select($query, [
-                $user_id,
-                $fechaDesde,
-                $fechaHasta,
-                $isApp,
-                $isPos
-            ]);
+            // Ejecutar la query sin parámetros preparados ya que los valores están sanitizados en la query
+            try {
+                $results = \DB::connection($db_country)->select($query);
+            } catch (\Exception $e) {
+                \Log::error('Error en getSalesByChannelSql query', [
+                    'user_id' => $user_id,
+                    'period' => $period,
+                    'channelsId' => $channelsId,
+                    'integracionesArray' => $integracionesArray,
+                    'integracionesMapped' => $integracionesMapped,
+                    'error' => $e->getMessage(),
+                    'query' => substr($query, 0, 500) // Primeros 500 caracteres para debug
+                ]);
+                throw new \App\Exceptions\ContabiliumException('INTERNAL_CODE_ERROR');
+            }
 
             $items = [];
             $total = 0;
