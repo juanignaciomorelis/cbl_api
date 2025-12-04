@@ -11,7 +11,6 @@ enum Plans: int
     case Full = 5;
     case Prueba = 6;
     case Contable = 7;
-    case Contadores = 7;
     case Free = 99;
     case Freemium = 100;
     case BasicNew = 101;
