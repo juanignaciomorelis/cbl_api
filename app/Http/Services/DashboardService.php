@@ -1155,273 +1155,204 @@ class DashboardService {
     public function getSalesByChannelSql(int $user_id, string $period, string $channelsId, string $db_country): array
     {
         try {
-            
-            // Verificar si el stored procedure existe
-            if (!$this->storedProcedureExists('RptVentasPorIntegracionPorFecha', $db_country)) {
-                throw new \App\Exceptions\ContabiliumException('STORED_PROCEDURE_NOT_FOUND');
-            }
-
-            // Obtener moneda del usuario
-            $moneda = $this->getUserAndCurrency(false, null, $user_id, $db_country);
-            $IDMonedaBase = $moneda->IDMonedaBase;
-
-            // Calcular fechas según el periodo
             $dateRange = $this->calculateDateRangeForPeriodSql($period);
             $fechaDesde = $dateRange['start'];
             $fechaHasta = $dateRange['end'];
 
-            // Obtener todas las integraciones del usuario con sus parámetros
-            $integrationsQuery = "
-                SELECT 
-                    i.IDIntegracion as id,
-                    i.Tipo as type,
-                    MAX(CASE WHEN pi1.Clave = 'email' THEN pi1.Valor END) AS email,
-                    MAX(CASE WHEN pi1.Clave = 'nickname' THEN pi1.Valor END) AS nickname,
-                    MAX(CASE WHEN pi1.Clave = 'account name' THEN pi1.Valor END) AS accountName
-                FROM Integraciones i
-                LEFT JOIN ParametrosIntegracion pi1 
-                    ON i.IDIntegracion = pi1.IDIntegracion
-                WHERE 
-                    i.IDUsuario = ?
-                    AND i.FechaEliminacion IS NULL
-                GROUP BY 
-                    i.IDIntegracion,
-                    i.Tipo
-            ";
-
-            $allIntegrations = \DB::connection($db_country)->select($integrationsQuery, [$user_id]);
-            
-            // Crear un mapa de integraciones por ID para acceso rápido
-            $integrationsMap = [];
-            foreach ($allIntegrations as $integration) {
-                $name = $integration->nickname;
-                if (empty($name)) {
-                    $name = $integration->accountName;
-                }
-                if (empty($name)) {
-                    $name = $integration->email;
-                }
-                
-                $integrationsMap[(int)$integration->id] = [
-                    'id' => (int)$integration->id,
-                    'name' => ($integration->type ?? '') . ' - ' . ($name ?? ''),
-                    'type' => $integration->type ?? ''
-                ];
-            }
-
-            // Ejecutar stored procedure: exec RptVentasPorIntegracionPorFecha userId, fechaDesde, fechaHasta, IDMonedaBase
-            $results = \DB::connection($db_country)->select(
-                "SET NOCOUNT ON; EXEC [dbo].[RptVentasPorIntegracionPorFecha] ?, ?, ?, ?",
-                [$user_id, $fechaDesde, $fechaHasta, $IDMonedaBase]
-            );
-
-            // Procesar resultados: filtrar por integration IDs, sumar por IDIntegracion
             $isTop5Mode = ($channelsId === '1');
-            $filteredIntegrationIds = [];
-            $includeApp = false;
-            $includePosOffline = false;
+            $integracionesArray = [];
             
             if (!empty($channelsId) && !$isTop5Mode) {
-                // Parsear channelsId (comma-separated string)
-                $filteredIntegrationIds = array_map('trim', explode(',', $channelsId));
-                $filteredIntegrationIds = array_filter($filteredIntegrationIds, function($id) {
+                $integracionesArray = array_map('trim', explode(',', $channelsId));
+                $integracionesArray = array_filter($integracionesArray, function($id) {
                     return !empty($id) && is_numeric($id);
                 });
-                $filteredIntegrationIds = array_map('intval', $filteredIntegrationIds);
-                
-                // Detectar si se debe incluir App (ID 2) o PosOffline (ID 3)
-                $includeApp = in_array(2, $filteredIntegrationIds, true);
-                $includePosOffline = in_array(3, $filteredIntegrationIds, true);
+                $integracionesArray = array_map('intval', $integracionesArray);
             }
 
-            // Agrupar y sumar por IDIntegracion (ya que el SP separa por mes)
-            // Para App y PosOffline (IDIntegracion = 0), agrupar por Canal
-            $groupedData = [];
-            foreach ($results as $row) {
-                $idIntegracion = isset($row->IDIntegracion) ? (int)$row->IDIntegracion : null;
-                $importeTotalNeto = isset($row->ImporteTotalNeto) ? (float)$row->ImporteTotalNeto : 0;
-                $integracion = isset($row->Integracion) ? (string)$row->Integracion : '';
-                $canal = isset($row->Canal) ? (string)$row->Canal : '';
+            $isApp = (in_array(2, $integracionesArray, true) || $isTop5Mode) ? 1 : 0;
+            $isPos = (in_array(3, $integracionesArray, true) || $isTop5Mode) ? 1 : 0;
 
-                // Si la integración es App o PosOffline y IDIntegracion es 0, agrupar por Canal
-                $isApp = ($idIntegracion === 0 && strtolower($integracion) === 'app');
-                $isPosOffline = ($idIntegracion === 0 && strtolower($integracion) === 'posoffline');
-                $isAppOrPosOffline = $isApp || $isPosOffline;
-                
-                if ($isAppOrPosOffline) {
-                    // Para App y PosOffline, usar Canal como clave de agrupación
-                    if (empty($canal)) {
-                        continue; // Si no hay canal, saltar esta fila
-                    }
-                    
-                    // Si hay filtros de integración (y no es modo top 5), verificar si se debe incluir
-                    if (!$isTop5Mode && !empty($filteredIntegrationIds)) {
-                        // Si es App, verificar si está en los filtros (ID 2)
-                        if ($isApp && !$includeApp) {
-                            continue;
-                        }
-                        // Si es PosOffline, verificar si está en los filtros (ID 3)
-                        if ($isPosOffline && !$includePosOffline) {
-                            continue;
-                        }
-                    }
-                    
-                    // Crear una clave única basada en el tipo y Canal para App/PosOffline
-                    $groupKey = ($isApp ? 'app_' : 'pos_') . $canal;
-                    
-                    if (!isset($groupedData[$groupKey])) {
-                        // Determinar el nombre según el tipo de integración
-                        $name = '';
-                        $id = 0;
-                        if ($isApp) {
-                            $name = 'App - Web';
-                            $id = 2; // ID para App
-                        } elseif ($isPosOffline) {
-                            $name = 'PDV - Punto de venta';
-                            $id = 3; // ID para PosOffline
-                        } else {
-                            $name = $canal; // Fallback al canal si no coincide
-                        }
-                        
-                        $groupedData[$groupKey] = [
-                            'id' => $id,
-                            'name' => $name,
-                            'total' => 0
-                        ];
-                    }
-                    
-                    $groupedData[$groupKey]['total'] += $importeTotalNeto;
-                } else {
-                    // Para otras integraciones, agrupar por IDIntegracion normalmente
-                    if ($idIntegracion === null) {
-                        continue;
-                    }
-                    
-                    // Si hay filtros de integración (y no es modo top 5), aplicar filtro
-                    if (!$isTop5Mode && !empty($filteredIntegrationIds) && !in_array($idIntegracion, $filteredIntegrationIds)) {
-                        continue;
-                    }
 
-                    // Agrupar por IDIntegracion y sumar ImporteTotalNeto
-                    if (!isset($groupedData[$idIntegracion])) {
-                        $groupedData[$idIntegracion] = [
-                            'id' => $idIntegracion,
-                            'name' => !empty($integracion) ? $integracion : (!empty($canal) ? $canal : "Integración {$idIntegracion}"),
-                            'total' => 0
-                        ];
-                    }
-
-                    $groupedData[$idIntegracion]['total'] += $importeTotalNeto;
-                }
+            $integracionesTableVar = '';
+            if (!empty($integracionesArray)) {
+                $integracionesMapped = array_map(function($id) {
+                    if ($id == 2) return 0; // App
+                    if ($id == 3) return 1; // PDV
+                }, $integracionesArray);
+                $integracionesMapped = array_unique($integracionesMapped);
+                $integracionesValues = array_map(function($id) {
+                    return "({$id})";
+                }, $integracionesMapped);
+                $integracionesTableVar = 'INSERT INTO @V_Integraciones VALUES ' . implode(', ', $integracionesValues) . ';';
             }
 
-            // Si es top 5 o hay filtros múltiples, agregar integraciones que no tuvieron ventas
-            if ($isTop5Mode || (!empty($filteredIntegrationIds) && count($filteredIntegrationIds) > 1)) {
-                // Para top 5, usar todas las integraciones
-                // Para filtros múltiples, usar solo las integraciones filtradas
-                $integrationsToInclude = $isTop5Mode 
-                    ? array_keys($integrationsMap) 
-                    : $filteredIntegrationIds;
+            $query = "
+                DECLARE @V_IDUsuario INT = ?;
+                DECLARE @FechaDesde DATETIME = ?;
+                DECLARE @FechaHasta DATETIME = ?;
+                DECLARE @V_IncluirApp BIT = ?;
+                DECLARE @V_IncluirPDV BIT = ?;
+                DECLARE @V_Integraciones TABLE (IDIntegracion BIGINT);
                 
-                // Agregar integraciones que no aparecieron en los resultados del SP
-                foreach ($integrationsToInclude as $integrationId) {
-                    // Solo agregar si es una integración real (no App/PosOffline con ID 0)
-                    if ($integrationId > 0 && isset($integrationsMap[$integrationId])) {
-                        if (!isset($groupedData[$integrationId])) {
-                            $groupedData[$integrationId] = [
-                                'id' => $integrationId,
-                                'name' => $integrationsMap[$integrationId]['name'],
-                                'total' => 0
-                            ];
-                        } else {
-                            // Actualizar el nombre si no estaba bien formateado
-                            if (empty($groupedData[$integrationId]['name']) || 
-                                strpos($groupedData[$integrationId]['name'], 'Integración') === 0) {
-                                $groupedData[$integrationId]['name'] = $integrationsMap[$integrationId]['name'];
-                            }
-                        }
-                    }
-                }
+                {$integracionesTableVar}
                 
-                // Agregar App (ID 2) si está en los filtros y no apareció en los resultados
-                if ($includeApp) {
-                    $appFound = false;
-                    foreach ($groupedData as $item) {
-                        if ($item['id'] === 2) {
-                            $appFound = true;
-                            break;
-                        }
-                    }
-                    if (!$appFound) {
-                        $groupedData['app_default'] = [
-                            'id' => 2,
-                            'name' => 'App - Web',
-                            'total' => 0
-                        ];
-                    }
-                }
-                
-                // Agregar PosOffline (ID 3) si está en los filtros y no apareció en los resultados
-                if ($includePosOffline) {
-                    $posFound = false;
-                    foreach ($groupedData as $item) {
-                        if ($item['id'] === 3) {
-                            $posFound = true;
-                            break;
-                        }
-                    }
-                    if (!$posFound) {
-                        $groupedData['pos_default'] = [
-                            'id' => 3,
-                            'name' => 'PDV - Punto de venta',
-                            'total' => 0
-                        ];
-                    }
-                }
-            }
+                ;WITH Datos AS (
+                    SELECT
+                        c.IDComprobante,
+                        c.Tipo,
+                        c.IDMoneda,
+                        c.TipoDeCambio,
+                        CASE
+                            WHEN @V_IncluirPDV = 1 AND c.IDOrigenPos IS NOT NULL THEN 1
+                            WHEN @V_IncluirApp = 1 AND c.IDIntegracion IS NULL THEN 0
+                            ELSE ISNULL(c.IDIntegracion, 0)
+                        END AS IDIntegracion,
+                        CASE WHEN @V_IncluirApp = 1 AND c.IDIntegracion IS NULL THEN 1 ELSE 0 END AS EsApp,
+                        CASE WHEN @V_IncluirPDV = 1 AND c.IDOrigenPos IS NOT NULL THEN 1 ELSE 0 END AS EsPos,
+                        dbo.ObtenerImporteTotalMonedaDelRpt(
+                            @V_IDUsuario,
+                            CASE 
+                                WHEN LEFT(c.Tipo, 2) <> 'NC'
+                                    THEN CAST((cd.PrecioUnitario * (1 - (ISNULL(cd.Bonificacion, 0) / 100))) * cd.Cantidad AS DECIMAL(18,10))
+                                ELSE CAST((cd.PrecioUnitario * (1 - (ISNULL(cd.Bonificacion, 0) / 100))) * cd.Cantidad AS DECIMAL(18,10)) * -1
+                            END,
+                            c.TipoDeCambio,
+                            m.IDMoneda,
+                            c.IDMoneda,
+                            m.IDMoneda
+                        ) *
+                        CASE WHEN c.Tipo IN ('NCA','NCB','NCC','NCT','NCE','NCM') THEN -1 ELSE 1 END
+                        AS ImporteTotalBruto
+                    FROM Comprobantes c
+                    INNER JOIN Monedas m ON m.IDUsuario = c.IDUsuario AND m.PorDefecto = 1
+                    LEFT JOIN OrigenPos o ON o.ID = c.IDOrigenPos
+                    LEFT JOIN ComprobantesDetalle cd ON cd.IDComprobante = c.IDComprobante
+                    WHERE
+                        c.IDUsuario = @V_IDUsuario
+                        AND c.FechaAlta < GETDATE()
+                        AND c.FechaComprobante BETWEEN @FechaDesde AND @FechaHasta
+                        AND (
+                            NOT EXISTS(SELECT 1 FROM @V_Integraciones)
+                            OR EXISTS(SELECT 1 FROM @V_Integraciones v WHERE v.IDIntegracion = c.IDIntegracion)
+                            OR (@V_IncluirApp = 1 AND c.IDIntegracion IS NULL)
+                            OR (@V_IncluirPDV = 1 AND c.IDOrigenPos IS NOT NULL)
+                        )
+                        AND NOT (@V_IncluirPDV = 0 AND c.IDOrigenPos IS NOT NULL)
+                )
+                , Parametros AS (
+                    SELECT
+                        IDIntegracion,
+                        MAX(CASE WHEN Clave = 'Email' THEN Valor END) AS Email,
+                        MAX(CASE WHEN Clave = 'AccountName' THEN Valor END) AS AccountName,
+                        MAX(CASE WHEN Clave = 'Nickname' THEN Valor END) AS Nickname
+                    FROM ParametrosIntegracion
+                    WHERE IDIntegracion IN (
+                        SELECT DISTINCT IDIntegracion
+                        FROM Integraciones
+                        WHERE IDUsuario = @V_IDUsuario
+                    )
+                    GROUP BY IDIntegracion
+                )
+                , IntegracionesFiltradas AS (
+                    SELECT i.IDIntegracion, i.Tipo
+                    FROM Integraciones i
+                    WHERE
+                        i.IDUsuario = @V_IDUsuario
+                        AND (
+                            NOT EXISTS(SELECT 1 FROM @V_Integraciones)
+                            OR EXISTS(SELECT 1 FROM @V_Integraciones v WHERE v.IDIntegracion = i.IDIntegracion)
+                        )
+                        AND i.FechaEliminacion IS NULL
+                    UNION ALL
+                    SELECT 0, 'App' WHERE @V_IncluirApp = 1
+                    UNION ALL
+                    SELECT 1, 'PDV' WHERE @V_IncluirPDV = 1
+                )
+                SELECT TOP 5
+                    i.Tipo,
+                    CASE
+                        WHEN i.Tipo = 'PDV' THEN 'Punto de venta'
+                        WHEN i.Tipo = 'App' THEN 'Web'
+                        ELSE LTRIM(RTRIM(ISNULL(p.Nickname, '')))
+                    END AS Nickname,
+                    LTRIM(RTRIM(ISNULL(p.Email, ''))) AS Email,
+                    LTRIM(RTRIM(ISNULL(p.AccountName, ''))) AS AccountName,
+                    SUM(ISNULL(d.ImporteTotalBruto, 0)) AS ImporteTotalBruto,
+                    i.IDIntegracion
+                FROM IntegracionesFiltradas i
+                LEFT JOIN Datos d ON d.IDIntegracion = i.IDIntegracion
+                LEFT JOIN Parametros p ON p.IDIntegracion = i.IDIntegracion
+                GROUP BY i.Tipo, ISNULL(p.Nickname,''), ISNULL(p.Email,''), ISNULL(p.AccountName,''), i.IDIntegracion
+                ORDER BY SUM(ISNULL(d.ImporteTotalBruto, 0)) DESC;
+            ";
 
-            // Calcular total de todos los canales
-            $total = 0;
-            foreach ($groupedData as $item) {
-                $total += $item['total'];
-            }
+            $results = \DB::connection($db_country)->select($query, [
+                $user_id,
+                $fechaDesde,
+                $fechaHasta,
+                $isApp,
+                $isPos
+            ]);
 
-            // Calcular porcentajes y ordenar por monto descendente
             $items = [];
-            foreach ($groupedData as $item) {
-                $percent = $total > 0 ? ($item['total'] / $total) * 100 : 0;
+            $total = 0;
+            
+            foreach ($results as $row) {
+                $idIntegracion = (int)($row->IDIntegracion ?? 0);
+                $importeTotalNeto = (float)($row->ImporteTotalBruto ?? 0);
+                
+                $tipo = trim($row->Tipo ?? '');
+                $email = trim($row->Email ?? '');
+                $nickname = trim($row->Nickname ?? '');
+                $accountName = trim($row->AccountName ?? '');
+                
+                if ($tipo === 'App' || $idIntegracion === 0) {
+                    $name = 'App - Web';
+                } elseif ($tipo === 'PDV' || $idIntegracion === 1) {
+                    $name = 'PDV - Punto de venta';
+                } else {
+                    $name = "#{$idIntegracion}";
+                    
+                    if (!empty($email)) {
+                        $name .= " - {$email}";
+                    }
+                    
+                    $nameOrAccount = !empty($nickname) ? $nickname : $accountName;
+                    if (!empty($nameOrAccount)) {
+                        $name .= " {$nameOrAccount}";
+                    }
+                }
+
+                if (!$isTop5Mode && !empty($integracionesArray)) {
+                    $shouldInclude = ($idIntegracion === 0 && in_array(2, $integracionesArray)) 
+                        || ($idIntegracion === 1 && in_array(3, $integracionesArray))
+                        || ($idIntegracion !== 0 && $idIntegracion !== 1 && in_array($idIntegracion, $integracionesArray));
+                    if (!$shouldInclude) continue;
+                }
+
                 $items[] = [
-                    'id' => $item['id'],
-                    'name' => $item['name'],
-                    'total' => round($item['total'], 2),
-                    'percent' => round($percent, 2)
+                    'id' => $idIntegracion,
+                    'name' => $name,
+                    'total' => round($importeTotalNeto, 2)
                 ];
+                $total += $importeTotalNeto;
             }
 
-            // Ordenar por total descendente (mayor monto primero)
-            usort($items, function($a, $b) {
-                return $b['total'] <=> $a['total'];
+            $total = round($total, 2);
+            array_walk($items, function(&$item) use ($total) {
+                $item['percent'] = round($total > 0 ? ($item['total'] / $total) * 100 : 0, 2);
             });
+            usort($items, fn($a, $b) => $b['total'] <=> $a['total']);
 
-            // Si channelsId es "1", devolver solo las top 5 integraciones con más ventas
-            // El total se mantiene de todas las integraciones para que los porcentajes sean correctos
             if ($isTop5Mode) {
                 $items = array_slice($items, 0, 5);
             }
 
-            return [
-                'items' => $items,
-                'total' => round($total, 2)
-            ];
+            return ['items' => $items, 'total' => $total];
         } catch (\App\Exceptions\ContabiliumException $e) {
             throw $e;
         } catch (\Exception $e) {
-            \Log::error('Error en getSalesByChannelSql: ' . $e->getMessage(), [
-                'user_id' => $user_id,
-                'period' => $period,
-                'channelsId' => $channelsId,
-                'db_country' => $db_country
-            ]);
             throw new \App\Exceptions\ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
@@ -1596,7 +1527,6 @@ class DashboardService {
 
             $results = \DB::connection($db_country)->select($query, [$user_id]);
 
-            // Inicializar valores por defecto
             $totalProducts = 0;
             $totalCombos = 0;
 
