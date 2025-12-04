@@ -1176,15 +1176,25 @@ class DashboardService {
 
             $integracionesTableVar = '';
             if (!empty($integracionesArray)) {
+                // Mapear IDs de filtro a IDIntegracion de SQL:
+                // Filtro ID 2 (App) → SQL IDIntegracion 0
+                // Filtro ID 3 (PDV) → SQL IDIntegracion 1
+                // Otros filtros → SQL IDIntegracion = filtro ID
                 $integracionesMapped = array_map(function($id) {
                     if ($id == 2) return 0; // App
                     if ($id == 3) return 1; // PDV
+                    return $id; // Otros IDs se mantienen igual
                 }, $integracionesArray);
-                $integracionesMapped = array_unique($integracionesMapped);
+                // Remover duplicados y valores null después del mapeo
+                $integracionesMapped = array_filter(array_unique($integracionesMapped), function($id) {
+                    return $id !== null;
+                });
                 $integracionesValues = array_map(function($id) {
                     return "({$id})";
                 }, $integracionesMapped);
-                $integracionesTableVar = 'INSERT INTO @V_Integraciones VALUES ' . implode(', ', $integracionesValues) . ';';
+                if (!empty($integracionesValues)) {
+                    $integracionesTableVar = 'INSERT INTO @V_Integraciones VALUES ' . implode(', ', $integracionesValues) . ';';
+                }
             }
 
             $query = "
