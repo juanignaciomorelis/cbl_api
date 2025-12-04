@@ -189,6 +189,6 @@
     "ELECTRONIC_RECEIPT_MISSING": "The associated receipt is NOT electronically issued.",
     "CANNOT_DELETE_COLLECTION_WITH_PAYMENT_METHOD": "It cannot be deleted because it contains collections from accounts used as payment methods.",
     "CANNOT_DELETE_COLLECTION_WITH_ARCHAEO_DATE": "The collection cannot be eliminated since it has been reconciled.",
-    "CANNOT_DELETE_RECEIPT_WITH_MULTIPLE_COLLECTIONS": "It cannot be deleted because it has more than one associated collection.",
+    "CANNOT_DELETE_RECEIPT_WITH_MULTIPLE_COLLECTIONS": "It cannot be deleted because it has more than one associated collection."
 }
 
