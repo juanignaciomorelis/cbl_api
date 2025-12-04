@@ -87,6 +87,8 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
         Route::get('/salesvsbuys', 'salesVsBuys');
         Route::get('/expiredplannotifications', 'expiredPlanNotifications');
         Route::post('/closedpopup', 'closedPopUp');
+        Route::get('/accountSetupProgress', 'getAccountSetupProgress');
+        Route::get('/getPendingPaymentModal', 'getPendingPaymentModal');
 });
 
 Route::controller(CompanyController::class)->middleware(['auth'])->prefix('company')->group(function()
@@ -113,3 +115,6 @@ Route::controller(QualityAssuranceController::class)->middleware(['auth','qa'])-
 });
 
 Route::get('/health', HealthCheckController::class);
+
+// Include myAccount routes
+require __DIR__.'/myAccount.php';

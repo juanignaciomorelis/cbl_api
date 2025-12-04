@@ -2,17 +2,16 @@
 
 namespace App\Repositories\Mssql;
 
-use App\Models\Compras;
+use App\Models\Purchase;
 
 class PurchaseRepository
 {
     /**
-     * Get all purchases
-     *
-     * @return Compras[]|\Illuminate\Database\Eloquent\Collection
+     * @param int $id
+     * @return Purchase|null
      */
-    public function getById(int $id): \Illuminate\Database\Eloquent\Collection|array
+    public function getById(int $id): ?Purchase
     {
-        return Compras::find($id);
+        return Purchase::find($id);
     }
 }

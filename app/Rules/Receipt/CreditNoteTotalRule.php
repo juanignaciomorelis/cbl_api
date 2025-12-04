@@ -13,7 +13,7 @@ class CreditNoteTotalRule implements Rule
     use AssociatedReceiptTrait;
 
     public function __construct(
-        private readonly array $data = [],
+        private readonly ?int $currencyId = null,
         private readonly ?InvoiceDTOInterface $invoiceDTO = null,
         private readonly ?Receipt $receipt = null
     )
@@ -29,14 +29,14 @@ class CreditNoteTotalRule implements Rule
      */
     public function passes($attribute, $value): bool
     {
-        if (empty($this->data)) {
+        if (empty($this->currencyId)) {
             return true;
         }
 
         $totalNetAmount = $this->invoiceDTO->getSubTotalWithVAT() + $this->invoiceDTO->getTotalTaxes();
         $secondaryCurrency = CurrencyRepository::getSecondaryCurrencyId();
 
-        if ($totalNetAmount > $this->receipt->ImporteTotalNeto && $this->data['currencyId'] != $secondaryCurrency && $this->receipt->IDMoneda != $secondaryCurrency) {
+        if ($totalNetAmount > $this->receipt->ImporteTotalNeto && $this->currencyId != $secondaryCurrency && $this->receipt->IDMoneda != $secondaryCurrency) {
             return false;
         }
 

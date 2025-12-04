@@ -7,6 +7,7 @@ use App\Http\Services\JwtService;
 use App\Http\Services\DashboardService;
 use App\Http\Requests\ReadNotificationRequest;
 use App\Http\Requests\ChangeTypeRequest;
+use App\Enums\Plans;
 
 class DashboardController extends Controller
 {
@@ -53,6 +54,13 @@ class DashboardController extends Controller
         $dashboard_service = new DashboardService();
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
+
+        if (isset($jwt_decode->plan_id) && (
+            $jwt_decode->plan_id == Plans::Freemium->value || 
+            $jwt_decode->plan_id == Plans::Basic->value || 
+            $jwt_decode->plan_id == Plans::BasicNew->value)) {
+            throw new ContabiliumException('USER_PLAN_NOT_ALLOWED');
+        }
 
         $savingBanks = ['savingBanks' => $dashboard_service->getSavingBanks(
             $jwt_decode->userId,
@@ -227,6 +235,33 @@ class DashboardController extends Controller
         );
 
         return $showNotifications;
+    }
+
+    public function getAccountSetupProgress(Request $request) {
+        $dashboardService = new DashboardService();
+        $jwtService = $this->mockJwtService();
+        $jwtDecode = $jwtService->decode($request->header('Authorization'));
+
+        $setupProgress = $dashboardService->getAccountSetupProgress(
+            $jwtDecode->userId,
+            $jwtDecode->user_type,
+            $jwtDecode->country
+        );
+
+        return response()->json($setupProgress->toArray(), 200);
+    }
+
+    public function getPendingPaymentModal(Request $request) {
+        $dashboardService = new DashboardService();
+        $jwtService = $this->mockJwtService();
+        $jwtDecode = $jwtService->decode($request->header('Authorization'));
+
+        $modalData = $dashboardService->getPendingPaymentModal(
+            $jwtDecode->userId,
+            $jwtDecode->country
+        );
+
+        return response()->json($modalData, 200);
     }
     
     private function mockJwtService()

@@ -45,9 +45,9 @@ Route::apiResource('variants', VariantController::class)->middleware(['auth'])->
     'destroy',
 ]);
 
-Route::controller(VariantController::class)->middleware(['auth'])->prefix('variants')->group(function() {
-    Route::delete('','destroyAll');
-});
+// Route::controller(VariantController::class)->middleware(['auth'])->prefix('variants')->group(function() {
+//     Route::delete('','destroyAll');
+// });
 
 Route::controller(StepController::class)->middleware(['auth'])->prefix('step')->group(function() {
     Route::post('','validationSteps');

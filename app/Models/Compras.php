@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 
+// TODO: Reemplazar/migrar esta clase por el modelo Purchase ya que tiene implementado el método booted() correctamente
 class Compras extends Model
 {
     use HasFactory;
@@ -54,5 +55,10 @@ class Compras extends Model
     public function persona()
     {
         return $this->belongsTo(Personas::class, 'IDPersona', 'IDPersona');
+    }
+
+    public function moneda()
+    {
+        return $this->belongsTo(Monedas::class, 'IDMoneda', 'IDMoneda');
     }
 }

@@ -62,15 +62,15 @@ class Inventario extends MasterModel
         return $this->belongsTo(PuntosDeVenta::class, 'IDPuntoVenta', 'IDPuntoVenta');
     }
 
-    public function scopeDefaultReserve()
+    public function scopeDefaultReserve($query)
     {
-        return $this->where('PorDefectoReservas', true);
+        return $query->where('PorDefectoReservas', true);
     }
 
 
     public function scopeActive($query)
     {
-        return $query->where('Activo', 1);
+        return $query->where('Activo', true);
     }
 
     public function receipt()

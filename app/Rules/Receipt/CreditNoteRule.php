@@ -12,7 +12,7 @@ class CreditNoteRule implements Rule
      *
      * @return void
      */
-    public function __construct(private readonly int $receiptId)
+    public function __construct(private readonly ?int $receiptId)
     {
     }
 
@@ -25,6 +25,10 @@ class CreditNoteRule implements Rule
      */
     public function passes($attribute, $value): bool
     {
+        if (empty($this->receiptId)) {
+            return true;
+        }
+
         if ($this->receiptId > 0 && str_starts_with($value, 'NC')
             && resolve(CollectionDetailRepository::class)->hasAssociatedCharges($this->receiptId)) {
             return false;

@@ -2,7 +2,9 @@
 
 namespace App\Http\Resources;
 
+use App\Domain\DTO\VATCalculator;
 use App\Domain\Strategy\ReceiptStrategyFactory;
+use App\Enums\ReceiptStatusEnum;
 use App\Enums\ReceiptTypeEnum;
 use App\Http\Resources\Collection\ReceiptDetailCollection;
 use App\Http\Resources\Collection\ReceiptTaxesCollection;
@@ -46,7 +48,6 @@ class ReceiptResource extends JsonResource
             "hasAssociatedCollection" => resolve(CollectionDetailRepository::class)->hasAssociatedCharges($this->IDComprobante),
             ...$this->constructReceiptResource($request),
         ]);
-
         return $resource->toArray();
     }
 
@@ -170,7 +171,6 @@ class ReceiptResource extends JsonResource
 
         $factory = ReceiptStrategyFactory::create(
             $this->user,
-            $this->email,
             $this->country,
         );
         $factory->setItems($request->input('items', $this->receiptDetails->toArray()));
@@ -184,8 +184,12 @@ class ReceiptResource extends JsonResource
         }
 
         return [
+            'status' => ReceiptStatusEnum::validateTransition($this->country, $this->resource->toArray()),
             "exchangeRate" => (float)$this->TipoDeCambio,
-            "balance" => (float)$this->Saldo,
+            "balance" => round((float)$this->Saldo, 2),
+            "totalNetAmount" => round($this->ImporteTotalNeto, 2),
+            "totalGrossAmount" => round($this->ImporteTotalBruto - $factory->getNonTaxableAmount(), 2),
+            "nonTaxableAmount" => round($factory->getNonTaxableAmount(), 2),
             "attributes" => $attributes,
             "canceledReceipt" => $this->getCanceledReceipt(),
             'seller' => [
@@ -199,15 +203,15 @@ class ReceiptResource extends JsonResource
             'items' => new ReceiptDetailCollection($this->receiptDetails),
             'taxes' => new ReceiptTaxesCollection($this->receiptTaxes),
             'appliedIn' => $this->getAppliedIn(),
-            'subTotal' => $factory->getSubTotal(),
-            'subTotalWithVat' => $factory->getSubTotalWithVAT(),
-            'totalIva' => $factory->getVat(),
-            'perceptionIIBB' => $factory->getPerceptionIIBB(),
-            'perceptionIva' => $factory->getVATPerception(),
-            'perceptionIvaRG5329_15' => $factory->getPerceptionIvaRG5329_15(),
-            'perceptionIvaRG5329_3' => $factory->getPerceptionIvaRG5329_3(),
-            'totalTaxes' => $factory->getTotalTaxes(),
-            'total' => $factory->getTotal(),
+            'subTotal' => round($factory->getSubTotal(), 2),
+            'subTotalWithVat' => round($factory->getSubTotalWithVAT(), 2),
+            'totalIva' => round($factory->getVat(), 2),
+            'perceptionIIBB' => round($factory->getPerceptionIIBB(), 2),
+            'perceptionIva' => round($factory->getVATPerception(), 2),
+            'perceptionIvaRG5329_15' => round($factory->getPerceptionIvaRG5329_15(), 2),
+            'perceptionIvaRG5329_3' => round($factory->getPerceptionIvaRG5329_3(), 2),
+            'totalTaxes' => round($factory->getTotalTaxes(), 2),
+            'total' => round($factory->getTotal(), 2),
         ];
     }
 

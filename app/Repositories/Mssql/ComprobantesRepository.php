@@ -21,6 +21,8 @@ class ComprobantesRepository
     public function getCurrentMonth( int $IDMoneda ) {
         
         $startOfMonth = date('Y/m/01');
+        // Usar UTC para evitar problemas de zona horaria
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
 
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
 
@@ -35,8 +37,9 @@ class ComprobantesRepository
         FROM 
             Comprobantes c (nolock)
         ".$condition."
-        and FechaComprobante <= GETDATE()
+        and FechaComprobante <= '$yesterday'
         and FechaComprobante >= '$startOfMonth'
+        and FechaAlta <= '$yesterday'
         GROUP BY CAST(FechaComprobante AS DATE);
          ";
 
@@ -46,6 +49,8 @@ class ComprobantesRepository
     public function getTotalCurrentMonth( int $IDMoneda) {
         
         $startOfMonth = date('Y/m/01');
+        // Usar UTC para evitar problemas de zona horaria
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
        
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
         
@@ -59,7 +64,8 @@ class ComprobantesRepository
         FROM 
             Comprobantes c (nolock)
         ".$condition."
-        and FechaComprobante <= GETDATE()
+        and FechaAlta <= '$yesterday'
+        and FechaComprobante <= '$yesterday'
         and FechaComprobante >= '$startOfMonth'
          ";
 
@@ -97,6 +103,8 @@ class ComprobantesRepository
 
         $currentMonth   = date('Y/m/01');
         $previusMonth   = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
+        // Usar UTC para evitar problemas de zona horaria
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
         
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
         
@@ -110,6 +118,8 @@ class ComprobantesRepository
         FROM 
             Comprobantes c (nolock)
         ".$condition."
+        and FechaAlta <= '$yesterday'
+        and FechaComprobante <= '$yesterday'
         and FechaComprobante < '$currentMonth'
         and FechaComprobante >= '$previusMonth'
          ";
@@ -149,7 +159,8 @@ class ComprobantesRepository
     {
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
 
-        $today_date = (new \DateTime('now'))->format('Y-m-d H:i:s');
+        // Usar UTC para evitar problemas de zona horaria
+        $yesterday_date = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
 
         $query =
         "SELECT 
@@ -161,9 +172,10 @@ class ComprobantesRepository
             TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as y
         FROM Comprobantes c (nolock)
         WHERE IDUsuario = " . $this->user_id . "  
-        and (FechaComprobante between Dateadd(Month, Datediff(Month, 0, DATEADD(m, -5,'" . $today_date . "')), 0)
+        and FechaAlta <= '" . $yesterday_date . "'
+        and (FechaComprobante between Dateadd(Month, Datediff(Month, 0, DATEADD(m, -5,'" . $yesterday_date . "')), 0)
 		and 
-		cast('". $today_date ."' as datetime))
+		cast('". $yesterday_date ."' as datetime))
         group by format(FechaComprobante, 'yyyy-MM');";
 
         return DB::connection($this->country)->select($query);
@@ -228,6 +240,8 @@ class ComprobantesRepository
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
         
         $start = date('Y/01/01');
+        // Usar UTC para evitar problemas de zona horaria
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
 
         $query =
         "SELECT
@@ -246,8 +260,9 @@ class ComprobantesRepository
         FROM 
             Comprobantes c (nolock)
         WHERE IDUsuario = " . $this->user_id .  " 
-        and FechaComprobante <= GETDATE()
+        and FechaComprobante <= '$yesterday'
         and FechaComprobante >= '$start'
+        and FechaAlta <= '$yesterday'
          ";
 
        return DB::connection($this->country)->select($query);
@@ -263,4 +278,224 @@ class ComprobantesRepository
 
         return $response;
     }
+
+    /**
+     * Obtener unidades vendidas del mes actual
+     */
+    /**
+     * Obtener total de unidades vendidas del mes actual
+     */
+    public function getTotalCurrentMonthUnits(int $IDMoneda) {
+        $startOfMonth = date('Y-m-d 00:00:00', strtotime('first day of this month'));
+        // Usar UTC para evitar problemas de zona horaria
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
+        $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
+        
+        $query = "
+        SELECT
+            SUM(CASE 
+                WHEN SUBSTRING(Tipo,1,2) <> 'NC' 
+                    THEN cd.Cantidad 
+                    ELSE cd.Cantidad * -1 
+                END
+            ) AS Total        
+        FROM 
+            Comprobantes c (nolock)
+            INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
+        ".$condition."
+        and cd.IDConcepto IS NOT NULL
+        and c.FechaAlta <= '$yesterday'
+        and c.FechaComprobante <= '$yesterday'
+        and c.FechaComprobante >= '$startOfMonth'
+        ";
+
+        $result = DB::connection($this->country)->select($query);
+        return $result[0]->Total ?? 0;
+    }
+
+    /**
+     * Obtener total de unidades vendidas del mes anterior
+     */
+    public function getTotalPreviousMonthUnits(int $IDMoneda) {
+        $currentMonth = date('Y-m-d 00:00:00', strtotime('first day of this month'));
+        $previousMonth = date('Y-m-d 00:00:00', strtotime('first day of last month'));
+        // Usar UTC para evitar problemas de zona horaria
+        $yesterday = date('Y-m-d 23:59:59', strtotime('yesterday'));
+        $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
+        
+        $query = "
+        SELECT
+            SUM(CASE 
+                WHEN SUBSTRING(Tipo,1,2) <> 'NC' 
+                    THEN cd.Cantidad 
+                    ELSE cd.Cantidad * -1 
+                END
+            ) AS Total        
+        FROM 
+            Comprobantes c (nolock)
+            INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
+        ".$condition."
+        and cd.IDConcepto IS NOT NULL
+        and c.FechaAlta <= '$yesterday'
+        and c.FechaComprobante <= '$yesterday'
+        and c.FechaComprobante < '$currentMonth'
+        and c.FechaComprobante >= '$previousMonth'
+        ";
+
+        $result = DB::connection($this->country)->select($query);
+        return $result[0]->Total ?? 0;
+    }
+
+    /**
+     * Obtener total de unidades vendidas del mismo mes año pasado
+     */
+    public function getTotalLastYearSameMonthUnits(int $IDMoneda) {
+        $lastYearSameMonth = date('Y-m-d 00:00:00', strtotime('first day of this month - 1 year'));
+        $lastYearSameMonthEnd = date('Y-m-d 23:59:59', strtotime('last day of this month - 1 year'));
+        // Usar UTC para evitar problemas de zona horaria
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
+        $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
+        
+        $query = "
+        SELECT
+            SUM(CASE 
+                WHEN SUBSTRING(Tipo,1,2) <> 'NC' 
+                    THEN cd.Cantidad 
+                    ELSE cd.Cantidad * -1 
+                END
+            ) AS Total        
+        FROM 
+            Comprobantes c (nolock)
+            INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
+        ".$condition."
+        and cd.IDConcepto IS NOT NULL
+        and c.FechaAlta <= '$yesterday'
+        and c.FechaComprobante <= '$yesterday'
+        and c.FechaComprobante >= '$lastYearSameMonth'
+        and c.FechaComprobante <= '$lastYearSameMonthEnd'
+        ";
+
+        $result = DB::connection($this->country)->select($query);
+        return $result[0]->Total ?? 0;
+    }
+
+    /**
+     * Obtener ranking de clientes
+     */
+    public function getCustomersRanking(string $startDate, string $endDate, int $limit = 5) {
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday')); 
+        
+        $query = "
+        DECLARE @V_IDUsuario INT = $this->user_id;
+        DECLARE @WeekStart DATETIME = '$startDate';
+        DECLARE @WeekEnd DATETIME = '$endDate';
+
+        WITH NC AS (
+            SELECT 'NCA' AS Tipo UNION ALL SELECT 'NCB' UNION ALL SELECT 'NCC'
+            UNION ALL SELECT 'NCT' UNION ALL SELECT 'NCE' UNION ALL SELECT 'NCM'
+        ),
+        Totales AS (
+            SELECT
+                c.IDPersona,
+                p.RazonSocial,
+                SUM(dbo.ObtenerImporteTotalMonedaDelRpt(
+                        @V_IDUsuario, 
+                        CASE 
+                            WHEN SUBSTRING(c.Tipo,1,2) <> 'NC' 
+                                THEN CAST((cd.PrecioUnitario * (1 - (ISNULL(cd.Bonificacion, 0) / 100))) * cd.Cantidad AS DECIMAL(18,10)) 
+                                ELSE CAST((cd.PrecioUnitario * (1 - (ISNULL(cd.Bonificacion, 0) / 100))) * cd.Cantidad AS DECIMAL(18,10)) * -1 
+                            END, 
+                        c.TipoDeCambio, 
+                        m.IDMoneda, 
+                        c.IDMoneda, 
+                        m.IDMoneda)
+                ) AS ImporteTotal,
+                SUM(CASE 
+                    WHEN SUBSTRING(c.Tipo,1,2) <> 'NC' 
+                        THEN cd.Cantidad 
+                        ELSE -abs(cd.Cantidad)
+                    END
+                ) AS Cantidad
+            FROM ComprobantesDetalle cd
+            INNER JOIN Comprobantes c ON cd.IDComprobante = c.IDComprobante AND c.IDUsuario = @V_IDUsuario
+            INNER JOIN Personas p ON c.IDPersona = p.IDPersona AND p.IDUsuario = @V_IDUsuario
+            -- INNER JOIN Monedas m ON c.IDMoneda = m.IDMoneda AND m.IDUsuario = @V_IDUsuario
+			INNER JOIN Monedas m on m.IDUsuario = c.IDUsuario and m.PorDefecto = 1
+            LEFT JOIN NC nc ON LEFT(c.Tipo,3) = nc.Tipo
+            WHERE c.FechaComprobante >= @WeekStart 
+            AND c.FechaComprobante <= @WeekEnd
+            AND c.FechaAlta <= '$yesterday'
+            GROUP BY c.IDPersona, p.RazonSocial
+        )
+        SELECT TOP $limit *
+        FROM Totales
+        WHERE ImporteTotal > 0
+        AND Cantidad > 0
+        ORDER BY ImporteTotal DESC, Cantidad DESC;
+        ";
+
+        try {
+
+            $result = DB::connection($this->country)->select($query);
+    
+            return $result;
+        } catch (\Exception $e) {
+            throw $e;
+        }
+    }
+
+    /**
+     * Obtener el código de moneda de reporte
+     */
+    private function getMonedaReporte(int $IDMoneda): string {
+        try {
+            $query = "
+            SELECT mb.CodigoISO
+            FROM Monedas m
+            INNER JOIN MonedasBase mb ON m.IDMonedaBase = mb.IDMonedaBase
+            WHERE m.IDMoneda = $IDMoneda AND m.IDUsuario = $this->user_id
+            ";
+            
+            $result = DB::connection($this->country)->select($query);
+            return $result[0]->CodigoISO ?? 'ARS';
+        } catch (\Exception $e) {
+            return 'ARS'; // Por defecto ARS si hay error
+        }
+    }
+
+    /**
+     * Obtener total de ventas del año actual
+     */
+    public function getTotalCurrentYear(int $IDMoneda) {
+        $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
+        
+        $start = date('Y/01/01');
+        // Usar UTC para evitar problemas de zona horaria
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
+
+        $query = "
+        SELECT
+            sum(dbo.ObtenerImporteTotalMonedaDelRpt(
+                IDUsuario, 
+                CASE 
+                    WHEN SUBSTRING(Tipo,1,2) <> 'NC' 
+                        THEN ImporteTotalBruto 
+                        ELSE ImporteTotalBruto * -1 
+                    END, 
+                TipoDeCambio, 
+                $IDMoneda, 
+                IDMoneda, 
+                $IDMoneda)
+            ) as Total        
+        FROM 
+            Comprobantes c (nolock)
+        WHERE IDUsuario = " . $this->user_id .  " 
+        and FechaAlta <= '$yesterday'
+        and FechaComprobante <= '$yesterday'
+        and FechaComprobante >= '$start'
+         ";
+
+       return DB::connection($this->country)->select($query);
+    }
+
 }
