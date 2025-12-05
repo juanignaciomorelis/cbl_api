@@ -9,6 +9,7 @@ use Illuminate\Support\Collection;
 class BudgetDetailsResource extends JsonResource
 {
     private int $decimals;
+    private array $config;
 
     /**
      * Transform the resource into an array.
@@ -19,6 +20,7 @@ class BudgetDetailsResource extends JsonResource
     public function toArray($request)
     {
         $this->decimals = (new ConfiguracionUsuarioRepository())->getImportDecimals();
+        $this->config = require(app_path("Validations/budget-items.php"));
 
         $resource = $this->mapResource(array_merge(
             $this->map(),
@@ -31,8 +33,7 @@ class BudgetDetailsResource extends JsonResource
 
     private function map()
     {
-        $map = require(app_path("Validations/budget-items.php"));
-        return array_merge($map['map'], $map['aditional-map'] ?? []);
+        return array_merge($this->config['map'], $this->config['aditional-map'] ?? []);
     }
 
     private function mapResource(array $map)
@@ -45,7 +46,7 @@ class BudgetDetailsResource extends JsonResource
             } elseif (empty($this->getRelation($key))) {
                 $resource->put($key, null);
             } else {
-                $resource->put($key, $this->mapRelations(collect([]), $value, $key, $this->resource));
+                $resource->put($key, $this->mapRelations(collect([]), $value, $key, $this->resource, $key));
             }
 
         }
@@ -54,7 +55,7 @@ class BudgetDetailsResource extends JsonResource
         return $resource;
     }
 
-    private function mapRelations(Collection $resource, array $relation, string $key, $entity)
+    private function mapRelations(Collection $resource, array $relation, string $key, $entity, string $fullPath): Collection|array
     {
         $relationData = $entity->getRelation($key);
 
@@ -62,56 +63,36 @@ class BudgetDetailsResource extends JsonResource
         if ($relationData instanceof \Illuminate\Database\Eloquent\Collection) {
             // Verificar si esta relación debe devolver solo el más reciente
             $mostRecentConfig = $this->getMostRecentConfig();
-            if (isset($mostRecentConfig[$key]) && $relationData->isNotEmpty()) {
-                $sortField = $mostRecentConfig[$key];
-                $mostRecent = $relationData->sortByDesc($sortField)->first();
-                $itemResource = collect([]);
-                foreach ($relation as $relationKey => $relationValue) {
-                    if (!is_array($relationValue)) {
-                        $itemResource->put($relationValue, $mostRecent->$relationKey);
-                    } elseif (!array_key_exists($relationKey, $mostRecent->getRelations())) {
-                        $itemResource->put($relationKey, null);
-                    } else {
-                        $itemResource->put(
-                            $relationKey,
-                            $this->mapRelations(collect([]), $relationValue, $relationKey, $mostRecent)
-                        );
-                    }
-                }
-                return $itemResource;
+            if (isset($mostRecentConfig[$fullPath]) && $relationData->isNotEmpty()) {
+                $sortField = $mostRecentConfig[$fullPath];
+                $mostRecent = $relationData->sortByDesc(function ($item) use ($sortField) {
+                    $value = $item->$sortField;
+                    return $value === null ? -INF : $value;
+                })->first();
+
+                return $this->mapRelationItem($relation, $mostRecent, $fullPath);
             }
 
             // Para otras colecciones, devolver todos los elementos
             $mappedCollection = [];
             foreach ($relationData as $item) {
-                $itemResource = collect([]);
-                foreach ($relation as $relationKey => $relationValue) {
-                    if (!is_array($relationValue)) {
-                        $itemResource->put($relationValue, $item->$relationKey);
-                    } elseif (!array_key_exists($relationKey, $item->getRelations())) {
-                        $itemResource->put($relationKey, null);
-                    } else {
-                        $itemResource->put(
-                            $relationKey,
-                            $this->mapRelations(collect([]), $relationValue, $relationKey, $item)
-                        );
-                    }
-                }
+                $itemResource = $this->mapRelationItem($relation, $item, $fullPath);
                 $mappedCollection[] = $itemResource->toArray();
             }
             return collect($mappedCollection);
         }
 
-        // Si la relación es un solo objeto (belongsTo, hasOne)
+        // If the relation is a single object (belongsTo, hasOne)
         foreach ($relation as $relationKey => $relationValue) {
             if (!is_array($relationValue)) {
                 $resource->put($relationValue, $relationData->$relationKey);
             } elseif (!array_key_exists($relationKey, $relationData->getRelations())) {
                 $resource->put($relationKey, null);
             } else {
+                $nestedPath = $fullPath . '.' . $relationKey;
                 $resource->put(
                     $relationKey,
-                    $this->mapRelations(collect([]), $relationValue, $relationKey, $relationData)
+                    $this->mapRelations(collect([]), $relationValue, $relationKey, $relationData, $nestedPath)
                 );
             }
 
@@ -120,16 +101,33 @@ class BudgetDetailsResource extends JsonResource
         return $resource;
     }
 
+    private function mapRelationItem(array $relation, $item, string $fullPath): Collection
+    {
+        $itemResource = collect([]);
+        foreach ($relation as $relationKey => $relationValue) {
+            if (!is_array($relationValue)) {
+                $itemResource->put($relationValue, $item->$relationKey);
+            } elseif (!array_key_exists($relationKey, $item->getRelations())) {
+                $itemResource->put($relationKey, null);
+            } else {
+                $nestedPath = $fullPath . '.' . $relationKey;
+                $itemResource->put(
+                    $relationKey,
+                    $this->mapRelations(collect([]), $relationValue, $relationKey, $item, $nestedPath)
+                );
+            }
+        }
+        return $itemResource;
+    }
+
     private function getMostRecentConfig(): array
     {
-        $map = require(app_path("Validations/budget-items.php"));
-        return $map['most-recent'] ?? [];
+        return $this->config['most-recent'] ?? [];
     }
 
     private function relationsMap(): array
     {
-        $map = require(app_path("Validations/budget-items.php"));
-        return $map['relations'] ?? [];
+        return $this->config['relations'] ?? [];
     }
 
     private function unitPriceWithoutIVA()
@@ -164,6 +162,5 @@ class BudgetDetailsResource extends JsonResource
 
         return $subtotal;
     }
-
 }
 

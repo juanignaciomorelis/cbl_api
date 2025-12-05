@@ -17,14 +17,16 @@ return [
             "Codigo" => "code",
             "stock" => [
                 "Stock" => "stock",
+                "StockMinimo" => "minStock",
                 "Reserva" => "reserve",
             ],
         ],
     ],
 
-    // Configuración para relaciones que deben devolver solo el elemento más reciente
+    // Configuration for relations that should return only the most recent item
+    // Use the full relation path (e.g.: "concept.stock" not just "stock")
     "most-recent" => [
-        "stock" => "FechaModificacion" // relación => campo para ordenar
+        "concept.stock" => "FechaModificacion" // relation => field to sort by
     ],
 
     "aditional-map" => []
