@@ -14,8 +14,17 @@ return [
 
     "relations" => [
         "concept" => [
-            "Codigo" => "code"
-        ]
+            "Codigo" => "code",
+            "stock" => [
+                "Stock" => "stock",
+                "Reserva" => "reserve",
+            ],
+        ],
+    ],
+
+    // Configuración para relaciones que deben devolver solo el elemento más reciente
+    "most-recent" => [
+        "stock" => "FechaModificacion" // relación => campo para ordenar
     ],
 
     "aditional-map" => []
