@@ -50,6 +50,9 @@ class ChildUserCreateRequest extends FormRequest
             case 'Uruguay':
                 $cuitRules = 'required|digits_between:8,12';
                 break;
+            case 'py':
+                $cuitRules = 'required|digits_between:8,9';
+                break;
             default:
                 $cuitRules = 'required|integer|digits:11';
                 break;
@@ -87,6 +90,11 @@ class ChildUserCreateRequest extends FormRequest
             // Uruguay: Validate CI
             if (!$this->uruguayCiValidation($this->cuit)) {
                 throw new ContabiliumException('INVALID_URUGUAY_CI');
+            }
+        } elseif ($country === 'py') {
+            // Paraguay: Validate RUC
+            if (!$this->paraguayRucValidation($this->cuit)) {
+                throw new ContabiliumException('CUIT_LENGTH_ERROR');
             }
         } else {
             // Other countries: Validate CUIT

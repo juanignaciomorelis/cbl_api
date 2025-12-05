@@ -131,4 +131,31 @@ trait CuitTrait
     {
         return preg_replace('/\D/', '', $ci);
     }
+
+    /**
+     * Validates Paraguayan RUC following the exact JavaScript logic
+     * RUC paraguayo: 8 dígitos base + 1 dígito verificador opcional (total 8-9 dígitos)
+     */
+    public function paraguayRucValidation(?string $ruc): bool
+    {
+        if ($ruc === null) {
+            return true;
+        }
+
+        // Limpiar caracteres no numéricos
+        $clean = preg_replace('/\D/', '', $ruc);
+
+        // Si está vacío después de limpiar, es válido
+        if (strlen($clean) === 0) {
+            return true;
+        }
+
+        // RUC paraguayo: 8 dígitos base + 1 dígito verificador opcional (total 8-9 dígitos)
+        if (strlen($clean) < 8 || strlen($clean) > 9) {
+            return false;
+        }
+
+        // Solo números
+        return ctype_digit($clean);
+    }
 }
