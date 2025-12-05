@@ -63,12 +63,19 @@ class BudgetDetailsResource extends JsonResource
         if ($relationData instanceof \Illuminate\Database\Eloquent\Collection) {
             // Verificar si esta relación debe devolver solo el más reciente
             $mostRecentConfig = $this->getMostRecentConfig();
-            if (isset($mostRecentConfig[$fullPath]) && $relationData->isNotEmpty()) {
+            if (isset($mostRecentConfig[$fullPath])) {
+
+                if ($relationData->isEmpty()) {
+                    return [];
+                }
+
                 $sortField = $mostRecentConfig[$fullPath];
-                $mostRecent = $relationData->sortByDesc(function ($item) use ($sortField) {
-                    $value = $item->$sortField;
-                    return $value === null ? -INF : $value;
-                })->first();
+                $mostRecent = $relationData->reduce(function ($max, $item) use ($sortField) {
+                    if ($max === null) return $item;
+                    $maxValue = $max->$sortField ?? -INF;
+                    $itemValue = $item->$sortField ?? -INF;
+                    return $itemValue > $maxValue ? $item : $max;
+                });
 
                 return $this->mapRelationItem($relation, $mostRecent, $fullPath);
             }
@@ -101,6 +108,14 @@ class BudgetDetailsResource extends JsonResource
         return $resource;
     }
 
+    /**
+     * Maps a single relation item to the resource format
+     *
+     * @param array $relation The relation mapping configuration
+     * @param mixed $item The relation item to map
+     * @param string $fullPath The full dot-notation path to this relation
+     * @return Collection The mapped relation data
+     */
     private function mapRelationItem(array $relation, $item, string $fullPath): Collection
     {
         $itemResource = collect([]);
@@ -120,6 +135,11 @@ class BudgetDetailsResource extends JsonResource
         return $itemResource;
     }
 
+    /**
+     * Retrieves the configuration for relations that should return only the most recent item
+     *
+     * @return array Configuration mapping relation paths to sort fields (e.g., ["concept.stock" => "FechaModificacion"])
+     */
     private function getMostRecentConfig(): array
     {
         return $this->config['most-recent'] ?? [];
