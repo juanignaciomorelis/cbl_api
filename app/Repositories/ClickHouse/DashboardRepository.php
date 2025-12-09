@@ -1393,62 +1393,6 @@ class DashboardRepository extends ClickHouseRepository
     }
 
 
-    /**
-     * Obtener integraciones para el filtro del dashboard (ClickHouse)
-     *
-     * @param int $userId
-     * @return array
-     */
-    public function getIntegrationsForFilter(int $userId): array
-    {
-        try {
-            // Obtener integraciones desde ClickHouse
-            $integrationsQuery = "
-                WITH {user_id:UInt32} AS V_IDUsuario
-                SELECT 
-                    i.IDIntegracion as id,
-                    i.Tipo as type,
-                    maxIf(pi1.Valor, pi1.Clave = 'Email') AS email,
-                    maxIf(pi1.Valor, pi1.Clave = 'Nickname') AS nickname,
-                    maxIf(pi1.Valor, pi1.Clave = 'Account name') AS accountName
-                FROM Integraciones AS i
-                INNER JOIN ParametrosIntegracion AS pi1 
-                    ON i.IDIntegracion = pi1.IDIntegracion
-                WHERE 
-                    i.IDUsuario = V_IDUsuario
-                    AND i.FechaEliminacion IS NULL
-                GROUP BY 
-                    i.IDIntegracion,
-                    i.Tipo
-            ";
-
-            $integrations = $this->select($integrationsQuery, ['user_id' => $userId]);
-
-            $channels = [];
-            foreach ($integrations as $integration) {
-                $name = $integration['nickname'] ?? '';
-                if (empty($name)) {
-                    $name = $integration['accountName'] ?? '';
-                }
-                if (empty($name)) {
-                    $name = $integration['email'] ?? '';
-                }
-
-                $channels[] = [
-                    'id' => (int) $integration['id'],
-                    'name' => ($integration['type'] ?? '') . ' - ' . ($name ?? ''),
-                ];
-            }
-
-            return $channels;
-        } catch (\Exception $e) {
-            \Log::error('Error en getIntegrationsForFilter: ' . $e->getMessage(), [
-                'user_id' => $userId
-            ]);
-            throw new ContabiliumException('INTERNAL_CODE_ERROR');
-        }
-    }
-
 }
 
 

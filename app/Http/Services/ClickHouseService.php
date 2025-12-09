@@ -180,7 +180,6 @@ class ClickHouseService
     private function calculateDateRangeForPeriod(?string $period): array
     {
         if (empty($period)) {
-            // Por defecto: semana anterior
             $lastMonday = new \DateTime('last week monday');
             $lastSunday = new \DateTime('last week sunday');
             return [
@@ -191,7 +190,6 @@ class ClickHouseService
 
         switch ($period) {
             case 'lastWeek':
-                // Semana anterior cerrada (lunes a domingo)
                 $lastMonday = new \DateTime('last week monday');
                 $lastSunday = new \DateTime('last week sunday');
                 return [
@@ -200,22 +198,18 @@ class ClickHouseService
                 ];
 
             case 'currentMonth':
-                // Todos los dias del mes en curso
                 $firstDay = new \DateTime('first day of this month');
-                $lastDay = new \DateTime('last day of this month');
+                $lastDay = new \DateTime('yesterday 23:59:59', new DateTimeZone('America/Argentina/Buenos_Aires'));
                 return [
                     'start' => $firstDay->format('Y-m-d 00:00:00'),
                     'end' => $lastDay->format('Y-m-d 23:59:59')
                 ];
 
             case 'last3Months':
-                // Mes en curso y los 2 anteriores mas (total 3 meses)
-                // Ejemplo: si estamos en nov 2025, debe ser: sep 2025, oct 2025, nov 2025
-                $now = new \DateTime();
+                 $now = new \DateTime();
                 $currentYear = (int)$now->format('Y');
                 $currentMonth = (int)$now->format('m');
                 
-                // Calcular mes de inicio (2 meses atras)
                 $startMonth = $currentMonth - 2;
                 $startYear = $currentYear;
                 if ($startMonth <= 0) {
@@ -224,7 +218,7 @@ class ClickHouseService
                 }
                 
                 $firstDay = new \DateTime(sprintf('%04d-%02d-01', $startYear, $startMonth));
-                $lastDay = new \DateTime('last day of this month');
+                $lastDay = new \DateTime('yesterday 23:59:59', new DateTimeZone('America/Argentina/Buenos_Aires'));;
                 
                 return [
                     'start' => $firstDay->format('Y-m-d 00:00:00'),
@@ -232,12 +226,10 @@ class ClickHouseService
                 ];
 
             case 'last6Months':
-                // Mes actual y 5 meses para atras (total 6 meses)
                 $now = new \DateTime();
                 $currentYear = (int)$now->format('Y');
                 $currentMonth = (int)$now->format('m');
                 
-                // Calcular mes de inicio (5 meses atras)
                 $startMonth = $currentMonth - 5;
                 $startYear = $currentYear;
                 if ($startMonth <= 0) {
@@ -246,24 +238,21 @@ class ClickHouseService
                 }
                 
                 $firstDay = new \DateTime(sprintf('%04d-%02d-01', $startYear, $startMonth));
-                $lastDay = new \DateTime('last day of this month');
+                $lastDay = new \DateTime('yesterday 23:59:59', new DateTimeZone('America/Argentina/Buenos_Aires'));;
                 
                 return [
                     'start' => $firstDay->format('Y-m-d 00:00:00'),
                     'end' => $lastDay->format('Y-m-d 23:59:59')
                 ];
-
             case 'currentYear':
-                // El anio en curso
                 $firstDay = new \DateTime('first day of January this year');
-                $lastDay = new \DateTime('last day of December this year');
+                $lastDay = new \DateTime('yesterday 23:59:59', new DateTimeZone('America/Argentina/Buenos_Aires'));
                 return [
                     'start' => $firstDay->format('Y-m-d 00:00:00'),
                     'end' => $lastDay->format('Y-m-d 23:59:59')
                 ];
 
             default:
-                // Por defecto: semana anterior
                 $lastMonday = new \DateTime('last week monday');
                 $lastSunday = new \DateTime('last week sunday');
                 return [
@@ -494,16 +483,9 @@ class ClickHouseService
                 'name' => 'Predeterminado - Top 5 de ventas',
             ];
 
-            // 2. Obtener integraciones
-            if ($dbCountry === 'ar') {
-                // Para Argentina: obtener integraciones desde ClickHouse
-                $integrations = $this->dashboardRepository->getIntegrationsForFilter($userId);
-                $channels = array_merge($channels, $integrations);
-            } else {
-                // Para otros países: obtener integraciones desde SQL
-                $integrations = $this->dashboardService->getIntegrationsForFilter($userId, $dbCountry);
-                $channels = array_merge($channels, $integrations);
-            }
+            // 2. Obtener integraciones desde SQL
+            $integrations = $this->dashboardService->getIntegrationsForFilter($userId, $dbCountry);
+            $channels = array_merge($channels, $integrations);
 
             // 3. Obtener PDV (Punto de Venta) desde SQL (siempre desde SQL)
             $addinQuery = "

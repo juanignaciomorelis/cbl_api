@@ -1488,18 +1488,32 @@ class DashboardService {
 
         $channels = [];
         foreach ($integrations as $integration) {
-            // Determinar el name: nickname > accountName > email
-            $name = $integration->nickname;
-            if (empty($name)) {
-                $name = $integration->accountName;
-            }
-            if (empty($name)) {
-                $name = $integration->email;
+            $idIntegracion = (int)($integration->id ?? 0);
+            $tipo = trim($integration->type ?? '');
+            $email = trim($integration->email ?? '');
+            $nickname = trim($integration->nickname ?? '');
+            $accountName = trim($integration->accountName ?? '');
+            
+            if ($tipo === 'App' || $idIntegracion === 0) {
+                $name = 'App - Web';
+            } elseif ($tipo === 'PDV' || $idIntegracion === 1) {
+                $name = 'PDV - Punto de venta';
+            } else {
+                $name = "#{$idIntegracion}";
+                
+                if (!empty($email)) {
+                    $name .= " - {$email}";
+                }
+                
+                $nameOrAccount = !empty($nickname) ? $nickname : $accountName;
+                if (!empty($nameOrAccount)) {
+                    $name .= " {$nameOrAccount}";
+                }
             }
 
             $channels[] = [
-                'id' => (int) $integration->id,
-                'name' => ($integration->type ?? '') . ' - ' . ($name ?? ''),
+                'id' => $idIntegracion,
+                'name' => $name,
             ];
         }
 
