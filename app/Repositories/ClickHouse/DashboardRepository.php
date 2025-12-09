@@ -984,41 +984,91 @@ class DashboardRepository extends ClickHouseRepository
     public function getPendingBills(int $userId): array
     {
         try {
-            $fechaHasta = "toDateTime(concat(toString(toDate(now('America/Argentina/Buenos_Aires') - INTERVAL 1 DAY)), ' 23:59:59'))";
+            $fechaHasta = (new DateTime('yesterday 23:59:59', new DateTimeZone('America/Argentina/Buenos_Aires')))
+            ->format('Y-m-d H:i:s');
             
             $pendingBillsQuery = "
-                SELECT sum(pc.Saldo) as total FROM (
-                    SELECT IDPersona, sum(Importe) AS Saldo
-                    FROM PendientesCobro
-                    WHERE Fecha < $fechaHasta
-                        AND IDUsuario = {user_id:UInt32}
-                    GROUP BY IDUsuario, IDPersona
-                    HAVING sum(Importe) > 0.01 OR sum(Importe) < -0.01
-                ) pc 
+                SELECT 
+                    -- Saldo de crédito (negativo)
+                    coalesce((
+                        SELECT sum(pc.Saldo) 
+                        FROM (
+                            SELECT IDPersona, sum(Importe) AS Saldo
+                            FROM PendientesCobroDetalle
+                            WHERE Fecha <= toDateTime('$fechaHasta', 'America/Argentina/Buenos_Aires')
+                            AND IDUsuario = {user_id:UInt32}
+                            GROUP BY IDUsuario, IDPersona
+                            HAVING sum(Importe) > 0.01 OR sum(Importe) < -0.01
+                        ) pc
+                        WHERE Saldo < 0
+                    ), 0) AS creditBalance,
+                    
+                    -- VENCIDAS
+                    coalesce((
+                        SELECT sum(pc.Saldo) 
+                        FROM (
+                            SELECT IDPersona, sum(Importe) AS Saldo
+                            FROM PendientesCobroDetalle
+                            WHERE FechaVencimiento <= toDateTime('$fechaHasta', 'America/Argentina/Buenos_Aires')
+                            AND IDUsuario = {user_id:UInt32}
+                            AND IDPersona IN (
+                                SELECT IDPersona
+                                FROM (
+                                    SELECT IDPersona, sum(Importe) AS Saldo
+                                    FROM PendientesCobroDetalle
+                                    WHERE Fecha <= toDateTime('$fechaHasta', 'America/Argentina/Buenos_Aires')
+                                    AND IDUsuario = {user_id:UInt32}
+                                    GROUP BY IDUsuario, IDPersona
+                                    HAVING sum(Importe) > 0.01 OR sum(Importe) < -0.01
+                                ) pc
+                                WHERE Saldo >= 0
+                            )
+                            GROUP BY IDUsuario, IDPersona
+                            HAVING sum(Importe) > 0.01 OR sum(Importe) < -0.01
+                        ) pc
+                    ), 0) AS expired,
+                    
+                    -- POR VENCER
+                    coalesce((
+                        SELECT sum(pc.Saldo) 
+                        FROM (
+                            SELECT IDPersona, sum(Importe) AS Saldo
+                            FROM PendientesCobroDetalle
+                            WHERE FechaVencimiento > toDateTime('$fechaHasta', 'America/Argentina/Buenos_Aires')
+                            AND IDUsuario = {user_id:UInt32}
+                            AND IDPersona IN (
+                                SELECT IDPersona
+                                FROM (
+                                    SELECT IDPersona, sum(Importe) AS Saldo
+                                    FROM PendientesCobroDetalle
+                                    WHERE Fecha <= toDateTime('$fechaHasta', 'America/Argentina/Buenos_Aires')
+                                    AND IDUsuario = {user_id:UInt32}
+                                    GROUP BY IDUsuario, IDPersona
+                                    HAVING sum(Importe) > 0.01 OR sum(Importe) < -0.01
+                                ) pc
+                                WHERE Saldo >= 0
+                            )
+                            GROUP BY IDUsuario, IDPersona
+                            HAVING sum(Importe) > 0.01 OR sum(Importe) < -0.01
+                        ) pc
+                    ), 0) AS upcoming
             ";
 
             $result = $this->select($pendingBillsQuery, [
                 'user_id' => $userId
             ]);
 
-            $total = 0;
-            if (isset($result[0]['total'])) {
-                $total = $result[0]['total'];
-            } else {
-                $firstRow = $result[0] ?? [];
-                foreach ($firstRow as $key => $value) {
-                    if (is_numeric($value)) {
-                        $total = $value;
-                        break;
-                    }
-                }
-            }
+            $row = $result[0] ?? [];
+            $creditBalance = (float) ($row['creditBalance'] ?? 0);
+            $expired = (float) ($row['expired'] ?? 0);
+            $upcoming = (float) ($row['upcoming'] ?? 0);
+            $total = $creditBalance + $expired + $upcoming;
             
             return [
                 'total' => (float) round($total, 2),
-                'expired' => 500.0,
-                'upcoming' => 700.0,
-                'creditBalance' => 50.5
+                'expired' => $expired,
+                'upcoming' => $upcoming,
+                'creditBalance' => $creditBalance
             ];
 
         } catch (ContabiliumException $e) {
