@@ -8,6 +8,7 @@ use App\Http\Services\DashboardService;
 use App\Http\Requests\ReadNotificationRequest;
 use App\Http\Requests\ChangeTypeRequest;
 use App\Enums\Plans;
+use App\Exceptions\ContabiliumException;
 
 class DashboardController extends Controller
 {

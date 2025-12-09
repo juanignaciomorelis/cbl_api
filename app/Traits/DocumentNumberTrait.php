@@ -18,6 +18,9 @@ trait DocumentNumberTrait
             case 'uy':
                 $isValid = $this->validateDocumentUY($value);
                 break;
+            case 'py':
+                $isValid = $this->validateDocumentPY($value);
+                break;
         }
 
         return $isValid;
@@ -81,6 +84,36 @@ trait DocumentNumberTrait
         }
 
         return (string)$digitivalidador === $validador;
+    }
+
+    /**
+     * Validar RUC paraguayo
+     * RUC paraguayo: 8 dígitos base + 1 dígito verificador opcional (total 8-9 dígitos)
+     *
+     * @param string|null $value
+     * @return bool
+     */
+    public function validateDocumentPY(?string $value): bool
+    {
+        if ($value === null) {
+            return true;
+        }
+
+        // Limpiar caracteres no numéricos
+        $clean = preg_replace('/\D/', '', $value);
+
+        // Si está vacío después de limpiar, es válido
+        if (strlen($clean) === 0) {
+            return true;
+        }
+
+        // RUC paraguayo: 8 dígitos base + 1 dígito verificador opcional (total 8-9 dígitos)
+        if (strlen($clean) < 8 || strlen($clean) > 9) {
+            return false;
+        }
+
+        // Solo números
+        return ctype_digit($clean);
     }
 
     private static function digitoChile(int $rut): string
