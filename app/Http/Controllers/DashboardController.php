@@ -636,17 +636,7 @@ class DashboardController extends Controller
                             $widgetData['isVisible'] = false;
                         }
                     }
-
-                    // Actualizar grid de unitsSold
-                    if (($widgetData['widgetName'] ?? '') === 'unitsSold' && in_array($country, ['cl', 'uy', 'py'])) {
-                        $widgetData['grid'] = [
-                            'row' => 3,
-                            'col' => 8,
-                            'colSpan' => 4,
-                            'rowSpan' => 1
-                        ];
-                    }
-
+                    
                     $widgets[] = $widgetData;
                 }
 
