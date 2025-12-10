@@ -606,7 +606,7 @@ class DashboardController extends Controller
                             )
                         ) {
                             $widgetData['grid'] = [
-                                'row' => 1,
+                                'row' => 0,
                                 'col' => 8,
                                 'colSpan' => 4,
                                 'rowSpan' => 2
