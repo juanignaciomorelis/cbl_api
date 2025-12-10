@@ -1037,10 +1037,10 @@ class DashboardRepository extends ClickHouseRepository
             $pendienteDeCobro = (float) ($row['PendienteDeCobro'] ?? 0);
             
             return [
-                'total' => (float) round($total, 2),
-                'expired' => $expired,
-                'upcoming' => $upcoming,
-                'creditBalance' => $creditBalance
+                'total' => (float) $pendienteDeCobro,
+                'expired' => (float) $expired,
+                'upcoming' => (float) $upcoming,
+                'creditBalance' => (float) $creditBalance
             ];
 
         } catch (ContabiliumException $e) {
