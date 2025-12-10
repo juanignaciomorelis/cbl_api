@@ -10,6 +10,7 @@ use App\Http\Requests\ChangeTypeRequest;
 use App\Http\Requests\DashboardConfigurationRequest;
 use App\Models\DashboardConfiguration;
 use App\Models\PlanConfiguration;
+use App\Models\Usuario;
 use App\Enums\Plans;
 use App\Exceptions\ContabiliumException;
 
@@ -298,8 +299,11 @@ class DashboardController extends Controller
 
         // Si no existe configuración o el plan cambió, crear/actualizar con configuración por defecto
         if (!$configuration || $planChanged) {
+            // Obtener CondicionIva del usuario
+            $condicionIva = $this->getUserCondicionIva($userId, $country);
+            
             // Obtener configuración por defecto del plan
-            $defaultConfiguration = $this->getDefaultConfiguration($planId, $country);
+            $defaultConfiguration = $this->getDefaultConfiguration($planId, $country, $condicionIva);
             
             // Obtener canSaveConfiguration del plan desde MongoDB
             $canSaveConfig = false;
@@ -562,13 +566,36 @@ class DashboardController extends Controller
     }
 
     /**
+     * Obtiene la CondicionIva del usuario desde la base de datos
+     *
+     * @param int $userId
+     * @param string $country
+     * @return string|null
+     */
+    private function getUserCondicionIva(int $userId, string $country): ?string
+    {
+        try {
+            $user = Usuario::on($country)->where('IDUsuario', $userId)->first();
+            return $user ? $user->CondicionIva : null;
+        } catch (\Exception $e) {
+            \Log::warning('Error al obtener CondicionIva del usuario', [
+                'userId' => $userId,
+                'country' => $country,
+                'error' => $e->getMessage()
+            ]);
+            return null;
+        }
+    }
+
+    /**
      * Retorna la configuración por defecto de widgets según el plan desde MongoDB
      *
      * @param int|null $planId
      * @param string $country
+     * @param string|null $condicionIva
      * @return array
      */
-    private function getDefaultConfiguration(?int $planId = null, string $country = 'ar')
+    private function getDefaultConfiguration(?int $planId = null, string $country = 'ar', ?string $condicionIva = null)
     {
         // Si no hay planId, retornar configuración vacía
         if ($planId === null) {
@@ -599,6 +626,23 @@ class DashboardController extends Controller
                     // Agregar filters solo si existen y no están vacíos
                     if (isset($widget['filters']) && is_array($widget['filters']) && !empty($widget['filters'])) {
                         $widgetData['filters'] = $widget['filters'];
+                    }
+
+                    // Ajustar vatPosition según CondicionIva
+                    if (($widgetData['widgetName'] ?? '') === 'vatPosition') {
+                        if ($country === 'ar' && in_array(strtoupper($condicionIva ?? ''), ['MO', 'EX'])) {
+                            $widgetData['isVisible'] = false;
+                        } elseif (in_array($country, ['cl', 'uy', 'py']) && strtoupper($condicionIva ?? '') === 'PEQUY') {
+                            $widgetData['isVisible'] = false;
+                        }
+                    }
+
+                    // Actualizar grid de unitsSold
+                    if (($widgetData['widgetName'] ?? '') === 'unitsSold' && in_array($country, ['cl', 'uy', 'py'])) {
+                        $widgetData['grid'] = [
+                            'row' => 3,
+                            'col' => 8
+                        ];
                     }
 
                     $widgets[] = $widgetData;
