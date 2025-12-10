@@ -25,7 +25,7 @@
     "DeclinedIf" : "DECLINED_IF_ERROR",
     "Different" : "DIFFERENT_ERROR",
     "Digits" : "DIGITS_ERROR",
-    "DigitsBetween" : "DIGITS_BETWEEN_ERROR",
+    "DigitsBetween" : "FORMAT_ERROR",
     "Dimensions" : "DIMENSIONS_ERROR",
     "Distinct" : "DISTINCT_ERROR",
     "DoesntStartWith" : "DOESNT_START_WITH_ERROR",

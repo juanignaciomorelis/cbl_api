@@ -176,10 +176,14 @@ class UserController extends Controller
         $userService = new UserService();
         $userService->inactivateChildUser($payload);
 
-        $limitations = new LimitationService($userId, JWTAuth::country(), JWTAuth::plan());
-        $limitations->inactivateChildUser(JWTAuth::id());
+        // Solo aplicar limitaciones para países que las tienen (Argentina)
+        $country = JWTAuth::country();
+        if ($country === 'ar') {
+            $limitations = new LimitationService($userId, $country, JWTAuth::plan());
+            $limitations->inactivateChildUser(JWTAuth::id());
+        }
 
-        $additionalUserService = new UsuarioAdicionalService(JWTAuth::country());
+        $additionalUserService = new UsuarioAdicionalService($country);
         $additionalUserService->inactivateAdditionalUsers($userId);
 
         return response()->json(['userId' => $userId])->setStatusCode(200);
@@ -187,16 +191,7 @@ class UserController extends Controller
     
     public function hasAddins()
     {
-        $hasAddin = true;
-
-        if ($this->hasAddinOrLimitation()) {
-            $userService = new UserService();
-            $createChildUser = $userService->exceedsCompanyLimit(JWTAuth::country(), JWTAuth::id(), JWTAuth::parentId(), JWTAuth::plan());
-
-            if ($createChildUser) $hasAddin = false;
-        } else {
-            $hasAddin = false;
-        }
+        $hasAddin = $this->hasAddinOrLimitation();
 
         return response()->json(['hasAddin' => $hasAddin])->setStatusCode(200);
     }
