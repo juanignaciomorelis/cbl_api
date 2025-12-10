@@ -87,11 +87,6 @@ Route::controller(DashboardController::class)->middleware(['auth'])->prefix('das
         Route::get('/salesvsbuys', 'salesVsBuys');
         Route::get('/expiredplannotifications', 'expiredPlanNotifications');
         Route::post('/closedpopup', 'closedPopUp');
-        Route::get('/accountSetupProgress', 'getAccountSetupProgress');
-        Route::get('/getPendingPaymentModal', 'getPendingPaymentModal');
-        Route::get('/configuration', 'getConfiguration');
-        Route::post('/configuration', 'saveConfiguration');
-        Route::get('/salesChannelFilter', 'getSalesChannelFilter');
 });
 
 Route::controller(CompanyController::class)->middleware(['auth'])->prefix('company')->group(function()
