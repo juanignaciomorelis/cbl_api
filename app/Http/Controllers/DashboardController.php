@@ -284,28 +284,20 @@ class DashboardController extends Controller
         $parentId = isset($jwtDecode->parent_id) ? (int) $jwtDecode->parent_id : null;
         $country = $jwtDecode->country ?? 'ar'; // Por defecto 'ar' si no viene en el JWT
 
-        // Usar colección dinámica users-[country]
         $model = DashboardConfiguration::forCountry($country);
         
-        // Buscar la configuración por userId (country está implícito en la colección)
         $configuration = $model->where('userId', $userId)->first();
 
-        // Obtener plan del usuario desde el JWT
         $planId = isset($jwtDecode->plan_id) ? (int) $jwtDecode->plan_id : null;
 
-        // Validar si el planId del JWT es distinto del guardado en MongoDB
         $storedPlanId = isset($configuration->planId) ? (int) $configuration->planId : null;
         $planChanged = $planId !== null && $storedPlanId !== null && $planId !== $storedPlanId;
 
-        // Si no existe configuración o el plan cambió, crear/actualizar con configuración por defecto
         if (!$configuration || $planChanged) {
-            // Obtener CondicionIva del usuario
             $condicionIva = $this->getUserCondicionIva($userId, $country);
             
-            // Obtener configuración por defecto del plan
             $defaultConfiguration = $this->getDefaultConfiguration($planId, $country, $condicionIva);
             
-            // Obtener canSaveConfiguration del plan desde MongoDB
             $canSaveConfig = false;
             if ($planId !== null) {
                 try {
@@ -316,7 +308,6 @@ class DashboardController extends Controller
                     if ($planConfig && isset($planConfig->canSaveConfiguration)) {
                         $canSaveConfig = (bool) $planConfig->canSaveConfiguration;
                     } else {
-                        // Fallback: si no existe en MongoDB, usar validación hardcodeada
                         $canSaveConfig = $this->canSaveConfiguration($planId);
                     }
                 } catch (\Exception $e) {
@@ -325,7 +316,6 @@ class DashboardController extends Controller
             }
             
             if (!$configuration) {
-                // Crear nueva configuración
                 $collectionName = 'users-' . strtolower($country);
                 $configuration = new DashboardConfiguration();
                 $configuration->setTable($collectionName);
@@ -335,7 +325,6 @@ class DashboardController extends Controller
                 }
         }
 
-            // Actualizar configuración, planId y canSaveConfiguration
             if ($planId !== null) {
                 $configuration->planId = $planId;
             }
@@ -344,7 +333,6 @@ class DashboardController extends Controller
             $configuration->save();
                 }
                 
-        // Procesar configuración para la respuesta (siempre se procesa igual)
         $processedConfiguration = $this->processConfigurationForResponse($configuration->configuration ?? []);
         $processedConfiguration = $this->sortWidgetsByPlanRestriction($processedConfiguration);
         
@@ -356,7 +344,6 @@ class DashboardController extends Controller
             $responseData['parentId'] = $configuration->parentId;
         }
         
-        // Agregar canSaveConfiguration desde la configuración guardada
         if (isset($configuration->canSaveConfiguration)) {
             $responseData['canSaveConfiguration'] = (bool) $configuration->canSaveConfiguration;
         }
@@ -380,7 +367,6 @@ class DashboardController extends Controller
             $country = $jwtDecode->country ?? 'ar'; // Por defecto 'ar' si no viene en el JWT
             $planId = isset($jwtDecode->plan_id) ? (int) $jwtDecode->plan_id : null;
 
-        // Obtener configuración del plan desde MongoDB para validaciones
         $planConfig = null;
         if ($planId !== null) {
             try {
@@ -396,12 +382,10 @@ class DashboardController extends Controller
             }
         }
 
-        // Validar que el plan puede guardar configuración (desde MongoDB)
         $canSaveConfig = false;
         if ($planConfig && isset($planConfig->canSaveConfiguration)) {
             $canSaveConfig = (bool) $planConfig->canSaveConfiguration;
         } else {
-            // Fallback: si no existe en MongoDB, usar validación hardcodeada
             $canSaveConfig = $this->canSaveConfiguration($planId);
         }
 
@@ -409,13 +393,10 @@ class DashboardController extends Controller
             throw new ContabiliumException('DASHBOARD_CONFIG_SAVE_NOT_ALLOWED');
         }
 
-        // Verificar si se debe resetear la configuración
         $resetDashboard = $request->input('resetDashboard', false);
         if ($resetDashboard === true || $resetDashboard === '1' || $resetDashboard === 1) {
-            // Si resetDashboard es true, usar la configuración por defecto del plan
             $configurationData = $this->getDefaultConfiguration($planId, $country);
         } else {
-            // Crear un mapa de widgets del plan para validaciones rápidas
             $planWidgetsMap = [];
             if ($planConfig && isset($planConfig->widgets) && is_array($planConfig->widgets)) {
                 foreach ($planConfig->widgets as $planWidget) {
@@ -423,12 +404,10 @@ class DashboardController extends Controller
                 }
             }
 
-            // Preparar los datos de configuración manteniendo el orden y validar según plan
             $configurationData = [];
             foreach ($request->input('configuration', []) as $widget) {
                 $widgetName = $widget['widgetName'] ?? '';
                 
-                // Validar si el widget está restringido para este plan (desde MongoDB)
                 $planWidget = $planWidgetsMap[$widgetName] ?? null;
                 $isRestricted = $planWidget && isset($planWidget['planRestricted']) && $planWidget['planRestricted'] === true;
                 
@@ -436,12 +415,10 @@ class DashboardController extends Controller
                     'widgetName' => $widgetName
                 ];
                 
-                // Agregar filters solo si existen y no están vacíos
                 if (isset($widget['filters']) && is_array($widget['filters']) && !empty($widget['filters'])) {
                     $widgetData['filters'] = $widget['filters'];
                 }
                 
-                // Agregar grid solo si existe y tiene las propiedades necesarias
                 if (isset($widget['grid']) && is_array($widget['grid']) && !empty($widget['grid'])) {
                     $gridData = [];
                     if (isset($widget['grid']['row'])) {
@@ -462,16 +439,11 @@ class DashboardController extends Controller
                     }
                 }
                 
-                // Agregar planRestricted desde el request o desde el plan (no puede ser modificado por el usuario)
                 $widgetData['planRestricted'] = isset($widget['planRestricted']) ? (bool) $widget['planRestricted'] : ($planWidget['planRestricted'] ?? false);
                 
-                // Agregar isVisible: si planRestricted es true, forzar isVisible a false
-                // Si planRestricted es false, permitir que venga del request o del plan
                 if ($widgetData['planRestricted'] === true) {
-                    // Si está restringido, isVisible siempre debe ser false
                     $widgetData['isVisible'] = false;
                 } else {
-                    // Si no está restringido, permitir que venga del request o del plan
                     $widgetData['isVisible'] = isset($widget['isVisible']) ? (bool) $widget['isVisible'] : ($planWidget['isVisible'] ?? false);
                 }
                 
@@ -479,26 +451,21 @@ class DashboardController extends Controller
             }
         }
 
-        // Buscar configuración existente usando colección dinámica
         $collectionName = 'users-' . strtolower($country);
         $query = DashboardConfiguration::forCountry($country);
         $existingConfig = $query->where('userId', $userId)->first();
 
         if ($existingConfig) {
-            // Asegurar que el modelo recuperado tiene la colección correcta antes de guardar
             $existingConfig->setTable($collectionName);
             
-            // Actualizar configuración existente (sin guardar country)
             if ($parentId !== null) {
                 $existingConfig->parentId = $parentId;
             } else {
-                // Si no tiene parentId, eliminarlo del documento si existe
                 if (isset($existingConfig->parentId)) {
                     $existingConfig->unset('parentId');
                 }
             }
             $existingConfig->configuration = $configurationData;
-            // Actualizar canSaveConfiguration desde el plan
             $existingConfig->canSaveConfiguration = $canSaveConfig;
             if ($planId !== null) {
                 $existingConfig->planId = $planId;
@@ -507,7 +474,6 @@ class DashboardController extends Controller
             
             $saved = $existingConfig->save();
         } else {
-            // Crear nueva configuración (sin guardar country)
             $dashboardConfig = new DashboardConfiguration();
             $dashboardConfig->setTable($collectionName);
             $dashboardConfig->userId = $userId;
@@ -515,7 +481,6 @@ class DashboardController extends Controller
                 $dashboardConfig->parentId = $parentId;
             }
             $dashboardConfig->configuration = $configurationData;
-            // Guardar canSaveConfiguration desde el plan
             $dashboardConfig->canSaveConfiguration = $canSaveConfig;
             if ($planId !== null) {
                 $dashboardConfig->planId = $planId;
@@ -528,7 +493,6 @@ class DashboardController extends Controller
                 return response()->json(['error' => 'Error saving configuration'], 500);
             }
 
-            // Verificar que el documento se guardó correctamente
             $query = DashboardConfiguration::forCountry($country);
             $savedConfig = $query->where('userId', $userId)->first();
 
@@ -597,12 +561,10 @@ class DashboardController extends Controller
      */
     private function getDefaultConfiguration(?int $planId = null, string $country = 'ar', ?string $condicionIva = null)
     {
-        // Si no hay planId, retornar configuración vacía
         if ($planId === null) {
             return [];
         }
 
-        // Buscar la configuración del plan en MongoDB
         try {
             $planConfig = PlanConfiguration::forCountry($country)
                 ->where('planId', $planId)
@@ -618,22 +580,35 @@ class DashboardController extends Controller
                         'planRestricted' => $widget['planRestricted'] ?? false,
         ];
         
-                    // Agregar grid si existe
                     if (isset($widget['grid']) && is_array($widget['grid'])) {
                         $widgetData['grid'] = $widget['grid'];
                 }
 
-                    // Agregar filters solo si existen y no están vacíos
                     if (isset($widget['filters']) && is_array($widget['filters']) && !empty($widget['filters'])) {
                         $widgetData['filters'] = $widget['filters'];
                     }
 
-                    // Ajustar vatPosition según CondicionIva
                     if (($widgetData['widgetName'] ?? '') === 'vatPosition') {
                         if ($country === 'ar' && in_array(strtoupper($condicionIva ?? ''), ['MO', 'EX'])) {
                             $widgetData['isVisible'] = false;
                         } elseif (in_array($country, ['cl', 'uy', 'py']) && strtoupper($condicionIva ?? '') === 'PEQUY') {
                             $widgetData['isVisible'] = false;
+                        }
+                    }
+
+                    if (($widgetData['customersRanking'] ?? '') === 'customersRanking') {
+                        if (
+                        in_array(strtoupper($condicionIva ?? ''), ['MO', 'EX', 'PEQUY'])
+                        && $planId !== Plans::Basic->value
+                        && $planId !== Plans::BasicNew->value
+                        && $planId !== Plans::Freemium->value
+                        ) {
+                            $widgetData['grid'] = [
+                                'row' => 1,
+                                'col' => 8,
+                                'colSpan' => 4,
+                                'rowSpan' => 2
+                            ];
                         }
                     }
                     

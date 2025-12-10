@@ -180,6 +180,7 @@ class DashboardRepository extends ClickHouseRepository
                 WHERE c.IDUsuario = V_IDUsuario
                     AND c.FechaComprobante >= period_start
                     AND c.FechaComprobante <= period_end
+                    AND c.FechaAlta <= period_end
                 GROUP BY formatDateTime(c.FechaComprobante, '%Y-%m')
                 ORDER BY x
             ";
@@ -231,6 +232,7 @@ class DashboardRepository extends ClickHouseRepository
                 WHERE c.IDUsuario = V_IDUsuario
                     AND c.FechaComprobante >= period_start
                     AND c.FechaComprobante <= period_end
+                    AND c.FechaAlta <= period_end
                 GROUP BY formatDateTime(c.FechaComprobante, '%Y-%m-%d')
                 ORDER BY x
             ";
@@ -282,6 +284,7 @@ class DashboardRepository extends ClickHouseRepository
                 WHERE c.IDUsuario = V_IDUsuario
                     AND FechaEmision >= period_start
                     AND FechaEmision <= period_end
+                    AND FechaAlta <= period_end
                 GROUP BY formatDateTime(FechaEmision, '%Y-%m-%d')
                 ORDER BY x
             ";
@@ -337,6 +340,7 @@ class DashboardRepository extends ClickHouseRepository
                 WHERE c.IDUsuario = V_IDUsuario
                     AND c.FechaComprobante >= period_start
                     AND c.FechaComprobante <= period_end
+                    AND c.FechaAlta <= period_end
                 GROUP BY formatDateTime(c.FechaComprobante, '%Y-%m-%d')
                 ORDER BY x
             ";
@@ -391,6 +395,7 @@ class DashboardRepository extends ClickHouseRepository
                 WHERE c.IDUsuario = V_IDUsuario
                     AND FechaEmision >= period_start
                     AND FechaEmision <= period_end
+                    AND FechaAlta <= period_end
                 GROUP BY formatDateTime(FechaEmision, '%Y-%m-%d')
                 ORDER BY x
             ";
@@ -442,6 +447,7 @@ class DashboardRepository extends ClickHouseRepository
                 WHERE c.IDUsuario = V_IDUsuario
                     AND c.FechaEmision >= period_start
                     AND c.FechaEmision <= period_end
+                    AND c.FechaAlta <= period_end
                 GROUP BY formatDateTime(FechaEmision, '%Y-%m')
                 ORDER BY x
             ";
@@ -542,6 +548,7 @@ class DashboardRepository extends ClickHouseRepository
                     AND cd.FechaComprobante <= period_end
                     AND c.FechaComprobante >= period_start
                     AND c.FechaComprobante <= period_end
+                    AND c.FechaAlta <= period_end
                 GROUP BY c.IDPersona, p.RazonSocial
                 HAVING ImporteTotal > 0
                 AND Cantidad > 0
@@ -617,6 +624,7 @@ class DashboardRepository extends ClickHouseRepository
                     FROM Comprobantes c
                     INNER JOIN MonedasDefecto md ON c.IDUsuario = md.IDUsuario
                     WHERE c.IDUsuario = V_IDUsuario
+                    AND c.FechaAlta < toDateTime(concat(toString(toDate(now('America/Argentina/Buenos_Aires') - INTERVAL 1 DAY)), ' 23:59:59'))
                 ) c;
             ";
 
@@ -686,6 +694,7 @@ class DashboardRepository extends ClickHouseRepository
                     AND c.Saldo > 0
                     AND NOT has(NC, c.Tipo)
                     AND c.Fecha <= toDateTime(concat(toString(toDate(now('America/Argentina/Buenos_Aires') - INTERVAL 1 DAY)), ' 23:59:59'))
+                    AND c.FechaAlta < toDateTime(concat(toString(toDate(now('America/Argentina/Buenos_Aires') - INTERVAL 1 DAY)), ' 23:59:59'))
                 ORDER BY c.FechaPrimerVencimiento ASC, c.Fecha ASC, c.Saldo ASC
                 LIMIT {limit:UInt32};
             ";
@@ -789,6 +798,7 @@ class DashboardRepository extends ClickHouseRepository
                     WHERE c.IDUsuario = V_IDUsuario
                         AND ((upper(c.Modo) = 'E' AND c.FechaCAE IS NOT NULL) OR upper(c.Modo) = 'T')
                         AND c.FechaComprobante >= FechaDesde AND c.FechaComprobante <= FechaHasta
+                        AND c.FechaAlta <= FechaHasta
                         AND c.Tipo NOT IN NOCOMP
                 )
 
@@ -806,6 +816,7 @@ class DashboardRepository extends ClickHouseRepository
                     WHERE IDUsuario = V_IDUsuario
                         AND IVA > 0
                         AND Fecha >= FechaDesde AND Fecha <= FechaHasta
+                        AND FechaAlta <= FechaHasta
                         AND Tipo NOT IN NOCOMP
                 )
 
@@ -823,6 +834,7 @@ class DashboardRepository extends ClickHouseRepository
                     WHERE IDUsuario = V_IDUsuario
                         AND (PercepcionIVA>0 OR PercepcionRG5329>0)
                         AND Fecha >= FechaDesde AND Fecha <= FechaHasta
+                        AND FechaAlta <= FechaHasta
                         AND Tipo NOT IN NOCOMP
                 )
 
@@ -836,6 +848,7 @@ class DashboardRepository extends ClickHouseRepository
                     WHERE c.IDUsuario = V_IDUsuario
                         AND cr.Tipo='IVA'
                         AND c.FechaCobranza >= FechaDesde AND c.FechaCobranza <= FechaHasta
+                        AND c.FechaAlta <= FechaHasta
                         AND ((upper(c.Modo)='E' AND c.FechaCAE IS NOT NULL AND c.FechaCAE <> '') OR upper(c.Modo)='T')
                         AND c.Tipo NOT IN NOCOMP
                 )
@@ -930,6 +943,7 @@ class DashboardRepository extends ClickHouseRepository
                     AND cd.IDConcepto IS NOT NULL
                     AND c.FechaComprobante >= last_year_month_start
                     AND c.FechaComprobante < today_start
+                    AND c.FechaAlta < today_start
                 )
                 WHERE period != ''
                 GROUP BY period
@@ -990,70 +1004,26 @@ class DashboardRepository extends ClickHouseRepository
             ->format('Y-m-d H:i:s');
             
             $pendingBillsQuery = "
-                SELECT 
-                    -- Saldo de crédito (negativo)
-                    coalesce((
-                        SELECT sum(pc.Saldo) 
-                        FROM (
-                            SELECT IDPersona, sum(Importe) AS Saldo
-                            FROM PendientesCobro
-                            WHERE Fecha <= toDateTime('$fechaHasta', 'America/Argentina/Buenos_Aires')
-                            AND IDUsuario = {user_id:UInt32}
-                            GROUP BY IDUsuario, IDPersona
-                            HAVING sum(Importe) > 0.01 OR sum(Importe) < -0.01
-                        ) pc
-                        WHERE Saldo < 0
-                    ), 0) AS creditBalance,
-                    
-                    -- VENCIDAS
-                    coalesce((
-                        SELECT sum(pc.Saldo) 
-                        FROM (
-                            SELECT IDPersona, sum(Importe) AS Saldo
-                            FROM PendientesCobro
-                            WHERE FechaVencimiento <= toDateTime('$fechaHasta', 'America/Argentina/Buenos_Aires')
-                            AND IDUsuario = {user_id:UInt32}
-                            AND IDPersona IN (
-                                SELECT IDPersona
-                                FROM (
-                                    SELECT IDPersona, sum(Importe) AS Saldo
-                                    FROM PendientesCobro
-                                    WHERE Fecha <= toDateTime('$fechaHasta', 'America/Argentina/Buenos_Aires')
-                                    AND IDUsuario = {user_id:UInt32}
-                                    GROUP BY IDUsuario, IDPersona
-                                    HAVING sum(Importe) > 0.01 OR sum(Importe) < -0.01
-                                ) pc
-                                WHERE Saldo >= 0
-                            )
-                            GROUP BY IDUsuario, IDPersona
-                            HAVING sum(Importe) > 0.01 OR sum(Importe) < -0.01
-                        ) pc
-                    ), 0) AS expired,
-                    
-                    -- POR VENCER
-                    coalesce((
-                        SELECT sum(pc.Saldo) 
-                        FROM (
-                            SELECT IDPersona, sum(Importe) AS Saldo
-                            FROM PendientesCobro
-                            WHERE FechaVencimiento > toDateTime('$fechaHasta', 'America/Argentina/Buenos_Aires')
-                            AND IDUsuario = {user_id:UInt32}
-                            AND IDPersona IN (
-                                SELECT IDPersona
-                                FROM (
-                                    SELECT IDPersona, sum(Importe) AS Saldo
-                                    FROM PendientesCobro
-                                    WHERE Fecha <= toDateTime('$fechaHasta', 'America/Argentina/Buenos_Aires')
-                                    AND IDUsuario = {user_id:UInt32}
-                                    GROUP BY IDUsuario, IDPersona
-                                    HAVING sum(Importe) > 0.01 OR sum(Importe) < -0.01
-                                ) pc
-                                WHERE Saldo >= 0
-                            )
-                            GROUP BY IDUsuario, IDPersona
-                            HAVING sum(Importe) > 0.01 OR sum(Importe) < -0.01
-                        ) pc
-                    ), 0) AS upcoming
+                    WITH
+                        toDateTime('$fechaHasta', 'America/Argentina/Buenos_Aires') AS corte,
+                        {user_id:UInt32} AS v_idusuario
+                    SELECT
+                        sumIf(SaldoTotal, SaldoTotal < 0) AS SaldoAFavor, 
+                        sumIf(SaldoVencido, SaldoTotal >= 0 AND abs(SaldoVencido) > 0.01) AS Vencidas, 
+                        sumIf(SaldoPorVencer, SaldoTotal >= 0 AND abs(SaldoPorVencer) > 0.01) AS PorVencer,
+                        sum(SaldoTotal) AS PendienteDeCobro
+                    FROM
+                    (
+                        SELECT
+                            IDPersona,
+                            sumIf(Importe, Fecha <= corte) AS SaldoTotal,
+                            sumIf(Importe, FechaVencimiento <= corte) AS SaldoVencido, 
+                            sumIf(Importe, FechaVencimiento > corte) AS SaldoPorVencer
+                        FROM PendientesCobro
+                        WHERE IDUsuario = v_idusuario
+                        GROUP BY IDPersona
+                    ) pc
+                    WHERE abs(SaldoTotal) > 0.01; 
             ";
 
             $result = $this->select($pendingBillsQuery, [
@@ -1061,10 +1031,10 @@ class DashboardRepository extends ClickHouseRepository
             ]);
 
             $row = $result[0] ?? [];
-            $creditBalance = (float) ($row['creditBalance'] ?? 0);
-            $expired = (float) ($row['expired'] ?? 0);
-            $upcoming = (float) ($row['upcoming'] ?? 0);
-            $total = $creditBalance + $expired + $upcoming;
+            $creditBalance = (float) ($row['SaldoAFavor'] ?? 0);
+            $expired = (float) ($row['Vencidas'] ?? 0);
+            $upcoming = (float) ($row['PorVencer'] ?? 0);
+            $pendienteDeCobro = (float) ($row['PendienteDeCobro'] ?? 0);
             
             return [
                 'total' => (float) round($total, 2),
