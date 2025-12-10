@@ -596,12 +596,14 @@ class DashboardController extends Controller
                         }
                     }
 
-                    if (($widgetData['customerRanking'] ?? '') === 'customerRanking') {
+                    if (($widgetData['widgetName'] ?? '') === 'customerRanking') {
                         if (
                         in_array(strtoupper($condicionIva ?? ''), ['MO', 'EX', 'PEQUY'])
-                        && $planId !== Plans::Basic->value
-                        && $planId !== Plans::BasicNew->value
-                        && $planId !== Plans::Freemium->value
+                        && (
+                            $planId == Plans::Basic->value ||
+                            $planId == Plans::BasicNew->value ||
+                            $planId == Plans::Freemium->value
+                            )
                         ) {
                             $widgetData['grid'] = [
                                 'row' => 1,
