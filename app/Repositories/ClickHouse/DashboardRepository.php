@@ -996,7 +996,7 @@ class DashboardRepository extends ClickHouseRepository
                         SELECT sum(pc.Saldo) 
                         FROM (
                             SELECT IDPersona, sum(Importe) AS Saldo
-                            FROM PendientesCobroDetalle
+                            FROM PendientesCobro
                             WHERE Fecha <= toDateTime('$fechaHasta', 'America/Argentina/Buenos_Aires')
                             AND IDUsuario = {user_id:UInt32}
                             GROUP BY IDUsuario, IDPersona
@@ -1010,14 +1010,14 @@ class DashboardRepository extends ClickHouseRepository
                         SELECT sum(pc.Saldo) 
                         FROM (
                             SELECT IDPersona, sum(Importe) AS Saldo
-                            FROM PendientesCobroDetalle
+                            FROM PendientesCobro
                             WHERE FechaVencimiento <= toDateTime('$fechaHasta', 'America/Argentina/Buenos_Aires')
                             AND IDUsuario = {user_id:UInt32}
                             AND IDPersona IN (
                                 SELECT IDPersona
                                 FROM (
                                     SELECT IDPersona, sum(Importe) AS Saldo
-                                    FROM PendientesCobroDetalle
+                                    FROM PendientesCobro
                                     WHERE Fecha <= toDateTime('$fechaHasta', 'America/Argentina/Buenos_Aires')
                                     AND IDUsuario = {user_id:UInt32}
                                     GROUP BY IDUsuario, IDPersona
@@ -1035,14 +1035,14 @@ class DashboardRepository extends ClickHouseRepository
                         SELECT sum(pc.Saldo) 
                         FROM (
                             SELECT IDPersona, sum(Importe) AS Saldo
-                            FROM PendientesCobroDetalle
+                            FROM PendientesCobro
                             WHERE FechaVencimiento > toDateTime('$fechaHasta', 'America/Argentina/Buenos_Aires')
                             AND IDUsuario = {user_id:UInt32}
                             AND IDPersona IN (
                                 SELECT IDPersona
                                 FROM (
                                     SELECT IDPersona, sum(Importe) AS Saldo
-                                    FROM PendientesCobroDetalle
+                                    FROM PendientesCobro
                                     WHERE Fecha <= toDateTime('$fechaHasta', 'America/Argentina/Buenos_Aires')
                                     AND IDUsuario = {user_id:UInt32}
                                     GROUP BY IDUsuario, IDPersona
