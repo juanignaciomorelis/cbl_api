@@ -596,7 +596,7 @@ class DashboardController extends Controller
                         }
                     }
 
-                    if (($widgetData['customersRanking'] ?? '') === 'customersRanking') {
+                    if (($widgetData['customerRanking'] ?? '') === 'customerRanking') {
                         if (
                         in_array(strtoupper($condicionIva ?? ''), ['MO', 'EX', 'PEQUY'])
                         && $planId !== Plans::Basic->value
