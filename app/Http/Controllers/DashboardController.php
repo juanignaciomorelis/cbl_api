@@ -641,7 +641,9 @@ class DashboardController extends Controller
                     if (($widgetData['widgetName'] ?? '') === 'unitsSold' && in_array($country, ['cl', 'uy', 'py'])) {
                         $widgetData['grid'] = [
                             'row' => 3,
-                            'col' => 8
+                            'col' => 8,
+                            'colSpan' => 4,
+                            'rowSpan' => 1
                         ];
                     }
 
