@@ -289,9 +289,8 @@ class DashboardController extends Controller
         
         if ($userType === "A" && $additionalId !== null) {
             $parentIdToSearch = $parentId !== null ? $parentId : $userId;
-            $configuration = $model->where('userId', $additionalId)
-                ->where('parentId', $parentIdToSearch)
-                ->first();
+            $uniqueUserId = ($additionalId * 1000000000) + $parentIdToSearch;
+            $configuration = $model->where('userId', $uniqueUserId)->first();
         } else {
             $configuration = $model->where('userId', $userId)->first();
         }
@@ -329,14 +328,12 @@ class DashboardController extends Controller
                 $configuration->setTable($collectionName);
                 
                 if ($userType === "A" && $additionalId !== null) {
-                    $configuration->userId = $additionalId;
+                    $parentIdValue = $parentId !== null ? $parentId : $userId;
+                    $uniqueUserId = ($additionalId * 1000000000) + $parentIdValue;
+                    $configuration->userId = $uniqueUserId;
                     $configuration->userType = "A";
                     $configuration->additionalId = $additionalId;
-                    if ($parentId !== null) {
-                        $configuration->parentId = $parentId;
-                    } else {
-                        $configuration->parentId = $userId;
-                    }
+                    $configuration->parentId = $parentIdValue;
                 } else {
                     $configuration->userId = $userId;
                     if ($parentId !== null) {
@@ -478,9 +475,8 @@ class DashboardController extends Controller
         
         if ($userType === "A" && $additionalId !== null) {
             $parentIdToSearch = $parentId !== null ? $parentId : $userId;
-            $existingConfig = $query->where('userId', $additionalId)
-                ->where('parentId', $parentIdToSearch)
-                ->first();
+            $uniqueUserId = ($additionalId * 1000000000) + $parentIdToSearch;
+            $existingConfig = $query->where('userId', $uniqueUserId)->first();
         } else {
             $existingConfig = $query->where('userId', $userId)->first();
         }
@@ -489,14 +485,12 @@ class DashboardController extends Controller
             $existingConfig->setTable($collectionName);
             
             if ($userType === "A" && $additionalId !== null) {
-                $existingConfig->userId = $additionalId;
+                $parentIdValue = $parentId !== null ? $parentId : $userId;
+                $uniqueUserId = ($additionalId * 1000000000) + $parentIdValue;
+                $existingConfig->userId = $uniqueUserId;
                 $existingConfig->userType = "A";
                 $existingConfig->additionalId = $additionalId;
-                if ($parentId !== null) {
-                    $existingConfig->parentId = $parentId;
-                } else {
-                    $existingConfig->parentId = $userId;
-                }
+                $existingConfig->parentId = $parentIdValue;
             } else {
                 if ($parentId !== null) {
                     $existingConfig->parentId = $parentId;
@@ -519,14 +513,12 @@ class DashboardController extends Controller
             $dashboardConfig->setTable($collectionName);
             
             if ($userType === "A" && $additionalId !== null) {
-                $dashboardConfig->userId = $additionalId;
+                $parentIdValue = $parentId !== null ? $parentId : $userId;
+                $uniqueUserId = ($additionalId * 1000000000) + $parentIdValue;
+                $dashboardConfig->userId = $uniqueUserId;
                 $dashboardConfig->userType = "A";
                 $dashboardConfig->additionalId = $additionalId;
-                if ($parentId !== null) {
-                    $dashboardConfig->parentId = $parentId;
-                } else {
-                    $dashboardConfig->parentId = $userId;
-                }
+                $dashboardConfig->parentId = $parentIdValue;
             } else {
                 $dashboardConfig->userId = $userId;
                 if ($parentId !== null) {
@@ -551,9 +543,8 @@ class DashboardController extends Controller
             
             if ($userType === "A" && $additionalId !== null) {
                 $parentIdToSearch = $parentId !== null ? $parentId : $userId;
-                $savedConfig = $query->where('userId', $additionalId)
-                    ->where('parentId', $parentIdToSearch)
-                    ->first();
+                $uniqueUserId = ($additionalId * 1000000000) + $parentIdToSearch;
+                $savedConfig = $query->where('userId', $uniqueUserId)->first();
             } else {
                 $savedConfig = $query->where('userId', $userId)->first();
             }
