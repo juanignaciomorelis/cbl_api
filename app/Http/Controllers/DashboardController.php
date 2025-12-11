@@ -332,7 +332,11 @@ class DashboardController extends Controller
                     $configuration->userId = $additionalId;
                     $configuration->userType = "A";
                     $configuration->additionalId = $additionalId;
-                    $configuration->parentId = $parentId !== null ? $parentId : $userId;
+                    if ($parentId !== null) {
+                        $configuration->parentId = $parentId;
+                    } else {
+                        $configuration->parentId = $userId;
+                    }
                 } else {
                     $configuration->userId = $userId;
                     if ($parentId !== null) {
@@ -488,7 +492,11 @@ class DashboardController extends Controller
                 $existingConfig->userId = $additionalId;
                 $existingConfig->userType = "A";
                 $existingConfig->additionalId = $additionalId;
-                $existingConfig->parentId = $parentId !== null ? $parentId : $userId;
+                if ($parentId !== null) {
+                    $existingConfig->parentId = $parentId;
+                } else {
+                    $existingConfig->parentId = $userId;
+                }
             } else {
                 if ($parentId !== null) {
                     $existingConfig->parentId = $parentId;
@@ -514,7 +522,11 @@ class DashboardController extends Controller
                 $dashboardConfig->userId = $additionalId;
                 $dashboardConfig->userType = "A";
                 $dashboardConfig->additionalId = $additionalId;
-                $dashboardConfig->parentId = $parentId !== null ? $parentId : $userId;
+                if ($parentId !== null) {
+                    $dashboardConfig->parentId = $parentId;
+                } else {
+                    $dashboardConfig->parentId = $userId;
+                }
             } else {
                 $dashboardConfig->userId = $userId;
                 if ($parentId !== null) {
