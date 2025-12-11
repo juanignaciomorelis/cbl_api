@@ -1174,25 +1174,18 @@ class DashboardService {
             $isApp = (in_array(2, $integracionesArray, true) || $isTop5Mode) ? 1 : 0;
             $isPos = (in_array(3, $integracionesArray, true) || $isTop5Mode) ? 1 : 0;
 
-
-            // Mapear IDs de filtro a IDIntegracion de SQL:
-            // Filtro ID 2 (App) → SQL IDIntegracion 0
-            // Filtro ID 3 (PDV) → SQL IDIntegracion 1
-            // Otros filtros → SQL IDIntegracion = filtro ID
             $integracionesMapped = [];
             if (!empty($integracionesArray)) {
                 $integracionesMapped = array_map(function($id) {
                     if ($id == 2) return 0; // App
                     if ($id == 3) return 1; // PDV
-                    return $id; // Otros IDs se mantienen igual
+                    return $id;
                 }, $integracionesArray);
-                // Remover duplicados y valores null después del mapeo
                 $integracionesMapped = array_values(array_filter(array_unique($integracionesMapped), function($id) {
                     return $id !== null && is_numeric($id);
                 }));
             }
 
-            // Construir la parte del INSERT para la tabla variable
             $integracionesTableVar = '';
             if (!empty($integracionesMapped)) {
                 $integracionesValues = array_map(function($id) {
@@ -1201,7 +1194,6 @@ class DashboardService {
                 $integracionesTableVar = 'INSERT INTO @V_Integraciones VALUES ' . implode(', ', $integracionesValues) . ';';
             }
 
-            // Sanitizar fechas para evitar inyección SQL
             $fechaDesdeEscaped = str_replace("'", "''", $fechaDesde);
             $fechaHastaEscaped = str_replace("'", "''", $fechaHasta);
 
@@ -1223,12 +1215,12 @@ class DashboardService {
                         c.IDMoneda,
                         c.TipoDeCambio,
                         CASE
-                            WHEN @V_IncluirPDV = 1 AND c.IDOrigenPos IS NOT NULL THEN 1
+                            WHEN @V_IncluirPDV = 1 AND c.IDOrigenPos = 1 THEN 1
                             WHEN @V_IncluirApp = 1 AND c.IDIntegracion IS NULL THEN 0
                             ELSE ISNULL(c.IDIntegracion, 0)
                         END AS IDIntegracion,
                         CASE WHEN @V_IncluirApp = 1 AND c.IDIntegracion IS NULL THEN 1 ELSE 0 END AS EsApp,
-                        CASE WHEN @V_IncluirPDV = 1 AND c.IDOrigenPos IS NOT NULL THEN 1 ELSE 0 END AS EsPos,
+                        CASE WHEN @V_IncluirPDV = 1 AND c.IDOrigenPos = 1 THEN 1 ELSE 0 END AS EsPos,
                         dbo.ObtenerImporteTotalMonedaDelRpt(
                             @V_IDUsuario,
                             CASE 
@@ -1255,7 +1247,7 @@ class DashboardService {
                             NOT EXISTS(SELECT 1 FROM @V_Integraciones)
                             OR EXISTS(SELECT 1 FROM @V_Integraciones v WHERE v.IDIntegracion = c.IDIntegracion)
                             OR (@V_IncluirApp = 1 AND c.IDIntegracion IS NULL)
-                            OR (@V_IncluirPDV = 1 AND c.IDOrigenPos IS NOT NULL)
+                            OR (@V_IncluirPDV = 1 AND c.IDOrigenPos = 1 NULL)
                         )
                         AND NOT (@V_IncluirPDV = 0 AND c.IDOrigenPos IS NOT NULL)
                 )
@@ -1306,31 +1298,24 @@ class DashboardService {
                 ORDER BY SUM(ISNULL(d.ImporteTotalBruto, 0)) DESC;
             ";
 
-            // Ejecutar la query usando DB::unprepared() para manejar múltiples declaraciones
-            // Luego obtener los resultados del último SELECT
             try {
                 $pdo = \DB::connection($db_country)->getPdo();
                 $pdo->setAttribute(\PDO::ATTR_EMULATE_PREPARES, true);
                 
-                // Ejecutar la query completa
                 $stmt = $pdo->prepare($query);
                 $stmt->execute();
                 
-                // Obtener todos los rowsets y quedarnos con el último (que contiene el SELECT)
                 $results = [];
                 do {
                     $rows = $stmt->fetchAll(\PDO::FETCH_OBJ);
-                    // Solo considerar rowsets que tienen datos y las columnas esperadas
                     if (!empty($rows) && isset($rows[0]) && (property_exists($rows[0], 'Tipo') || property_exists($rows[0], 'IDIntegracion'))) {
                         $results = $rows;
                     }
                 } while ($stmt->nextRowset());
                 
-                // Si no se obtuvieron resultados, intentar obtenerlos directamente
                 if (empty($results)) {
                     $stmt->execute();
                     $allRows = $stmt->fetchAll(\PDO::FETCH_OBJ);
-                    // Filtrar solo los que tienen las columnas esperadas del SELECT
                     foreach ($allRows as $row) {
                         if (property_exists($row, 'Tipo') || property_exists($row, 'IDIntegracion')) {
                             $results[] = $row;
@@ -1338,40 +1323,17 @@ class DashboardService {
                     }
                 }
             } catch (\PDOException $e) {
-                // Si nextRowset() no está disponible o falla, usar método alternativo
                 try {
-                    // Usar DB::unprepared() y luego una query SELECT separada
                     \DB::connection($db_country)->unprepared($query);
                     
-                    // Ejecutar solo el SELECT final (las variables ya están declaradas)
-                    // Pero esto no funcionará porque las variables no persisten
-                    // Mejor usar el método raw de PDO con SET NOCOUNT ON
                     $pdo = \DB::connection($db_country)->getPdo();
                     $pdo->setAttribute(\PDO::ATTR_EMULATE_PREPARES, true);
                     $stmt = $pdo->query($query);
                     $results = $stmt->fetchAll(\PDO::FETCH_OBJ);
                 } catch (\Exception $e2) {
-                    \Log::error('Error en getSalesByChannelSql query', [
-                        'user_id' => $user_id,
-                        'period' => $period,
-                        'channelsId' => $channelsId,
-                        'integracionesArray' => $integracionesArray,
-                        'integracionesMapped' => $integracionesMapped,
-                        'error' => $e2->getMessage(),
-                        'query' => substr($query, 0, 1000)
-                    ]);
                     throw new \App\Exceptions\ContabiliumException('INTERNAL_CODE_ERROR');
                 }
             } catch (\Exception $e) {
-                \Log::error('Error en getSalesByChannelSql query', [
-                    'user_id' => $user_id,
-                    'period' => $period,
-                    'channelsId' => $channelsId,
-                    'integracionesArray' => $integracionesArray,
-                    'integracionesMapped' => $integracionesMapped,
-                    'error' => $e->getMessage(),
-                    'query' => substr($query, 0, 1000)
-                ]);
                 throw new \App\Exceptions\ContabiliumException('INTERNAL_CODE_ERROR');
             }
 
@@ -1532,17 +1494,14 @@ class DashboardService {
     {
         $channels = [];
 
-        // 1. Siempre agregar Mayores ventas
         $channels[] = [
             'id' => 1,
             'name' => 'Predeterminado - Top 5 de ventas',
         ];
 
-        // 2. Obtener integraciones
         $integrations = $this->getIntegrationsForFilter($user_id, $db_country);
         $channels = array_merge($channels, $integrations);
 
-        // 3. Obtener PDV (Punto de Venta) si tiene addin activo
         $addinQuery = "
             SELECT TOP 1
                 a.IDAddin AS id,
@@ -1565,19 +1524,10 @@ class DashboardService {
             ];
         }
 
-        // 4. Siempre agregar App
         $channels[] = [
             'id' => 2,
             'name' => 'App - Web',
         ];
-
-        // 5. Si el total es mayor a 10, agregar "Otros"
-        if (count($channels) > 10) {
-            $channels[] = [
-                'id' => 3,
-                'name' => 'Otros - Resto de canales',
-            ];
-        }
 
         return $channels;
     }

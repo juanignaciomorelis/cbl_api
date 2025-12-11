@@ -1220,12 +1220,12 @@ class DashboardRepository extends ClickHouseRepository
                         c.IDMoneda,
                         c.TipoDeCambio,
                         CASE
-                            WHEN V_IncluirPDV = 1 AND c.IDOrigenPos IS NOT NULL THEN 1
+                            WHEN V_IncluirPDV = 1 AND c.IDOrigenPos = 1 THEN 1
                             WHEN V_IncluirApp = 1 AND c.IDIntegracion IS NULL THEN 0
                             ELSE coalesce(toUInt64(c.IDIntegracion), 0)
                         END AS IDIntegracion,
                         if(V_IncluirApp = 1 AND c.IDIntegracion IS NULL, 1, 0) AS EsApp,
-                        if(V_IncluirPDV = 1 AND c.IDOrigenPos IS NOT NULL, 1, 0) AS EsPos,
+                        if(V_IncluirPDV = 1 AND c.IDOrigenPos = 1, 1, 0) AS EsPos,
                         (
                             ObtenerImporteTotalMonedaDelRpt(
                                 c.ImporteTotalBruto,
@@ -1247,7 +1247,7 @@ class DashboardRepository extends ClickHouseRepository
                             V_Integraciones = []
                             OR has(V_Integraciones, c.IDIntegracion)
                             OR (V_IncluirApp = 1 AND c.IDIntegracion IS NULL)
-                            OR (V_IncluirPDV = 1 AND c.IDOrigenPos IS NOT NULL)
+                            OR (V_IncluirPDV = 1 AND c.IDOrigenPos = 1)
                         )
                         AND NOT (V_IncluirPDV = 0 AND c.IDOrigenPos IS NOT NULL)
                 )
@@ -1283,11 +1283,11 @@ class DashboardRepository extends ClickHouseRepository
                     CASE
                         WHEN i.Tipo = 'PDV' THEN 'Punto de venta'
                         WHEN i.Tipo = 'App' THEN 'Web'
-                        ELSE trimBoth(ifNull(p.Nickname, ''))
+                        ELSE ifNull(p.Nickname, '')
                     END AS Nickname,
-                    trimBoth(ifNull(p.Email, '')) AS Email,
-                    trimBoth(ifNull(p.AccountName, '')) AS AccountName,
-                    coalesce(toDecimal128(sum(d.ImporteTotalBruto), 2), 0) AS ImporteTotalBruto,
+                    ifNull(p.Email, '') AS Email,
+                    ifNull(p.AccountName, '') AS AccountName,
+                    sum(d.ImporteTotalBruto) AS ImporteTotalBruto,
                     i.IDIntegracion
                 FROM IntegracionesFiltradas AS i
                     LEFT JOIN Datos AS d ON i.IDIntegracion = d.IDIntegracion
