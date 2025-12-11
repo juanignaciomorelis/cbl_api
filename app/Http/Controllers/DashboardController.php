@@ -288,9 +288,7 @@ class DashboardController extends Controller
         $model = DashboardConfiguration::forCountry($country);
         
         if ($userType === "A" && $additionalId !== null) {
-            $parentIdToSearch = $parentId !== null ? $parentId : $userId;
-            $uniqueUserId = ($additionalId * 1000000000) + $parentIdToSearch;
-            $configuration = $model->where('userId', $uniqueUserId)->first();
+            $configuration = $model->where('userId', $additionalId)->first();
         } else {
             $configuration = $model->where('userId', $userId)->first();
         }
@@ -328,12 +326,10 @@ class DashboardController extends Controller
                 $configuration->setTable($collectionName);
                 
                 if ($userType === "A" && $additionalId !== null) {
-                    $parentIdValue = $parentId !== null ? $parentId : $userId;
-                    $uniqueUserId = ($additionalId * 1000000000) + $parentIdValue;
-                    $configuration->userId = $uniqueUserId;
+                    $configuration->userId = $additionalId;
                     $configuration->userType = "A";
                     $configuration->additionalId = $additionalId;
-                    $configuration->parentId = $parentIdValue;
+                    $configuration->parentId = $userId;
                 } else {
                     $configuration->userId = $userId;
                     if ($parentId !== null) {
@@ -474,9 +470,7 @@ class DashboardController extends Controller
         $query = DashboardConfiguration::forCountry($country);
         
         if ($userType === "A" && $additionalId !== null) {
-            $parentIdToSearch = $parentId !== null ? $parentId : $userId;
-            $uniqueUserId = ($additionalId * 1000000000) + $parentIdToSearch;
-            $existingConfig = $query->where('userId', $uniqueUserId)->first();
+            $existingConfig = $query->where('userId', $additionalId)->first();
         } else {
             $existingConfig = $query->where('userId', $userId)->first();
         }
@@ -485,12 +479,10 @@ class DashboardController extends Controller
             $existingConfig->setTable($collectionName);
             
             if ($userType === "A" && $additionalId !== null) {
-                $parentIdValue = $parentId !== null ? $parentId : $userId;
-                $uniqueUserId = ($additionalId * 1000000000) + $parentIdValue;
-                $existingConfig->userId = $uniqueUserId;
+                $existingConfig->userId = $additionalId;
                 $existingConfig->userType = "A";
                 $existingConfig->additionalId = $additionalId;
-                $existingConfig->parentId = $parentIdValue;
+                $existingConfig->parentId = $userId;
             } else {
                 if ($parentId !== null) {
                     $existingConfig->parentId = $parentId;
@@ -513,12 +505,10 @@ class DashboardController extends Controller
             $dashboardConfig->setTable($collectionName);
             
             if ($userType === "A" && $additionalId !== null) {
-                $parentIdValue = $parentId !== null ? $parentId : $userId;
-                $uniqueUserId = ($additionalId * 1000000000) + $parentIdValue;
-                $dashboardConfig->userId = $uniqueUserId;
+                $dashboardConfig->userId = $additionalId;
                 $dashboardConfig->userType = "A";
                 $dashboardConfig->additionalId = $additionalId;
-                $dashboardConfig->parentId = $parentIdValue;
+                $dashboardConfig->parentId = $userId;
             } else {
                 $dashboardConfig->userId = $userId;
                 if ($parentId !== null) {
@@ -542,9 +532,7 @@ class DashboardController extends Controller
             $query = DashboardConfiguration::forCountry($country);
             
             if ($userType === "A" && $additionalId !== null) {
-                $parentIdToSearch = $parentId !== null ? $parentId : $userId;
-                $uniqueUserId = ($additionalId * 1000000000) + $parentIdToSearch;
-                $savedConfig = $query->where('userId', $uniqueUserId)->first();
+                $savedConfig = $query->where('userId', $additionalId)->first();
             } else {
                 $savedConfig = $query->where('userId', $userId)->first();
             }
