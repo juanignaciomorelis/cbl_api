@@ -333,7 +333,7 @@ class DashboardController extends Controller
                     $configuration->userId = $userId;
                     $configuration->userType = "A";
                     $configuration->additionalId = $additionalId;
-                    $configuration->parentId = $userId;
+                    $configuration->parentId = $parentId;
                 } else {
                     $configuration->userId = $userId;
                     if ($parentId !== null) {
