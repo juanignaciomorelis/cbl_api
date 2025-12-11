@@ -292,7 +292,9 @@ class DashboardController extends Controller
                 ->where('additionalId', $additionalId)
                 ->first();
         } else {
-            $configuration = $model->where('userId', $userId)->first();
+            $configuration = $model->where('userId', $userId)
+                ->whereNull('additionalId')
+                ->first();
         }
 
         $planId = isset($jwtDecode->plan_id) ? (int) $jwtDecode->plan_id : null;
@@ -476,7 +478,9 @@ class DashboardController extends Controller
                 ->where('additionalId', $additionalId)
                 ->first();
         } else {
-            $existingConfig = $query->where('userId', $userId)->first();
+            $existingConfig = $query->where('userId', $userId)
+                ->whereNull('additionalId')
+                ->first();
         }
 
         if ($existingConfig) {
@@ -540,7 +544,9 @@ class DashboardController extends Controller
                     ->where('additionalId', $additionalId)
                     ->first();
             } else {
-                $savedConfig = $query->where('userId', $userId)->first();
+                $savedConfig = $query->where('userId', $userId)
+                    ->whereNull('additionalId')
+                    ->first();
             }
 
             if (!$savedConfig) {
