@@ -119,6 +119,7 @@ class DashboardService {
             return ['Error'];
         }
         
+        $rol = [];
         if ($is_additional && $user_type === "B") {
             $rol = $this->getRoles($additional_id, $db_country);
         }

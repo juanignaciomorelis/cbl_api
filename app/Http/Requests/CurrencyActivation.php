@@ -15,8 +15,7 @@ class CurrencyActivation extends FormRequest
     public function authorize()
     {
         //Solo para los planes Enterprise, Full o Pro pueden ejecutar este endpoint.
-        if (JWTAuth::country() === config('countries.name_reverse.Argentina')
-            && JWTAuth::type() === 'A'
+        if (JWTAuth::type() === 'A'
             && (JWTAuth::hasPlan("ProNew")
             || JWTAuth::hasPlan("Full") 
             || JWTAuth::hasPlan("FullNew")
