@@ -27,7 +27,6 @@ class SalesByChannelRequest extends FormRequest
         }
         
         if (isset($jwtDecode->plan_id) && (
-        if (isset($jwtDecode->plan_id) && (
             $jwtDecode->plan_id == Plans::Freemium->value || 
             $jwtDecode->plan_id == Plans::Basic->value || 
             $jwtDecode->plan_id == Plans::BasicNew->value ||
