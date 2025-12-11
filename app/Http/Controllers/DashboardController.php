@@ -288,15 +288,10 @@ class DashboardController extends Controller
         $model = DashboardConfiguration::forCountry($country);
         
         if ($userType === "A" && $additionalId !== null) {
-            if ($parentId !== null) {
-                $configuration = $model->where('parentID', $parentId)
-                    ->where('additionalId', $additionalId)
-                    ->first();
-            } else {
-                $configuration = $model->where('userId', $userId)
-                    ->where('additionalId', $additionalId)
-                    ->first();
-            }
+            $parentIdToSearch = $parentId !== null ? $parentId : $userId;
+            $configuration = $model->where('userId', $additionalId)
+                ->where('parentId', $parentIdToSearch)
+                ->first();
         } else {
             $configuration = $model->where('userId', $userId)->first();
         }
@@ -332,15 +327,16 @@ class DashboardController extends Controller
                 $collectionName = 'users-' . strtolower($country);
                 $configuration = new DashboardConfiguration();
                 $configuration->setTable($collectionName);
-                $configuration->userId = $userId;
-                if ($parentId !== null) {
-                    $configuration->parentId = $parentId;
-                }
+                
                 if ($userType === "A" && $additionalId !== null) {
+                    $configuration->userId = $additionalId;
                     $configuration->userType = "A";
                     $configuration->additionalId = $additionalId;
+                    $configuration->parentId = $parentId !== null ? $parentId : $userId;
+                } else {
+                    $configuration->userId = $userId;
                     if ($parentId !== null) {
-                        $configuration->parentID = $parentId;
+                        $configuration->parentId = $parentId;
                     }
                 }
         }
@@ -477,15 +473,10 @@ class DashboardController extends Controller
         $query = DashboardConfiguration::forCountry($country);
         
         if ($userType === "A" && $additionalId !== null) {
-            if ($parentId !== null) {
-                $existingConfig = $query->where('parentID', $parentId)
-                    ->where('additionalId', $additionalId)
-                    ->first();
-            } else {
-                $existingConfig = $query->where('userId', $userId)
-                    ->where('additionalId', $additionalId)
-                    ->first();
-            }
+            $parentIdToSearch = $parentId !== null ? $parentId : $userId;
+            $existingConfig = $query->where('userId', $additionalId)
+                ->where('parentId', $parentIdToSearch)
+                ->first();
         } else {
             $existingConfig = $query->where('userId', $userId)->first();
         }
@@ -493,22 +484,17 @@ class DashboardController extends Controller
         if ($existingConfig) {
             $existingConfig->setTable($collectionName);
             
-            if ($parentId !== null) {
-                $existingConfig->parentId = $parentId;
-            } else {
-                if (isset($existingConfig->parentId)) {
-                    $existingConfig->unset('parentId');
-                }
-            }
-            
             if ($userType === "A" && $additionalId !== null) {
+                $existingConfig->userId = $additionalId;
                 $existingConfig->userType = "A";
                 $existingConfig->additionalId = $additionalId;
+                $existingConfig->parentId = $parentId !== null ? $parentId : $userId;
+            } else {
                 if ($parentId !== null) {
-                    $existingConfig->parentID = $parentId;
+                    $existingConfig->parentId = $parentId;
                 } else {
-                    if (isset($existingConfig->parentID)) {
-                        $existingConfig->unset('parentID');
+                    if (isset($existingConfig->parentId)) {
+                        $existingConfig->unset('parentId');
                     }
                 }
             }
@@ -523,16 +509,16 @@ class DashboardController extends Controller
         } else {
             $dashboardConfig = new DashboardConfiguration();
             $dashboardConfig->setTable($collectionName);
-            $dashboardConfig->userId = $userId;
-            if ($parentId !== null) {
-                $dashboardConfig->parentId = $parentId;
-            }
             
             if ($userType === "A" && $additionalId !== null) {
+                $dashboardConfig->userId = $additionalId;
                 $dashboardConfig->userType = "A";
                 $dashboardConfig->additionalId = $additionalId;
+                $dashboardConfig->parentId = $parentId !== null ? $parentId : $userId;
+            } else {
+                $dashboardConfig->userId = $userId;
                 if ($parentId !== null) {
-                    $dashboardConfig->parentID = $parentId;
+                    $dashboardConfig->parentId = $parentId;
                 }
             }
             
@@ -552,15 +538,10 @@ class DashboardController extends Controller
             $query = DashboardConfiguration::forCountry($country);
             
             if ($userType === "A" && $additionalId !== null) {
-                if ($parentId !== null) {
-                    $savedConfig = $query->where('parentID', $parentId)
-                        ->where('additionalId', $additionalId)
-                        ->first();
-                } else {
-                    $savedConfig = $query->where('userId', $userId)
-                        ->where('additionalId', $additionalId)
-                        ->first();
-                }
+                $parentIdToSearch = $parentId !== null ? $parentId : $userId;
+                $savedConfig = $query->where('userId', $additionalId)
+                    ->where('parentId', $parentIdToSearch)
+                    ->first();
             } else {
                 $savedConfig = $query->where('userId', $userId)->first();
             }
