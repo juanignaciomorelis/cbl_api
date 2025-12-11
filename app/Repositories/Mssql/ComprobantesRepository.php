@@ -538,7 +538,8 @@ class ComprobantesRepository
      * Obtener total de unidades vendidas del mes actual
      */
     public function getTotalCurrentMonthUnits(int $IDMoneda) {
-        $startOfMonth = date('Y/m/01');
+        $startOfMonth = date('Y-m-d 00:00:00', strtotime('first day of this month'));
+        // Usar UTC para evitar problemas de zona horaria
         $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
         $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
         
@@ -549,7 +550,7 @@ class ComprobantesRepository
                     THEN cd.Cantidad 
                     ELSE cd.Cantidad * -1 
                 END
-            ) AS Total  
+            ) AS Total        
         FROM 
             Comprobantes c (nolock)
             INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
@@ -568,10 +569,10 @@ class ComprobantesRepository
      * Obtener total de unidades vendidas del mes anterior
      */
     public function getTotalPreviousMonthUnits(int $IDMoneda) {
-        $currentMonth = date('Y/m/01');
-        $previousMonth = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
+        $currentMonth = date('Y-m-d 00:00:00', strtotime('first day of this month'));
+        $previousMonth = date('Y-m-d 00:00:00', strtotime('first day of last month'));
         // Usar UTC para evitar problemas de zona horaria
-        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
+        $yesterday = date('Y-m-d 23:59:59', strtotime('yesterday'));
         $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
         
         $query = "
@@ -581,7 +582,7 @@ class ComprobantesRepository
                     THEN cd.Cantidad 
                     ELSE cd.Cantidad * -1 
                 END
-            ) AS Total          
+            ) AS Total        
         FROM 
             Comprobantes c (nolock)
             INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
@@ -601,9 +602,9 @@ class ComprobantesRepository
      * Obtener total de unidades vendidas del mismo mes año pasado
      */
     public function getTotalLastYearSameMonthUnits(int $IDMoneda) {
-        $currentMonth = date('Y/m/01');
-        $lastYearSameMonth = date('Y/m/d', strtotime($currentMonth. ' - 1 year'));
-        $lastYearSameMonthEnd = date('Y/m/d', strtotime($currentMonth. ' - 1 year + 1 month - 1 day'));
+        $lastYearSameMonth = date('Y-m-d 00:00:00', strtotime('first day of this month - 1 year'));
+        $lastYearSameMonthEnd = date('Y-m-d 23:59:59', strtotime('last day of this month - 1 year'));
+        // Usar UTC para evitar problemas de zona horaria
         $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
         $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
         
@@ -614,7 +615,7 @@ class ComprobantesRepository
                     THEN cd.Cantidad 
                     ELSE cd.Cantidad * -1 
                 END
-            ) AS Total          
+            ) AS Total        
         FROM 
             Comprobantes c (nolock)
             INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante

@@ -1247,9 +1247,9 @@ class DashboardService {
                             NOT EXISTS(SELECT 1 FROM @V_Integraciones)
                             OR EXISTS(SELECT 1 FROM @V_Integraciones v WHERE v.IDIntegracion = c.IDIntegracion)
                             OR (@V_IncluirApp = 1 AND c.IDIntegracion IS NULL)
-                            OR (@V_IncluirPDV = 1 AND c.IDOrigenPos = 1 NULL)
+                            OR (@V_IncluirPDV = 1 AND c.IDOrigenPos = 1)
                         )
-                        AND NOT (@V_IncluirPDV = 0 AND c.IDOrigenPos IS NOT NULL)
+                        AND NOT (@V_IncluirPDV = 0 AND c.IDOrigenPos = 1)
                 )
                 , Parametros AS (
                     SELECT
