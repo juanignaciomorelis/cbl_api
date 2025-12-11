@@ -14,21 +14,19 @@ class SalesByChannelRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        $jwtDecode = JWTAuth::user();
+        $jwtDecode = JWTAuth::decode();
         
-        // Validar tipo de usuario - usuarios tipo C no tienen permisos
         if ($jwtDecode->user_type === "C") {
             throw new ContabiliumException('USER_NOT_ALLOWED');
         }
         
-        // Si es usuario adicional tipo B, debe tener el rol requerido
         if ($jwtDecode->is_additional && $jwtDecode->user_type === "B") {
-            if (!JWTAuth::hasRole([2])) { // ROL_CUSTOMERS_SALES
+            if (!JWTAuth::hasRole([2])) {
                 throw new ContabiliumException('USER_NOT_ALLOWED');
             }
         }
         
-        // Validar plan - no permitir planes básicos y estándar
+        if (isset($jwtDecode->plan_id) && (
         if (isset($jwtDecode->plan_id) && (
             $jwtDecode->plan_id == Plans::Freemium->value || 
             $jwtDecode->plan_id == Plans::Basic->value || 

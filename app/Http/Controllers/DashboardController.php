@@ -279,14 +279,27 @@ class DashboardController extends Controller
         $jwtService = $this->mockJwtService();
         $jwtDecode = $jwtService->decode($request->header('Authorization'));
 
-        // El middleware 'auth' ya valida el JWT, solo extraemos los datos
         $userId = (int) $jwtDecode->userId;
         $parentId = isset($jwtDecode->parent_id) ? (int) $jwtDecode->parent_id : null;
-        $country = $jwtDecode->country ?? 'ar'; // Por defecto 'ar' si no viene en el JWT
+        $country = $jwtDecode->country ?? 'ar';
+        $userType = $jwtDecode->user_type ?? null;
+        $additionalId = isset($jwtDecode->additional_id) ? (int) $jwtDecode->additional_id : null;
 
         $model = DashboardConfiguration::forCountry($country);
         
-        $configuration = $model->where('userId', $userId)->first();
+        if ($userType === "A" && $additionalId !== null) {
+            if ($parentId !== null) {
+                $configuration = $model->where('parentID', $parentId)
+                    ->where('additionalId', $additionalId)
+                    ->first();
+            } else {
+                $configuration = $model->where('userId', $userId)
+                    ->where('additionalId', $additionalId)
+                    ->first();
+            }
+        } else {
+            $configuration = $model->where('userId', $userId)->first();
+        }
 
         $planId = isset($jwtDecode->plan_id) ? (int) $jwtDecode->plan_id : null;
 
@@ -322,6 +335,13 @@ class DashboardController extends Controller
                 $configuration->userId = $userId;
                 if ($parentId !== null) {
                     $configuration->parentId = $parentId;
+                }
+                if ($userType === "A" && $additionalId !== null) {
+                    $configuration->userType = "A";
+                    $configuration->additionalId = $additionalId;
+                    if ($parentId !== null) {
+                        $configuration->parentID = $parentId;
+                    }
                 }
         }
 
@@ -364,8 +384,10 @@ class DashboardController extends Controller
 
             $userId = (int) $jwtDecode->userId;
             $parentId = isset($jwtDecode->parent_id) ? (int) $jwtDecode->parent_id : null;
-            $country = $jwtDecode->country ?? 'ar'; // Por defecto 'ar' si no viene en el JWT
+            $country = $jwtDecode->country ?? 'ar';
             $planId = isset($jwtDecode->plan_id) ? (int) $jwtDecode->plan_id : null;
+            $userType = $jwtDecode->user_type ?? null;
+            $additionalId = isset($jwtDecode->additional_id) ? (int) $jwtDecode->additional_id : null;
 
         $planConfig = null;
         if ($planId !== null) {
@@ -453,7 +475,20 @@ class DashboardController extends Controller
 
         $collectionName = 'users-' . strtolower($country);
         $query = DashboardConfiguration::forCountry($country);
-        $existingConfig = $query->where('userId', $userId)->first();
+        
+        if ($userType === "A" && $additionalId !== null) {
+            if ($parentId !== null) {
+                $existingConfig = $query->where('parentID', $parentId)
+                    ->where('additionalId', $additionalId)
+                    ->first();
+            } else {
+                $existingConfig = $query->where('userId', $userId)
+                    ->where('additionalId', $additionalId)
+                    ->first();
+            }
+        } else {
+            $existingConfig = $query->where('userId', $userId)->first();
+        }
 
         if ($existingConfig) {
             $existingConfig->setTable($collectionName);
@@ -465,12 +500,24 @@ class DashboardController extends Controller
                     $existingConfig->unset('parentId');
                 }
             }
+            
+            if ($userType === "A" && $additionalId !== null) {
+                $existingConfig->userType = "A";
+                $existingConfig->additionalId = $additionalId;
+                if ($parentId !== null) {
+                    $existingConfig->parentID = $parentId;
+                } else {
+                    if (isset($existingConfig->parentID)) {
+                        $existingConfig->unset('parentID');
+                    }
+                }
+            }
+            
             $existingConfig->configuration = $configurationData;
             $existingConfig->canSaveConfiguration = $canSaveConfig;
             if ($planId !== null) {
                 $existingConfig->planId = $planId;
             }
-            
             
             $saved = $existingConfig->save();
         } else {
@@ -480,6 +527,15 @@ class DashboardController extends Controller
             if ($parentId !== null) {
                 $dashboardConfig->parentId = $parentId;
             }
+            
+            if ($userType === "A" && $additionalId !== null) {
+                $dashboardConfig->userType = "A";
+                $dashboardConfig->additionalId = $additionalId;
+                if ($parentId !== null) {
+                    $dashboardConfig->parentID = $parentId;
+                }
+            }
+            
             $dashboardConfig->configuration = $configurationData;
             $dashboardConfig->canSaveConfiguration = $canSaveConfig;
             if ($planId !== null) {
@@ -494,7 +550,20 @@ class DashboardController extends Controller
             }
 
             $query = DashboardConfiguration::forCountry($country);
-            $savedConfig = $query->where('userId', $userId)->first();
+            
+            if ($userType === "A" && $additionalId !== null) {
+                if ($parentId !== null) {
+                    $savedConfig = $query->where('parentID', $parentId)
+                        ->where('additionalId', $additionalId)
+                        ->first();
+                } else {
+                    $savedConfig = $query->where('userId', $userId)
+                        ->where('additionalId', $additionalId)
+                        ->first();
+                }
+            } else {
+                $savedConfig = $query->where('userId', $userId)->first();
+            }
 
             if (!$savedConfig) {
                 return response()->json(['error' => 'Configuration saved but not found'], 500);
