@@ -288,7 +288,9 @@ class DashboardController extends Controller
         $model = DashboardConfiguration::forCountry($country);
         
         if ($userType === "A" && $additionalId !== null) {
-            $configuration = $model->where('userId', $additionalId)->first();
+            $parentIdValue = $userId;
+            $uniqueUserId = ($additionalId * 1000000000) + $parentIdValue;
+            $configuration = $model->where('userId', $uniqueUserId)->first();
         } else {
             $configuration = $model->where('userId', $userId)->first();
         }
@@ -326,7 +328,9 @@ class DashboardController extends Controller
                 $configuration->setTable($collectionName);
                 
                 if ($userType === "A" && $additionalId !== null) {
-                    $configuration->userId = $additionalId;
+                    $parentIdValue = $userId;
+                    $uniqueUserId = ($additionalId * 1000000000) + $parentIdValue;
+                    $configuration->userId = $uniqueUserId;
                     $configuration->userType = "A";
                     $configuration->additionalId = $additionalId;
                     $configuration->parentId = $userId;
@@ -470,7 +474,9 @@ class DashboardController extends Controller
         $query = DashboardConfiguration::forCountry($country);
         
         if ($userType === "A" && $additionalId !== null) {
-            $existingConfig = $query->where('userId', $additionalId)->first();
+            $parentIdValue = $userId;
+            $uniqueUserId = ($additionalId * 1000000000) + $parentIdValue;
+            $existingConfig = $query->where('userId', $uniqueUserId)->first();
         } else {
             $existingConfig = $query->where('userId', $userId)->first();
         }
@@ -479,7 +485,9 @@ class DashboardController extends Controller
             $existingConfig->setTable($collectionName);
             
             if ($userType === "A" && $additionalId !== null) {
-                $existingConfig->userId = $additionalId;
+                $parentIdValue = $userId;
+                $uniqueUserId = ($additionalId * 1000000000) + $parentIdValue;
+                $existingConfig->userId = $uniqueUserId;
                 $existingConfig->userType = "A";
                 $existingConfig->additionalId = $additionalId;
                 $existingConfig->parentId = $userId;
@@ -505,7 +513,9 @@ class DashboardController extends Controller
             $dashboardConfig->setTable($collectionName);
             
             if ($userType === "A" && $additionalId !== null) {
-                $dashboardConfig->userId = $additionalId;
+                $parentIdValue = $userId;
+                $uniqueUserId = ($additionalId * 1000000000) + $parentIdValue;
+                $dashboardConfig->userId = $uniqueUserId;
                 $dashboardConfig->userType = "A";
                 $dashboardConfig->additionalId = $additionalId;
                 $dashboardConfig->parentId = $userId;
@@ -532,7 +542,9 @@ class DashboardController extends Controller
             $query = DashboardConfiguration::forCountry($country);
             
             if ($userType === "A" && $additionalId !== null) {
-                $savedConfig = $query->where('userId', $additionalId)->first();
+                $parentIdValue = $userId;
+                $uniqueUserId = ($additionalId * 1000000000) + $parentIdValue;
+                $savedConfig = $query->where('userId', $uniqueUserId)->first();
             } else {
                 $savedConfig = $query->where('userId', $userId)->first();
             }
