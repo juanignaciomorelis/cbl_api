@@ -1323,6 +1323,8 @@ class DashboardRepository extends ClickHouseRepository
                     
                     if (!empty($email)) {
                         $name .= " - {$email}";
+                    } else {
+                        $name .= " -";
                     }
                     
                     $nameOrAccount = !empty($nickname) ? $nickname : $accountName;

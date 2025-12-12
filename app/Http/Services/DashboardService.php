@@ -1433,9 +1433,9 @@ class DashboardService {
             SELECT 
                 i.IDIntegracion as id,
                 i.Tipo as type,
-                MAX(CASE WHEN pi1.Clave = 'email' THEN pi1.Valor END) AS email,
-                MAX(CASE WHEN pi1.Clave = 'nickname' THEN pi1.Valor END) AS nickname,
-                MAX(CASE WHEN pi1.Clave = 'account name' THEN pi1.Valor END) AS accountName
+                MAX(CASE WHEN LOWER(LTRIM(RTRIM(pi1.Clave))) = 'email' THEN pi1.Valor END) AS email,
+                MAX(CASE WHEN LOWER(LTRIM(RTRIM(pi1.Clave))) = 'nickname' THEN pi1.Valor END) AS nickname,
+                MAX(CASE WHEN LOWER(LTRIM(RTRIM(pi1.Clave))) IN ('accountname', 'account name') THEN pi1.Valor END) AS accountName
             FROM Integraciones i
             INNER JOIN ParametrosIntegracion pi1 
                 ON i.IDIntegracion = pi1.IDIntegracion
