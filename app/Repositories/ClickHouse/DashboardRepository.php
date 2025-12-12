@@ -160,12 +160,16 @@ class DashboardRepository extends ClickHouseRepository
                 $endDate = (new \DateTime('last day of this month'))->format('Y-m-d 23:59:59');
             }
 
+            $yesterday = (new DateTime('yesterday 23:59:59', new DateTimeZone('America/Argentina/Buenos_Aires')))
+            ->format('Y-m-d H:i:s');
+
             $salesQuery = "
                 WITH 
                     ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
                     {user_id:UInt32} AS V_IDUsuario,
                     toDateTime('$startDate') AS period_start,
-                    toDateTime('$endDate') AS period_end
+                    toDateTime('$endDate') AS period_end,
+                    toDateTime('$yesterday') AS yesterday
                 SELECT 
                     formatDateTime(c.FechaComprobante, '%Y-%m') as x,
                     COALESCE(sum(
@@ -180,7 +184,7 @@ class DashboardRepository extends ClickHouseRepository
                 WHERE c.IDUsuario = V_IDUsuario
                     AND c.FechaComprobante >= period_start
                     AND c.FechaComprobante <= period_end
-                    AND c.FechaAlta <= period_end
+                    AND c.FechaAlta <= yesterday
                 GROUP BY formatDateTime(c.FechaComprobante, '%Y-%m')
                 ORDER BY x
             ";
@@ -212,12 +216,16 @@ class DashboardRepository extends ClickHouseRepository
                 $startDate = (new \DateTime('-6 days'))->format('Y-m-d 00:00:00');
             }
 
+            $yesterday = (new DateTime('yesterday 23:59:59', new DateTimeZone('America/Argentina/Buenos_Aires')))
+            ->format('Y-m-d H:i:s');
+
             $salesQuery = "
                 WITH 
                     ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
                     {user_id:UInt32} AS V_IDUsuario,
                     toDateTime('$startDate') AS period_start,
-                    toDateTime('$endDate') AS period_end
+                    toDateTime('$endDate') AS period_end,
+                    toDateTime('$yesterday') AS yesterday
                 SELECT 
                     formatDateTime(c.FechaComprobante, '%Y-%m-%d') as x,
                     COALESCE(sum(
@@ -232,7 +240,7 @@ class DashboardRepository extends ClickHouseRepository
                 WHERE c.IDUsuario = V_IDUsuario
                     AND c.FechaComprobante >= period_start
                     AND c.FechaComprobante <= period_end
-                    AND c.FechaAlta <= period_end
+                    AND c.FechaAlta <= yesterday
                 GROUP BY formatDateTime(c.FechaComprobante, '%Y-%m-%d')
                 ORDER BY x
             ";
@@ -264,12 +272,16 @@ class DashboardRepository extends ClickHouseRepository
                 $startDate = (new \DateTime('-6 days'))->format('Y-m-d 00:00:00');
             }
 
+            $yesterday = (new DateTime('yesterday 23:59:59', new DateTimeZone('America/Argentina/Buenos_Aires')))
+            ->format('Y-m-d H:i:s');
+
             $buysQuery = "
                 WITH 
                     ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
                     {user_id:UInt32} AS V_IDUsuario,
                     toDateTime('$startDate') AS period_start,
-                    toDateTime('$endDate') AS period_end
+                    toDateTime('$endDate') AS period_end,
+                    toDateTime('$yesterday') AS yesterday
                 SELECT 
                     formatDateTime(FechaEmision, '%Y-%m-%d') as x,
                     COALESCE(sum(  
@@ -284,7 +296,7 @@ class DashboardRepository extends ClickHouseRepository
                 WHERE c.IDUsuario = V_IDUsuario
                     AND FechaEmision >= period_start
                     AND FechaEmision <= period_end
-                    AND FechaAlta <= period_end
+                    AND FechaAlta <= yesterday
                 GROUP BY formatDateTime(FechaEmision, '%Y-%m-%d')
                 ORDER BY x
             ";
@@ -320,12 +332,16 @@ class DashboardRepository extends ClickHouseRepository
                 $endDate = $lastDay->format('Y-m-d 23:59:59');
             }
 
+            $yesterday = (new DateTime('yesterday 23:59:59', new DateTimeZone('America/Argentina/Buenos_Aires')))
+            ->format('Y-m-d H:i:s');
+
             $salesQuery = "
                 WITH 
                     ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
                     {user_id:UInt32} AS V_IDUsuario,
                     toDateTime('$startDate') AS period_start,
-                    toDateTime('$endDate') AS period_end
+                    toDateTime('$endDate') AS period_end,
+                    toDateTime('$yesterday') AS yesterday
                 SELECT 
                     formatDateTime(c.FechaComprobante, '%Y-%m-%d') as x,
                     COALESCE(sum(
@@ -340,7 +356,7 @@ class DashboardRepository extends ClickHouseRepository
                 WHERE c.IDUsuario = V_IDUsuario
                     AND c.FechaComprobante >= period_start
                     AND c.FechaComprobante <= period_end
-                    AND c.FechaAlta <= period_end
+                    AND c.FechaAlta <= yesterday
                 GROUP BY formatDateTime(c.FechaComprobante, '%Y-%m-%d')
                 ORDER BY x
             ";
@@ -375,12 +391,16 @@ class DashboardRepository extends ClickHouseRepository
                 $endDate = $lastDay->format('Y-m-d 23:59:59');
             }
 
+            $yesterday = (new DateTime('yesterday 23:59:59', new DateTimeZone('America/Argentina/Buenos_Aires')))
+            ->format('Y-m-d H:i:s');
+
             $buysQuery = "
                 WITH 
                     ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
                     {user_id:UInt32} AS V_IDUsuario,
                     toDateTime('$startDate') AS period_start,
-                    toDateTime('$endDate') AS period_end
+                    toDateTime('$endDate') AS period_end,
+                    toDateTime('$yesterday') AS yesterday
                 SELECT 
                     formatDateTime(FechaEmision, '%Y-%m-%d') as x,
                     COALESCE(sum(  
@@ -395,7 +415,7 @@ class DashboardRepository extends ClickHouseRepository
                 WHERE c.IDUsuario = V_IDUsuario
                     AND FechaEmision >= period_start
                     AND FechaEmision <= period_end
-                    AND FechaAlta <= period_end
+                    AND FechaAlta <= yesterday
                 GROUP BY formatDateTime(FechaEmision, '%Y-%m-%d')
                 ORDER BY x
             ";
@@ -427,12 +447,17 @@ class DashboardRepository extends ClickHouseRepository
                 $endDate = (new \DateTime('last day of this month'))->format('Y-m-d 23:59:59');
             }
 
+            $yesterday = (new DateTime('yesterday 23:59:59', new DateTimeZone('America/Argentina/Buenos_Aires')))
+            ->format('Y-m-d H:i:s');
+
             $buysQuery = "
                 WITH 
                     ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
                     {user_id:UInt32} AS V_IDUsuario,
                     toDateTime('$startDate') AS period_start,
-                    toDateTime('$endDate') AS period_end
+                    toDateTime('$endDate') AS period_end,
+                    toDateTime('$yesterday') AS yesterday
+
                 SELECT 
                     formatDateTime(FechaEmision, '%Y-%m') as x,
                     COALESCE(sum(  
@@ -447,7 +472,7 @@ class DashboardRepository extends ClickHouseRepository
                 WHERE c.IDUsuario = V_IDUsuario
                     AND c.FechaEmision >= period_start
                     AND c.FechaEmision <= period_end
-                    AND c.FechaAlta <= period_end
+                    AND c.FechaAlta <= yesterday
                 GROUP BY formatDateTime(FechaEmision, '%Y-%m')
                 ORDER BY x
             ";
@@ -479,6 +504,9 @@ class DashboardRepository extends ClickHouseRepository
             $limit = min($limit, 100);
             $limit = max($limit, 1);
 
+            $yesterday = (new DateTime('yesterday 23:59:59', new DateTimeZone('America/Argentina/Buenos_Aires')))
+            ->format('Y-m-d H:i:s');
+
             if (!empty($startDate) && !empty($endDate)) {
                 $periodStart = $startDate;
                 $periodEnd = $endDate;
@@ -493,6 +521,7 @@ class DashboardRepository extends ClickHouseRepository
                     {user_id:UInt32}  AS V_IDUsuario, 
                     toDateTime('$periodStart','America/Argentina/Buenos_Aires') AS period_start,
                     toDateTime('$periodEnd','America/Argentina/Buenos_Aires') AS period_end,
+                    toDateTime('$yesterday','America/Argentina/Buenos_Aires') AS yesterday,
                     'ARS' AS MonedaReporte
                 SELECT
                     c.IDPersona,
@@ -548,7 +577,7 @@ class DashboardRepository extends ClickHouseRepository
                     AND cd.FechaComprobante <= period_end
                     AND c.FechaComprobante >= period_start
                     AND c.FechaComprobante <= period_end
-                    AND c.FechaAlta <= period_end
+                    AND c.FechaAlta <= yesterday
                 GROUP BY c.IDPersona, p.RazonSocial
                 HAVING ImporteTotal > 0
                 AND Cantidad > 0
@@ -754,6 +783,9 @@ class DashboardRepository extends ClickHouseRepository
     {
         try {
 
+            $yesterday = (new DateTime('yesterday 23:59:59', new DateTimeZone('America/Argentina/Buenos_Aires')))
+            ->format('Y-m-d H:i:s');
+
             if ($currentMonth) {
                 $fechaDesde = "toStartOfMonth(now('America/Argentina/Buenos_Aires'))";
                 $fechaHasta = "toDateTime(concat(toString(toDate(now('America/Argentina/Buenos_Aires') - INTERVAL 1 DAY)), ' 23:59:59'))";
@@ -767,6 +799,7 @@ class DashboardRepository extends ClickHouseRepository
                     {user_id:UInt32} AS V_IDUsuario,
                     $fechaDesde AS FechaDesde,
                     $fechaHasta AS FechaHasta,
+                    $yesterday AS FechaAyer,
                     ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
                     ['COT','NCT'] AS NOCOMP
                 -- DebitoFiscal
@@ -798,7 +831,7 @@ class DashboardRepository extends ClickHouseRepository
                     WHERE c.IDUsuario = V_IDUsuario
                         AND ((upper(c.Modo) = 'E' AND c.FechaCAE IS NOT NULL) OR upper(c.Modo) = 'T')
                         AND c.FechaComprobante >= FechaDesde AND c.FechaComprobante <= FechaHasta
-                        AND c.FechaAlta <= FechaHasta
+                        AND c.FechaAlta <= FechaAyer
                         AND c.Tipo NOT IN NOCOMP
                 )
 
@@ -816,7 +849,7 @@ class DashboardRepository extends ClickHouseRepository
                     WHERE IDUsuario = V_IDUsuario
                         AND IVA > 0
                         AND Fecha >= FechaDesde AND Fecha <= FechaHasta
-                        AND FechaAlta <= FechaHasta
+                        AND FechaAlta <= FechaAyer
                         AND Tipo NOT IN NOCOMP
                 )
 
@@ -834,7 +867,7 @@ class DashboardRepository extends ClickHouseRepository
                     WHERE IDUsuario = V_IDUsuario
                         AND (PercepcionIVA>0 OR PercepcionRG5329>0)
                         AND Fecha >= FechaDesde AND Fecha <= FechaHasta
-                        AND FechaAlta <= FechaHasta
+                        AND FechaAlta <= FechaAyer
                         AND Tipo NOT IN NOCOMP
                 )
 
@@ -848,7 +881,7 @@ class DashboardRepository extends ClickHouseRepository
                     WHERE c.IDUsuario = V_IDUsuario
                         AND cr.Tipo='IVA'
                         AND c.FechaCobranza >= FechaDesde AND c.FechaCobranza <= FechaHasta
-                        AND c.FechaAlta <= FechaHasta
+                        AND c.FechaAlta <= FechaAyer
                         AND ((upper(c.Modo)='E' AND c.FechaCAE IS NOT NULL AND c.FechaCAE <> '') OR upper(c.Modo)='T')
                         AND c.Tipo NOT IN NOCOMP
                 )
@@ -1000,12 +1033,12 @@ class DashboardRepository extends ClickHouseRepository
     public function getPendingBills(int $userId): array
     {
         try {
-            $fechaHasta = (new DateTime('yesterday 23:59:59', new DateTimeZone('America/Argentina/Buenos_Aires')))
+            $yesterday = (new DateTime('yesterday 23:59:59', new DateTimeZone('America/Argentina/Buenos_Aires')))
             ->format('Y-m-d H:i:s');
-            
+
             $pendingBillsQuery = "
                     WITH
-                        toDateTime('$fechaHasta', 'America/Argentina/Buenos_Aires') AS corte,
+                        toDateTime('$yesterday', 'America/Argentina/Buenos_Aires') AS corte,
                         {user_id:UInt32} AS v_idusuario
                     SELECT
                         sumIf(SaldoTotal, SaldoTotal < 0) AS SaldoAFavor, 
@@ -1185,6 +1218,9 @@ class DashboardRepository extends ClickHouseRepository
             $fechaDesde = $dateRange['start'];
             $fechaHasta = $dateRange['end'];
 
+            $yesterday = (new DateTime('yesterday 23:59:59', new DateTimeZone('America/Argentina/Buenos_Aires')))
+            ->format('Y-m-d H:i:s');
+
             $isTop5Mode = ($channelsId === '1');
             $integracionesArray = [];
             
@@ -1207,9 +1243,11 @@ class DashboardRepository extends ClickHouseRepository
 
             $query = "
                 WITH
+                    ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
                     {user_id:UInt32} AS V_IDUsuario,
                     toDate('$fechaDesde') AS FechaDesde,
                     toDateTime('$fechaHasta') AS FechaHasta,
+                    toDateTime('$yesterday') AS FechaAyer,
                     $integracionesStr AS V_Integraciones,
                     $isApp AS V_IncluirApp,
                     $isPos AS V_IncluirPDV
@@ -1222,7 +1260,7 @@ class DashboardRepository extends ClickHouseRepository
                         CASE
                             WHEN V_IncluirPDV = 1 AND c.IDOrigenPos = 1 THEN 1
                             WHEN V_IncluirApp = 1 AND c.IDIntegracion IS NULL THEN 0
-                            ELSE coalesce(toUInt64(c.IDIntegracion), 0)
+                            ELSE c.IDIntegracion
                         END AS IDIntegracion,
                         if(V_IncluirApp = 1 AND c.IDIntegracion IS NULL, 1, 0) AS EsApp,
                         if(V_IncluirPDV = 1 AND c.IDOrigenPos = 1, 1, 0) AS EsPos,
@@ -1233,7 +1271,7 @@ class DashboardRepository extends ClickHouseRepository
                                 md.IDMoneda,
                                 c.IDMoneda,
                                 md.IDMonedaBase
-                            ) * if(c.Tipo IN ('NCA','NCB','NCC','NCT','NCE','NCM'), -1, 1)
+                            ) * if(has(NC, c.Tipo), -1, 1) 
                         ) AS ImporteTotalBruto
 
                     FROM Comprobantes AS c
@@ -1243,6 +1281,7 @@ class DashboardRepository extends ClickHouseRepository
                     WHERE
                         c.IDUsuario = V_IDUsuario
                         AND c.FechaComprobante BETWEEN FechaDesde AND FechaHasta
+                        AND c.FechaAlta <= FechaAyer
                         AND (
                             V_Integraciones = []
                             OR has(V_Integraciones, c.IDIntegracion)
@@ -1250,10 +1289,11 @@ class DashboardRepository extends ClickHouseRepository
                             OR (V_IncluirPDV = 1 AND c.IDOrigenPos = 1)
                         )
                         AND NOT (V_IncluirPDV = 0 AND c.IDOrigenPos IS NOT NULL)
+                        AND NOT (V_IncluirApp = 0 AND c.IDIntegracion IS NULL)
                 )
                 , Parametros AS (
                     SELECT
-                        coalesce(toUInt64(IDIntegracion), 0) AS IDIntegracion,
+                        IDIntegracion,
                         maxIf(Valor, Clave = 'Email') AS Email,
                         maxIf(Valor, Clave = 'AccountName') AS AccountName,
                         maxIf(Valor, Clave = 'Nickname') AS Nickname

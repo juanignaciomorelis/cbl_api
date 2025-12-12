@@ -21,7 +21,7 @@ class MinimumStockRequest extends FormRequest
         }
         
         if ($jwtDecode->is_additional && $jwtDecode->user_type === "B") {
-            if (!JWTAuth::hasRole([2])) {
+            if (!JWTAuth::hasRole([2]) || !JWTAuth::hasRole([8]) || !JWTAuth::hasRole([4])) {
                 throw new ContabiliumException('USER_NOT_ALLOWED');
             }
         }
