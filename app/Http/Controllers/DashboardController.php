@@ -412,9 +412,11 @@ class DashboardController extends Controller
             throw new ContabiliumException('DASHBOARD_CONFIG_SAVE_NOT_ALLOWED');
         }
 
+        $condicionIva = $this->getUserCondicionIva($userId, $country);
+        
         $resetDashboard = $request->input('resetDashboard', false);
         if ($resetDashboard === true || $resetDashboard === '1' || $resetDashboard === 1) {
-            $configurationData = $this->getDefaultConfiguration($planId, $country);
+            $configurationData = $this->getDefaultConfiguration($planId, $country, $condicionIva);
         } else {
             $planWidgetsMap = [];
             if ($planConfig && isset($planConfig->widgets) && is_array($planConfig->widgets)) {
