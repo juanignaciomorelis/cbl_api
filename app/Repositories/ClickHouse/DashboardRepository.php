@@ -783,9 +783,6 @@ class DashboardRepository extends ClickHouseRepository
     {
         try {
 
-            $yesterday = (new DateTime('yesterday 23:59:59', new DateTimeZone('America/Argentina/Buenos_Aires')))
-            ->format('Y-m-d H:i:s');
-
             if ($currentMonth) {
                 $fechaDesde = "toStartOfMonth(now('America/Argentina/Buenos_Aires'))";
                 $fechaHasta = "toDateTime(concat(toString(toDate(now('America/Argentina/Buenos_Aires') - INTERVAL 1 DAY)), ' 23:59:59'))";
@@ -794,12 +791,14 @@ class DashboardRepository extends ClickHouseRepository
                 $fechaHasta = "toDateTime(formatDateTime(toStartOfMonth(now('America/Argentina/Buenos_Aires')) - INTERVAL 1 SECOND, '%Y-%m-%d 23:59:59'))";
             }
 
+            $fechaAyer = "toDateTime(concat(toString(toDate(now('America/Argentina/Buenos_Aires') - INTERVAL 1 DAY)), ' 23:59:59'))";
+
             $query = "
                 WITH
                     {user_id:UInt32} AS V_IDUsuario,
                     $fechaDesde AS FechaDesde,
                     $fechaHasta AS FechaHasta,
-                    $yesterday AS FechaAyer,
+                    $fechaAyer AS FechaAyer,
                     ['NCA','NCB','NCC','NCT','NCE','NCM'] AS NC,
                     ['COT','NCT'] AS NOCOMP
                 -- DebitoFiscal
