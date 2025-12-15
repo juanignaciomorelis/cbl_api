@@ -1205,6 +1205,38 @@ class DashboardRepository extends ClickHouseRepository
     }
 
     /**
+     * Verificar si el usuario tiene el addin PDV activo
+     *
+     * @param int $userId
+     * @return bool
+     */
+    private function hasAddinPdv(int $userId): bool
+    {
+        try {
+            $addinQuery = "
+                SELECT TOP 1
+                    a.IDAddin AS id,
+                    a.Nombre AS name
+                FROM Addins a
+                INNER JOIN UsuarioAddins ua 
+                    ON a.IDAddin = ua.IDAddin
+                WHERE 
+                    ua.IDUsuario = ?
+                    AND a.IDAddin = 23
+                    AND ua.FechaHasta > GETDATE()
+            ";
+            $addin = \DB::connection('ar')->select($addinQuery, [$userId]);
+            return !empty($addin);
+        } catch (\Exception $e) {
+            Log::warning('Error al verificar addin PDV', [
+                'userId' => $userId,
+                'error' => $e->getMessage()
+            ]);
+            return false;
+        }
+    }
+
+    /**
      * Obtener ventas por canal (ClickHouse)
      *
      * @param int $userId
@@ -1233,6 +1265,13 @@ class DashboardRepository extends ClickHouseRepository
                 $integracionesArray = array_map('intval', $integracionesArray);
             }
 
+            $hasAddinPdv = false;
+            if ($isTop5Mode) {
+                $hasAddinPdv = $this->hasAddinPdv($userId);
+            } else if (!empty($integracionesArray) && in_array(3, $integracionesArray)) {
+                $hasAddinPdv = true;
+            }
+
             $integracionesParaQuery = array_filter($integracionesArray, function($id) {
                 return $id != 2 && $id != 3;
             });
@@ -1240,7 +1279,7 @@ class DashboardRepository extends ClickHouseRepository
             $integracionesStr = empty($integracionesParaQuery) ? '[]' : '[' . implode(', ', $integracionesParaQuery) . ']';
             
             $isApp = (in_array(2, $integracionesArray, true) || $isTop5Mode) ? 1 : 0;
-            $isPos = (in_array(3, $integracionesArray, true) || $isTop5Mode) ? 1 : 0;
+            $isPos = ($hasAddinPdv && in_array(3, $integracionesArray, true)) ? 1 : 0;
 
             $query = "
                 WITH
@@ -1351,6 +1390,11 @@ class DashboardRepository extends ClickHouseRepository
                 $importeTotalNeto = (float)($row['ImporteTotalBruto'] ?? 0);
                 
                 $tipo = trim($row['Tipo'] ?? '');
+                
+                if (!$hasAddinPdv && ($tipo === 'PDV' || $idIntegracion === 1)) {
+                    continue;
+                }
+                
                 $email = trim($row['Email'] ?? '');
                 $nickname = trim($row['Nickname'] ?? '');
                 $accountName = trim($row['AccountName'] ?? '');
