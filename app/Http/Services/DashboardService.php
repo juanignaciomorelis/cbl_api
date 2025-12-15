@@ -106,9 +106,9 @@ class DashboardService {
 
         return [
             'total' => $results,
-            'expired' => 500.0,
-            'upcoming' => 700.0,
-            'creditBalance' => 50.5
+            'expired' => 0,
+            'upcoming' => 0,
+            'creditBalance' => 0
         ];
 
     }
