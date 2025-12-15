@@ -1279,7 +1279,7 @@ class DashboardRepository extends ClickHouseRepository
             $integracionesStr = empty($integracionesParaQuery) ? '[]' : '[' . implode(', ', $integracionesParaQuery) . ']';
             
             $isApp = (in_array(2, $integracionesArray, true) || $isTop5Mode) ? 1 : 0;
-            $isPos = ($hasAddinPdv && in_array(3, $integracionesArray, true)) ? 1 : 0;
+            $isPos = ($hasAddinPdv && (in_array(3, $integracionesArray, true) || $isTop5Mode)) ? 1 : 0;
 
             $query = "
                 WITH
