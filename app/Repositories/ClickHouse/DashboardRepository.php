@@ -1350,7 +1350,8 @@ class DashboardRepository extends ClickHouseRepository
                     FROM Integraciones AS i
                     WHERE
                         i.IDUsuario = V_IDUsuario
-                        AND (V_Integraciones = [] OR has(V_Integraciones, i.IDIntegracion))
+                        AND V_Integraciones != []
+                        AND has(V_Integraciones, i.IDIntegracion)
                         AND i.FechaEliminacion IS NULL
                     UNION ALL
                     SELECT 0, 'App' WHERE V_IncluirApp = 1
