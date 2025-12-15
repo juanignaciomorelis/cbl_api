@@ -1324,12 +1324,15 @@ class DashboardRepository extends ClickHouseRepository
                         AND c.FechaAlta <= FechaAyer
                         AND (
                             V_Integraciones = []
-                            OR has(V_Integraciones, c.IDIntegracion)
-                            OR (V_IncluirApp = 1 AND c.IDIntegracion IS NULL)
-                            OR (V_IncluirPDV = 1 AND c.IDOrigenPos = 1)
+                            OR has(
+                                V_Integraciones,
+                                CASE
+                                    WHEN V_IncluirPDV = 1 AND c.IDOrigenPos = 1 THEN 1
+                                    WHEN V_IncluirApp = 1 AND c.IDIntegracion IS NULL THEN 0
+                                    ELSE c.IDIntegracion
+                                END
+                            )
                         )
-                        AND NOT (V_IncluirPDV = 0 AND c.IDOrigenPos IS NOT NULL)
-                        AND NOT (V_IncluirApp = 0 AND c.IDIntegracion IS NULL)
                 )
                 , Parametros AS (
                     SELECT
@@ -1350,8 +1353,7 @@ class DashboardRepository extends ClickHouseRepository
                     FROM Integraciones AS i
                     WHERE
                         i.IDUsuario = V_IDUsuario
-                        AND V_Integraciones != []
-                        AND has(V_Integraciones, i.IDIntegracion)
+                        AND (V_Integraciones = [] OR has(V_Integraciones, i.IDIntegracion))
                         AND i.FechaEliminacion IS NULL
                     UNION ALL
                     SELECT 0, 'App' WHERE V_IncluirApp = 1
