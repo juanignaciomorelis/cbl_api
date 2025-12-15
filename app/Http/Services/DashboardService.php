@@ -1207,19 +1207,19 @@ class DashboardService {
                     LTRIM(RTRIM(ISNULL(p.AccountName, ''))) AS AccountName,
                     t.ImporteTotalBruto,
                     i.IDIntegracion
-                FROM (
-                    SELECT TOP 5
+                FROM IntegracionesFiltradas i
+                LEFT JOIN (
+                    SELECT
                         d.IDIntegracion,
                         SUM(ISNULL(d.ImporteTotalBruto, 0)) AS ImporteTotalBruto
                     FROM Datos d
                     GROUP BY d.IDIntegracion
-                    ORDER BY SUM(ISNULL(d.ImporteTotalBruto, 0)) DESC
                 ) t
-                INNER JOIN IntegracionesFiltradas i 
-                    ON i.IDIntegracion = t.IDIntegracion
+                    ON t.IDIntegracion = i.IDIntegracion
                 LEFT JOIN Parametros p 
                     ON p.IDIntegracion = i.IDIntegracion
-                ORDER BY t.ImporteTotalBruto DESC;
+                ORDER BY ISNULL(t.ImporteTotalBruto, 0) DESC
+                OFFSET 0 ROWS FETCH NEXT 5 ROWS ONLY;
             ";
 
             try {
