@@ -1014,6 +1014,40 @@ class DashboardService {
     }
 
     /**
+     * Verificar si el usuario tiene el addin PDV activo
+     *
+     * @param int $userId
+     * @param string $dbCountry
+     * @return bool
+     */
+    private function hasAddinPdv(int $userId, string $dbCountry): bool
+    {
+        try {
+            $addinQuery = "
+                SELECT TOP 1
+                    a.IDAddin AS id,
+                    a.Nombre AS name
+                FROM Addins a
+                INNER JOIN UsuarioAddins ua 
+                    ON a.IDAddin = ua.IDAddin
+                WHERE 
+                    ua.IDUsuario = ?
+                    AND a.IDAddin = 23
+                    AND ua.FechaHasta > GETDATE()
+            ";
+            $addin = \DB::connection($dbCountry)->select($addinQuery, [$userId]);
+            return !empty($addin);
+        } catch (\Exception $e) {
+            \Log::warning('Error al verificar addin PDV', [
+                'userId' => $userId,
+                'dbCountry' => $dbCountry,
+                'error' => $e->getMessage()
+            ]);
+            return false;
+        }
+    }
+
+    /**
      * Obtener ventas por canal (SQL Server) - para países distintos de Argentina
      *
      * @param int $user_id
@@ -1040,8 +1074,15 @@ class DashboardService {
                 $integracionesArray = array_map('intval', $integracionesArray);
             }
 
+            $hasAddinPdv = false;
+            if ($isTop5Mode) {
+                $hasAddinPdv = $this->hasAddinPdv($user_id, $db_country);
+            } else if (!empty($integracionesArray) && in_array(3, $integracionesArray)) {
+                $hasAddinPdv = true;
+            }
+
             $isApp = (in_array(2, $integracionesArray, true) || $isTop5Mode) ? 1 : 0;
-            $isPos = (in_array(3, $integracionesArray, true) || $isTop5Mode) ? 1 : 0;
+            $isPos = ($hasAddinPdv && (in_array(3, $integracionesArray, true) || $isTop5Mode)) ? 1 : 0;
 
             $integracionesMapped = [];
             if (!empty($integracionesArray)) {
@@ -1114,11 +1155,17 @@ class DashboardService {
                         AND c.FechaComprobante BETWEEN @FechaDesde AND @FechaHasta
                         AND (
                             NOT EXISTS(SELECT 1 FROM @V_Integraciones)
-                            OR EXISTS(SELECT 1 FROM @V_Integraciones v WHERE v.IDIntegracion = c.IDIntegracion)
-                            OR (@V_IncluirApp = 1 AND c.IDIntegracion IS NULL)
-                            OR (@V_IncluirPDV = 1 AND c.IDOrigenPos = 1)
+                            OR EXISTS (
+                                SELECT 1
+                                FROM @V_Integraciones v
+                                WHERE v.IDIntegracion =
+                                    CASE
+                                        WHEN @V_IncluirPDV = 1 AND c.IDOrigenPos = 1 THEN 1
+                                        WHEN @V_IncluirApp = 1 AND c.IDIntegracion IS NULL THEN 0
+                                        ELSE ISNULL(c.IDIntegracion, 0)
+                                    END
+                            )
                         )
-                        AND NOT (@V_IncluirPDV = 0 AND c.IDOrigenPos = 1)
                 )
                 , Parametros AS (
                     SELECT
@@ -1214,6 +1261,11 @@ class DashboardService {
                 $importeTotalNeto = (float)($row->ImporteTotalBruto ?? 0);
                 
                 $tipo = trim($row->Tipo ?? '');
+                
+                if (!$hasAddinPdv && ($tipo === 'PDV' || $idIntegracion === 1)) {
+                    continue;
+                }
+                
                 $email = trim($row->Email ?? '');
                 $nickname = trim($row->Nickname ?? '');
                 $accountName = trim($row->AccountName ?? '');
