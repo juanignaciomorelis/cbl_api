@@ -1196,7 +1196,7 @@ class DashboardService {
                     UNION ALL
                     SELECT 1, 'PDV' WHERE @V_IncluirPDV = 1
                 )
-                SELECT TOP 5
+                SELECT
                     i.Tipo,
                     CASE
                         WHEN i.Tipo = 'PDV' THEN 'Punto de venta'
@@ -1205,13 +1205,21 @@ class DashboardService {
                     END AS Nickname,
                     LTRIM(RTRIM(ISNULL(p.Email, ''))) AS Email,
                     LTRIM(RTRIM(ISNULL(p.AccountName, ''))) AS AccountName,
-                    SUM(ISNULL(d.ImporteTotalBruto, 0)) AS ImporteTotalBruto,
+                    t.ImporteTotalBruto,
                     i.IDIntegracion
-                FROM IntegracionesFiltradas i
-                LEFT JOIN Datos d ON d.IDIntegracion = i.IDIntegracion
-                LEFT JOIN Parametros p ON p.IDIntegracion = i.IDIntegracion
-                GROUP BY i.Tipo, ISNULL(p.Nickname,''), ISNULL(p.Email,''), ISNULL(p.AccountName,''), i.IDIntegracion
-                ORDER BY SUM(ISNULL(d.ImporteTotalBruto, 0)) DESC;
+                FROM (
+                    SELECT TOP 5
+                        d.IDIntegracion,
+                        SUM(ISNULL(d.ImporteTotalBruto, 0)) AS ImporteTotalBruto
+                    FROM Datos d
+                    GROUP BY d.IDIntegracion
+                    ORDER BY SUM(ISNULL(d.ImporteTotalBruto, 0)) DESC
+                ) t
+                INNER JOIN IntegracionesFiltradas i 
+                    ON i.IDIntegracion = t.IDIntegracion
+                LEFT JOIN Parametros p 
+                    ON p.IDIntegracion = i.IDIntegracion
+                ORDER BY t.ImporteTotalBruto DESC;
             ";
 
             try {
