@@ -111,10 +111,12 @@ class DashboardRepository extends ClickHouseRepository
                 $formattedSales = DashboardDataFormatter::formatDaysData($salesData, $startDate, $endDate);
                 $formattedBuys = DashboardDataFormatter::formatDaysData($buysData, $startDate, $endDate);
             } elseif ($period === 'currentMonth') {
-                $salesData = $this->getSalesDataForWeeks($userId, $reportCurrency, $startDate, $endDate);
-                $buysData = $this->getBuysDataForWeeks($userId, $reportCurrency, $startDate, $endDate);
-                $formattedSales = DashboardDataFormatter::formatWeeksData($salesData, $startDate, $endDate);
-                $formattedBuys = DashboardDataFormatter::formatWeeksData($buysData, $startDate, $endDate);
+                $startDateCurrentMonth = (new \DateTime('first day of this month'))->format('Y-m-d 00:00:00');
+                $endDateCurrentMonth = (new \DateTime('last day of this month'))->format('Y-m-d 23:59:59');
+                $salesData = $this->getSalesDataForWeeks($userId, $reportCurrency, $startDateCurrentMonth, $endDateCurrentMonth);
+                $buysData = $this->getBuysDataForWeeks($userId, $reportCurrency, $startDateCurrentMonth, $endDateCurrentMonth);
+                $formattedSales = DashboardDataFormatter::formatWeeksData($salesData, $startDateCurrentMonth, $endDateCurrentMonth);
+                $formattedBuys = DashboardDataFormatter::formatWeeksData($buysData, $startDateCurrentMonth, $endDateCurrentMonth);
             } else {
                 $salesData = $this->getSalesDataForPeriod($userId, $reportCurrency, $startDate, $endDate);
                 $buysData = $this->getBuysDataForPeriod($userId, $reportCurrency, $startDate, $endDate);

@@ -25,6 +25,7 @@ use App\Http\Services\UserChangeTypeService;
 use App\Repositories\Mssql\CajasUsuariosAdicionalesRepository;
 use App\Domain\DTO\AccountSetupProgressDTO;
 use App\Http\Services\ClickHouseService;
+use App\Http\Helper\DashboardDateHelper;
 use DateInterval;
 use DateTime;
 use DateTimeImmutable;
@@ -185,13 +186,10 @@ class DashboardService {
             $confUserRepository = new ConfiguracionUsuarioRepository($userId, $dbCountry);
             $currentChangeType = $confUserRepository->getChangeType();
 
-            //La unica tabla que acepta un string, es ConfiguracionUsuario
             $changeTypeString = number_format($changeTypeValue, $confUserRepository->getImportDecimals(), ',', '');
             if(is_null($currentChangeType)) {
-                //si no existe lo creo
                 $confUserRepository->createChangeType($changeTypeString);
             } else {
-                //si existe lo actualizo
                 $confUserRepository->updateChangeType($currentChangeType, $changeTypeString);
             }
             unset($changeTypeString);
@@ -361,30 +359,27 @@ class DashboardService {
 
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
-        // Calcular fechas segun el periodo (usar last6Months por defecto para salesVsBuys)
         $defaultPeriod = !empty($period) ? $period : 'last6Months';
-        $dateRange = $this->calculateDateRangeForPeriodSql($defaultPeriod);
+        $dateRange = DashboardDateHelper::calculateDateRangeForPeriod($defaultPeriod);
         $startDate = $dateRange['start'];
         $endDate = $dateRange['end'];
 
         $comprobantesRepository = new ComprobantesRepositorySql($user_id, $db_country);
         $comprasRepository      = new ComprasRepository($user_id,$db_country);
 
-        // Obtener datos segun el periodo (usar defaultPeriod para las comparaciones)
         if ($defaultPeriod === 'lastWeek') {
-            // Obtener datos por dia (ultimos 7 dias)
             $salesIncome = $comprobantesRepository->salesVsBuysDays($moneda->IDMoneda, $startDate, $endDate);
             $buysExpense = $comprasRepository->salesVsBuysDays($moneda->IDMoneda, $startDate, $endDate);
             $formattedSales = $comprobantesRepository->formatDaysData($salesIncome, $startDate, $endDate, $db_country);
             $formattedBuys = $comprobantesRepository->formatDaysData($buysExpense, $startDate, $endDate, $db_country);
         } elseif ($defaultPeriod === 'currentMonth') {
-            // Obtener datos por semana (semanas del mes)
-            $salesIncome = $comprobantesRepository->salesVsBuysWeeks($moneda->IDMoneda, $startDate, $endDate);
-            $buysExpense = $comprasRepository->salesVsBuysWeeks($moneda->IDMoneda, $startDate, $endDate);
-            $formattedSales = $comprobantesRepository->formatWeeksData($salesIncome, $startDate, $endDate, $db_country);
-            $formattedBuys = $comprobantesRepository->formatWeeksData($buysExpense, $startDate, $endDate, $db_country);
+            $startDateCurrentMonth = (new \DateTime('first day of this month'))->format('Y-m-d 00:00:00');
+            $endDateCurrentMonth = (new \DateTime('last day of this month'))->format('Y-m-d 23:59:59');
+            $salesIncome = $comprobantesRepository->salesVsBuysWeeks($moneda->IDMoneda, $startDateCurrentMonth, $endDateCurrentMonth);
+            $buysExpense = $comprasRepository->salesVsBuysWeeks($moneda->IDMoneda, $startDateCurrentMonth, $endDateCurrentMonth);
+            $formattedSales = $comprobantesRepository->formatWeeksData($salesIncome, $startDateCurrentMonth, $endDateCurrentMonth, $db_country);
+            $formattedBuys = $comprobantesRepository->formatWeeksData($buysExpense, $startDateCurrentMonth, $endDateCurrentMonth, $db_country);
         } else {
-            // Obtener datos por mes (comportamiento por defecto)
             $salesIncome = $comprobantesRepository->salesVsBuys($moneda->IDMoneda, $startDate, $endDate);
             $buysExpense = $comprasRepository->salesVsBuys($moneda->IDMoneda, $startDate, $endDate);
             $formattedSales = $comprobantesRepository->formatPeriodData($salesIncome, $startDate, $endDate, $db_country);
@@ -578,7 +573,6 @@ class DashboardService {
 
     public function getAccountSetupProgress(int $user_id, string $user_type, string $db_country): AccountSetupProgressDTO
     {
-        // Verificar si el usuario está en período de prueba
         if (!$this->isUserInTrialPeriod($user_id, $db_country)) {
             return new AccountSetupProgressDTO(
                 showWidget: false,
@@ -589,25 +583,21 @@ class DashboardService {
 
         $progress = 0;
 
-        // Paso 1: Configurar cuenta (25%)
         $accountConfigured = $this->isAccountConfigured($user_id, $db_country);
         if ($accountConfigured) {
             $progress += 25;
         }
 
-        // Paso 2: Crear producto/servicio (25%)
         $productCreated = $this->hasProductsOrServices($user_id, $db_country);
         if ($productCreated) {
             $progress += 25;
         }
 
-        // Paso 3: Crear cliente (25%)
         $clientCreated = $this->hasCustomers($user_id, $db_country);
         if ($clientCreated) {
             $progress += 25;
         }
 
-        // Paso 4: Emitir primera factura (25%)
         $firstInvoiceEmitted = $this->hasEmittedInvoice($user_id, $db_country);
         if ($firstInvoiceEmitted) {
             $progress += 25;
@@ -627,7 +617,6 @@ class DashboardService {
 
     private function isUserInTrialPeriod(int $user_id, string $db_country): bool
     {
-        // Obtener el plan del usuario
         $user = Usuario::on($db_country)->find($user_id);
 
         if (!$user) {
@@ -642,7 +631,7 @@ class DashboardService {
         }
 
         return $currentPlan->plan->Nombre === 'Prueba' || 
-               $currentPlan->plan->IDPlan === 6; // PLAN_PRUEBA = 6
+               $currentPlan->plan->IDPlan === 6;
     }
 
     private function isAccountConfigured(int $user_id, string $db_country): bool
@@ -711,18 +700,15 @@ class DashboardService {
         ];
 
         try {
-            // Obtener el usuario para verificar si tiene débito automático
             $user = Usuario::on($db_country)->find($user_id);
             
             if (!$user || !$user->TieneDebitoAutomatico) {
                 return $result;
             }
 
-            // Obtener fecha actual
             $hoy = new DateTime();
             $hasta = env('DAYS_GRACE_DEBIT', 14);
 
-            // Verificar si la fecha actual está entre el día 2 y el día configurado
             if ($hoy->format('j') < 2 || $hoy->format('j') > $hasta) {
                 return $result;
             }
@@ -760,7 +746,6 @@ class DashboardService {
 
     private function getUltimoPlanAceptado(int $user_id, string $db_country)
     {
-        // Obtener el último plan con estado "Aceptado" (equivalente a CheckoutCommon.ObtenerUltimoPlanAceptado())
         return PlanesPagos::on($db_country)
             ->where('IDUsuario', $user_id)
             ->where('Estado', 'Aceptado')
@@ -770,7 +755,6 @@ class DashboardService {
 
     private function getPlanName(int $planId): string
     {
-        // Mapeo de IDs de plan a nombres (ajustar según los planes disponibles)
         $planNames = [
             1 => 'Basic',
             2 => 'Standard', 
@@ -782,7 +766,6 @@ class DashboardService {
 
         $planName = $planNames[$planId] ?? 'Plan' . $planId;
         
-        // Remover "New" del nombre si existe (como en el código C#)
         return str_replace('New', '', $planName);
     }
 
@@ -825,107 +808,6 @@ class DashboardService {
         ];
     }
 
-    /**
-     * Calcular fechas de inicio y fin segun el periodo (SQL Server)
-     *
-     * @param string|null $period
-     * @return array
-     */
-    private function calculateDateRangeForPeriodSql(?string $period): array
-    {
-        if (empty($period)) {
-            // Por defecto: semana anterior
-            $lastMonday = new \DateTime('last week monday');
-            $lastSunday = new \DateTime('last week sunday');
-            return [
-                'start' => $lastMonday->format('Y-m-d 00:00:00'),
-                'end' => $lastSunday->format('Y-m-d 23:59:59')
-            ];
-        }
-
-        switch ($period) {
-            case 'lastWeek':
-                // Semana anterior cerrada (lunes a domingo)
-                $lastMonday = new \DateTime('last week monday');
-                $lastSunday = new \DateTime('last week sunday');
-                return [
-                    'start' => $lastMonday->format('Y-m-d 00:00:00'),
-                    'end' => $lastSunday->format('Y-m-d 23:59:59')
-                ];
-
-            case 'currentMonth':
-                // Todos los dias del mes en curso
-                $firstDay = new \DateTime('first day of this month');
-                $lastDay = new \DateTime('last day of this month');
-                return [
-                    'start' => $firstDay->format('Y-m-d 00:00:00'),
-                    'end' => $lastDay->format('Y-m-d 23:59:59')
-                ];
-
-            case 'last3Months':
-                // Mes en curso y los 2 anteriores mas (total 3 meses)
-                // Ejemplo: si estamos en nov 2025, debe ser: sep 2025, oct 2025, nov 2025
-                $now = new \DateTime();
-                $currentYear = (int)$now->format('Y');
-                $currentMonth = (int)$now->format('m');
-                
-                // Calcular mes de inicio (2 meses atras)
-                $startMonth = $currentMonth - 2;
-                $startYear = $currentYear;
-                if ($startMonth <= 0) {
-                    $startMonth += 12;
-                    $startYear -= 1;
-                }
-                
-                $firstDay = new \DateTime(sprintf('%04d-%02d-01', $startYear, $startMonth));
-                $lastDay = new \DateTime('last day of this month');
-                
-                return [
-                    'start' => $firstDay->format('Y-m-d 00:00:00'),
-                    'end' => $lastDay->format('Y-m-d 23:59:59')
-                ];
-
-            case 'last6Months':
-                // Mes actual y 5 meses para atras (total 6 meses)
-                $now = new \DateTime();
-                $currentYear = (int)$now->format('Y');
-                $currentMonth = (int)$now->format('m');
-                
-                // Calcular mes de inicio (5 meses atras)
-                $startMonth = $currentMonth - 5;
-                $startYear = $currentYear;
-                if ($startMonth <= 0) {
-                    $startMonth += 12;
-                    $startYear -= 1;
-                }
-                
-                $firstDay = new \DateTime(sprintf('%04d-%02d-01', $startYear, $startMonth));
-                $lastDay = new \DateTime('last day of this month');
-                
-                return [
-                    'start' => $firstDay->format('Y-m-d 00:00:00'),
-                    'end' => $lastDay->format('Y-m-d 23:59:59')
-                ];
-
-            case 'currentYear':
-                // El anio en curso
-                $firstDay = new \DateTime('first day of January this year');
-                $lastDay = new \DateTime('last day of December this year');
-                return [
-                    'start' => $firstDay->format('Y-m-d 00:00:00'),
-                    'end' => $lastDay->format('Y-m-d 23:59:59')
-                ];
-
-            default:
-                // Por defecto: semana anterior
-                $lastMonday = new \DateTime('last week monday');
-                $lastSunday = new \DateTime('last week sunday');
-                return [
-                    'start' => $lastMonday->format('Y-m-d 00:00:00'),
-                    'end' => $lastSunday->format('Y-m-d 23:59:59')
-                ];
-        }
-    }
 
     /**
      * Obtener ranking de clientes (SQL Server)
@@ -940,9 +822,8 @@ class DashboardService {
     {
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
-        // Calcular fechas segun el periodo (usar lastWeek por defecto para customersRanking)
         $defaultPeriod = !empty($period) ? $period : 'lastWeek';
-        $dateRange = $this->calculateDateRangeForPeriodSql($defaultPeriod);
+        $dateRange = DashboardDateHelper::calculateDateRangeForPeriod($defaultPeriod);
         $startDate = $dateRange['start'];
         $endDate = $dateRange['end'];
 
@@ -957,7 +838,6 @@ class DashboardService {
             ];
         }
 
-        // Formatear el rango de fechas
         $dateRangeFormatted = $this->formatDateRange($startDate, $endDate);
 
         return [
@@ -1021,9 +901,7 @@ class DashboardService {
      */
     private function getLastWeekStart(): string
     {
-        // Obtener el lunes de esta semana
         $thisWeekMonday = new \DateTime('monday this week');
-        // Restar 7 días para obtener el lunes de la semana anterior
         $lastWeekMonday = $thisWeekMonday->modify('-7 days');
         return $lastWeekMonday->format('Y-m-d 00:00:00');
     }
@@ -1035,9 +913,7 @@ class DashboardService {
      */
     private function getLastWeekEnd(): string
     {
-        // Obtener el domingo de esta semana
         $thisWeekSunday = new \DateTime('sunday this week');
-        // Restar 7 días para obtener el domingo de la semana anterior
         $lastWeekSunday = $thisWeekSunday->modify('-7 days');
         return $lastWeekSunday->format('Y-m-d 23:59:59');
     }
@@ -1052,11 +928,9 @@ class DashboardService {
     private function formatDateRange(string $startDate, string $endDate): string
     {
         try {
-            // Extraer solo la fecha (sin hora) si viene con hora
             $startDateOnly = explode(' ', $startDate)[0];
             $endDateOnly = explode(' ', $endDate)[0];
             
-            // Validar que las fechas no estén vacías
             if (empty($startDateOnly) || empty($endDateOnly)) {
                 return 'N/A';
             }
@@ -1066,7 +940,6 @@ class DashboardService {
             
             return $start->format('d/m') . ' al ' . $end->format('d/m');
         } catch (\Exception $e) {
-            // En caso de error, devolver un formato por defecto
             return 'N/A';
         }
     }
@@ -1081,18 +954,14 @@ class DashboardService {
      */
     public function getVatPositionSql(int $user_id, bool $currentMonth, string $db_country): array
     {
-        // Verificar si el stored procedure existe
         if (!$this->storedProcedureExists('RptIvaPosicion', $db_country)) {
             throw new \App\Exceptions\ContabiliumException('STORED_PROCEDURE_NOT_FOUND');
         }
 
-            // Lógica dinámica de fechas basada en el parámetro currentMonth
             if ($currentMonth) {
-                // Mes actual hasta ayer
                 $fechaDesde = new \DateTime('first day of this month');
                 $fechaHasta = new \DateTime('yesterday');
             } else {
-                // Mes anterior completo
                 $fechaDesde = new \DateTime('first day of last month');
                 $fechaHasta = new \DateTime('last day of last month');
             }
@@ -1156,7 +1025,7 @@ class DashboardService {
     public function getSalesByChannelSql(int $user_id, string $period, string $channelsId, string $db_country): array
     {
         try {
-            $dateRange = $this->calculateDateRangeForPeriodSql($period);
+            $dateRange = DashboardDateHelper::calculateDateRangeForPeriod($period);
             $fechaDesde = $dateRange['start'];
             $fechaHasta = $dateRange['end'];
 
@@ -1177,8 +1046,8 @@ class DashboardService {
             $integracionesMapped = [];
             if (!empty($integracionesArray)) {
                 $integracionesMapped = array_map(function($id) {
-                    if ($id == 2) return 0; // App
-                    if ($id == 3) return 1; // PDV
+                    if ($id == 2) return 0;
+                    if ($id == 3) return 1;
                     return $id;
                 }, $integracionesArray);
                 $integracionesMapped = array_values(array_filter(array_unique($integracionesMapped), function($id) {
@@ -1428,7 +1297,6 @@ class DashboardService {
      */
     public function getIntegrationsForFilter(int $user_id, string $db_country): array
     {
-        // Obtener integraciones
         $integrationsQuery = "
             SELECT 
                 i.IDIntegracion as id,
@@ -1576,7 +1444,6 @@ class DashboardService {
             $totalProducts = 0;
             $totalCombos = 0;
 
-            // Procesar resultados
             foreach ($results as $row) {
                 if ($row->Tipo === 'P') {
                     $totalProducts = (int) $row->TotalMinimunStock;
