@@ -25,6 +25,7 @@ use App\Http\Services\UserChangeTypeService;
 use App\Repositories\Mssql\CajasUsuariosAdicionalesRepository;
 use App\Domain\DTO\AccountSetupProgressDTO;
 use App\Http\Services\ClickHouseService;
+use App\Http\Helper\DashboardDateHelper;
 use DateInterval;
 use DateTime;
 use DateTimeImmutable;
@@ -104,7 +105,10 @@ class DashboardService {
         $results = $db_country == "cl" ? (float)(round($results,0)) : (float)(round($results,2));
 
         return [
-            'total' => $results
+            'total' => $results,
+            'expired' => 0,
+            'upcoming' => 0,
+            'creditBalance' => 0
         ];
 
     }
@@ -182,13 +186,10 @@ class DashboardService {
             $confUserRepository = new ConfiguracionUsuarioRepository($userId, $dbCountry);
             $currentChangeType = $confUserRepository->getChangeType();
 
-            //La unica tabla que acepta un string, es ConfiguracionUsuario
             $changeTypeString = number_format($changeTypeValue, $confUserRepository->getImportDecimals(), ',', '');
             if(is_null($currentChangeType)) {
-                //si no existe lo creo
                 $confUserRepository->createChangeType($changeTypeString);
             } else {
-                //si existe lo actualizo
                 $confUserRepository->updateChangeType($currentChangeType, $changeTypeString);
             }
             unset($changeTypeString);
@@ -340,7 +341,7 @@ class DashboardService {
         return $response;
     }
 
-    public function salesVsBuys(int $user_id, string $user_type, bool $is_additional, int $additional_id, string $db_country)
+    public function salesVsBuys(int $user_id, string $user_type, bool $is_additional, int $additional_id, string $db_country, ?string $period = null)
     {
         if ($is_additional && $user_type === "B") {
             $rol = $this->getRoles($additional_id, $db_country);
@@ -358,20 +359,41 @@ class DashboardService {
 
         $currencySymbol = MonedaBaseRepository::getSymbol($db_country, $moneda->IDMonedaBase);
 
+        $defaultPeriod = !empty($period) ? $period : 'last6Months';
+        $dateRange = DashboardDateHelper::calculateDateRangeForPeriod($defaultPeriod);
+        $startDate = $dateRange['start'];
+        $endDate = $dateRange['end'];
+
         $comprobantesRepository = new ComprobantesRepositorySql($user_id, $db_country);
         $comprasRepository      = new ComprasRepository($user_id,$db_country);
 
-        $salesIncome = $comprobantesRepository->salesVsBuys($moneda->IDMoneda);
-        $buysExpense = $comprasRepository->salesVsBuys($moneda->IDMoneda);
+        if ($defaultPeriod === 'lastWeek') {
+            $salesIncome = $comprobantesRepository->salesVsBuysDays($moneda->IDMoneda, $startDate, $endDate);
+            $buysExpense = $comprasRepository->salesVsBuysDays($moneda->IDMoneda, $startDate, $endDate);
+            $formattedSales = $comprobantesRepository->formatDaysData($salesIncome, $startDate, $endDate, $db_country);
+            $formattedBuys = $comprobantesRepository->formatDaysData($buysExpense, $startDate, $endDate, $db_country);
+        } elseif ($defaultPeriod === 'currentMonth') {
+            $startDateCurrentMonth = (new \DateTime('first day of this month'))->format('Y-m-d 00:00:00');
+            $endDateCurrentMonth = (new \DateTime('last day of this month'))->format('Y-m-d 23:59:59');
+            $salesIncome = $comprobantesRepository->salesVsBuysWeeks($moneda->IDMoneda, $startDateCurrentMonth, $endDateCurrentMonth);
+            $buysExpense = $comprasRepository->salesVsBuysWeeks($moneda->IDMoneda, $startDateCurrentMonth, $endDateCurrentMonth);
+            $formattedSales = $comprobantesRepository->formatWeeksData($salesIncome, $startDateCurrentMonth, $endDateCurrentMonth, $db_country);
+            $formattedBuys = $comprobantesRepository->formatWeeksData($buysExpense, $startDateCurrentMonth, $endDateCurrentMonth, $db_country);
+        } else {
+            $salesIncome = $comprobantesRepository->salesVsBuys($moneda->IDMoneda, $startDate, $endDate);
+            $buysExpense = $comprasRepository->salesVsBuys($moneda->IDMoneda, $startDate, $endDate);
+            $formattedSales = $comprobantesRepository->formatPeriodData($salesIncome, $startDate, $endDate, $db_country);
+            $formattedBuys = $comprobantesRepository->formatPeriodData($buysExpense, $startDate, $endDate, $db_country);
+        }
 
         return [
             [
                 'name' => "Ventas",
-                'data' => $comprobantesRepository->sixPreviusMonth($salesIncome)
+                'data' => $formattedSales
             ],
             [
                 'name' => "Compras",
-                'data' => $comprobantesRepository->sixPreviusMonth($buysExpense)
+                'data' => $formattedBuys
             ],
             [
                 'lastUpdate' => null,
@@ -551,7 +573,6 @@ class DashboardService {
 
     public function getAccountSetupProgress(int $user_id, string $user_type, string $db_country): AccountSetupProgressDTO
     {
-        // Verificar si el usuario está en período de prueba
         if (!$this->isUserInTrialPeriod($user_id, $db_country)) {
             return new AccountSetupProgressDTO(
                 showWidget: false,
@@ -562,25 +583,21 @@ class DashboardService {
 
         $progress = 0;
 
-        // Paso 1: Configurar cuenta (25%)
         $accountConfigured = $this->isAccountConfigured($user_id, $db_country);
         if ($accountConfigured) {
             $progress += 25;
         }
 
-        // Paso 2: Crear producto/servicio (25%)
         $productCreated = $this->hasProductsOrServices($user_id, $db_country);
         if ($productCreated) {
             $progress += 25;
         }
 
-        // Paso 3: Crear cliente (25%)
         $clientCreated = $this->hasCustomers($user_id, $db_country);
         if ($clientCreated) {
             $progress += 25;
         }
 
-        // Paso 4: Emitir primera factura (25%)
         $firstInvoiceEmitted = $this->hasEmittedInvoice($user_id, $db_country);
         if ($firstInvoiceEmitted) {
             $progress += 25;
@@ -600,7 +617,6 @@ class DashboardService {
 
     private function isUserInTrialPeriod(int $user_id, string $db_country): bool
     {
-        // Obtener el plan del usuario
         $user = Usuario::on($db_country)->find($user_id);
 
         if (!$user) {
@@ -615,7 +631,7 @@ class DashboardService {
         }
 
         return $currentPlan->plan->Nombre === 'Prueba' || 
-               $currentPlan->plan->IDPlan === 6; // PLAN_PRUEBA = 6
+               $currentPlan->plan->IDPlan === 6;
     }
 
     private function isAccountConfigured(int $user_id, string $db_country): bool
@@ -684,18 +700,15 @@ class DashboardService {
         ];
 
         try {
-            // Obtener el usuario para verificar si tiene débito automático
             $user = Usuario::on($db_country)->find($user_id);
             
             if (!$user || !$user->TieneDebitoAutomatico) {
                 return $result;
             }
 
-            // Obtener fecha actual
             $hoy = new DateTime();
             $hasta = env('DAYS_GRACE_DEBIT', 14);
 
-            // Verificar si la fecha actual está entre el día 2 y el día configurado
             if ($hoy->format('j') < 2 || $hoy->format('j') > $hasta) {
                 return $result;
             }
@@ -733,7 +746,6 @@ class DashboardService {
 
     private function getUltimoPlanAceptado(int $user_id, string $db_country)
     {
-        // Obtener el último plan con estado "Aceptado" (equivalente a CheckoutCommon.ObtenerUltimoPlanAceptado())
         return PlanesPagos::on($db_country)
             ->where('IDUsuario', $user_id)
             ->where('Estado', 'Aceptado')
@@ -743,7 +755,6 @@ class DashboardService {
 
     private function getPlanName(int $planId): string
     {
-        // Mapeo de IDs de plan a nombres (ajustar según los planes disponibles)
         $planNames = [
             1 => 'Basic',
             2 => 'Standard', 
@@ -755,7 +766,6 @@ class DashboardService {
 
         $planName = $planNames[$planId] ?? 'Plan' . $planId;
         
-        // Remover "New" del nombre si existe (como en el código C#)
         return str_replace('New', '', $planName);
     }
 
@@ -772,10 +782,11 @@ class DashboardService {
         $IDMoneda = $moneda->IDMoneda;
 
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
-
-        // Obtener totales
+        
         $currentMonthTotal = $comprobantes_repository->getTotalCurrentMonthUnits($IDMoneda);
+
         $previousMonthTotal = $comprobantes_repository->getTotalPreviousMonthUnits($IDMoneda);
+
         $lastYearSameMonthTotal = $comprobantes_repository->getTotalLastYearSameMonthUnits($IDMoneda);
 
         $currentMonthTotal = (float) round($currentMonthTotal, 2);
@@ -797,22 +808,26 @@ class DashboardService {
         ];
     }
 
+
     /**
      * Obtener ranking de clientes (SQL Server)
      *
      * @param int $user_id
      * @param string $db_country
      * @param int $limit
+     * @param string|null $period
      * @return array
      */
-    public function getCustomersRankingSql(int $user_id, string $db_country, int $limit = 5): array
+    public function getCustomersRankingSql(int $user_id, string $db_country, int $limit = 5, ?string $period = null): array
     {
         $comprobantes_repository = new ComprobantesRepositorySql($user_id, $db_country);
 
-        $lastWeekStart = $this->getLastWeekStart();
-        $lastWeekEnd = $this->getLastWeekEnd();
+        $defaultPeriod = !empty($period) ? $period : 'lastWeek';
+        $dateRange = DashboardDateHelper::calculateDateRangeForPeriod($defaultPeriod);
+        $startDate = $dateRange['start'];
+        $endDate = $dateRange['end'];
 
-        $rankingData = $comprobantes_repository->getCustomersRanking($lastWeekStart, $lastWeekEnd, $limit);
+        $rankingData = $comprobantes_repository->getCustomersRanking($startDate, $endDate, $limit);
 
         $formattedResult = [];
         foreach ($rankingData as $row) {
@@ -823,11 +838,11 @@ class DashboardService {
             ];
         }
 
-        $dateRange = $this->formatDateRange($lastWeekStart, $lastWeekEnd);
+        $dateRangeFormatted = $this->formatDateRange($startDate, $endDate);
 
         return [
             'items' => $formattedResult,
-            'dateRange' => $dateRange
+            'dateRange' => $dateRangeFormatted
         ];
     }
 
@@ -886,9 +901,7 @@ class DashboardService {
      */
     private function getLastWeekStart(): string
     {
-        // Obtener el lunes de esta semana
         $thisWeekMonday = new \DateTime('monday this week');
-        // Restar 7 días para obtener el lunes de la semana anterior
         $lastWeekMonday = $thisWeekMonday->modify('-7 days');
         return $lastWeekMonday->format('Y-m-d 00:00:00');
     }
@@ -900,9 +913,7 @@ class DashboardService {
      */
     private function getLastWeekEnd(): string
     {
-        // Obtener el domingo de esta semana
         $thisWeekSunday = new \DateTime('sunday this week');
-        // Restar 7 días para obtener el domingo de la semana anterior
         $lastWeekSunday = $thisWeekSunday->modify('-7 days');
         return $lastWeekSunday->format('Y-m-d 23:59:59');
     }
@@ -917,11 +928,9 @@ class DashboardService {
     private function formatDateRange(string $startDate, string $endDate): string
     {
         try {
-            // Extraer solo la fecha (sin hora) si viene con hora
             $startDateOnly = explode(' ', $startDate)[0];
             $endDateOnly = explode(' ', $endDate)[0];
             
-            // Validar que las fechas no estén vacías
             if (empty($startDateOnly) || empty($endDateOnly)) {
                 return 'N/A';
             }
@@ -931,7 +940,6 @@ class DashboardService {
             
             return $start->format('d/m') . ' al ' . $end->format('d/m');
         } catch (\Exception $e) {
-            // En caso de error, devolver un formato por defecto
             return 'N/A';
         }
     }
@@ -946,18 +954,14 @@ class DashboardService {
      */
     public function getVatPositionSql(int $user_id, bool $currentMonth, string $db_country): array
     {
-        // Verificar si el stored procedure existe
         if (!$this->storedProcedureExists('RptIvaPosicion', $db_country)) {
             throw new \App\Exceptions\ContabiliumException('STORED_PROCEDURE_NOT_FOUND');
         }
 
-            // Lógica dinámica de fechas basada en el parámetro currentMonth
             if ($currentMonth) {
-                // Mes actual hasta ayer
                 $fechaDesde = new \DateTime('first day of this month');
                 $fechaHasta = new \DateTime('yesterday');
             } else {
-                // Mes anterior completo
                 $fechaDesde = new \DateTime('first day of last month');
                 $fechaHasta = new \DateTime('last day of last month');
             }
@@ -1010,6 +1014,321 @@ class DashboardService {
     }
 
     /**
+     * Verificar si el usuario tiene el addin PDV activo
+     *
+     * @param int $userId
+     * @param string $dbCountry
+     * @return bool
+     */
+    private function hasAddinPdv(int $userId, string $dbCountry): bool
+    {
+        try {
+            $addinQuery = "
+                SELECT TOP 1
+                    a.IDAddin AS id,
+                    a.Nombre AS name
+                FROM Addins a
+                INNER JOIN UsuarioAddins ua 
+                    ON a.IDAddin = ua.IDAddin
+                WHERE 
+                    ua.IDUsuario = ?
+                    AND a.IDAddin = 23
+                    AND ua.FechaHasta > GETDATE()
+            ";
+            $addin = \DB::connection($dbCountry)->select($addinQuery, [$userId]);
+            return !empty($addin);
+        } catch (\Exception $e) {
+            \Log::warning('Error al verificar addin PDV', [
+                'userId' => $userId,
+                'dbCountry' => $dbCountry,
+                'error' => $e->getMessage()
+            ]);
+            return false;
+        }
+    }
+
+    /**
+     * Obtener ventas por canal (SQL Server) - para países distintos de Argentina
+     *
+     * @param int $user_id
+     * @param string $period
+     * @param string $channelsId
+     * @param string $db_country
+     * @return array
+     */
+    public function getSalesByChannelSql(int $user_id, string $period, string $channelsId, string $db_country): array
+    {
+        try {
+            $dateRange = DashboardDateHelper::calculateDateRangeForPeriod($period);
+            $fechaDesde = $dateRange['start'];
+            $fechaHasta = $dateRange['end'];
+
+            $isTop5Mode = ($channelsId === '1');
+            $integracionesArray = [];
+            
+            if (!empty($channelsId) && !$isTop5Mode) {
+                $integracionesArray = array_map('trim', explode(',', $channelsId));
+                $integracionesArray = array_filter($integracionesArray, function($id) {
+                    return !empty($id) && is_numeric($id);
+                });
+                $integracionesArray = array_map('intval', $integracionesArray);
+            }
+
+            $hasAddinPdv = false;
+            if ($isTop5Mode) {
+                $hasAddinPdv = $this->hasAddinPdv($user_id, $db_country);
+            } else if (!empty($integracionesArray) && in_array(3, $integracionesArray)) {
+                $hasAddinPdv = true;
+            }
+
+            $isApp = (in_array(2, $integracionesArray, true) || $isTop5Mode) ? 1 : 0;
+            $isPos = ($hasAddinPdv && (in_array(3, $integracionesArray, true) || $isTop5Mode)) ? 1 : 0;
+
+            $integracionesMapped = [];
+            if (!empty($integracionesArray)) {
+                $integracionesMapped = array_map(function($id) {
+                    if ($id == 2) return 0;
+                    if ($id == 3) return 1;
+                    return $id;
+                }, $integracionesArray);
+                $integracionesMapped = array_values(array_filter(array_unique($integracionesMapped), function($id) {
+                    return $id !== null && is_numeric($id);
+                }));
+            }
+
+            $integracionesTableVar = '';
+            if (!empty($integracionesMapped)) {
+                $integracionesValues = array_map(function($id) {
+                    return "(" . (int)$id . ")";
+                }, $integracionesMapped);
+                $integracionesTableVar = 'INSERT INTO @V_Integraciones VALUES ' . implode(', ', $integracionesValues) . ';';
+            }
+
+            $fechaDesdeEscaped = str_replace("'", "''", $fechaDesde);
+            $fechaHastaEscaped = str_replace("'", "''", $fechaHasta);
+
+            $query = "
+                SET NOCOUNT ON;
+                DECLARE @V_IDUsuario INT = " . (int)$user_id . ";
+                DECLARE @FechaDesde DATETIME = '" . $fechaDesdeEscaped . "';
+                DECLARE @FechaHasta DATETIME = '" . $fechaHastaEscaped . "';
+                DECLARE @V_IncluirApp BIT = " . (int)$isApp . ";
+                DECLARE @V_IncluirPDV BIT = " . (int)$isPos . ";
+                DECLARE @V_Integraciones TABLE (IDIntegracion BIGINT);
+                
+                {$integracionesTableVar}
+                
+                ;WITH Datos AS (
+                    SELECT
+                        c.IDComprobante,
+                        c.Tipo,
+                        c.IDMoneda,
+                        c.TipoDeCambio,
+                        CASE
+                            WHEN @V_IncluirPDV = 1 AND c.IDOrigenPos = 1 THEN 1
+                            WHEN @V_IncluirApp = 1 AND c.IDIntegracion IS NULL THEN 0
+                            ELSE ISNULL(c.IDIntegracion, 0)
+                        END AS IDIntegracion,
+                        CASE WHEN @V_IncluirApp = 1 AND c.IDIntegracion IS NULL THEN 1 ELSE 0 END AS EsApp,
+                        CASE WHEN @V_IncluirPDV = 1 AND c.IDOrigenPos = 1 THEN 1 ELSE 0 END AS EsPos,
+                        dbo.ObtenerImporteTotalMonedaDelRpt(
+                            @V_IDUsuario,
+                            CASE 
+                                WHEN LEFT(c.Tipo, 2) <> 'NC'
+                                    THEN CAST((cd.PrecioUnitario * (1 - (ISNULL(cd.Bonificacion, 0) / 100))) * cd.Cantidad AS DECIMAL(18,10))
+                                ELSE CAST((cd.PrecioUnitario * (1 - (ISNULL(cd.Bonificacion, 0) / 100))) * cd.Cantidad AS DECIMAL(18,10)) * -1
+                            END,
+                            c.TipoDeCambio,
+                            m.IDMoneda,
+                            c.IDMoneda,
+                            m.IDMoneda
+                        ) *
+                        CASE WHEN c.Tipo IN ('NCA','NCB','NCC','NCT','NCE','NCM') THEN -1 ELSE 1 END
+                        AS ImporteTotalBruto
+                    FROM Comprobantes c
+                    INNER JOIN Monedas m ON m.IDUsuario = c.IDUsuario AND m.PorDefecto = 1
+                    LEFT JOIN OrigenPos o ON o.ID = c.IDOrigenPos
+                    LEFT JOIN ComprobantesDetalle cd ON cd.IDComprobante = c.IDComprobante
+                    WHERE
+                        c.IDUsuario = @V_IDUsuario
+                        AND c.FechaAlta < GETDATE()
+                        AND c.FechaComprobante BETWEEN @FechaDesde AND @FechaHasta
+                        AND (
+                            NOT EXISTS(SELECT 1 FROM @V_Integraciones)
+                            OR EXISTS (
+                                SELECT 1
+                                FROM @V_Integraciones v
+                                WHERE v.IDIntegracion =
+                                    CASE
+                                        WHEN @V_IncluirPDV = 1 AND c.IDOrigenPos = 1 THEN 1
+                                        WHEN @V_IncluirApp = 1 AND c.IDIntegracion IS NULL THEN 0
+                                        ELSE ISNULL(c.IDIntegracion, 0)
+                                    END
+                            )
+                        )
+                )
+                , Parametros AS (
+                    SELECT
+                        IDIntegracion,
+                        MAX(CASE WHEN Clave = 'Email' THEN Valor END) AS Email,
+                        MAX(CASE WHEN Clave = 'AccountName' THEN Valor END) AS AccountName,
+                        MAX(CASE WHEN Clave = 'Nickname' THEN Valor END) AS Nickname
+                    FROM ParametrosIntegracion
+                    WHERE IDIntegracion IN (
+                        SELECT DISTINCT IDIntegracion
+                        FROM Integraciones
+                        WHERE IDUsuario = @V_IDUsuario
+                    )
+                    GROUP BY IDIntegracion
+                )
+                , IntegracionesFiltradas AS (
+                    SELECT i.IDIntegracion, i.Tipo
+                    FROM Integraciones i
+                    WHERE
+                        i.IDUsuario = @V_IDUsuario
+                        AND (
+                            NOT EXISTS(SELECT 1 FROM @V_Integraciones)
+                            OR EXISTS(SELECT 1 FROM @V_Integraciones v WHERE v.IDIntegracion = i.IDIntegracion)
+                        )
+                        AND i.FechaEliminacion IS NULL
+                    UNION ALL
+                    SELECT 0, 'App' WHERE @V_IncluirApp = 1
+                    UNION ALL
+                    SELECT 1, 'PDV' WHERE @V_IncluirPDV = 1
+                )
+                SELECT
+                    i.Tipo,
+                    CASE
+                        WHEN i.Tipo = 'PDV' THEN 'Punto de venta'
+                        WHEN i.Tipo = 'App' THEN 'Web'
+                        ELSE LTRIM(RTRIM(ISNULL(p.Nickname, '')))
+                    END AS Nickname,
+                    LTRIM(RTRIM(ISNULL(p.Email, ''))) AS Email,
+                    LTRIM(RTRIM(ISNULL(p.AccountName, ''))) AS AccountName,
+                    t.ImporteTotalBruto,
+                    i.IDIntegracion
+                FROM IntegracionesFiltradas i
+                LEFT JOIN (
+                    SELECT
+                        d.IDIntegracion,
+                        SUM(ISNULL(d.ImporteTotalBruto, 0)) AS ImporteTotalBruto
+                    FROM Datos d
+                    GROUP BY d.IDIntegracion
+                ) t
+                    ON t.IDIntegracion = i.IDIntegracion
+                LEFT JOIN Parametros p 
+                    ON p.IDIntegracion = i.IDIntegracion
+                ORDER BY ISNULL(t.ImporteTotalBruto, 0) DESC
+                OFFSET 0 ROWS FETCH NEXT 5 ROWS ONLY;
+            ";
+
+            try {
+                $pdo = \DB::connection($db_country)->getPdo();
+                $pdo->setAttribute(\PDO::ATTR_EMULATE_PREPARES, true);
+                
+                $stmt = $pdo->prepare($query);
+                $stmt->execute();
+                
+                $results = [];
+                do {
+                    $rows = $stmt->fetchAll(\PDO::FETCH_OBJ);
+                    if (!empty($rows) && isset($rows[0]) && (property_exists($rows[0], 'Tipo') || property_exists($rows[0], 'IDIntegracion'))) {
+                        $results = $rows;
+                    }
+                } while ($stmt->nextRowset());
+                
+                if (empty($results)) {
+                    $stmt->execute();
+                    $allRows = $stmt->fetchAll(\PDO::FETCH_OBJ);
+                    foreach ($allRows as $row) {
+                        if (property_exists($row, 'Tipo') || property_exists($row, 'IDIntegracion')) {
+                            $results[] = $row;
+                        }
+                    }
+                }
+            } catch (\PDOException $e) {
+                try {
+                    \DB::connection($db_country)->unprepared($query);
+                    
+                    $pdo = \DB::connection($db_country)->getPdo();
+                    $pdo->setAttribute(\PDO::ATTR_EMULATE_PREPARES, true);
+                    $stmt = $pdo->query($query);
+                    $results = $stmt->fetchAll(\PDO::FETCH_OBJ);
+                } catch (\Exception $e2) {
+                    throw new \App\Exceptions\ContabiliumException('INTERNAL_CODE_ERROR');
+                }
+            } catch (\Exception $e) {
+                throw new \App\Exceptions\ContabiliumException('INTERNAL_CODE_ERROR');
+            }
+
+            $items = [];
+            $total = 0;
+            
+            foreach ($results as $row) {
+                $idIntegracion = (int)($row->IDIntegracion ?? 0);
+                $importeTotalNeto = (float)($row->ImporteTotalBruto ?? 0);
+                
+                $tipo = trim($row->Tipo ?? '');
+                
+                if (!$hasAddinPdv && ($tipo === 'PDV' || $idIntegracion === 1)) {
+                    continue;
+                }
+                
+                $email = trim($row->Email ?? '');
+                $nickname = trim($row->Nickname ?? '');
+                $accountName = trim($row->AccountName ?? '');
+                
+                if ($tipo === 'App' || $idIntegracion === 0) {
+                    $name = 'App - Web';
+                } elseif ($tipo === 'PDV' || $idIntegracion === 1) {
+                    $name = 'PDV - Punto de venta';
+                } else {
+                    $name = "#{$idIntegracion}";
+                    
+                    if (!empty($email)) {
+                        $name .= " - {$email}";
+                    }
+                    
+                    $nameOrAccount = !empty($nickname) ? $nickname : $accountName;
+                    if (!empty($nameOrAccount)) {
+                        $name .= " {$nameOrAccount}";
+                    }
+                }
+
+                if (!$isTop5Mode && !empty($integracionesArray)) {
+                    $shouldInclude = ($idIntegracion === 0 && in_array(2, $integracionesArray)) 
+                        || ($idIntegracion === 1 && in_array(3, $integracionesArray))
+                        || ($idIntegracion !== 0 && $idIntegracion !== 1 && in_array($idIntegracion, $integracionesArray));
+                    if (!$shouldInclude) continue;
+                }
+
+                $items[] = [
+                    'id' => $idIntegracion,
+                    'name' => $name,
+                    'total' => round($importeTotalNeto, 2)
+                ];
+                $total += $importeTotalNeto;
+            }
+
+            $total = round($total, 2);
+            array_walk($items, function(&$item) use ($total) {
+                $item['percent'] = round($total > 0 ? ($item['total'] / $total) * 100 : 0, 2);
+            });
+            usort($items, fn($a, $b) => $b['total'] <=> $a['total']);
+
+            if ($isTop5Mode) {
+                $items = array_slice($items, 0, 5);
+            }
+
+            return ['items' => $items, 'total' => $total];
+        } catch (\App\Exceptions\ContabiliumException $e) {
+            throw $e;
+        } catch (\Exception $e) {
+            throw new \App\Exceptions\ContabiliumException('INTERNAL_CODE_ERROR');
+        }
+    }
+
+    /**
      * Verificar si un stored procedure existe en la base de datos
      *
      * @param string $procedureName
@@ -1026,6 +1345,183 @@ class DashboardService {
             return isset($result[0]) && $result[0]->count > 0;
         } catch (\Exception $e) {
             return false;
+        }
+    }
+
+    /**
+     * Obtener integraciones para el filtro del dashboard (SQL Server)
+     *
+     * @param int $user_id
+     * @param string $db_country
+     * @return array
+     */
+    public function getIntegrationsForFilter(int $user_id, string $db_country): array
+    {
+        $integrationsQuery = "
+            SELECT 
+                i.IDIntegracion as id,
+                i.Tipo as type,
+                MAX(CASE WHEN LOWER(LTRIM(RTRIM(pi1.Clave))) = 'email' THEN pi1.Valor END) AS email,
+                MAX(CASE WHEN LOWER(LTRIM(RTRIM(pi1.Clave))) = 'nickname' THEN pi1.Valor END) AS nickname,
+                MAX(CASE WHEN LOWER(LTRIM(RTRIM(pi1.Clave))) IN ('accountname', 'account name') THEN pi1.Valor END) AS accountName
+            FROM Integraciones i
+            INNER JOIN ParametrosIntegracion pi1 
+                ON i.IDIntegracion = pi1.IDIntegracion
+            WHERE 
+                i.IDUsuario = ?
+                AND i.FechaEliminacion IS NULL
+            GROUP BY 
+                i.IDIntegracion,
+                i.Tipo
+        ";
+
+        $integrations = \DB::connection($db_country)->select($integrationsQuery, [$user_id]);
+
+        $channels = [];
+        foreach ($integrations as $integration) {
+            $idIntegracion = (int)($integration->id ?? 0);
+            $tipo = trim($integration->type ?? '');
+            $email = trim($integration->email ?? '');
+            $nickname = trim($integration->nickname ?? '');
+            $accountName = trim($integration->accountName ?? '');
+            
+            if ($tipo === 'App' || $idIntegracion === 0) {
+                $name = 'App - Web';
+            } elseif ($tipo === 'PDV' || $idIntegracion === 1) {
+                $name = 'PDV - Punto de venta';
+            } else {
+                $name = "#{$idIntegracion}";
+                
+                if (!empty($email)) {
+                    $name .= " - {$email}";
+                } else {
+                    $name .= " -";
+                }
+                
+                $nameOrAccount = !empty($nickname) ? $nickname : $accountName;
+                if (!empty($nameOrAccount)) {
+                    $name .= " {$nameOrAccount}";
+                }
+            }
+
+            $channels[] = [
+                'id' => $idIntegracion,
+                'name' => $name,
+            ];
+        }
+
+        return $channels;
+    }
+
+    /**
+     * Obtener canales de ventas para el filtro del dashboard
+     *
+     * @param int $user_id
+     * @param string $db_country
+     * @return array
+     */
+    public function getSalesChannelFilter(int $user_id, string $db_country): array
+    {
+        $channels = [];
+
+        $channels[] = [
+            'id' => 1,
+            'name' => 'Predeterminado - Top 5 de ventas',
+        ];
+
+        $integrations = $this->getIntegrationsForFilter($user_id, $db_country);
+        $channels = array_merge($channels, $integrations);
+
+        $addinQuery = "
+            SELECT TOP 1
+                a.IDAddin AS id,
+                a.Nombre AS name
+            FROM Addins a
+            INNER JOIN UsuarioAddins ua 
+                ON a.IDAddin = ua.IDAddin
+            WHERE 
+                ua.IDUsuario = ?
+                AND a.IDAddin = 23
+                AND ua.FechaHasta > GETDATE()
+        ";
+
+        $addin = \DB::connection($db_country)->select($addinQuery, [$user_id]);
+
+        if (!empty($addin)) {
+            $channels[] = [
+                'id' => 3,
+                'name' => 'PDV - Punto de venta'
+            ];
+        }
+
+        $channels[] = [
+            'id' => 2,
+            'name' => 'App - Web',
+        ];
+
+        return $channels;
+    }
+
+    /**
+     * Obtener stock mínimo (SQL Server) - para países distintos de Argentina
+     *
+     * @param int $user_id
+     * @param string $db_country
+     * @return array
+     */
+    public function getMinimumStockSql(int $user_id, string $db_country): array
+    {
+        try {
+            $query = "
+                SELECT
+                    Tipo,
+                    COUNT(*) AS TotalProducts,
+                    SUM(CASE WHEN StockDisponible <= StockMinimo THEN 1 ELSE 0 END) AS TotalMinimunStock
+                FROM
+                (
+                    SELECT
+                        c.Tipo,
+                        c.Codigo,
+                        c.Nombre,
+                        s.Stock,
+                        (s.Stock - ISNULL(s.Reserva, 0)) AS StockDisponible,
+                        s.StockMinimo
+                    FROM Conceptos AS c
+                    INNER JOIN StockConceptos AS s
+                        ON s.IDConcepto = c.IDConcepto
+                    WHERE 
+                        c.IDUsuario = ?
+                        AND c.Tipo IN ('P', 'C')
+                        AND s.StockMinimo > 0
+                        AND c.Estado = 'A'
+                ) AS sub
+                GROUP BY Tipo
+                ORDER BY Tipo ASC;
+            ";
+
+            $results = \DB::connection($db_country)->select($query, [$user_id]);
+
+            $totalProducts = 0;
+            $totalCombos = 0;
+
+            foreach ($results as $row) {
+                if ($row->Tipo === 'P') {
+                    $totalProducts = (int) $row->TotalMinimunStock;
+                } elseif ($row->Tipo === 'C') {
+                    $totalCombos = (int) $row->TotalMinimunStock;
+                }
+            }
+
+            return [
+                'totalProducts' => $totalProducts,
+                'totalCombos' => $totalCombos
+            ];
+        } catch (\Exception $e) {
+            \Log::error('Error en getMinimumStockSql: ' . $e->getMessage(), [
+                'user_id' => $user_id,
+                'db_country' => $db_country
+            ]);
+            throw new \App\Exceptions\ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
 
