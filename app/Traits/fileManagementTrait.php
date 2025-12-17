@@ -19,7 +19,7 @@ trait fileManagementTrait{
         $url = $this->getUrl($type);
 
         $logoUrl = $url . '/files/usuarios/' . $idUserLogo;
-
+        logger()->info($logoUrl);
         return $this->SanitizeUrlApi($logoUrl, $country, $type);
     }
 
