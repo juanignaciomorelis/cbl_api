@@ -3,7 +3,6 @@
 namespace App\Traits;
 
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Request;
 use Illuminate\Support\Str;
 
@@ -33,33 +32,8 @@ trait fileManagementTrait{
      * file: //ruta del archivo (path o url)
      */
     public function fileToBase64($fileType, $params, $file) {
-        // Check if it's a URL or a local file
-        if (filter_var($file, FILTER_VALIDATE_URL)) {
-            // It's a URL - use HTTP client to download
-            try {
-                $response = Http::timeout(10)->get($file);
-
-                if ($response->successful()) {
-                    $content = $response->body();
-                    return 'data:' . $fileType . '/' . $params . ';base64,' . base64_encode($content);
-                }
-
-                // If failed, return empty data URL
-                return 'data:' . $fileType . '/' . $params . ';base64,';
-            } catch (\Exception $e) {
-                // Log error and return empty data URL
-                Log::error('Error downloading image from URL: ' . $file . ' - ' . $e->getMessage());
-                return 'data:' . $fileType . '/' . $params . ';base64,';
-            }
-        }
-
-        // It's a local file - use file_get_contents
-        if (file_exists($file)) {
-            return 'data:' . $fileType . '/' . $params . ';base64,' . base64_encode(file_get_contents($file));
-        }
-
-        // File doesn't exist
-        return 'data:' . $fileType . '/' . $params . ';base64,';
+        return 'data:' . $fileType . '/' . $params . ';base64,' . base64_encode(file_get_contents($file));
+        $imageBase64 = "data:image/png;base64," . base64_encode(file_get_contents($imagePath));
     }
 
     public function getFileBudgetTemplatePersonalized($last, $templateNombre, $country){
@@ -105,21 +79,13 @@ trait fileManagementTrait{
         return $fileName;
     }
 
-    private function getUrl($type): string
-    {
-        if (!$type) {
-            return config('app.prod_url');
-        }
+    private function getUrl($type){
+        if ($type)
+            $url = (env('APP_ENV') == 'local') ? Request::root() : config('app.prod_url');
+        else
+            $url = config('app.prod_url');
 
-        if (env('APP_ENV') === 'local') {
-            $url = Request::root();
-            if ($type == 'pdf') {
-                $url = str_replace('-api', '', $url);
-            }
-            return $url;
-        }
-
-        return config('app.prod_url');
+        return $url;
     }
 
     private function SanitizeUrlApi($url, $country, $type = null){
