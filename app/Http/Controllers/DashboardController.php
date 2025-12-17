@@ -7,6 +7,12 @@ use App\Http\Services\JwtService;
 use App\Http\Services\DashboardService;
 use App\Http\Requests\ReadNotificationRequest;
 use App\Http\Requests\ChangeTypeRequest;
+use App\Http\Requests\DashboardConfigurationRequest;
+use App\Models\DashboardConfiguration;
+use App\Models\PlanConfiguration;
+use App\Models\Usuario;
+use App\Enums\Plans;
+use App\Exceptions\ContabiliumException;
 
 class DashboardController extends Controller
 {
@@ -53,6 +59,13 @@ class DashboardController extends Controller
         $dashboard_service = new DashboardService();
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
+
+        if (isset($jwt_decode->plan_id) && (
+            $jwt_decode->plan_id == Plans::Freemium->value || 
+            $jwt_decode->plan_id == Plans::Basic->value || 
+            $jwt_decode->plan_id == Plans::BasicNew->value)) {
+            throw new ContabiliumException('USER_PLAN_NOT_ALLOWED');
+        }
 
         $savingBanks = ['savingBanks' => $dashboard_service->getSavingBanks(
             $jwt_decode->userId,
@@ -227,6 +240,541 @@ class DashboardController extends Controller
         );
 
         return $showNotifications;
+    }
+
+    public function getAccountSetupProgress(Request $request) {
+        $dashboardService = new DashboardService();
+        $jwtService = $this->mockJwtService();
+        $jwtDecode = $jwtService->decode($request->header('Authorization'));
+
+        $setupProgress = $dashboardService->getAccountSetupProgress(
+            $jwtDecode->userId,
+            $jwtDecode->user_type,
+            $jwtDecode->country
+        );
+
+        return response()->json($setupProgress->toArray(), 200);
+    }
+
+    public function getPendingPaymentModal(Request $request) {
+        $dashboardService = new DashboardService();
+        $jwtService = $this->mockJwtService();
+        $jwtDecode = $jwtService->decode($request->header('Authorization'));
+
+        $modalData = $dashboardService->getPendingPaymentModal(
+            $jwtDecode->userId,
+            $jwtDecode->country
+        );
+
+        return response()->json($modalData, 200);
+    }
+
+    /**
+     * Obtiene la configuración del dashboard para un usuario
+     *
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getConfiguration(Request $request) {
+        $jwtService = $this->mockJwtService();
+        $jwtDecode = $jwtService->decode($request->header('Authorization'));
+
+        $userId = (int) $jwtDecode->userId;
+        $parentId = isset($jwtDecode->parent_id) ? (int) $jwtDecode->parent_id : null;
+        $country = $jwtDecode->country ?? 'ar';
+        $userType = $jwtDecode->user_type ?? null;
+        $additionalId = isset($jwtDecode->additional_id) ? (int) $jwtDecode->additional_id : null;
+
+        $model = DashboardConfiguration::forCountry($country);
+        
+        if ($userType === "A" && $additionalId !== null) {
+            $configuration = $model->where('userId', $userId)
+                ->where('additionalId', $additionalId)
+                ->first();
+        } else {
+            $configuration = $model->where('userId', $userId)
+                ->whereNull('additionalId')
+                ->first();
+        }
+
+        $planId = isset($jwtDecode->plan_id) ? (int) $jwtDecode->plan_id : null;
+
+        $storedPlanId = isset($configuration->planId) ? (int) $configuration->planId : null;
+        $planChanged = $planId !== null && $storedPlanId !== null && $planId !== $storedPlanId;
+
+        if (!$configuration || $planChanged) {
+            $condicionIva = $this->getUserCondicionIva($userId, $country);
+            
+            $defaultConfiguration = $this->getDefaultConfiguration($planId, $country, $condicionIva);
+            
+            $canSaveConfig = false;
+            if ($planId !== null) {
+                try {
+                    $planConfig = PlanConfiguration::forCountry($country)
+                        ->where('planId', $planId)
+                        ->first();
+                    
+                    if ($planConfig && isset($planConfig->canSaveConfiguration)) {
+                        $canSaveConfig = (bool) $planConfig->canSaveConfiguration;
+                    } else {
+                        $canSaveConfig = $this->canSaveConfiguration($planId);
+                    }
+                } catch (\Exception $e) {
+                    $canSaveConfig = $this->canSaveConfiguration($planId);
+                }
+            }
+            
+            if (!$configuration) {
+                $collectionName = 'users-' . strtolower($country);
+                $configuration = new DashboardConfiguration();
+                $configuration->setTable($collectionName);
+                
+                if ($userType === "A" && $additionalId !== null) {
+                    $configuration->userId = $userId;
+                    $configuration->userType = "A";
+                    $configuration->additionalId = $additionalId;
+                    $configuration->parentId = $parentId;
+                } else {
+                    $configuration->userId = $userId;
+                    if ($parentId !== null) {
+                        $configuration->parentId = $parentId;
+                    }
+                }
+        }
+
+            if ($planId !== null) {
+                $configuration->planId = $planId;
+            }
+            $configuration->canSaveConfiguration = $canSaveConfig;
+            $configuration->configuration = $defaultConfiguration;
+            $configuration->save();
+                }
+                
+        $processedConfiguration = $this->processConfigurationForResponse($configuration->configuration ?? []);
+        $processedConfiguration = $this->sortWidgetsByPlanRestriction($processedConfiguration);
+        
+        $responseData = [
+            'configuration' => $processedConfiguration
+        ];
+        
+        if (isset($configuration->parentId) && $configuration->parentId !== null) {
+            $responseData['parentId'] = $configuration->parentId;
+        }
+        
+        if (isset($configuration->canSaveConfiguration)) {
+            $responseData['canSaveConfiguration'] = (bool) $configuration->canSaveConfiguration;
+        }
+        
+        return response()->json($responseData, 200);
+    }
+
+    /**
+     * Guarda o actualiza la configuración del dashboard para un usuario
+     *
+     * @param DashboardConfigurationRequest $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function saveConfiguration(DashboardConfigurationRequest $request) {
+        try {
+            $jwtService = $this->mockJwtService();
+            $jwtDecode = $jwtService->decode($request->header('Authorization'));
+
+            $userId = (int) $jwtDecode->userId;
+            $parentId = isset($jwtDecode->parent_id) ? (int) $jwtDecode->parent_id : null;
+            $country = $jwtDecode->country ?? 'ar';
+            $planId = isset($jwtDecode->plan_id) ? (int) $jwtDecode->plan_id : null;
+            $userType = $jwtDecode->user_type ?? null;
+            $additionalId = isset($jwtDecode->additional_id) ? (int) $jwtDecode->additional_id : null;
+
+        $planConfig = null;
+        if ($planId !== null) {
+            try {
+                $planConfig = PlanConfiguration::forCountry($country)
+                    ->where('planId', $planId)
+                    ->first();
+            } catch (\Exception $e) {
+                \Log::warning('Error al obtener configuración del plan para validación', [
+                    'planId' => $planId,
+                    'country' => $country,
+                    'error' => $e->getMessage()
+                ]);
+            }
+        }
+
+        $canSaveConfig = false;
+        if ($planConfig && isset($planConfig->canSaveConfiguration)) {
+            $canSaveConfig = (bool) $planConfig->canSaveConfiguration;
+        } else {
+            $canSaveConfig = $this->canSaveConfiguration($planId);
+        }
+
+        if ($planId === null || !$canSaveConfig) {
+            throw new ContabiliumException('DASHBOARD_CONFIG_SAVE_NOT_ALLOWED');
+        }
+
+        $condicionIva = $this->getUserCondicionIva($userId, $country);
+        
+        $resetDashboard = $request->input('resetDashboard', false);
+        if ($resetDashboard === true || $resetDashboard === '1' || $resetDashboard === 1) {
+            $configurationData = $this->getDefaultConfiguration($planId, $country, $condicionIva);
+        } else {
+            $planWidgetsMap = [];
+            if ($planConfig && isset($planConfig->widgets) && is_array($planConfig->widgets)) {
+                foreach ($planConfig->widgets as $planWidget) {
+                    $planWidgetsMap[$planWidget['widgetName'] ?? ''] = $planWidget;
+                }
+            }
+
+            $configurationData = [];
+            foreach ($request->input('configuration', []) as $widget) {
+                $widgetName = $widget['widgetName'] ?? '';
+                
+                $planWidget = $planWidgetsMap[$widgetName] ?? null;
+                $isRestricted = $planWidget && isset($planWidget['planRestricted']) && $planWidget['planRestricted'] === true;
+                
+                $widgetData = [
+                    'widgetName' => $widgetName
+                ];
+                
+                if (isset($widget['filters']) && is_array($widget['filters']) && !empty($widget['filters'])) {
+                    $widgetData['filters'] = $widget['filters'];
+                }
+                
+                if (isset($widget['grid']) && is_array($widget['grid']) && !empty($widget['grid'])) {
+                    $gridData = [];
+                    if (isset($widget['grid']['row'])) {
+                        $gridData['row'] = (int) $widget['grid']['row'];
+                    }
+                    if (isset($widget['grid']['col'])) {
+                        $gridData['col'] = (int) $widget['grid']['col'];
+                    }
+                    if (isset($widget['grid']['colSpan'])) {
+                        $gridData['colSpan'] = (int) $widget['grid']['colSpan'];
+                    }
+                    if (isset($widget['grid']['rowSpan'])) {
+                        $gridData['rowSpan'] = (int) $widget['grid']['rowSpan'];
+                    }
+                    
+                    if (!empty($gridData)) {
+                        $widgetData['grid'] = $gridData;
+                    }
+                }
+                
+                $widgetData['planRestricted'] = isset($widget['planRestricted']) ? (bool) $widget['planRestricted'] : ($planWidget['planRestricted'] ?? false);
+                
+                if ($widgetData['planRestricted'] === true) {
+                    $widgetData['isVisible'] = false;
+                } else {
+                    $widgetData['isVisible'] = isset($widget['isVisible']) ? (bool) $widget['isVisible'] : ($planWidget['isVisible'] ?? false);
+                }
+                
+                $configurationData[] = $widgetData;
+            }
+        }
+
+        $collectionName = 'users-' . strtolower($country);
+        $query = DashboardConfiguration::forCountry($country);
+        
+        if ($userType === "A" && $additionalId !== null) {
+            $existingConfig = $query->where('userId', $userId)
+                ->where('additionalId', $additionalId)
+                ->first();
+        } else {
+            $existingConfig = $query->where('userId', $userId)
+                ->whereNull('additionalId')
+                ->first();
+        }
+
+        if ($existingConfig) {
+            $existingConfig->setTable($collectionName);
+            
+            if ($userType === "A" && $additionalId !== null) {
+                $existingConfig->userId = $userId;
+                $existingConfig->userType = "A";
+                $existingConfig->additionalId = $additionalId;
+                $existingConfig->parentId = $userId;
+            } else {
+                if ($parentId !== null) {
+                    $existingConfig->parentId = $parentId;
+                } else {
+                    if (isset($existingConfig->parentId)) {
+                        $existingConfig->unset('parentId');
+                    }
+                }
+            }
+            
+            $existingConfig->configuration = $configurationData;
+            $existingConfig->canSaveConfiguration = $canSaveConfig;
+            if ($planId !== null) {
+                $existingConfig->planId = $planId;
+            }
+            
+            $saved = $existingConfig->save();
+        } else {
+            $dashboardConfig = new DashboardConfiguration();
+            $dashboardConfig->setTable($collectionName);
+            
+            if ($userType === "A" && $additionalId !== null) {
+                $dashboardConfig->userId = $userId;
+                $dashboardConfig->userType = "A";
+                $dashboardConfig->additionalId = $additionalId;
+                $dashboardConfig->parentId = $userId;
+            } else {
+                $dashboardConfig->userId = $userId;
+                if ($parentId !== null) {
+                    $dashboardConfig->parentId = $parentId;
+                }
+            }
+            
+            $dashboardConfig->configuration = $configurationData;
+            $dashboardConfig->canSaveConfiguration = $canSaveConfig;
+            if ($planId !== null) {
+                $dashboardConfig->planId = $planId;
+            }
+            
+            $saved = $dashboardConfig->save();
+        }
+
+            if (!$saved) {
+                return response()->json(['error' => 'Error saving configuration'], 500);
+            }
+
+            $query = DashboardConfiguration::forCountry($country);
+            
+            if ($userType === "A" && $additionalId !== null) {
+                $savedConfig = $query->where('userId', $userId)
+                    ->where('additionalId', $additionalId)
+                    ->first();
+            } else {
+                $savedConfig = $query->where('userId', $userId)
+                    ->whereNull('additionalId')
+                    ->first();
+            }
+
+            if (!$savedConfig) {
+                return response()->json(['error' => 'Configuration saved but not found'], 500);
+            }
+
+            return response(null, 200);
+        } catch (\Exception $e) {
+            return response()->json([
+                'error' => 'Error saving configuration',
+                'message' => $e->getMessage()
+            ], 500);
+        }
+    }
+    
+    /**
+     * Obtiene los canales de ventas para el filtro del dashboard
+     *
+     * @param Request $request
+     * @return \Illuminate\Http\JsonResponse
+     */
+    public function getSalesChannelFilter(Request $request)
+    {
+        $clickHouse_service = app(\App\Http\Services\ClickHouseService::class);
+        $jwt_service = $this->mockJwtService();
+        $jwt_decode = $jwt_service->decode($request->header('Authorization'));
+
+        $channels = $clickHouse_service->getSalesChannelFilter(
+            $jwt_decode->userId,
+            $jwt_decode->country ?? 'ar'
+        );
+
+        return response()->json($channels, 200);
+    }
+
+    /**
+     * Obtiene la CondicionIva del usuario desde la base de datos
+     *
+     * @param int $userId
+     * @param string $country
+     * @return string|null
+     */
+    private function getUserCondicionIva(int $userId, string $country): ?string
+    {
+        try {
+            $user = Usuario::on($country)->where('IDUsuario', $userId)->first();
+            return $user ? $user->CondicionIva : null;
+        } catch (\Exception $e) {
+            \Log::warning('Error al obtener CondicionIva del usuario', [
+                'userId' => $userId,
+                'country' => $country,
+                'error' => $e->getMessage()
+            ]);
+            return null;
+        }
+    }
+
+    /**
+     * Retorna la configuración por defecto de widgets según el plan desde MongoDB
+     *
+     * @param int|null $planId
+     * @param string $country
+     * @param string|null $condicionIva
+     * @return array
+     */
+    private function getDefaultConfiguration(?int $planId = null, string $country = 'ar', ?string $condicionIva = null)
+    {
+        if ($planId === null) {
+            return [];
+        }
+
+        try {
+            $planConfig = PlanConfiguration::forCountry($country)
+                ->where('planId', $planId)
+                ->first();
+
+            if ($planConfig && isset($planConfig->widgets) && is_array($planConfig->widgets)) {
+                // Convertir la configuración de MongoDB al formato esperado
+                $widgets = [];
+                foreach ($planConfig->widgets as $widget) {
+                    $widgetData = [
+                        'widgetName' => $widget['widgetName'] ?? '',
+                        'isVisible' => $widget['isVisible'] ?? false,
+                        'planRestricted' => $widget['planRestricted'] ?? false,
+        ];
+        
+                    if (isset($widget['grid']) && is_array($widget['grid'])) {
+                        $widgetData['grid'] = $widget['grid'];
+                }
+
+                    if (isset($widget['filters']) && is_array($widget['filters']) && !empty($widget['filters'])) {
+                        $widgetData['filters'] = $widget['filters'];
+                    }
+
+                    if (($widgetData['widgetName'] ?? '') === 'vatPosition') {
+                        if ($country === 'ar' && in_array(strtoupper($condicionIva ?? ''), ['MO', 'EX'])) {
+                            $widgetData['isVisible'] = false;
+                        } elseif (in_array($country, ['cl', 'uy', 'py']) && strtoupper($condicionIva ?? '') === 'PEQUY') {
+                            $widgetData['isVisible'] = false;
+                        }
+                    }
+
+                    if (($widgetData['widgetName'] ?? '') === 'customerRanking') {
+                        if (
+                        in_array(strtoupper($condicionIva ?? ''), ['MO', 'EX', 'PEQUY'])
+                        && (
+                            $planId == Plans::Basic->value ||
+                            $planId == Plans::BasicNew->value ||
+                            $planId == Plans::Freemium->value
+                            )
+                        ) {
+                            $widgetData['grid'] = [
+                                'row' => 0,
+                                'col' => 8,
+                                'colSpan' => 4,
+                                'rowSpan' => 2
+                            ];
+                        }
+                    }
+                    
+                    $widgets[] = $widgetData;
+                }
+
+                return $widgets;
+            }
+        } catch (\Exception $e) {
+            // Log del error pero continuar con fallback
+            \Log::warning('Error al obtener configuración del plan desde MongoDB', [
+                'planId' => $planId,
+                'country' => $country,
+                'error' => $e->getMessage()
+            ]);
+        }
+
+        // Fallback: retornar configuración vacía si no se encuentra el plan
+        // Esto permite que el sistema continúe funcionando aunque no exista el plan en MongoDB
+        return [];
+    }
+    
+    /**
+     * Procesa la configuración de widgets para la respuesta, removiendo filters vacíos
+     *
+     * @param array $configuration
+     * @return array
+     */
+    private function processConfigurationForResponse(array $configuration): array
+    {
+        $processedConfiguration = [];
+        
+        if (empty($configuration)) {
+            return $processedConfiguration;
+        }
+        
+        foreach ($configuration as $widget) {
+            $processedWidget = [
+                'widgetName' => $widget['widgetName'] ?? ''
+            ];
+            
+            if (isset($widget['grid'])) {
+                $processedWidget['grid'] = $widget['grid'];
+    }
+    
+            // Solo incluir filters si existen y no están vacíos
+            if (isset($widget['filters']) && is_array($widget['filters']) && !empty($widget['filters'])) {
+                $processedWidget['filters'] = $widget['filters'];
+    }
+    
+            // Agregar isVisible y planRestricted
+            $processedWidget['isVisible'] = $widget['isVisible'] ?? false;
+            $processedWidget['planRestricted'] = $widget['planRestricted'] ?? false;
+            
+            $processedConfiguration[] = $processedWidget;
+        }
+        
+        return $processedConfiguration;
+    }
+
+    /**
+     * Reordena los widgets colocando los planRestricted al final
+     *
+     * @param array $widgets
+     * @return array
+     */
+    private function sortWidgetsByPlanRestriction(array $widgets): array
+    {
+        if (empty($widgets)) {
+            return $widgets;
+        }
+
+        $unrestrictedWidgets = [];
+        $restrictedWidgets = [];
+
+        foreach ($widgets as $widget) {
+            $isRestricted = (bool)($widget['planRestricted'] ?? false);
+            if ($isRestricted) {
+                $restrictedWidgets[] = $widget;
+                continue;
+            }
+
+            $unrestrictedWidgets[] = $widget;
+        }
+
+        return array_merge($unrestrictedWidgets, $restrictedWidgets);
+    }
+    
+    /**
+     * Verifica si el plan puede guardar configuración (solo planes Pro o superiores)
+     *
+     * @param int|null $planId
+     * @return bool
+     */
+    private function canSaveConfiguration(?int $planId): bool
+    {
+        if ($planId === null) {
+            return false;
+        }
+        
+        return in_array($planId, [
+            Plans::Pro->value,         // 4
+            Plans::Full->value,         // 5
+            Plans::Contadores->value,   // 7
+            Plans::Free->value,         // 99
+            Plans::ProNew->value,       // 103
+            Plans::FullNew->value,      // 104
+            Plans::Enterprise->value    // 105
+        ]);
     }
     
     private function mockJwtService()

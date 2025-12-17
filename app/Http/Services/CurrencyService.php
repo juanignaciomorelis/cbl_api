@@ -74,8 +74,12 @@ class CurrencyService{
             return $elemento['default'] === false;
         });
 
-        if (!empty($bicurrency) && isset($bicurrency[0]['enabled']) && $bicurrency[0]['enabled'])
-            throw new ContabiliumException("BICURRENCY_PREVIOUSLY_ACTIVE");
+        if (!empty($bicurrency)) {
+            $firstBicurrency = reset($bicurrency);
+            if ($firstBicurrency['enabled']) {
+                throw new ContabiliumException("BICURRENCY_PREVIOUSLY_ACTIVE");
+            }
+        }
     }
     
     private function existActivation($activations, $userId)

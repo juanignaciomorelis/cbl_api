@@ -21,6 +21,8 @@ class ComprobantesRepository
     public function getCurrentMonth( int $IDMoneda ) {
         
         $startOfMonth = date('Y/m/01');
+        // Usar UTC para evitar problemas de zona horaria
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
 
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
 
@@ -35,8 +37,9 @@ class ComprobantesRepository
         FROM 
             Comprobantes c (nolock)
         ".$condition."
-        and FechaComprobante <= GETDATE()
+        and FechaComprobante <= '$yesterday'
         and FechaComprobante >= '$startOfMonth'
+        and FechaAlta <= '$yesterday'
         GROUP BY CAST(FechaComprobante AS DATE);
          ";
 
@@ -46,6 +49,8 @@ class ComprobantesRepository
     public function getTotalCurrentMonth( int $IDMoneda) {
         
         $startOfMonth = date('Y/m/01');
+        // Usar UTC para evitar problemas de zona horaria
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
        
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
         
@@ -59,7 +64,8 @@ class ComprobantesRepository
         FROM 
             Comprobantes c (nolock)
         ".$condition."
-        and FechaComprobante <= GETDATE()
+        and FechaAlta <= '$yesterday'
+        and FechaComprobante <= '$yesterday'
         and FechaComprobante >= '$startOfMonth'
          ";
 
@@ -97,6 +103,8 @@ class ComprobantesRepository
 
         $currentMonth   = date('Y/m/01');
         $previusMonth   = date('Y/m/d', strtotime($currentMonth. ' - 1 month'));
+        // Usar UTC para evitar problemas de zona horaria
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
         
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
         
@@ -110,6 +118,8 @@ class ComprobantesRepository
         FROM 
             Comprobantes c (nolock)
         ".$condition."
+        and FechaAlta <= '$yesterday'
+        and FechaComprobante <= '$yesterday'
         and FechaComprobante < '$currentMonth'
         and FechaComprobante >= '$previusMonth'
          ";
@@ -145,11 +155,16 @@ class ComprobantesRepository
 
 
 
-    public function salesVsBuys($IDMoneda)
+    public function salesVsBuys($IDMoneda, ?string $startDate = null, ?string $endDate = null)
     {
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
 
-        $today_date = (new \DateTime('now'))->format('Y-m-d H:i:s');
+        $yesterday_date = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
+
+        if (empty($startDate) || empty($endDate)) {
+            $startDate = (new \DateTime('first day of -5 months'))->format('Y-m-d 00:00:00');
+            $endDate = $yesterday_date;
+        }
 
         $query =
         "SELECT 
@@ -161,9 +176,8 @@ class ComprobantesRepository
             TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as y
         FROM Comprobantes c (nolock)
         WHERE IDUsuario = " . $this->user_id . "  
-        and (FechaComprobante between Dateadd(Month, Datediff(Month, 0, DATEADD(m, -5,'" . $today_date . "')), 0)
-		and 
-		cast('". $today_date ."' as datetime))
+        and FechaAlta <= '" . $endDate . "'
+        and FechaComprobante between '" . $startDate . "' and '" . $endDate . "'
         group by format(FechaComprobante, 'yyyy-MM');";
 
         return DB::connection($this->country)->select($query);
@@ -174,9 +188,38 @@ class ComprobantesRepository
     {
         $startDate = (new \DateTime('first day of this month'))->modify("-5 months");
         $endDate = new \DateTime('last day of this month');
-        $interval = new \DateInterval('P1M');
+        return $this->formatPeriodData($rows, $startDate->format('Y-m-d 00:00:00'), $endDate->format('Y-m-d 23:59:59'));
+    }
 
-        $periods = new \DatePeriod($startDate, $interval, $endDate);
+    public function formatPeriodData($rows, ?string $startDate = null, ?string $endDate = null, ?string $db_country = null)
+    {
+        // Si no se proporcionan fechas, usar ultimos 6 meses por defecto
+        if (empty($startDate) || empty($endDate)) {
+            $startDateObj = (new \DateTime('first day of -5 months'));
+            $endDateObj = new \DateTime('last day of this month');
+        } else {
+            $startDateObj = new \DateTime($startDate);
+            $endDateObj = new \DateTime($endDate);
+        }
+
+
+        $startMonth = new \DateTime($startDateObj->format('Y-m-01'));
+        $endMonthDate = new \DateTime($endDateObj->format('Y-m-t'));
+        if ($endDateObj < $endMonthDate) {
+            $endMonth = clone $endDateObj;
+        } else {
+            $endMonth = $endMonthDate;
+        }
+
+        $startYear = (int)$startMonth->format('Y');
+        $startMonthNum = (int)$startMonth->format('m');
+        $endYear = (int)$endMonth->format('Y');
+        $endMonthNum = (int)$endMonth->format('m');
+
+        $totalMonths = ($endYear - $startYear) * 12 + ($endMonthNum - $startMonthNum) + 1;
+
+        $interval = new \DateInterval('P1M');
+        $periods = new \DatePeriod($startMonth, $interval, $totalMonths);
 
         $strMonths = [
             '01'    =>  'ENE',
@@ -193,10 +236,13 @@ class ComprobantesRepository
             '12'    =>  'DIC'
         ];
 
-
         $periods_string = [];
+        $endDateLimit = $endDateObj->format('Y-m');
         foreach($periods as $period) {
-            $periods_string[] =  date_format($period, "Y-m");
+            $periodString = date_format($period, "Y-m");
+            if ($periodString <= $endDateLimit) {
+                $periods_string[] = $periodString;
+            }
         }
         
         $rows_periods = [];
@@ -208,7 +254,8 @@ class ComprobantesRepository
         foreach($periods_string as $period_string) {
             $date = new \DateTime($period_string);
 
-            if ($this->country == "cl") {
+            $country = $db_country ?? $this->country;
+            if ($country == "cl") {
                 $y = (key_exists($period_string, $rows_periods)) ? (float) round($rows_periods[$period_string], 0) : 0;
             } else {
                 $y = (key_exists($period_string, $rows_periods)) ? (float) round($rows_periods[$period_string], 2) : 0;
@@ -222,12 +269,238 @@ class ComprobantesRepository
 
         return $response;
     }
+
+    /**
+     * Obtener datos de ventas por dia (para currentWeek)
+     *
+     * @param int $IDMoneda
+     * @param string|null $startDate
+     * @param string|null $endDate
+     * @return array
+     */
+    public function salesVsBuysDays(int $IDMoneda, ?string $startDate = null, ?string $endDate = null)
+    {
+        $yesterday_date = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
+
+        if (empty($startDate) || empty($endDate)) {
+            $endDate = (new \DateTime('today'))->format('Y-m-d 23:59:59');
+            $startDate = (new \DateTime('-6 days'))->format('Y-m-d 00:00:00');
+        }
+
+        $query =
+        "SELECT 
+            format(FechaComprobante, 'yyyy-MM-dd') as x,
+            sum(dbo.ObtenerImporteTotalMonedaDelRpt(IDUsuario, 
+                CASE WHEN SUBSTRING(Tipo,1,2) <> 'NC' THEN ImporteTotalBruto 
+                ELSE ImporteTotalBruto * -1 
+                END,
+            TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as y
+        FROM Comprobantes c (nolock)
+        WHERE IDUsuario = " . $this->user_id . "  
+        and FechaAlta <= '" . $endDate . "'
+        and FechaComprobante between '" . $startDate . "' and '" . $endDate . "'
+        group by format(FechaComprobante, 'yyyy-MM-dd');";
+
+        return DB::connection($this->country)->select($query);
+    }
+
+    /**
+     * Obtener datos de ventas por semana (para currentMonth)
+     * Obtiene datos por dia, luego se agrupan en semanas en formatWeeksData
+     *
+     * @param int $IDMoneda
+     * @param string|null $startDate
+     * @param string|null $endDate
+     * @return array
+     */
+    public function salesVsBuysWeeks(int $IDMoneda, ?string $startDate = null, ?string $endDate = null)
+    {
+        $yesterday_date = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
+
+        if (empty($startDate) || empty($endDate)) {
+            $firstDay = new \DateTime('first day of this month');
+            $lastDay = new \DateTime('last day of this month');
+            $startDate = $firstDay->format('Y-m-d 00:00:00');
+            $endDate = $lastDay->format('Y-m-d 23:59:59');
+        }
+
+        // Obtener datos por dia para luego agrupar en semanas
+        $query =
+        "SELECT 
+            format(FechaComprobante, 'yyyy-MM-dd') as x,
+            sum(dbo.ObtenerImporteTotalMonedaDelRpt(IDUsuario, 
+                CASE WHEN SUBSTRING(Tipo,1,2) <> 'NC' THEN ImporteTotalBruto 
+                ELSE ImporteTotalBruto * -1 
+                END,
+            TipoDeCambio, $IDMoneda, IDMoneda, $IDMoneda)) as y
+        FROM Comprobantes c (nolock)
+        WHERE IDUsuario = " . $this->user_id . "  
+        and FechaAlta <= '" . $endDate . "'
+        and FechaComprobante between '" . $startDate . "' and '" . $endDate . "'
+        group by format(FechaComprobante, 'yyyy-MM-dd')
+        order by x;";
+
+        return DB::connection($this->country)->select($query);
+    }
+
+    /**
+     * Formatear datos por dia (para currentWeek)
+     *
+     * @param array $rows
+     * @param string|null $startDate
+     * @param string|null $endDate
+     * @param string|null $db_country
+     * @return array
+     */
+    public function formatDaysData($rows, ?string $startDate = null, ?string $endDate = null, ?string $db_country = null)
+    {
+        // Si no se proporcionan fechas, usar ultimos 7 dias por defecto
+        if (empty($startDate) || empty($endDate)) {
+            $endDateObj = new \DateTime('today');
+            $startDateObj = clone $endDateObj;
+            $startDateObj->modify('-6 days');
+        } else {
+            $startDateObj = new \DateTime($startDate);
+            $endDateObj = new \DateTime($endDate);
+        }
+
+        // Crear un mapa de datos por fecha (key: 'Y-m-d', value: y)
+        $dataMap = [];
+        foreach ($rows as $row) {
+            $dataMap[$row->x] = (float) $row->y;
+        }
+
+        $strMonths = [
+            '01' => 'ENE', '02' => 'FEB', '03' => 'MAR', '04' => 'ABR',
+            '05' => 'MAY', '06' => 'JUN', '07' => 'JUL', '08' => 'AGO',
+            '09' => 'SEP', '10' => 'OCT', '11' => 'NOV', '12' => 'DIC'
+        ];
+
+        $response = [];
+        $currentDate = clone $startDateObj;
+        $interval = new \DateInterval('P1D');
+        $endDateObj->setTime(23, 59, 59);
+
+        // Usar db_country si se proporciona, sino usar $this->country
+        $country = $db_country ?? $this->country;
+
+        // Generar los 7 dias con datos reales
+        $days = 0;
+        while ($currentDate <= $endDateObj && $days < 7) {
+            $dateKey = $currentDate->format('Y-m-d');
+            $monthAbbr = $strMonths[$currentDate->format('m')];
+            $dayNumber = (int)$currentDate->format('d');
+
+            // Obtener el valor real del día o 0 si no existe
+            $y = isset($dataMap[$dateKey]) ? (float) $dataMap[$dateKey] : 0;
+            
+            if ($country == "cl") {
+                $y = round($y, 0);
+            } else {
+                $y = round($y, 2);
+            }
+
+            $response[] = (object) [
+                'x' => $dayNumber . " " . $monthAbbr,
+                'y' => (float) $y
+            ];
+
+            $currentDate->add($interval);
+            $days++;
+        }
+
+        return $response;
+    }
+
+    /**
+     * Formatear datos por semana (para currentMonth)
+     *
+     * @param array $rows
+     * @param string|null $startDate
+     * @param string|null $endDate
+     * @param string|null $db_country
+     * @return array
+     */
+    public function formatWeeksData($rows, ?string $startDate = null, ?string $endDate = null, ?string $db_country = null)
+    {
+        // Si no se proporcionan fechas, usar mes actual por defecto
+        if (empty($startDate) || empty($endDate)) {
+            $startDateObj = new \DateTime('first day of this month');
+            $endDateObj = new \DateTime('last day of this month');
+        } else {
+            $startDateObj = new \DateTime($startDate);
+            $endDateObj = new \DateTime($endDate);
+        }
+
+        // Crear un mapa de datos por fecha (key: 'Y-m-d', value: y)
+        $dataMap = [];
+        foreach ($rows as $row) {
+            $dataMap[$row->x] = (float) $row->y;
+        }
+
+        $strMonths = [
+            '01' => 'ENE', '02' => 'FEB', '03' => 'MAR', '04' => 'ABR',
+            '05' => 'MAY', '06' => 'JUN', '07' => 'JUL', '08' => 'AGO',
+            '09' => 'SEP', '10' => 'OCT', '11' => 'NOV', '12' => 'DIC'
+        ];
+
+        $monthAbbr = $strMonths[$startDateObj->format('m')];
+        $lastDay = (int)$endDateObj->format('d');
+        
+        // Calcular semanas del mes
+        $weeks = [];
+        $currentStart = 1;
+        
+        while ($currentStart <= $lastDay) {
+            $currentEnd = min($currentStart + 6, $lastDay);
+            $weeks[] = [
+                'start' => $currentStart,
+                'end' => $currentEnd
+            ];
+            $currentStart = $currentEnd + 1;
+        }
+
+        // Usar db_country si se proporciona, sino usar $this->country
+        $country = $db_country ?? $this->country;
+
+        // Agrupar datos reales por semana
+        $response = [];
+        $year = $startDateObj->format('Y');
+        $month = $startDateObj->format('m');
+        
+        foreach ($weeks as $week) {
+            $weekTotal = 0;
+            
+            // Sumar los valores reales de cada dia de la semana
+            for ($day = $week['start']; $day <= $week['end']; $day++) {
+                $dateKey = sprintf('%s-%s-%02d', $year, $month, $day);
+                if (isset($dataMap[$dateKey])) {
+                    $weekTotal += $dataMap[$dateKey];
+                }
+            }
+
+            if ($country == "cl") {
+                $weekTotal = round($weekTotal, 0);
+            } else {
+                $weekTotal = round($weekTotal, 2);
+            }
+
+            $response[] = (object) [
+                'x' => $week['start'] . '-' . $week['end'] . " " . $monthAbbr,
+                'y' => (float) $weekTotal
+            ];
+        }
+
+        return $response;
+    }
        
     public function getCurrentYear( int $IDMoneda) {
 
         $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
         
         $start = date('Y/01/01');
+        // Usar UTC para evitar problemas de zona horaria
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
 
         $query =
         "SELECT
@@ -246,8 +519,9 @@ class ComprobantesRepository
         FROM 
             Comprobantes c (nolock)
         WHERE IDUsuario = " . $this->user_id .  " 
-        and FechaComprobante <= GETDATE()
+        and FechaComprobante <= '$yesterday'
         and FechaComprobante >= '$start'
+        and FechaAlta <= '$yesterday'
          ";
 
        return DB::connection($this->country)->select($query);
@@ -263,4 +537,221 @@ class ComprobantesRepository
 
         return $response;
     }
+
+    /**
+     * Obtener total de unidades vendidas del mes actual
+     */
+    public function getTotalCurrentMonthUnits(int $IDMoneda) {
+        $startOfMonth = date('Y-m-d 00:00:00', strtotime('first day of this month'));
+        // Usar UTC para evitar problemas de zona horaria
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
+        $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
+        
+        $query = "
+        SELECT
+            SUM(CASE 
+                WHEN SUBSTRING(Tipo,1,2) <> 'NC' 
+                    THEN cd.Cantidad 
+                    ELSE cd.Cantidad * -1 
+                END
+            ) AS Total        
+        FROM 
+            Comprobantes c (nolock)
+            INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
+        ".$condition."
+        and cd.IDConcepto IS NOT NULL
+        and c.FechaAlta <= '$yesterday'
+        and c.FechaComprobante <= '$yesterday'
+        and c.FechaComprobante >= '$startOfMonth'
+        ";
+
+        $result = DB::connection($this->country)->select($query);
+        return $result[0]->Total ?? 0;
+    }
+
+    /**
+     * Obtener total de unidades vendidas del mes anterior
+     */
+    public function getTotalPreviousMonthUnits(int $IDMoneda) {
+        $currentMonth = date('Y-m-d 00:00:00', strtotime('first day of this month'));
+        $previousMonth = date('Y-m-d 00:00:00', strtotime('first day of last month'));
+        // Usar UTC para evitar problemas de zona horaria
+        $yesterday = date('Y-m-d 23:59:59', strtotime('yesterday'));
+        $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
+        
+        $query = "
+        SELECT
+            SUM(CASE 
+                WHEN SUBSTRING(Tipo,1,2) <> 'NC' 
+                    THEN cd.Cantidad 
+                    ELSE cd.Cantidad * -1 
+                END
+            ) AS Total        
+        FROM 
+            Comprobantes c (nolock)
+            INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
+        ".$condition."
+        and cd.IDConcepto IS NOT NULL
+        and c.FechaAlta <= '$yesterday'
+        and c.FechaComprobante <= '$yesterday'
+        and c.FechaComprobante < '$currentMonth'
+        and c.FechaComprobante >= '$previousMonth'
+        ";
+
+        $result = DB::connection($this->country)->select($query);
+        return $result[0]->Total ?? 0;
+    }
+
+    /**
+     * Obtener total de unidades vendidas del mismo mes año pasado
+     */
+    public function getTotalLastYearSameMonthUnits(int $IDMoneda) {
+        $lastYearSameMonth = date('Y-m-d 00:00:00', strtotime('first day of this month - 1 year'));
+        $lastYearSameMonthEnd = date('Y-m-d 23:59:59', strtotime('last day of this month - 1 year'));
+        // Usar UTC para evitar problemas de zona horaria
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
+        $condition = " WHERE c.IDUsuario = $this->user_id AND c.IDUsuarioAdicional IS NULL ";
+        
+        $query = "
+        SELECT
+            SUM(CASE 
+                WHEN SUBSTRING(Tipo,1,2) <> 'NC' 
+                    THEN cd.Cantidad 
+                    ELSE cd.Cantidad * -1 
+                END
+            ) AS Total        
+        FROM 
+            Comprobantes c (nolock)
+            INNER JOIN ComprobantesDetalle cd ON c.IDComprobante = cd.IDComprobante
+        ".$condition."
+        and cd.IDConcepto IS NOT NULL
+        and c.FechaAlta <= '$yesterday'
+        and c.FechaComprobante <= '$yesterday'
+        and c.FechaComprobante >= '$lastYearSameMonth'
+        and c.FechaComprobante <= '$lastYearSameMonthEnd'
+        ";
+
+        $result = DB::connection($this->country)->select($query);
+        return $result[0]->Total ?? 0;
+    }
+
+    /**
+     * Obtener ranking de clientes
+     */
+    public function getCustomersRanking(string $startDate, string $endDate, int $limit = 5) {
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday')); 
+        
+        $query = "
+        DECLARE @V_IDUsuario INT = $this->user_id;
+        DECLARE @WeekStart DATETIME = '$startDate';
+        DECLARE @WeekEnd DATETIME = '$endDate';
+
+        WITH NC AS (
+            SELECT 'NCA' AS Tipo UNION ALL SELECT 'NCB' UNION ALL SELECT 'NCC'
+            UNION ALL SELECT 'NCT' UNION ALL SELECT 'NCE' UNION ALL SELECT 'NCM'
+        ),
+        Totales AS (
+            SELECT
+                c.IDPersona,
+                p.RazonSocial,
+                SUM(dbo.ObtenerImporteTotalMonedaDelRpt(
+                        @V_IDUsuario, 
+                        CASE 
+                            WHEN SUBSTRING(c.Tipo,1,2) <> 'NC' 
+                                THEN CAST((cd.PrecioUnitario * (1 - (ISNULL(cd.Bonificacion, 0) / 100))) * cd.Cantidad AS DECIMAL(18,10)) 
+                                ELSE CAST((cd.PrecioUnitario * (1 - (ISNULL(cd.Bonificacion, 0) / 100))) * cd.Cantidad AS DECIMAL(18,10)) * -1 
+                            END, 
+                        c.TipoDeCambio, 
+                        m.IDMoneda, 
+                        c.IDMoneda, 
+                        m.IDMoneda)
+                ) AS ImporteTotal,
+                SUM(CASE 
+                    WHEN SUBSTRING(c.Tipo,1,2) <> 'NC' 
+                        THEN cd.Cantidad 
+                        ELSE -abs(cd.Cantidad)
+                    END
+                ) AS Cantidad
+            FROM ComprobantesDetalle cd
+            INNER JOIN Comprobantes c ON cd.IDComprobante = c.IDComprobante AND c.IDUsuario = @V_IDUsuario
+            INNER JOIN Personas p ON c.IDPersona = p.IDPersona AND p.IDUsuario = @V_IDUsuario
+            -- INNER JOIN Monedas m ON c.IDMoneda = m.IDMoneda AND m.IDUsuario = @V_IDUsuario
+			INNER JOIN Monedas m on m.IDUsuario = c.IDUsuario and m.PorDefecto = 1
+            LEFT JOIN NC nc ON LEFT(c.Tipo,3) = nc.Tipo
+            WHERE c.FechaComprobante >= @WeekStart 
+            AND c.FechaComprobante <= @WeekEnd
+            AND c.FechaAlta <= '$yesterday'
+            GROUP BY c.IDPersona, p.RazonSocial
+        )
+        SELECT TOP $limit *
+        FROM Totales
+        WHERE ImporteTotal > 0
+        AND Cantidad > 0
+        ORDER BY ImporteTotal DESC, Cantidad DESC;
+        ";
+
+
+
+        try {  
+            $result = DB::connection($this->country)->select($query);
+            return $result;
+        } catch (\Exception $e) {
+            throw $e;
+        }
+    }
+
+    /**
+     * Obtener el código de moneda de reporte
+     */
+    private function getMonedaReporte(int $IDMoneda): string {
+        try {
+            $query = "
+            SELECT mb.CodigoISO
+            FROM Monedas m
+            INNER JOIN MonedasBase mb ON m.IDMonedaBase = mb.IDMonedaBase
+            WHERE m.IDMoneda = $IDMoneda AND m.IDUsuario = $this->user_id
+            ";
+            
+            $result = DB::connection($this->country)->select($query);
+            return $result[0]->CodigoISO ?? 'ARS';
+        } catch (\Exception $e) {
+            return 'ARS'; // Por defecto ARS si hay error
+        }
+    }
+
+    /**
+     * Obtener total de ventas del año actual
+     */
+    public function getTotalCurrentYear(int $IDMoneda) {
+        $condition = " WHERE IDUsuario = $this->user_id AND IDUsuarioAdicional IS NULL ";
+        
+        $start = date('Y/01/01');
+        // Usar UTC para evitar problemas de zona horaria
+        $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday'));
+
+        $query = "
+        SELECT
+            sum(dbo.ObtenerImporteTotalMonedaDelRpt(
+                IDUsuario, 
+                CASE 
+                    WHEN SUBSTRING(Tipo,1,2) <> 'NC' 
+                        THEN ImporteTotalBruto 
+                        ELSE ImporteTotalBruto * -1 
+                    END, 
+                TipoDeCambio, 
+                $IDMoneda, 
+                IDMoneda, 
+                $IDMoneda)
+            ) as Total        
+        FROM 
+            Comprobantes c (nolock)
+        WHERE IDUsuario = " . $this->user_id .  " 
+        and FechaAlta <= '$yesterday'
+        and FechaComprobante <= '$yesterday'
+        and FechaComprobante >= '$start'
+         ";
+
+       return DB::connection($this->country)->select($query);
+    }
+
 }

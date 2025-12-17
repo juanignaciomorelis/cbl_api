@@ -41,6 +41,7 @@ use App\Repositories\Mssql\SalePointsAdditionalUsersRepository;
 use App\Repositories\Mssql\CajasUsuariosAdicionalesRepository;
 use App\Repositories\Mssql\InventoriesAdditionalUsersRepository;
 use App\Repositories\Mssql\AdminTasksRepository;
+use App\Providers\Addons\Facades\JWTAuth;
 
 // Repositories Mongo
 use App\Repositories\Mongo\LimitationsMongoRepository;
@@ -53,6 +54,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
+use App\Enums\Plans;
 
 // Excepciones
 use App\Exceptions\ContabiliumException;
@@ -683,8 +685,8 @@ class UserService
         if(Usuario::on($payload->country)->where('CUIT', $payload->cuit)->first())
                 throw new ContabiliumException('USER_CUIT_EXIST');
 
-        if($this->exceedsCompanyLimit($payload->country, $payload->userId, $payload->parentId, $payload->planId))
-                throw new ContabiliumException('USER_COMPANY_LIMIT');
+        // if($this->exceedsCompanyLimit($payload->country, $payload->userId, $payload->parentId, $payload->planId))
+        //         throw new ContabiliumException('LIMITATIONS_CUIT_MAX_USAGE');
 
         if(!City::on($payload->country)->where('IDCiudad', $payload->idCiudad)->first())
                 throw new ContabiliumException('USER_CITY_NOT_EXIST');
@@ -788,7 +790,7 @@ class UserService
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
-    
+
     public function inactivateChildUser(object $payload)
     {
         $childUserDB = Usuario::on($payload->country)->where('IDUsuario', $payload->putUserId)->first();
@@ -801,6 +803,16 @@ class UserService
 
         if($childUserDB->IDUsuarioPadre != $payload->userId)
             throw new ContabiliumException('USER_PARENT_DISTINCT');
+
+        // Validate parent user password
+        $parentUser = Usuario::on($payload->country)->where('IDUsuario', $payload->userId)->first();
+        if(!$parentUser) {
+            throw new ContabiliumException('USER_NOT_EXIST');
+        }
+
+        if($parentUser->Pwd !== $payload->password) {
+            throw new ContabiliumException('INVALID_PASSWORD');
+        }
 
         $limitationUser = (new LimitationsMongoRepository($payload->putUserId, $payload->country))
                            ->getLimitationWithUserId($payload->putUserId);
@@ -837,19 +849,34 @@ class UserService
     {
         if (!$parentId && $planId < 100) {
             $numCompanies = Usuario::on($country)->where('IDUsuarioPadre', $userId)->where('Activo', true)->get();
-            $NumberAuthorizedCompanies = Usuario::on($country)->where('IDUsuario', $userId)->where('Activo', true)
-                                         ->first()
-                                         ->CantidadEmpresas;
+            $NumberAuthorizedCompanies = self::getMaxCompaniesByPlanAndCountry($planId, $country);
 
             if ($numCompanies->count() >= (int)$NumberAuthorizedCompanies)
                 return true;
         }
         return false;
     }
-    
-    public function showAddin($userId, $id)
+
+    public static function getMaxCompaniesByPlanAndCountry(int $planId, string $country): int
     {
-        $showAddin = (new UsuarioAddinRepository())->showAddin($userId, $id);
+        return match([$planId, $country]) {
+            [Plans::Full->value, 'ar'] => 2, // 2 hijas 
+            [Plans::Full->value, 'cl'], [Plans::Full->value, 'uy'], [Plans::Full->value, 'py'] => 1, // 1 hija
+            [Plans::Pro->value, 'ar'] => 1, // 1 hija
+            [Plans::Free->value, 'ar'] => 1, // 1 hija
+            [Plans::Contable->value, 'ar'] => 19, // 19 hijas
+            [Plans::Free->value, 'cl'], [Plans::Free->value, 'uy'], [Plans::Free->value, 'py'] => 1, // 1 hija
+            [Plans::Contable->value, 'cl'], [Plans::Contable->value, 'uy'], [Plans::Contable->value, 'py'] => 19, // 19 hijas 
+            default => 0
+        };
+    }
+    
+    public function showAddin($user, $id)
+    {
+        $country = JWTAuth::country();
+        $userId = is_object($user) ? $user->IDUsuario : $user;
+        
+        $showAddin = (new UsuarioAddinRepository($userId, $country))->showAddin($user, $id);
         
         if ($showAddin)
             return $showAddin;
