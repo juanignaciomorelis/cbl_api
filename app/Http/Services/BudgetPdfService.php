@@ -596,19 +596,21 @@ class BudgetPdfService {
         unset($items['noTable']);
         foreach ($items as $item) {
 
-            //Se caulcula el precio unitario en base al iva
-            $unitPrice  = ($item['iva'] ?? 0)
-                        //Si el producto tiene IVA > 0
-                        ? CalculateService::calculatePriceWithIva($item['unitPrice'], $item['iva']) * $item['quantity']
-                        //Si el producto no tiene IVA o IVA es 0
-                        : $item['unitPrice'] * $item['quantity'];
+            // 1. Calcular precio unitario (sin cantidad)
+            $unitPrice = ($item['iva'] ?? 0)
+                ? CalculateService::calculatePriceWithIva($item['unitPrice'], $item['iva'])
+                : $item['unitPrice'];
 
             $code = $item['code'] ?? '';
 
-            $bonus = CalculateService::calculateBonus($unitPrice, $item['bonus']);
+            // 2. Calcular subtotal (precio unitario × cantidad)
+            $subtotal = $unitPrice * $item['quantity'];
 
-            //Se calcula el importe en base a el bonus
-            $total  = ($item['bonus'] > 0) ? ($unitPrice - $bonus) : $unitPrice;
+            // 3. Calcular bonificación sobre el subtotal
+            $bonus = CalculateService::calculateBonus($subtotal, $item['bonus']);
+
+            // 4. Calcular total (subtotal - bonificación)
+            $total = ($item['bonus'] > 0) ? ($subtotal - $bonus) : $subtotal;
 
             $unitPriceNumber = number_format(round($unitPrice, $this->decimals), $this->decimals, ',', '.');
             if (is_numeric($total)) $totalNumber = number_format(round($total, $this->decimals),$this->decimals, ',', '.');
