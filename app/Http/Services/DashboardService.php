@@ -1133,17 +1133,21 @@ class DashboardService {
                         CASE WHEN @V_IncluirPDV = 1 AND c.IDOrigenPos = 1 THEN 1 ELSE 0 END AS EsPos,
                         dbo.ObtenerImporteTotalMonedaDelRpt(
                             @V_IDUsuario,
-                            CASE 
-                                WHEN LEFT(c.Tipo, 2) <> 'NC'
-                                    THEN CAST((cd.PrecioUnitario * (1 - (ISNULL(cd.Bonificacion, 0) / 100))) * cd.Cantidad AS DECIMAL(18,10))
-                                ELSE CAST((cd.PrecioUnitario * (1 - (ISNULL(cd.Bonificacion, 0) / 100))) * cd.Cantidad AS DECIMAL(18,10)) * -1
-                            END,
+                            CAST(
+                                (cd.PrecioUnitario * (1 - (ISNULL(cd.Bonificacion, 0) / 100)))
+                                * cd.Cantidad
+                                AS DECIMAL(18,10)
+                            ),
                             c.TipoDeCambio,
                             m.IDMoneda,
                             c.IDMoneda,
                             m.IDMoneda
-                        ) *
-                        CASE WHEN c.Tipo IN ('NCA','NCB','NCC','NCT','NCE','NCM') THEN -1 ELSE 1 END
+                        )
+                        *
+                        CASE 
+                            WHEN c.Tipo IN ('NCA','NCB','NCC','NCT','NCE','NCM') THEN -1 
+                            ELSE 1 
+                        END
                         AS ImporteTotalBruto
                     FROM Comprobantes c
                     INNER JOIN Monedas m ON m.IDUsuario = c.IDUsuario AND m.PorDefecto = 1
