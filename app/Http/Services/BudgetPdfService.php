@@ -886,16 +886,17 @@ class BudgetPdfService {
             return compact('logo', 'logoWidth', 'logoHeight');
         }
 
-        $isDev = app()->environment('local') || app()->environment('development');
+        //$isDev = app()->environment('local') || app()->environment('development');
 
-        if ($isDev) {
+        /*if (!$isDev) {
             $fileLogo = public_path('images/' . env('APP_LOGO_DEV_PATH', 'logo-contabilium.png'));
             if (!file_exists($fileLogo)) {
                 $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
             }
         } else {
             $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
-        }
+        }*/
+        $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
 
         if (!file_exists($fileLogo)) {
             return compact('logo', 'logoWidth', 'logoHeight');
