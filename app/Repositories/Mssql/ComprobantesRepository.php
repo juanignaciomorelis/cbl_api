@@ -641,13 +641,10 @@ class ComprobantesRepository
     public function getCustomersRanking(string $startDate, string $endDate, int $limit = 5) {
         $yesterday = gmdate('Y-m-d 23:59:59', strtotime('yesterday')); 
         
-        $startDateEscaped = str_replace("'", "''", $startDate);
-        $endDateEscaped = str_replace("'", "''", $endDate);
-        
         $query = "
         DECLARE @V_IDUsuario INT = $this->user_id;
-        DECLARE @WeekStart DATETIME = CAST('$startDateEscaped' AS DATETIME);
-        DECLARE @WeekEnd DATETIME = CAST('$endDateEscaped' AS DATETIME);
+        DECLARE @WeekStart DATETIME = '$startDate';
+        DECLARE @WeekEnd DATETIME = '$endDate';
 
         WITH NC AS (
             SELECT 'NCA' AS Tipo UNION ALL SELECT 'NCB' UNION ALL SELECT 'NCC'

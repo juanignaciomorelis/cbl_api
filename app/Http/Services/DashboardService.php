@@ -1110,8 +1110,8 @@ class DashboardService {
             $query = "
                 SET NOCOUNT ON;
                 DECLARE @V_IDUsuario INT = " . (int)$user_id . ";
-                DECLARE @FechaDesde DATETIME = CAST('" . $fechaDesdeEscaped . "' AS DATETIME);
-                DECLARE @FechaHasta DATETIME = CAST('" . $fechaHastaEscaped . "' AS DATETIME);
+                DECLARE @FechaDesde DATETIME = '" . $fechaDesdeEscaped . "';
+                DECLARE @FechaHasta DATETIME = '" . $fechaHastaEscaped . "';
                 DECLARE @V_IncluirApp BIT = " . (int)$isApp . ";
                 DECLARE @V_IncluirPDV BIT = " . (int)$isPos . ";
                 DECLARE @V_Integraciones TABLE (IDIntegracion BIGINT);
