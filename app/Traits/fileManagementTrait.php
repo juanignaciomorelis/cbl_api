@@ -77,21 +77,13 @@ trait fileManagementTrait{
         return $fileName;
     }
 
-    private function getUrl($type): string
-    {
-        if (!$type) {
-            return config('app.prod_url');
-        }
+    private function getUrl($type){
+        if ($type)
+            $url = (env('APP_ENV') == 'local') ? Request::root() : config('app.prod_url');
+        else
+            $url = config('app.prod_url');
 
-        if (env('APP_ENV') === 'local') {
-            $url = Request::root();
-            if ($type == 'pdf') {
-                $url = str_replace('-api', '', $url);
-            }
-            return $url;
-        }
-
-        return config('app.prod_url');
+        return $url;
     }
 
     private function SanitizeUrlApi($url, $country, $type = null){
