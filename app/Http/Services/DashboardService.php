@@ -1158,16 +1158,24 @@ class DashboardService {
                         AND c.FechaAlta < GETDATE()
                         AND c.FechaComprobante BETWEEN @FechaDesde AND @FechaHasta
                         AND (
-                            NOT EXISTS(SELECT 1 FROM @V_Integraciones)
-                            OR EXISTS (
-                                SELECT 1
-                                FROM @V_Integraciones v
-                                WHERE v.IDIntegracion =
-                                    CASE
-                                        WHEN @V_IncluirPDV = 1 AND c.IDOrigenPos = 1 THEN 1
-                                        WHEN @V_IncluirApp = 1 AND c.IDIntegracion IS NULL THEN 0
-                                        ELSE ISNULL(c.IDIntegracion, 0)
-                                    END
+                            NOT EXISTS (SELECT 1 FROM @V_Integraciones)
+                            OR (
+                                c.IDOrigenPos = 1
+                                AND @V_IncluirPDV = 1
+                                AND EXISTS (SELECT 1 FROM @V_Integraciones v WHERE v.IDIntegracion = 1)
+                            )
+                            OR (
+                                c.IDIntegracion IS NULL
+                                AND @V_IncluirApp = 1
+                                AND EXISTS (SELECT 1 FROM @V_Integraciones v WHERE v.IDIntegracion = 0)
+                            )
+                            OR (
+                                c.IDIntegracion IS NOT NULL
+                                AND EXISTS (
+                                    SELECT 1
+                                    FROM @V_Integraciones v
+                                    WHERE v.IDIntegracion = c.IDIntegracion
+                                )
                             )
                         )
                 )

@@ -1298,12 +1298,12 @@ class DashboardRepository extends ClickHouseRepository
                         c.IDMoneda,
                         c.TipoDeCambio,
                         CASE
-                            WHEN V_IncluirPDV = 1 AND c.IDOrigenPos = 1 THEN 1
-                            WHEN V_IncluirApp = 1 AND c.IDIntegracion IS NULL THEN 0
+                            WHEN c.IDOrigenPos = 1 THEN 1          -- PDV
+                            WHEN c.IDIntegracion IS NULL THEN 0    -- App
                             ELSE c.IDIntegracion
                         END AS IDIntegracion,
-                        if(V_IncluirApp = 1 AND c.IDIntegracion IS NULL, 1, 0) AS EsApp,
-                        if(V_IncluirPDV = 1 AND c.IDOrigenPos = 1, 1, 0) AS EsPos,
+                        if(c.IDIntegracion IS NULL, 1, 0) AS EsApp,
+                        if(c.IDOrigenPos = 1, 1, 0) AS EsPos,
                         (
                             ObtenerImporteTotalMonedaDelRpt(
                                 c.ImporteTotalBruto,
@@ -1323,12 +1323,20 @@ class DashboardRepository extends ClickHouseRepository
                         AND c.FechaComprobante BETWEEN FechaDesde AND FechaHasta
                         AND c.FechaAlta <= FechaAyer
                         AND (
+                            (V_IncluirApp = 1 AND c.IDIntegracion IS NULL)
+                            OR (V_IncluirPDV = 1 AND c.IDOrigenPos = 1)
+                            OR (
+                                c.IDIntegracion IS NOT NULL
+                                AND (V_IncluirApp = 1 OR V_IncluirPDV = 1)
+                            )
+                        )
+                        AND (
                             V_Integraciones = []
                             OR has(
                                 V_Integraciones,
                                 CASE
-                                    WHEN V_IncluirPDV = 1 AND c.IDOrigenPos = 1 THEN 1
-                                    WHEN V_IncluirApp = 1 AND c.IDIntegracion IS NULL THEN 0
+                                    WHEN c.IDOrigenPos = 1 THEN 1
+                                    WHEN c.IDIntegracion IS NULL THEN 0
                                     ELSE c.IDIntegracion
                                 END
                             )
