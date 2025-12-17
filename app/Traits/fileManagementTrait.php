@@ -20,6 +20,7 @@ trait fileManagementTrait{
         $url = $this->getUrl($type);
 
         $logoUrl = $url . '/files/usuarios/' . $idUserLogo;
+        logger()->info("Logo URL: ". $logoUrl);
         //$logoUrl = 'https://app.contabilium.com/files/usuarios/807.png';
 
         return $this->SanitizeUrlApi($logoUrl, $country, $type);
