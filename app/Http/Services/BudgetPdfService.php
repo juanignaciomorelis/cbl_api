@@ -895,9 +895,9 @@ class BudgetPdfService {
             $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
         }*/
         $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
-        if (!file_exists($fileLogo)) {
+        /*if (!file_exists($fileLogo)) {
             return compact('logo', 'logoWidth', 'logoHeight');
-        }
+        }*/
 
         [$origWidth, $origHeight] = getimagesize($fileLogo);
 
