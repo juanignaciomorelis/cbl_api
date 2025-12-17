@@ -885,7 +885,7 @@ class BudgetPdfService {
             return compact('logo', 'logoWidth', 'logoHeight');
         }
 
-        /*$isDev = app()->environment('local') || app()->environment('development');
+        $isDev = app()->environment('local') || app()->environment('development');
 
         if ($isDev) {
             $fileLogo = public_path('images/' . env('APP_LOGO_DEV_PATH', 'logo-contabilium.png'));
@@ -894,50 +894,13 @@ class BudgetPdfService {
             }
         } else {
             $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
-        }*/
-
-        $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
-
-        /*if (!file_exists($fileLogo)) {
-            return compact('logo', 'logoWidth', 'logoHeight');
-        }*/
-
-        // Check if it's a URL, download it to temp file first
-        if (filter_var($fileLogo, FILTER_VALIDATE_URL)) {
-            try {
-                $response = Http::timeout(30)->get($fileLogo);
-
-                if (!$response->successful()) {
-                    logger()->error('Failed to download logo from URL: ' . $fileLogo . ' - Status: ' . $response->status());
-                    return compact('logo', 'logoWidth', 'logoHeight');
-                }
-
-                // Create temp file
-                $tempFile = tempnam(sys_get_temp_dir(), 'logo_');
-                file_put_contents($tempFile, $response->body());
-                $fileLogo = $tempFile;
-            } catch (\Exception $e) {
-                logger()->error('Error downloading logo: ' . $e->getMessage());
-                return compact('logo', 'logoWidth', 'logoHeight');
-            }
         }
 
-        // Verify file exists (local file or downloaded temp file)
-        /*if (!file_exists($fileLogo)) {
-            return compact('logo', 'logoWidth', 'logoHeight');
-        }*/
-
-        // Get image dimensions from local file
-        $imageSize = @getimagesize($fileLogo);
-        if (!$imageSize) {
-            // Clean up temp file if it was created
-            if (isset($tempFile) && file_exists($tempFile)) {
-                @unlink($tempFile);
-            }
+        if (!file_exists($fileLogo)) {
             return compact('logo', 'logoWidth', 'logoHeight');
         }
 
-        [$origWidth, $origHeight] = $imageSize;
+        [$origWidth, $origHeight] = getimagesize($fileLogo);
 
         $maxWidth = 180;
         $maxHeight = 30;
@@ -950,11 +913,6 @@ class BudgetPdfService {
         $logoHeight = (int) floor($origHeight * $scale);
 
         $logo = $this->fileToBase64('image', '*', $fileLogo);
-
-        // Clean up temp file if it was created
-        if (isset($tempFile) && file_exists($tempFile)) {
-            @unlink($tempFile);
-        }
 
         return compact('logo', 'logoWidth', 'logoHeight');
     }
