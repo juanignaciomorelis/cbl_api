@@ -56,4 +56,9 @@ class Compras extends Model
     {
         return $this->belongsTo(Personas::class, 'IDPersona', 'IDPersona');
     }
+
+    public function moneda()
+    {
+        return $this->belongsTo(Monedas::class, 'IDMoneda', 'IDMoneda');
+    }
 }

@@ -15,18 +15,12 @@ trait fileManagementTrait{
     //La version 8.1 de PHP no permite declarar constantes dentro de los traits
 
     public function getUserLogo($idUserLogo, $country, $type = null){
-        // Use production URL directly for logos to avoid DNS resolution issues in Docker
-        $baseUrl = 'https://app.contabilium.com';
 
-        // Handle country-specific URLs if needed
-        if ($country && $country !== 'com') {
-            $baseUrl = str_replace('.com', config('countries.url.' . $country, '.com'), $baseUrl);
-        }
+        $url = $this->getUrl($type);
 
-        $logoUrl = $baseUrl . '/files/usuarios/' . $idUserLogo;
-        logger()->info("Logo URL: " . $logoUrl);
+        $logoUrl = $url . '/files/usuarios/' . $idUserLogo;
 
-        return $logoUrl;
+        return $this->SanitizeUrlApi($logoUrl, $country, $type);
     }
 
     /*
@@ -113,12 +107,10 @@ trait fileManagementTrait{
     }
 
     private function getUrl($type){
-        if ($type) {
+        if ($type)
             $url = (env('APP_ENV') == 'local') ? Request::root() : config('app.prod_url');
-            $url = str_replace('-api', '', $url);
-        } else {
+        else
             $url = config('app.prod_url');
-        }
 
         return $url;
     }

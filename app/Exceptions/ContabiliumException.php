@@ -23,8 +23,12 @@ class ContabiliumException extends Exception
     {
         $error = count($this->arrayError) == 0 ? [["code" => $this->code_error, "message" => $this->message]] : $this->arrayError;
         
-        if($this->code_error === 'UNAUTHORIZED')
-            return response()->json(["code" => $this->code_error, "message" => ''], 403);
+        if($this->code_error === 'UNAUTHORIZED' || 
+           $this->code_error === 'USER_NOT_ALLOWED' || 
+           $this->code_error === 'USER_PLAN_NOT_ALLOWED' ||
+           $this->code_error === 'DASHBOARD_CONFIG_SAVE_NOT_ALLOWED' ||
+           $this->code_error === 'DASHBOARD_WIDGET_NOT_ALLOWED')
+            return response()->json(["code" => $this->code_error, "message" => $this->message ?? ''], 403);
         return response()->json(["error" => $error], 400);       
     }
 }

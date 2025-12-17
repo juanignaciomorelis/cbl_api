@@ -18,7 +18,8 @@ class UsuarioEmpresaRepository
 
     public function companiesList($userID, $status, $loggedCompanyView)
     {       
-        $query = UsuariosEmpresa::where('IDUsuarioAdicional', $this->user_id)
+        $query = UsuariosEmpresa::on($this->country)
+                 ->where('IDUsuarioAdicional', $this->user_id)
                  ->when(!$loggedCompanyView, function ($q) use ($userID) {
                      $q->where('IDUsuario', '<>', $userID);
                  })
@@ -63,7 +64,7 @@ class UsuarioEmpresaRepository
     
     public function createUserCompany($additionalUserId)
     {
-        UsuariosEmpresa::on()->create([
+        UsuariosEmpresa::on($this->country)->create([
             'IDUsuario' => $this->user_id,
             'IDUsuarioAdicional' => $additionalUserId
         ]);
