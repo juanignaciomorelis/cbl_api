@@ -1327,7 +1327,11 @@ class DashboardRepository extends ClickHouseRepository
                             OR (V_IncluirPDV = 1 AND c.IDOrigenPos = 1)
                             OR (
                                 c.IDIntegracion IS NOT NULL
-                                AND (V_IncluirApp = 1 OR V_IncluirPDV = 1)
+                                AND (
+                                    V_Integraciones != []
+                                    OR V_IncluirApp = 1
+                                    OR V_IncluirPDV = 1
+                                )
                             )
                         )
                         AND (

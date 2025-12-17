@@ -1125,12 +1125,10 @@ class DashboardService {
                         c.IDMoneda,
                         c.TipoDeCambio,
                         CASE
-                            WHEN @V_IncluirPDV = 1 AND c.IDOrigenPos = 1 THEN 1
-                            WHEN @V_IncluirApp = 1 AND c.IDIntegracion IS NULL THEN 0
-                            ELSE ISNULL(c.IDIntegracion, 0)
+                            WHEN c.IDOrigenPos = 1 THEN 1          -- PDV
+                            WHEN c.IDIntegracion IS NULL THEN 0    -- App
+                            ELSE c.IDIntegracion                  -- Integraciones reales
                         END AS IDIntegracion,
-                        CASE WHEN @V_IncluirApp = 1 AND c.IDIntegracion IS NULL THEN 1 ELSE 0 END AS EsApp,
-                        CASE WHEN @V_IncluirPDV = 1 AND c.IDOrigenPos = 1 THEN 1 ELSE 0 END AS EsPos,
                         dbo.ObtenerImporteTotalMonedaDelRpt(
                             @V_IDUsuario,
                             CAST(
@@ -1160,21 +1158,21 @@ class DashboardService {
                         AND (
                             NOT EXISTS (SELECT 1 FROM @V_Integraciones)
                             OR (
-                                c.IDOrigenPos = 1
-                                AND @V_IncluirPDV = 1
-                                AND EXISTS (SELECT 1 FROM @V_Integraciones v WHERE v.IDIntegracion = 1)
-                            )
-                            OR (
-                                c.IDIntegracion IS NULL
-                                AND @V_IncluirApp = 1
-                                AND EXISTS (SELECT 1 FROM @V_Integraciones v WHERE v.IDIntegracion = 0)
-                            )
-                            OR (
-                                c.IDIntegracion IS NOT NULL
-                                AND EXISTS (
-                                    SELECT 1
-                                    FROM @V_Integraciones v
-                                    WHERE v.IDIntegracion = c.IDIntegracion
+                                (
+                                    c.IDOrigenPos = 1
+                                    AND EXISTS (SELECT 1 FROM @V_Integraciones v WHERE v.IDIntegracion = 1)
+                                )
+                                OR (
+                                    c.IDIntegracion IS NULL
+                                    AND EXISTS (SELECT 1 FROM @V_Integraciones v WHERE v.IDIntegracion = 0)
+                                )
+                                OR (
+                                    c.IDIntegracion IS NOT NULL
+                                    AND EXISTS (
+                                        SELECT 1
+                                        FROM @V_Integraciones v
+                                        WHERE v.IDIntegracion = c.IDIntegracion
+                                    )
                                 )
                             )
                         )
