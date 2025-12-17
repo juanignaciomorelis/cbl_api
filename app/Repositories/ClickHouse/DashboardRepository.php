@@ -1336,14 +1336,12 @@ class DashboardRepository extends ClickHouseRepository
                         )
                         AND (
                             V_Integraciones = []
-                            OR has(
-                                V_Integraciones,
-                                CASE
-                                    WHEN c.IDOrigenPos = 1 THEN 1
-                                    WHEN c.IDIntegracion IS NULL THEN 0
-                                    ELSE c.IDIntegracion
-                                END
+                            OR (
+                                c.IDIntegracion IS NOT NULL
+                                AND has(V_Integraciones, c.IDIntegracion)
                             )
+                            OR c.IDIntegracion IS NULL      -- App
+                            OR c.IDOrigenPos = 1            -- PDV
                         )
                 )
                 , Parametros AS (
