@@ -33,7 +33,7 @@ trait fileManagementTrait{
      */
     public function fileToBase64($fileType, $params, $file) {
         return 'data:' . $fileType . '/' . $params . ';base64,' . base64_encode(file_get_contents($file));
-        $imageBase64 = "data:image/png;base64," . base64_encode(file_get_contents($imagePath));
+        //$imageBase64 = "data:image/png;base64," . base64_encode(file_get_contents($imagePath));
     }
 
     public function getFileBudgetTemplatePersonalized($last, $templateNombre, $country){
@@ -80,10 +80,12 @@ trait fileManagementTrait{
     }
 
     private function getUrl($type){
-        if ($type)
+        if ($type) {
             $url = (env('APP_ENV') == 'local') ? Request::root() : config('app.prod_url');
-        else
+            $url = str_replace('-api', '', $url);
+        } else {
             $url = config('app.prod_url');
+        }
 
         return $url;
     }
