@@ -1125,25 +1125,27 @@ class DashboardService {
                         c.IDMoneda,
                         c.TipoDeCambio,
                         CASE
-                            WHEN @V_IncluirPDV = 1 AND c.IDOrigenPos = 1 THEN 1
-                            WHEN @V_IncluirApp = 1 AND c.IDIntegracion IS NULL THEN 0
-                            ELSE ISNULL(c.IDIntegracion, 0)
+                            WHEN c.IDOrigenPos = 1 THEN 1          -- PDV
+                            WHEN c.IDIntegracion IS NULL THEN 0    -- App
+                            ELSE c.IDIntegracion                  -- Integraciones reales
                         END AS IDIntegracion,
-                        CASE WHEN @V_IncluirApp = 1 AND c.IDIntegracion IS NULL THEN 1 ELSE 0 END AS EsApp,
-                        CASE WHEN @V_IncluirPDV = 1 AND c.IDOrigenPos = 1 THEN 1 ELSE 0 END AS EsPos,
                         dbo.ObtenerImporteTotalMonedaDelRpt(
                             @V_IDUsuario,
-                            CASE 
-                                WHEN LEFT(c.Tipo, 2) <> 'NC'
-                                    THEN CAST((cd.PrecioUnitario * (1 - (ISNULL(cd.Bonificacion, 0) / 100))) * cd.Cantidad AS DECIMAL(18,10))
-                                ELSE CAST((cd.PrecioUnitario * (1 - (ISNULL(cd.Bonificacion, 0) / 100))) * cd.Cantidad AS DECIMAL(18,10)) * -1
-                            END,
+                            CAST(
+                                (cd.PrecioUnitario * (1 - (ISNULL(cd.Bonificacion, 0) / 100)))
+                                * cd.Cantidad
+                                AS DECIMAL(18,10)
+                            ),
                             c.TipoDeCambio,
                             m.IDMoneda,
                             c.IDMoneda,
                             m.IDMoneda
-                        ) *
-                        CASE WHEN c.Tipo IN ('NCA','NCB','NCC','NCT','NCE','NCM') THEN -1 ELSE 1 END
+                        )
+                        *
+                        CASE 
+                            WHEN c.Tipo IN ('NCA','NCB','NCC','NCT','NCE','NCM') THEN -1 
+                            ELSE 1 
+                        END
                         AS ImporteTotalBruto
                     FROM Comprobantes c
                     INNER JOIN Monedas m ON m.IDUsuario = c.IDUsuario AND m.PorDefecto = 1
@@ -1154,16 +1156,24 @@ class DashboardService {
                         AND c.FechaAlta < GETDATE()
                         AND c.FechaComprobante BETWEEN @FechaDesde AND @FechaHasta
                         AND (
-                            NOT EXISTS(SELECT 1 FROM @V_Integraciones)
-                            OR EXISTS (
-                                SELECT 1
-                                FROM @V_Integraciones v
-                                WHERE v.IDIntegracion =
-                                    CASE
-                                        WHEN @V_IncluirPDV = 1 AND c.IDOrigenPos = 1 THEN 1
-                                        WHEN @V_IncluirApp = 1 AND c.IDIntegracion IS NULL THEN 0
-                                        ELSE ISNULL(c.IDIntegracion, 0)
-                                    END
+                            NOT EXISTS (SELECT 1 FROM @V_Integraciones)
+                            OR (
+                                (
+                                    c.IDOrigenPos = 1
+                                    AND EXISTS (SELECT 1 FROM @V_Integraciones v WHERE v.IDIntegracion = 1)
+                                )
+                                OR (
+                                    c.IDIntegracion IS NULL
+                                    AND EXISTS (SELECT 1 FROM @V_Integraciones v WHERE v.IDIntegracion = 0)
+                                )
+                                OR (
+                                    c.IDIntegracion IS NOT NULL
+                                    AND EXISTS (
+                                        SELECT 1
+                                        FROM @V_Integraciones v
+                                        WHERE v.IDIntegracion = c.IDIntegracion
+                                    )
+                                )
                             )
                         )
                 )

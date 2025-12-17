@@ -386,6 +386,10 @@ class DashboardController extends Controller
             $userType = $jwtDecode->user_type ?? null;
             $additionalId = isset($jwtDecode->additional_id) ? (int) $jwtDecode->additional_id : null;
 
+            if ($userType === "B" || $userType === "C") {
+                throw new ContabiliumException('DASHBOARD_CONFIG_SAVE_NOT_ALLOWED');
+            }
+
         $planConfig = null;
         if ($planId !== null) {
             try {
