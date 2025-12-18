@@ -31,7 +31,7 @@ trait fileManagementTrait{
      */
     public function fileToBase64($fileType, $params, $file) {
         return 'data:' . $fileType . '/' . $params . ';base64,' . base64_encode(file_get_contents($file));
-        //$imageBase64 = "data:image/png;base64," . base64_encode(file_get_contents($imagePath));
+        //  $imageBase64 = "data:image/png;base64," . base64_encode(file_get_contents($imagePath));
     }
 
     public function getFileBudgetTemplatePersonalized($last, $templateNombre, $country){
