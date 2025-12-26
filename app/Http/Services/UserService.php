@@ -960,4 +960,8 @@ class UserService
         }
         return $configArray;
     }
+
+    public function getCompany(string $country, int $userId) {
+       return UsuarioView::on($country)->where('IDUsuario', $userId)->first();
+    }
 }
