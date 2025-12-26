@@ -5,6 +5,7 @@ namespace App\Http\Services;
 use Illuminate\Http\Request;
 use App\Models\Usuario;
 use App\Http\Services\UserService;
+use App\Repositories\Mssql\UsuarioEmpresaRepository;
 
 class LoginService
 {
@@ -41,6 +42,25 @@ class LoginService
             $jwtServiceObj = new JwtService;
             $userService = new UserService;
 
+
+            if($user->IDUsuarioAdicional != 0 && $user->IDUsuarioPadre == null) {
+
+                $usuarioEmpresaRepository = new UsuarioEmpresaRepository($user->IDUsuarioAdicional, $this->request->country);
+                $empresas = $usuarioEmpresaRepository->getCompaniesData();
+                if(count($empresas) > 0) {
+                    $empresa = $empresas[0];
+                    $userCompany = $userService->getCompany($this->request->country, $empresa->IDUsuario);
+               
+                    $user->IDUsuario = (int)$userCompany->IDUsuario ;
+                    $user->RazonSocial = (string)$userCompany->RazonSocial;
+                    $user->CUIT = (string)$userCompany->CUIT;
+                    $user->IDUsuarioPadre = $userCompany->IDUsuarioPadre;
+                    $user->CodigoPromo = (string)$userCompany->CodigoPromo;
+                    $user->Logo = empty($userCompany->Logo) ? null : (string)$userCompany->Logo;
+                }
+            }
+
+
             list($jwt, $payload) = $jwtServiceObj->generate($user, $this->request->country);
             $jwtServiceObj->saveJwtRedis($jwt, $user, $payload, $this->request->country);
 
@@ -64,6 +84,8 @@ class LoginService
     {
         $userService = new UserService;
         $user = $userService->getUserView($this->request->country, $this->request->email);
+
+
 
         $http_code = 200;
         $body = [];
