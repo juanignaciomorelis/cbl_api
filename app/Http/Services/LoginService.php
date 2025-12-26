@@ -51,7 +51,7 @@ class LoginService
                     $empresa = $empresas[0];
                     $userCompany = $userService->getCompany($this->request->country, $empresa->IDUsuario);
                
-                    $user->IDUsuario = (int)$userCompany->IDUsuario ;
+                    $user->IDUsuario = $userCompany->IDUsuario;
                     $user->RazonSocial = (string)$userCompany->RazonSocial;
                     $user->CUIT = (string)$userCompany->CUIT;
                     $user->IDUsuarioPadre = $userCompany->IDUsuarioPadre;
