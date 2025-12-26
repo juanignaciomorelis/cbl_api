@@ -56,7 +56,7 @@ class LoginService
                     $user->CUIT = (string)$userCompany->CUIT;
                     $user->IDUsuarioPadre = $userCompany->IDUsuarioPadre;
                     $user->CodigoPromo = (string)$userCompany->CodigoPromo;
-                    $user->Logo = empty($userCompany->Logo) ? null : (string)$userCompany->Logo;
+                    $user->Logo = (string)$userCompany->Logo;
                 }
             }
 
