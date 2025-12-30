@@ -39,9 +39,7 @@ class BudgetPdfService {
         $this->ivaCondition = $repository->user->CondicionIva ?? '';
 
         $budgetDetails = $this->makeBudgetDetails($repository->budgetDetails);
-        $person = $repository->person;
-
-        $payload = [
+        return [
             'personalized' => !in_array($this->theme, array_keys(config('previewpdf.budget.template'))),
             'template' => $this->theme,
             'header' => [
