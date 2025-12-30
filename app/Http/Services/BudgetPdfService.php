@@ -45,29 +45,24 @@ class BudgetPdfService {
             'personalized' => !in_array($this->theme, array_keys(config('previewpdf.budget.template'))),
             'template' => $this->theme,
             'header' => [
-                'user' => $this->makeUserData($repository->user),
-                'person' => [
-                    ... $this->makePersonData($person),
-                    'seller' => $repository->seller?->Email ?? '',
-                    'salesCondition' => $repository->saleCondition?->Nombre ?? '',
-                ],
-                'budget' => [
-                    'Nº' => $repository->Numero,
-                    'dischargeDate' => (new Carbon($repository->FechaAlta))->format('d-m-Y'),
-                    'validityDate' => (new Carbon($repository->FechaValidez))->format('d-m-Y'),
-                ],
-            ],
-            'budgets' => $budgetDetails['details'],
-            'footer' => [
-                ...$this->makeFooter($repository),
-                'ivas' => [],
-            ],
+                 'user' => $this->makeUserData($repository->user),
+                 'person' => [
+                     ...$this->makePersonData($repository->person),
+                     'seller' => $repository->seller?->Email ?? '',
+                     'salesCondition' => $repository->saleCondition?->Nombre ?? '',
+                 ],
+                 'budget' => [
+                     'Nº' => $repository->Numero,
+                     'dischargeDate' => (new Carbon($repository->FechaAlta))->format('d-m-Y'),
+                     'validityDate' => (new Carbon($repository->FechaValidez))->format('d-m-Y'),
+                 ],
+             ],
+             'budgets' => $budgetDetails['details'],
+             'footer' => [
+                 ...$this->makeFooter($repository),
+                 'ivas' => $budgetDetails['ivas'],
+             ],
         ];
-
-        if ($person->CondicionIva != 'EX') {
-            $payload['footer']['ivas'] = $budgetDetails['ivas'];
-        }
-        return $payload;
     }
 
 
@@ -781,7 +776,7 @@ class BudgetPdfService {
         );
 
         $reCalculatedItems = $this->calculateBodyItemsExchangePrice($body['budgets'], $body['footer']['currencyId'], $body['footer']['exchangeRate']);
-        $payload = [
+        return [
             'personalized' => !in_array($this->theme, array_keys(config('previewpdf.budget.template'))),
             'template' => $this->theme,
             'header' => [
@@ -803,22 +798,17 @@ class BudgetPdfService {
                     'documentNº' => $person->NroDocumento ?? '',
                     'seller' => $body['header']['person']['seller'] ?? '',
                     'salesCondition' => $body['header']['person']['salesCondition'] ?? '',
-                ],
+                 ],
                 'budget' => $body['header']['budget'],
-            ],
-            'budgets' => $reCalculatedItems,
-            'footer' => [
+             ],
+             'budgets' => $reCalculatedItems,
+             'footer' => [
                 ...$body['footer'],
                 ...$this->makeFooterBody($reCalculatedItems),
                 'observations' => $observations ?? '',
-                'ivas' => [],
-            ],
-        ];
-
-        if ($person->CondicionIva != 'EX') {
-            $payload['footer']['ivas'] = $this->makeIvas($reCalculatedItems) ?? [];
-        }
-        return $payload;
+                'ivas'=> $this->makeIvas($reCalculatedItems)
+             ],
+         ];
     }
 
 
