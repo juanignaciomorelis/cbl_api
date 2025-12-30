@@ -56,7 +56,7 @@ class ExportPdfService
 
         $ivaCondition = $data['header']['person']['ivaCondition'];
         $header = $budgetPreview->htmlHeader($data['header']);
-        $footer = $budgetPreview->htmlFooter($data['footer'], $personalized);
+        $footer = $budgetPreview->htmlFooter($data['footer'], $personalized, $ivaCondition);
 
         $budgets = $this->arrayChunky($data['budgets'], ($personalized ? $this->personalizedBudgetHeight : $this->budgetHeight), $this->conceptWidth, $this->descriptionWidth);
         $this->tableHeight = $budgets[1];

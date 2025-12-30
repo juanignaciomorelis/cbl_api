@@ -29,7 +29,7 @@ class BudgetPdfService {
         $this->logoFooter = public_path('images/footer-logo.png');
     }
 
-    public function  makeBudget($id){
+    public function makeBudget($id){
         $repository = (new BudgetRepository)->getBudget($id);
         if (!$repository) throw new ContabiliumException('BUDGET_NOT_FOUND');
 
@@ -39,14 +39,13 @@ class BudgetPdfService {
         $this->ivaCondition = $repository->user->CondicionIva ?? '';
 
         $budgetDetails = $this->makeBudgetDetails($repository->budgetDetails);
-        $person = $repository->person;
         return [
             'personalized' => !in_array($this->theme, array_keys(config('previewpdf.budget.template'))),
             'template' => $this->theme,
             'header' => [
                  'user' => $this->makeUserData($repository->user),
                  'person' => [
-                     ...$this->makePersonData($person),
+                     ...$this->makePersonData($repository->person),
                      'seller' => $repository->seller?->Email ?? '',
                      'salesCondition' => $repository->saleCondition?->Nombre ?? '',
                  ],
@@ -59,7 +58,7 @@ class BudgetPdfService {
              'budgets' => $budgetDetails['details'],
              'footer' => [
                  ...$this->makeFooter($repository),
-                 'ivas' => ($person->CondicionIva === 'EX') ? [] : $budgetDetails['ivas'],
+                 'ivas' => $budgetDetails['ivas'],
              ],
         ];
     }
@@ -100,62 +99,38 @@ class BudgetPdfService {
     }
 
     private function makeFooter($repository) : array {
-        // ✅ Obtener la persona para verificar su condición de IVA
-        $person = $repository->person;
-        $isExento = ($person && $person->CondicionIva === 'EX');
+        $netAmount = $repository->budgetDetails->where('Iva','>', 0)->sum(function ($bd){
+            $subtotal = $bd->PrecioUnitario;
+            if ($bd->Bonificacion > 0) {
+                $subtotal = $subtotal - ($subtotal * $bd->Bonificacion / 100);
+            }
+            return $bd->Cantidad * $subtotal;
+        });
 
-        // ✅ Solo calcular netAmount si NO es exento
-        $netAmount = !$isExento
-            ? $repository->budgetDetails->where('Iva','>', 0)->sum(function ($bd){
-                $subtotal = $bd->PrecioUnitario;
-                if ($bd->Bonificacion > 0) {
-                    $subtotal = $subtotal - ($subtotal * $bd->Bonificacion / 100);
-                }
-                return $bd->Cantidad * $subtotal;
-            })
-            : 0;
+        $iva = $repository->budgetDetails->sum(function ($x) {
+            return (($x->PrecioUnitario * (1 - $x->Bonificacion / 100)) * ($x->Iva / 100)) * $x->Cantidad;
+        });
 
-        // ✅ Solo calcular IVA si NO es exento
-        $iva = !$isExento
-            ? $repository->budgetDetails->sum(function ($x) {
-                return (($x->PrecioUnitario * (1 - $x->Bonificacion / 100)) * ($x->Iva / 100)) * $x->Cantidad;
-            })
-            : 0;
+        $nonTaxed = $repository->budgetDetails->where('Iva', 0)->sum(function ($bd){
+            $subtotal = $bd->PrecioUnitario;
+            if ($bd->Bonificacion > 0) {
+                $subtotal = $subtotal - ($subtotal * $bd->Bonificacion / 100);
+            }
+            return $bd->Cantidad * $subtotal;
+        });
 
-        // ✅ Para exentos, el nonTaxed es el total sin IVA
-        $nonTaxed = $isExento
-            ? $repository->budgetDetails->sum(function ($bd){
-                $subtotal = $bd->PrecioUnitario;
-                if ($bd->Bonificacion > 0) {
-                    $subtotal = $subtotal - ($subtotal * $bd->Bonificacion / 100);
-                }
-                return $bd->Cantidad * $subtotal;
-            })
-            : $repository->budgetDetails->where('Iva', 0)->sum(function ($bd){
-                $subtotal = $bd->PrecioUnitario;
-                if ($bd->Bonificacion > 0) {
-                    $subtotal = $subtotal - ($subtotal * $bd->Bonificacion / 100);
-                }
-                return $bd->Cantidad * $subtotal;
-            });
-
-        $bonus = $repository->budgetDetails->where('Bonificacion','>', 0)->sum(function ($bd) use ($isExento){
-            // ✅ Si es exento, no aplicar IVA al precio unitario
-            $unitPrice = (!$isExento && $bd->Iva > 0)
-                ? CalculateService::calculatePriceWithIva($bd->PrecioUnitario, $bd->Iva)
-                : $bd->PrecioUnitario;
+        $bonus = $repository->budgetDetails->where('Bonificacion','>', 0)->sum(function ($bd){
+            $unitPrice = $bd->Iva > 0 ? CalculateService::calculatePriceWithIva($bd->PrecioUnitario, $bd->Iva)
+                                      : $bd->PrecioUnitario;
 
             return $bd->Cantidad * (($unitPrice * $bd->Bonificacion) / 100);
         });
 
-        // ✅ Recalcular el total sin IVA para exentos
-        $total = $isExento ? $nonTaxed : $repository->ImporteTotalNeto;
-
         $observations = $this->makeObservations(
-            $repository->currency->IDMonedaBase,
-            $repository->Observaciones ?? '',
-            $total, // ← Usar el total recalculado
-            $repository->TipoDeCambio
+                $repository->currency->IDMonedaBase,
+                $repository->Observaciones ?? '',
+                $repository->ImporteTotalNeto,
+                $repository->TipoDeCambio
         );
 
         return [
@@ -163,10 +138,10 @@ class BudgetPdfService {
             'netAmount' => number_format($netAmount, $this->decimals, ',', '.'),
             'grossIncome' => $repository->user->IIBB ?? '',
             'nonTaxed' => $nonTaxed,
-            'iva' => ($repository->budgetDetails->first())->Iva ?? 0,
+            'iva' => ($repository->budgetDetails->first())->Iva,
             'ivaAmount' => number_format($iva, $this->decimals, ',', '.'),
             'bonus' => $bonus,
-            'total' => $total, // ← Total sin IVA para exentos
+            'total' => $repository->ImporteTotalNeto,
             'observations' => $observations,
         ];
     }
@@ -491,9 +466,18 @@ class BudgetPdfService {
     }
 
 
-    public function htmlFooter($footer, $personalized){
-        $toText = (new NumeroALetras)->toMoney($footer['total'], $this->decimals);
-        $total = number_format(round($footer['total'], $this->decimals), $this->decimals, ',', '.');
+    public function htmlFooter($footer, $personalized, $ivaCondition){
+        $totalIvas = 0;
+        if (isset($footer['ivas']) && is_array($footer['ivas'])) {
+            $totalIvas = array_sum($footer['ivas']);
+        }
+
+        $totalAmount = $footer['total'];
+        if (!empty($ivaCondition) && strtoupper($ivaCondition) === 'EXENTO') {
+            $totalAmount -= $totalIvas;
+        }
+        $toText = (new NumeroALetras)->toMoney($totalAmount, $this->decimals);
+        $total = number_format(round($totalAmount, $this->decimals), $this->decimals, ',', '.');
         $symbol = $footer['currencySymbol'];
         $symbolDescription = config('currency.'.$symbol);
 
@@ -530,7 +514,7 @@ class BudgetPdfService {
                     <td padding="0" margin="0" style="padding: 0 !important">
                         <table padding="0" margin="0" style="padding: 0">
                             ' . $bonus . $netAmount . $nonTaxed . '
-                            ' . $this->ivasFooter($footer) . '
+                            ' . $this->ivasFooter($ivaCondition, $footer) . '
                         </table>
                     </td>
                 </tr>
@@ -546,12 +530,14 @@ class BudgetPdfService {
                              : '<tr><td height="12" align="right" class="footerTableNumber"><p>'. $title .': '. $symbol.' '. $footer .'</p></td></tr>';
     }
 
-    private function ivasFooter($values = null) : string {
-        // Verifica si no hay valores de IVA
-        if (!isset($values['ivas']) || $values['ivas'] === null || empty($values['ivas'])) {
-            //return '<td align="right" class="footerTableData"><p></p></td>';
+    private function ivasFooter($ivaCondition, $values = null) : string {
+
+        if (!empty($ivaCondition) && strtoupper($ivaCondition) === 'EXENTO') {
             return '';
         }
+
+        // Verifica si no hay valores de IVA
+        if (!$values['ivas']) return '<td align="right" class="footerTableData"><p></p></td>';
 
         $html = '';
 
@@ -572,7 +558,7 @@ class BudgetPdfService {
     }
 
 
-    public function htmlItems($items, $personalized, $ivaCondition){
+    public function htmlItems($items, $personalized){
         $tableWidth = $personalized
                     ? config('previewpdf.budget.tableWidth.personalized')
                     : config('previewpdf.budget.tableWidth.default');
@@ -629,12 +615,9 @@ class BudgetPdfService {
         foreach ($items as $item) {
 
             // 1. Calcular precio unitario (sin cantidad)
-            $iva = isset($item['iva']) ? (float)$item['iva'] : 0.0;
-            $unitPriceRaw = $item['unitPrice'] ?? 0.0;
-            $ivaConditionNormalized = strtoupper($ivaCondition ?? '');
-            $unitPrice = ($iva > 0 && $ivaConditionNormalized !== 'EXENTO')
-                ? CalculateService::calculatePriceWithIva($unitPriceRaw, $iva)
-                : $unitPriceRaw;
+            $unitPrice = ($item['iva'] ?? 0)
+                ? CalculateService::calculatePriceWithIva($item['unitPrice'], $item['iva'])
+                : $item['unitPrice'];
 
             $code = $item['code'] ?? '';
 
@@ -662,9 +645,7 @@ class BudgetPdfService {
                     <td width="'.$tableWidth['codeWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$code.'</td>
                     <td width="'.$tableWidth['descriptionWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="left" class="noSpacingItem itemsTableData">'.$item['description'].'</td>
                     <td width="'.$tableWidth['unitPriceWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$unitPriceNumber.'</td>
-                    <td width="'.$tableWidth['ivaWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">';
-            $html .= ($ivaConditionNormalized != 'EXENTO') ? number_format($item['iva'], 1, ',', '') . ' %' : '';
-            $html .= '</td>
+                    <td width="'.$tableWidth['ivaWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.number_format($item['iva'], 1, ',', '').' % </td>
                     <td width="'.$tableWidth['bonusWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$bonusHtml.' %</td>
                     <td width="'.$tableWidth['totalWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData last">'.$totalNumber.'</td>
                 </tr>
@@ -837,7 +818,7 @@ class BudgetPdfService {
                 ...$body['footer'],
                 ...$this->makeFooterBody($reCalculatedItems),
                 'observations' => $observations ?? '',
-                 'ivas' => (isset($person) && ($person->CondicionIva ?? '') === 'EX') ? [] : $this->makeIvas($reCalculatedItems),
+                'ivas'=> $this->makeIvas($reCalculatedItems)
              ],
          ];
     }
