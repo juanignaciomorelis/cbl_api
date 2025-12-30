@@ -39,13 +39,14 @@ class BudgetPdfService {
         $this->ivaCondition = $repository->user->CondicionIva ?? '';
 
         $budgetDetails = $this->makeBudgetDetails($repository->budgetDetails);
+        $person = $repository->person;
         return [
             'personalized' => !in_array($this->theme, array_keys(config('previewpdf.budget.template'))),
             'template' => $this->theme,
             'header' => [
                  'user' => $this->makeUserData($repository->user),
                  'person' => [
-                     ...$this->makePersonData($repository->person),
+                     ...$this->makePersonData($person),
                      'seller' => $repository->seller?->Email ?? '',
                      'salesCondition' => $repository->saleCondition?->Nombre ?? '',
                  ],
@@ -58,7 +59,7 @@ class BudgetPdfService {
              'budgets' => $budgetDetails['details'],
              'footer' => [
                  ...$this->makeFooter($repository),
-                 'ivas' => $budgetDetails['ivas'],
+                 'ivas' => ($person->CondicionIva === 'EX') ? null : $budgetDetails['ivas'],
              ],
         ];
     }
@@ -466,7 +467,7 @@ class BudgetPdfService {
     }
 
 
-    public function htmlFooter($footer, $personalized){
+    public function htmlFooter($footer, $personalized, $ivaCondition){
         $toText = (new NumeroALetras)->toMoney($footer['total'], $this->decimals);
         $total = number_format(round($footer['total'], $this->decimals), $this->decimals, ',', '.');
         $symbol = $footer['currencySymbol'];
@@ -809,7 +810,7 @@ class BudgetPdfService {
                 ...$body['footer'],
                 ...$this->makeFooterBody($reCalculatedItems),
                 'observations' => $observations ?? '',
-                'ivas'=> $this->makeIvas($reCalculatedItems)
+                 'ivas' => (isset($person) && ($person->CondicionIva ?? '') === 'EX') ? null : $this->makeIvas($reCalculatedItems),
              ],
          ];
     }
