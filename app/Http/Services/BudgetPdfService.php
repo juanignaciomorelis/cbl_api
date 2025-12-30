@@ -100,38 +100,62 @@ class BudgetPdfService {
     }
 
     private function makeFooter($repository) : array {
-        $netAmount = $repository->budgetDetails->where('Iva','>', 0)->sum(function ($bd){
-            $subtotal = $bd->PrecioUnitario;
-            if ($bd->Bonificacion > 0) {
-                $subtotal = $subtotal - ($subtotal * $bd->Bonificacion / 100);
-            }
-            return $bd->Cantidad * $subtotal;
-        });
+        // ✅ Obtener la persona para verificar su condición de IVA
+        $person = $repository->person;
+        $isExento = ($person && $person->CondicionIva === 'EX');
 
-        $iva = $repository->budgetDetails->sum(function ($x) {
-            return (($x->PrecioUnitario * (1 - $x->Bonificacion / 100)) * ($x->Iva / 100)) * $x->Cantidad;
-        });
+        // ✅ Solo calcular netAmount si NO es exento
+        $netAmount = !$isExento
+            ? $repository->budgetDetails->where('Iva','>', 0)->sum(function ($bd){
+                $subtotal = $bd->PrecioUnitario;
+                if ($bd->Bonificacion > 0) {
+                    $subtotal = $subtotal - ($subtotal * $bd->Bonificacion / 100);
+                }
+                return $bd->Cantidad * $subtotal;
+            })
+            : 0;
 
-        $nonTaxed = $repository->budgetDetails->where('Iva', 0)->sum(function ($bd){
-            $subtotal = $bd->PrecioUnitario;
-            if ($bd->Bonificacion > 0) {
-                $subtotal = $subtotal - ($subtotal * $bd->Bonificacion / 100);
-            }
-            return $bd->Cantidad * $subtotal;
-        });
+        // ✅ Solo calcular IVA si NO es exento
+        $iva = !$isExento
+            ? $repository->budgetDetails->sum(function ($x) {
+                return (($x->PrecioUnitario * (1 - $x->Bonificacion / 100)) * ($x->Iva / 100)) * $x->Cantidad;
+            })
+            : 0;
 
-        $bonus = $repository->budgetDetails->where('Bonificacion','>', 0)->sum(function ($bd){
-            $unitPrice = $bd->Iva > 0 ? CalculateService::calculatePriceWithIva($bd->PrecioUnitario, $bd->Iva)
-                                      : $bd->PrecioUnitario;
+        // ✅ Para exentos, el nonTaxed es el total sin IVA
+        $nonTaxed = $isExento
+            ? $repository->budgetDetails->sum(function ($bd){
+                $subtotal = $bd->PrecioUnitario;
+                if ($bd->Bonificacion > 0) {
+                    $subtotal = $subtotal - ($subtotal * $bd->Bonificacion / 100);
+                }
+                return $bd->Cantidad * $subtotal;
+            })
+            : $repository->budgetDetails->where('Iva', 0)->sum(function ($bd){
+                $subtotal = $bd->PrecioUnitario;
+                if ($bd->Bonificacion > 0) {
+                    $subtotal = $subtotal - ($subtotal * $bd->Bonificacion / 100);
+                }
+                return $bd->Cantidad * $subtotal;
+            });
+
+        $bonus = $repository->budgetDetails->where('Bonificacion','>', 0)->sum(function ($bd) use ($isExento){
+            // ✅ Si es exento, no aplicar IVA al precio unitario
+            $unitPrice = (!$isExento && $bd->Iva > 0)
+                ? CalculateService::calculatePriceWithIva($bd->PrecioUnitario, $bd->Iva)
+                : $bd->PrecioUnitario;
 
             return $bd->Cantidad * (($unitPrice * $bd->Bonificacion) / 100);
         });
 
+        // ✅ Recalcular el total sin IVA para exentos
+        $total = $isExento ? $nonTaxed : $repository->ImporteTotalNeto;
+
         $observations = $this->makeObservations(
-                $repository->currency->IDMonedaBase,
-                $repository->Observaciones ?? '',
-                $repository->ImporteTotalNeto,
-                $repository->TipoDeCambio
+            $repository->currency->IDMonedaBase,
+            $repository->Observaciones ?? '',
+            $total, // ← Usar el total recalculado
+            $repository->TipoDeCambio
         );
 
         return [
@@ -139,10 +163,10 @@ class BudgetPdfService {
             'netAmount' => number_format($netAmount, $this->decimals, ',', '.'),
             'grossIncome' => $repository->user->IIBB ?? '',
             'nonTaxed' => $nonTaxed,
-            'iva' => ($repository->budgetDetails->first())->Iva,
+            'iva' => ($repository->budgetDetails->first())->Iva ?? 0,
             'ivaAmount' => number_format($iva, $this->decimals, ',', '.'),
             'bonus' => $bonus,
-            'total' => $repository->ImporteTotalNeto,
+            'total' => $total, // ← Total sin IVA para exentos
             'observations' => $observations,
         ];
     }
