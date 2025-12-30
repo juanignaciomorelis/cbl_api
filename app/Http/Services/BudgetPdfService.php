@@ -60,6 +60,7 @@ class BudgetPdfService {
             'budgets' => $budgetDetails['details'],
             'footer' => [
                 ...$this->makeFooter($repository),
+                'ivas' => [],
             ],
         ];
 
@@ -810,6 +811,7 @@ class BudgetPdfService {
                 ...$body['footer'],
                 ...$this->makeFooterBody($reCalculatedItems),
                 'observations' => $observations ?? '',
+                'ivas' => [],
             ],
         ];
 
