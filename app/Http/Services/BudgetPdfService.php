@@ -47,7 +47,7 @@ class BudgetPdfService {
             'header' => [
                 'user' => $this->makeUserData($repository->user),
                 'person' => [
-                    ... $this->makePersonData($repository->person),
+                    ... $this->makePersonData($person),
                     'seller' => $repository->seller?->Email ?? '',
                     'salesCondition' => $repository->saleCondition?->Nombre ?? '',
                 ],
@@ -64,7 +64,7 @@ class BudgetPdfService {
             ],
         ];
 
-        if ($repository->person->CondicionIva != 'EX') {
+        if ($person->CondicionIva != 'EX') {
             $payload['footer']['ivas'] = $budgetDetails['ivas'];
         }
         return $payload;
@@ -816,7 +816,7 @@ class BudgetPdfService {
         ];
 
         if ($person->CondicionIva != 'EX') {
-            $payload['footer']['ivas'] = $this->makeIvas($reCalculatedItems);
+            $payload['footer']['ivas'] = $this->makeIvas($reCalculatedItems) ?? [];
         }
         return $payload;
     }
