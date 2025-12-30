@@ -59,7 +59,7 @@ class BudgetPdfService {
              'budgets' => $budgetDetails['details'],
              'footer' => [
                  ...$this->makeFooter($repository),
-                 'ivas' => ($person->CondicionIva === 'EX') ? null : $budgetDetails['ivas'],
+                 'ivas' => ($person->CondicionIva === 'EX') ? [] : $budgetDetails['ivas'],
              ],
         ];
     }
@@ -524,7 +524,9 @@ class BudgetPdfService {
 
     private function ivasFooter($values = null) : string {
         // Verifica si no hay valores de IVA
-        if (!$values['ivas']) return '<td align="right" class="footerTableData"><p></p></td>';
+        if (!isset($values['ivas']) || $values['ivas'] === null || empty($values['ivas'])) {
+            return '<td align="right" class="footerTableData"><p></p></td>';
+        }
 
         $html = '';
 
@@ -810,7 +812,7 @@ class BudgetPdfService {
                 ...$body['footer'],
                 ...$this->makeFooterBody($reCalculatedItems),
                 'observations' => $observations ?? '',
-                 'ivas' => (isset($person) && ($person->CondicionIva ?? '') === 'EX') ? null : $this->makeIvas($reCalculatedItems),
+                 'ivas' => (isset($person) && ($person->CondicionIva ?? '') === 'EX') ? [] : $this->makeIvas($reCalculatedItems),
              ],
          ];
     }
