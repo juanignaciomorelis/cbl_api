@@ -467,7 +467,7 @@ class BudgetPdfService {
     }
 
 
-    public function htmlFooter($footer, $personalized, $ivaCondition){
+    public function htmlFooter($footer, $personalized){
         $toText = (new NumeroALetras)->toMoney($footer['total'], $this->decimals);
         $total = number_format(round($footer['total'], $this->decimals), $this->decimals, ',', '.');
         $symbol = $footer['currencySymbol'];
