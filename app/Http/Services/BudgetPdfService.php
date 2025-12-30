@@ -525,7 +525,8 @@ class BudgetPdfService {
     private function ivasFooter($values = null) : string {
         // Verifica si no hay valores de IVA
         if (!isset($values['ivas']) || $values['ivas'] === null || empty($values['ivas'])) {
-            return '<td align="right" class="footerTableData"><p></p></td>';
+            //return '<td align="right" class="footerTableData"><p></p></td>';
+            return '';
         }
 
         $html = '';
