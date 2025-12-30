@@ -29,7 +29,7 @@ class BudgetPdfService {
         $this->logoFooter = public_path('images/footer-logo.png');
     }
 
-    public function makeBudget($id){
+    public function  makeBudget($id){
         $repository = (new BudgetRepository)->getBudget($id);
         if (!$repository) throw new ContabiliumException('BUDGET_NOT_FOUND');
 
@@ -544,7 +544,7 @@ class BudgetPdfService {
     }
 
 
-    public function htmlItems($items, $personalized){
+    public function htmlItems($items, $personalized, $ivaCondition){
         $tableWidth = $personalized
                     ? config('previewpdf.budget.tableWidth.personalized')
                     : config('previewpdf.budget.tableWidth.default');
@@ -601,7 +601,7 @@ class BudgetPdfService {
         foreach ($items as $item) {
 
             // 1. Calcular precio unitario (sin cantidad)
-            $unitPrice = ($item['iva'] ?? 0)
+            $unitPrice = ($item['iva'] ?? 0) && $ivaCondition != 'EX'
                 ? CalculateService::calculatePriceWithIva($item['unitPrice'], $item['iva'])
                 : $item['unitPrice'];
 
@@ -631,7 +631,7 @@ class BudgetPdfService {
                     <td width="'.$tableWidth['codeWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$code.'</td>
                     <td width="'.$tableWidth['descriptionWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="left" class="noSpacingItem itemsTableData">'.$item['description'].'</td>
                     <td width="'.$tableWidth['unitPriceWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$unitPriceNumber.'</td>
-                    <td width="'.$tableWidth['ivaWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.number_format($item['iva'], 1, ',', '').' % </td>
+                    <td width="'.$tableWidth['ivaWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.strtoupper($ivaCondition) != 'EX' ?: number_format($item['iva'], 1, ',', '').' % </td>
                     <td width="'.$tableWidth['bonusWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$bonusHtml.' %</td>
                     <td width="'.$tableWidth['totalWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData last">'.$totalNumber.'</td>
                 </tr>
