@@ -558,7 +558,7 @@ class BudgetPdfService {
     }
 
 
-    public function htmlItems($items, $personalized){
+    public function htmlItems($items, $personalized, $ivaCondition){
         $tableWidth = $personalized
                     ? config('previewpdf.budget.tableWidth.personalized')
                     : config('previewpdf.budget.tableWidth.default');
@@ -615,9 +615,12 @@ class BudgetPdfService {
         foreach ($items as $item) {
 
             // 1. Calcular precio unitario (sin cantidad)
-            $unitPrice = ($item['iva'] ?? 0)
-                ? CalculateService::calculatePriceWithIva($item['unitPrice'], $item['iva'])
-                : $item['unitPrice'];
+            $iva = isset($item['iva']) ? (float)$item['iva'] : 0.0;
+            $unitPriceRaw = $item['unitPrice'] ?? 0.0;
+            $ivaConditionNormalized = strtoupper($ivaCondition ?? '');
+            $unitPrice = ($iva > 0 && $ivaConditionNormalized !== 'EXENTO')
+                ? CalculateService::calculatePriceWithIva($unitPriceRaw, $iva)
+                : $unitPriceRaw;
 
             $code = $item['code'] ?? '';
 
@@ -645,7 +648,9 @@ class BudgetPdfService {
                     <td width="'.$tableWidth['codeWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="center" class="noSpacingItem itemsTableData">'.$code.'</td>
                     <td width="'.$tableWidth['descriptionWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="left" class="noSpacingItem itemsTableData">'.$item['description'].'</td>
                     <td width="'.$tableWidth['unitPriceWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$unitPriceNumber.'</td>
-                    <td width="'.$tableWidth['ivaWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.number_format($item['iva'], 1, ',', '').' % </td>
+                    <td width="'.$tableWidth['ivaWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">';
+            $html .= ($ivaConditionNormalized != 'EXENTO') ? number_format($item['iva'], 1, ',', '') . ' %' : '';
+            $html .= '</td>
                     <td width="'.$tableWidth['bonusWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$bonusHtml.' %</td>
                     <td width="'.$tableWidth['totalWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData last">'.$totalNumber.'</td>
                 </tr>
