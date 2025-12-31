@@ -54,7 +54,10 @@ class ExportPdfService
 
         $personalized = isset($data['personalized']) ? $data['personalized'] : false;
 
-        $ivaCondition = $data['header']['person']['ivaCondition'];
+        $ivaCondition = null;
+        if (isset($data['header']['person']) && array_key_exists('ivaCondition', $data['header']['person'])) {
+            $ivaCondition = $data['header']['person']['ivaCondition'];
+        }
         $header = $budgetPreview->htmlHeader($data['header']);
         $footer = $budgetPreview->htmlFooter($data['footer'], $personalized, $ivaCondition);
 

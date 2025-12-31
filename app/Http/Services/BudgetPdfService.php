@@ -466,11 +466,9 @@ class BudgetPdfService {
     }
 
 
-    public function htmlFooter($footer, $personalized, $ivaCondition){
-        $totalIvas = 0;
-        if (isset($footer['ivas']) && is_array($footer['ivas'])) {
-            $totalIvas = array_sum($footer['ivas']);
-        }
+    public function htmlFooter($footer, $personalized, $ivaCondition = null){
+        $numericIvas = array_map('floatval', array_filter($footer['ivas'], 'is_numeric'));
+        $totalIvas = array_sum($numericIvas);
 
         $totalAmount = $footer['total'];
         if (!empty($ivaCondition) && strtoupper($ivaCondition) === 'EXENTO') {
@@ -514,7 +512,7 @@ class BudgetPdfService {
                     <td padding="0" margin="0" style="padding: 0 !important">
                         <table padding="0" margin="0" style="padding: 0">
                             ' . $bonus . $netAmount . $nonTaxed . '
-                            ' . $this->ivasFooter($ivaCondition, $footer) . '
+                            ' . $this->ivasFooter($footer, $ivaCondition) . '
                         </table>
                     </td>
                 </tr>
@@ -530,7 +528,7 @@ class BudgetPdfService {
                              : '<tr><td height="12" align="right" class="footerTableNumber"><p>'. $title .': '. $symbol.' '. $footer .'</p></td></tr>';
     }
 
-    private function ivasFooter($ivaCondition, $values = null) : string {
+    private function ivasFooter($values = null, $ivaCondition = null) : string {
 
         if (!empty($ivaCondition) && strtoupper($ivaCondition) === 'EXENTO') {
             return '';
@@ -558,7 +556,7 @@ class BudgetPdfService {
     }
 
 
-    public function htmlItems($items, $personalized, $ivaCondition){
+    public function htmlItems($items, $personalized, $ivaCondition = null){
         $tableWidth = $personalized
                     ? config('previewpdf.budget.tableWidth.personalized')
                     : config('previewpdf.budget.tableWidth.default');
@@ -649,7 +647,7 @@ class BudgetPdfService {
                     <td width="'.$tableWidth['descriptionWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="left" class="noSpacingItem itemsTableData">'.$item['description'].'</td>
                     <td width="'.$tableWidth['unitPriceWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$unitPriceNumber.'</td>
                     <td width="'.$tableWidth['ivaWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">';
-            $html .= ($ivaConditionNormalized != 'EXENTO') ? number_format($item['iva'], 1, ',', '') . ' %' : '';
+            $html .= ($ivaConditionNormalized !== 'EXENTO') ? number_format($item['iva'], 1, ',', '') . '%' : '';
             $html .= '</td>
                     <td width="'.$tableWidth['bonusWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$bonusHtml.' %</td>
                     <td width="'.$tableWidth['totalWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData last">'.$totalNumber.'</td>
