@@ -62,7 +62,6 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 "required",
                 "numeric",
                 //"decimal:0,{$this->unitPriceDecimalPlaces}",
-                "min:0.01",
                 new StrictNumeric
             ],
             "items.*.iva" => [
