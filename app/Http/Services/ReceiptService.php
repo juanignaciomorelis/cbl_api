@@ -26,7 +26,6 @@ use App\Models\Receipt;
 use App\Models\ReceiptDetail;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
-use App\Repositories\Mssql\CollectionRepository;
 use App\Repositories\Mssql\KardexRepository;
 use App\Repositories\Mssql\ReceiptDetailPurchaseImportDetailRepository;
 use App\Repositories\Mssql\ReceiptRepository;
@@ -129,7 +128,9 @@ class ReceiptService extends Service
             fn($stockModified) => $this->rollbackStockIfModified($stockModified, $stockService, $user, $receipt)
         );
 
-        $seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt);
+        $seat[] = $this->seatService->addOrUpdateSaleEntry($user, $receipt);
+
+        //$seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt);
 
         if ($invoiceDTO->getIssue() && $invoiceDTO->getMode()->equals('E')) {
             return $this->validateAndProcessReceipt($invoiceDTO, $receipt, $errors, $seat);
@@ -484,7 +485,7 @@ class ReceiptService extends Service
      * @throws ContabiliumException
      * @throws Throwable
      */
-    private function addOrUpdateSaleAndCollections(InvoiceDTOInterface $invoiceDTO, Usuario $user, Receipt $receipt): ?array
+    /*private function addOrUpdateSaleAndCollections(InvoiceDTOInterface $invoiceDTO, Usuario $user, Receipt $receipt): ?array
     {
         $response[] = $this->seatService->addOrUpdateSaleEntry($user, $receipt);
 
@@ -494,7 +495,7 @@ class ReceiptService extends Service
         }
 
         return $response;
-    }
+    }*/
 
     /**
      * @throws Throwable
