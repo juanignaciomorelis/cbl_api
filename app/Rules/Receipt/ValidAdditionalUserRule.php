@@ -100,7 +100,21 @@ class ValidAdditionalUserRule implements Rule
                     ->orWhere(function ($q) {
                         $q->where('UsuariosAdicionales.Tipo', 'C')
                             ->where('r_p.Nombre', 'Clientes y ventas')
-                            ->where('p.Alcance', 'Create:Clientes y ventas:comprobantes:Crear ventas')
+                            ->where(function ($perm) {
+                                $perm->when(
+                                    !empty($this->receiptId),
+                                    // SI hay receiptId → permiso EDIT
+                                    fn ($q) => $q->where(
+                                        'p.Alcance',
+                                        'Edit:Clientes y ventas:comprobantese:Modificar ventas'
+                                    ),
+                                    // SI NO hay receiptId → permiso CREATE
+                                    fn ($q) => $q->where(
+                                        'p.Alcance',
+                                        'Create:Clientes y ventas:comprobantes:Crear ventas'
+                                    )
+                                );
+                            })
                             ->where(function ($f) {
                                 $f->where('f.Nombre', 'comprobantese')
                                     ->orWhere('f.Nombre', 'presupuestose');
