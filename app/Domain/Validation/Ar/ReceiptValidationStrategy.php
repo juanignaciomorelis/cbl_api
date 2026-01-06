@@ -515,7 +515,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'integer',
             'min:1',
             'bail',
-            new ValidAdditionalUserRule($this->user->IDUsuario),
+            new ValidAdditionalUserRule($this->user->IDUsuario, $this->data['id']  ?? null),
         ];
 
         if (JWTAuth::isAditional()) {

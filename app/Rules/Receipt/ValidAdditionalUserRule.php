@@ -3,12 +3,13 @@
 namespace App\Rules\Receipt;
 
 use App\Models\UsuariosAdicionales;
+use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Contracts\Validation\Rule;
 
 class ValidAdditionalUserRule implements Rule
 {
 
-    public function __construct(private readonly int $userId)
+    public function __construct(private readonly int $userId, private readonly ?int $receiptId)
     {
     }
 
@@ -25,8 +26,21 @@ class ValidAdditionalUserRule implements Rule
             return true;
         }
 
+        if (!JWTAuth::isAditional()) {
+            return UsuariosAdicionales::query()
+                ->where('IDUsuarioAdicional', $value)
+                ->where('IDUsuario', $this->userId)
+                ->where('Activo', 1)
+                ->exists();
+        }
+
         return UsuariosAdicionales::query()
-            ->join('UsuariosEmpresa as ue', 'ue.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
+            ->join(
+                'UsuariosEmpresa as ue',
+                'ue.IDUsuarioAdicional',
+                '=',
+                'UsuariosAdicionales.IDUsuarioAdicional'
+            )
 
             // Roles estándar
             ->leftJoin(
@@ -47,7 +61,7 @@ class ValidAdditionalUserRule implements Rule
             ->leftJoin('Roles as r_p', 'r_p.IDRol', '=', 'rp.IDRol')
             ->leftJoin('Formularios as f', 'f.IDFormulario', '=', 'rp.IDFormulario')
 
-            // Permisos (solo para personalizados)
+            // Permisos (solo personalizados)
             ->leftJoin(
                 'PermisosUsuariosAdicionales as pua',
                 'pua.IDUsuarioAdicional',
@@ -65,19 +79,27 @@ class ValidAdditionalUserRule implements Rule
                     ->orWhere('ue.IDUsuario', $this->userId);
             })
 
-            // lógica completa de permisos
+            // =============================
+            // Lógica completa de permisos
+            // =============================
             ->where(function ($query) {
 
-                // Tipo A
+                // ---------
+                // TIPO A
+                // ---------
                 $query->where('UsuariosAdicionales.Tipo', 'A')
 
-                    // Tipo B + rol estándar
+                    // ----------------------
+                    // TIPO B (restringido)
+                    // ----------------------
                     ->orWhere(function ($q) {
                         $q->where('UsuariosAdicionales.Tipo', 'B')
                             ->where('r.Nombre', 'Clientes y ventas');
                     })
 
-                    // Tipo C + rol personalizado + formulario + permiso
+                    // ----------------------
+                    // TIPO C (personalizado)
+                    // ----------------------
                     ->orWhere(function ($q) {
                         $q->where('UsuariosAdicionales.Tipo', 'C')
                             ->where('r_p.Nombre', 'Clientes y ventas')
