@@ -25,9 +25,69 @@ class ValidAdditionalUserRule implements Rule
             return true;
         }
 
-        return UsuariosAdicionales::where('IDUsuario', $this->userId)
-            ->where('IDUsuarioAdicional', $value)
-            ->where('Activo', 1)
+        return UsuariosAdicionales::query()
+            ->join('UsuariosEmpresa as ue', 'ue.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
+
+            // Roles estándar
+            ->leftJoin(
+                'RolesUsuariosAdicionales as rua',
+                'rua.IDUsuarioAdicional',
+                '=',
+                'UsuariosAdicionales.IDUsuarioAdicional'
+            )
+            ->leftJoin('Roles as r', 'r.IDRol', '=', 'rua.IDRol')
+
+            // Roles personalizados
+            ->leftJoin(
+                'RolesPersonalizadosUsuariosAdicionales as rp',
+                'rp.IDUsuarioAdicional',
+                '=',
+                'UsuariosAdicionales.IDUsuarioAdicional'
+            )
+            ->leftJoin('Roles as r_p', 'r_p.IDRol', '=', 'rp.IDRol')
+            ->leftJoin('Formularios as f', 'f.IDFormulario', '=', 'rp.IDFormulario')
+
+            // Permisos (solo para personalizados)
+            ->leftJoin(
+                'PermisosUsuariosAdicionales as pua',
+                'pua.IDUsuarioAdicional',
+                '=',
+                'UsuariosAdicionales.IDUsuarioAdicional'
+            )
+            ->leftJoin('Permisos as p', 'p.IDPermiso', '=', 'pua.IDPermiso')
+
+            ->where('UsuariosAdicionales.IDUsuarioAdicional', $value)
+            ->where('UsuariosAdicionales.Activo', 1)
+
+            // padre o hija
+            ->where(function ($query) {
+                $query->where('UsuariosAdicionales.IDUsuario', $this->userId)
+                    ->orWhere('ue.IDUsuario', $this->userId);
+            })
+
+            // lógica completa de permisos
+            ->where(function ($query) {
+
+                // Tipo A
+                $query->where('UsuariosAdicionales.Tipo', 'A')
+
+                    // Tipo B + rol estándar
+                    ->orWhere(function ($q) {
+                        $q->where('UsuariosAdicionales.Tipo', 'B')
+                            ->where('r.Nombre', 'Clientes y ventas');
+                    })
+
+                    // Tipo C + rol personalizado + formulario + permiso
+                    ->orWhere(function ($q) {
+                        $q->where('UsuariosAdicionales.Tipo', 'C')
+                            ->where('r_p.Nombre', 'Clientes y ventas')
+                            ->where('p.Alcance', 'Create:Clientes y ventas:comprobantes:Crear ventas')
+                            ->where(function ($f) {
+                                $f->where('f.Nombre', 'comprobantese')
+                                    ->orWhere('f.Nombre', 'presupuestose');
+                            });
+                    });
+            })
             ->exists();
     }
 
