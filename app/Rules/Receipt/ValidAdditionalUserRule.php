@@ -26,7 +26,7 @@ class ValidAdditionalUserRule implements Rule
             return true;
         }
 
-        if (!JWTAuth::isAditional()) {
+        if (!JWTAuth::isAditional() && empty(JWTAuth::user()->IDUsuarioPadre)) {
             return UsuariosAdicionales::query()
                 ->where('IDUsuarioAdicional', $value)
                 ->where('IDUsuario', $this->userId)
@@ -73,14 +73,11 @@ class ValidAdditionalUserRule implements Rule
             ->where('UsuariosAdicionales.IDUsuarioAdicional', $value)
             ->where('UsuariosAdicionales.Activo', 1)
 
-            // padre o hija
-            ->where(function ($query) {
-                $query->where('UsuariosAdicionales.IDUsuario', $this->userId)
-                    ->orWhere('ue.IDUsuario', $this->userId);
-            })
+            // SOLO EMPRESA HIJA
+            ->where('ue.IDUsuario', $this->userId)
 
             // =============================
-            // Lógica completa de permisos
+            // VALIDACIÓN DE PERMISOS
             // =============================
             ->where(function ($query) {
 
@@ -89,17 +86,17 @@ class ValidAdditionalUserRule implements Rule
                 // ---------
                 $query->where('UsuariosAdicionales.Tipo', 'A')
 
-                    // ----------------------
-                    // TIPO B (restringido)
-                    // ----------------------
+                    // ---------
+                    // TIPO B
+                    // ---------
                     ->orWhere(function ($q) {
                         $q->where('UsuariosAdicionales.Tipo', 'B')
                             ->where('r.Nombre', 'Clientes y ventas');
                     })
 
-                    // ----------------------
-                    // TIPO C (personalizado)
-                    // ----------------------
+                    // ---------
+                    // TIPO C
+                    // ---------
                     ->orWhere(function ($q) {
                         $q->where('UsuariosAdicionales.Tipo', 'C')
                             ->where('r_p.Nombre', 'Clientes y ventas')
