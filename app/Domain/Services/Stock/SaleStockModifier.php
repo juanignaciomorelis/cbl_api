@@ -10,6 +10,7 @@ use App\Models\Receipt;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\ConceptsRepository;
+use App\Repositories\Mssql\UsuarioAdicionalRepository;
 
 class SaleStockModifier extends StockModifier
 {
@@ -119,7 +120,8 @@ class SaleStockModifier extends StockModifier
         array   $payloadCombos
     ): void
     {
-        $email = JWTAuth::isAditional() ? $user->usuariosAdicionales()->find(JWTAuth::aditionalId())->Email : $user->Email;
+        $additionalUserRepository = new UsuarioAdicionalRepository;
+        $email = JWTAuth::isAditional() ? $additionalUserRepository->getAdditionalUser(JWTAuth::aditionalId())->Email : $user->Email;
         if (!empty($payloadConcept)) {
             $this->operateStock($user->IDUsuario, $movementType, $description, $email, $payloadConcept, $conceptChange, $model, $salesOrderChange);
         }
