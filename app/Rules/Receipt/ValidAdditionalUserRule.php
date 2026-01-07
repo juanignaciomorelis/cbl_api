@@ -34,7 +34,10 @@ class ValidAdditionalUserRule implements Rule
                 ->exists();
         }
 
-        $additionalUser = UsuariosAdicionales::find(JWTAuth::aditionalId());
+        $additionalUser = UsuariosAdicionales::query()
+            ->where('Activo', 1)
+            ->where('IDUsuarioAdicional',JWTAuth::aditionalId())
+            ->first();
 
         if ($additionalUser->Tipo === 'A') {
             return true;
