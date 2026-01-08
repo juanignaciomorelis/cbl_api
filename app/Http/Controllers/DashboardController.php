@@ -1196,7 +1196,10 @@ class DashboardController extends Controller
                     }
                 }
 
-                $currentRow = max($currentRow, $position['row'] + $rowSpan);
+                // Aplicar gravedad vertical para empujar el widget hacia arriba
+                $this->applyVerticalGravity($grid, $widget);
+
+                $currentRow = max($currentRow, $widget['grid']['row'] + $rowSpan);
             } else {
                 // Si no se encuentra posición, colocar al final
                 $widget['grid'] = [
@@ -1212,12 +1215,67 @@ class DashboardController extends Controller
                     }
                 }
 
-                $currentRow += $rowSpan;
+                // Aplicar gravedad vertical para empujar el widget hacia arriba
+                $this->applyVerticalGravity($grid, $widget);
+
+                $currentRow = max($currentRow, $widget['grid']['row'] + $rowSpan);
             }
         }
         unset($widget);
 
         return $widgets;
+    }
+
+    /**
+     * Aplica gravedad vertical para empujar el widget hacia arriba, eliminando espacios vacíos
+     *
+     * @param array $grid
+     * @param array $widget
+     * @return void
+     */
+    private function applyVerticalGravity(array &$grid, array &$widget)
+    {
+        if (!isset($widget['grid']['col']) || !isset($widget['grid']['row'])) {
+            return;
+        }
+
+        $col = (int) $widget['grid']['col'];
+        $row = (int) $widget['grid']['row'];
+        $colSpan = (int) ($widget['grid']['colSpan'] ?? 4);
+        $rowSpan = (int) ($widget['grid']['rowSpan'] ?? 1);
+
+        while ($row > 0) {
+            // Verificar si puede subir una fila
+            $canMoveUp = true;
+            for ($c = $col; $c < $col + $colSpan; $c++) {
+                if (isset($grid[($row - 1) . "_{$c}"])) {
+                    $canMoveUp = false;
+                    break; // bloqueado arriba
+                }
+            }
+
+            if (!$canMoveUp) {
+                return; // No puede subir más
+            }
+
+            // Liberar posición actual
+            for ($r = $row; $r < $row + $rowSpan; $r++) {
+                for ($c = $col; $c < $col + $colSpan; $c++) {
+                    unset($grid["{$r}_{$c}"]);
+                }
+            }
+
+            $row--;
+
+            // Ocupar nueva posición
+            for ($r = $row; $r < $row + $rowSpan; $r++) {
+                for ($c = $col; $c < $col + $colSpan; $c++) {
+                    $grid["{$r}_{$c}"] = true;
+                }
+            }
+
+            $widget['grid']['row'] = $row;
+        }
     }
 
     /**
