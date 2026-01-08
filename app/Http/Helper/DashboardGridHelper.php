@@ -25,6 +25,12 @@ class DashboardGridHelper
             }
         }
 
+        foreach ($enabled as &$widget) {
+            $widget['grid']['row'] = null;
+            $widget['grid']['col'] = null;
+        }
+        unset($widget);
+
         if (empty($enabled)) {
             return array_merge($enabled, $disabled);
         }
