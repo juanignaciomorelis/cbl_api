@@ -57,7 +57,7 @@ class InventoryService extends Service implements Inventory
             return $defaultInventory;
         }
 
-        $inventoryIntegration = (ConfigurationIntegrationRepository::class)->getInventoryIntegration($integrationId, $isFullFilment);
+        $inventoryIntegration = (new ConfigurationIntegrationRepository)->getInventoryIntegration($integrationId, $isFullFilment);
 
         if (empty($inventoryIntegration)) {
             return $defaultInventory;
