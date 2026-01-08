@@ -5,6 +5,7 @@ namespace App\Rules\Receipt;
 use App\Models\UsuariosAdicionales;
 use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Contracts\Validation\Rule;
+use Illuminate\Support\Facades\DB;
 
 class ValidAdditionalUserRule implements Rule
 {
@@ -39,17 +40,27 @@ class ValidAdditionalUserRule implements Rule
             ->where('IDUsuarioAdicional',JWTAuth::aditionalId())
             ->first();
 
-        if ($additionalUser->Tipo === 'A') {
+        if ($additionalUser?->Tipo === 'A') {
             return true;
         }
 
         return UsuariosAdicionales::query()
-            ->join(
-                'UsuariosEmpresa as ue',
-                'ue.IDUsuarioAdicional',
-                '=',
-                'UsuariosAdicionales.IDUsuarioAdicional'
-            )
+            ->join('UsuariosEmpresa as ue', function ($join) {
+                $join->on('ue.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
+                    ->where(function ($q) {
+                        // Empresa hija
+                        $q->where('ue.IDUsuario', $this->userId)
+                            // O empresa padre (si existe IDUsuarioPadre)
+                            ->orWhereExists(function ($subQuery) {
+                                $subQuery->selectRaw('1')
+                                    ->from('Usuarios as u')
+                                    ->whereColumn('u.IDUsuario', 'ue.IDUsuario')
+                                    ->whereColumn('u.IDUsuario', DB::raw(
+                                        '(SELECT IDUsuarioPadre FROM Usuarios WHERE IDUsuario = ' . $this->userId . ')'
+                                    ));
+                            });
+                    });
+            })
 
             // Roles estándar
             ->leftJoin(
@@ -82,42 +93,25 @@ class ValidAdditionalUserRule implements Rule
             ->where('UsuariosAdicionales.IDUsuarioAdicional', $value)
             ->where('UsuariosAdicionales.Activo', 1)
 
-            // SOLO EMPRESA HIJA
-            ->where('ue.IDUsuario', $this->userId)
-
             // =============================
             // VALIDACIÓN DE PERMISOS
             // =============================
             ->where(function ($query) {
-
-                // ---------
-                // TIPO A
-                // ---------
                 $query->where('UsuariosAdicionales.Tipo', 'A')
-
-                    // ---------
-                    // TIPO B
-                    // ---------
                     ->orWhere(function ($q) {
                         $q->where('UsuariosAdicionales.Tipo', 'B')
                             ->where('r.Nombre', 'Clientes y ventas');
                     })
-
-                    // ---------
-                    // TIPO C
-                    // ---------
                     ->orWhere(function ($q) {
                         $q->where('UsuariosAdicionales.Tipo', 'C')
                             ->where('r_p.Nombre', 'Clientes y ventas')
                             ->where(function ($perm) {
                                 $perm->when(
                                     !empty($this->receiptId),
-                                    // SI hay receiptId → permiso EDIT
                                     fn ($q) => $q->where(
                                         'p.Alcance',
                                         'Edit:Clientes y ventas:comprobantese:Modificar ventas'
                                     ),
-                                    // SI NO hay receiptId → permiso CREATE
                                     fn ($q) => $q->where(
                                         'p.Alcance',
                                         'Create:Clientes y ventas:comprobantes:Crear ventas'
