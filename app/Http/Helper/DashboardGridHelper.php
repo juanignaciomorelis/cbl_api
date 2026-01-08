@@ -5,10 +5,8 @@ namespace App\Http\Helper;
 class DashboardGridHelper
 {
     /**
-     * Reconstruye la grilla desde cero, solo para widgets visibles
-     *
-     * @param array $configuration
-     * @return array
+     * Punto de entrada principal
+     * Genera configuración inicial compacta SOLO si es necesario
      */
     public static function reorganizeGridIfNeeded(array $configuration): array
     {
@@ -19,7 +17,6 @@ class DashboardGridHelper
             if (!empty($widget['isVisible'])) {
                 $enabled[] = $widget;
             } else {
-                // Limpiar grid de los no visibles
                 if (isset($widget['grid'])) {
                     $widget['grid']['row'] = null;
                     $widget['grid']['col'] = null;
@@ -32,19 +29,37 @@ class DashboardGridHelper
             return array_merge($enabled, $disabled);
         }
 
-        // Siempre reconstruir desde cero
-        $enabled = self::rebuildGrid($enabled);
+        /**
+         * 1️⃣ Layout inicial (estable, sin romper orden)
+         */
+        $initialLayout = self::rebuildGridRowBased($enabled);
 
-        return array_merge($enabled, $disabled);
+        /**
+         * 2️⃣ Si no hay huecos reutilizables, no tocamos nada
+         */
+        if (!self::hasReusableHoles($initialLayout)) {
+            return array_merge($initialLayout, $disabled);
+        }
+
+        /**
+         * 3️⃣ Hay huecos → reordenamiento correctivo (una sola vez)
+         *    Widgets grandes primero
+         */
+        usort($enabled, function ($a, $b) {
+            $areaA = $a['grid']['colSpan'] * $a['grid']['rowSpan'];
+            $areaB = $b['grid']['colSpan'] * $b['grid']['rowSpan'];
+            return $areaB <=> $areaA;
+        });
+
+        $fixedLayout = self::rebuildGridMasonry($enabled);
+
+        return array_merge($fixedLayout, $disabled);
     }
 
     /**
-     * Reconstruye la grilla desde cero para widgets visibles
-     *
-     * @param array $widgets
-     * @return array
+     * Layout clásico row-based (estable)
      */
-    private static function rebuildGrid(array $widgets): array
+    private static function rebuildGridRowBased(array $widgets): array
     {
         $grid = [];
         $maxCols = 12;
@@ -53,52 +68,111 @@ class DashboardGridHelper
             $colSpan = (int)$widget['grid']['colSpan'];
             $rowSpan = (int)$widget['grid']['rowSpan'];
 
-            // ⬇️ empezar arriba
+            $placed = false;
             $row = 0;
 
-            // ⬅️➡️ intentar todas las columnas posibles
-            for ($tryCol = 0; $tryCol <= $maxCols - $colSpan; $tryCol++) {
-                if (!self::collides($grid, $row, $tryCol, $colSpan, $rowSpan)) {
-                    $col = $tryCol;
-                    break;
-                }
-            }
+            while (!$placed) {
+                for ($col = 0; $col <= $maxCols - $colSpan; $col++) {
+                    if (!self::collides($grid, $row, $col, $colSpan, $rowSpan)) {
+                        $widget['grid']['row'] = $row;
+                        $widget['grid']['col'] = $col;
 
-            // ⬇️ si no entra en la fila 0, bajar
-            while (self::collides($grid, $row, $col ?? 0, $colSpan, $rowSpan)) {
-                $row++;
-                for ($tryCol = 0; $tryCol <= $maxCols - $colSpan; $tryCol++) {
-                    if (!self::collides($grid, $row, $tryCol, $colSpan, $rowSpan)) {
-                        $col = $tryCol;
+                        for ($r = $row; $r < $row + $rowSpan; $r++) {
+                            for ($c = $col; $c < $col + $colSpan; $c++) {
+                                $grid["{$r}_{$c}"] = true;
+                            }
+                        }
+
+                        $placed = true;
                         break;
                     }
                 }
+
+                if (!$placed) {
+                    $row++;
+                }
+            }
+        }
+
+        return $widgets;
+    }
+
+    /**
+     * Detecta huecos reales reutilizables
+     */
+    private static function hasReusableHoles(array $widgets): bool
+    {
+        $grid = [];
+        $maxRow = 0;
+        $maxCols = 12;
+
+        foreach ($widgets as $w) {
+            if ($w['grid']['row'] === null) {
+                continue;
             }
 
-            $widget['grid']['row'] = $row;
-            $widget['grid']['col'] = $col;
+            $row = $w['grid']['row'];
+            $col = $w['grid']['col'];
+            $rowSpan = $w['grid']['rowSpan'];
+            $colSpan = $w['grid']['colSpan'];
 
-            // ocupar grilla
+            $maxRow = max($maxRow, $row + $rowSpan);
+
             for ($r = $row; $r < $row + $rowSpan; $r++) {
                 for ($c = $col; $c < $col + $colSpan; $c++) {
                     $grid["{$r}_{$c}"] = true;
                 }
             }
         }
-        unset($widget);
+
+        // Si hay huecos antes del fondo → hay que compactar
+        for ($r = 0; $r < $maxRow; $r++) {
+            for ($c = 0; $c < $maxCols; $c++) {
+                if (!isset($grid["{$r}_{$c}"])) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Masonry column-based (correctivo)
+     */
+    private static function rebuildGridMasonry(array $widgets): array
+    {
+        $maxCols = 12;
+        $colHeights = array_fill(0, $maxCols, 0);
+
+        foreach ($widgets as &$widget) {
+            $colSpan = (int)$widget['grid']['colSpan'];
+            $rowSpan = (int)$widget['grid']['rowSpan'];
+
+            $bestCol = 0;
+            $bestHeight = PHP_INT_MAX;
+
+            for ($col = 0; $col <= $maxCols - $colSpan; $col++) {
+                $height = max(array_slice($colHeights, $col, $colSpan));
+                if ($height < $bestHeight) {
+                    $bestHeight = $height;
+                    $bestCol = $col;
+                }
+            }
+
+            $widget['grid']['col'] = $bestCol;
+            $widget['grid']['row'] = $bestHeight;
+
+            for ($c = $bestCol; $c < $bestCol + $colSpan; $c++) {
+                $colHeights[$c] = $bestHeight + $rowSpan;
+            }
+        }
 
         return $widgets;
     }
 
     /**
-     * Verifica si una celda colisiona con otra celda en la grilla
-     *
-     * @param array $grid
-     * @param int $row
-     * @param int $col
-     * @param int $colSpan
-     * @param int $rowSpan
-     * @return bool
+     * Detección de colisiones
      */
     private static function collides(
         array $grid,
@@ -114,7 +188,7 @@ class DashboardGridHelper
                 }
             }
         }
+
         return false;
     }
 }
-
