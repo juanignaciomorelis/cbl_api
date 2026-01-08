@@ -1215,7 +1215,9 @@ class DashboardController extends Controller
                 }
             }
             unset($widget);
-            return $configuration;
+
+            $organizedConfiguration = DashboardGridHelper::generateOptimalGrid($configuration);
+            return $organizedConfiguration;
         }
 
         $organizedConfiguration = DashboardGridHelper::generateOptimalGrid($configuration);
