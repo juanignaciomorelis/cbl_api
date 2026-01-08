@@ -1201,6 +1201,7 @@ class DashboardController extends Controller
             foreach ($configuration as &$widget) {
                 $widgetName = $widget['widgetName'] ?? '';
                 $requiredRoles = $widgetRolesMap[$widgetName] ?? [];
+                $widgetIsVisible = $widget['isVisible'] ?? false;
                 
                 if (empty($requiredRoles)) {
                     // Si no tiene roles definidos, disabled por defecto
@@ -1210,7 +1211,7 @@ class DashboardController extends Controller
                     // Verificar si el usuario tiene al menos uno de los roles requeridos
                     $hasAccess = $this->userHasAnyRole($requiredRoles);
                     $widget['enabled'] = $hasAccess;
-                    $widget['isVisible'] = $hasAccess;
+                    $widget['isVisible'] = $hasAccess && $widgetIsVisible;
                 }
             }
             unset($widget);
