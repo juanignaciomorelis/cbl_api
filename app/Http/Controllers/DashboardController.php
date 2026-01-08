@@ -806,6 +806,7 @@ class DashboardController extends Controller
             $country = $jwtDecode->country ?? 'ar';
             $additionalUserId = (int) $request->query('additionalId');
             $userId = (int) $jwtDecode->userId;
+            $planId = isset($jwtDecode->plan_id) ? (int) $jwtDecode->plan_id : null;
 
             // Buscar configuración para el usuario adicional
             $query = DashboardConfiguration::forCountry($country);
@@ -817,13 +818,29 @@ class DashboardController extends Controller
                 return response()->json([], 200);
             }
 
-            // Extraer solo widgetName y enabled de cada widget
+            // Obtener mapa de widgets restringidos por plan
+            $planRestrictedMap = $this->getPlanRestrictedMap($planId, $country);
+
+            // Extraer solo widgetName y enabled de cada widget, omitiendo quickAccess y planRestricted
             $widgets = [];
             $configuration = $existingConfig->configuration ?? [];
             
             foreach ($configuration as $widget) {
+                $widgetName = $widget['widgetName'] ?? '';
+                
+                // Omitir quickAccess
+                if ($widgetName === 'quickAccess') {
+                    continue;
+                }
+                
+                // Omitir widgets con planRestricted: true
+                $isPlanRestricted = isset($planRestrictedMap[$widgetName]) && $planRestrictedMap[$widgetName] === true;
+                if ($isPlanRestricted) {
+                    continue;
+                }
+                
                 $widgets[] = [
-                    'widgetName' => $widget['widgetName'] ?? '',
+                    'widgetName' => $widgetName,
                     'enabled' => isset($widget['enabled']) ? (bool) $widget['enabled'] : true
                 ];
             }
