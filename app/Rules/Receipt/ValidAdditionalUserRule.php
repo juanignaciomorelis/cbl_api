@@ -104,23 +104,31 @@ class ValidAdditionalUserRule implements Rule
                     })
                     ->orWhere(function ($q) {
                         $q->where('UsuariosAdicionales.Tipo', 'C')
-                            ->where('r_p.Nombre', 'Clientes y ventas')
-                            ->where(function ($perm) {
-                                $perm->when(
-                                    !empty($this->receiptId),
-                                    fn ($q) => $q->where(
-                                        'p.Alcance',
-                                        'Edit:Clientes y ventas:comprobantese:Modificar ventas'
-                                    ),
-                                    fn ($q) => $q->where(
-                                        'p.Alcance',
-                                        'Create:Clientes y ventas:comprobantes:Crear ventas'
-                                    )
+                            ->where(function ($subQ) {
+                                // Si es admin (sin padre) o empresa padre, aplicar validación de permisos
+                                $subQ->when(
+                                    empty(JWTAuth::user()->IDUsuarioPadre),
+                                    function ($permQuery) {
+                                        $permQuery->where('r_p.Nombre', 'Clientes y ventas')
+                                            ->where(function ($perm) {
+                                                $perm->when(
+                                                    !empty($this->receiptId),
+                                                    fn ($q) => $q->where(
+                                                        'p.Alcance',
+                                                        'Edit:Clientes y ventas:comprobantese:Modificar ventas'
+                                                    ),
+                                                    fn ($q) => $q->where(
+                                                        'p.Alcance',
+                                                        'Create:Clientes y ventas:comprobantes:Crear ventas'
+                                                    )
+                                                );
+                                            })
+                                            ->where(function ($f) {
+                                                $f->where('f.Nombre', 'comprobantese')
+                                                    ->orWhere('f.Nombre', 'presupuestose');
+                                            });
+                                    }
                                 );
-                            })
-                            ->where(function ($f) {
-                                $f->where('f.Nombre', 'comprobantese')
-                                    ->orWhere('f.Nombre', 'presupuestose');
                             });
                     });
             })
