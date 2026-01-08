@@ -924,7 +924,7 @@ class DashboardController extends Controller
             return response()->json($error, 400);
         }
 
-        $configuration = DashboardGridHelper::reorganizeGridIfNeeded($configuration);
+        $configuration = DashboardGridHelper::generateOptimalGrid($configuration);
         $existingConfig->configuration = $configuration;
         $saved = $existingConfig->save();
 
@@ -981,7 +981,7 @@ class DashboardController extends Controller
             return response()->json($error, 400);
         }
 
-        $defaultConfiguration = DashboardGridHelper::reorganizeGridIfNeeded($defaultConfiguration);
+        $defaultConfiguration = DashboardGridHelper::generateOptimalGrid($defaultConfiguration);
 
         $dashboardConfig = new DashboardConfiguration();
         $dashboardConfig->setTable($collectionName);
@@ -1218,7 +1218,7 @@ class DashboardController extends Controller
             return $configuration;
         }
 
-        $organizedConfiguration = DashboardGridHelper::reorganizeGridIfNeeded($configuration);
+        $organizedConfiguration = DashboardGridHelper::generateOptimalGrid($configuration);
 
         return $organizedConfiguration;
     }
