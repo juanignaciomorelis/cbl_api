@@ -100,6 +100,14 @@ class ValidateStockRule implements Rule
     {
         $isPhysicalProduct = $concept->Tipo === "P";
 
+        // Detectamos si viene asociado a una orden de venta (saleOrderId) y lo propagamos
+        $fromSaleOrder = false;
+        if (!empty($this->data['saleOrderId'])) {
+            $fromSaleOrder = true;
+        } elseif (!empty($this->data['saleOrder']['id'])) {
+            $fromSaleOrder = true;
+        }
+
         $payload = [
             'inventoryId' => $inventoryId,
             'receiptId' => $receiptId,
@@ -107,16 +115,17 @@ class ValidateStockRule implements Rule
             'conceptId' => $conceptId,
             'concept' => $conceptText,
             'type' => $concept->Tipo,
+            'fromSaleOrder' => $fromSaleOrder,
         ];
 
         if (!$isPhysicalProduct) {
-            $payload['combo'] = $this->buildComboPayload($concept, $inventoryId, $receiptId, $quantity);
+            $payload['combo'] = $this->buildComboPayload($concept, $inventoryId, $receiptId, $quantity, $fromSaleOrder);
         }
 
         return [$payload];
     }
 
-    private function buildComboPayload($concept, $inventoryId, $receiptId, $quantity): array
+    private function buildComboPayload($concept, $inventoryId, $receiptId, $quantity, bool $fromSaleOrder): array
     {
         $comboPayload = [];
         $combos = $concept->combo()
@@ -133,6 +142,7 @@ class ValidateStockRule implements Rule
                 'conceptId' => $combo->item->IDConcepto,
                 'concept' => $combo->item->Codigo,
                 'type' => $combo->item->Tipo,
+                'fromSaleOrder' => $fromSaleOrder,
             ];
         }
 

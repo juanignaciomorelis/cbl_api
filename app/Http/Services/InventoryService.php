@@ -65,18 +65,17 @@ class InventoryService extends Service implements Inventory
 
         $inventory = $this->repository->getInventoryByUserAndDefault($inventoryIntegration);
 
-        if (!$inventory) {
+        if (empty($inventory)) {
             $inventory = $this->repository->getInventoryByUserAndDefault($userId);
         }
 
-        if (!$inventory) {
+        if (empty($inventory)) {
             $inventory = $this->repository->getInventoryByUser($userId, true);
         }
 
-        if (!$inventory) {
+        if (empty($inventory)) {
             $inventory = $this->repository->getInventoryByUser($userId);
         }
-
-        return $inventory?->IDInventario;
+        return is_numeric($inventory) ? $inventory : $inventory?->IDInventario;
     }
 }
