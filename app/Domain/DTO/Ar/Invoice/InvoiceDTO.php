@@ -186,7 +186,7 @@ class InvoiceDTO implements InvoiceDTOInterface
             "IDJurisdiccion" => $this->jurisdictionId,
             "UsuarioAlta" => $this->userHigh,
             "UsuarioModifica" => $this->userModify,
-            "IDIntegracionVenta" => $this->saleIntegrationId,
+            "IDVentaIntegracion" => $this->saleIntegrationId,
             "IDIntegracion" => $this->integrationId,
             "IDInventario" => $this->inventoryId,
             "NroRemito" => $this->remittanceNumber,
