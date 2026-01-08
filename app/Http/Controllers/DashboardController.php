@@ -958,11 +958,7 @@ class DashboardController extends Controller
         ?int $planId,
         string $country
     ) {
-        if ($planId === null) {
-            return response()->json([
-                'error' => 'Parent user plan not found'
-            ], 400);
-        }
+
 
         $condicionIva = $this->getUserCondicionIva($userId, $country);
         $defaultConfiguration = $this->getDefaultConfiguration($planId, $country, $condicionIva);
@@ -1106,7 +1102,7 @@ class DashboardController extends Controller
                 }
                 
                 $widget['enabled'] = $widgetsMap[$widgetName];
-                $widget['isVisible'] = $widget['enabled'];
+                $widget['isVisible'] = $widget['isVisible'];
             }
         }
         unset($widget);
