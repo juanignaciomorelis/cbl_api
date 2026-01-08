@@ -105,35 +105,37 @@ class DashboardGridHelper
         $grid = [];
         $maxRow = 0;
         $maxCols = 12;
-
+    
         foreach ($widgets as $w) {
-            if ($w['grid']['row'] === null) {
-                continue;
-            }
-
             $row = $w['grid']['row'];
             $col = $w['grid']['col'];
             $rowSpan = $w['grid']['rowSpan'];
             $colSpan = $w['grid']['colSpan'];
-
+    
             $maxRow = max($maxRow, $row + $rowSpan);
-
+    
             for ($r = $row; $r < $row + $rowSpan; $r++) {
                 for ($c = $col; $c < $col + $colSpan; $c++) {
                     $grid["{$r}_{$c}"] = true;
                 }
             }
         }
-
-        // Si hay huecos antes del fondo → hay que compactar
-        for ($r = 0; $r < $maxRow; $r++) {
-            for ($c = 0; $c < $maxCols; $c++) {
-                if (!isset($grid["{$r}_{$c}"])) {
-                    return true;
+    
+        // buscar huecos donde ENTRE algún widget
+        foreach ($widgets as $candidate) {
+            $cColSpan = $candidate['grid']['colSpan'];
+            $cRowSpan = $candidate['grid']['rowSpan'];
+    
+            for ($r = 0; $r < $maxRow; $r++) {
+                for ($c = 0; $c <= $maxCols - $cColSpan; $c++) {
+                    if (!self::collides($grid, $r, $c, $cColSpan, $cRowSpan)) {
+                        // hay un hueco reutilizable
+                        return true;
+                    }
                 }
             }
         }
-
+    
         return false;
     }
 
