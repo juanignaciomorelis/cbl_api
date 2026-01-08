@@ -3,6 +3,7 @@
 namespace App\Http\Requests\ClickHouse;
 
 use App\Exceptions\ContabiliumException;
+use App\Http\Helper\DashboardWidgetHelper;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Enums\Plans;
 use Illuminate\Foundation\Http\FormRequest;
@@ -14,18 +15,10 @@ class SalesByChannelRequest extends FormRequest
      */
     public function authorize(): bool
     {
+        DashboardWidgetHelper::validateWidgetEnabled('salesByChannel');
+        
+        // Validar plan - no permitir planes básicos
         $jwtDecode = JWTAuth::decode();
-        
-        if ($jwtDecode->user_type === "C") {
-            throw new ContabiliumException('USER_NOT_ALLOWED');
-        }
-        
-        if ($jwtDecode->is_additional && $jwtDecode->user_type === "B") {
-            if (!JWTAuth::hasRole([2])) {
-                throw new ContabiliumException('USER_NOT_ALLOWED');
-            }
-        }
-        
         if (isset($jwtDecode->plan_id) && (
             $jwtDecode->plan_id == Plans::Freemium->value || 
             $jwtDecode->plan_id == Plans::Basic->value || 

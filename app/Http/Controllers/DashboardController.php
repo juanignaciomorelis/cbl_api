@@ -10,11 +10,13 @@ use App\Http\Requests\ChangeTypeRequest;
 use App\Http\Requests\DashboardConfigurationRequest;
 use App\Http\Requests\AdditionalUserConfigurationRequest;
 use App\Http\Requests\GetAdditionalUserConfigurationRequest;
+use App\Http\Helper\DashboardGridHelper;
 use App\Models\DashboardConfiguration;
 use App\Models\PlanConfiguration;
 use App\Models\Usuario;
 use App\Enums\Plans;
 use App\Exceptions\ContabiliumException;
+use App\Providers\Addons\Facades\JWTAuth;
 
 class DashboardController extends Controller
 {
@@ -309,6 +311,11 @@ class DashboardController extends Controller
             
             $defaultConfiguration = $this->getDefaultConfiguration($planId, $country, $condicionIva);
             
+            // Aplicar enabled según tipo de usuario adicional (solo si es primera vez)
+            if (!$configuration && ($userType === "B" || $userType === "C") && $additionalId !== null) {
+                $defaultConfiguration = $this->applyEnabledForAdditionalUser($defaultConfiguration, $userType);
+            }
+            
             $canSaveConfig = false;
             if ($planId !== null) {
                 try {
@@ -333,7 +340,7 @@ class DashboardController extends Controller
                 
                 if (($userType === "A" || $userType === "B" || $userType === "C") && $additionalId !== null) {
                     $configuration->userId = $userId;
-                    $configuration->userType = "A";
+                    $configuration->userType = $userType;
                     $configuration->additionalId = $additionalId;
                     $configuration->parentId = $parentId;
                 } else {
@@ -841,20 +848,14 @@ class DashboardController extends Controller
             $jwtService = $this->mockJwtService();
             $jwtDecode = $jwtService->decode($request->header('Authorization'));
 
-            // Datos del usuario padre del token
             $userId = (int) $jwtDecode->userId;
             $parentId = isset($jwtDecode->parent_id) ? (int) $jwtDecode->parent_id : null;
             $country = $jwtDecode->country ?? 'ar';
             $planId = isset($jwtDecode->plan_id) ? (int) $jwtDecode->plan_id : null;
-
-            // Datos del usuario adicional (vienen del request validado)
             $additionalUserId = (int) $request->input('additionalId');
-            $userType = $request->input('userType'); // B o C
-            
-            // La configuración viene del request validado
+            $userType = $request->input('userType');
             $widgetsConfiguration = $request->input('configuration', []);
 
-            // Buscar si existe configuración para el usuario adicional
             $collectionName = 'users-' . strtolower($country);
             $query = DashboardConfiguration::forCountry($country);
             $existingConfig = $query->where('userId', $userId)
@@ -862,189 +863,24 @@ class DashboardController extends Controller
                 ->first();
 
             if ($existingConfig) {
-                // Si existe, actualizar solo el campo enabled de cada widget
-                $existingConfig->setTable($collectionName);
-                
-                $configuration = $existingConfig->configuration ?? [];
-                
-                // Obtener configuración del plan para validar planRestricted
-                $planConfig = null;
-                if ($planId !== null) {
-                    try {
-                        $planConfig = PlanConfiguration::forCountry($country)
-                            ->where('planId', $planId)
-                            ->first();
-                    } catch (\Exception $e) {
-                        \Log::warning('Error al obtener configuración del plan para validación', [
-                            'planId' => $planId,
-                            'country' => $country,
-                            'error' => $e->getMessage()
-                        ]);
-                    }
-                }
-
-                // Crear mapa de widgets del plan con planRestricted
-                $planWidgetsMap = [];
-                if ($planConfig && isset($planConfig->widgets) && is_array($planConfig->widgets)) {
-                    foreach ($planConfig->widgets as $planWidget) {
-                        $widgetName = $planWidget['widgetName'] ?? '';
-                        $planRestricted = (bool) ($planWidget['planRestricted'] ?? false);
-                        $planWidgetsMap[$widgetName] = $planRestricted;
-                    }
-                }
-                
-                // Crear un mapa de widgets por nombre para actualización rápida
-                $widgetsMap = [];
-                foreach ($widgetsConfiguration as $widgetConfig) {
-                    $widgetName = $widgetConfig['widgetName'] ?? '';
-                    $enabled = (bool) ($widgetConfig['enabled'] ?? false);
-                    
-                    // Validar que no se intente habilitar un widget con planRestricted
-                    if ($enabled && isset($planWidgetsMap[$widgetName]) && $planWidgetsMap[$widgetName]) {
-                        return response()->json([
-                            'error' => "Widget '{$widgetName}' cannot be enabled because it is restricted by the plan"
-                        ], 400);
-                    }
-                    
-                    $widgetsMap[$widgetName] = $enabled;
-                }
-
-                // Actualizar el campo enabled en cada widget de la configuración existente
-                foreach ($configuration as &$widget) {
-                    $widgetName = $widget['widgetName'] ?? '';
-                    if (isset($widgetsMap[$widgetName])) {
-                        // Validar nuevamente antes de actualizar
-                        if ($widgetsMap[$widgetName] && isset($planWidgetsMap[$widgetName]) && $planWidgetsMap[$widgetName]) {
-                            return response()->json([
-                                'error' => "Widget '{$widgetName}' cannot be enabled because it is restricted by the plan"
-                            ], 400);
-                        }
-                        $widget['enabled'] = $widgetsMap[$widgetName];
-                        // Si enabled es false, también establecer isVisible en false
-                        if (!$widget['enabled']) {
-                            $widget['isVisible'] = false;
-                        } else {
-                            $widget['isVisible'] = true;
-                        }
-                    }
-                }
-                unset($widget);
-
-                // Reorganizar la grilla si es necesario
-                $configuration = $this->reorganizeGridIfNeeded($configuration);
-
-                $existingConfig->configuration = $configuration;
-                $saved = $existingConfig->save();
-
-                if (!$saved) {
-                    return response()->json(['error' => 'Error updating configuration'], 500);
-                }
-
-                return response(null, 200);
+                return $this->updateExistingAdditionalUserConfiguration(
+                    $existingConfig,
+                    $collectionName,
+                    $widgetsConfiguration,
+                    $planId,
+                    $country
+                );
             } else {
-                // Si no existe, crear un nuevo registro basado en el plan del usuario padre
-                if ($planId === null) {
-                    return response()->json([
-                        'error' => 'Parent user plan not found'
-                    ], 400);
-                }
-
-                // Obtener configuración por defecto del plan del padre
-                $condicionIva = $this->getUserCondicionIva($userId, $country);
-                $defaultConfiguration = $this->getDefaultConfiguration($planId, $country, $condicionIva);
-
-                // Obtener canSaveConfiguration del plan
-                $canSaveConfig = false;
-                try {
-                    $planConfig = PlanConfiguration::forCountry($country)
-                        ->where('planId', $planId)
-                        ->first();
-                    
-                    if ($planConfig && isset($planConfig->canSaveConfiguration)) {
-                        $canSaveConfig = (bool) $planConfig->canSaveConfiguration;
-                    } else {
-                        $canSaveConfig = $this->canSaveConfiguration($planId);
-                    }
-                } catch (\Exception $e) {
-                    $canSaveConfig = $this->canSaveConfiguration($planId);
-                }
-
-                // Crear mapa de widgets con enabled del request
-                $widgetsMap = [];
-                foreach ($widgetsConfiguration as $widgetConfig) {
-                    $widgetName = $widgetConfig['widgetName'] ?? '';
-                    $enabled = (bool) ($widgetConfig['enabled'] ?? false);
-                    
-                    // Validar que no se intente habilitar un widget con planRestricted
-                    $widgetPlanData = null;
-                    foreach ($defaultConfiguration as $defaultWidget) {
-                        if (($defaultWidget['widgetName'] ?? '') === $widgetName) {
-                            $widgetPlanData = $defaultWidget;
-                            break;
-                        }
-                    }
-                    
-                    if ($enabled && isset($widgetPlanData['planRestricted']) && $widgetPlanData['planRestricted']) {
-                        return response()->json([
-                            'error' => "Widget '{$widgetName}' cannot be enabled because it is restricted by the plan"
-                        ], 400);
-                    }
-                    
-                    $widgetsMap[$widgetName] = $enabled;
-                }
-
-                // Aplicar enabled a cada widget de la configuración por defecto
-                foreach ($defaultConfiguration as &$widget) {
-                    $widgetName = $widget['widgetName'] ?? '';
-                    if (isset($widgetsMap[$widgetName])) {
-                        // Validar nuevamente antes de aplicar
-                        if ($widgetsMap[$widgetName] && isset($widget['planRestricted']) && $widget['planRestricted']) {
-                            return response()->json([
-                                'error' => "Widget '{$widgetName}' cannot be enabled because it is restricted by the plan"
-                            ], 400);
-                        }
-                        $widget['enabled'] = $widgetsMap[$widgetName];
-                        // Si enabled es false, también establecer isVisible en false
-                        if (!$widget['enabled']) {
-                            $widget['isVisible'] = false;
-                        } else {
-                            $widget['isVisible'] = true;
-                        }
-
-                    } else {
-                        // Si no se especifica, por defecto true (solo si no está restringido)
-                        if (!isset($widget['planRestricted']) || !$widget['planRestricted']) {
-                            $widget['enabled'] = true;
-                        } else {
-                            $widget['enabled'] = false;
-                            // Si enabled es false, también establecer isVisible en false
-                            $widget['isVisible'] = false;
-                        }
-                    }
-                }
-                unset($widget);
-
-                // Reorganizar la grilla si es necesario
-                $defaultConfiguration = $this->reorganizeGridIfNeeded($defaultConfiguration);
-
-                // Crear nuevo registro
-                $dashboardConfig = new DashboardConfiguration();
-                $dashboardConfig->setTable($collectionName);
-                $dashboardConfig->userId = $userId;
-                $dashboardConfig->planId = $planId;
-                $dashboardConfig->parentId = $parentId;
-                $dashboardConfig->additionalId = $additionalUserId;
-                $dashboardConfig->canSaveConfiguration = $canSaveConfig;
-                $dashboardConfig->userType = $userType;
-                $dashboardConfig->configuration = $defaultConfiguration;
-                
-                $saved = $dashboardConfig->save();
-
-                if (!$saved) {
-                    return response()->json(['error' => 'Error creating configuration'], 500);
-                }
-
-                return response(null, 200);
+                return $this->createNewAdditionalUserConfiguration(
+                    $userId,
+                    $parentId,
+                    $additionalUserId,
+                    $userType,
+                    $collectionName,
+                    $widgetsConfiguration,
+                    $planId,
+                    $country
+                );
             }
         } catch (\Exception $e) {
             return response()->json([
@@ -1055,116 +891,384 @@ class DashboardController extends Controller
     }
 
     /**
-     * Analiza si la grilla necesita reorganización y la reorganiza si es necesario
+     * Actualiza la configuración existente de un usuario adicional
+     *
+     * @param DashboardConfiguration $existingConfig
+     * @param string $collectionName
+     * @param array $widgetsConfiguration
+     * @param int|null $planId
+     * @param string $country
+     * @return \Illuminate\Http\JsonResponse
+     */
+    private function updateExistingAdditionalUserConfiguration(
+        $existingConfig,
+        string $collectionName,
+        array $widgetsConfiguration,
+        ?int $planId,
+        string $country
+    ) {
+        $existingConfig->setTable($collectionName);
+        $configuration = $existingConfig->configuration ?? [];
+        
+        $planRestrictedMap = $this->getPlanRestrictedMap($planId, $country);
+        $widgetsMap = $this->validateAndCreateWidgetsMap($widgetsConfiguration, $planRestrictedMap);
+        
+        if (is_array($widgetsMap) && isset($widgetsMap['error'])) {
+            return response()->json($widgetsMap, 400);
+        }
+
+        $error = $this->applyEnabledToWidgets($configuration, $widgetsMap, $planRestrictedMap);
+        
+        if ($error !== null) {
+            return response()->json($error, 400);
+        }
+
+        $configuration = DashboardGridHelper::reorganizeGridIfNeeded($configuration);
+        $existingConfig->configuration = $configuration;
+        $saved = $existingConfig->save();
+
+        if (!$saved) {
+            return response()->json(['error' => 'Error updating configuration'], 500);
+        }
+
+        return response(null, 200);
+    }
+
+    /**
+     * Crea una nueva configuración para un usuario adicional
+     *
+     * @param int $userId
+     * @param int|null $parentId
+     * @param int $additionalUserId
+     * @param string $userType
+     * @param string $collectionName
+     * @param array $widgetsConfiguration
+     * @param int|null $planId
+     * @param string $country
+     * @return \Illuminate\Http\JsonResponse
+     */
+    private function createNewAdditionalUserConfiguration(
+        int $userId,
+        ?int $parentId,
+        int $additionalUserId,
+        string $userType,
+        string $collectionName,
+        array $widgetsConfiguration,
+        ?int $planId,
+        string $country
+    ) {
+        if ($planId === null) {
+            return response()->json([
+                'error' => 'Parent user plan not found'
+            ], 400);
+        }
+
+        $condicionIva = $this->getUserCondicionIva($userId, $country);
+        $defaultConfiguration = $this->getDefaultConfiguration($planId, $country, $condicionIva);
+        $canSaveConfig = $this->getCanSaveConfiguration($planId, $country);
+
+        $planRestrictedMap = $this->getPlanRestrictedMapFromConfiguration($defaultConfiguration);
+        $widgetsMap = $this->validateAndCreateWidgetsMap($widgetsConfiguration, $planRestrictedMap);
+        
+        if (is_array($widgetsMap) && isset($widgetsMap['error'])) {
+            return response()->json($widgetsMap, 400);
+        }
+
+        $error = $this->applyEnabledToDefaultConfiguration($defaultConfiguration, $widgetsMap);
+        
+        if ($error !== null) {
+            return response()->json($error, 400);
+        }
+
+        $defaultConfiguration = DashboardGridHelper::reorganizeGridIfNeeded($defaultConfiguration);
+
+        $dashboardConfig = new DashboardConfiguration();
+        $dashboardConfig->setTable($collectionName);
+        $dashboardConfig->userId = $userId;
+        $dashboardConfig->planId = $planId;
+        $dashboardConfig->parentId = $parentId;
+        $dashboardConfig->additionalId = $additionalUserId;
+        $dashboardConfig->canSaveConfiguration = $canSaveConfig;
+        $dashboardConfig->userType = $userType;
+        $dashboardConfig->configuration = $defaultConfiguration;
+        
+        $saved = $dashboardConfig->save();
+
+        if (!$saved) {
+            return response()->json(['error' => 'Error creating configuration'], 500);
+        }
+
+        return response(null, 200);
+    }
+
+    /**
+     * Obtiene el mapa de widgets restringidos por el plan desde PlanConfiguration
+     *
+     * @param int|null $planId
+     * @param string $country
+     * @return array
+     */
+    private function getPlanRestrictedMap(?int $planId, string $country): array
+    {
+        if ($planId === null) {
+            return [];
+        }
+
+        try {
+            $planConfig = PlanConfiguration::forCountry($country)
+                ->where('planId', $planId)
+                ->first();
+
+            if (!$planConfig || !isset($planConfig->widgets) || !is_array($planConfig->widgets)) {
+                return [];
+            }
+
+            $planRestrictedMap = [];
+            foreach ($planConfig->widgets as $planWidget) {
+                $widgetName = $planWidget['widgetName'] ?? '';
+                $planRestricted = (bool) ($planWidget['planRestricted'] ?? false);
+                $planRestrictedMap[$widgetName] = $planRestricted;
+            }
+
+            return $planRestrictedMap;
+        } catch (\Exception $e) {
+            \Log::warning('Error al obtener configuración del plan para validación', [
+                'planId' => $planId,
+                'country' => $country,
+                'error' => $e->getMessage()
+            ]);
+            return [];
+        }
+    }
+
+    /**
+     * Obtiene el mapa de widgets restringidos desde la configuración por defecto
+     *
+     * @param array $defaultConfiguration
+     * @return array
+     */
+    private function getPlanRestrictedMapFromConfiguration(array $defaultConfiguration): array
+    {
+        $planRestrictedMap = [];
+        foreach ($defaultConfiguration as $widget) {
+            $widgetName = $widget['widgetName'] ?? '';
+            $planRestricted = (bool) ($widget['planRestricted'] ?? false);
+            $planRestrictedMap[$widgetName] = $planRestricted;
+        }
+        return $planRestrictedMap;
+    }
+
+    /**
+     * Valida y crea el mapa de widgets del request
+     *
+     * @param array $widgetsConfiguration
+     * @param array $planRestrictedMap
+     * @return array|array{error: string}
+     */
+    private function validateAndCreateWidgetsMap(array $widgetsConfiguration, array $planRestrictedMap)
+    {
+        $widgetsMap = [];
+        
+        foreach ($widgetsConfiguration as $widgetConfig) {
+            $widgetName = $widgetConfig['widgetName'] ?? '';
+            $enabled = (bool) ($widgetConfig['enabled'] ?? false);
+            
+            if ($enabled && isset($planRestrictedMap[$widgetName]) && $planRestrictedMap[$widgetName]) {
+                return [
+                    'error' => "Widget '{$widgetName}' cannot be enabled because it is restricted by the plan"
+                ];
+            }
+            
+            $widgetsMap[$widgetName] = $enabled;
+        }
+
+        return $widgetsMap;
+    }
+
+    /**
+     * Aplica enabled/isVisible a widgets de configuración existente
      *
      * @param array $configuration
-     * @return array
+     * @param array $widgetsMap
+     * @param array $planRestrictedMap
+     * @return array{error: string}|null
      */
-    private function reorganizeGridIfNeeded(array $configuration): array
+    private function applyEnabledToWidgets(array &$configuration, array $widgetsMap, array $planRestrictedMap): ?array
     {
-        $enabled = [];
-        $disabled = [];
+        foreach ($configuration as &$widget) {
+            $widgetName = $widget['widgetName'] ?? '';
+            if (isset($widgetsMap[$widgetName])) {
+                if ($widgetsMap[$widgetName] && isset($planRestrictedMap[$widgetName]) && $planRestrictedMap[$widgetName]) {
+                    return [
+                        'error' => "Widget '{$widgetName}' cannot be enabled because it is restricted by the plan"
+                    ];
+                }
+                
+                $widget['enabled'] = $widgetsMap[$widgetName];
+                $widget['isVisible'] = $widget['enabled'];
+            }
+        }
+        unset($widget);
+        
+        return null;
+    }
 
-        foreach ($configuration as $widget) {
-            if (!empty($widget['isVisible'])) {
-                $enabled[] = $widget;
+    /**
+     * Aplica enabled/isVisible a widgets de configuración por defecto
+     *
+     * @param array $defaultConfiguration
+     * @param array $widgetsMap
+     * @return array{error: string}|null
+     */
+    private function applyEnabledToDefaultConfiguration(array &$defaultConfiguration, array $widgetsMap): ?array
+    {
+        foreach ($defaultConfiguration as &$widget) {
+            $widgetName = $widget['widgetName'] ?? '';
+            
+            if (isset($widgetsMap[$widgetName])) {
+                if ($widgetsMap[$widgetName] && isset($widget['planRestricted']) && $widget['planRestricted']) {
+                    return [
+                        'error' => "Widget '{$widgetName}' cannot be enabled because it is restricted by the plan"
+                    ];
+                }
+                
+                $widget['enabled'] = $widgetsMap[$widgetName];
+                $widget['isVisible'] = $widget['enabled'];
             } else {
-                // Limpiar grid de los no visibles
-                if (isset($widget['grid'])) {
-                    $widget['grid']['row'] = null;
-                    $widget['grid']['col'] = null;
-                }
-                $disabled[] = $widget;
-            }
-        }
-
-        if (empty($enabled)) {
-            return array_merge($enabled, $disabled);
-        }
-
-        // Siempre reconstruir desde cero
-        $enabled = $this->rebuildGrid($enabled);
-
-        return array_merge($enabled, $disabled);
-    }
-
-
-
-    /**
-     * Reconstruye la grilla desde cero para widgets visibles
-     *
-     * @param array $widgets
-     * @return array
-     */
-    private function rebuildGrid(array $widgets): array
-    {
-        $grid = [];
-    $maxCols = 12;
-
-    foreach ($widgets as &$widget) {
-        $colSpan = (int)$widget['grid']['colSpan'];
-        $rowSpan = (int)$widget['grid']['rowSpan'];
-
-        // ⬇️ empezar arriba
-        $row = 0;
-
-        // ⬅️➡️ intentar todas las columnas posibles
-        for ($tryCol = 0; $tryCol <= $maxCols - $colSpan; $tryCol++) {
-            if (!$this->collides($grid, $row, $tryCol, $colSpan, $rowSpan)) {
-                $col = $tryCol;
-                break;
-            }
-        }
-
-        // ⬇️ si no entra en la fila 0, bajar
-        while ($this->collides($grid, $row, $col ?? 0, $colSpan, $rowSpan)) {
-            $row++;
-            for ($tryCol = 0; $tryCol <= $maxCols - $colSpan; $tryCol++) {
-                if (!$this->collides($grid, $row, $tryCol, $colSpan, $rowSpan)) {
-                    $col = $tryCol;
-                    break;
+                // Si no se especifica, por defecto true (solo si no está restringido)
+                if (!isset($widget['planRestricted']) || !$widget['planRestricted']) {
+                    $widget['enabled'] = true;
+                    $widget['isVisible'] = true;
+                } else {
+                    $widget['enabled'] = false;
+                    $widget['isVisible'] = false;
                 }
             }
         }
-
-        $widget['grid']['row'] = $row;
-        $widget['grid']['col'] = $col;
-
-        // ocupar grilla
-        for ($r = $row; $r < $row + $rowSpan; $r++) {
-            for ($c = $col; $c < $col + $colSpan; $c++) {
-                $grid["{$r}_{$c}"] = true;
-            }
-        }
-    }
-
-    return $widgets;
+        unset($widget);
+        
+        return null;
     }
 
     /**
-     * Verifica si una celda colisiona con otra celda en la grilla
+     * Obtiene canSaveConfiguration del plan
      *
-     * @param array $grid
-     * @param int $row
-     * @param int $col
-     * @param int $colSpan
-     * @param int $rowSpan
+     * @param int $planId
+     * @param string $country
      * @return bool
      */
-    private function collides(
-        array $grid,
-        int $row,
-        int $col,
-        int $colSpan,
-        int $rowSpan
-    ): bool {
-        for ($r = $row; $r < $row + $rowSpan; $r++) {
-            for ($c = $col; $c < $col + $colSpan; $c++) {
-                if (isset($grid["{$r}_{$c}"])) {
+    private function getCanSaveConfiguration(int $planId, string $country): bool
+    {
+        try {
+            $planConfig = PlanConfiguration::forCountry($country)
+                ->where('planId', $planId)
+                ->first();
+            
+            if ($planConfig && isset($planConfig->canSaveConfiguration)) {
+                return (bool) $planConfig->canSaveConfiguration;
+            }
+        } catch (\Exception $e) {
+            // Continuar con el método por defecto
+        }
+        
+        return $this->canSaveConfiguration($planId);
+    }
+
+    /**
+     * Aplica enabled/isVisible según el tipo de usuario adicional
+     *
+     * @param array $configuration
+     * @param string $userType
+     * @return array
+     */
+    private function applyEnabledForAdditionalUser(array $configuration, string $userType): array
+    {
+        if ($userType === "C") {
+            // Usuarios tipo C: todos los widgets disabled
+            foreach ($configuration as &$widget) {
+                $widget['enabled'] = false;
+                $widget['isVisible'] = false;
+            }
+            unset($widget);
+            return $configuration;
+        }
+
+        if ($userType === "B") {
+            // Usuarios tipo B: verificar roles
+            $widgetRolesMap = $this->getWidgetRolesMap();
+            
+            foreach ($configuration as &$widget) {
+                $widgetName = $widget['widgetName'] ?? '';
+                $requiredRoles = $widgetRolesMap[$widgetName] ?? [];
+                
+                if (empty($requiredRoles)) {
+                    // Si no tiene roles definidos, disabled por defecto
+                    $widget['enabled'] = false;
+                    $widget['isVisible'] = false;
+                } else {
+                    // Verificar si el usuario tiene al menos uno de los roles requeridos
+                    $hasAccess = $this->userHasAnyRole($requiredRoles);
+                    $widget['enabled'] = $hasAccess;
+                    $widget['isVisible'] = $hasAccess;
+                }
+            }
+            unset($widget);
+            return $configuration;
+        }
+
+        return $configuration;
+    }
+
+    /**
+     * Obtiene el mapa de widgets y sus roles requeridos
+     *
+     * @return array
+     */
+    private function getWidgetRolesMap(): array
+    {
+        // Constantes de roles desde DashboardService
+        $ROL_PROVIDERS_SALES = 1;
+        $ROL_CUSTOMERS_SALES = 2;
+        $ROL_REPORTS = 4;
+        $ROL_INVENTORIES = 8;
+
+        return [
+            'monthlySales' => [$ROL_CUSTOMERS_SALES], // Ventas del mes → Rol ventas
+            'pendingCollection' => [$ROL_CUSTOMERS_SALES], // Pendiente de cobro → Rol ventas
+            'unitsSold' => [$ROL_CUSTOMERS_SALES, $ROL_INVENTORIES, $ROL_REPORTS], // Unidades vendidas → Rol ventas, Inventarios y reportes
+            'salesVsBuys' => [$ROL_CUSTOMERS_SALES, $ROL_PROVIDERS_SALES, $ROL_REPORTS], // Ventas vs Compras → Rol ventas y compras y reportes
+            'customerRanking' => [$ROL_REPORTS, $ROL_CUSTOMERS_SALES], // Ranking de clientes → Reportes y ventas
+            'pendingBills' => [$ROL_CUSTOMERS_SALES, $ROL_PROVIDERS_SALES, $ROL_REPORTS], // Cuentas a pagar → Ventas y Compras y reportes
+            'vatPosition' => [$ROL_CUSTOMERS_SALES, $ROL_PROVIDERS_SALES, $ROL_REPORTS], // Posición IVA → Ventas, compras y reportes
+            'minimumStock' => [$ROL_CUSTOMERS_SALES, $ROL_INVENTORIES], // Stock mínimo → Ventas, inventarios
+            'salesByChannel' => [$ROL_CUSTOMERS_SALES], // Ventas por canal → Ventas
+            'quickAccess' => [], // Accesos rápidos → NO tiene acceso (array vacío = siempre false)
+        ];
+    }
+
+    /**
+     * Verifica si el usuario tiene al menos uno de los roles requeridos
+     *
+     * @param array $requiredRoles
+     * @return bool
+     * @throws ContabiliumException
+     */
+    private function userHasAnyRole(array $requiredRoles): bool
+    {
+        if (empty($requiredRoles)) {
+            return false;
+        }
+
+        try {
+            foreach ($requiredRoles as $role) {
+                if (JWTAuth::hasRole([$role])) {
                     return true;
                 }
             }
+        } catch (\Exception $e) {
+            throw new ContabiliumException('USER_NOT_ALLOWED');
         }
+
         return false;
     }
 
