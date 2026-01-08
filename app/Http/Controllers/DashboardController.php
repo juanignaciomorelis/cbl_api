@@ -804,15 +804,20 @@ class DashboardController extends Controller
             $jwtDecode = $jwtService->decode($request->header('Authorization'));
 
             $country = $jwtDecode->country ?? 'ar';
-            $additionalUserId = (int) $request->query('additionalId');
+            $additionalUserId = $request->query('additionalId');
+            $additionalUserId = $additionalUserId !== null ? (int) $additionalUserId : null;
             $userId = (int) $jwtDecode->userId;
             $planId = isset($jwtDecode->plan_id) ? (int) $jwtDecode->plan_id : null;
 
-            // Buscar configuración para el usuario adicional
+            // Buscar configuración para el usuario adicional (solo si se proporciona additionalId)
             $query = DashboardConfiguration::forCountry($country);
-            $existingConfig = $query->where('userId', $userId)
-                ->where('additionalId', $additionalUserId)
-                ->first();
+            $existingConfig = null;
+            
+            if ($additionalUserId !== null) {
+                $existingConfig = $query->where('userId', $userId)
+                    ->where('additionalId', $additionalUserId)
+                    ->first();
+            }
 
             $configuration = null;
             

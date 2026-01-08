@@ -31,11 +31,14 @@ class GetAdditionalUserConfigurationRequest extends FormRequest
     {
         return [
             'additionalId' => [
-                'required',
+                'nullable',
                 'integer',
                 'min:1',
                 function ($attribute, $value, $fail) {
-                    $this->validateAdditionalUserBelongsToParentAndChild($value, $fail);
+                    // Solo validar si el additionalId está presente
+                    if ($value !== null && $value !== '') {
+                        $this->validateAdditionalUserBelongsToParentAndChild($value, $fail);
+                    }
                 },
             ],
         ];
