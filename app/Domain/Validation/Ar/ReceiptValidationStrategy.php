@@ -486,18 +486,18 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
     private function getSaleOrderIdRule($data): array
     {
-        $rule = [
+        return [
             'nullable',
             'integer',
             'min:1',
             'bail',
         ];
 
-        if (empty($this->data['saleIntegrationId'])) {
+        /*if (empty($this->data['saleIntegrationId'])) {
             $rule = [
                 ...$rule,
                 $this->createExistsRule('OrdenVenta', 'IDOrdenVenta', [
-                    'IDUsuario' => $this->user->IDUsuario,
+                    //'IDUsuario' => $this->user->IDUsuario,
                     'IDInventario' => $data['inventoryId'] ?? null,
                     //'IDPersonaComprador' => $data['personId'],
                     'Estado' => 'Pendiente'
@@ -505,7 +505,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             ];
         }
 
-        return $rule;
+        return $rule;*/
     }
 
     private function getSellerIdRule(): array
