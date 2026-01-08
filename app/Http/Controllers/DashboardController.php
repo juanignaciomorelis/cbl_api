@@ -922,6 +922,8 @@ class DashboardController extends Controller
                         // Si enabled es false, también establecer isVisible en false
                         if (!$widget['enabled']) {
                             $widget['isVisible'] = false;
+                        } else {
+                            $widget['isVisible'] = true;
                         }
                     }
                 }
@@ -1004,7 +1006,10 @@ class DashboardController extends Controller
                         // Si enabled es false, también establecer isVisible en false
                         if (!$widget['enabled']) {
                             $widget['isVisible'] = false;
+                        } else {
+                            $widget['isVisible'] = true;
                         }
+
                     } else {
                         // Si no se especifica, por defecto true (solo si no está restringido)
                         if (!isset($widget['planRestricted']) || !$widget['planRestricted']) {
@@ -1056,265 +1061,112 @@ class DashboardController extends Controller
      */
     private function reorganizeGridIfNeeded(array $configuration): array
     {
-        // Separar widgets enabled y disabled
-        $enabledWidgets = [];
-        $disabledWidgets = [];
+        $enabled = [];
+        $disabled = [];
 
         foreach ($configuration as $widget) {
-            $isEnabled = (bool) ($widget['enabled'] ?? false);
-            if ($isEnabled) {
-                $enabledWidgets[] = $widget;
+            if (!empty($widget['isVisible'])) {
+                $enabled[] = $widget;
             } else {
-                $disabledWidgets[] = $widget;
+                // Limpiar grid de los no visibles
+                if (isset($widget['grid'])) {
+                    $widget['grid']['row'] = null;
+                    $widget['grid']['col'] = null;
+                }
+                $disabled[] = $widget;
             }
         }
 
-        // Si no hay widgets enabled, no hay nada que reorganizar
-        if (empty($enabledWidgets)) {
-            return $configuration;
+        if (empty($enabled)) {
+            return array_merge($enabled, $disabled);
         }
 
-        // Analizar si la grilla actual está bien organizada
-        if ($this->isGridWellOrganized($enabledWidgets)) {
-            return $configuration;
-        }
+        // Siempre reconstruir desde cero
+        $enabled = $this->rebuildGrid($enabled);
 
-        // Reorganizar los widgets enabled
-        $reorganizedEnabled = $this->reorganizeGrid($enabledWidgets);
-
-        // Combinar widgets reorganizados con disabled (disabled mantienen su posición o null)
-        return array_merge($reorganizedEnabled, $disabledWidgets);
+        return array_merge($enabled, $disabled);
     }
 
-    /**
-     * Verifica si la grilla está bien organizada (sin solapamientos y sin espacios grandes vacíos)
-     *
-     * @param array $widgets
-     * @return bool
-     */
-    private function isGridWellOrganized(array $widgets): bool
-    {
-        $grid = [];
-        $maxRow = 0;
 
-        // Verificar solapamientos
-        foreach ($widgets as $widget) {
-            $gridData = $widget['grid'] ?? null;
-            
-            if (!$gridData || !isset($gridData['row']) || !isset($gridData['col'])) {
-                // Si un widget enabled no tiene posición, necesita reorganización
-                return false;
-            }
-
-            $row = (int) $gridData['row'];
-            $col = (int) $gridData['col'];
-            $colSpan = (int) ($gridData['colSpan'] ?? 4);
-            $rowSpan = (int) ($gridData['rowSpan'] ?? 1);
-
-            $maxRow = max($maxRow, $row + $rowSpan - 1);
-
-            // Verificar solapamientos
-            for ($r = $row; $r < $row + $rowSpan; $r++) {
-                for ($c = $col; $c < $col + $colSpan; $c++) {
-                    $key = "{$r}_{$c}";
-                    if (isset($grid[$key])) {
-                        // Hay solapamiento
-                        return false;
-                    }
-                    $grid[$key] = true;
-                }
-            }
-        }
-
-        // Verificar si hay espacios vacíos entre bloques (incluso un solo espacio)
-        if ($maxRow > 0) {
-            for ($r = 0; $r <= $maxRow; $r++) {
-                $foundOccupied = false;
-                $foundEmptyAfterOccupied = false;
-                
-                for ($c = 0; $c < 12; $c++) {
-                    $key = "{$r}_{$c}";
-                    if (isset($grid[$key])) {
-                        // Si encontramos una celda ocupada después de haber encontrado un espacio vacío tras otra ocupada
-                        // significa que hay un espacio entre bloques
-                        if ($foundOccupied && $foundEmptyAfterOccupied) {
-                            return false;
-                        }
-                        $foundOccupied = true;
-                        $foundEmptyAfterOccupied = false;
-                    } else {
-                        // Si ya encontramos una celda ocupada y ahora hay un espacio vacío
-                        if ($foundOccupied) {
-                            $foundEmptyAfterOccupied = true;
-                        }
-                    }
-                }
-            }
-        }
-
-        return true;
-    }
 
     /**
-     * Reorganiza los widgets en una grilla armoniosa
+     * Reconstruye la grilla desde cero para widgets visibles
      *
      * @param array $widgets
      * @return array
      */
-    private function reorganizeGrid(array $widgets): array
+    private function rebuildGrid(array $widgets): array
     {
-        // Ordenar widgets por tamaño (más grandes primero) para mejor distribución
-        usort($widgets, function ($a, $b) {
-            $aSize = (($a['grid']['colSpan'] ?? 4) * ($a['grid']['rowSpan'] ?? 1));
-            $bSize = (($b['grid']['colSpan'] ?? 4) * ($b['grid']['rowSpan'] ?? 1));
-            return $bSize <=> $aSize;
-        });
-
         $grid = [];
-        $currentRow = 0;
-        $maxCols = 12;
+    $maxCols = 12;
 
-        foreach ($widgets as &$widget) {
-            $colSpan = (int) ($widget['grid']['colSpan'] ?? 4);
-            $rowSpan = (int) ($widget['grid']['rowSpan'] ?? 1);
+    foreach ($widgets as &$widget) {
+        $colSpan = (int)$widget['grid']['colSpan'];
+        $rowSpan = (int)$widget['grid']['rowSpan'];
 
-            // Buscar la primera posición disponible
-            $position = $this->findAvailablePosition($grid, $currentRow, $maxCols, $colSpan, $rowSpan);
-            
-            if ($position) {
-                $widget['grid'] = [
-                    'row' => $position['row'],
-                    'col' => $position['col'],
-                    'colSpan' => $colSpan,
-                    'rowSpan' => $rowSpan
-                ];
+        // ⬇️ empezar arriba
+        $row = 0;
 
-                // Marcar las celdas como ocupadas
-                for ($r = $position['row']; $r < $position['row'] + $rowSpan; $r++) {
-                    for ($c = $position['col']; $c < $position['col'] + $colSpan; $c++) {
-                        $grid["{$r}_{$c}"] = true;
-                    }
-                }
-
-                // Aplicar gravedad vertical para empujar el widget hacia arriba
-                $this->applyVerticalGravity($grid, $widget);
-
-                $currentRow = max($currentRow, $widget['grid']['row'] + $rowSpan);
-            } else {
-                // Si no se encuentra posición, colocar al final
-                $widget['grid'] = [
-                    'row' => $currentRow,
-                    'col' => 0,
-                    'colSpan' => $colSpan,
-                    'rowSpan' => $rowSpan
-                ];
-
-                for ($r = $currentRow; $r < $currentRow + $rowSpan; $r++) {
-                    for ($c = 0; $c < $colSpan; $c++) {
-                        $grid["{$r}_{$c}"] = true;
-                    }
-                }
-
-                // Aplicar gravedad vertical para empujar el widget hacia arriba
-                $this->applyVerticalGravity($grid, $widget);
-
-                $currentRow = max($currentRow, $widget['grid']['row'] + $rowSpan);
+        // ⬅️➡️ intentar todas las columnas posibles
+        for ($tryCol = 0; $tryCol <= $maxCols - $colSpan; $tryCol++) {
+            if (!$this->collides($grid, $row, $tryCol, $colSpan, $rowSpan)) {
+                $col = $tryCol;
+                break;
             }
         }
-        unset($widget);
 
-        return $widgets;
-    }
-
-    /**
-     * Aplica gravedad vertical para empujar el widget hacia arriba, eliminando espacios vacíos
-     *
-     * @param array $grid
-     * @param array $widget
-     * @return void
-     */
-    private function applyVerticalGravity(array &$grid, array &$widget)
-    {
-        if (!isset($widget['grid']['col']) || !isset($widget['grid']['row'])) {
-            return;
+        // ⬇️ si no entra en la fila 0, bajar
+        while ($this->collides($grid, $row, $col ?? 0, $colSpan, $rowSpan)) {
+            $row++;
+            for ($tryCol = 0; $tryCol <= $maxCols - $colSpan; $tryCol++) {
+                if (!$this->collides($grid, $row, $tryCol, $colSpan, $rowSpan)) {
+                    $col = $tryCol;
+                    break;
+                }
+            }
         }
 
-        $col = (int) $widget['grid']['col'];
-        $row = (int) $widget['grid']['row'];
-        $colSpan = (int) ($widget['grid']['colSpan'] ?? 4);
-        $rowSpan = (int) ($widget['grid']['rowSpan'] ?? 1);
+        $widget['grid']['row'] = $row;
+        $widget['grid']['col'] = $col;
 
-        while ($row > 0) {
-            // Verificar si puede subir una fila
-            $canMoveUp = true;
+        // ocupar grilla
+        for ($r = $row; $r < $row + $rowSpan; $r++) {
             for ($c = $col; $c < $col + $colSpan; $c++) {
-                if (isset($grid[($row - 1) . "_{$c}"])) {
-                    $canMoveUp = false;
-                    break; // bloqueado arriba
-                }
+                $grid["{$r}_{$c}"] = true;
             }
-
-            if (!$canMoveUp) {
-                return; // No puede subir más
-            }
-
-            // Liberar posición actual
-            for ($r = $row; $r < $row + $rowSpan; $r++) {
-                for ($c = $col; $c < $col + $colSpan; $c++) {
-                    unset($grid["{$r}_{$c}"]);
-                }
-            }
-
-            $row--;
-
-            // Ocupar nueva posición
-            for ($r = $row; $r < $row + $rowSpan; $r++) {
-                for ($c = $col; $c < $col + $colSpan; $c++) {
-                    $grid["{$r}_{$c}"] = true;
-                }
-            }
-
-            $widget['grid']['row'] = $row;
         }
     }
 
+    return $widgets;
+    }
+
     /**
-     * Encuentra la primera posición disponible en la grilla
+     * Verifica si una celda colisiona con otra celda en la grilla
      *
      * @param array $grid
-     * @param int $startRow
-     * @param int $maxCols
+     * @param int $row
+     * @param int $col
      * @param int $colSpan
      * @param int $rowSpan
-     * @return array|null
+     * @return bool
      */
-    private function findAvailablePosition(array $grid, int $startRow, int $maxCols, int $colSpan, int $rowSpan): ?array
-    {
-        $maxRows = 20; // Límite de filas a buscar
-
-        for ($row = $startRow; $row < $maxRows; $row++) {
-            for ($col = 0; $col <= $maxCols - $colSpan; $col++) {
-                $available = true;
-
-                // Verificar si todas las celdas necesarias están disponibles
-                for ($r = $row; $r < $row + $rowSpan; $r++) {
-                    for ($c = $col; $c < $col + $colSpan; $c++) {
-                        $key = "{$r}_{$c}";
-                        if (isset($grid[$key])) {
-                            $available = false;
-                            break 2;
-                        }
-                    }
-                }
-
-                if ($available) {
-                    return ['row' => $row, 'col' => $col];
+    private function collides(
+        array $grid,
+        int $row,
+        int $col,
+        int $colSpan,
+        int $rowSpan
+    ): bool {
+        for ($r = $row; $r < $row + $rowSpan; $r++) {
+            for ($c = $col; $c < $col + $colSpan; $c++) {
+                if (isset($grid["{$r}_{$c}"])) {
+                    return true;
                 }
             }
         }
-
-        return null;
+        return false;
     }
+
     
     private function mockJwtService()
     {
