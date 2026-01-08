@@ -797,10 +797,11 @@ class DashboardController extends Controller
 
             $country = $jwtDecode->country ?? 'ar';
             $additionalUserId = (int) $request->query('additionalId');
+            $userId = (int) $jwtDecode->userId;
 
             // Buscar configuración para el usuario adicional
             $query = DashboardConfiguration::forCountry($country);
-            $existingConfig = $query->where('userId', $additionalUserId)
+            $existingConfig = $query->where('userId', $userId)
                 ->where('additionalId', $additionalUserId)
                 ->first();
 
