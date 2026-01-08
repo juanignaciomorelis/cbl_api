@@ -1134,17 +1134,8 @@ class DashboardController extends Controller
                 }
                 
                 $widget['enabled'] = $widgetsMap[$widgetName];
-                $widget['isVisible'] = $widget['enabled'];
-            } else {
-                // Si no se especifica, por defecto true (solo si no está restringido)
-                if (!isset($widget['planRestricted']) || !$widget['planRestricted']) {
-                    $widget['enabled'] = true;
-                    $widget['isVisible'] = true;
-                } else {
-                    $widget['enabled'] = false;
-                    $widget['isVisible'] = false;
-                }
-            }
+                $widget['isVisible'] = $widget['isVisible'];
+            } 
         }
         unset($widget);
         
