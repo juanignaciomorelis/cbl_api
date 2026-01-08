@@ -331,7 +331,7 @@ class DashboardController extends Controller
                 $configuration = new DashboardConfiguration();
                 $configuration->setTable($collectionName);
                 
-                if ($userType === "A" && $additionalId !== null) {
+                if (($userType === "A" || $userType === "B" || $userType === "C") && $additionalId !== null) {
                     $configuration->userId = $userId;
                     $configuration->userType = "A";
                     $configuration->additionalId = $additionalId;
@@ -481,7 +481,7 @@ class DashboardController extends Controller
         $collectionName = 'users-' . strtolower($country);
         $query = DashboardConfiguration::forCountry($country);
         
-        if ($userType === "A" && $additionalId !== null) {
+        if (($userType === "A" || $userType === "B" || $userType === "C") && $additionalId !== null) {
             $existingConfig = $query->where('userId', $userId)
                 ->where('additionalId', $additionalId)
                 ->first();
@@ -494,7 +494,7 @@ class DashboardController extends Controller
         if ($existingConfig) {
             $existingConfig->setTable($collectionName);
             
-            if ($userType === "A" && $additionalId !== null) {
+            if (($userType === "A" || $userType === "B" || $userType === "C") && $additionalId !== null) {
                 $existingConfig->userId = $userId;
                 $existingConfig->userType = "A";
                 $existingConfig->additionalId = $additionalId;
@@ -520,7 +520,7 @@ class DashboardController extends Controller
             $dashboardConfig = new DashboardConfiguration();
             $dashboardConfig->setTable($collectionName);
             
-            if ($userType === "A" && $additionalId !== null) {
+            if (($userType === "A" || $userType === "B" || $userType === "C") && $additionalId !== null) {
                 $dashboardConfig->userId = $userId;
                 $dashboardConfig->userType = "A";
                 $dashboardConfig->additionalId = $additionalId;
@@ -547,7 +547,7 @@ class DashboardController extends Controller
 
             $query = DashboardConfiguration::forCountry($country);
             
-            if ($userType === "A" && $additionalId !== null) {
+            if (($userType === "A" || $userType === "B" || $userType === "C") && $additionalId !== null) {
                 $savedConfig = $query->where('userId', $userId)
                     ->where('additionalId', $additionalId)
                     ->first();
