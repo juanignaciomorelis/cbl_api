@@ -314,6 +314,7 @@ class DashboardController extends Controller
             // Aplicar enabled según tipo de usuario adicional (solo si es primera vez)
             if (!$configuration && ($userType === "B" || $userType === "C") && $additionalId !== null) {
                 $defaultConfiguration = $this->applyEnabledForAdditionalUser($defaultConfiguration, $userType);
+              
             }
             
             $canSaveConfig = false;
@@ -1216,7 +1217,9 @@ class DashboardController extends Controller
             return $configuration;
         }
 
-        return $configuration;
+        $organizedConfiguration = DashboardGridHelper::reorganizeGridIfNeeded($configuration);
+
+        return $organizedConfiguration;
     }
 
     /**
@@ -1233,8 +1236,8 @@ class DashboardController extends Controller
         $ROL_INVENTORIES = 8;
 
         return [
-            'monthlySales' => [$ROL_CUSTOMERS_SALES], // Ventas del mes → Rol ventas
-            'pendingCollection' => [$ROL_CUSTOMERS_SALES], // Pendiente de cobro → Rol ventas
+            'getSales' => [$ROL_CUSTOMERS_SALES], // Ventas del mes → Rol ventas
+            'pendingPayments' => [$ROL_CUSTOMERS_SALES], // Pendiente de cobro → Rol ventas
             'unitsSold' => [$ROL_CUSTOMERS_SALES, $ROL_INVENTORIES, $ROL_REPORTS], // Unidades vendidas → Rol ventas, Inventarios y reportes
             'salesVsBuys' => [$ROL_CUSTOMERS_SALES, $ROL_PROVIDERS_SALES, $ROL_REPORTS], // Ventas vs Compras → Rol ventas y compras y reportes
             'customerRanking' => [$ROL_REPORTS, $ROL_CUSTOMERS_SALES], // Ranking de clientes → Reportes y ventas
@@ -1247,7 +1250,7 @@ class DashboardController extends Controller
     }
 
     /**
-     * Verifica si el usuario tiene al menos uno de los roles requeridos
+     * Verifica si el usuario tiene todos los roles requeridos
      *
      * @param array $requiredRoles
      * @return bool
@@ -1261,15 +1264,14 @@ class DashboardController extends Controller
 
         try {
             foreach ($requiredRoles as $role) {
-                if (JWTAuth::hasRole([$role])) {
-                    return true;
+                if (!JWTAuth::hasRole([$role])) {
+                    return false; // Si falta algún rol, retorna false
                 }
             }
+            return true; // Tiene todos los roles requeridos
         } catch (\Exception $e) {
             throw new ContabiliumException('USER_NOT_ALLOWED');
         }
-
-        return false;
     }
 
     
