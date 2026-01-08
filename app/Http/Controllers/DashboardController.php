@@ -814,16 +814,30 @@ class DashboardController extends Controller
                 ->where('additionalId', $additionalUserId)
                 ->first();
 
-            if (!$existingConfig || !isset($existingConfig->configuration)) {
+            $configuration = null;
+            
+            if ($existingConfig && isset($existingConfig->configuration)) {
+                // Usar configuración guardada
+                $configuration = $existingConfig->configuration;
+            } else {
+                // Si no hay configuración guardada, buscar en la configuración del plan
+                $condicionIva = $this->getUserCondicionIva($userId, $country);
+                $defaultConfiguration = $this->getDefaultConfiguration($planId, $country, $condicionIva);
+                $configuration = $defaultConfiguration;
+            }
+
+            if (empty($configuration)) {
                 return response()->json([], 200);
             }
 
             // Obtener mapa de widgets restringidos por plan
             $planRestrictedMap = $this->getPlanRestrictedMap($planId, $country);
+            
+            // Obtener condición IVA para validar vatPosition
+            $condicionIva = $this->getUserCondicionIva($userId, $country);
 
             // Extraer solo widgetName y enabled de cada widget, omitiendo quickAccess y planRestricted
             $widgets = [];
-            $configuration = $existingConfig->configuration ?? [];
             
             foreach ($configuration as $widget) {
                 $widgetName = $widget['widgetName'] ?? '';
@@ -837,6 +851,15 @@ class DashboardController extends Controller
                 $isPlanRestricted = isset($planRestrictedMap[$widgetName]) && $planRestrictedMap[$widgetName] === true;
                 if ($isPlanRestricted) {
                     continue;
+                }
+                
+                // Omitir vatPosition según condiciones de país y condición IVA
+                if ($widgetName === 'vatPosition') {
+                    if ($country === 'ar' && in_array(strtoupper($condicionIva ?? ''), ['MO', 'EX'])) {
+                        continue;
+                    } elseif (in_array($country, ['cl', 'uy', 'py']) && strtoupper($condicionIva ?? '') === 'PEQUY') {
+                        continue;
+                    }
                 }
                 
                 $widgets[] = [
