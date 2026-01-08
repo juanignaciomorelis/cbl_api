@@ -37,7 +37,7 @@ class DashboardGridHelper
         /**
          * 2️⃣ Si no hay huecos reutilizables, no tocamos nada
          */
-        if (!self::hasReusableHoles($initialLayout)) {
+        if (!self::hasVerticalPriorityInversion($initialLayout)) {
             return array_merge($initialLayout, $disabled);
         }
 
@@ -100,42 +100,25 @@ class DashboardGridHelper
     /**
      * Detecta huecos reales reutilizables
      */
-    private static function hasReusableHoles(array $widgets): bool
+    private static function hasVerticalPriorityInversion(array $widgets): bool
     {
-        $grid = [];
-        $maxRow = 0;
-        $maxCols = 12;
-    
-        foreach ($widgets as $w) {
-            $row = $w['grid']['row'];
-            $col = $w['grid']['col'];
-            $rowSpan = $w['grid']['rowSpan'];
-            $colSpan = $w['grid']['colSpan'];
-    
-            $maxRow = max($maxRow, $row + $rowSpan);
-    
-            for ($r = $row; $r < $row + $rowSpan; $r++) {
-                for ($c = $col; $c < $col + $colSpan; $c++) {
-                    $grid["{$r}_{$c}"] = true;
+        foreach ($widgets as $a) {
+            foreach ($widgets as $b) {
+                if ($a === $b) continue;
+
+                $areaA = $a['grid']['colSpan'] * $a['grid']['rowSpan'];
+                $areaB = $b['grid']['colSpan'] * $b['grid']['rowSpan'];
+
+                // A es más grande pero está más abajo que B
+                if (
+                    $areaA > $areaB &&
+                    $a['grid']['row'] > $b['grid']['row']
+                ) {
+                    return true;
                 }
             }
         }
-    
-        // buscar huecos donde ENTRE algún widget
-        foreach ($widgets as $candidate) {
-            $cColSpan = $candidate['grid']['colSpan'];
-            $cRowSpan = $candidate['grid']['rowSpan'];
-    
-            for ($r = 0; $r < $maxRow; $r++) {
-                for ($c = 0; $c <= $maxCols - $cColSpan; $c++) {
-                    if (!self::collides($grid, $r, $c, $cColSpan, $cRowSpan)) {
-                        // hay un hueco reutilizable
-                        return true;
-                    }
-                }
-            }
-        }
-    
+
         return false;
     }
 
