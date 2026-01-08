@@ -43,7 +43,7 @@ class DashboardGridHelper
         /**
          * 2️⃣ Si no hay huecos reutilizables, no tocamos nada
          */
-        if (!self::hasVerticalPriorityInversion($initialLayout)) {
+        if (!self::hasVerticalGaps($initialLayout)) {
             return array_merge($initialLayout, $disabled);
         }
 
@@ -106,25 +106,34 @@ class DashboardGridHelper
     /**
      * Detecta huecos reales reutilizables
      */
-    private static function hasVerticalPriorityInversion(array $widgets): bool
+    private static function hasVerticalGaps(array $widgets): bool
     {
-        foreach ($widgets as $a) {
-            foreach ($widgets as $b) {
-                if ($a === $b) continue;
-
-                $areaA = $a['grid']['colSpan'] * $a['grid']['rowSpan'];
-                $areaB = $b['grid']['colSpan'] * $b['grid']['rowSpan'];
-
-                // A es más grande pero está más abajo que B
-                if (
-                    $areaA > $areaB &&
-                    $a['grid']['row'] > $b['grid']['row']
-                ) {
+        $occupied = [];
+        $maxRow = 0;
+    
+        foreach ($widgets as $w) {
+            $row = $w['grid']['row'];
+            $col = $w['grid']['col'];
+            $rowSpan = $w['grid']['rowSpan'];
+            $colSpan = $w['grid']['colSpan'];
+    
+            for ($r = $row; $r < $row + $rowSpan; $r++) {
+                for ($c = $col; $c < $col + $colSpan; $c++) {
+                    $occupied["{$r}_{$c}"] = true;
+                    $maxRow = max($maxRow, $r);
+                }
+            }
+        }
+    
+        // Si hay celdas libres antes del último row ocupado → hay hueco
+        for ($r = 0; $r <= $maxRow; $r++) {
+            for ($c = 0; $c < 12; $c++) {
+                if (!isset($occupied["{$r}_{$c}"])) {
                     return true;
                 }
             }
         }
-
+    
         return false;
     }
 
