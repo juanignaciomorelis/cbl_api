@@ -360,7 +360,7 @@ class DashboardController extends Controller
             $configuration->save();
                 }
                 
-        $processedConfiguration = $this->processConfigurationForResponse($configuration->configuration ?? []);
+        $processedConfiguration = $this->processConfigurationForResponse($configuration->configuration ?? [], $userType);
         $processedConfiguration = $this->sortWidgetsByPlanRestriction($processedConfiguration);
         
         $responseData = [
@@ -706,15 +706,19 @@ class DashboardController extends Controller
      * Procesa la configuración de widgets para la respuesta, removiendo filters vacíos
      *
      * @param array $configuration
+     * @param string|null $userType
      * @return array
      */
-    private function processConfigurationForResponse(array $configuration): array
+    private function processConfigurationForResponse(array $configuration, ?string $userType = null): array
     {
         $processedConfiguration = [];
         
         if (empty($configuration)) {
             return $processedConfiguration;
         }
+        
+        // Si el usuario es tipo B o C, incluir enabled en la respuesta
+        $includeEnabled = ($userType === "B" || $userType === "C");
         
         foreach ($configuration as $widget) {
             $processedWidget = [
@@ -733,6 +737,11 @@ class DashboardController extends Controller
             // Agregar isVisible y planRestricted
             $processedWidget['isVisible'] = $widget['isVisible'] ?? false;
             $processedWidget['planRestricted'] = $widget['planRestricted'] ?? false;
+            
+            // Si el usuario es tipo B o C, incluir enabled
+            if ($includeEnabled) {
+                $processedWidget['enabled'] = $widget['enabled'] ?? false;
+            }
             
             $processedConfiguration[] = $processedWidget;
         }
@@ -1147,7 +1156,11 @@ class DashboardController extends Controller
                 }
                 
                 $widget['enabled'] = $widgetsMap[$widgetName];
-                $widget['isVisible'] = $widget['isVisible'];
+                // Si enabled es false, isVisible debe ser false
+                // Si enabled es true, isVisible se mantiene como estaba
+                if (!$widget['enabled']) {
+                    $widget['isVisible'] = false;
+                }
             }
         }
         unset($widget);
@@ -1175,7 +1188,11 @@ class DashboardController extends Controller
                 }
                 
                 $widget['enabled'] = $widgetsMap[$widgetName];
-                $widget['isVisible'] = $widget['isVisible'];
+                // Si enabled es false, isVisible debe ser false
+                // Si enabled es true, isVisible se mantiene como estaba
+                if (!$widget['enabled']) {
+                    $widget['isVisible'] = false;
+                }
             } 
         }
         unset($widget);
