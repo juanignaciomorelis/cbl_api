@@ -14,6 +14,7 @@ use App\Http\Helper\DashboardGridHelper;
 use App\Models\DashboardConfiguration;
 use App\Models\PlanConfiguration;
 use App\Models\Usuario;
+use App\Models\UsuariosAdicionales;
 use App\Enums\Plans;
 use App\Exceptions\ContabiliumException;
 use App\Providers\Addons\Facades\JWTAuth;
@@ -290,12 +291,28 @@ class DashboardController extends Controller
         $additionalId = isset($jwtDecode->additional_id) ? (int) $jwtDecode->additional_id : null;
 
         $model = DashboardConfiguration::forCountry($country);
-        
-        if (($userType === "A" || $userType === "B" || $userType === "C") && $additionalId !== null ) {
+
+        // si es un restringido o personalizado, se busca en mongo por el id del usuario que creo el usuario adicional
+        if (($userType === "B" || $userType === "C") && $additionalId !== null ) {
+            $realParentId = UsuariosAdicionales::on($country)
+                ->where('IDUsuarioAdicional', $additionalId)
+                ->where('Activo', true)
+                ->first();
+
+            if (!$realParentId) {
+                throw new ContabiliumException('ADDITIONAL_USER_NOT_BELONGS_TO_PARENT');
+            }
+
+            $configuration = $model->where('userId', $realParentId->IDUsuario)
+                ->where('additionalId', $additionalId)
+                ->first();
+        } else if ($userType === "A" && $additionalId !== null ) {
+            // si es un usuario adicional tipo A, se busca en mongo por el id del usuario del token
             $configuration = $model->where('userId', $userId)
                 ->where('additionalId', $additionalId)
                 ->first();
         } else {
+            // si no es un usuario adicional, se busca en mongo por el id del usuario del token
             $configuration = $model->where('userId', $userId)
                 ->whereNull('additionalId')
                 ->first();
@@ -482,17 +499,34 @@ class DashboardController extends Controller
         $collectionName = 'users-' . strtolower($country);
         $query = DashboardConfiguration::forCountry($country);
         
-        if (($userType === "A" || $userType === "B" || $userType === "C") && $additionalId !== null) {
+
+        // si es un restringido o personalizado, se busca en mongo por el id del usuario que creo el usuario adicional
+        if (($userType === "B" || $userType === "C") && $additionalId !== null ) {
+            $realParentId = UsuariosAdicionales::on($country)
+                ->where('IDUsuarioAdicional', $additionalId)
+                ->where('Activo', true)
+                ->first();
+
+            if (!$realParentId) {
+                throw new ContabiliumException('ADDITIONAL_USER_NOT_BELONGS_TO_PARENT');
+            }
+
+            $existingConfig = $query->where('userId', $realParentId->IDUsuario)
+                ->where('additionalId', $additionalId)
+                ->first();
+        } elseif ($userType === "A" && $additionalId !== null) {
+            // si es un usuario adicional tipo A, se busca en mongo por el id del usuario del token
             $existingConfig = $query->where('userId', $userId)
                 ->where('additionalId', $additionalId)
                 ->first();
         } else {
+            // si no es un usuario adicional, se busca en mongo por el id del usuario del token
             $existingConfig = $query->where('userId', $userId)
                 ->whereNull('additionalId')
                 ->first();
         }
 
-        // Para usuarios tipo B o C, preservar el campo enabled de la configuración existente si no viene en el request
+        // Para usuarios tipo B o C, preservar el campo enabled de la configuración existente en MongoDB
         if (($userType === "B" || $userType === "C") && $existingConfig && isset($existingConfig->configuration) && is_array($existingConfig->configuration)) {
             $existingEnabledMap = [];
             foreach ($existingConfig->configuration as $existingWidget) {
@@ -502,23 +536,10 @@ class DashboardController extends Controller
                 }
             }
             
-            // Crear mapa de enabled del request
-            $requestEnabledMap = [];
-            foreach ($request->input('configuration', []) as $requestWidget) {
-                $widgetName = $requestWidget['widgetName'] ?? '';
-                if (isset($requestWidget['enabled'])) {
-                    $requestEnabledMap[$widgetName] = (bool) $requestWidget['enabled'];
-                }
-            }
-            
-            // Fusionar enabled: priorizar el request, si no existe usar el valor existente
+            // Aplicar el enabled existente de MongoDB a la nueva configuración
             foreach ($configurationData as &$widgetData) {
                 $widgetName = $widgetData['widgetName'] ?? '';
-                if (isset($requestEnabledMap[$widgetName])) {
-                    // Si viene en el request, usar ese valor
-                    $widgetData['enabled'] = $requestEnabledMap[$widgetName];
-                } elseif (isset($existingEnabledMap[$widgetName])) {
-                    // Si no viene en el request, preservar el valor existente
+                if (isset($existingEnabledMap[$widgetName])) {
                     $widgetData['enabled'] = $existingEnabledMap[$widgetName];
                 }
             }
