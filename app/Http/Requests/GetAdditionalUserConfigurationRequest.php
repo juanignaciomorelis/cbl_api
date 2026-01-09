@@ -66,19 +66,8 @@ class GetAdditionalUserConfigurationRequest extends FormRequest
             $parentUserId = $isChildUser ? $parentId : $loggedUserId;
             $childUserId = $isChildUser ? $loggedUserId : null;
 
-            // Validar que el usuario adicional existe y pertenece al usuario padre
-            $additionalUser = UsuariosAdicionales::on($country)
-                ->where('IDUsuarioAdicional', $additionalUserId)
-                ->where('IDUsuario', $parentUserId)
-                ->where('Activo', true)
-                ->first();
-
-            if (!$additionalUser) {
-                throw new ContabiliumException('ADDITIONAL_USER_NOT_BELONGS_TO_PARENT');
-            }
-
-            // Si el usuario logueado es un usuario hijo, validar que el usuario adicional está relacionado con él
             if ($isChildUser && $childUserId !== null) {
+                // Si el usuario logueado es una empresa hija, validar que el usuario adicional está relacionado con la empresa hija
                 $userCompany = UsuariosEmpresa::on($country)
                     ->where('IDUsuarioAdicional', $additionalUserId)
                     ->where('IDUsuario', $childUserId)
@@ -86,6 +75,32 @@ class GetAdditionalUserConfigurationRequest extends FormRequest
 
                 if (!$userCompany) {
                     throw new ContabiliumException('ADDITIONAL_USER_NOT_RELATED_TO_CHILD');
+                }
+
+                // Validar que el usuario adicional existe y está activo
+                // Puede pertenecer al padre o directamente a la empresa hija
+                $additionalUser = UsuariosAdicionales::on($country)
+                    ->where('IDUsuarioAdicional', $additionalUserId)
+                    ->where(function($query) use ($parentUserId, $childUserId) {
+                        $query->where('IDUsuario', $parentUserId)
+                              ->orWhere('IDUsuario', $childUserId);
+                    })
+                    ->where('Activo', true)
+                    ->first();
+
+                if (!$additionalUser) {
+                    throw new ContabiliumException('ADDITIONAL_USER_NOT_BELONGS_TO_PARENT');
+                }
+            } else {
+                // Si el usuario logueado es el padre, validar que el usuario adicional pertenece a él
+                $additionalUser = UsuariosAdicionales::on($country)
+                    ->where('IDUsuarioAdicional', $additionalUserId)
+                    ->where('IDUsuario', $parentUserId)
+                    ->where('Activo', true)
+                    ->first();
+
+                if (!$additionalUser) {
+                    throw new ContabiliumException('ADDITIONAL_USER_NOT_BELONGS_TO_PARENT');
                 }
             }
         } catch (ContabiliumException $e) {
