@@ -68,22 +68,7 @@ class SeatService
         $payloadSeat = $this->buildPayloadSeat($seat, $user, $receipt);
 
         $totalPerceptionIva = $receipt->PercepcionIVA > 0 ? ($receipt->PercepcionIVA * $receipt->ImporteTotalBruto) / 100 : 0;
-        $totalIva = 0;
-        foreach ($receiptDetail as $detail) {
-            if ($detail->Iva > 0) {
-                $quantity = floatval($detail->Cantidad);
-                $subtotal = $detail->PrecioUnitario * $quantity;
-
-                if ($detail->Bonificacion > 0) {
-                    $subtotal = $subtotal - (($subtotal * $detail->Bonificacion) / 100);
-                }
-
-                $totalIva += ($subtotal * $detail->Iva) / 100;
-            }
-        }
-
-        $totalIva = round($totalIva, 2);
-
+        $totalIva = round($receipt->ImporteTotalBruto - $receipt->ImporteTotalNeto - $totalPerceptionIva, 2);
 
         $totalTax = $receiptTaxes->filter(function ($tax) {
             return !str_contains($tax->Descripcion, self::EXCLUDED_TAX_DESCRIPTION);
