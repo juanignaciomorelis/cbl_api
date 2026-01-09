@@ -396,9 +396,6 @@ class DashboardController extends Controller
             $userType = $jwtDecode->user_type ?? null;
             $additionalId = isset($jwtDecode->additional_id) ? (int) $jwtDecode->additional_id : null;
 
-            if ($userType === "B" || $userType === "C") {
-                throw new ContabiliumException('DASHBOARD_CONFIG_SAVE_NOT_ALLOWED');
-            }
 
         $planConfig = null;
         if ($planId !== null) {
@@ -407,11 +404,7 @@ class DashboardController extends Controller
                     ->where('planId', $planId)
                     ->first();
             } catch (\Exception $e) {
-                \Log::warning('Error al obtener configuración del plan para validación', [
-                    'planId' => $planId,
-                    'country' => $country,
-                    'error' => $e->getMessage()
-                ]);
+                throw new ContabiliumException('PLAN_CONFIGURATION_NOT_FOUND');
             }
         }
 
@@ -549,32 +542,31 @@ class DashboardController extends Controller
             $saved = $dashboardConfig->save();
         }
 
-            if (!$saved) {
-                return response()->json(['error' => 'Error saving configuration'], 500);
-            }
+        if (!$saved) {
+            throw new ContabiliumException('DASHBOARD_CONFIG_SAVE_ERROR');
+        }
 
-            $query = DashboardConfiguration::forCountry($country);
-            
-            if (($userType === "A" || $userType === "B" || $userType === "C") && $additionalId !== null) {
-                $savedConfig = $query->where('userId', $userId)
-                    ->where('additionalId', $additionalId)
-                    ->first();
-            } else {
-                $savedConfig = $query->where('userId', $userId)
-                    ->whereNull('additionalId')
-                    ->first();
-            }
+        $query = DashboardConfiguration::forCountry($country);
+        
+        if (($userType === "A" || $userType === "B" || $userType === "C") && $additionalId !== null) {
+            $savedConfig = $query->where('userId', $userId)
+                ->where('additionalId', $additionalId)
+                ->first();
+        } else {
+            $savedConfig = $query->where('userId', $userId)
+                ->whereNull('additionalId')
+                ->first();
+        }
 
-            if (!$savedConfig) {
-                return response()->json(['error' => 'Configuration saved but not found'], 500);
-            }
+        if (!$savedConfig) {
+            throw new ContabiliumException('DASHBOARD_CONFIG_NOT_FOUND');
+        }
 
-            return response(null, 200);
+        return response(null, 200);
+        } catch (ContabiliumException $e) {
+            throw $e;
         } catch (\Exception $e) {
-            return response()->json([
-                'error' => 'Error saving configuration',
-                'message' => $e->getMessage()
-            ], 500);
+            throw new ContabiliumException('DASHBOARD_CONFIG_SAVE_ERROR');
         }
     }
     
