@@ -68,7 +68,7 @@ class CollectionService extends Service
             $collection->collectionDetails()->delete();
         }
 
-        $this->collectionRepository->createCollectionWithDetailsAndPaymentMethod(
+        $collection = $this->collectionRepository->createCollectionWithDetailsAndPaymentMethod(
             $collectionDTO,
             $collection
         );
