@@ -43,9 +43,11 @@ class CollectionService extends Service
      * @param CollectionDTOInterface $collectionDTO Data transfer object containing the collection details.
      * @param int|null $collectionId An optional ID of the existing collection to be updated.
      *
-     * @return array|null The result returned by seat creation (or null).
+     * @return void The result returned by seat creation (or null).
      *
-     * @throws ValidationErrorProcessingException|\Throwable If validation of the collection data fails.
+     * @throws ContabiliumException
+     * @throws ValidationErrorProcessingException If validation of the collection data fails.
+     * @throws \Throwable If validation of the collection data fails.
      */
     public function registerCollection(
         Usuario                $user,

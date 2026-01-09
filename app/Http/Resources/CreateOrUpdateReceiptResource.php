@@ -35,7 +35,14 @@ class CreateOrUpdateReceiptResource extends JsonResource
 
                 $seats = $this->data['seat'] ?? [];
                 foreach ($seats as $seat) {
-                    if (!$seat['success']) {
+                    if (isset($seat['errors'])) {
+                        $allSuccess = false;
+                        $errors[] = $seat['errors'];
+                        continue;
+                    }
+
+                    // Manejar errores en formato ['success' => false]
+                    if (isset($seat['success']) && !$seat['success']) {
                         $allSuccess = false;
                         $errors[] = [
                             'code' => $seat['type'] === 'invoice' ? 'INVOICE_ERROR' : 'COLLECTION_ERROR',
