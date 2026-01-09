@@ -115,7 +115,7 @@ class InvoiceCalculator
         }
 
         return collect($items)->sum(function (InvoiceDetailDTOInterface $item) use ($factory) {
-            return $factory->calculateTotalWithoutVat($item);
+            return $factory->calculatePriceWithoutVat($item);
         });
     }
 

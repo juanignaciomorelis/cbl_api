@@ -154,8 +154,8 @@ class InvoiceDTO implements InvoiceDTOInterface
             "Tipo" => $this->type,
             "FechaComprobante" => $this->receiptDate,
             "FechaVencimiento" => $this->expirationDate,
-            "ImporteTotalNeto" => round($this->getSubtotal(), 2),      // Subtotal sin IVA
-            "ImporteTotalBruto" => round($totalNetAmount, 2),           // Total con IVA
+            "ImporteTotalNeto" => round($totalNetAmount, 2),
+            "ImporteTotalBruto" => round($this->getSubtotal(), 2),
             "CondicionVenta" => $this->salesCondition,
             "Numero" => $this->receiptHandler->getUpdatedReceiptNumber($this->user->IDUsuario, $this->id, [
                 'number' => $this->number,
