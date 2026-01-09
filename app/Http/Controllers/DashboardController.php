@@ -934,7 +934,6 @@ class DashboardController extends Controller
             $additionalUserId = (int) $request->input('additionalId');
             $userType = $request->input('userType');
             $widgetsConfiguration = $request->input('configuration', []);
-            $canSaveConfiguration = $request->input('canSaveConfiguration', false);
 
             $collectionName = 'users-' . strtolower($country);
             $query = DashboardConfiguration::forCountry($country);
@@ -943,6 +942,11 @@ class DashboardController extends Controller
                 ->first();
 
             if ($existingConfig) {
+                // Obtener canSaveConfiguration de la configuración existente en MongoDB
+                $canSaveConfiguration = isset($existingConfig->canSaveConfiguration) 
+                    ? (bool) $existingConfig->canSaveConfiguration 
+                    : false;
+                
                 return $this->updateExistingAdditionalUserConfiguration(
                     $existingConfig,
                     $collectionName,
