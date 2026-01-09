@@ -145,10 +145,10 @@ class CollectionService extends Service
             [
                 'personId.required' => 'El ID de la persona es requerido.',
                 'personId.exists' => 'El cliente/proveedor es inexistente.',
-                'number.required' => 'El nmero de cobranza es requerido.',
+                'number.required' => 'El número de cobranza es requerido.',
                 'number.' . ExistsCollectionNumber::class => 'El Numero ingresado ya se encuentra registrado.',
                 'collectionDate.' . ValidClosedPeriod::class => 'No puede agregar ni modificar una cobranza que se encuentre en un periodo cerrado.',
-                'collectionDate.' . ValidReceiptDate::class => 'No puede agregar ni modificar una cobranza con fecha anterior a la fecha lmite de carga. Revisa tu configuracin desde Mi cuenta > Datos de mi empresa > Datos impositivos.',
+                'collectionDate.' . ValidReceiptDate::class => 'No puede agregar ni modificar una cobranza con fecha anterior a la fecha límite de carga. Revisa tu configuración desde Mi cuenta > Datos de mi empresa > Datos impositivos.',
             ]
         );
 
