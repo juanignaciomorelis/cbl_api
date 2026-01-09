@@ -492,14 +492,47 @@ class DashboardController extends Controller
                 ->first();
         }
 
+        // Para usuarios tipo B o C, preservar el campo enabled de la configuración existente si no viene en el request
+        if (($userType === "B" || $userType === "C") && $existingConfig && isset($existingConfig->configuration) && is_array($existingConfig->configuration)) {
+            $existingEnabledMap = [];
+            foreach ($existingConfig->configuration as $existingWidget) {
+                $widgetName = $existingWidget['widgetName'] ?? '';
+                if (isset($existingWidget['enabled'])) {
+                    $existingEnabledMap[$widgetName] = (bool) $existingWidget['enabled'];
+                }
+            }
+            
+            // Crear mapa de enabled del request
+            $requestEnabledMap = [];
+            foreach ($request->input('configuration', []) as $requestWidget) {
+                $widgetName = $requestWidget['widgetName'] ?? '';
+                if (isset($requestWidget['enabled'])) {
+                    $requestEnabledMap[$widgetName] = (bool) $requestWidget['enabled'];
+                }
+            }
+            
+            // Fusionar enabled: priorizar el request, si no existe usar el valor existente
+            foreach ($configurationData as &$widgetData) {
+                $widgetName = $widgetData['widgetName'] ?? '';
+                if (isset($requestEnabledMap[$widgetName])) {
+                    // Si viene en el request, usar ese valor
+                    $widgetData['enabled'] = $requestEnabledMap[$widgetName];
+                } elseif (isset($existingEnabledMap[$widgetName])) {
+                    // Si no viene en el request, preservar el valor existente
+                    $widgetData['enabled'] = $existingEnabledMap[$widgetName];
+                }
+            }
+            unset($widgetData);
+        }
+
         if ($existingConfig) {
             $existingConfig->setTable($collectionName);
             
             if (($userType === "A" || $userType === "B" || $userType === "C") && $additionalId !== null) {
                 $existingConfig->userId = $userId;
-                $existingConfig->userType = "A";
+                $existingConfig->userType = $userType;
                 $existingConfig->additionalId = $additionalId;
-                $existingConfig->parentId = $userId;
+                $existingConfig->parentId = $parentId;
             } else {
                 if ($parentId !== null) {
                     $existingConfig->parentId = $parentId;
@@ -523,9 +556,9 @@ class DashboardController extends Controller
             
             if (($userType === "A" || $userType === "B" || $userType === "C") && $additionalId !== null) {
                 $dashboardConfig->userId = $userId;
-                $dashboardConfig->userType = "A";
+                $dashboardConfig->userType = $userType;
                 $dashboardConfig->additionalId = $additionalId;
-                $dashboardConfig->parentId = $userId;
+                $dashboardConfig->parentId = $parentId;
             } else {
                 $dashboardConfig->userId = $userId;
                 if ($parentId !== null) {
