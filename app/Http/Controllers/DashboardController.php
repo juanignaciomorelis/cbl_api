@@ -934,6 +934,7 @@ class DashboardController extends Controller
             $additionalUserId = (int) $request->input('additionalId');
             $userType = $request->input('userType');
             $widgetsConfiguration = $request->input('configuration', []);
+            $canSaveConfiguration = $request->input('canSaveConfiguration', false);
 
             $collectionName = 'users-' . strtolower($country);
             $query = DashboardConfiguration::forCountry($country);
@@ -947,7 +948,8 @@ class DashboardController extends Controller
                     $collectionName,
                     $widgetsConfiguration,
                     $planId,
-                    $country
+                    $country,
+                    $canSaveConfiguration
                 );
             } else {
                 return $this->createNewAdditionalUserConfiguration(
@@ -983,7 +985,8 @@ class DashboardController extends Controller
         string $collectionName,
         array $widgetsConfiguration,
         ?int $planId,
-        string $country
+        string $country,
+        bool $canSaveConfiguration
     ) {
         $existingConfig->setTable($collectionName);
         $configuration = $existingConfig->configuration ?? [];
@@ -1000,7 +1003,7 @@ class DashboardController extends Controller
             throw new ContabiliumException('DASHBOARD_WIDGET_NOT_ALLOWED');
         }
 
-        $error = $this->applyEnabledToWidgets($configuration, $widgetsMap, $planRestrictedMap);
+        $error = $this->applyEnabledToWidgets($configuration, $widgetsMap, $planRestrictedMap, $canSaveConfiguration);
         
         if ($error !== null) {
             throw new ContabiliumException('DASHBOARD_WIDGET_NOT_ALLOWED');
@@ -1209,7 +1212,7 @@ class DashboardController extends Controller
      * @param array $planRestrictedMap
      * @return array{error: string}|null
      */
-    private function applyEnabledToWidgets(array &$configuration, array $widgetsMap, array $planRestrictedMap): ?array
+    private function applyEnabledToWidgets(array &$configuration, array $widgetsMap, array $planRestrictedMap, bool $canSaveConfiguration): ?array
     {
         foreach ($configuration as &$widget) {
             $widgetName = $widget['widgetName'] ?? '';
@@ -1223,8 +1226,11 @@ class DashboardController extends Controller
                 $widget['enabled'] = $widgetsMap[$widgetName];
                 // Si enabled es false, isVisible debe ser false
                 // Si enabled es true, isVisible se mantiene como estaba
+                // Si no se puede guardar configuración, y enabled es true, isVisible debe ser true
                 if (!$widget['enabled']) {
                     $widget['isVisible'] = false;
+                } elseif (!$canSaveConfiguration && $widget['enabled']) {
+                    $widget['isVisible'] = true; 
                 }
             }
         }
