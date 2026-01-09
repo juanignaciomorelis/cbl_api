@@ -128,18 +128,18 @@ class ReceiptService extends Service
             fn($stockModified) => $this->rollbackStockIfModified($stockModified, $stockService, $user, $receipt)
         );
 
-        $seat[] = $this->seatService->addOrUpdateSaleEntry($user, $receipt);
+        //$seat[] = $this->seatService->addOrUpdateSaleEntry($user, $receipt);
 
         //$seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt);
 
         if ($invoiceDTO->getIssue() && $invoiceDTO->getMode()->equals('E')) {
-            return $this->validateAndProcessReceipt($invoiceDTO, $receipt, $errors, $seat);
+            return $this->validateAndProcessReceipt($invoiceDTO, $receipt, $errors, []);
         }
 
         return [
             'receipt' => $receipt,
             'emitted' => null,
-            'seat' => $seat ?? null,
+            'seat' => null,
             'invoiceDTO' => $invoiceDTO,
             'errors' => $errors,
         ];
