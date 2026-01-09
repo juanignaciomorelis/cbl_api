@@ -27,7 +27,6 @@ use App\Rules\Receipt\ExportInvoiceVatRule;
 use App\Rules\Receipt\HasEnabledInventory;
 use App\Rules\Receipt\HasEnabledSalePoint;
 use App\Rules\Receipt\NoCreditNoteAssociated;
-use App\Rules\Receipt\NotAnotherSellerRule;
 use App\Rules\Receipt\ReceiptTypeAndModeValidatorRule;
 use App\Rules\Receipt\ReceiptValidationRule;
 use App\Rules\Receipt\ValidAdditionalUserRule;
@@ -511,18 +510,13 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
     private function getSellerIdRule(): array
     {
-        $rule = [
+        return  [
             'nullable',
             'integer',
             'min:1',
             'bail',
             new ValidAdditionalUserRule($this->user->IDUsuario, $this->data['id']  ?? null),
         ];
-
-        if (JWTAuth::isAditional()) {
-            $rule[] = new NotAnotherSellerRule;
-        }
-        return $rule;
     }
 
     private function getIdRule(): ?string
