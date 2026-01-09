@@ -294,17 +294,17 @@ class DashboardController extends Controller
 
         // si es un restringido o personalizado, se busca en mongo por el id del usuario que creo el usuario adicional
         if (($userType === "B" || $userType === "C") && $additionalId !== null ) {
-            $realParentId = UsuariosAdicionales::on($country)
+            $realParentUserId = UsuariosAdicionales::on($country)
                 ->where('IDUsuarioAdicional', $additionalId)
                 ->where('Activo', true)
-                ->first();
+                ->value('IDUsuario');
 
-            if (!$realParentId) {
+            if (!$realParentUserId) {
                 throw new ContabiliumException('ADDITIONAL_USER_NOT_BELONGS_TO_PARENT');
             }
 
-            $configuration = $model->where('userId', $realParentId->IDUsuario)
-                ->where('additionalId', $additionalId)
+            $configuration = $model->where('userId', (int) $realParentUserId)
+                ->where('additionalId', (int) $additionalId)
                 ->first();
         } else if ($userType === "A" && $additionalId !== null ) {
             // si es un usuario adicional tipo A, se busca en mongo por el id del usuario del token
@@ -357,7 +357,13 @@ class DashboardController extends Controller
                 $configuration->setTable($collectionName);
                 
                 if (($userType === "A" || $userType === "B" || $userType === "C") && $additionalId !== null) {
-                    $configuration->userId = $userId;
+                    // Para usuarios tipo B o C, usar el ID del padre real que creo el usuario adicional
+                    // Para usuarios tipo A, usar el userId del token
+                    $configUserId = ($userType === "B" || $userType === "C") && isset($realParentUserId) 
+                        ? (int) $realParentUserId 
+                        : $userId;
+                    
+                    $configuration->userId = $configUserId;
                     $configuration->userType = $userType;
                     $configuration->additionalId = $additionalId;
                     $configuration->parentId = $parentId;
@@ -502,17 +508,17 @@ class DashboardController extends Controller
 
         // si es un restringido o personalizado, se busca en mongo por el id del usuario que creo el usuario adicional
         if (($userType === "B" || $userType === "C") && $additionalId !== null ) {
-            $realParentId = UsuariosAdicionales::on($country)
+            $realParentUserId = UsuariosAdicionales::on($country)
                 ->where('IDUsuarioAdicional', $additionalId)
                 ->where('Activo', true)
-                ->first();
+                ->value('IDUsuario');
 
-            if (!$realParentId) {
+            if (!$realParentUserId) {
                 throw new ContabiliumException('ADDITIONAL_USER_NOT_BELONGS_TO_PARENT');
             }
 
-            $existingConfig = $query->where('userId', $realParentId->IDUsuario)
-                ->where('additionalId', $additionalId)
+            $existingConfig = $query->where('userId', (int) $realParentUserId)
+                ->where('additionalId', (int) $additionalId)
                 ->first();
         } elseif ($userType === "A" && $additionalId !== null) {
             // si es un usuario adicional tipo A, se busca en mongo por el id del usuario del token
@@ -550,7 +556,7 @@ class DashboardController extends Controller
             $existingConfig->setTable($collectionName);
             
             if (($userType === "A" || $userType === "B" || $userType === "C") && $additionalId !== null) {
-                $existingConfig->userId = $userId;
+                // No cambiar el userId si el documento ya existe, solo actualizar otros campos
                 $existingConfig->userType = $userType;
                 $existingConfig->additionalId = $additionalId;
                 $existingConfig->parentId = $parentId;
@@ -576,7 +582,13 @@ class DashboardController extends Controller
             $dashboardConfig->setTable($collectionName);
             
             if (($userType === "A" || $userType === "B" || $userType === "C") && $additionalId !== null) {
-                $dashboardConfig->userId = $userId;
+                // Para usuarios tipo B o C, usar el ID del padre real que creo el usuario adicional
+                // Para usuarios tipo A, usar el userId del token
+                $configUserId = ($userType === "B" || $userType === "C") && isset($realParentUserId) 
+                    ? (int) $realParentUserId 
+                    : $userId;
+                
+                $dashboardConfig->userId = $configUserId;
                 $dashboardConfig->userType = $userType;
                 $dashboardConfig->additionalId = $additionalId;
                 $dashboardConfig->parentId = $parentId;
