@@ -308,7 +308,7 @@ class SeatService
             return [
                 'errors' => [
                     'code' => 'DOUBLE_ENTRY_ERROR',
-                    'message' => 'Error en la validación de asientos contables',
+                    'message' => 'Factura generada correctamente, pero los asientos contables asociados a este comprobante no pudieron ser guardados ya que no coinciden el Debe y el Haber',
                 ]
             ];
             //throw new ContabiliumException('DOUBLE_ENTRY_ERROR');
