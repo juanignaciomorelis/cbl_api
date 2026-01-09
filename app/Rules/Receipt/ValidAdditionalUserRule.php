@@ -97,7 +97,7 @@ class ValidAdditionalUserRule implements Rule
             // VALIDACIÓN DE PERMISOS
             // =============================
             ->where(function ($query) {
-                $query->where('UsuariosAdicionales.Tipo', 'A')
+                $query->whereIn('UsuariosAdicionales.Tipo', ['A', 'T'])
                     ->orWhere(function ($q) {
                         $q->where('UsuariosAdicionales.Tipo', 'B')
                             ->where('r.Nombre', 'Clientes y ventas');
