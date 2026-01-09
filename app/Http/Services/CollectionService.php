@@ -3,7 +3,6 @@
 namespace App\Http\Services;
 
 use App\Domain\DTO\CollectionDTOInterface;
-use App\Enums\ReceiptTypeEnum;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ValidationErrorProcessingException;
 use App\Models\CollectionModel;
@@ -68,12 +67,12 @@ class CollectionService extends Service
             $collection->collectionDetails()->delete();
         }
 
-        $collection = $this->collectionRepository->createCollectionWithDetailsAndPaymentMethod(
+        $this->collectionRepository->createCollectionWithDetailsAndPaymentMethod(
             $collectionDTO,
             $collection
         );
 
-        $this->seatService->addCollectionEntryUnified($user, $collection, ReceiptTypeEnum::isCreditNote($receipt->Tipo));
+        //$this->seatService->addCollectionEntryUnified($user, $collection, ReceiptTypeEnum::isCreditNote($receipt->Tipo));
     }
 
     /**
