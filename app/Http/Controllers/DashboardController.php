@@ -908,11 +908,10 @@ class DashboardController extends Controller
             }
 
             return response()->json($widgets, 200);
+        } catch (ContabiliumException $e) {
+            throw $e;
         } catch (\Exception $e) {
-            return response()->json([
-                'error' => 'Error getting additional user configuration',
-                'message' => $e->getMessage()
-            ], 500);
+            throw new ContabiliumException('DASHBOARD_CONFIG_SAVE_ERROR');
         }
     }
 
@@ -962,11 +961,10 @@ class DashboardController extends Controller
                     $country
                 );
             }
+        } catch (ContabiliumException $e) {
+            throw $e;
         } catch (\Exception $e) {
-            return response()->json([
-                'error' => 'Error saving additional user configuration',
-                'message' => $e->getMessage()
-            ], 500);
+            throw new ContabiliumException('DASHBOARD_CONFIG_SAVE_ERROR');
         }
     }
 
@@ -990,17 +988,22 @@ class DashboardController extends Controller
         $existingConfig->setTable($collectionName);
         $configuration = $existingConfig->configuration ?? [];
         
+        // Si no hay cambios en los estados enabled, retornar sin actualizar la grilla
+        if (!$this->hasEnabledChanges($configuration, $widgetsConfiguration)) {
+            return response(null, 200);
+        }
+        
         $planRestrictedMap = $this->getPlanRestrictedMap($planId, $country);
         $widgetsMap = $this->validateAndCreateWidgetsMap($widgetsConfiguration, $planRestrictedMap);
         
         if (is_array($widgetsMap) && isset($widgetsMap['error'])) {
-            return response()->json($widgetsMap, 400);
+            throw new ContabiliumException('DASHBOARD_WIDGET_NOT_ALLOWED');
         }
 
         $error = $this->applyEnabledToWidgets($configuration, $widgetsMap, $planRestrictedMap);
         
         if ($error !== null) {
-            return response()->json($error, 400);
+            throw new ContabiliumException('DASHBOARD_WIDGET_NOT_ALLOWED');
         }
 
         $configuration = DashboardGridHelper::generateOptimalGrid($configuration);
@@ -1008,10 +1011,47 @@ class DashboardController extends Controller
         $saved = $existingConfig->save();
 
         if (!$saved) {
-            return response()->json(['error' => 'Error updating configuration'], 500);
+            throw new ContabiliumException('DASHBOARD_CONFIG_SAVE_ERROR');
         }
 
         return response(null, 200);
+    }
+
+    /**
+     * Verifica si hay cambios en los estados enabled de los widgets
+     *
+     * @param array $existingConfiguration
+     * @param array $requestWidgetsConfiguration
+     * @return bool
+     */
+    private function hasEnabledChanges(array $existingConfiguration, array $requestWidgetsConfiguration): bool
+    {
+        // Crear mapa de enabled de la configuración existente
+        $existingEnabledMap = [];
+        foreach ($existingConfiguration as $widget) {
+            $widgetName = $widget['widgetName'] ?? '';
+            if ($widgetName !== '') {
+                $existingEnabledMap[$widgetName] = isset($widget['enabled']) ? (bool) $widget['enabled'] : true;
+            }
+        }
+        
+        // Crear mapa de enabled del request
+        $requestEnabledMap = [];
+        foreach ($requestWidgetsConfiguration as $widgetConfig) {
+            $widgetName = $widgetConfig['widgetName'] ?? '';
+            if ($widgetName !== '') {
+                $requestEnabledMap[$widgetName] = isset($widgetConfig['enabled']) ? (bool) $widgetConfig['enabled'] : true;
+            }
+        }
+        
+        // Comparar si hay cambios en los estados enabled
+        foreach ($requestEnabledMap as $widgetName => $enabled) {
+            if (!isset($existingEnabledMap[$widgetName]) || $existingEnabledMap[$widgetName] !== $enabled) {
+                return true;
+            }
+        }
+        
+        return false;
     }
 
     /**
@@ -1047,13 +1087,13 @@ class DashboardController extends Controller
         $widgetsMap = $this->validateAndCreateWidgetsMap($widgetsConfiguration, $planRestrictedMap);
         
         if (is_array($widgetsMap) && isset($widgetsMap['error'])) {
-            return response()->json($widgetsMap, 400);
+            throw new ContabiliumException('DASHBOARD_WIDGET_NOT_ALLOWED');
         }
 
         $error = $this->applyEnabledToDefaultConfiguration($defaultConfiguration, $widgetsMap);
         
         if ($error !== null) {
-            return response()->json($error, 400);
+            throw new ContabiliumException('DASHBOARD_WIDGET_NOT_ALLOWED');
         }
 
         $defaultConfiguration = DashboardGridHelper::generateOptimalGrid($defaultConfiguration);
@@ -1071,7 +1111,7 @@ class DashboardController extends Controller
         $saved = $dashboardConfig->save();
 
         if (!$saved) {
-            return response()->json(['error' => 'Error creating configuration'], 500);
+            throw new ContabiliumException('DASHBOARD_CONFIG_SAVE_ERROR');
         }
 
         return response(null, 200);
