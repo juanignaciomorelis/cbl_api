@@ -3,7 +3,6 @@
 namespace App\Http\Services;
 
 use App\Domain\DTO\CollectionDTOInterface;
-use App\Enums\ReceiptTypeEnum;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ValidationErrorProcessingException;
 use App\Models\CollectionModel;
@@ -43,18 +42,16 @@ class CollectionService extends Service
      * @param CollectionDTOInterface $collectionDTO Data transfer object containing the collection details.
      * @param int|null $collectionId An optional ID of the existing collection to be updated.
      *
-     * @return void The result returned by seat creation (or null).
+     * @return CollectionModel|null The result returned by seat creation (or null).
      *
-     * @throws ContabiliumException
      * @throws ValidationErrorProcessingException If validation of the collection data fails.
-     * @throws \Throwable If validation of the collection data fails.
      */
     public function registerCollection(
         Usuario                $user,
         ?Receipt               $receipt,
         CollectionDTOInterface $collectionDTO,
         ?int                   $collectionId = null
-    ): void
+    ): ?CollectionModel
     {
         $payload = $collectionDTO->toArray();
         $this->validateCollectionDate($user, $receipt, $payload);
@@ -68,12 +65,10 @@ class CollectionService extends Service
             $collection->collectionDetails()->delete();
         }
 
-        $collection = $this->collectionRepository->createCollectionWithDetailsAndPaymentMethod(
+        return $this->collectionRepository->createCollectionWithDetailsAndPaymentMethod(
             $collectionDTO,
             $collection
         );
-
-        $this->seatService->addCollectionEntryUnified($user, $collection, ReceiptTypeEnum::isCreditNote($receipt->Tipo));
     }
 
     /**
