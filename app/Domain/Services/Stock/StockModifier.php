@@ -5,13 +5,10 @@ namespace App\Domain\Services\Stock;
 use App\Domain\Services\Stock\Contracts\StockModifierInterface;
 use App\Domain\Services\Stock\Contracts\StockServiceFactoryInterface;
 use App\Enums\AffectedTypeEnum;
-use App\Exceptions\ContabiliumException;
 use App\Models\Compras;
-use App\Models\MasterModel;
 use App\Models\Receipt;
 use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Redis\OpnRedis;
-use Illuminate\Support\Facades\DB;
 
 abstract class StockModifier implements StockModifierInterface
 {
@@ -23,7 +20,7 @@ abstract class StockModifier implements StockModifierInterface
 
     protected function generatePayloadConcept(int $inventoryId, $detail, $concept, $operator, AffectedTypeEnum $affectedTypeEnum): array
     {
-        if ($concept->Tipo == 'P') {
+        if (!empty($concept) && $concept->Tipo == 'P') {
             return [
                 'originInventoryId' => $inventoryId,
                 'destinationInventoryId' => null,
@@ -43,7 +40,7 @@ abstract class StockModifier implements StockModifierInterface
     protected function generatePayloadCombos(int $inventoryId, $receiptDetail, $concept, $operator, AffectedTypeEnum $affectedTypeEnum): array
     {
         $payloadCombos = [];
-        if ($concept->Tipo == 'C' && $concept->combo->isNotEmpty()) {
+        if (!empty($concept) && $concept->Tipo == 'C' && $concept->combo->isNotEmpty()) {
             foreach ($concept->combo as $comboConcept) {
                 if ($comboConcept->item->Tipo == 'P') {
                     $payloadCombos[] = [
