@@ -78,7 +78,11 @@ class SaleStockModifier extends StockModifier
         $conceptsAux = resolve(ConceptsRepository::class)->getNonSTypeConcepts($conceptIds);
         foreach ($concepts as $concept) {
             $conceptAux = $conceptsAux->where('IDConcepto', $concept['IDConcepto'])->first();
-            $operator = $this->getOperator($conceptAux, $isAddition);
+
+            $operator = null;
+            if (!empty($conceptAux)) {
+                $operator = $this->getOperator($conceptAux, $isAddition);
+            }
 
             $payloadConcept = $this->generatePayloadConcept($inventoryId, $concept, $conceptAux, $operator, AffectedTypeEnum::RESERVE);
             $payloadCombos = $this->generatePayloadCombos($inventoryId, $concept, $conceptAux, $operator, AffectedTypeEnum::RESERVE);
