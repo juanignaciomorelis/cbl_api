@@ -715,32 +715,46 @@ class BudgetPdfService {
 
     private function makeFooterBody($items) : array {
         $items = collect($items);
+        $ivaConditionNormalized = strtoupper($ivaCondition ?? $this->ivaCondition ?? '');
 
-        $netAmount = $items->where('iva', '>', 0)->sum(function ($bd) {
-            $subtotal = $bd['unitPrice']; // Correct key names
-            if ($bd['bonus'] > 0) {
-                $subtotal = $subtotal - ($subtotal * $bd['bonus'] / 100);
+        $effectiveUnitPrice = function ($bd) use ($ivaConditionNormalized) {
+            $unitPriceRaw = (float)($bd['unitPrice'] ?? 0);
+            $iva = (float)($bd['iva'] ?? 0);
+            $useIvaIncluded = ($iva > 0) || ($ivaConditionNormalized === 'EXENTO');
+            return $useIvaIncluded ? CalculateService::calculatePriceWithIva($unitPriceRaw, $iva) : $unitPriceRaw;
+        };
+
+        $netAmount = $items->where('iva', '>', 0)->sum(function ($bd) use ($effectiveUnitPrice) {
+            $subtotal = $effectiveUnitPrice($bd);
+            $bonus = (float)($bd['bonus'] ?? 0);
+            if ($bonus > 0) {
+                $subtotal = $subtotal - ($subtotal * $bonus / 100);
             }
-            return $bd['quantity'] * $subtotal;
+            return (float)($bd['quantity'] ?? 0) * $subtotal;
         });
 
-        $iva = $items->sum(function ($x) {
-            return (($x['unitPrice'] * (1 - $x['bonus'] / 100)) * ($x['iva'] / 100)) * $x['quantity'];
+        $iva = $items->sum(function ($x) use ($ivaConditionNormalized) {
+            if ($ivaConditionNormalized === 'EXENTO') return 0;
+            $unitPrice = (float)($x['unitPrice'] ?? 0);
+            $bonus = (float)($x['bonus'] ?? 0);
+            $ivaPercent = (float)($x['iva'] ?? 0);
+            $quantity = (float)($x['quantity'] ?? 0);
+            return (($unitPrice * (1 - $bonus / 100)) * ($ivaPercent / 100)) * $quantity;
         });
 
-        $nonTaxed = $items->where('iva', 0)->sum(function ($bd) {
-            $subtotal = $bd['unitPrice'];
-            if ($bd['bonus'] > 0) {
-                $subtotal = $subtotal - ($subtotal * $bd['bonus'] / 100);
+        $nonTaxed = $items->where('iva', 0)->sum(function ($bd) use ($effectiveUnitPrice) {
+            $subtotal = $effectiveUnitPrice($bd);
+            $bonus = (float)($bd['bonus'] ?? 0);
+            if ($bonus > 0) {
+                $subtotal = $subtotal - ($subtotal * $bonus / 100);
             }
-            return $bd['quantity'] * $subtotal;
+            return (float)($bd['quantity'] ?? 0) * $subtotal;
         });
 
-        $bonus = $items->where('bonus', '>', 0)->sum(function ($bd) {
-            $unitPrice = $bd['iva'] > 0 ? CalculateService::calculatePriceWithIva($bd['unitPrice'], $bd['iva'])
-                                        : $bd['unitPrice'];
-
-            return $bd['quantity'] * (($unitPrice * $bd['bonus']) / 100);
+        $bonus = $items->where('bonus', '>', 0)->sum(function ($bd) use ($effectiveUnitPrice) {
+            $unitPrice = $effectiveUnitPrice($bd);
+            $bonusPercent = (float)($bd['bonus'] ?? 0);
+            return (float)($bd['quantity'] ?? 0) * (($unitPrice * $bonusPercent) / 100);
         });
 
         return [
