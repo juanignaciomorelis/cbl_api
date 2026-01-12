@@ -471,7 +471,8 @@ class BudgetPdfService {
         $totalIvas = array_sum($numericIvas);
 
         $totalAmount = $footer['total'];
-        if (!empty($ivaCondition) && strtoupper($ivaCondition) === 'EXENTO') {
+        $ivaConditionNormalized = !empty($ivaCondition) && strtoupper($ivaCondition) === 'EXENTO';
+        if ($ivaConditionNormalized) {
             $totalAmount -= $totalIvas;
         }
         $toText = (new NumeroALetras)->toMoney($totalAmount, $this->decimals);
@@ -490,7 +491,7 @@ class BudgetPdfService {
 
         $bonus = $this->totalHTMLMake(number_format(round($footer['bonus'], $this->decimals), $this->decimals, ',', '.'), $symbol, 'Bonificación');
 
-        $netAmount = $this->totalHTMLMake($footer['netAmount'], $symbol, 'Importe Neto Gravado');
+        $netAmount = !$ivaConditionNormalized ? $this->totalHTMLMake($footer['netAmount'] ?? 0, $symbol, 'Importe Neto Gravado') : '';
 
         $ivaAmount = $this->totalHTMLMake($footer['ivaAmount'], $symbol, 'IVA');
 
@@ -524,8 +525,24 @@ class BudgetPdfService {
     }
 
     private function totalHTMLMake($footer, $symbol, $title){
-        return !(int)$footer ? ''
-                             : '<tr><td height="12" align="right" class="footerTableNumber"><p>'. $title .': '. $symbol.' '. $footer .'</p></td></tr>';
+        // Si viene null o cadena vacía, no mostrar
+        if (is_null($footer) || $footer === '') return '';
+
+        // Si ya es numérico lo usamos directamente
+        if (is_numeric($footer)) {
+            $value = (float)$footer;
+        } else {
+            // Normalizar formato localizado: quitar separador de miles '.' y convertir ',' a '.'
+            $normalized = str_replace(['.', ' '], ['', ''], (string)$footer);
+            $normalized = str_replace(',', '.', $normalized);
+            $value = floatval($normalized);
+        }
+
+        // No mostrar si el valor es cero o negativo
+        if ($value <= 0) return '';
+
+        // Mostrar fila si tiene valor positivo
+        return '<tr><td height="12" align="right" class="footerTableNumber"><p>'. $title .': '. $symbol.' '. $footer .'</p></td></tr>';
     }
 
     private function ivasFooter($values = null, $ivaCondition = null) : string {
