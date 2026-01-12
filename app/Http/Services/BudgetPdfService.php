@@ -471,11 +471,10 @@ class BudgetPdfService {
         $totalIvas = array_sum($numericIvas);
 
         $totalAmount = $footer['total'];
-        $ivaConditionNormalized = !empty($ivaCondition) && strtoupper($ivaCondition) === 'EXENTO';
-        /*if ($ivaConditionNormalized) {
+        $ivaConditionNormalized = !empty($ivaCondition) && strtoupper($ivaCondition) !== 'EXENTO';
+        if ($ivaConditionNormalized) {
             $totalAmount -= $totalIvas;
-        }*/
-        $totalAmount -= $totalIvas;
+        }
         $toText = (new NumeroALetras)->toMoney($totalAmount, $this->decimals);
         $total = number_format(round($totalAmount, $this->decimals), $this->decimals, ',', '.');
         $symbol = $footer['currencySymbol'];
@@ -492,7 +491,7 @@ class BudgetPdfService {
 
         $bonus = $this->totalHTMLMake(number_format(round($footer['bonus'], $this->decimals), $this->decimals, ',', '.'), $symbol, 'Bonificación');
 
-        $netAmount = !$ivaConditionNormalized ? $this->totalHTMLMake($footer['netAmount'] ?? 0, $symbol, 'Importe Neto Gravado') : '';
+        $netAmount = $ivaConditionNormalized ? $this->totalHTMLMake($footer['netAmount'] ?? 0, $symbol, 'Importe Neto Gravado') : '';
 
         $ivaAmount = $this->totalHTMLMake($footer['ivaAmount'], $symbol, 'IVA');
 
