@@ -9,7 +9,6 @@ class ValidClosedPeriod implements Rule
 {
     public function __construct(private readonly int $userId)
     {
-
     }
     /**
      * Determine if the validation rule passes.
@@ -24,7 +23,7 @@ class ValidClosedPeriod implements Rule
             return true;
         }
 
-        return SeatRepository::validateAccountingClosure($this->userId, $value);
+        return !SeatRepository::validateAccountingClosure($this->userId, $value);
     }
 
     /**

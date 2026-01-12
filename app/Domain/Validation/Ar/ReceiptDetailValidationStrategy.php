@@ -62,7 +62,6 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 "required",
                 "numeric",
                 //"decimal:0,{$this->unitPriceDecimalPlaces}",
-                "min:0.01",
                 new StrictNumeric
             ],
             "items.*.iva" => [
@@ -196,7 +195,7 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
     {
         $request->merge([
             'items' => array_map(function ($item) {
-                $numericFields = ['iva', 'bonus', 'unitPrice'];
+                $numericFields = ['iva', 'bonus', 'unitPrice', 'total'];
                 foreach ($numericFields as $field) {
                     if (isset($item[$field]) && is_string($item[$field])) {
                         $item[$field] = (float) str_replace(',', '.', $item[$field]);

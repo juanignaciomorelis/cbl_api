@@ -4,7 +4,6 @@ namespace App\Providers;
 
 use App\Events\InvoiceCreatedEvent;
 use App\Events\InvoiceCreatingEvent;
-use App\Listeners\CreateAutomaticCollection;
 use App\Listeners\DeleteReceiptDetailsListener;
 use App\Listeners\SendStockNegativeEmail;
 use App\Listeners\UnlinkSaleOrdersListener;
@@ -33,7 +32,7 @@ class EventServiceProvider extends ServiceProvider
         ],
         InvoiceCreatedEvent::class => [
             UpdateStatusSalesOrderListener::class,
-            CreateAutomaticCollection::class,
+            //CreateAutomaticCollection::class,
             //ModifyFCCollectionFromNC::class, //This will be used when the entire collection module is migrated.
         ],
     ];

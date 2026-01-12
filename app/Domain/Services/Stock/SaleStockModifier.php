@@ -10,6 +10,7 @@ use App\Models\Receipt;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\ConceptsRepository;
+use App\Repositories\Mssql\UsuarioAdicionalRepository;
 
 class SaleStockModifier extends StockModifier
 {
@@ -77,7 +78,11 @@ class SaleStockModifier extends StockModifier
         $conceptsAux = resolve(ConceptsRepository::class)->getNonSTypeConcepts($conceptIds);
         foreach ($concepts as $concept) {
             $conceptAux = $conceptsAux->where('IDConcepto', $concept['IDConcepto'])->first();
-            $operator = $this->getOperator($conceptAux, $isAddition);
+
+            $operator = null;
+            if (!empty($conceptAux)) {
+                $operator = $this->getOperator($conceptAux, $isAddition);
+            }
 
             $payloadConcept = $this->generatePayloadConcept($inventoryId, $concept, $conceptAux, $operator, AffectedTypeEnum::RESERVE);
             $payloadCombos = $this->generatePayloadCombos($inventoryId, $concept, $conceptAux, $operator, AffectedTypeEnum::RESERVE);
@@ -119,7 +124,8 @@ class SaleStockModifier extends StockModifier
         array   $payloadCombos
     ): void
     {
-        $email = JWTAuth::isAditional() ? $user->usuariosAdicionales()->find(JWTAuth::aditionalId())->Email : $user->Email;
+        $additionalUserRepository = new UsuarioAdicionalRepository;
+        $email = JWTAuth::isAditional() ? $additionalUserRepository->getAdditionalUser(JWTAuth::aditionalId())->Email : $user->Email;
         if (!empty($payloadConcept)) {
             $this->operateStock($user->IDUsuario, $movementType, $description, $email, $payloadConcept, $conceptChange, $model, $salesOrderChange);
         }

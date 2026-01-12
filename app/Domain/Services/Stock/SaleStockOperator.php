@@ -5,7 +5,6 @@ namespace App\Domain\Services\Stock;
 use App\Domain\Services\Stock\Contracts\SalesStockOperatorInterface;
 use App\Enums\ReceiptTypeEnum;
 use App\Models\Concept;
-use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\ReceiptDetailRepository;
 use App\Repositories\Mssql\ReceiptRepository;
 use App\Repositories\Mssql\StockConceptRepository;
@@ -53,7 +52,6 @@ class SaleStockOperator implements SalesStockOperatorInterface
         }
 
         $productsWithoutStock = [];
-
         foreach ($this->groupItemsByConceptId($items) as $item) {
             // Validamos stock para combos y productos simples
             $this->processItemStock($inventoryId, $receiptId, $item, $productsWithoutStock);
@@ -72,6 +70,10 @@ class SaleStockOperator implements SalesStockOperatorInterface
             foreach ($item['combo'] as $comboItem) {
                 if ($this->isComboProduct($comboItem['conceptId'], $comboItem['type'])) {
                     $comboItem['quantity'] *= $item['quantity']; // Ajustamos cantidad del combo
+                    // Aseguramos que el flag fromSaleOrder se propague a items de combo
+                    if (isset($item['fromSaleOrder']) && !isset($comboItem['fromSaleOrder'])) {
+                        $comboItem['fromSaleOrder'] = $item['fromSaleOrder'];
+                    }
                     $this->addProductStock($inventoryId, $receiptId, $comboItem, $productsWithoutStock);
                 }
             }
@@ -83,13 +85,14 @@ class SaleStockOperator implements SalesStockOperatorInterface
         if (empty($item['conceptId']) || empty($item['quantity']) || empty($item['concept']) || empty($item['type'])) {
             return;
         }
-
+        $fromSaleOrder = $item['fromSaleOrder'] ?? false;
         $productStock = $this->checkProductStock(
             $inventoryId,
             $item['conceptId'],
             $receiptId,
             $item['quantity'],
-            $item['concept']
+            $item['concept'],
+            $fromSaleOrder
         );
 
         if ($productStock) {
@@ -102,7 +105,7 @@ class SaleStockOperator implements SalesStockOperatorInterface
         return !empty($conceptId) && !empty($type) && $type === 'P';
     }
 
-    private function checkProductStock(?int $inventoryId, int $conceptId, ?int $receiptId, float $quantity, string $conceptCode): ?string
+    private function checkProductStock(?int $inventoryId, int $conceptId, ?int $receiptId, float $quantity, string $conceptCode, bool $fromSaleOrder = false): ?string
     {
         $stockConcept = $this->stockConceptRepository->getStock($inventoryId, $conceptId);
         $availableStock = $stockConcept ? $stockConcept->Stock - $stockConcept->Reserva : 0;
@@ -113,7 +116,20 @@ class SaleStockOperator implements SalesStockOperatorInterface
             ? ($availableStock + $previousQuantity) - $quantity
             : $availableStock - $quantity;
 
-        return ($actualStockDelta < 0) ? $conceptCode : null;
+        if ($actualStockDelta < 0) {
+            if ($fromSaleOrder) {
+                // Si proviene de orden de venta, permitimos consumir hasta la Reserva
+                $reserva = $stockConcept?->Reserva ?? 0;
+                if ($quantity > $reserva) {
+                    return $conceptCode;
+                }
+                return null;
+            }
+
+            return $conceptCode;
+        }
+
+        return null;
     }
 
     private function groupItemsByConceptId(array $items): array
@@ -129,6 +145,7 @@ class SaleStockOperator implements SalesStockOperatorInterface
                     'concept' => $group->first()['concept'],
                     'type' => $group->first()['type'],
                     'combo' => $group->first()['combo'] ?? [],
+                    'fromSaleOrder' => $group->first()['fromSaleOrder'] ?? false
                 ];
             })
             ->values()
@@ -149,6 +166,7 @@ class SaleStockOperator implements SalesStockOperatorInterface
                     'concept' => $item['Concepto'] ?? $item['Codigo'] ?? null,
                     'type' => $item['Tipo'] ?? null,
                     'combo' => isset($item['combo']) ? $this->transformOrKeepItems($item['combo']) : [],
+                    'fromSaleOrder' => $item['fromSaleOrder'] ?? false,
                 ];
             })
             ->toArray();

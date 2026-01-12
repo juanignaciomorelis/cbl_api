@@ -27,7 +27,6 @@ use App\Rules\Receipt\ExportInvoiceVatRule;
 use App\Rules\Receipt\HasEnabledInventory;
 use App\Rules\Receipt\HasEnabledSalePoint;
 use App\Rules\Receipt\NoCreditNoteAssociated;
-use App\Rules\Receipt\NotAnotherSellerRule;
 use App\Rules\Receipt\ReceiptTypeAndModeValidatorRule;
 use App\Rules\Receipt\ReceiptValidationRule;
 use App\Rules\Receipt\ValidAdditionalUserRule;
@@ -170,6 +169,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'id' => $data['id'] ?? null,
                 'channel' => $data['channel'] ?? ChannelEnum::POS_WEB->value,
                 'inventoryId' => $data['inventoryId'] ?? null,
+                'saleOrderId' => $data['saleOrderId'] ?? null
             ];
             $rules = array_merge($rules, $this->receiptDetailValidation->getRules($dataItems));
         }
@@ -486,18 +486,18 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
     private function getSaleOrderIdRule($data): array
     {
-        $rule = [
+        return [
             'nullable',
             'integer',
             'min:1',
             'bail',
         ];
 
-        if (empty($this->data['saleIntegrationId'])) {
+        /*if (empty($this->data['saleIntegrationId'])) {
             $rule = [
                 ...$rule,
                 $this->createExistsRule('OrdenVenta', 'IDOrdenVenta', [
-                    'IDUsuario' => $this->user->IDUsuario,
+                    //'IDUsuario' => $this->user->IDUsuario,
                     'IDInventario' => $data['inventoryId'] ?? null,
                     //'IDPersonaComprador' => $data['personId'],
                     'Estado' => 'Pendiente'
@@ -505,23 +505,18 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             ];
         }
 
-        return $rule;
+        return $rule;*/
     }
 
     private function getSellerIdRule(): array
     {
-        $rule = [
+        return  [
             'nullable',
             'integer',
             'min:1',
             'bail',
-            new ValidAdditionalUserRule($this->user->IDUsuario),
+            new ValidAdditionalUserRule($this->user->IDUsuario, $this->data['id']  ?? null),
         ];
-
-        if (JWTAuth::isAditional()) {
-            $rule[] = new NotAnotherSellerRule;
-        }
-        return $rule;
     }
 
     private function getIdRule(): ?string
