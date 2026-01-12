@@ -616,19 +616,16 @@ class BudgetPdfService {
             $iva = isset($item['iva']) ? (float)$item['iva'] : 0.0;
             $unitPriceRaw = $item['unitPrice'] ?? 0.0;
             $ivaConditionNormalized = strtoupper($ivaCondition ?? '');
-            $unitPrice = ($iva > 0)
+
+            // Si el ítem tiene IVA o la condición es EXENTO, calcular precio con IVA incluido
+            $useIvaIncluded = ($iva > 0) || ($ivaConditionNormalized === 'EXENTO');
+            $unitPrice = $useIvaIncluded
                 ? CalculateService::calculatePriceWithIva($unitPriceRaw, $iva)
                 : $unitPriceRaw;
 
-            $code = $item['code'] ?? '';
-
-            // 2. Calcular subtotal (precio unitario × cantidad)
+            // subtotal y totales se calculan sobre $unitPrice (ya incluye IVA cuando corresponde)
             $subtotal = $unitPrice * $item['quantity'];
-
-            // 3. Calcular bonificación sobre el subtotal
             $bonus = CalculateService::calculateBonus($subtotal, $item['bonus']);
-
-            // 4. Calcular total (subtotal - bonificación)
             $total = ($item['bonus'] > 0) ? ($subtotal - $bonus) : $subtotal;
 
             $unitPriceNumber = number_format(round($unitPrice, $this->decimals), $this->decimals, ',', '.');
@@ -637,7 +634,7 @@ class BudgetPdfService {
             // Para usuarios de Chile o cuando la condición de IVA no es 'MO', 'EX' o 'PEQUY',
             // se debe mostrar el precio unitario sin IVA y el importe total con IVA
             if (JWTAuth::country() == 'cl' || !in_array($this->ivaCondition, ['MO', 'EX', 'PEQUY']))
-                $unitPriceNumber = number_format(round($item['unitPrice'], $this->decimals), $this->decimals, ',', '.');
+                $unitPriceNumber = number_format(round($unitPrice, $this->decimals), $this->decimals, ',', '.');
 
             $bonusHtml = rtrim(rtrim(number_format($item['bonus'], 2, ',', ''),'0'), ',');
             $html .= '
