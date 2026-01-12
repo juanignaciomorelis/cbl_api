@@ -612,7 +612,9 @@ class BudgetPdfService {
         unset($items['noTable']);
         foreach ($items as $item) {
 
-            // 1. Calcular precio unitario (sin cantidad)
+            $code = $item['code'] ?? '';
+
+            // 1. Calcular precio unitario (sin cantidad
             $iva = isset($item['iva']) ? (float)$item['iva'] : 0.0;
             $unitPriceRaw = $item['unitPrice'] ?? 0.0;
             $ivaConditionNormalized = strtoupper($ivaCondition ?? '');
