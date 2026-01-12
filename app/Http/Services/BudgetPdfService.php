@@ -472,9 +472,10 @@ class BudgetPdfService {
 
         $totalAmount = $footer['total'];
         $ivaConditionNormalized = !empty($ivaCondition) && strtoupper($ivaCondition) === 'EXENTO';
-        if ($ivaConditionNormalized) {
+        /*if ($ivaConditionNormalized) {
             $totalAmount -= $totalIvas;
-        }
+        }*/
+        $totalAmount -= $totalIvas;
         $toText = (new NumeroALetras)->toMoney($totalAmount, $this->decimals);
         $total = number_format(round($totalAmount, $this->decimals), $this->decimals, ',', '.');
         $symbol = $footer['currencySymbol'];
