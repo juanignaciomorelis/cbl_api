@@ -616,7 +616,7 @@ class BudgetPdfService {
             $iva = isset($item['iva']) ? (float)$item['iva'] : 0.0;
             $unitPriceRaw = $item['unitPrice'] ?? 0.0;
             $ivaConditionNormalized = strtoupper($ivaCondition ?? '');
-            $unitPrice = ($iva > 0 && $ivaConditionNormalized !== 'EXENTO')
+            $unitPrice = ($iva > 0)
                 ? CalculateService::calculatePriceWithIva($unitPriceRaw, $iva)
                 : $unitPriceRaw;
 
