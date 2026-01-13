@@ -77,7 +77,7 @@ class UserConfigRepository
                 ->where('IDUsuario', (int)$parentId)
                 ->value('Valor');
 
-            return (int)($parentValue ?? 0);
+            return (int)($parentValue ?? 2);
         }
 
         // Por defecto 0 si no se encuentra
