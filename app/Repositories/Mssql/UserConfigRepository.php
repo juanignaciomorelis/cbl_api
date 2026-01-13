@@ -13,17 +13,25 @@ class UserConfigRepository
         $user = JWTAuth::user();
         $parentId = JWTAuth::parentId() ?? $user->IDUsuarioPadre ?? null;
 
-        // Si hay parentId, desactivar el UserScope para poder consultar la configuración del padre
-        if (!empty($parentId)) {
-            $query = ConfiguracionUsuario::withoutGlobalScope(UserScope::class)->where('Nombre', 'CantidadDecimalesStock')
-                ->where('IDUsuario', (int)$parentId);
-        } else {
-            // Sin parent, usar el comportamiento por defecto (el Global Scope UserScope filtrará por usuario actual)
-            $query = ConfiguracionUsuario::where('Nombre', 'CantidadDecimalesStock');
+        // Intentar configuración del usuario actual (global scope aplicado)
+        $value = ConfiguracionUsuario::where('Nombre', 'CantidadDecimalesStock')->value('Valor');
+
+        if ($value !== null && $value !== '') {
+            return (int)$value;
         }
 
-        $value = $query->value('Valor');
-        return (int)($value ?? 0);
+        // Si no existe y hay parent, intentar configuración del padre sin el scope
+        if (!empty($parentId)) {
+            $parentValue = ConfiguracionUsuario::withoutGlobalScope(UserScope::class)
+                ->where('Nombre', 'CantidadDecimalesStock')
+                ->where('IDUsuario', (int)$parentId)
+                ->value('Valor');
+
+            return (int)($parentValue ?? 0);
+        }
+
+        // Por defecto 0 si no se encuentra
+        return 0;
     }
 
     public function getInventoryValuation(): ?ConfiguracionUsuario
@@ -31,14 +39,23 @@ class UserConfigRepository
         $user = JWTAuth::user();
         $parentId = JWTAuth::parentId() ?? $user->IDUsuarioPadre ?? null;
 
-        if (!empty($parentId)) {
-            $query = ConfiguracionUsuario::withoutGlobalScope(UserScope::class)->where('Nombre', 'ValuacionInventario')
-                ->where('IDUsuario', (int)$parentId);
-        } else {
-            $query = ConfiguracionUsuario::where('Nombre', 'ValuacionInventario');
+        // Intentar configuración del usuario actual (global scope aplicado)
+        $config = ConfiguracionUsuario::where('Nombre', 'ValuacionInventario')->first();
+
+        if ($config !== null) {
+            return $config;
         }
 
-        return $query->first();
+        // Si no existe y hay parent, intentar configuración del padre sin el scope
+        if (!empty($parentId)) {
+            return ConfiguracionUsuario::withoutGlobalScope(UserScope::class)
+                ->where('Nombre', 'ValuacionInventario')
+                ->where('IDUsuario', (int)$parentId)
+                ->first();
+        }
+
+        // Si no se encuentra, devolver null
+        return null;
     }
 
     public static function getQuantityDecimals(): int
@@ -46,14 +63,24 @@ class UserConfigRepository
         $user = JWTAuth::user();
         $parentId = JWTAuth::parentId() ?? $user->IDUsuarioPadre ?? null;
 
-        if (!empty($parentId)) {
-            $query = ConfiguracionUsuario::withoutGlobalScope(UserScope::class)->where('Nombre', 'CantidadDecimalesImporte')
-                ->where('IDUsuario', (int)$parentId);
-        } else {
-            $query = ConfiguracionUsuario::where('Nombre', 'CantidadDecimalesImporte');
+        // Intentar configuración del usuario actual (global scope aplicado)
+        $value = ConfiguracionUsuario::where('Nombre', 'CantidadDecimalesImporte')->value('Valor');
+
+        if ($value !== null && $value !== '') {
+            return (int)$value;
         }
 
-        $value = $query->value('Valor');
-        return (int)($value ?: 2);
+        // Si no existe y hay parent, intentar configuración del padre sin el scope
+        if (!empty($parentId)) {
+            $parentValue = ConfiguracionUsuario::withoutGlobalScope(UserScope::class)
+                ->where('Nombre', 'CantidadDecimalesImporte')
+                ->where('IDUsuario', (int)$parentId)
+                ->value('Valor');
+
+            return (int)($parentValue ?? 2);
+        }
+
+        // Por defecto 0 si no se encuentra
+        return 0;
     }
 }
