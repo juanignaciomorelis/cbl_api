@@ -53,6 +53,10 @@ class CreateAutomaticCollection
             return null;
         }
 
+        if (empty($invoice)) {
+            return null;
+        }
+
         [$collectionId, $isCollectionOK] = $this->checkCollections($user, $invoice);
 
         if ($this->collectionRepository->reconciledCollection($this->boxRepository, $collectionId) && !$isCollectionOK) {

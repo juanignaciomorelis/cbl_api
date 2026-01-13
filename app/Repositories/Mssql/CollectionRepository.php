@@ -31,6 +31,7 @@ class CollectionRepository
             'collectionPaymentMethod.bank.bankAccountPlan',
             'collectionPaymentMethod.box.cajaplandecuenta',
             'collectionWithholdings'])
+            ->lockForUpdate()
             ->find($collectionId);
     }
 
@@ -63,7 +64,9 @@ class CollectionRepository
             return false;
         }
 
-        $collection = CollectionModel::with('collectionPaymentMethod')->find($collectionId);
+        $collection = CollectionModel::with('collectionPaymentMethod')
+            ->lockForUpdate()
+            ->find($collectionId);
         if (!$collection) {
             return false;
         }

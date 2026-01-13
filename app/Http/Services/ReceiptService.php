@@ -15,7 +15,6 @@ use App\Enums\AddinsEnum;
 use App\Enums\InvoiceCodeEnum;
 use App\Enums\MoveType;
 use App\Enums\ReceiptTypeEnum;
-use App\Events\InvoiceCreatedEvent;
 use App\Events\InvoiceCreatingEvent;
 use App\Exceptions\ContabiliumException;
 use App\Exports\ReceiptDetailedExport;
@@ -31,6 +30,7 @@ use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\KardexRepository;
 use App\Repositories\Mssql\ReceiptDetailPurchaseImportDetailRepository;
 use App\Repositories\Mssql\ReceiptRepository;
+use App\Repositories\Mssql\SaleOrderRepository;
 use App\Repositories\Mssql\SeatRepository;
 use App\Repositories\Mssql\UserConfigRepository;
 use App\Repositories\Mssql\UsuarioAddinRepository;
@@ -62,7 +62,8 @@ class ReceiptService extends Service
         private readonly KardexRepository          $kardexRepository,
         private readonly ReceiptValidationService  $receiptValidationService,
         private readonly SeatRepository            $seatRepository,
-        private readonly CreateAutomaticCollection $automaticCollection
+        private readonly CreateAutomaticCollection $automaticCollection,
+        private readonly SaleOrderRepository       $salesOrderRepository
     )
     {
         parent::__construct();
@@ -446,16 +447,6 @@ class ReceiptService extends Service
         $receipt = $this->processReceipt($invoice, $invoiceDTO, $planEndDate, $user);
         $invoice = $receipt->refresh();
 
-        event(new InvoiceCreatedEvent(
-            $invoice,
-            $user,
-            $email,
-            $country,
-            $isMultiCurrency,
-            $invoiceDTO->getSalesCondition(),
-            $invoiceDTO->getChannelEnum()
-        ));
-
         $collection = $this->automaticCollection->handle(
             $invoice,
             $user,
@@ -464,6 +455,10 @@ class ReceiptService extends Service
             $isMultiCurrency,
             $invoiceDTO,
         );
+
+        if ($receipt->IDOrdenVenta) {
+            $this->salesOrderRepository->finalizeSaleOrder($user->IDUsuario, $receipt->IDOrdenVenta, $receipt->IDComprobante);
+        }
 
         $this->handleStockModification($isNew, $stockService, $user, $invoiceDTO, $invoice, $stockModified);
         // Retornar un array indexado en lugar de asociativo para que list() funcione de forma robusta
