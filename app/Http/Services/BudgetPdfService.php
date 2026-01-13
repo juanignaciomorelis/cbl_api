@@ -48,6 +48,7 @@ class BudgetPdfService {
                      ...$this->makePersonData($repository->person),
                      'seller' => $repository->seller?->Email ?? '',
                      'salesCondition' => $repository->saleCondition?->Nombre ?? '',
+                     'ivaConditionCode' => $this->ivaCondition
                  ],
                  'budget' => [
                      'Nº' => $repository->Numero,
@@ -466,15 +467,10 @@ class BudgetPdfService {
     }
 
 
-    public function htmlFooter($footer, $personalized, $ivaCondition = null){
-        $numericIvas = array_map('floatval', array_filter($footer['ivas'], 'is_numeric'));
-        $totalIvas = array_sum($numericIvas);
+    public function htmlFooter($footer, $personalized, $ivaCondition){
+        $shouldDisplayUnitPriceWithIva = (JWTAuth::country() == 'cl' || !in_array($ivaCondition, ['MO', 'EX', 'PEQUY']));
 
         $totalAmount = $footer['total'];
-        $ivaConditionNormalized = !empty($ivaCondition) && strtoupper($ivaCondition) !== 'EXENTO';
-        if ($ivaConditionNormalized) {
-            $totalAmount -= $totalIvas;
-        }
         $toText = (new NumeroALetras)->toMoney($totalAmount, $this->decimals);
         $total = number_format(round($totalAmount, $this->decimals), $this->decimals, ',', '.');
         $symbol = $footer['currencySymbol'];
@@ -491,7 +487,7 @@ class BudgetPdfService {
 
         $bonus = $this->totalHTMLMake(number_format(round($footer['bonus'], $this->decimals), $this->decimals, ',', '.'), $symbol, 'Bonificación');
 
-        $netAmount = $ivaConditionNormalized ? $this->totalHTMLMake($footer['netAmount'] ?? 0, $symbol, 'Importe Neto Gravado') : '';
+        $netAmount = $shouldDisplayUnitPriceWithIva ? $this->totalHTMLMake($footer['netAmount'] ?? 0, $symbol, 'Importe Neto Gravado') : '';
 
         $ivaAmount = $this->totalHTMLMake($footer['ivaAmount'], $symbol, 'IVA');
 
@@ -525,29 +521,14 @@ class BudgetPdfService {
     }
 
     private function totalHTMLMake($footer, $symbol, $title){
-        // Si viene null o cadena vacía, no mostrar
-        if (is_null($footer) || $footer === '') return '';
-
-        // Si ya es numérico lo usamos directamente
-        if (is_numeric($footer)) {
-            $value = (float)$footer;
-        } else {
-            // Normalizar formato localizado: quitar separador de miles '.' y convertir ',' a '.'
-            $normalized = str_replace(['.', ' '], ['', ''], (string)$footer);
-            $normalized = str_replace(',', '.', $normalized);
-            $value = floatval($normalized);
-        }
-
-        // No mostrar si el valor es cero o negativo
-        if ($value <= 0) return '';
-
-        // Mostrar fila si tiene valor positivo
-        return '<tr><td height="12" align="right" class="footerTableNumber"><p>'. $title .': '. $symbol.' '. $footer .'</p></td></tr>';
+        return !(int)$footer ? ''
+                             : '<tr><td height="12" align="right" class="footerTableNumber"><p>'. $title .': '. $symbol.' '. $footer .'</p></td></tr>';
     }
 
-    private function ivasFooter($values = null, $ivaCondition = null) : string {
+    private function ivasFooter($values = null, $ivaCondition) : string {
 
-        if (!empty($ivaCondition) && strtoupper($ivaCondition) === 'EXENTO') {
+        $showUnitPriceWithIva = (JWTAuth::country() == 'cl' || !in_array($ivaCondition, ['MO', 'EX', 'PEQUY']));
+        if (!$showUnitPriceWithIva) {
             return '';
         }
 
@@ -573,7 +554,7 @@ class BudgetPdfService {
     }
 
 
-    public function htmlItems($items, $personalized, $ivaCondition = null){
+    public function htmlItems($items, $personalized, $ivaCondition){
         $tableWidth = $personalized
                     ? config('previewpdf.budget.tableWidth.personalized')
                     : config('previewpdf.budget.tableWidth.default');
@@ -637,7 +618,8 @@ class BudgetPdfService {
             $ivaConditionNormalized = strtoupper($ivaCondition ?? '');
 
             // Si el ítem tiene IVA o la condición es EXENTO, calcular precio con IVA incluido
-            $useIvaIncluded = ($iva > 0) || ($ivaConditionNormalized === 'EXENTO');
+            $shouldDisplayUnitPriceWithIva = (JWTAuth::country() == 'cl' || !in_array($ivaCondition, ['MO', 'EX', 'PEQUY']));
+            $useIvaIncluded = ($iva > 0) || $shouldDisplayUnitPriceWithIva;
             $unitPrice = $useIvaIncluded
                 ? CalculateService::calculatePriceWithIva($unitPriceRaw, $iva)
                 : $unitPriceRaw;
@@ -647,13 +629,14 @@ class BudgetPdfService {
             $bonus = CalculateService::calculateBonus($subtotal, $item['bonus']);
             $total = ($item['bonus'] > 0) ? ($subtotal - $bonus) : $subtotal;
 
-            $unitPriceNumber = number_format(round($unitPrice, $this->decimals), $this->decimals, ',', '.');
             if (is_numeric($total)) $totalNumber = number_format(round($total, $this->decimals),$this->decimals, ',', '.');
 
+            $unitPriceNumber = number_format(round($unitPriceRaw, $this->decimals), $this->decimals, ',', '.');
             // Para usuarios de Chile o cuando la condición de IVA no es 'MO', 'EX' o 'PEQUY',
             // se debe mostrar el precio unitario sin IVA y el importe total con IVA
-            if (JWTAuth::country() == 'cl' || !in_array($this->ivaCondition, ['MO', 'EX', 'PEQUY']))
+            if (!$shouldDisplayUnitPriceWithIva) {
                 $unitPriceNumber = number_format(round($unitPrice, $this->decimals), $this->decimals, ',', '.');
+            }
 
             $bonusHtml = rtrim(rtrim(number_format($item['bonus'], 2, ',', ''),'0'), ',');
             $html .= '
@@ -663,7 +646,7 @@ class BudgetPdfService {
                     <td width="'.$tableWidth['descriptionWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="left" class="noSpacingItem itemsTableData">'.$item['description'].'</td>
                     <td width="'.$tableWidth['unitPriceWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$unitPriceNumber.'</td>
                     <td width="'.$tableWidth['ivaWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">';
-            $html .= ($ivaConditionNormalized !== 'EXENTO') ? number_format($item['iva'], 1, ',', '') . '%' : '';
+            $html .= !$shouldDisplayUnitPriceWithIva ? '' : number_format($item['iva'], 1, ',', '') . '%';
             $html .= '</td>
                     <td width="'.$tableWidth['bonusWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData">'.$bonusHtml.' %</td>
                     <td width="'.$tableWidth['totalWidth'].'" height="'.$item['itemHeight'].'" valign="middle" align="right" class="noSpacingItem itemsTableData last">'.$totalNumber.'</td>
@@ -825,6 +808,7 @@ class BudgetPdfService {
                     'ivaCondition' => $person && $person->CondicionIva
                         ? config('previewpdf.ivaCondition.' . $person->CondicionIva)
                         : null,
+                    'ivaConditionCode' => $person?->CondicionIva ?? '',
                     'documentType' => $person->TipoDocumento ?? '',
                     'documentNº' => $person->NroDocumento ?? '',
                     'seller' => $body['header']['person']['seller'] ?? '',

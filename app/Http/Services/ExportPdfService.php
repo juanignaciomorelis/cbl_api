@@ -19,6 +19,7 @@ class ExportPdfService
     protected int $conceptWidth;
     protected int $descriptionWidth;
     protected int $tableHeight;
+    protected string $ivaCondition = '';
 
     public function __construct(){
         $this->budgetHeight = config('previewpdf.budget.itemsHeight');
@@ -51,13 +52,8 @@ class ExportPdfService
         $budgetPreview = new BudgetPdfService;
 
         $data = $id ? $budgetPreview->makeBudget($id) : $budgetPreview->makeBudgetBody($body);
-
         $personalized = isset($data['personalized']) ? $data['personalized'] : false;
-
-        $ivaCondition = null;
-        if (isset($data['header']['person']) && array_key_exists('ivaCondition', $data['header']['person'])) {
-            $ivaCondition = $data['header']['person']['ivaCondition'];
-        }
+        $ivaCondition = $data['header']['person']['ivaConditionCode'];
         $header = $budgetPreview->htmlHeader($data['header']);
         $footer = $budgetPreview->htmlFooter($data['footer'], $personalized, $ivaCondition);
 
