@@ -463,10 +463,9 @@ class ReceiptService extends Service
         if ($receipt->IDOrdenVenta) {
             $this->salesOrderRepository->finalizeSaleOrder($user->IDUsuario, $receipt->IDOrdenVenta, $receipt->IDComprobante);
         }
-
         $this->handleStockModification($isNew, $stockService, $user, $invoiceDTO, $invoice, $stockModified);
         // Retornar un array indexado en lugar de asociativo para que list() funcione de forma robusta
-        return [$invoice, $collection];
+        return [$invoice, null];
     }
 
     private function handleStockModification(
