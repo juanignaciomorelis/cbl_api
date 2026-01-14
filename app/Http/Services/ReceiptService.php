@@ -125,16 +125,20 @@ class ReceiptService extends Service
         $this->dispatchInvoiceCreatingEvent($invoiceDTO, $user->IDUsuario, $receipt, $budgetId, $isNew);
 
         $stockService = StockServiceFactory::handle(SaleStockServiceFactory::class);
-        list($receipt, $collection) = $this->handleReceiptTransaction(
-            fn(&$stockModified) => $this->processReceiptTransaction(
-                $invoiceDTO, $user, $user->Email, $country, $isMultiCurrency, $planEndDate, $isNew, $receipt, $stockService, $stockModified
-            ),
+
+        // Todas las operaciones críticas están dentro de la transacción
+        list($receipt, $seat) = $this->handleReceiptTransaction(
+            function (&$stockModified) use ($invoiceDTO, $user, $country, $isMultiCurrency, $planEndDate, $isNew, &$receipt, $stockService) {
+                list($receipt, $collection) = $this->processReceiptTransaction(
+                    $invoiceDTO, $user, $user->Email, $country, $isMultiCurrency, $planEndDate, $isNew, $receipt, $stockService, $stockModified
+                );
+
+                $seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt, $collection);
+
+                return [$receipt, $seat];
+            },
             fn($stockModified) => $this->rollbackStockIfModified($stockModified, $stockService, $user, $receipt)
         );
-
-        //$seat[] = $this->seatService->addOrUpdateSaleEntry($user, $receipt);
-
-        $seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt, $collection);
 
         if ($invoiceDTO->getIssue() && $invoiceDTO->getMode()->equals('E')) {
             return $this->validateAndProcessReceipt($invoiceDTO, $receipt, $errors, $seat);
