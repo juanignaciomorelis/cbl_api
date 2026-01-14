@@ -618,40 +618,38 @@ class UserService
                 'UsuariosAdicionales.Activo as active'
             ];
 
-            $parentUserId = $user->IDUsuarioPadre ?? $user->IDUsuario;
+            // Condición para filtrar por tipo y formulario
+            $typeCondition = function ($query) {
+                $query->whereIn('UsuariosAdicionales.Tipo', ['A', 'B', 'T'])
+                    ->orWhere(function ($q) {
+                        $q->where('UsuariosAdicionales.Tipo', 'C')
+                            ->where('f.Nombre', 'presupuestose');
+                    });
+            };
 
-            // Usuarios adicionales de la empresa padre con acceso a la empresa hija
-            $parentAdditionalUsers = UsuariosAdicionales::on($country)->select($columns)
-                ->join('UsuariosEmpresa', 'UsuariosAdicionales.IDUsuarioAdicional', '=', 'UsuariosEmpresa.IDUsuarioAdicional')
-                ->leftJoin('RolesPersonalizadosUsuariosAdicionales as rp', 'rp.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
-                ->leftJoin('Formularios as f', 'f.IDFormulario', '=', 'rp.IDFormulario')
-                ->where('UsuariosAdicionales.IDUsuario', $parentUserId)
-                ->where('UsuariosEmpresa.IDUsuario', $user->IDUsuario)
-                ->where('UsuariosAdicionales.Activo', true)
-                ->where(function ($query) {
-                    $query->whereIn('UsuariosAdicionales.Tipo', ['A', 'B', 'T'])
-                        ->orWhere(function ($q) {
-                            $q->where('UsuariosAdicionales.Tipo', 'C')
-                                ->where('f.Nombre', 'presupuestose');
-                        });
-                });
-
-            // Usuarios adicionales propios de la empresa hija
-            $childAdditionalUsers = UsuariosAdicionales::on($country)->select($columns)
+            // Solo usuarios adicionales propios de la empresa actual (hija o padre)
+            $ownAdditionalUsers = UsuariosAdicionales::on($country)->select($columns)
                 ->leftJoin('RolesPersonalizadosUsuariosAdicionales as rp', 'rp.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
                 ->leftJoin('Formularios as f', 'f.IDFormulario', '=', 'rp.IDFormulario')
                 ->where('UsuariosAdicionales.IDUsuario', $user->IDUsuario)
                 ->where('UsuariosAdicionales.Activo', true)
-                ->where(function ($query) {
-                    $query->whereIn('UsuariosAdicionales.Tipo', ['A', 'B', 'T'])
-                        ->orWhere(function ($q) {
-                            $q->where('UsuariosAdicionales.Tipo', 'C')
-                                ->where('f.Nombre', 'presupuestose');
-                        });
-                });
+                ->where($typeCondition);
 
-            // Unir ambas consultas
-            $additionalUsers = $parentAdditionalUsers->union($childAdditionalUsers)->orderBy('email');
+            // Si es empresa hija, agregar usuarios del padre con acceso explícito
+            if ($user->IDUsuarioPadre) {
+                $parentAdditionalUsers = UsuariosAdicionales::on($country)->select($columns)
+                    ->join('UsuariosEmpresa', 'UsuariosAdicionales.IDUsuarioAdicional', '=', 'UsuariosEmpresa.IDUsuarioAdicional')
+                    ->leftJoin('RolesPersonalizadosUsuariosAdicionales as rp', 'rp.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
+                    ->leftJoin('Formularios as f', 'f.IDFormulario', '=', 'rp.IDFormulario')
+                    ->where('UsuariosAdicionales.IDUsuario', $user->IDUsuarioPadre)
+                    ->where('UsuariosEmpresa.IDUsuario', $user->IDUsuario)
+                    ->where('UsuariosAdicionales.Activo', true)
+                    ->where($typeCondition);
+
+                $additionalUsers = $ownAdditionalUsers->union($parentAdditionalUsers)->orderBy('email');
+            } else {
+                $additionalUsers = $ownAdditionalUsers->orderBy('email');
+            }
 
             if($isAdditional && !$force) {
                 $additionalUser = UsuariosAdicionales::on($country)->select($columns)
