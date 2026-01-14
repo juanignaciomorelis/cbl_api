@@ -2,23 +2,19 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Usuario;
-use App\Models\UsuarioView;
-use Illuminate\Http\Request;
-use App\Http\Services\JwtService;
-use App\Http\Services\UserService;
-use App\Http\Resources\AuthResource;
-use App\Http\Resources\AddinResource;
-use App\Providers\Addons\Facades\JWTAuth;
-use App\Http\Services\ValidationCodeService;
 use App\Http\Requests\ChildUserCreateRequest;
 use App\Http\Requests\ChildUserInactivateRequest;
+use App\Http\Resources\AddinResource;
+use App\Http\Resources\AuthResource;
+use App\Http\Services\JwtService;
 use App\Http\Services\LimitationService;
+use App\Http\Services\UserService;
 use App\Http\Services\UsuarioAdicionalService;
-use App\Repositories\Mongo\LimitationsMongoRepository;
-use App\Repositories\Mssql\UsuarioAddinRepository;
-use App\Enums\AddinsEnum;
-use \App\Traits\UserAddinsAndLimitationTrait;
+use App\Http\Services\ValidationCodeService;
+use App\Models\Usuario;
+use App\Providers\Addons\Facades\JWTAuth;
+use App\Traits\UserAddinsAndLimitationTrait;
+use Illuminate\Http\Request;
 
 class UserController extends Controller
 {
@@ -26,11 +22,11 @@ class UserController extends Controller
 
     public function changePassword()
     {
-        
+
     }
 
     public function modifyEmail(Request $request)
-    {   
+    {
         $jwt_service = $this->mockJwtService();
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
         $userService = new UserService();
@@ -40,18 +36,18 @@ class UserController extends Controller
             return response()->json(['code'=>'email_format','message'=>'Invalid email format.'], 400);
         }
 
-        
+
         if(is_null($jwt_decode) || !isset($jwt_decode->userId) || !isset($jwt_decode->country))
         {
             return response()->json(['code'=>'jwt_invalid','message'=>'Invalid jwt.'], 401);
         }
-        
+
         try {
             $exists = $userService->mailExists($request->email, $jwt_decode->country);
-            
+
             if($exists) {
                 return response()->json(['code' => 'email_exists', 'message' => 'Email duplicated.'], 400);
-            } 
+            }
 
             $userId = $jwt_decode->additional_id ? $jwt_decode->additional_id : $jwt_decode->userId;
 
@@ -63,7 +59,7 @@ class UserController extends Controller
             } else {
                 return response()->json(null, 400);
             }
-            
+
 
         } catch (\Exception $e) {
             return response()->json(null, 400);
@@ -71,13 +67,13 @@ class UserController extends Controller
 
         $validationCodeServiceObj = $this->mockValidationCodeService($jwt_decode->userId, $jwt_decode->country);
         $code = $validationCodeServiceObj->generateEmailVerificationCode();
-    
+
         if (is_null($code))
         {
             $message = ['code'=>'code_no_generated','message'=>'You must to send a new verification code.'];
             return response()->json($message, 400);
         }
-    
+
         $validationCodeServiceObj->sendConfirmationEmail($request->input('email'), (json_decode($code))->code);
 
 
@@ -129,24 +125,24 @@ class UserController extends Controller
     {
         return new ValidationCodeService($userId, $country);
     }
-    
+
 
     public function showAuthenticated(Request $request){
         if(JWTAuth::guest()) return;
         return new AuthResource(Usuario::on(JWTAuth::country())->where('IDUsuario', JWTAuth::id())->with(['plan', 'plan.plan', 'rounding'])->first());
-        
+
     }
-    
+
     public function showAdditionals(Request $request){
         $userService = new UserService();
-        return $userService->getAdditionalUsers(JWTAuth::id(), JWTAuth::isAditional(), JWTAuth::aditionalId(), JWTAuth::country(),$request->Query());
+        return $userService->getAdditionalUsers(JWTAuth::user(), JWTAuth::isAditional(), JWTAuth::aditionalId(), JWTAuth::country(),$request->Query());
     }
-    
+
     public function showObservations() {
         $userService = new UserService();
         return $userService->getObservations(JWTAuth::country(), JWTAuth::id());
     }
-    
+
     public function createChildUser(ChildUserCreateRequest $request)
     {
         $payload = $request->merge([
@@ -157,13 +153,13 @@ class UserController extends Controller
         ]);
 
         $payload->cuit = (string)$payload->cuit;
-        
+
         $userService = new UserService();
         $createChildUser = $userService->createChildUser($payload);
 
         return response()->json(['userId' => $createChildUser])->setStatusCode(201);
     }
-    
+
     public function inactivateChildUser(ChildUserInactivateRequest $request, int $userId)
     {
         $payload = $request->merge([
@@ -188,14 +184,14 @@ class UserController extends Controller
 
         return response()->json(['userId' => $userId])->setStatusCode(200);
     }
-    
+
     public function hasAddins()
     {
         $hasAddin = $this->hasAddinOrLimitation();
 
         return response()->json(['hasAddin' => $hasAddin])->setStatusCode(200);
     }
-    
+
     public function showAddin(int $id)
     {
         $addin = (new UserService())->showAddin(JWTAuth::user(), $id);
