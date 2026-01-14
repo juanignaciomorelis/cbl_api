@@ -108,7 +108,15 @@ class SaleStockOperator implements SalesStockOperatorInterface
     private function checkProductStock(?int $inventoryId, int $conceptId, ?int $receiptId, float $quantity, string $conceptCode, bool $fromSaleOrder = false): ?string
     {
         $stockConcept = $this->stockConceptRepository->getStock($inventoryId, $conceptId);
-        $availableStock = $stockConcept ? $stockConcept->Stock - $stockConcept->Reserva : 0;
+        $reserva = $stockConcept?->Reserva ?? 0;
+        $stockTotal = $stockConcept?->Stock ?? 0;
+
+        // Si viene de orden de venta, el stock disponible es Stock (sin restar reserva)
+        // porque la reserva ya fue hecha para esta orden de venta
+        $availableStock = $fromSaleOrder
+            ? $stockTotal
+            : $stockTotal - $reserva;
+
         $previousQuantity = $this->receiptDetailRepository->getPreviousQuantity($conceptId, $receiptId) ?? 0;
 
         $previousInventoryId = $this->receiptRepository->getReceiptsById($receiptId)?->IDInventario ?? null;
@@ -117,14 +125,6 @@ class SaleStockOperator implements SalesStockOperatorInterface
             : $availableStock - $quantity;
 
         if ($actualStockDelta < 0) {
-            if ($fromSaleOrder) {
-                // Si proviene de orden de venta, permitimos consumir hasta la Reserva
-                $reserva = $stockConcept?->Reserva ?? 0;
-                if ($quantity > $reserva) {
-                    return $conceptCode;
-                }
-                return null;
-            }
 
             return $conceptCode;
         }
