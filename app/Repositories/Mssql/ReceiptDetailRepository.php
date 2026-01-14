@@ -7,8 +7,12 @@ use App\Models\ReceiptDetail;
 class ReceiptDetailRepository
 {
 
-    public function getPreviousQuantity(int $conceptId, ?int $receiptId): ?int
+    public function getPreviousQuantity(int $conceptId, ?int $receiptId): ?float
     {
+        if (empty($receiptId)) {
+            return null;
+        }
+
         return ReceiptDetail::query()
             ->where('IDConcepto', $conceptId)
             ->where('IDComprobante', $receiptId)

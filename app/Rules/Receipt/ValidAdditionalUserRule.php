@@ -45,7 +45,7 @@ class ValidAdditionalUserRule implements Rule
         }
 
         return UsuariosAdicionales::query()
-            ->join('UsuariosEmpresa as ue', function ($join) {
+            ->leftJoin('UsuariosEmpresa as ue', function ($join) {
                 $join->on('ue.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
                     ->where(function ($q) {
                         // Empresa hija
@@ -92,6 +92,16 @@ class ValidAdditionalUserRule implements Rule
 
             ->where('UsuariosAdicionales.IDUsuarioAdicional', $value)
             ->where('UsuariosAdicionales.Activo', 1)
+            // Validar que el vendedor pertenece a la empresa actual o empresa padre
+            ->where(function ($q) {
+                $q->where('UsuariosAdicionales.IDUsuario', $this->userId)
+                    ->orWhereExists(function ($subQuery) {
+                        $subQuery->selectRaw('1')
+                            ->from('Usuarios as u')
+                            ->where('u.IDUsuario', $this->userId)
+                            ->whereColumn('UsuariosAdicionales.IDUsuario', 'u.IDUsuarioPadre');
+                    });
+            })
 
             // =============================
             // VALIDACIÓN DE PERMISOS
@@ -105,30 +115,24 @@ class ValidAdditionalUserRule implements Rule
                     ->orWhere(function ($q) {
                         $q->where('UsuariosAdicionales.Tipo', 'C')
                             ->where(function ($subQ) {
-                                // Si es admin (sin padre) o empresa padre, aplicar validación de permisos
-                                $subQ->when(
-                                    empty(JWTAuth::user()->IDUsuarioPadre),
-                                    function ($permQuery) {
-                                        $permQuery->where('r_p.Nombre', 'Clientes y ventas')
-                                            ->where(function ($perm) {
-                                                $perm->when(
-                                                    !empty($this->receiptId),
-                                                    fn ($q) => $q->where(
-                                                        'p.Alcance',
-                                                        'Edit:Clientes y ventas:comprobantese:Modificar ventas'
-                                                    ),
-                                                    fn ($q) => $q->where(
-                                                        'p.Alcance',
-                                                        'Create:Clientes y ventas:comprobantes:Crear ventas'
-                                                    )
-                                                );
-                                            })
-                                            ->where(function ($f) {
-                                                $f->where('f.Nombre', 'comprobantese')
-                                                    ->orWhere('f.Nombre', 'presupuestose');
-                                            });
-                                    }
-                                );
+                                $subQ->where('r_p.Nombre', 'Clientes y ventas')
+                                    ->where(function ($perm) {
+                                        $perm->when(
+                                            !empty($this->receiptId),
+                                            fn ($q) => $q->where(
+                                                'p.Alcance',
+                                                'Edit:Clientes y ventas:comprobantese:Modificar ventas'
+                                            ),
+                                            fn ($q) => $q->where(
+                                                'p.Alcance',
+                                                'Create:Clientes y ventas:comprobantes:Crear ventas'
+                                            )
+                                        );
+                                    })
+                                    ->where(function ($f) {
+                                        $f->where('f.Nombre', 'comprobantese')
+                                            ->orWhere('f.Nombre', 'presupuestose');
+                                    });
                             });
                     });
             })

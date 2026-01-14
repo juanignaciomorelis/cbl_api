@@ -164,7 +164,7 @@ class ValidInventory implements Rule
         if (!$this->receiptId) {
             return $stock;
         }
-        $prevQuantity = resolve(ReceiptDetailRepository::class)->getPreviousQuantity($conceptId, $this->receiptId);
+        $prevQuantity = resolve(ReceiptDetailRepository::class)->getPreviousQuantity($conceptId, $this->receiptId) ?? 0;
         $prevInventory = resolve(ReceiptRepository::class)->getReceiptsById($this->receiptId)->IDInventario;
 
         return $inventoryId === $prevInventory ? $stock + $prevQuantity : $stock;
