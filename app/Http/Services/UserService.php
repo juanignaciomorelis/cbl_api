@@ -618,9 +618,13 @@ class UserService
                 'UsuariosAdicionales.Activo as active'
             ];
 
-            // Condición para filtrar por tipo y formulario
+            // Condición para filtrar por tipo, rol y formulario
             $typeCondition = function ($query) {
-                $query->whereIn('UsuariosAdicionales.Tipo', ['A', 'B', 'T'])
+                $query->whereIn('UsuariosAdicionales.Tipo', ['A', 'T'])
+                    ->orWhere(function ($q) {
+                        $q->where('UsuariosAdicionales.Tipo', 'B')
+                            ->where('r.Nombre', 'Clientes y ventas');
+                    })
                     ->orWhere(function ($q) {
                         $q->where('UsuariosAdicionales.Tipo', 'C')
                             ->where('f.Nombre', 'presupuestose');
@@ -629,6 +633,8 @@ class UserService
 
             // Solo usuarios adicionales propios de la empresa actual (hija o padre)
             $ownAdditionalUsers = UsuariosAdicionales::on($country)->select($columns)
+                ->leftJoin('RolesUsuariosAdicionales as rua', 'rua.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
+                ->leftJoin('Roles as r', 'r.IDRol', '=', 'rua.IDRol')
                 ->leftJoin('RolesPersonalizadosUsuariosAdicionales as rp', 'rp.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
                 ->leftJoin('Formularios as f', 'f.IDFormulario', '=', 'rp.IDFormulario')
                 ->where('UsuariosAdicionales.IDUsuario', $user->IDUsuario)
@@ -639,6 +645,8 @@ class UserService
             if ($user->IDUsuarioPadre) {
                 $parentAdditionalUsers = UsuariosAdicionales::on($country)->select($columns)
                     ->join('UsuariosEmpresa', 'UsuariosAdicionales.IDUsuarioAdicional', '=', 'UsuariosEmpresa.IDUsuarioAdicional')
+                    ->leftJoin('RolesUsuariosAdicionales as rua', 'rua.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
+                    ->leftJoin('Roles as r', 'r.IDRol', '=', 'rua.IDRol')
                     ->leftJoin('RolesPersonalizadosUsuariosAdicionales as rp', 'rp.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
                     ->leftJoin('Formularios as f', 'f.IDFormulario', '=', 'rp.IDFormulario')
                     ->where('UsuariosAdicionales.IDUsuario', $user->IDUsuarioPadre)
