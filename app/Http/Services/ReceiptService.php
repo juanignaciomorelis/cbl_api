@@ -447,8 +447,8 @@ class ReceiptService extends Service
     {
         $this->updateSalesOrderReservations($stockService, $user, $invoiceDTO->getSaleOrderId(), 'Guardar. EsNuevo:' . ($isNew ? 'S' : 'N'));
 
-        $invoice = $this->processReceipt($invoice, $invoiceDTO, $planEndDate, $user);
-        //$invoice = $receipt->refresh();
+        $receipt = $this->processReceipt($invoice, $invoiceDTO, $planEndDate, $user);
+        $invoice = $receipt->refresh();
         $collection = $this->automaticCollection->handle(
             $invoice,
             $user,

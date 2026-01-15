@@ -454,6 +454,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 : strtoupper($request->input('mode')),
             'exchangeRate' => is_string($request->input('exchangeRate')) ? (float)$request->input('exchangeRate') : $request->input('exchangeRate'),
             'fceMiPYME' => $request->input('fceMiPYME', false),
+            'channel' => $request->input('channel') ?? ChannelEnum::POS_WEB->value,
         ];
     }
 
@@ -676,14 +677,8 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'integer',
             'bail',
             //$this->createExistsRule('Inventarios', 'IDInventario', ['IDUsuario' => $this->user->IDUsuario, 'Activo' => 1]),
+            new ValidInventory($this->user, $this->data['id'] ?? null, $this->data['items'] ?? [], $this->data['channel'] ?? null, $this->data['typeReceipt'] ?? null, !empty($this->data['saleOrderId'])),
         ];
-
-        if (empty($this->data['inventoryId'] ?? null)) {
-            return [
-                ...$rule,
-                new ValidInventory($this->user, $this->data['id'] ?? null, $this->data['items'] ?? [], $this->data['channel'] ?? null, $this->data['typeReceipt'] ?? null, !empty($this->data['saleOrderId'])),
-            ];
-        }
 
         if (JWTAuth::isAditional()) {
             return [

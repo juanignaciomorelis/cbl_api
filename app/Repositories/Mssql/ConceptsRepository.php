@@ -3,6 +3,7 @@
 namespace App\Repositories\Mssql;
 
 use App\Exceptions\ContabiliumException;
+use App\Models\ComboConcept;
 use App\Models\Concept;
 use App\Models\ConfigPublishIntegration;
 use App\Models\RawsRemoved;
@@ -110,18 +111,9 @@ class ConceptsRepository {
 
     public function getComboItemsByConceptIds(array $conceptIds): Collection
     {
-        return Concept::with('combo.item')
-            ->whereIn('IDConcepto', $conceptIds)
-            ->join('Concepto', 'ConceptoCombo.IDConceptoItem', '=', 'Concepto.IDConcepto')
-            ->select('ConceptoCombo.*', 'Concepto.Codigo', 'Concepto.Descripcion')
-            ->get()
-            ->map(function ($item) {
-                $item->item = (object)[
-                    'Codigo' => $item->Codigo,
-                    'Descripcion' => $item->Descripcion
-                ];
-                return $item;
-            });
+        return ComboConcept::with('item')
+            ->whereIn('IDConceptoCombo', $conceptIds)
+            ->get();
     }
 
     public function getConceptWithRelations($id){

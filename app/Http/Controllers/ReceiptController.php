@@ -80,7 +80,6 @@ class ReceiptController extends Controller
      */
     public function store(ReceiptRequest $request)
     {
-        set_time_limit(220);
         $userData = Arr::except($this->getUserData(), 'email');
         $dto = $request->getDTO();
         if (!$request->filled('personId')) {

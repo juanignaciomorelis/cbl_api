@@ -54,12 +54,13 @@ class ValidInventory implements Rule
 
     private function groupItems(?array $items): Collection
     {
-        return collect($items)->filter(fn($item) => isset($item['conceptId']) && isset($item['conceptType']) && $item['conceptType'] != 'S')
+        return collect($items)
+            ->filter(fn($item) => isset($item['conceptId']))
             ->groupBy('conceptId')
             ->map(fn($group) => [
                 'conceptId' => $group->first()['conceptId'],
-                'quantity' => $group->sum('quantity'),
-                'concept' => $group->first()['code'],
+                'quantity' => $group->sum('total'), // 'total' contiene la cantidad
+                'concept' => $group->first()['concept'], // 'concept' contiene el código/descripción
                 'fromSaleOrder' => $group->first()['fromSaleOrder'] ?? $this->fromSaleOrder,
             ]);
     }
@@ -68,7 +69,8 @@ class ValidInventory implements Rule
     {
         // 1. Obtener todos los conceptIds únicos
         $conceptIds = $this->items->pluck('conceptId')->unique()->toArray();
-        $conceptRepository = new ConceptsRepository();
+        $conceptRepository = new ConceptsRepository;
+
         // 2. UNA query para obtener todos los conceptos
         $concepts = $conceptRepository->getConceptsByIds($conceptIds);
 
@@ -107,6 +109,7 @@ class ValidInventory implements Rule
             if (!$concept) continue;
 
             if ($concept->Tipo === 'P') {
+                // Validar productos simples
                 $result = $this->validateStockInMemory(
                     $inventoryId,
                     $concept->IDConcepto,
@@ -119,13 +122,16 @@ class ValidInventory implements Rule
                 );
                 if ($result) $prodWithoutStock[] = $result;
             } else {
-                // Validar combo
+                // Validar componentes del combo (sin listar el combo en sí)
                 $comboItems = $comboItems ?? $conceptRepository->getComboItemsByConceptIds([$concept->IDConcepto]);
-                foreach ($comboItems->where('IDConcepto', $concept->IDConcepto) as $comboItem) {
+
+                foreach ($comboItems->where('IDConceptoCombo', $concept->IDConcepto) as $comboItem) {
+                    $requiredQty = $item['quantity'] * $comboItem->Cantidad;
+
                     $result = $this->validateStockInMemory(
                         $inventoryId,
                         $comboItem->IDConceptoItem,
-                        $item['quantity'] * $comboItem->Cantidad,
+                        $requiredQty,
                         $comboItem->item->Codigo,
                         $stocks,
                         $previousQuantities,
@@ -175,7 +181,7 @@ class ValidInventory implements Rule
 
     private function hasValidChannel(): bool
     {
-        return empty($this->channel) || in_array(strtolower($this->channel), ChannelEnum::values());
+        return in_array(strtolower($this->channel), ChannelEnum::values());
     }
 
     private function hasValidItems(): bool
