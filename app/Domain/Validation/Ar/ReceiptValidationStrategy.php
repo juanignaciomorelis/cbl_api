@@ -113,7 +113,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'currencyId' => [
                 'required',
                 'integer',
-                //$this->createExistsRule('Monedas', 'IDMoneda', ['IDUsuario' => $this->user->IDUsuario, "Activa" => 1]),
+                $this->createExistsRule('Monedas', 'IDMoneda', ['IDUsuario' => $this->user->IDUsuario, "Activa" => 1]),
             ],
             'exchangeRate' => array_merge(
                 [
@@ -134,7 +134,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'jurisdictionId' => $this->getJurisdictionIdRule($data),
             'associatedReceipt' => $this->getAssociatedReceiptRule($this->invoiceDTO, $data),
             'associatedReceiptId' => [
-                //$this->createExistsRule('Comprobantes', 'IDComprobante', ['IDUsuario' => $this->user->IDUsuario]),
+                $this->createExistsRule('Comprobantes', 'IDComprobante', ['IDUsuario' => $this->user->IDUsuario]),
                 ...$this->getAssociatedReceiptRule($this->invoiceDTO, $data)
             ],
             'inventoryId' => $this->getInventoryIdRule(),
@@ -144,7 +144,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'integer',
                 'min:1',
                 'bail',
-                //$this->createExistsRule('Categorias', 'IDCategoria', ['IDUsuario' => $this->user->IDUsuario])
+                $this->createExistsRule('Categorias', 'IDCategoria', ['IDUsuario' => $this->user->IDUsuario])
             ],
             'budgetId' => [
                 'nullable',
@@ -494,7 +494,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'bail',
         ];
 
-        /*if (empty($this->data['saleIntegrationId'])) {
+        if (empty($this->data['saleIntegrationId'])) {
             $rule = [
                 ...$rule,
                 $this->createExistsRule('OrdenVenta', 'IDOrdenVenta', [
@@ -504,7 +504,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                     'Estado' => 'Pendiente'
                 ])
             ];
-        }*/
+        }
 
         return $rule;
     }
@@ -533,8 +533,8 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         $rule = [
             'required',
             'integer',
-//            $this->createExistsRule('PuntosDeVenta', 'IDPuntoVenta', ['IDUsuario' => $this->user->IDUsuario])
-//                ->whereNull('FechaBaja'),
+            $this->createExistsRule('PuntosDeVenta', 'IDPuntoVenta', ['IDUsuario' => $this->user->IDUsuario])
+                ->whereNull('FechaBaja'),
         ];
 
         if (JWTAuth::isAditional()) {
@@ -552,7 +552,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         return [
             'required_without:saleConditionId',
             'string',
-            //$this->createExistsRule('CondicionesVentas', 'Nombre', ['IDUsuario' => $this->user->IDUsuario, 'Activa' => 1]),
+            $this->createExistsRule('CondicionesVentas', 'Nombre', ['IDUsuario' => $this->user->IDUsuario, 'Activa' => 1]),
         ];
     }
 
@@ -561,7 +561,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         return [
             'required_without:saleCondition',
             'integer',
-            //$this->createExistsRule('CondicionesVentas', 'IDCondicionVenta', ['IDUsuario' => $this->user->IDUsuario, 'Activa' => 1]),
+            $this->createExistsRule('CondicionesVentas', 'IDCondicionVenta', ['IDUsuario' => $this->user->IDUsuario, 'Activa' => 1]),
         ];
     }
 
@@ -640,7 +640,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             return [
                 'required',
                 'integer',
-                //$this->createExistsRule('Personas', 'IDPersona', ['IDUsuario' => $this->user->IDUsuario]),
+                $this->createExistsRule('Personas', 'IDPersona', ['IDUsuario' => $this->user->IDUsuario]),
                 new DiscoveredLimitRule($receiptId, $total, $type),
             ];
         }
@@ -653,7 +653,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'nullable',
             'integer',
             'bail',
-            //$this->createExistsRule('Jurisdicciones', 'IDJurisdiccion'),
+            $this->createExistsRule('Jurisdicciones', 'IDJurisdiccion'),
             Rule::requiredIf(Arr::get($data, 'perceptionIIBB', 0) > 0),
             new ValidJurisdiction(Arr::get($data, 'perceptionIIBB', 0)),
         ];
@@ -678,7 +678,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             Rule::requiredIf(JWTAuth::isAditional()),
             'integer',
             'bail',
-            //$this->createExistsRule('Inventarios', 'IDInventario', ['IDUsuario' => $this->user->IDUsuario, 'Activo' => 1]),
+            $this->createExistsRule('Inventarios', 'IDInventario', ['IDUsuario' => $this->user->IDUsuario, 'Activo' => 1]),
             new ValidInventory($this->user, $this->data['id'] ?? null, $this->data['items'] ?? [], $this->data['channel'] ?? null, $this->data['typeReceipt'] ?? null, !empty($this->data['saleOrderId'])),
         ];
 

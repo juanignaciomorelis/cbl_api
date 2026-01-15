@@ -11,6 +11,8 @@ use App\Exceptions\ValidationErrorProcessingException;
 use App\Providers\Addons\Facades\JWTAuth;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 
 class ReceiptRequest extends FormRequest
 {
@@ -165,5 +167,32 @@ class ReceiptRequest extends FormRequest
     public function getDTO(): \App\Domain\DTO\InvoiceDTOInterface
     {
         return $this->invoiceDTO;
+    }
+
+    public function validateResolved(): void
+    {
+        DB::enableQueryLog();
+        $startTime = microtime(true);
+
+        parent::validateResolved();
+
+        $endTime = microtime(true);
+        $queries = DB::getQueryLog();
+
+        Log::info('FormRequest Validation Queries', [
+            'request' => static::class,
+            'start' => $startTime,
+            'end' => $endTime,
+            'total_duration_ms' => round(($endTime - $startTime) * 1000, 2),
+            'queries_count' => count($queries),
+            'queries_time_ms' => collect($queries)->sum('time'),
+            'queries' => collect($queries)->map(fn($q) => [
+                'sql' => $q['query'],
+                'bindings' => $q['bindings'],
+                'time_ms' => $q['time']
+            ])->toArray()
+        ]);
+
+        DB::disableQueryLog();
     }
 }
