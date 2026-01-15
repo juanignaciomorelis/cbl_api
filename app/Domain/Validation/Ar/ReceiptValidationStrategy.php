@@ -24,10 +24,12 @@ use App\Rules\Receipt\CreditNoteTotalRule;
 use App\Rules\Receipt\DiscoveredLimitRule;
 use App\Rules\Receipt\ExportInvoicePerceptionRule;
 use App\Rules\Receipt\ExportInvoiceVatRule;
+use App\Rules\Receipt\HasEnabledInventory;
 use App\Rules\Receipt\HasEnabledSalePoint;
 use App\Rules\Receipt\NoCreditNoteAssociated;
 use App\Rules\Receipt\ReceiptTypeAndModeValidatorRule;
 use App\Rules\Receipt\ReceiptValidationRule;
+use App\Rules\Receipt\ValidAdditionalUserRule;
 use App\Rules\Receipt\ValidateAssociatedReceiptFormat;
 use App\Rules\Receipt\ValidateAssociatedReceiptIssued;
 use App\Rules\Receipt\ValidateAssociatedReceiptIssuedE;
@@ -514,7 +516,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'integer',
             'min:1',
             'bail',
-            //new ValidAdditionalUserRule($this->user->IDUsuario, $this->data['id']  ?? null),
+            new ValidAdditionalUserRule($this->user->IDUsuario, $this->data['id']  ?? null),
         ];
     }
 
@@ -683,7 +685,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
         if (JWTAuth::isAditional()) {
             return [
                 ...$rule,
-                //new HasEnabledInventory(JWTAuth::aditionalId(), $this->country),
+                new HasEnabledInventory(JWTAuth::aditionalId(), $this->country),
             ];
         }
 
