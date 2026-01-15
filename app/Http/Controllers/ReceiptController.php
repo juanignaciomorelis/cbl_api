@@ -17,7 +17,6 @@ use App\Http\Services\PersonaService;
 use App\Http\Services\ReceiptService;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
-use App\Providers\Addons\Facades\Transactions;
 use App\Repositories\Mssql\KardexRepository;
 use App\Repositories\Mssql\PersonaRepository;
 use Exception;
@@ -113,6 +112,7 @@ class ReceiptController extends Controller
      */
     public function update(int $receiptId, ReceiptRequest $request)
     {
+        set_time_limit(220);
         $userData = Arr::except($this->getUserData(), 'email');
         $dto = $request->getDTO();
         if ($userData['user']->isCorporatePlan()) {
