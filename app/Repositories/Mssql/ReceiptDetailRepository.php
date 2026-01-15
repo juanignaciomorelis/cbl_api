@@ -46,6 +46,7 @@ class ReceiptDetailRepository
         return ReceiptDetail::query()
             ->where('IDComprobante', $receiptId)
             ->whereIn('IDConcepto', $conceptIds)
+            ->get()
             ->pluck('Cantidad', 'IDConcepto')
             ->toArray();
     }

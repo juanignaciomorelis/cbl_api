@@ -9,6 +9,7 @@ use App\Models\RawsRemoved;
 use Carbon\Carbon;
 use DateTime;
 use Exception;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
@@ -100,6 +101,27 @@ class ConceptsRepository {
             ])->find($id);
         if($concept) return $concept;
         throw new ContabiliumException('ENTITY_NOT_FOUND');
+    }
+
+    public function getConceptsByIds(array $conceptIds): Collection
+    {
+        return Concept::whereIn('IDConcepto', $conceptIds)->get();
+    }
+
+    public function getComboItemsByConceptIds(array $conceptIds): Collection
+    {
+        return Concept::with('combo.item')
+            ->whereIn('IDConcepto', $conceptIds)
+            ->join('Concepto', 'ConceptoCombo.IDConceptoItem', '=', 'Concepto.IDConcepto')
+            ->select('ConceptoCombo.*', 'Concepto.Codigo', 'Concepto.Descripcion')
+            ->get()
+            ->map(function ($item) {
+                $item->item = (object)[
+                    'Codigo' => $item->Codigo,
+                    'Descripcion' => $item->Descripcion
+                ];
+                return $item;
+            });
     }
 
     public function getConceptWithRelations($id){

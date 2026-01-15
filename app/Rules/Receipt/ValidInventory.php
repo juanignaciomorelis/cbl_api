@@ -4,7 +4,6 @@ namespace App\Rules\Receipt;
 
 use App\Enums\ChannelEnum;
 use App\Enums\ReceiptTypeEnum;
-use App\Models\Concept;
 use App\Models\Usuario;
 use App\Repositories\Mssql\ConceptsRepository;
 use App\Repositories\Mssql\ReceiptDetailRepository;
@@ -15,25 +14,16 @@ use Illuminate\Support\Collection;
 
 class ValidInventory implements Rule
 {
-    /**
-     * @var Collection<int, array<string, mixed>>
-     */
     private Collection $items;
     private string $message = '';
 
-    /**
-     * @param Usuario|null $user
-     * @param int|null $receiptId
-     * @param array<int, array<string, mixed>>|null $items
-     * @param string|null $channel
-     * @param string|null $type
-     */
     public function __construct(
         private readonly ?Usuario $user = null,
         private readonly ?int $receiptId = null,
         ?array $items = null,
         private readonly ?string $channel = null,
         private readonly ?string $type = null,
+        private readonly bool $fromSaleOrder = false,
     ) {
         $this->items = $this->groupItems($items);
     }
@@ -48,7 +38,7 @@ class ValidInventory implements Rule
             return true;
         }
 
-        $prodWithoutStock = $this->getProdWithoutStock($value);
+        $prodWithoutStock = $this->getProdWithoutStockBatch($value);
         if (!empty($prodWithoutStock)) {
             $this->message = $this->generateStockErrorMessage($prodWithoutStock);
             return false;
@@ -62,10 +52,6 @@ class ValidInventory implements Rule
         return $this->message;
     }
 
-    /**
-     * @param array<int, array<string, mixed>>|null $items
-     * @return Collection<int, array<string, mixed>>
-     */
     private function groupItems(?array $items): Collection
     {
         return collect($items)->filter(fn($item) => isset($item['conceptId']) && isset($item['conceptType']) && $item['conceptType'] != 'S')
@@ -74,53 +60,79 @@ class ValidInventory implements Rule
                 'conceptId' => $group->first()['conceptId'],
                 'quantity' => $group->sum('quantity'),
                 'concept' => $group->first()['code'],
+                'fromSaleOrder' => $group->first()['fromSaleOrder'] ?? $this->fromSaleOrder,
             ]);
     }
 
-    /**
-     * @param int $inventoryId
-     * @return array<int, string>
-     */
-    private function getProdWithoutStock(int $inventoryId): array
+    private function getProdWithoutStockBatch(int $inventoryId): array
     {
-        $prodWithoutStock = [];
+        // 1. Obtener todos los conceptIds únicos
+        $conceptIds = $this->items->pluck('conceptId')->unique()->toArray();
+        $conceptRepository = new ConceptsRepository();
+        // 2. UNA query para obtener todos los conceptos
+        $concepts = $conceptRepository->getConceptsByIds($conceptIds);
 
-        foreach ($this->items as $item) {
-            $concept = resolve(ConceptsRepository::class)->getConceptById($item['conceptId']);
+        // 3. Separar productos simples y combos
+        $simpleProducts = $concepts->filter(fn($c) => $c->Tipo === 'P');
+        $combos = $concepts->filter(fn($c) => $c->Tipo !== 'P');
 
-            if ($concept) {
-                $prodWithoutStock = array_merge($prodWithoutStock, $this->validateConceptStock($inventoryId, $concept, $item['quantity']));
-            }
+        // 4. Obtener todos los conceptIds de items de combos en UNA query
+        $comboConceptIds = [];
+        if ($combos->isNotEmpty()) {
+            $comboItems = $conceptRepository->getComboItemsByConceptIds($combos->pluck('IDConcepto')->toArray());
+            $comboConceptIds = $comboItems->pluck('IDConceptoItem')->unique()->toArray();
         }
 
-        return array_filter($prodWithoutStock);
-    }
+        // 5. Unir todos los conceptIds (simples + combo items)
+        $allProductIds = array_unique(array_merge(
+            $simpleProducts->pluck('IDConcepto')->toArray(),
+            $comboConceptIds
+        ));
 
-    /**
-     * @param int $inventoryId
-     * @param Concept $concept
-     * @param float $quantity
-     * @return array<int, string>
-     */
-    private function validateConceptStock(int $inventoryId, Concept $concept, float $quantity): array
-    {
+        // 6. UNA query para obtener todos los stocks
+        $stocks = (new StockConceptRepository)->getStockByConceptIds($inventoryId, $allProductIds);
+
+        // 7. Si es edición, UNA query para cantidades previas
+        $previousQuantities = [];
+        $previousInventoryId = null;
+        if ($this->receiptId) {
+            $previousQuantities = (new ReceiptDetailRepository)->getPreviousQuantitiesByConceptIds($allProductIds, $this->receiptId);
+            $previousInventoryId = (new ReceiptRepository)->getInventoryIdByReceiptId($this->receiptId);
+        }
+
+        // 8. Validar stock en memoria
         $prodWithoutStock = [];
+        foreach ($this->items as $item) {
+            $concept = $concepts->firstWhere('IDConcepto', $item['conceptId']);
+            if (!$concept) continue;
 
-        if ($concept->Tipo === 'P') {
-            $prodWithoutStock[] = $this->validateStock($inventoryId, $concept->IDConcepto, $quantity, $concept->Codigo);
-        } else {
-            $comboConcepts = $concept->combo()
-                ->whereHas('concept', fn($query) => $query->where('Tipo', 'P'))
-                ->get();
-
-            if ($comboConcepts->isNotEmpty()) {
-                foreach ($comboConcepts as $comboConcept) {
-                    $prodWithoutStock[] = $this->validateStock(
+            if ($concept->Tipo === 'P') {
+                $result = $this->validateStockInMemory(
+                    $inventoryId,
+                    $concept->IDConcepto,
+                    $item['quantity'],
+                    $concept->Codigo,
+                    $stocks,
+                    $previousQuantities,
+                    $previousInventoryId,
+                    $item['fromSaleOrder']
+                );
+                if ($result) $prodWithoutStock[] = $result;
+            } else {
+                // Validar combo
+                $comboItems = $comboItems ?? $conceptRepository->getComboItemsByConceptIds([$concept->IDConcepto]);
+                foreach ($comboItems->where('IDConcepto', $concept->IDConcepto) as $comboItem) {
+                    $result = $this->validateStockInMemory(
                         $inventoryId,
-                        $comboConcept->IDConceptoItem,
-                        $quantity * $comboConcept->Cantidad,
-                        $comboConcept->item->codigo
+                        $comboItem->IDConceptoItem,
+                        $item['quantity'] * $comboItem->Cantidad,
+                        $comboItem->item->Codigo,
+                        $stocks,
+                        $previousQuantities,
+                        $previousInventoryId,
+                        $item['fromSaleOrder']
                     );
+                    if ($result) $prodWithoutStock[] = $result;
                 }
             }
         }
@@ -128,61 +140,31 @@ class ValidInventory implements Rule
         return array_filter($prodWithoutStock);
     }
 
-    /**
-     * @param int $inventoryId
-     * @param int $conceptId
-     * @param float $itemQuantity
-     * @param string $itemConcept
-     * @return string|null
-     */
-    private function validateStock(int $inventoryId, int $conceptId, float $itemQuantity, string $itemConcept): ?string
-    {
-        $stock = $this->calculateAvailableStock($inventoryId, $conceptId);
-        $adjustedStock = $this->adjustStockForPreviousReceipt($stock, $inventoryId, $conceptId);
-        return $this->isStockInsufficient($adjustedStock, $itemQuantity) ? $itemConcept : null;
-    }
+    private function validateStockInMemory(
+        int $inventoryId,
+        int $conceptId,
+        float $quantity,
+        string $code,
+        Collection $stocks,
+        array $previousQuantities,
+        ?int $previousInventoryId,
+        bool $fromSaleOrder
+    ): ?string {
+        $stockData = $stocks->get($conceptId);
+        $stockTotal = $stockData?->Stock ?? 0;
+        $reserva = $stockData?->Reserva ?? 0;
 
-    /**
-     * @param int $inventoryId
-     * @param int $conceptId
-     * @return float
-     */
-    private function calculateAvailableStock(int $inventoryId, int $conceptId): float
-    {
-        $item = resolve(StockConceptRepository::class)->getStock($inventoryId, $conceptId);
-        return $item ? $item->Stock - $item->Reserva : 0;
-    }
+        $availableStock = $fromSaleOrder ? $stockTotal : $stockTotal - $reserva;
+        $actualStockDelta = $availableStock - $quantity;
 
-    /**
-     * @param float $stock
-     * @param int $inventoryId
-     * @param int $conceptId
-     * @return float
-     */
-    private function adjustStockForPreviousReceipt(float $stock, int $inventoryId, int $conceptId): float
-    {
-        if (!$this->receiptId) {
-            return $stock;
+        if ($this->receiptId && $inventoryId === $previousInventoryId) {
+            $previousQty = $previousQuantities[$conceptId] ?? 0;
+            $actualStockDelta = ($availableStock + $previousQty) - $quantity;
         }
-        $prevQuantity = resolve(ReceiptDetailRepository::class)->getPreviousQuantity($conceptId, $this->receiptId) ?? 0;
-        $prevInventory = resolve(ReceiptRepository::class)->getReceiptsById($this->receiptId)->IDInventario;
 
-        return $inventoryId === $prevInventory ? $stock + $prevQuantity : $stock;
+        return $actualStockDelta < 0 ? $code : null;
     }
 
-    /**
-     * @param float $stock
-     * @param float $itemQuantity
-     * @return bool
-     */
-    private function isStockInsufficient(float $stock, float $itemQuantity): bool
-    {
-        return $stock < $itemQuantity;
-    }
-
-    /**
-     * @return bool
-     */
     private function isPassingCase(): bool
     {
         return $this->hasValidChannel()
@@ -191,40 +173,26 @@ class ValidInventory implements Rule
             || $this->canSellWithoutStock();
     }
 
-    /**
-     * @return bool
-     */
     private function hasValidChannel(): bool
     {
         return empty($this->channel) || in_array(strtolower($this->channel), ChannelEnum::values());
     }
 
-    /**
-     * @return bool
-     */
     private function hasValidItems(): bool
     {
         return $this->items->isEmpty() || $this->items->filter(fn($item) => isset($item['conceptId']))->isEmpty();
     }
 
-    /**
-     * @return bool
-     */
     private function canSellWithoutStock(): bool
     {
         return !empty($this->user) && $this->user->VenderSinStock;
     }
 
-    /**
-     * @param array<int, string> $prodWithoutStock
-     * @return string
-     */
     private function generateStockErrorMessage(array $prodWithoutStock): string
     {
         if (count($prodWithoutStock) === 1) {
             return 'El producto ' . $prodWithoutStock[0] . ' no tiene stock suficiente en el inventario seleccionado.';
         }
-
         return 'Los productos ' . implode(', ', $prodWithoutStock) . ' no tienen stock suficiente en el inventario seleccionado.';
     }
 }
