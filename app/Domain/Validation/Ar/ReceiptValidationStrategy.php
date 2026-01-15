@@ -151,7 +151,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'integer',
                 'min:1',
                 'bail',
-                //$this->createExistsRule('Presupuestos', 'IDPresupuesto', ['IDUsuario' => $this->user->IDUsuario])
+                $this->createExistsRule('Presupuestos', 'IDPresupuesto', ['IDUsuario' => $this->user->IDUsuario, 'Estado' => 'A'])
             ],
             'sellerId' => $this->getSellerIdRule(),
             'issue' => ['nullable', 'boolean'],
