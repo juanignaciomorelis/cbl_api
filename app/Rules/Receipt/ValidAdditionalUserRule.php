@@ -134,6 +134,21 @@ class ValidAdditionalUserRule implements Rule
                                             ->orWhere('f.Nombre', 'presupuestose');
                                     });
                             });
+                    })
+                    // Excepción: Permitir asignar vendedores sin roles si es empresa padre/hija
+                    ->orWhereExists(function ($subQuery) {
+                        $subQuery->selectRaw('1')
+                            ->from('Usuarios as u')
+                            ->where('u.IDUsuario', $this->userId)
+                            ->where(function ($q) {
+                                // Si el usuario actual tiene padre O es padre de alguien
+                                $q->whereNotNull('u.IDUsuarioPadre')
+                                    ->orWhereExists(function ($hijo) {
+                                        $hijo->selectRaw('1')
+                                            ->from('Usuarios as u_hijo')
+                                            ->whereColumn('u_hijo.IDUsuarioPadre', 'u.IDUsuario');
+                                    });
+                            });
                     });
             })
             ->exists();
