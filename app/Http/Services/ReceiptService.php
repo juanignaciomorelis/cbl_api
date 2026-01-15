@@ -120,10 +120,9 @@ class ReceiptService extends Service
     ): array
     {
         $receipt = $invoiceDTO->getReceipt();
-        $isNew = empty($invoiceDTO->getReceipt());
+        $isNew = empty($receipt);
         $errors = [];
         $this->dispatchInvoiceCreatingEvent($invoiceDTO, $user->IDUsuario, $receipt, $budgetId, $isNew);
-
         $stockService = StockServiceFactory::handle(SaleStockServiceFactory::class);
 
         // Todas las operaciones críticas están dentro de la transacción
@@ -450,7 +449,6 @@ class ReceiptService extends Service
 
         $receipt = $this->processReceipt($invoice, $invoiceDTO, $planEndDate, $user);
         $invoice = $receipt->refresh();
-
         $collection = $this->automaticCollection->handle(
             $invoice,
             $user,
@@ -463,9 +461,7 @@ class ReceiptService extends Service
         if ($receipt->IDOrdenVenta) {
             $this->salesOrderRepository->finalizeSaleOrder($user->IDUsuario, $receipt->IDOrdenVenta, $receipt->IDComprobante);
         }
-
         $this->handleStockModification($isNew, $stockService, $user, $invoiceDTO, $invoice, $stockModified);
-        // Retornar un array indexado en lugar de asociativo para que list() funcione de forma robusta
         return [$invoice, $collection];
     }
 

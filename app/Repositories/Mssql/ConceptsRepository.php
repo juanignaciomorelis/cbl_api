@@ -3,12 +3,14 @@
 namespace App\Repositories\Mssql;
 
 use App\Exceptions\ContabiliumException;
+use App\Models\ComboConcept;
 use App\Models\Concept;
 use App\Models\ConfigPublishIntegration;
 use App\Models\RawsRemoved;
 use Carbon\Carbon;
 use DateTime;
 use Exception;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
@@ -100,6 +102,18 @@ class ConceptsRepository {
             ])->find($id);
         if($concept) return $concept;
         throw new ContabiliumException('ENTITY_NOT_FOUND');
+    }
+
+    public function getConceptsByIds(array $conceptIds): Collection
+    {
+        return Concept::whereIn('IDConcepto', $conceptIds)->get();
+    }
+
+    public function getComboItemsByConceptIds(array $conceptIds): Collection
+    {
+        return ComboConcept::with('item')
+            ->whereIn('IDConceptoCombo', $conceptIds)
+            ->get();
     }
 
     public function getConceptWithRelations($id){

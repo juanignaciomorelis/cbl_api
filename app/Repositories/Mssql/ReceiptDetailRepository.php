@@ -29,4 +29,25 @@ class ReceiptDetailRepository
             ->where('IDComprobante', $receiptId)
             ->update(['IDPlanDeCuenta' => $accountPlanId]);
     }
+
+    /**
+     * Get previous quantities for multiple concepts in a single query.
+     *
+     * @param array $conceptIds Array of concept IDs.
+     * @param int $receiptId The receipt ID.
+     * @return array Array keyed by concept ID with quantity as value.
+     */
+    public function getPreviousQuantitiesByConceptIds(array $conceptIds, int $receiptId): array
+    {
+        if (empty($conceptIds) || empty($receiptId)) {
+            return [];
+        }
+
+        return ReceiptDetail::query()
+            ->where('IDComprobante', $receiptId)
+            ->whereIn('IDConcepto', $conceptIds)
+            ->get()
+            ->pluck('Cantidad', 'IDConcepto')
+            ->toArray();
+    }
 }

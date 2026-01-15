@@ -85,6 +85,18 @@ class ReceiptRepository
     }
 
     /**
+     * Get the inventory ID for a receipt without loading all relations.
+     * Optimized method to avoid N+1 queries in stock validation.
+     *
+     * @param int $receiptId The ID of the receipt.
+     * @return int|null The inventory ID or null if not found.
+     */
+    public function getInventoryIdByReceiptId(int $receiptId): ?int
+    {
+        return Receipt::where('IDComprobante', $receiptId)->value('IDInventario');
+    }
+
+    /**
      * Get the next receipt number for a given type, user ID, and sale point ID
      * Uses a transaction with lockForUpdate to prevent race conditions
      *
