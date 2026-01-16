@@ -618,30 +618,41 @@ class UserService
                 'UsuariosAdicionales.Activo as active'
             ];
 
-            // Usuarios adicionales propios de la empresa actual
+            // Condición para filtrar por tipo, rol y formulario
+            $typeCondition = function ($query) {
+                $query->whereIn('UsuariosAdicionales.Tipo', ['A', 'T'])
+                    ->orWhere(function ($q) {
+                        $q->where('UsuariosAdicionales.Tipo', 'B')
+                            ->where('r.Nombre', 'Clientes y ventas');
+                    })
+                    ->orWhere(function ($q) {
+                        $q->where('UsuariosAdicionales.Tipo', 'C')
+                            ->where('f.Nombre', 'presupuestose');
+                    });
+            };
+
+            // Solo usuarios adicionales propios de la empresa actual (hija o padre)
             $ownAdditionalUsers = UsuariosAdicionales::on($country)->select($columns)
+                ->leftJoin('RolesUsuariosAdicionales as rua', 'rua.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
+                ->leftJoin('Roles as r', 'r.IDRol', '=', 'rua.IDRol')
+                ->leftJoin('RolesPersonalizadosUsuariosAdicionales as rp', 'rp.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
+                ->leftJoin('Formularios as f', 'f.IDFormulario', '=', 'rp.IDFormulario')
                 ->where('UsuariosAdicionales.IDUsuario', $user->IDUsuario)
-                ->where('UsuariosAdicionales.Activo', true);
+                ->where('UsuariosAdicionales.Activo', true)
+                ->where($typeCondition);
 
-            // Determinar si el usuario adicional logueado pertenece a la empresa hija
-            $isAdditionalFromChildCompany = false;
-            if ($isAdditional && $additionalId && $user->IDUsuarioPadre) {
-                $currentAdditional = UsuariosAdicionales::on($country)
-                    ->where('IDUsuarioAdicional', $additionalId)
-                    ->first();
-                // Si el usuario adicional pertenece a esta empresa (hija), no mostrar usuarios del padre
-                if ($currentAdditional && $currentAdditional->IDUsuario == $user->IDUsuario) {
-                    $isAdditionalFromChildCompany = true;
-                }
-            }
-
-            // Solo agregar usuarios del padre si es empresa hija Y el usuario logueado NO es un adicional creado en la hija
-            if ($user->IDUsuarioPadre && !$isAdditionalFromChildCompany) {
+            // Si es empresa hija, agregar usuarios del padre con acceso explícito
+            if ($user->IDUsuarioPadre) {
                 $parentAdditionalUsers = UsuariosAdicionales::on($country)->select($columns)
                     ->join('UsuariosEmpresa', 'UsuariosAdicionales.IDUsuarioAdicional', '=', 'UsuariosEmpresa.IDUsuarioAdicional')
+                    ->leftJoin('RolesUsuariosAdicionales as rua', 'rua.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
+                    ->leftJoin('Roles as r', 'r.IDRol', '=', 'rua.IDRol')
+                    ->leftJoin('RolesPersonalizadosUsuariosAdicionales as rp', 'rp.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
+                    ->leftJoin('Formularios as f', 'f.IDFormulario', '=', 'rp.IDFormulario')
                     ->where('UsuariosAdicionales.IDUsuario', $user->IDUsuarioPadre)
                     ->where('UsuariosEmpresa.IDUsuario', $user->IDUsuario)
-                    ->where('UsuariosAdicionales.Activo', true);
+                    ->where('UsuariosAdicionales.Activo', true)
+                    ->where($typeCondition);
 
                 $additionalUsers = $ownAdditionalUsers->union($parentAdditionalUsers)->orderBy('email');
             } else {
