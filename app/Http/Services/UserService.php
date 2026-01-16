@@ -618,17 +618,30 @@ class UserService
                 'UsuariosAdicionales.Activo as active'
             ];
 
-            // Condición para filtrar por tipo, rol y formulario
-            $typeCondition = function ($query) {
-                $query->whereIn('UsuariosAdicionales.Tipo', ['A', 'T'])
-                    ->orWhere(function ($q) {
-                        $q->where('UsuariosAdicionales.Tipo', 'B')
-                            ->where('r.Nombre', 'Clientes y ventas');
-                    })
-                    ->orWhere(function ($q) {
-                        $q->where('UsuariosAdicionales.Tipo', 'C')
-                            ->where('f.Nombre', 'presupuestose');
-                    });
+            // Determinar si es empresa padre (tiene hijos), empresa hija (tiene IDUsuarioPadre), o usuario admin
+            $isParentCompany = Usuario::on($country)->where('IDUsuarioPadre', $user->IDUsuario)->exists();
+            $isChildCompany = !empty($user->IDUsuarioPadre);
+            $isAdmin = !$isAdditional; // Usuario principal (no adicional) es admin
+
+            // Si es empresa padre, hija o admin: listar todos sin filtro de roles/permisos
+            $skipRoleFilter = $isParentCompany || $isChildCompany || $isAdmin;
+
+            // Condición para filtrar por tipo, rol y formulario (solo si no se omite el filtro)
+            $typeCondition = function ($query) use ($skipRoleFilter) {
+                if ($skipRoleFilter) {
+                    // Sin filtro de roles/permisos - todos los usuarios activos
+                    $query->whereIn('UsuariosAdicionales.Tipo', ['A', 'B', 'C', 'T']);
+                } else {
+                    $query->whereIn('UsuariosAdicionales.Tipo', ['A', 'T'])
+                        ->orWhere(function ($q) {
+                            $q->where('UsuariosAdicionales.Tipo', 'B')
+                                ->where('r.Nombre', 'Clientes y ventas');
+                        })
+                        ->orWhere(function ($q) {
+                            $q->where('UsuariosAdicionales.Tipo', 'C')
+                                ->where('f.Nombre', 'presupuestose');
+                        });
+                }
             };
 
             // Solo usuarios adicionales propios de la empresa actual (hija o padre)
@@ -639,10 +652,11 @@ class UserService
                 ->leftJoin('Formularios as f', 'f.IDFormulario', '=', 'rp.IDFormulario')
                 ->where('UsuariosAdicionales.IDUsuario', $user->IDUsuario)
                 ->where('UsuariosAdicionales.Activo', true)
-                ->where($typeCondition);
+                ->where($typeCondition)
+                ->distinct();
 
             // Si es empresa hija, agregar usuarios del padre con acceso explícito
-            if ($user->IDUsuarioPadre) {
+            if ($isChildCompany) {
                 $parentAdditionalUsers = UsuariosAdicionales::on($country)->select($columns)
                     ->join('UsuariosEmpresa', 'UsuariosAdicionales.IDUsuarioAdicional', '=', 'UsuariosEmpresa.IDUsuarioAdicional')
                     ->leftJoin('RolesUsuariosAdicionales as rua', 'rua.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
@@ -652,7 +666,8 @@ class UserService
                     ->where('UsuariosAdicionales.IDUsuario', $user->IDUsuarioPadre)
                     ->where('UsuariosEmpresa.IDUsuario', $user->IDUsuario)
                     ->where('UsuariosAdicionales.Activo', true)
-                    ->where($typeCondition);
+                    ->where($typeCondition)
+                    ->distinct();
 
                 $additionalUsers = $ownAdditionalUsers->union($parentAdditionalUsers)->orderBy('email');
             } else {
