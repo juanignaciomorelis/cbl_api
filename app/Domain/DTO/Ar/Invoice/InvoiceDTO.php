@@ -557,12 +557,12 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->salesPointId = $payload['salePointId'] ?? null;
         $this->salesOrderId = $payload['saleOrderId'] ?? null;
         $this->personId = $payload['personId'] ?? null;
-        $this->type = $payload['typeReceipt'] ?? null;
+        $this->type = isset($payload['typeReceipt']) ? Str::upper($payload['typeReceipt']) : null;
         $this->recipientType = (($value = $payload['recipientType'] ?? $this->person?->Tipo ?? null) !== null)
             ? Str::upper($value)
             : null;
         $this->initializeDocumentDetails($this->person, $payload);
-        $this->mode = $this->receiptHandler->getUpdatedMode($payload['typeReceipt'] ?? null, $payload['mode'] ?? null);
+        $this->mode = $this->receiptHandler->getUpdatedMode($this->type, $payload['mode'] ?? null);
         $this->receiptDate = isset($payload['createdAt']) ? DateParser::parse($payload['createdAt']) : $dateTime;
         $this->expirationDate = isset($payload['expirationDate']) ? DateParser::parse($payload['expirationDate']) : $dateTime->copy()->addDay();
         $this->salesCondition = $payload['saleCondition'] ?? $this->salesConditionModel?->Nombre ?? '';
@@ -587,7 +587,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         $this->cae = $payload['cae'] ?? null;
         $this->CAEDate = isset($payload['caeDate']) ? DateParser::parse($payload['caeDate']) : null;
         $this->error = $payload['error'] ?? null;
-        $this->processDate = $this->receiptHandler->getUpdatedProcessDate($payload['mode'] ?? null, $payload['typeReceipt'] ?? null, $payload['processDate'] ?? null);
+        $this->processDate = $this->receiptHandler->getUpdatedProcessDate($payload['mode'] ?? null, $this->type, $payload['processDate'] ?? null);
         $this->sendDate = isset($payload['sendDate']) ? DateParser::parse($payload['sendDate']) : null;
         $this->shippingError = $payload['shippingError'] ?? null;
         $this->receivedDate = isset($payload['receivedDate']) ? DateParser::parse($payload['receivedDate']) : null;
@@ -605,7 +605,7 @@ class InvoiceDTO implements InvoiceDTOInterface
             ? $payload['sellerId']
             : null;
         $this->commission = $payload['commission'] ?? $this->receiptHandler->getCommission($this->sellerId, $additionalUserId);
-        $this->associatedReceiptId = $payload['associatedReceiptId'] ?? $this->receiptHandler->getAssociatedReceiptId($payload['personId'] ?? null, $payload['typeReceipt'] ?? null, $payload['associatedReceipt'] ?? null);
+        $this->associatedReceiptId = $payload['associatedReceiptId'] ?? $this->receiptHandler->getAssociatedReceiptId($payload['personId'] ?? null, $this->type, $payload['associatedReceipt'] ?? null);
         $this->dateServiceSince = isset($payload['dateServiceSince']) ? DateParser::parse($payload['dateServiceSince']) : null;
         $this->dateServiceTo = isset($payload['dateServiceTo']) ? DateParser::parse($payload['dateServiceTo']) : null;
         $this->externalRef = $payload['externalRef'] ?? null;
