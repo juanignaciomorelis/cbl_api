@@ -2,7 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\Collection\TrainingCollection;
+use App\Http\Resources\TrainingResource;
 use App\Http\Services\TrainingService;
+use Illuminate\Http\Request;
 
 class TrainingController extends Controller
 {
@@ -11,13 +14,19 @@ class TrainingController extends Controller
 
     }
 
-    public function index()
+    public function index(Request $request)
     {
-        $trainings = $this->service->getTrainings();
+        $q = $request->query('search');
+
+        $trainings = $this->service->getTrainings($q);
+
+        return new TrainingCollection($trainings);
     }
 
     public function next()
     {
         $training = $this->service->nextTraining();
+
+        return new TrainingResource($training);
     }
 }

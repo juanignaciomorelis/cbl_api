@@ -29,9 +29,10 @@ class TrainingResource extends JsonResource
 
     private function queryParams($query){
         $keys = explode(",", $query);
+        $mapConcept = array_flip($this->map());
         $map = [];
         foreach($keys as $key){
-            $map[$key] = $key;
+            if(isset($mapConcept[$key])) $map[$mapConcept[$key]] = $mapConcept[$key];
         }
 
         return $map;
@@ -41,7 +42,7 @@ class TrainingResource extends JsonResource
         $map = $this->map();
         $resource = collect([]);
         foreach($query as $key){
-            if($map[$key] ?? null) $resource->put($map[$key], $this->{$key});
+            if($map[$key] ?? null) $resource->put($map[$key], $this->getValue($key));
         }
 
         return $resource;
@@ -52,14 +53,34 @@ class TrainingResource extends JsonResource
         $resource = collect([]);
 
         foreach($map as $key => $value){
-            $resource->put($map[$key], $this->{$key});
+            $resource->put($map[$key], $this->getValue($key));
         }
 
         return $resource->toArray();
     }
 
+    /**
+     * Safe accessor that works for arrays (mocks) and objects (Eloquent models).
+     *
+     * @param string $key
+     * @return mixed
+     */
+    private function getValue(string $key)
+    {
+        // first try data_get on the underlying resource (handles arrays and objects)
+        $value = data_get($this->resource, $key);
+
+        // if not found, try property access (for nested JsonResource wrapping objects)
+        if ($value === null && isset($this->{$key})) {
+            return $this->{$key};
+        }
+
+        return $value;
+    }
+
     private function map()
     {
-        return require(app_path("Validations/training.php"));
+        $map = require(app_path("Validations/training.php"));
+        return array_merge($map['map'], $map['aditional-map'] ?? []);
     }
 }

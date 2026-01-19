@@ -2,15 +2,30 @@
 
 namespace App\Http\Services;
 
+use App\Repositories\Mssql\TrainingRepository;
+use Illuminate\Support\Collection;
+
 class TrainingService
 {
-    public function getTrainings()
+    public function __construct(private TrainingRepository $repository)
     {
 
     }
 
-    public function nextTraining()
+    /**
+     * Get trainings or search by query when $query is provided.
+     * Delegates to repository->get to centralize data access.
+     *
+     * @param string|null $query
+     * @return Collection
+     */
+    public function getTrainings(?string $query = null): Collection
     {
+        return $this->repository->get($query);
+    }
 
+    public function nextTraining(): ?array
+    {
+        return $this->repository->next();
     }
 }
