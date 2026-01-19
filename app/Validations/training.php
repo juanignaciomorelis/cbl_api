@@ -8,8 +8,6 @@ return [
         "Descripcion" => "description",
         "FechaInicio" => "startDate",
         "FechaFin" => "endDate",
-        "HoraInicio" => "startTime",
-        "HoraFin" => "endTime",
         "LinkRegistro" => "registrationLink",
         "LinkVideo" => "videoLink",
         "Estado" => "status",
