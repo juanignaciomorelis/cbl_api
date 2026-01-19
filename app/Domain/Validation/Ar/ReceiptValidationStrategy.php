@@ -17,6 +17,7 @@ use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\ReceiptRepository;
 use App\Repositories\Mssql\UserConfigRepository;
 use App\Repositories\Mssql\UserRepository;
+use App\Rules\ExistsBatch;
 use App\Rules\Receipt\CheckCollectionAmount;
 use App\Rules\Receipt\CheckReceiptAttributesRule;
 use App\Rules\Receipt\CreditNoteRule;
@@ -27,6 +28,7 @@ use App\Rules\Receipt\ExportInvoiceVatRule;
 use App\Rules\Receipt\HasEnabledInventory;
 use App\Rules\Receipt\HasEnabledSalePoint;
 use App\Rules\Receipt\NoCreditNoteAssociated;
+use App\Rules\Receipt\NotParentConceptBatch;
 use App\Rules\Receipt\ReceiptTypeAndModeValidatorRule;
 use App\Rules\Receipt\ReceiptValidationRule;
 use App\Rules\Receipt\ValidAdditionalUserRule;
@@ -172,6 +174,21 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'saleOrderId' => $data['saleOrderId'] ?? null
             ];
             $rules = array_merge($rules, $this->receiptDetailValidation->getRules($dataItems));
+
+            $itemRules = $rules['items'] ?? ['array'];
+            if (!is_array($itemRules)) {
+                $itemRules = [$itemRules];
+            }
+
+            $rules['items'] = array_merge($itemRules, [
+                new ExistsBatch('Conceptos', 'IDConcepto', ['Estado' => 'A', 'IDUsuario' => $this->user->IDUsuario], 'conceptId'),
+                new NotParentConceptBatch,
+                new ExistsBatch('Categorias', 'IDCategoria', ['IDUsuario' => $this->user->IDUsuario], 'categoryId'),
+                new ExistsBatch('Monedas', 'IDMoneda', ['IDUsuario' => $this->user->IDUsuario, 'Activa' => 1], 'currencyId'),
+                new ExistsBatch('Inventarios', 'IDInventario', ['Activo' => 1], 'inventoryId'),
+                new ExistsBatch('Abonos', 'IDAbono', ['IDUsuario' => $this->user->IDUsuario], 'subscriptionId'),
+                new ExistsBatch('PlanDeCuentas', 'IDPlanDeCuenta', ['IDUsuario' => $this->user->IDUsuario], 'accountPlanId'),
+            ]);
         }
 
         if (!empty($data['taxes']) && ReceiptTypeEnum::isTypeOfExport($data['typeReceipt'])) {
