@@ -8,6 +8,7 @@ use App\Enums\ReceiptTypeEnum;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Rules\DecimalValidation;
+use App\Rules\NumericPrecision;
 use App\Rules\StrictNumeric;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -60,6 +61,8 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 "required",
                 "numeric",
                 //"decimal:0,{$this->unitPriceDecimalPlaces}",
+                "bail",
+                new NumericPrecision,
                 new StrictNumeric
             ],
             "items.*.iva" => [
@@ -196,19 +199,14 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 $numericFields = ['iva', 'bonus', 'unitPrice', 'total'];
                 foreach ($numericFields as $field) {
                     if (isset($item[$field]) && is_string($item[$field])) {
-                        $item[$field] = (float) str_replace(',', '.', $item[$field]);
+                        if (!preg_match('/^\d{1,3}(\.\d{3})*(,\d+)?$/', $item[$field])) {
+                            continue;
+                        }
+
+                        $cleanValue = str_replace(['.', ','], ['', '.'], $item[$field]);
+                        $item[$field] = (float) $cleanValue;
                     }
                 }
-
-                /*if (isset($item['unitPrice'])) {
-                    $parts = explode('.', (string) $item['unitPrice']);
-                    $decimalPart = $parts[1] ?? '';
-                    $decimalCount = strlen($decimalPart);
-
-                    if ($decimalCount > $this->unitPriceDecimalPlaces) {
-                        $item['unitPrice'] = round($item['unitPrice'], $this->unitPriceDecimalPlaces);
-                    }
-                }*/
 
                 if (isset($item['total']) && is_string($item['total'])) {
                     $item['total'] = (float) $item['total'];
