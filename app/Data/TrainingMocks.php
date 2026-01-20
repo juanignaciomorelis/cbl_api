@@ -46,8 +46,8 @@ class TrainingMocks
                 'Descripcion' => 'Cómo calcular, declarar y registrar IVA y retenciones aplicables según normativa; emisión de comprobantes y manejo en el sistema contable.',
                 'FechaInicio' => $now->copy()->addDays(3)->format('Y-m-d') . ' 09:00:00',
                 'FechaFin' => $now->copy()->addDays(3)->format('Y-m-d') . ' 11:00:00',
-                'LinkRegistro' => 'https://zoom.us/meeting/registro/impuestos-iva',
-                'LinkVideo' => null,
+                'LinkRegistro' => null, // ya no aplica porque es grabado
+                'LinkVideo' => 'https://www.youtube.com/watch?v=contabilium-iva-retenciones',
                 'Estado' => 'published',
             ],
 
@@ -81,12 +81,12 @@ class TrainingMocks
             [
                 'IDCapacitacion' => 6,
                 'IDUsuario' => 1,
-                'Titulo' => 'Asientos Contables y Catalogo de Cuentas',
+                'Titulo' => 'Asientos Contables y Catálogo de Cuentas',
                 'Descripcion' => 'Cómo construir y mantener el catálogo de cuentas, y registrar asientos contables correctamente según normas contables.',
                 'FechaInicio' => $now->copy()->addDays(10)->format('Y-m-d') . ' 16:00:00',
                 'FechaFin' => $now->copy()->addDays(10)->format('Y-m-d') . ' 18:00:00',
-                'LinkRegistro' => 'https://zoom.us/meeting/registro/asientos-contables',
-                'LinkVideo' => null,
+                'LinkRegistro' => null,
+                'LinkVideo' => 'https://www.youtube.com/watch?v=contabilium-asientos-contables',
                 'Estado' => 'published',
             ],
 
@@ -98,8 +98,8 @@ class TrainingMocks
                 'Descripcion' => 'Interpretación y generación de reportes financieros: balance general, estado de resultados y su uso para la toma de decisiones.',
                 'FechaInicio' => $now->copy()->addWeeks(2)->format('Y-m-d') . ' 10:00:00',
                 'FechaFin' => $now->copy()->addWeeks(2)->format('Y-m-d') . ' 12:30:00',
-                'LinkRegistro' => 'https://zoom.us/meeting/registro/reportes-financieros',
-                'LinkVideo' => null,
+                'LinkRegistro' => null,
+                'LinkVideo' => 'https://www.youtube.com/watch?v=contabilium-reportes-financieros',
                 'Estado' => 'published',
             ],
 
