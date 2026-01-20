@@ -437,6 +437,11 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
      */
     public function passedValidation(FormRequest $request): void
     {
+        // Construir el payload DESPUÉS de las validaciones
+        if ($this->invoiceDTO instanceof \App\Domain\DTO\Ar\Invoice\InvoiceDTO) {
+            $this->invoiceDTO->buildPayload();
+        }
+
         if ($this->invoiceDTO->getTotal() <= 0) {
             $validator = Validator::make(
                 ['total' => $this->invoiceDTO->getTotal()],

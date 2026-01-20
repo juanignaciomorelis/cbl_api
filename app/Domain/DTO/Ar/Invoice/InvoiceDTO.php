@@ -116,7 +116,7 @@ class InvoiceDTO implements InvoiceDTOInterface
         private readonly ?VATCalculator  $vatCalculator = null
     )
     {
-        $this->buildPayload();
+        //$this->buildPayload();
         $this->usesFinalPriceWithVAT = $this->user->usesFinalPriceWithVAT();
         $this->calculator = new InvoiceCalculator($this->vatCalculator);
         $this->fileNameGenerator = new InvoiceFileNameGenerator(new PuntosDeVentaRepository($this->user->IDUsuario, $this->country));
@@ -542,7 +542,7 @@ class InvoiceDTO implements InvoiceDTOInterface
     /**
      * @throws Throwable
      */
-    private function buildPayload(): void
+    public function buildPayload(): void
     {
         $dateTime = now();
         $payload = $this->payload;
