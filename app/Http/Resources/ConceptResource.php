@@ -69,6 +69,10 @@ class ConceptResource extends JsonResource
         foreach ($query as $key) {
             if ($key == 'IDConceptoPadre' && !$this->{$key}) continue;
 
+            if ($key === 'stock' && $this->Tipo === 'S') {
+                continue;
+            }
+
             if ($uniqueRelations->has($key)) {
                 $relationData = $this->{$key} ?? null;
                 $resource->put($map[$key] ?? $key, $this->processSingleRelation($relationData, $uniqueRelations[$key]));
