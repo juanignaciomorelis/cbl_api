@@ -120,25 +120,37 @@ class ConceptResource extends JsonResource
 
     private function processSingleRelation($relationData, $relationMappings): ?\Illuminate\Support\Collection
     {
+        if ($relationData === null) {
+            return null;
+        }
+
         $relatedObject = collect();
 
-        if ($relationData === null) return null;
-
+        // Manejar colecciones
         if (is_object($relationData) && method_exists($relationData, 'isNotEmpty')) {
-            if ($relationData->isNotEmpty()) {
-                $firstRecord = $relationData->first();
-                foreach ($relationMappings as $originalKey => $mappedKey) {
-                    if ($mappedKey === 'stock' && $this->Tipo !== 'S') {
-                        $relatedObject->put($mappedKey, (float)$this->stockTotal ?? null);
-                    } else {
-                        $relatedObject->put($mappedKey, $firstRecord[$originalKey] ?? null);
-                    }
-                }
+            if ($relationData->isEmpty()) {
+                return $relatedObject;
             }
-        } elseif (is_object($relationData)) {
-            foreach ($relationMappings as $originalKey => $mappedKey) {
-                $relatedObject->put($mappedKey, $relationData->{$originalKey} ?? null);
-            }
+
+            $firstRecord = $relationData->first();
+            return $this->mapRelationData($firstRecord, $relationMappings, $relatedObject);
+        }
+
+        if (is_object($relationData)) {
+            return $this->mapRelationData($relationData, $relationMappings, $relatedObject);
+        }
+
+        return $relatedObject;
+    }
+
+    private function mapRelationData($record, $relationMappings, $relatedObject): \Illuminate\Support\Collection
+    {
+        foreach ($relationMappings as $originalKey => $mappedKey) {
+            $value = $mappedKey === 'stock'
+                ? (float)($this->stockTotal ?? null)
+                : ($record[$originalKey] ?? $record->{$originalKey} ?? null);
+
+            $relatedObject->put($mappedKey, $value);
         }
 
         return $relatedObject;
