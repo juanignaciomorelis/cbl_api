@@ -2,8 +2,6 @@
 
 namespace App\Http\Resources;
 
-use App\Http\Resources\ComboConceptResource;
-use App\Http\Resources\ConceptStockResource;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class ConceptResource extends JsonResource
@@ -130,7 +128,11 @@ class ConceptResource extends JsonResource
             if ($relationData->isNotEmpty()) {
                 $firstRecord = $relationData->first();
                 foreach ($relationMappings as $originalKey => $mappedKey) {
-                    $relatedObject->put($mappedKey, $firstRecord[$originalKey] ?? null);
+                    if ($mappedKey === 'stock') {
+                        $relatedObject->put($mappedKey, (float)$this->stockTotal ?? null);
+                    } else {
+                        $relatedObject->put($mappedKey, $firstRecord[$originalKey] ?? null);
+                    }
                 }
             }
         } elseif (is_object($relationData)) {

@@ -20,7 +20,14 @@ class ConceptsRepository {
     public function getConcepts($queryParams){
 
         $mandatoryRelations = ['stock', 'saleAccount'];
-        $query = Concept::with($mandatoryRelations);
+        $query = Concept::with($mandatoryRelations)
+            ->when(isset($queryParams['inventoryId']),
+                fn($q) => $q->withSum([
+                    'stock as stockTotal' => fn($subQuery) => $subQuery->where('IDInventario', $queryParams['inventoryId'])
+                ], 'Stock')
+                    ->whereHas('stock', fn($subQuery) => $subQuery->where('IDInventario', $queryParams['inventoryId'])),
+                fn($q) => $q->withSum('stock as stockTotal', 'Stock')
+            );
 
         $query->configQuery($queryParams);
         if(!isset($queryParams['all']))$query->cleanList();
