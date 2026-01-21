@@ -128,7 +128,7 @@ class ConceptResource extends JsonResource
             if ($relationData->isNotEmpty()) {
                 $firstRecord = $relationData->first();
                 foreach ($relationMappings as $originalKey => $mappedKey) {
-                    if ($mappedKey === 'stock') {
+                    if ($mappedKey === 'stock' && $this->Tipo !== 'S') {
                         $relatedObject->put($mappedKey, (float)$this->stockTotal ?? null);
                     } else {
                         $relatedObject->put($mappedKey, $firstRecord[$originalKey] ?? null);
