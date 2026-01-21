@@ -86,7 +86,6 @@ class AdditionalUserConfigurationRequest extends FormRequest
                         $query->where('IDUsuario', $parentUserId)
                               ->orWhere('IDUsuario', $childUserId);
                     })
-                    ->where('Activo', true)
                     ->first();
 
                 if (!$additionalUser) {
@@ -97,7 +96,6 @@ class AdditionalUserConfigurationRequest extends FormRequest
                 $additionalUser = UsuariosAdicionales::on($country)
                     ->where('IDUsuarioAdicional', $additionalUserId)
                     ->where('IDUsuario', $parentUserId)
-                    ->where('Activo', true)
                     ->first();
 
                 if (!$additionalUser) {
