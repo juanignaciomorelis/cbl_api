@@ -2,6 +2,7 @@
 
 namespace App\Http\Services;
 
+use App\Models\Training;
 use App\Repositories\Mssql\TrainingRepository;
 use Illuminate\Support\Collection;
 
@@ -24,7 +25,7 @@ class TrainingService
         return $this->repository->get($query);
     }
 
-    public function nextTraining(): ?array
+    public function nextTraining(): ?Training
     {
         return $this->repository->next();
     }

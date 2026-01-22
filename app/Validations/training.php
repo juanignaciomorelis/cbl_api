@@ -10,6 +10,6 @@ return [
         "FechaFin" => "endDate",
         "LinkRegistro" => "registrationLink",
         "LinkVideo" => "videoLink",
-        "Estado" => "status",
+        "Activo" => "active",
     ],
 ];

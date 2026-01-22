@@ -2,10 +2,21 @@
 
 namespace App\Http\Resources;
 
+use App\Providers\Addons\Facades\JWTAuth;
+use Carbon\Carbon;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class TrainingResource extends JsonResource
 {
+    private static array $countryTimezones = [
+        'CL' => 'America/Santiago',
+        'AR' => 'America/Argentina/Buenos_Aires',
+        'UY' => 'America/Montevideo',
+        'PY' => 'America/Asuncion',
+    ];
+
+    private static array $dateFields = ['FechaInicio', 'FechaFin'];
+
     /**
      * Transform the resource into an array.
      *
@@ -61,6 +72,7 @@ class TrainingResource extends JsonResource
 
     /**
      * Safe accessor that works for arrays (mocks) and objects (Eloquent models).
+     * Applies timezone conversion for date fields.
      *
      * @param string $key
      * @return mixed
@@ -72,10 +84,29 @@ class TrainingResource extends JsonResource
 
         // if not found, try property access (for nested JsonResource wrapping objects)
         if ($value === null && isset($this->{$key})) {
-            return $this->{$key};
+            $value = $this->{$key};
+        }
+
+        // Apply timezone conversion for date fields
+        if ($value !== null && in_array($key, self::$dateFields)) {
+            $value = $this->convertToTimezone($value);
         }
 
         return $value;
+    }
+
+    /**
+     * Convert a date value to the user's country timezone.
+     *
+     * @param mixed $value
+     * @return string
+     */
+    private function convertToTimezone($value): string
+    {
+        $country = JWTAuth::country();
+        $timezone = self::$countryTimezones[$country] ?? 'UTC';
+
+        return Carbon::parse($value)->setTimezone($timezone)->format('Y-m-d H:i:s');
     }
 
     private function map()
