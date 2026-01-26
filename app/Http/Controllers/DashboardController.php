@@ -1397,11 +1397,11 @@ class DashboardController extends Controller
 
         return [
             'getSales' => [$ROL_CUSTOMERS_SALES], // Ventas del mes → Rol ventas
-            'pendingPayments' => [$ROL_CUSTOMERS_SALES], // Pendiente de cobro → Rol ventas
+            'pendingBills' => [$ROL_CUSTOMERS_SALES], // Pendiente de cobro → Rol ventas
             'unitsSold' => [$ROL_CUSTOMERS_SALES, $ROL_INVENTORIES, $ROL_REPORTS], // Unidades vendidas → Rol ventas, Inventarios y reportes
             'salesVsBuys' => [$ROL_CUSTOMERS_SALES, $ROL_PROVIDERS_SALES, $ROL_REPORTS], // Ventas vs Compras → Rol ventas y compras y reportes
             'customerRanking' => [$ROL_REPORTS, $ROL_CUSTOMERS_SALES], // Ranking de clientes → Reportes y ventas
-            'pendingBills' => [$ROL_CUSTOMERS_SALES, $ROL_PROVIDERS_SALES, $ROL_REPORTS], // Cuentas a pagar → Ventas y Compras y reportes
+            'pendingPayments' => [$ROL_CUSTOMERS_SALES, $ROL_PROVIDERS_SALES, $ROL_REPORTS], // Cuentas a pagar → Ventas y Compras y reportes
             'vatPosition' => [$ROL_CUSTOMERS_SALES, $ROL_PROVIDERS_SALES, $ROL_REPORTS], // Posición IVA → Ventas, compras y reportes
             'minimumStock' => [$ROL_CUSTOMERS_SALES, $ROL_INVENTORIES], // Stock mínimo → Ventas, inventarios
             'salesByChannel' => [$ROL_CUSTOMERS_SALES], // Ventas por canal → Ventas
