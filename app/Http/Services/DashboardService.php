@@ -2,30 +2,27 @@
 
 namespace App\Http\Services;
 
+use App\Domain\DTO\AccountSetupProgressDTO;
+use App\Http\Helper\DashboardDateHelper;
 use App\Http\Requests\ChangeTypeRequest;
-use App\Repositories\Mssql\ComprasRepository;
-use App\Repositories\Mssql\CajasRepository;
-use App\Models\CajasUsuariosAdicionales;
-use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
-use App\Repositories\Mssql\PlanesPagosRepository;
-use App\Repositories\Mssql\ComprobantesRepository as ComprobantesRepositorySql;
-use App\Repositories\Mssql\LogMassiveProcessRepository;
 use App\Models\CajaView;
-use App\Repositories\Mssql\MonedaBaseRepository;
 use App\Models\Monedas;
-use App\Models\Usuario;
-use App\Models\UsuariosAdicionales;
 use App\Models\PlanesPagos;
 use App\Models\RolesUsuariosAdicionales;
+use App\Models\Usuario;
+use App\Models\UsuariosAdicionales;
 use App\Models\UsuarioView;
 use App\Repositories\Mssql\AlertasGeneradasRepository;
-use App\Repositories\Redis\expirationPlanPopUp;
-use App\Repositories\Mssql\MonedasRepository;
-use App\Http\Services\UserChangeTypeService;
+use App\Repositories\Mssql\CajasRepository;
 use App\Repositories\Mssql\CajasUsuariosAdicionalesRepository;
-use App\Domain\DTO\AccountSetupProgressDTO;
-use App\Http\Services\ClickHouseService;
-use App\Http\Helper\DashboardDateHelper;
+use App\Repositories\Mssql\ComprasRepository;
+use App\Repositories\Mssql\ComprobantesRepository as ComprobantesRepositorySql;
+use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
+use App\Repositories\Mssql\LogMassiveProcessRepository;
+use App\Repositories\Mssql\MonedaBaseRepository;
+use App\Repositories\Mssql\MonedasRepository;
+use App\Repositories\Mssql\PlanesPagosRepository;
+use App\Repositories\Redis\expirationPlanPopUp;
 use DateInterval;
 use DateTime;
 use DateTimeImmutable;
@@ -1574,7 +1571,6 @@ class DashboardService {
         }
     }
 
-}
     private function canAccessTreasury(
         string $userType,
         bool $isAdditional,
