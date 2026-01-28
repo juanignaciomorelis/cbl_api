@@ -200,6 +200,21 @@ class InvoiceDetailDTO implements InvoiceDetailDTOInterface
 
     private function castFloatOrNull($value): ?float
     {
-        return isset($value) ? (float)$value : null;
+        if (!isset($value)) {
+            return null;
+        }
+
+        // Normalizar el valor antes de convertir a float
+        $valueStr = trim((string)$value);
+
+        // Reemplazar coma por punto
+        $valueStr = str_replace(',', '.', $valueStr);
+
+        // Si empieza con punto, anteponer 0
+        if (str_starts_with($valueStr, '.')) {
+            $valueStr = '0' . $valueStr;
+        }
+
+        return (float)$valueStr;
     }
 }

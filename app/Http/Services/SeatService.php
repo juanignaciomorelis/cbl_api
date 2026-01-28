@@ -68,7 +68,7 @@ class SeatService
         $payloadSeat = $this->buildPayloadSeat($seat, $user, $receipt);
 
         $totalPerceptionIva = $receipt->PercepcionIVA > 0 ? ($receipt->PercepcionIVA * $receipt->ImporteTotalBruto) / 100 : 0;
-        $totalIva = round($receipt->ImporteTotalNeto - $receipt->ImporteTotalBruto - $totalPerceptionIva, 2);
+        $totalIva = round($receipt->ImporteTotalBruto - $receipt->ImporteTotalNeto - $totalPerceptionIva, 2);
 
         $totalTax = $receiptTaxes->filter(function ($tax) {
             return !str_contains($tax->Descripcion, self::EXCLUDED_TAX_DESCRIPTION);
@@ -217,12 +217,13 @@ class SeatService
 
             foreach ($details as $detail) {
                 $amountItem = $detail->PrecioUnitario;
+                $quantity = floatval($detail->Cantidad);
 
                 if ($detail->Bonificacion > 0) {
                     $amountItem = $amountItem - (($amountItem * $detail->Bonificacion) / 100);
                 }
 
-                $amountItem *= $detail->Cantidad;
+                $amountItem *= $quantity;
                 $amount += $amountItem;
 
                 if (!empty($detail->conceptModel) && $detail->conceptModel->Tipo != "S") {
@@ -231,8 +232,8 @@ class SeatService
                     if ($detail->conceptModel->Tipo == "P") {
                         if (empty($userConfig) || $userConfig == 1) {
                             $priceMediumWeighted = $this->getWeightedAveragePrice($detail->IDConcepto, $receipt->FechaAlta);
-                            $valueAccordingCurrencyProductORpt = $this->getValueAccordingCurrencyProductORpt($priceMediumWeighted * $detail->Cantidad, $receipt->TipoDeCambio, $receipt->IDMoneda, $detail->conceptModel->IDMoneda, $currencyId);
-                            $itemCMV = !empty($detail->IDMoneda) ? $valueAccordingCurrencyProductORpt : $priceMediumWeighted * $detail->Cantidad;
+                            $valueAccordingCurrencyProductORpt = $this->getValueAccordingCurrencyProductORpt($priceMediumWeighted * $quantity, $receipt->TipoDeCambio, $receipt->IDMoneda, $detail->conceptModel->IDMoneda, $currencyId);
+                            $itemCMV = !empty($detail->IDMoneda) ? $valueAccordingCurrencyProductORpt : $priceMediumWeighted * $quantity;
                         } else {
                             $priceFIFOLIFO = $this->getFIFOLIFOPrice($detail, $receipt->FechaAlta, $user->IDUsuario, $this->getValuationInventory($userConfig));
                             $valueAccordingCurrencyProductORpt = $this->getValueAccordingCurrencyProductORpt($priceFIFOLIFO, $receipt->TipoDeCambio, $receipt->IDMoneda, $detail->conceptModel->IDMoneda, $currencyId);
@@ -241,8 +242,8 @@ class SeatService
                     } elseif ($detail->conceptModel->Tipo == "C") {
                         if (empty($userConfig) || $userConfig == 1) {
                             $priceMediumWeighted = $this->getWeightedAveragePriceCombo($detail->IDConcepto, $receipt->FechaAlta);
-                            $valueAccordingCurrencyProductORpt = $this->getValueAccordingCurrencyProductORpt($priceMediumWeighted * $detail->Cantidad, $receipt->TipoDeCambio, $receipt->IDMoneda, $detail->conceptModel->IDMoneda, $currencyId);
-                            $itemCMV = !empty($detail->IDMoneda) ? $valueAccordingCurrencyProductORpt : $priceMediumWeighted * $detail->Cantidad;
+                            $valueAccordingCurrencyProductORpt = $this->getValueAccordingCurrencyProductORpt($priceMediumWeighted * $quantity, $receipt->TipoDeCambio, $receipt->IDMoneda, $detail->conceptModel->IDMoneda, $currencyId);
+                            $itemCMV = !empty($detail->IDMoneda) ? $valueAccordingCurrencyProductORpt : $priceMediumWeighted * $quantity;
                         } else {
                             $priceFIFOLIFO = $this->getFIFOLIFOPriceCombo($detail, $receipt->FechaAlta, $user->IDUsuario, $this->getValuationInventory($userConfig));
                             $valueAccordingCurrencyProductORpt = $this->getValueAccordingCurrencyProductORpt($priceFIFOLIFO, $receipt->TipoDeCambio, $receipt->IDMoneda, $detail->conceptModel->IDMoneda, $currencyId);
@@ -307,7 +308,7 @@ class SeatService
             return [
                 'errors' => [
                     'code' => 'DOUBLE_ENTRY_ERROR',
-                    'message' => 'Error en la validación de asientos contables',
+                    'message' => 'Factura generada correctamente, pero los asientos contables asociados a este comprobante no pudieron ser guardados ya que no coinciden el Debe y el Haber',
                 ]
             ];
             //throw new ContabiliumException('DOUBLE_ENTRY_ERROR');
@@ -626,7 +627,8 @@ class SeatService
 
     private function calculateSubTotal($detail): float
     {
-        $baseAmount = $detail->PrecioUnitario * $detail->Cantidad;
+        $cantidad = floatval($detail->Cantidad);
+        $baseAmount = $detail->PrecioUnitario * $cantidad;
         return $detail->Bonificacion > 0
             ? $baseAmount - ($baseAmount * $detail->Bonificacion / 100)
             : $baseAmount;

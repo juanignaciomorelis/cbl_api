@@ -46,7 +46,9 @@ class SaleOrderRepository
 
     public function getById($id)
     {
-        return SaleOrder::with(['buyerPerson', 'receipt', 'inventory', 'integration', 'saleOrderDetail'])->findOrFail($id);
+        return SaleOrder::with(['buyerPerson', 'receipt', 'inventory', 'integration', 'saleOrderDetail'])
+            ->lockForUpdate()
+            ->findOrFail($id);
     }
 
     public function create($data)
@@ -78,17 +80,39 @@ class SaleOrderRepository
      */
     public function unlinkOrders(?int $beforeSaleOrderId, ?int $afterSaleOrderId, ?int $receiptId): void
     {
-        if ($this->shouldUnlinkOrders($beforeSaleOrderId, $afterSaleOrderId, $receiptId)) {
-            $saleOrders = SaleOrder::where('IDComprobante', $receiptId)->get();
-            $this->updateSaleOrdersToPending($saleOrders);
+        if (!$this->shouldUnlinkOrders($beforeSaleOrderId, $afterSaleOrderId, $receiptId)) {
+            return;
         }
+
+        DB::transaction(function() use ($receiptId) {
+
+            $saleOrders = SaleOrder::where('IDComprobante', $receiptId)
+                ->lockForUpdate()
+                ->get();
+
+            if ($saleOrders->isEmpty()) {
+                return;
+            }
+
+            $ids = $saleOrders->pluck('IDOrdenVenta')->toArray();
+
+            SaleOrder::query()
+                ->whereIn('IDOrdenVenta', $ids)
+                ->lockForUpdate()
+                ->update([
+                    'IDComprobante' => null,
+                    'Estado' => 'Pendiente'
+                ]);
+        });
     }
 
     public function finalizeSaleOrder(int $userId, int $saleOrderId, int $receiptId): void
     {
         DB::transaction(function () use ($userId, $saleOrderId, $receiptId) {
-            SaleOrder::where('IDOrdenVenta', $saleOrderId)
+            SaleOrder::query()
+                ->where('IDOrdenVenta', $saleOrderId)
                 ->where('IDUsuario', $userId)
+                ->lockForUpdate()
                 ->update([
                     'Estado' => 'Finalizada',
                     'IDComprobante' => $receiptId,
@@ -128,16 +152,5 @@ class SaleOrderRepository
     {
         return !empty($beforeSaleOrderId) && !empty($afterSaleOrderId)
             && !empty($receiptId) && $beforeSaleOrderId !== $afterSaleOrderId;
-    }
-
-    private function updateSaleOrdersToPending($saleOrders): void
-    {
-        DB::transaction(function () use ($saleOrders) {
-            $saleOrders->each(function ($saleOrder) {
-                $saleOrder->IDComprobante = null;
-                $saleOrder->Estado = 'Pendiente';
-                $saleOrder->save();
-            });
-        });
     }
 }

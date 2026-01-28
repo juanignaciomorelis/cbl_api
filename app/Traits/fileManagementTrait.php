@@ -2,8 +2,8 @@
 
 namespace App\Traits;
 
-use Illuminate\Support\Facades\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Request;
 use Illuminate\Support\Str;
 
 /*
@@ -42,21 +42,21 @@ trait fileManagementTrait{
                          : $url . '/fe/TemplateFactura_' . $templateNombre . '.pdf';
 
         $fileUrl = $this->SanitizeUrlApi($fileUrl, $country, 'pdf');
-        
+
         //Crea un archivo temporal para almacenar el PDF ////
         $response = Http::get($fileUrl);
-        
+
         $pdfContent = $response->body();
 
         $tempFile = tempnam(sys_get_temp_dir(), 'pdf_');
-        
+
         file_put_contents($tempFile, $pdfContent);
         /////////////////////////////////////////////////////
-        
+
         return $tempFile;
 
     }
-    
+
     public function sanitizeFileName($name)
     {
         $fileName = Str::upper($name); //todo a mayuscula

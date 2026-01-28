@@ -15,21 +15,22 @@ use App\Enums\AddinsEnum;
 use App\Enums\InvoiceCodeEnum;
 use App\Enums\MoveType;
 use App\Enums\ReceiptTypeEnum;
-use App\Events\InvoiceCreatedEvent;
 use App\Events\InvoiceCreatingEvent;
 use App\Exceptions\ContabiliumException;
 use App\Exports\ReceiptDetailedExport;
 use App\Exports\ReceiptExport;
+use App\Listeners\CreateAutomaticCollection;
+use App\Models\CollectionModel;
 use App\Models\Concept;
 use App\Models\ConfiguracionUsuario;
 use App\Models\Receipt;
 use App\Models\ReceiptDetail;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
-use App\Repositories\Mssql\CollectionRepository;
 use App\Repositories\Mssql\KardexRepository;
 use App\Repositories\Mssql\ReceiptDetailPurchaseImportDetailRepository;
 use App\Repositories\Mssql\ReceiptRepository;
+use App\Repositories\Mssql\SaleOrderRepository;
 use App\Repositories\Mssql\SeatRepository;
 use App\Repositories\Mssql\UserConfigRepository;
 use App\Repositories\Mssql\UsuarioAddinRepository;
@@ -53,14 +54,16 @@ class ReceiptService extends Service
 {
 
     public function __construct(
-        private readonly ReceiptRepository        $receiptRepository,
-        private readonly UserConfigRepository     $userConfigRepository,
-        private readonly SaleOrderService         $saleOrderService,
-        private readonly SeatService              $seatService,
-        private readonly InvoiceService           $invoiceService,
-        private readonly KardexRepository         $kardexRepository,
-        private readonly ReceiptValidationService $receiptValidationService,
-        private readonly SeatRepository           $seatRepository,
+        private readonly ReceiptRepository         $receiptRepository,
+        private readonly UserConfigRepository      $userConfigRepository,
+        private readonly SaleOrderService          $saleOrderService,
+        private readonly SeatService               $seatService,
+        private readonly InvoiceService            $invoiceService,
+        private readonly KardexRepository          $kardexRepository,
+        private readonly ReceiptValidationService  $receiptValidationService,
+        private readonly SeatRepository            $seatRepository,
+        private readonly CreateAutomaticCollection $automaticCollection,
+        private readonly SaleOrderRepository       $salesOrderRepository
     )
     {
         parent::__construct();
@@ -117,19 +120,24 @@ class ReceiptService extends Service
     ): array
     {
         $receipt = $invoiceDTO->getReceipt();
-        $isNew = empty($invoiceDTO->getReceipt());
+        $isNew = empty($receipt);
         $errors = [];
         $this->dispatchInvoiceCreatingEvent($invoiceDTO, $user->IDUsuario, $receipt, $budgetId, $isNew);
-
         $stockService = StockServiceFactory::handle(SaleStockServiceFactory::class);
-        $receipt = $this->handleReceiptTransaction(
-            fn(&$stockModified) => $this->processReceiptTransaction(
-                $invoiceDTO, $user, $user->Email, $country, $isMultiCurrency, $planEndDate, $isNew, $receipt, $stockService, $stockModified
-            ),
+
+        // Todas las operaciones críticas están dentro de la transacción
+        list($receipt, $seat) = $this->handleReceiptTransaction(
+            function (&$stockModified) use ($invoiceDTO, $user, $country, $isMultiCurrency, $planEndDate, $isNew, &$receipt, $stockService) {
+                list($receipt, $collection) = $this->processReceiptTransaction(
+                    $invoiceDTO, $user, $user->Email, $country, $isMultiCurrency, $planEndDate, $isNew, $receipt, $stockService, $stockModified
+                );
+
+                $seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt, $collection);
+
+                return [$receipt, $seat];
+            },
             fn($stockModified) => $this->rollbackStockIfModified($stockModified, $stockService, $user, $receipt)
         );
-
-        $seat = $this->addOrUpdateSaleAndCollections($invoiceDTO, $user, $receipt);
 
         if ($invoiceDTO->getIssue() && $invoiceDTO->getMode()->equals('E')) {
             return $this->validateAndProcessReceipt($invoiceDTO, $receipt, $errors, $seat);
@@ -435,26 +443,26 @@ class ReceiptService extends Service
         ?Receipt            &$invoice,
                             $stockService,
         bool                &$stockModified
-    ): Receipt
+    ): array
     {
         $this->updateSalesOrderReservations($stockService, $user, $invoiceDTO->getSaleOrderId(), 'Guardar. EsNuevo:' . ($isNew ? 'S' : 'N'));
 
         $receipt = $this->processReceipt($invoice, $invoiceDTO, $planEndDate, $user);
         $invoice = $receipt->refresh();
-
-        event(new InvoiceCreatedEvent(
+        $collection = $this->automaticCollection->handle(
             $invoice,
             $user,
             $email,
             $country,
             $isMultiCurrency,
-            $invoiceDTO->getSalesCondition(),
-            $invoiceDTO->getChannelEnum()
-        ));
+            $invoiceDTO,
+        );
 
+        if ($receipt->IDOrdenVenta) {
+            $this->salesOrderRepository->finalizeSaleOrder($user->IDUsuario, $receipt->IDOrdenVenta, $receipt->IDComprobante);
+        }
         $this->handleStockModification($isNew, $stockService, $user, $invoiceDTO, $invoice, $stockModified);
-
-        return $invoice;
+        return [$invoice, $collection];
     }
 
     private function handleStockModification(
@@ -484,13 +492,13 @@ class ReceiptService extends Service
      * @throws ContabiliumException
      * @throws Throwable
      */
-    private function addOrUpdateSaleAndCollections(InvoiceDTOInterface $invoiceDTO, Usuario $user, Receipt $receipt): ?array
+    private function addOrUpdateSaleAndCollections(InvoiceDTOInterface $invoiceDTO, Usuario $user, Receipt $receipt, ?CollectionModel $collectionModel): ?array
     {
-        $response[] = $this->seatService->addOrUpdateSaleEntry($user, $receipt);
-
+        //$response[] = $this->seatService->addOrUpdateSaleEntry($user, $receipt);
+        $response = [];
         if (($invoiceDTO->getSalesCondition()?->CobranzaAutomatica ?? false) && $invoiceDTO->getChannelEnum()->notEquals('posoffline')) {
-            $collection = resolve(CollectionRepository::class)->getCollectionByReceiptId($receipt->IDComprobante);
-            $response[] = $this->seatService->addCollectionEntryUnified($user, $collection, ReceiptTypeEnum::isCreditNote($receipt->Tipo));
+            //$collection = resolve(CollectionRepository::class)->getCollectionByReceiptId($receipt->IDComprobante);
+            $response[] = $this->seatService->addCollectionEntryUnified($user, $collectionModel, ReceiptTypeEnum::isCreditNote($receipt->Tipo));
         }
 
         return $response;

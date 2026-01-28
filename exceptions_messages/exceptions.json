@@ -139,6 +139,7 @@
     "USER_IN_ERROR": "The field doesn't have an accepted value",
     "CUIT_LENGTH_ERROR": "The CUIT has an incorrect length",
     "USER_DIGITS_ERROR": "The field doesn't have a correct length",
+    "USER_FORMAT_ERROR": "The format is invalid",
     "USER_EMAIL_EXIST": "The email entered already exists",
     "USER_CUIT_EXIST": "The cuit entered already exists",
     "USER_COMPANY_LIMIT": "You have exceeded the maximum number of companies allowed. If you would like more information, please contact us at (11) 5263-2062.",
@@ -159,6 +160,9 @@
     "USER_INTEGER_ERROR": "The cuit parameter must be numerical.",
     "USER_EXPIRED_PLAN": "The plan is expired",
     "USER_ADDIN_NOT_EXIST": "The addin doesn't exist",
+    "INVALID_CHILE_RUT": "The RUT is invalid",
+    "INVALID_URUGUAY_CI": "The CI is invalid",
+    "INVALID_PASSWORD": "The password is incorrect",
     "USER_NOT_ALLOWED": "The user is not allowed to access this resource",
     "USER_PLAN_NOT_ALLOWED": "The user plan is not allowed to access this resource",
     "SALES_VS_BUYS_ERROR": "Error getting sales vs buys comparison",
@@ -170,6 +174,8 @@
     "PENDING_BILLS_ERROR": "Error getting pending bills",
     "LAST_UPDATE_ERROR": "Error getting last dashboard update",
     "VAT_POSITION_ERROR": "Error getting VAT position",
+    "DASHBOARD_CONFIG_SAVE_NOT_ALLOWED": "Only Pro plan or higher can save dashboard configuration",
+    "DASHBOARD_WIDGET_NOT_ALLOWED": "Widget not allowed for your plan",
     "DASHBOARD_NOT_AVAILABLE": "The dashboard is currently being processed and is not available. Please try again later.",
     "NO_CONCEPTS_TO_DELETE_OR_INACTIVATE": "There are no concepts to delete or inactivate",
     "CONCEPT_PARAM_INT": "The concept ID must be an integer.",
@@ -185,6 +191,7 @@
     "ELECTRONIC_RECEIPT_MISSING": "The associated receipt is NOT electronically issued.",
     "CANNOT_DELETE_COLLECTION_WITH_PAYMENT_METHOD": "It cannot be deleted because it contains collections from accounts used as payment methods.",
     "CANNOT_DELETE_COLLECTION_WITH_ARCHAEO_DATE": "The collection cannot be eliminated since it has been reconciled.",
-    "CANNOT_DELETE_RECEIPT_WITH_MULTIPLE_COLLECTIONS": "It cannot be deleted because it has more than one associated collection."
+    "CANNOT_DELETE_RECEIPT_WITH_MULTIPLE_COLLECTIONS": "It cannot be deleted because it has more than one associated collection.",
+    "BOX_ACCOUNT_NOT_CREATED": "No se encuentra creada la cuenta contable del banco. Revise la configuración de la entidad desde el Tesorería -> Bancos"
 }
 

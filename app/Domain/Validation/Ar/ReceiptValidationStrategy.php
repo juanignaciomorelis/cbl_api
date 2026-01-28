@@ -17,6 +17,7 @@ use App\Repositories\Mssql\InventariosRepository;
 use App\Repositories\Mssql\ReceiptRepository;
 use App\Repositories\Mssql\UserConfigRepository;
 use App\Repositories\Mssql\UserRepository;
+use App\Rules\ExistsBatch;
 use App\Rules\Receipt\CheckCollectionAmount;
 use App\Rules\Receipt\CheckReceiptAttributesRule;
 use App\Rules\Receipt\CreditNoteRule;
@@ -27,7 +28,7 @@ use App\Rules\Receipt\ExportInvoiceVatRule;
 use App\Rules\Receipt\HasEnabledInventory;
 use App\Rules\Receipt\HasEnabledSalePoint;
 use App\Rules\Receipt\NoCreditNoteAssociated;
-use App\Rules\Receipt\NotAnotherSellerRule;
+use App\Rules\Receipt\NotParentConceptBatch;
 use App\Rules\Receipt\ReceiptTypeAndModeValidatorRule;
 use App\Rules\Receipt\ReceiptValidationRule;
 use App\Rules\Receipt\ValidAdditionalUserRule;
@@ -152,7 +153,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'integer',
                 'min:1',
                 'bail',
-                $this->createExistsRule('Presupuestos', 'IDPresupuesto', ['IDUsuario' => $this->user->IDUsuario])
+                $this->createExistsRule('Presupuestos', 'IDPresupuesto', ['IDUsuario' => $this->user->IDUsuario, 'Estado' => 'A'])
             ],
             'sellerId' => $this->getSellerIdRule(),
             'issue' => ['nullable', 'boolean'],
@@ -170,8 +171,24 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 'id' => $data['id'] ?? null,
                 'channel' => $data['channel'] ?? ChannelEnum::POS_WEB->value,
                 'inventoryId' => $data['inventoryId'] ?? null,
+                'saleOrderId' => $data['saleOrderId'] ?? null
             ];
             $rules = array_merge($rules, $this->receiptDetailValidation->getRules($dataItems));
+
+            $itemRules = $rules['items'] ?? ['array'];
+            if (!is_array($itemRules)) {
+                $itemRules = [$itemRules];
+            }
+
+            $rules['items'] = array_merge($itemRules, [
+                new ExistsBatch('Conceptos', 'IDConcepto', ['Estado' => 'A', 'IDUsuario' => $this->user->IDUsuario], 'conceptId'),
+                new NotParentConceptBatch,
+                new ExistsBatch('Categorias', 'IDCategoria', ['IDUsuario' => $this->user->IDUsuario], 'categoryId'),
+                new ExistsBatch('Monedas', 'IDMoneda', ['IDUsuario' => $this->user->IDUsuario, 'Activa' => 1], 'currencyId'),
+                new ExistsBatch('Inventarios', 'IDInventario', ['Activo' => 1], 'inventoryId'),
+                new ExistsBatch('Abonos', 'IDAbono', ['IDUsuario' => $this->user->IDUsuario], 'subscriptionId'),
+                new ExistsBatch('PlanDeCuentas', 'IDPlanDeCuenta', ['IDUsuario' => $this->user->IDUsuario], 'accountPlanId'),
+            ]);
         }
 
         if (!empty($data['taxes']) && ReceiptTypeEnum::isTypeOfExport($data['typeReceipt'])) {
@@ -420,6 +437,11 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
      */
     public function passedValidation(FormRequest $request): void
     {
+        // Construir el payload DESPUÉS de las validaciones
+        if ($this->invoiceDTO instanceof \App\Domain\DTO\Ar\Invoice\InvoiceDTO) {
+            $this->invoiceDTO->buildPayload();
+        }
+
         if ($this->invoiceDTO->getTotal() <= 0) {
             $validator = Validator::make(
                 ['total' => $this->invoiceDTO->getTotal()],
@@ -456,6 +478,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
                 : strtoupper($request->input('mode')),
             'exchangeRate' => is_string($request->input('exchangeRate')) ? (float)$request->input('exchangeRate') : $request->input('exchangeRate'),
             'fceMiPYME' => $request->input('fceMiPYME', false),
+            'channel' => $request->input('channel') ?? ChannelEnum::POS_WEB->value,
         ];
     }
 
@@ -497,7 +520,7 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             $rule = [
                 ...$rule,
                 $this->createExistsRule('OrdenVenta', 'IDOrdenVenta', [
-                    'IDUsuario' => $this->user->IDUsuario,
+                    //'IDUsuario' => $this->user->IDUsuario,
                     'IDInventario' => $data['inventoryId'] ?? null,
                     //'IDPersonaComprador' => $data['personId'],
                     'Estado' => 'Pendiente'
@@ -510,18 +533,13 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
 
     private function getSellerIdRule(): array
     {
-        $rule = [
+        return  [
             'nullable',
             'integer',
             'min:1',
             'bail',
-            new ValidAdditionalUserRule($this->user->IDUsuario),
+            new ValidAdditionalUserRule($this->user->IDUsuario, $this->data['id']  ?? null),
         ];
-
-        if (JWTAuth::isAditional()) {
-            $rule[] = new NotAnotherSellerRule;
-        }
-        return $rule;
     }
 
     private function getIdRule(): ?string
@@ -683,14 +701,8 @@ class ReceiptValidationStrategy implements ReceiptValidationInterface
             'integer',
             'bail',
             $this->createExistsRule('Inventarios', 'IDInventario', ['IDUsuario' => $this->user->IDUsuario, 'Activo' => 1]),
+            new ValidInventory($this->user, $this->data['id'] ?? null, $this->data['items'] ?? [], $this->data['channel'] ?? null, $this->data['typeReceipt'] ?? null, !empty($this->data['saleOrderId'])),
         ];
-
-        if (empty($this->data['inventoryId'] ?? null)) {
-            return [
-                ...$rule,
-                new ValidInventory($this->user, $this->data['id'] ?? null, $this->data['items'] ?? [], $this->data['channel'] ?? null, $this->data['typeReceipt'] ?? null),
-            ];
-        }
 
         if (JWTAuth::isAditional()) {
             return [

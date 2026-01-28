@@ -8,18 +8,34 @@ class UserConfigRepository
 {
     public static function getStockDecimalCount(): int
     {
-        return (int)ConfiguracionUsuario::where('Nombre', 'CantidadDecimalesStock')
-            ->value('Valor');
+        $value = ConfiguracionUsuario::where('Nombre', 'CantidadDecimalesStock')->value('Valor');
+
+        if ($value !== null && $value !== '') {
+            return (int)$value;
+        }
+
+        return 2;
     }
 
     public function getInventoryValuation(): ?ConfiguracionUsuario
     {
-        return ConfiguracionUsuario::where('Nombre', 'ValuacionInventario')->first();
+        $config = ConfiguracionUsuario::where('Nombre', 'ValuacionInventario')->first();
+
+        if ($config !== null) {
+            return $config;
+        }
+
+        return null;
     }
 
     public static function getQuantityDecimals(): int
     {
         $value = ConfiguracionUsuario::where('Nombre', 'CantidadDecimalesImporte')->value('Valor');
-        return $value ?: 2;
+
+        if ($value !== null && $value !== '') {
+            return (int)$value;
+        }
+
+        return 2;
     }
 }

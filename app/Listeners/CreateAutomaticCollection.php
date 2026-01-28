@@ -2,18 +2,21 @@
 
 namespace App\Listeners;
 
+use App\Domain\DTO\InvoiceDTOInterface;
 use App\Domain\Strategy\CollectionStrategyFactory;
+use App\Enums\ChannelEnum;
 use App\Enums\ReceiptTypeEnum;
-use App\Events\InvoiceCreatedEvent;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ValidationErrorProcessingException;
 use App\Http\Services\CollectionService;
+use App\Models\CollectionModel;
 use App\Models\Receipt;
+use App\Models\SaleCondition;
+use App\Models\Usuario;
 use App\Repositories\Mssql\CajasRepository;
 use App\Repositories\Mssql\CollectionDetailRepository;
 use App\Repositories\Mssql\CollectionRepository;
 use App\Repositories\Mssql\ReceiptRepository;
-use Mockery\Exception;
 
 class CreateAutomaticCollection
 {
@@ -37,61 +40,77 @@ class CreateAutomaticCollection
      * @throws \Throwable
      * @throws ContabiliumException
      */
-    public function handle(InvoiceCreatedEvent $event): void
+    public function handle(
+        ?Receipt $invoice,
+        Usuario $user,
+        $email,
+        $country,
+        $isMultiCurrency,
+        InvoiceDTOInterface $invoiceDTO
+    ): ?CollectionModel
     {
-        if ($this->shouldProcessEvent($event)) {
-            return;
+        if ($this->shouldProcessEvent($invoiceDTO->getSalesCondition(), $invoiceDTO->getChannelEnum())) {
+            return null;
         }
 
-        [$collectionId, $isCollectionOK] = $this->checkCollections($event);
+        if (empty($invoice)) {
+            return null;
+        }
+
+        [$collectionId, $isCollectionOK] = $this->checkCollections($user, $invoice);
 
         if ($this->collectionRepository->reconciledCollection($this->boxRepository, $collectionId) && !$isCollectionOK) {
-            return;
+            return null;
         }
 
-        if ($this->isValidSalesCondition($event, $event->saleCondition)) {
-
-            $collectionDto = CollectionStrategyFactory::create(
-                $event->user,
-                $event->email,
-                $event->country,
-                $event->isMultiCurrency,
-                $collectionId,
-                $this->buildPayload($event->receipt),
-            );
-            $collectionDto->setDefaultCurrencyId($event->user->monedas()->where('PorDefecto', true)->value('IDMoneda'));
-
-            $this->collectionService->registerCollection($event->user, $event->receipt, $collectionDto, $collectionId);
+        if (!$this->isValidSalesCondition($invoice, $invoiceDTO->getSalesCondition())) {
+            return null;
         }
+
+        $collectionDto = CollectionStrategyFactory::create(
+            $user,
+            $email,
+            $country,
+            $isMultiCurrency,
+            $collectionId,
+            $this->buildPayload($invoice),
+        );
+        $collectionDto->setDefaultCurrencyId($user->monedas()->where('PorDefecto', true)->value('IDMoneda'));
+
+        return $this->collectionService->registerCollection($user, $invoice, $collectionDto, $collectionId);
     }
 
-    private function isValidSalesCondition(InvoiceCreatedEvent $event, $salesCondition): bool
+    private function isValidSalesCondition(?Receipt $receipt, $salesCondition): bool
     {
         if (empty($salesCondition)) {
             return false;
         }
 
-        if (empty($event->receipt)) {
+        if (empty($receipt)) {
             return false;
         }
 
         return !empty($salesCondition->IDBanco) ||
-            (!empty($salesCondition->IDCaja) && !$this->boxRepository->validateArcheoDate($event->receipt->FechaComprobante, $salesCondition->IDCaja));
+            (!empty($salesCondition->IDCaja) && !$this->boxRepository->validateArcheoDate($receipt->FechaComprobante, $salesCondition->IDCaja));
     }
 
-    private function shouldProcessEvent(InvoiceCreatedEvent $event): bool
+    private function shouldProcessEvent(?SaleCondition $saleCondition, ChannelEnum $channel): bool
     {
-        return !($event->saleCondition?->CobranzaAutomatica ?? false) && $event->channel->equals('posoffline');
+        return !($saleCondition?->CobranzaAutomatica ?? false) && $channel->equals('posoffline');
     }
 
-    private function checkCollections(InvoiceCreatedEvent $event): array
+    private function checkCollections(Usuario $user, ?Receipt $receipt): array
     {
         $collectionId = null;
         $isCollectionOK = true;
 
-        if ($this->hasAssociatedCharges($event->receipt->IDComprobante)) {
-            $isCollectionOK = $this->handleAssociatedCharges($event->user->IDUsuario, $event->receipt->IDComprobante);
-            $collectionId = $isCollectionOK ? 0 : $this->getUniqueCollectionIdIfExists($event->user->IDUsuario, $event->receipt->IDComprobante);
+        if (empty($receipt)) {
+            return [$collectionId, $isCollectionOK];
+        }
+
+        if ($this->hasAssociatedCharges($receipt->IDComprobante)) {
+            $isCollectionOK = $this->handleAssociatedCharges($user->IDUsuario, $receipt->IDComprobante);
+            $collectionId = $isCollectionOK ? 0 : $this->getUniqueCollectionIdIfExists($user->IDUsuario, $receipt->IDComprobante);
         }
 
         return [$collectionId, $isCollectionOK];

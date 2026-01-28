@@ -127,6 +127,11 @@ return [
             'dsn' => env('MONGODB_CONNECTION_STRING'),
             'database' => 'limitations'
         ],
+        'dashboard' => [
+            'driver' => 'mongodb',
+            'dsn' => env('MONGODB_CONNECTION_STRING'),
+            'database' => 'dashboard'
+        ],
 
 
         //BASE DE DATOS PARA CHILE

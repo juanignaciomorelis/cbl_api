@@ -43,6 +43,7 @@ class SalesVsBuysRequest extends FormRequest
     {
         return [
             'reportCurrency' => 'sometimes|string|in:ARS,USD,EUR',
+            'period' => 'sometimes|string|in:lastWeek,currentMonth,last3Months,last6Months,currentYear',
         ];
     }
 
@@ -53,6 +54,7 @@ class SalesVsBuysRequest extends FormRequest
     {
         return [
             'reportCurrency.in' => 'La moneda de reporte debe ser ARS, USD o EUR',
+            'period.in' => 'El período debe ser uno de: lastWeek, currentMonth, last3Months, last6Months, currentYear',
         ];
     }
 
@@ -63,6 +65,7 @@ class SalesVsBuysRequest extends FormRequest
     {
         $this->merge([
             'reportCurrency' => $this->input('reportCurrency', 'ARS'),
+            'period' => $this->input('period', 'last6Months'),
         ]);
     }
 }
