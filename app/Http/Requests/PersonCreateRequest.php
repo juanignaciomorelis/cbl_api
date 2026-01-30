@@ -48,6 +48,9 @@ class PersonCreateRequest extends FormRequest
                 break;
         }
         
+        // Obtener tipos de documento permitidos según el país, por defecto Argentina
+        $documentTypes = config("user.documentType.{$country}") ?? config('user.documentType.ar');
+        
         // Reglas base comunes
         $rules = [
             'socialReason' => 'required|string|max:200',
@@ -62,7 +65,7 @@ class PersonCreateRequest extends FormRequest
             'floor' => 'nullable|string|max:10',
             'postalCode' => 'nullable|string|max:10',
             'phone' => 'nullable|string|max:50',
-            'documentType' => 'required|string|max:20',
+            'documentType' => [Rule::in($documentTypes), 'required', 'string', 'max:20'],
             'fantasyName' => 'nullable|string|max:200',
             'code' => 'nullable|string|max:50',
             'observations' => 'nullable|string',
