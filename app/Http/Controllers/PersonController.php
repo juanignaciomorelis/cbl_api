@@ -92,6 +92,12 @@ class PersonController extends Controller
             data: $personData
         );
 
-        return (new PersonResource($person))->response()->setStatusCode(201);
+        $response = [
+            'personId' => $person->IDPersona,
+            'socialReason' => $person->RazonSocial,
+            'fantasyName' => $person->NombreFantansia
+        ]
+
+        return response()->json($response, 201);
     }
 }
