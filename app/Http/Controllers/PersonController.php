@@ -95,7 +95,8 @@ class PersonController extends Controller
         $response = [
             'personId' => $person->IDPersona,
             'socialReason' => $person->RazonSocial,
-            'fantasyName' => $person->NombreFantansia
+            'fantasyName' => $person->NombreFantansia,
+            "identificacionNumber" => $person->NroDocumento,
         ];
 
         return response()->json($response, 201);
