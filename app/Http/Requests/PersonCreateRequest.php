@@ -1,0 +1,132 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Exceptions\ContabiliumException;
+use App\Exceptions\ContabiliumValidatorException;
+use App\Models\City;
+use App\Models\Province;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Contracts\Validation\Validator;
+use Illuminate\Validation\Rule;
+use App\Traits\CuitTrait;
+use App\Providers\Addons\Facades\JWTAuth;
+
+class PersonCreateRequest extends FormRequest
+{
+    use CuitTrait;
+    
+    public function authorize()
+    {
+        return true; // La autorización se maneja con el middleware auth
+    }
+
+    protected function failedAuthorization()
+    {
+        throw new ContabiliumException('UNAUTHORIZED');
+    }
+
+    public function rules()
+    {
+        $country = JWTAuth::country() ?? $this->input('countryId');
+        
+        // Reglas específicas para CUIT/RUT/CI según país
+        $documentRules = '';
+        switch ($country) {
+            case 'cl':
+                $documentRules = 'required|digits_between:7,10';
+                break;
+            case 'uy':
+            case 'Uruguay':
+                $documentRules = 'required|digits_between:8,12';
+                break;
+            case 'py':
+                $documentRules = 'required|digits_between:8,9';
+                break;
+            default:
+                $documentRules = 'required|integer|digits:11';
+                break;
+        }
+        
+        // Reglas base comunes
+        $rules = [
+            'socialReason' => 'required|string|max:200',
+            'documentNumber' => $documentRules,
+            'ivaCondition' => [Rule::in(config('user.taxCategory')), 'required', 'string', 'max:5'],
+            'personality' => [Rule::in(config('user.personality')), 'required', 'string', 'max:1'],
+            'email' => 'required|string|email|max:128',
+            'type' => [Rule::in(['C', 'P']), 'required', 'string', 'max:1'],
+            'provinceId' => 'required|integer',
+            'cityId' => 'required|integer',
+            'address' => 'required|string|max:100',
+            'floor' => 'nullable|string|max:10',
+            'postalCode' => 'nullable|string|max:10',
+            'phone' => 'nullable|string|max:50',
+            'documentType' => 'nullable|string|max:20',
+            'fantasyName' => 'nullable|string|max:200',
+            'code' => 'nullable|string|max:50',
+            'observations' => 'nullable|string',
+            'priceListId' => 'nullable|integer',
+            'countryId' => 'nullable|integer',
+            'tags' => 'nullable|array',
+        ];
+        
+        return $rules;
+    }
+
+    public function passedValidation()
+    {
+        // Get country from JWT or request
+        $country = JWTAuth::country() ?? $this->input('countryId');
+        $countryDb = $country;
+        $documentNumber = $this->input('documentNumber');
+        $provinceId = $this->input('provinceId');
+        $cityId = $this->input('cityId');
+        
+        // Validate document based on country
+        if ($country === 'cl') {
+            // Chile: Validate RUT
+            if (!$this->chileRutValidation($documentNumber)) {
+                throw new ContabiliumException('INVALID_CHILE_RUT');
+            }
+        } elseif ($country === 'uy' || $country === 'Uruguay') {
+            // Uruguay: Validate CI
+            if (!$this->uruguayCiValidation($documentNumber)) {
+                throw new ContabiliumException('INVALID_URUGUAY_CI');
+            }
+        } elseif ($country === 'py') {
+            // Paraguay: Validate RUC
+            if (!$this->paraguayRucValidation($documentNumber)) {
+                throw new ContabiliumException('CUIT_LENGTH_ERROR');
+            }
+        } else {
+            // Other countries: Validate CUIT
+            if (!$this->cuitValidation($documentNumber)) {
+                throw new ContabiliumException('CUIT_LENGTH_ERROR');
+            }
+        }
+
+        // Validar que la provincia exista
+        $province = Province::on($countryDb)->where('IDProvincia', $provinceId)->first();
+        if (!$province) {
+            throw new ContabiliumException('USER_STATE_NOT_EXIST');
+        }
+
+        // Validar que la ciudad exista
+        $city = City::on($countryDb)->where('IDCiudad', $cityId)->first();
+        if (!$city) {
+            throw new ContabiliumException('USER_CITY_NOT_EXIST');
+        }
+
+        // Validar que la ciudad pertenezca a la provincia
+        if ($city->IDProvincia != $provinceId) {
+            throw new ContabiliumException('USER_CITYANDSTATE_NOT_MATCH');
+        }
+    }
+
+    public function failedValidation(Validator $validator)
+    {
+        throw new ContabiliumValidatorException($validator);
+    }
+}
+
