@@ -62,7 +62,7 @@ class PersonCreateRequest extends FormRequest
             'floor' => 'nullable|string|max:10',
             'postalCode' => 'nullable|string|max:10',
             'phone' => 'nullable|string|max:50',
-            'documentType' => 'nullable|string|max:20',
+            'documentType' => 'required|string|max:20',
             'fantasyName' => 'nullable|string|max:200',
             'code' => 'nullable|string|max:50',
             'observations' => 'nullable|string',
