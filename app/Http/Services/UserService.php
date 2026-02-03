@@ -43,6 +43,7 @@ use App\Repositories\Mssql\UsuarioEmpresaRepository;
 use App\Repositories\Mssql\UsuariosAdicionalesRepository;
 use App\Repositories\Mssql\UsuariosConfirmacionRepository;
 use App\Repositories\Mssql\UsuariosRepository;
+use Exception;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
@@ -356,7 +357,7 @@ class UserService
 
                 return $user;
             });
-        } catch(\Exception $e) {
+        } catch(Exception $e) {
             return ['code'=>'database_error','message'=> 'Error creating user in database'];
         }
 
@@ -605,54 +606,86 @@ class UserService
         return $permissions;
     }
 
-    public function getAdditionalUsers($userId, $isAdditional, $additionalId, $country, array $params)
+    public function getAdditionalUsers(Usuario $user, $isAdditional, $additionalId, $country, array $params)
     {
         try{
             $limit = isset($params['limit']) ? $params['limit']:null;
             $force = isset($params['force']) ? $params['force']:null;
 
-            $columns = ['IDUsuarioAdicional AS idUserAdditional', 'Email AS email', 'Tipo as type', 'Activo as active'];
+            $columns = [
+                'UsuariosAdicionales.IDUsuarioAdicional AS idUserAdditional',
+                'UsuariosAdicionales.Email AS email',
+                'UsuariosAdicionales.Tipo as type',
+                'UsuariosAdicionales.Activo as active'
+            ];
 
-            //Consulta lazy loading: No consume recursos hasta no ejecutarse (get, first, find)
-            $additionalUsers = UsuariosAdicionales::on($country)->select($columns)
-                    ->where('IDUsuario', $userId)
-                    ->where('Activo', true)
-                    ->orderBy('Email');
+            // Determinar si es empresa padre (tiene hijos), empresa hija (tiene IDUsuarioPadre), o usuario admin
+            $isParentCompany = Usuario::on($country)->where('IDUsuarioPadre', $user->IDUsuario)->exists();
+            $isChildCompany = !empty($user->IDUsuarioPadre);
+            $isAdmin = !$isAdditional; // Usuario principal (no adicional) es admin
+
+            // Si es empresa padre, hija o admin: listar todos sin filtro de roles/permisos
+            $skipRoleFilter = $isParentCompany || $isChildCompany || $isAdmin;
+
+            // Condición para filtrar por tipo, rol y formulario (solo si no se omite el filtro)
+            $typeCondition = function ($query) use ($skipRoleFilter) {
+                if ($skipRoleFilter) {
+                    // Sin filtro de roles/permisos - todos los usuarios activos
+                    $query->whereIn('UsuariosAdicionales.Tipo', ['A', 'B', 'C', 'T']);
+                } else {
+                    $query->whereIn('UsuariosAdicionales.Tipo', ['A', 'T'])
+                        ->orWhere(function ($q) {
+                            $q->where('UsuariosAdicionales.Tipo', 'B')
+                                ->where('r.Nombre', 'Clientes y ventas');
+                        })
+                        ->orWhere(function ($q) {
+                            $q->where('UsuariosAdicionales.Tipo', 'C')
+                                ->where('f.Nombre', 'presupuestose');
+                        });
+                }
+            };
+
+            // Solo usuarios adicionales propios de la empresa actual (hija o padre)
+            $ownAdditionalUsers = UsuariosAdicionales::on($country)->select($columns)
+                ->leftJoin('RolesUsuariosAdicionales as rua', 'rua.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
+                ->leftJoin('Roles as r', 'r.IDRol', '=', 'rua.IDRol')
+                ->leftJoin('RolesPersonalizadosUsuariosAdicionales as rp', 'rp.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
+                ->leftJoin('Formularios as f', 'f.IDFormulario', '=', 'rp.IDFormulario')
+                ->where('UsuariosAdicionales.IDUsuario', $user->IDUsuario)
+                ->where('UsuariosAdicionales.Activo', true)
+                ->where($typeCondition)
+                ->distinct();
+
+            // Si es empresa hija, agregar usuarios del padre con acceso explícito
+            if ($isChildCompany) {
+                $parentAdditionalUsers = UsuariosAdicionales::on($country)->select($columns)
+                    ->join('UsuariosEmpresa', 'UsuariosAdicionales.IDUsuarioAdicional', '=', 'UsuariosEmpresa.IDUsuarioAdicional')
+                    ->leftJoin('RolesUsuariosAdicionales as rua', 'rua.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
+                    ->leftJoin('Roles as r', 'r.IDRol', '=', 'rua.IDRol')
+                    ->leftJoin('RolesPersonalizadosUsuariosAdicionales as rp', 'rp.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
+                    ->leftJoin('Formularios as f', 'f.IDFormulario', '=', 'rp.IDFormulario')
+                    ->where('UsuariosAdicionales.IDUsuario', $user->IDUsuarioPadre)
+                    ->where('UsuariosEmpresa.IDUsuario', $user->IDUsuario)
+                    ->where('UsuariosAdicionales.Activo', true)
+                    ->where($typeCondition)
+                    ->distinct();
+
+                $additionalUsers = $ownAdditionalUsers->union($parentAdditionalUsers)->orderBy('email');
+            } else {
+                $additionalUsers = $ownAdditionalUsers->orderBy('email');
+            }
 
             if($isAdditional && !$force) {
-
                 $additionalUser = UsuariosAdicionales::on($country)->select($columns)
-                        ->where('IDUsuarioAdicional', $additionalId)
-                        ->first();
+                    ->where('IDUsuarioAdicional', $additionalId)
+                    ->first();
 
-                if($additionalUser->type == 'A')
+                if($additionalUser && $additionalUser->type == 'A')
                     $result = $additionalUsers->get();
                 else
                     $result = $additionalUser;
-
             } else {
                 $result = $additionalUsers->get();
-            }
-
-            //Se agrega un parametro para traer los usuarios adicionales en las empresas hijas que tengan permisos
-            if (!$isAdditional || $additionalUser->type == 'A') {
-                $companies = UsuariosEmpresa::on($country)
-                    ->where('IDUsuario', $userId)
-                    ->select('IDUsuarioAdicional')
-                    ->pluck('IDUsuarioAdicional');
-
-                $additionalUsers = UsuariosAdicionales::on($country)->select($columns)
-                    ->whereIn('IDUsuarioAdicional', $companies)
-                    ->where('Activo', true)
-                    ->orderBy('Email')
-                    ->get();
-
-                $result = !$result->isEmpty() ?
-                    collect(...[$result, $additionalUsers])
-                        ->unique('idUserAdditional')
-                        ->sortBy('email')
-                        ->values()
-                    : $additionalUsers;
             }
 
             return !$limit ? $result : collect($result)->paginate($limit);
