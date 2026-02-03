@@ -16,6 +16,7 @@ use App\Models\RolesUsuariosAdicionales;
 use App\Models\TokenV2;
 use App\Models\Usuario;
 use App\Models\UsuariosAdicionales;
+use App\Models\UsuariosEmpresa;
 use App\Models\UsuarioView;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mongo\LimitationsMongoRepository;
@@ -782,6 +783,7 @@ class UserService
 
             $limitations = new LimitationsMongoRepository($currentUser->IDUsuario, $payload->country);
             $limitations->addLimitationUsage('cuits', $payload->planId, 1, false, true);
+            $limitations->createUserLimitation($payload->planId, $user->IDUsuario);
 
             $categoriesRepository = new CategoriesRepository($user->IDUsuario, $payload->country);
             $categoriesRepository->createInitial();
