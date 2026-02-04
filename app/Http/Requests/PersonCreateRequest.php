@@ -29,22 +29,24 @@ class PersonCreateRequest extends FormRequest
     public function rules()
     {
         $country = JWTAuth::country() ?? $this->input('countryId');
-        
-        // Reglas específicas para CUIT/RUT/CI según país
-        $documentRules = '';
+        $documentType = $this->input('documentType');
+        $documentRequired = $documentType === 'DNI';
+
+        // Reglas específicas para CUIT/RUT/CI según país (documentNumber solo requerido si documentType es DNI)
+        $documentRules = $documentRequired ? 'required|' : 'nullable|';
         switch ($country) {
             case 'cl':
-                $documentRules = 'required|digits_between:7,10';
+                $documentRules .= 'digits_between:7,10';
                 break;
             case 'uy':
             case 'Uruguay':
-                $documentRules = 'required|digits_between:8,12';
+                $documentRules .= 'digits_between:8,12';
                 break;
             case 'py':
-                $documentRules = 'required|digits_between:8,9';
+                $documentRules .= 'digits_between:8,9';
                 break;
             default:
-                $documentRules = 'required|integer|digits:11';
+                $documentRules .= 'integer|digits:11';
                 break;
         }
         
@@ -57,11 +59,11 @@ class PersonCreateRequest extends FormRequest
             'documentNumber' => $documentRules,
             'ivaCondition' => [Rule::in(config('user.taxCategory')), 'required', 'string', 'max:5'],
             'personality' => [Rule::in(config('user.personality')), 'required', 'string', 'max:1'],
-            'email' => 'required|string|email|max:128',
+            'email' => 'string|email|max:128',
             'type' => [Rule::in(['C', 'P']), 'required', 'string', 'max:1'],
-            'provinceId' => 'required|integer',
-            'cityId' => 'required|integer',
-            'address' => 'required|string|max:100',
+            'provinceId' => 'integer',
+            'cityId' => 'integer',
+            'address' => 'string|max:100',
             'floor' => 'nullable|string|max:10',
             'postalCode' => 'nullable|string|max:10',
             'phone' => 'nullable|string|max:50',
@@ -86,26 +88,28 @@ class PersonCreateRequest extends FormRequest
         $provinceId = $this->input('provinceId');
         $cityId = $this->input('cityId');
         
-        // Validate document based on country
-        if ($country === 'cl') {
-            // Chile: Validate RUT
-            if (!$this->chileRutValidation($documentNumber)) {
-                throw new ContabiliumException('INVALID_CHILE_RUT');
-            }
-        } elseif ($country === 'uy' || $country === 'Uruguay') {
-            // Uruguay: Validate CI
-            if (!$this->uruguayCiValidation($documentNumber)) {
-                throw new ContabiliumException('INVALID_URUGUAY_CI');
-            }
-        } elseif ($country === 'py') {
-            // Paraguay: Validate RUC
-            if (!$this->paraguayRucValidation($documentNumber)) {
-                throw new ContabiliumException('CUIT_LENGTH_ERROR');
-            }
-        } else {
-            // Other countries: Validate CUIT
-            if (!$this->cuitValidation($documentNumber)) {
-                throw new ContabiliumException('CUIT_LENGTH_ERROR');
+        // Validate document based on country (solo si documentNumber fue enviado)
+        if ($documentNumber !== null && $documentNumber !== '') {
+            if ($country === 'cl') {
+                // Chile: Validate RUT
+                if (!$this->chileRutValidation($documentNumber)) {
+                    throw new ContabiliumException('INVALID_CHILE_RUT');
+                }
+            } elseif ($country === 'uy' || $country === 'Uruguay') {
+                // Uruguay: Validate CI
+                if (!$this->uruguayCiValidation($documentNumber)) {
+                    throw new ContabiliumException('INVALID_URUGUAY_CI');
+                }
+            } elseif ($country === 'py') {
+                // Paraguay: Validate RUC
+                if (!$this->paraguayRucValidation($documentNumber)) {
+                    throw new ContabiliumException('CUIT_LENGTH_ERROR');
+                }
+            } else {
+                // Other countries: Validate CUIT
+                if (!$this->cuitValidation($documentNumber)) {
+                    throw new ContabiliumException('CUIT_LENGTH_ERROR');
+                }
             }
         }
 
