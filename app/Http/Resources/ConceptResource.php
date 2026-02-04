@@ -150,9 +150,18 @@ class ConceptResource extends JsonResource
     private function mapRelationData($record, $relationMappings, $relatedObject): \Illuminate\Support\Collection
     {
         foreach ($relationMappings as $originalKey => $mappedKey) {
-            $value = $mappedKey === 'stock'
-                ? (float)($this->stockTotal ?? null)
-                : ($record[$originalKey] ?? $record->{$originalKey} ?? null);
+            if ($mappedKey === 'stock') {
+                $value = (float)($this->stockTotal ?? null);
+            } elseif ($mappedKey === 'reserve') {
+                $reserva = $record[$originalKey] ?? $record->{$originalKey} ?? 0;
+                $value = (float)$reserva;
+            } elseif ($mappedKey === 'availableStock') {
+                $stock = (float)($record['Stock'] ?? $record->Stock ?? 0);
+                $reserva = (float)($record['Reserva'] ?? $record->Reserva ?? 0);
+                $value = $stock - $reserva;
+            } else {
+                $value = $record[$originalKey] ?? $record->{$originalKey} ?? null;
+            }
 
             $relatedObject->put($mappedKey, $value);
         }
