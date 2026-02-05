@@ -5,6 +5,7 @@ namespace App\Http\Requests;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ContabiliumValidatorException;
 use App\Models\City;
+use App\Models\PriceList;
 use App\Models\Province;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
@@ -74,7 +75,7 @@ class PersonCreateRequest extends FormRequest
             'observations' => 'nullable|string',
             'priceListId' => 'nullable|integer',
             'countryId' => 'nullable|integer',
-            'tags' => 'nullable|array',
+            'tags' => 'nullable|array|min:1',
         ];
         
         return $rules;
@@ -89,6 +90,7 @@ class PersonCreateRequest extends FormRequest
         $provinceId = $this->input('provinceId');
         $cityId = $this->input('cityId');
         $documentType = $this->input('documentType');
+        $priceListId = $this->input('priceListId');
         
         // Validate document based on country (solo si documentNumber fue enviado)
         if ($documentNumber !== null && $documentNumber !== '') {
@@ -130,6 +132,14 @@ class PersonCreateRequest extends FormRequest
                 if ($city->IDProvincia != $provinceId) {
                     throw new ContabiliumException('USER_CITYANDSTATE_NOT_MATCH');
                 }
+            }
+        }
+
+        // Validar que la lista de precios exista y esté asociada al usuario (PriceList tiene UserScope)
+        if ($priceListId !== null && $priceListId !== '') {
+            $priceList = PriceList::where('IDListaPrecio', $priceListId)->first();
+            if (!$priceList) {
+                throw new ContabiliumException('PRICE_LIST_SELECTED_NOT_FOUND');
             }
         }
     }

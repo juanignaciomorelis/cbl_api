@@ -97,6 +97,7 @@
     "CURRENCY_SELECTED_NOT_FOUND": "The selected currency does not exist",
     "SELLER_SELECTED_NOT_FOUND": "The selected seller does not exist",
     "SALE_CONDITION_SELECTED_NOT_FOUND": "The selected sale condition does not exist",
+    "PRICE_LIST_SELECTED_NOT_FOUND": "The selected price list does not exist or is not associated with the user",
     "BUDGET_DATE_FORMAT_ERROR": "The field does not match the format d/m/Y.",
     "BUDGET_MIN_ERROR": "The field is out of range accepted",
     "BUDGET_MAX_ERROR": "The field is out of range accepted",
