@@ -88,6 +88,7 @@ class PersonCreateRequest extends FormRequest
         $documentNumber = $this->input('documentNumber');
         $provinceId = $this->input('provinceId');
         $cityId = $this->input('cityId');
+        $documentType = $this->input('documentType');
         
         // Validate document based on country (solo si documentNumber fue enviado)
         if ($documentNumber !== null && $documentNumber !== '') {
@@ -108,7 +109,7 @@ class PersonCreateRequest extends FormRequest
                 }
             } else {
                 // Other countries: Validate CUIT
-                if (!$this->cuitValidation($documentNumber)) {
+                if (!$this->cuitValidation($documentNumber) && $documentType !== 'DNI') {
                     throw new ContabiliumException('CUIT_LENGTH_ERROR');
                 }
             }
