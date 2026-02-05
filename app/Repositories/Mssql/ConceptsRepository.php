@@ -25,8 +25,12 @@ class ConceptsRepository {
                 fn($q) => $q->withSum([
                     'stock as stockTotal' => fn($subQuery) => $subQuery->where('IDInventario', $queryParams['inventoryId'])
                 ], 'Stock')
+                    ->withSum([
+                        'stock as reserveTotal' => fn($subQuery) => $subQuery->where('IDInventario', $queryParams['inventoryId'])
+                    ], 'Reserva')
                     ->whereHas('stock', fn($subQuery) => $subQuery->where('IDInventario', $queryParams['inventoryId'])),
                 fn($q) => $q->withSum('stock as stockTotal', 'Stock')
+                    ->withSum('stock as reserveTotal', 'Reserva')
             );
 
         $query->configQuery($queryParams);
