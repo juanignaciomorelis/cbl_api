@@ -157,7 +157,7 @@ class ConceptResource extends JsonResource
             } elseif ($mappedKey === 'availableStock') {
                 $stock = (float)($this->stockTotal ?? $record['Stock'] ?? $record->Stock ?? 0);
                 $reserva = (float)($this->reserveTotal ?? $record['Reserva'] ?? $record->Reserva ?? 0);
-                $value = $stock + $reserva;
+                $value = $stock - $reserva;
             } else {
                 $value = $record[$originalKey] ?? $record->{$originalKey} ?? null;
             }
