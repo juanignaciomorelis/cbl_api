@@ -47,7 +47,7 @@ class PersonCreateRequest extends FormRequest
                 break;
             default:
                 // Argentina: DNI 7-8 dígitos, CUIT 11 dígitos. digits acepta string o numérico.
-                $documentRules .= $documentType === 'DNI' ? 'digits_between:7,8' : 'integer|digits:11';
+                $documentRules .= $documentType === 'DNI' ? 'digits_between:1,20' : 'integer|digits:11';
                 break;
         }
         
