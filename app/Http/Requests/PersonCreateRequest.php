@@ -46,7 +46,8 @@ class PersonCreateRequest extends FormRequest
                 $documentRules .= 'digits_between:8,9';
                 break;
             default:
-                $documentRules .= 'integer|digits:11';
+                // Argentina: DNI 7-8 dígitos, CUIT 11 dígitos. digits acepta string o numérico.
+                $documentRules .= $documentType === 'DNI' ? 'digits_between:7,8' : 'integer|digits:11';
                 break;
         }
         
@@ -59,11 +60,11 @@ class PersonCreateRequest extends FormRequest
             'documentNumber' => $documentRules,
             'ivaCondition' => [Rule::in(config('user.taxCategory')), 'required', 'string', 'max:5'],
             'personality' => [Rule::in(config('user.personality')), 'required', 'string', 'max:1'],
-            'email' => 'string|email|max:128',
+            'email' => 'nullable|string|email|max:128',
             'type' => [Rule::in(['C', 'P']), 'required', 'string', 'max:1'],
-            'provinceId' => 'integer',
-            'cityId' => 'integer',
-            'address' => 'string|max:100',
+            'provinceId' => 'nullable|integer',
+            'cityId' => 'nullable|integer',
+            'address' => 'nullable|string|max:100',
             'floor' => 'nullable|string|max:10',
             'postalCode' => 'nullable|string|max:10',
             'phone' => 'nullable|string|max:50',
@@ -113,21 +114,22 @@ class PersonCreateRequest extends FormRequest
             }
         }
 
-        // Validar que la provincia exista
-        $province = Province::on($countryDb)->where('IDProvincia', $provinceId)->first();
-        if (!$province) {
-            throw new ContabiliumException('USER_STATE_NOT_EXIST');
-        }
+        // Validar provincia y ciudad solo cuando se envían
+        if ($provinceId !== null && $provinceId !== '') {
+            $province = Province::on($countryDb)->where('IDProvincia', $provinceId)->first();
+            if (!$province) {
+                throw new ContabiliumException('USER_STATE_NOT_EXIST');
+            }
 
-        // Validar que la ciudad exista
-        $city = City::on($countryDb)->where('IDCiudad', $cityId)->first();
-        if (!$city) {
-            throw new ContabiliumException('USER_CITY_NOT_EXIST');
-        }
-
-        // Validar que la ciudad pertenezca a la provincia
-        if ($city->IDProvincia != $provinceId) {
-            throw new ContabiliumException('USER_CITYANDSTATE_NOT_MATCH');
+            if ($cityId !== null && $cityId !== '') {
+                $city = City::on($countryDb)->where('IDCiudad', $cityId)->first();
+                if (!$city) {
+                    throw new ContabiliumException('USER_CITY_NOT_EXIST');
+                }
+                if ($city->IDProvincia != $provinceId) {
+                    throw new ContabiliumException('USER_CITYANDSTATE_NOT_MATCH');
+                }
+            }
         }
     }
 
