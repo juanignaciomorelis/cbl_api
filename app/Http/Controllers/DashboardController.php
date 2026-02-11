@@ -1394,6 +1394,7 @@ class DashboardController extends Controller
         $ROL_CUSTOMERS_SALES = 2;
         $ROL_REPORTS = 4;
         $ROL_INVENTORIES = 8;
+        $ROL_TREASURY = 3;
 
         return [
             'getSales' => [$ROL_CUSTOMERS_SALES], // Ventas del mes → Rol ventas
@@ -1405,6 +1406,7 @@ class DashboardController extends Controller
             'vatPosition' => [$ROL_CUSTOMERS_SALES, $ROL_PROVIDERS_SALES, $ROL_REPORTS], // Posición IVA → Ventas, compras y reportes
             'minimumStock' => [$ROL_CUSTOMERS_SALES, $ROL_INVENTORIES], // Stock mínimo → Ventas, inventarios
             'salesByChannel' => [$ROL_CUSTOMERS_SALES], // Ventas por canal → Ventas
+            'boxes' => [$ROL_CUSTOMERS_SALES, $ROL_TREASURY], // Cajas → Ventas y Tesorería
             'quickAccess' => [], // Accesos rápidos → NO tiene acceso (array vacío = siempre false)
         ];
     }
