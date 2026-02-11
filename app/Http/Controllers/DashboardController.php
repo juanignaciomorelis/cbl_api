@@ -291,6 +291,7 @@ class DashboardController extends Controller
         $additionalId = isset($jwtDecode->additional_id) ? (int) $jwtDecode->additional_id : null;
 
         $model = DashboardConfiguration::forCountry($country);
+        $realParentUserId = null;
 
         // si es un restringido o personalizado, se busca en mongo por el id del usuario que creo el usuario adicional
         if (($userType === "B" || $userType === "C") && $additionalId !== null ) {
@@ -324,8 +325,12 @@ class DashboardController extends Controller
         $planChanged = $planId !== null && $storedPlanId !== null && $planId !== $storedPlanId;
 
         if (!$configuration || $planChanged) {
-            $condicionIva = $this->getUserCondicionIva($userId, $country);
-            
+            // Para usuarios adicionales B o C usar CondicionIva del padre (cuenta principal)
+            $userIdForCondicionIva = (($userType === "B" || $userType === "C") && $additionalId !== null && $realParentUserId !== null)
+                ? (int) $realParentUserId
+                : $userId;
+            $condicionIva = $this->getUserCondicionIva($userIdForCondicionIva, $country);
+
             $defaultConfiguration = $this->getDefaultConfiguration($planId, $country, $condicionIva);
             
             // Aplicar enabled según tipo de usuario adicional (solo si es primera vez)
@@ -705,7 +710,7 @@ class DashboardController extends Controller
                         'widgetName' => $widget['widgetName'] ?? '',
                         'isVisible' => $widget['isVisible'] ?? false,
                         'planRestricted' => $widget['planRestricted'] ?? false,
-        ];
+                    ];
         
                     if (isset($widget['grid']) && is_array($widget['grid'])) {
                         $widgetData['grid'] = $widget['grid'];
