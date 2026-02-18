@@ -5,8 +5,10 @@ namespace App\Http\Requests;
 use App\Exceptions\ContabiliumException;
 use App\Exceptions\ContabiliumValidatorException;
 use App\Models\City;
+use App\Models\ConfiguracionUsuario;
 use App\Models\PriceList;
 use App\Models\Province;
+use App\Repositories\Mssql\PersonaRepository;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Contracts\Validation\Validator;
 use Illuminate\Validation\Rule;
@@ -19,7 +21,7 @@ class PersonCreateRequest extends FormRequest
     
     public function authorize()
     {
-        return true; // La autorización se maneja con el middleware auth
+        return true;
     }
 
     protected function failedAuthorization()
@@ -33,7 +35,6 @@ class PersonCreateRequest extends FormRequest
         $documentType = $this->input('documentType');
         $documentRequired = $documentType === 'DNI';
 
-        // Reglas específicas para CUIT/RUT/CI según país (documentNumber solo requerido si documentType es DNI)
         $documentRules = $documentRequired ? 'required|' : 'nullable|';
         switch ($country) {
             case 'cl':
@@ -47,15 +48,12 @@ class PersonCreateRequest extends FormRequest
                 $documentRules .= 'digits_between:8,9';
                 break;
             default:
-                // Argentina: DNI 7-8 dígitos, CUIT 11 dígitos. digits acepta string o numérico.
                 $documentRules .= $documentType === 'DNI' ? 'digits_between:1,20' : 'integer|digits:11';
                 break;
         }
         
-        // Obtener tipos de documento permitidos según el país, por defecto Argentina
         $documentTypes = config("user.documentType.{$country}") ?? config('user.documentType.ar');
         
-        // Reglas base comunes
         $rules = [
             'socialReason' => 'required|string|max:200',
             'documentNumber' => $documentRules,
@@ -83,7 +81,6 @@ class PersonCreateRequest extends FormRequest
 
     public function passedValidation()
     {
-        // Get country from JWT or request
         $country = JWTAuth::country() ?? $this->input('countryId');
         $countryDb = $country;
         $documentNumber = $this->input('documentNumber');
@@ -92,32 +89,32 @@ class PersonCreateRequest extends FormRequest
         $documentType = $this->input('documentType');
         $priceListId = $this->input('priceListId');
         
-        // Validate document based on country (solo si documentNumber fue enviado)
         if ($documentNumber !== null && $documentNumber !== '') {
             if ($country === 'cl') {
-                // Chile: Validate RUT
                 if (!$this->chileRutValidation($documentNumber)) {
                     throw new ContabiliumException('INVALID_CHILE_RUT');
                 }
             } elseif ($country === 'uy' || $country === 'Uruguay') {
-                // Uruguay: Validate CI
                 if (!$this->uruguayCiValidation($documentNumber)) {
                     throw new ContabiliumException('INVALID_URUGUAY_CI');
                 }
             } elseif ($country === 'py') {
-                // Paraguay: Validate RUC
                 if (!$this->paraguayRucValidation($documentNumber)) {
                     throw new ContabiliumException('CUIT_LENGTH_ERROR');
                 }
             } else {
-                // Other countries: Validate CUIT
                 if (!$this->cuitValidation($documentNumber) && $documentType !== 'DNI') {
                     throw new ContabiliumException('CUIT_LENGTH_ERROR');
                 }
             }
         }
 
-        // Validar provincia y ciudad solo cuando se envían
+        $shouldValidateDuplicate = !$this->allowDuplicateDocument();
+
+        if ($shouldValidateDuplicate && $documentNumber !== null && $documentNumber !== '') {
+            $this->validateDocumentDuplicate($documentNumber, strtoupper($documentType));
+        }
+
         if ($provinceId !== null && $provinceId !== '') {
             $province = Province::on($countryDb)->where('IDProvincia', $provinceId)->first();
             if (!$province) {
@@ -135,12 +132,28 @@ class PersonCreateRequest extends FormRequest
             }
         }
 
-        // Validar que la lista de precios exista y esté asociada al usuario (PriceList tiene UserScope)
         if ($priceListId !== null && $priceListId !== '') {
             $priceList = PriceList::where('IDListaPrecio', $priceListId)->first();
             if (!$priceList) {
                 throw new ContabiliumException('PRICE_LIST_SELECTED_NOT_FOUND');
             }
+        }
+    }
+
+    public function allowDuplicateDocument()
+    {
+        if (JWTAuth::country() === 'ar') {
+            return false;
+        }
+        $duplicatePermission = ConfiguracionUsuario::where('IDUsuario', JWTAuth::id())->where('Nombre', 'PermiteMismoNroFiscal')->first();
+        return $duplicatePermission !== null && (int) $duplicatePermission->Valor === 1;
+    }
+
+    public function validateDocumentDuplicate(string $documentNumber, string $documentType)
+    {
+        $duplicate = resolve(PersonaRepository::class)->findPersonaByDocument($documentNumber, true);
+        if($duplicate) {
+            throw new ContabiliumException('USER_'.$documentType.'_ALREADY_EXISTS');
         }
     }
 
