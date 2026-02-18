@@ -170,8 +170,9 @@ class PersonCreateRequest extends FormRequest
 
     public function validateDocumentDuplicate(string $documentNumber, string $documentType)
     {
-        $duplicate = resolve(PersonaRepository::class)->findPersonaByDocument($documentNumber, true);
-        if($duplicate) {
+        $documentNumberNormalized = trim((string) $documentNumber);
+        $duplicate = resolve(PersonaRepository::class)->findPersonaByDocument($documentNumberNormalized, false);
+        if ($duplicate) {
             throw new ContabiliumException('USER_'.$documentType.'_ALREADY_EXISTS');
         }
     }
