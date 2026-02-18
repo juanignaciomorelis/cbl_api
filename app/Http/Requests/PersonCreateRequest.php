@@ -146,7 +146,6 @@ class PersonCreateRequest extends FormRequest
             return false;
         }
         $duplicatePermission = ConfiguracionUsuario::where('IDUsuario', JWTAuth::id())->where('Nombre', 'PermiteMismoNroFiscal')->first();
-        dd($duplicatePermission);
         return $duplicatePermission !== null && (int) $duplicatePermission->Valor === 1;
     }
 
