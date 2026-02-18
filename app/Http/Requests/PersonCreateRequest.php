@@ -145,9 +145,27 @@ class PersonCreateRequest extends FormRequest
         if (JWTAuth::country() === 'ar') {
             return false;
         }
-        $duplicatePermission = ConfiguracionUsuario::on(JWTAuth::country())
-            ->where([['Nombre', 'PermiteMismoNroFiscal'],['IDUsuario',JWTAuth::id()]])->first(['Valor']);
-        return $duplicatePermission !== null && (int) $duplicatePermission->Valor === 1;
+        $value = ConfiguracionUsuario::on(JWTAuth::country())
+            ->where([['Nombre', 'PermiteMismoNroFiscal'], ['IDUsuario', JWTAuth::id()]])
+            ->value('Valor');
+
+        if ($value === null) {
+            return false;
+        }
+
+        if (is_bool($value)) {
+            return $value;
+        }
+
+        if (is_numeric($value)) {
+            return (int) $value === 1;
+        }
+
+        if (is_string($value)) {
+            return in_array(strtolower(trim($value)), ['1', 'true'], true);
+        }
+
+        return false;
     }
 
     public function validateDocumentDuplicate(string $documentNumber, string $documentType)
