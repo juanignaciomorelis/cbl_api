@@ -145,7 +145,8 @@ class PersonCreateRequest extends FormRequest
         if (JWTAuth::country() === 'ar') {
             return false;
         }
-        $duplicatePermission = ConfiguracionUsuario::where('IDUsuario', JWTAuth::id())->where('Nombre', 'PermiteMismoNroFiscal')->first();
+        $duplicatePermission = ConfiguracionUsuario::on(JWTAuth::country())
+            ->where([['Nombre', 'PermiteMismoNroFiscal'],['IDUsuario',JWTAuth::id()]])->first(['Valor']);
         return $duplicatePermission !== null && (int) $duplicatePermission->Valor === 1;
     }
 
