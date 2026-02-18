@@ -88,31 +88,31 @@ class PersonCreateRequest extends FormRequest
         $cityId = $this->input('cityId');
         $documentType = $this->input('documentType');
         $priceListId = $this->input('priceListId');
-        
-        if ($documentNumber !== null && $documentNumber !== '') {
-            if ($country === 'cl') {
-                if (!$this->chileRutValidation($documentNumber)) {
-                    throw new ContabiliumException('INVALID_CHILE_RUT');
-                }
-            } elseif ($country === 'uy' || $country === 'Uruguay') {
-                if (!$this->uruguayCiValidation($documentNumber)) {
-                    throw new ContabiliumException('INVALID_URUGUAY_CI');
-                }
-            } elseif ($country === 'py') {
-                if (!$this->paraguayRucValidation($documentNumber)) {
-                    throw new ContabiliumException('CUIT_LENGTH_ERROR');
-                }
-            } else {
-                if (!$this->cuitValidation($documentNumber) && $documentType !== 'DNI') {
-                    throw new ContabiliumException('CUIT_LENGTH_ERROR');
-                }
-            }
-        }
 
         $shouldValidateDuplicate = !$this->allowDuplicateDocument();
 
         if ($shouldValidateDuplicate && $documentNumber !== null && $documentNumber !== '') {
             $this->validateDocumentDuplicate($documentNumber, strtoupper($documentType));
+        }
+        
+        if ($documentNumber !== null && $documentNumber !== '') {
+            if ($country === 'cl' && $documentType === 'RUT') {
+                if (!$this->chileRutValidation($documentNumber)) {
+                    throw new ContabiliumException('INVALID_CHILE_RUT');
+                }
+            } elseif ($country === 'uy' && $documentType === 'RUT') {
+                if (!$this->uruguayCiValidation($documentNumber)) {
+                    throw new ContabiliumException('INVALID_URUGUAY_CI');
+                }
+            } elseif ($country === 'py' && $documentType === 'RUC') {
+                if (!$this->paraguayRucValidation($documentNumber)) {
+                    throw new ContabiliumException('CUIT_LENGTH_ERROR');
+                }
+            } else {
+                if (!$this->cuitValidation($documentNumber) && $documentType === 'CUIT') {
+                    throw new ContabiliumException('CUIT_LENGTH_ERROR');
+                }
+            }
         }
 
         if ($provinceId !== null && $provinceId !== '') {
