@@ -38,7 +38,7 @@ class PersonCreateRequest extends FormRequest
         $documentRules = $documentRequired ? 'required|' : 'nullable|';
         switch ($country) {
             case 'cl':
-                $documentRules .= 'digits_between:7,10';
+                $documentRules .= 'regex:/^\d{7,8}[0-9Kk]$/';
                 break;
             case 'uy':
             case 'Uruguay':
