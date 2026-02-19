@@ -43,7 +43,9 @@ class PersonaService implements Person
             "NombreFantansia" => !empty($data['fantasyName']) ? strtoupper($data['fantasyName']) : "",
             "CondicionIva" => $data['ivaCondition'],
             "TipoDocumento" => $this->getDocumentType($data['ivaCondition'], $data['documentType']),
-            "NroDocumento" => preg_replace('/[^0-9]/', '', $data['documentNumber']),
+            "NroDocumento" => $this->country_db === 'cl'
+                ? strtoupper(preg_replace('/[^0-9k]/i', '', $data['documentNumber']))
+                : preg_replace('/[^0-9]/', '', $data['documentNumber']),
             "Personeria" => $data['personality'] ?? '',
             "Email" => strtolower($email),
             "Telefono" => $this->trimPhone($data['phone']),
