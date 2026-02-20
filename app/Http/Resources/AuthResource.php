@@ -35,6 +35,7 @@ class AuthResource extends JsonResource
             'invoiceCollectionDueDates' => $this->config()->where("Nombre", "VencimientoCobroFactura")->first()?->Valor ?? null,
             'dateOfLoadRestriction' => $this->FechaLimiteCarga,
             'fiscalYearEndDate' => $this->FechaCierreContable,
+            'hasEInvoice' => $this->TieneFacturaElectronica ? true : false,
         ];
 
         $originalPayload = [

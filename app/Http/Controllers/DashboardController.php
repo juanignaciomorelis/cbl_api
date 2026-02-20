@@ -66,13 +66,13 @@ class DashboardController extends Controller
         $jwt_decode  = $jwt_service->decode($request->header('Authorization'));
 
         if (isset($jwt_decode->plan_id) && (
-            $jwt_decode->plan_id == Plans::Freemium->value || 
-            $jwt_decode->plan_id == Plans::Basic->value || 
+            $jwt_decode->plan_id == Plans::Freemium->value ||
+            $jwt_decode->plan_id == Plans::Basic->value ||
             $jwt_decode->plan_id == Plans::BasicNew->value)) {
             throw new ContabiliumException('USER_PLAN_NOT_ALLOWED');
         }
 
-        $savingBanks = ['savingBanks' => $dashboard_service->getSavingBanks(
+        $savingBanks = ['savingBanks' => $dashboard_service->getSavingBanksWithBalances(
             $jwt_decode->userId,
             $jwt_decode->user_type,
             $jwt_decode->is_additional,
@@ -87,7 +87,7 @@ class DashboardController extends Controller
 
         return response()->json($savingBanks, 200);
     }
-    
+
 
     public function getChangeType(Request $request) {
         $dashboard_service = new DashboardService();
@@ -108,7 +108,7 @@ class DashboardController extends Controller
         $update = $dashboardService->updateChangeType($jwtDecode->userId, $request, $jwtDecode->country);
 
         $message = $update ? null : ['error' => 'Error while update user change type'];
-        
+
         return response($message, ($update ? 200 : 400));
     }
 
@@ -124,7 +124,7 @@ class DashboardController extends Controller
                 $jwt_decode->additional_id ?? 0,
                 $jwt_decode->country
         );
-        
+
         $notifications = ['getNotifications' => $notifications];
 
         return response()->json($notifications, 200);
@@ -201,14 +201,14 @@ class DashboardController extends Controller
                 $jwt_decode->additional_id ?? 0,
                 $jwt_decode->country
         );
-            
+
         if (in_array("Error", $annualSales)) {
             return response(null,403);
         }
         if (in_array(400, $annualSales)) {
             return response()->json($annualSales[0], 400);
         }
-    
+
         return response()->json($annualSales, 200);
     }
 
@@ -345,7 +345,7 @@ class DashboardController extends Controller
                     $planConfig = PlanConfiguration::forCountry($country)
                         ->where('planId', $planId)
                         ->first();
-                    
+
                     if ($planConfig && isset($planConfig->canSaveConfiguration)) {
                         $canSaveConfig = (bool) $planConfig->canSaveConfiguration;
                     } else {
@@ -355,12 +355,12 @@ class DashboardController extends Controller
                     $canSaveConfig = $this->canSaveConfiguration($planId);
                 }
             }
-            
+
             if (!$configuration) {
                 $collectionName = 'users-' . strtolower($country);
                 $configuration = new DashboardConfiguration();
                 $configuration->setTable($collectionName);
-                
+  
                 if (($userType === "A" || $userType === "B" || $userType === "C") && $additionalId !== null) {
                     // Para usuarios tipo B o C, usar el ID del padre real que creo el usuario adicional
                     // Para usuarios tipo A, usar el userId del token
@@ -378,7 +378,7 @@ class DashboardController extends Controller
                         $configuration->parentId = $parentId;
                     }
                 }
-        }
+            }
 
             if ($planId !== null) {
                 $configuration->planId = $planId;
@@ -386,23 +386,23 @@ class DashboardController extends Controller
             $configuration->canSaveConfiguration = $canSaveConfig;
             $configuration->configuration = $defaultConfiguration;
             $configuration->save();
-                }
-                
+        }
+
         $processedConfiguration = $this->processConfigurationForResponse($configuration->configuration ?? [], $userType);
         $processedConfiguration = $this->sortWidgetsByPlanRestriction($processedConfiguration);
-        
+
         $responseData = [
             'configuration' => $processedConfiguration
         ];
-        
+
         if (isset($configuration->parentId) && $configuration->parentId !== null) {
             $responseData['parentId'] = $configuration->parentId;
         }
-        
+
         if (isset($configuration->canSaveConfiguration)) {
             $responseData['canSaveConfiguration'] = (bool) $configuration->canSaveConfiguration;
         }
-        
+
         return response()->json($responseData, 200);
     }
 
@@ -448,7 +448,7 @@ class DashboardController extends Controller
         }
 
         $condicionIva = $this->getUserCondicionIva($userId, $country);
-        
+
         $resetDashboard = $request->input('resetDashboard', false);
         if ($resetDashboard === true || $resetDashboard === '1' || $resetDashboard === 1) {
             $configurationData = $this->getDefaultConfiguration($planId, $country, $condicionIva);
@@ -463,18 +463,18 @@ class DashboardController extends Controller
             $configurationData = [];
             foreach ($request->input('configuration', []) as $widget) {
                 $widgetName = $widget['widgetName'] ?? '';
-                
+
                 $planWidget = $planWidgetsMap[$widgetName] ?? null;
                 $isRestricted = $planWidget && isset($planWidget['planRestricted']) && $planWidget['planRestricted'] === true;
-                
+
                 $widgetData = [
                     'widgetName' => $widgetName
                 ];
-                
+
                 if (isset($widget['filters']) && is_array($widget['filters']) && !empty($widget['filters'])) {
                     $widgetData['filters'] = $widget['filters'];
                 }
-                
+
                 if (isset($widget['grid']) && is_array($widget['grid']) && !empty($widget['grid'])) {
                     $gridData = [];
                     if (isset($widget['grid']['row'])) {
@@ -489,27 +489,26 @@ class DashboardController extends Controller
                     if (isset($widget['grid']['rowSpan'])) {
                         $gridData['rowSpan'] = (int) $widget['grid']['rowSpan'];
                     }
-                    
+
                     if (!empty($gridData)) {
                         $widgetData['grid'] = $gridData;
                     }
                 }
-                
+
                 $widgetData['planRestricted'] = isset($widget['planRestricted']) ? (bool) $widget['planRestricted'] : ($planWidget['planRestricted'] ?? false);
-                
+
                 if ($widgetData['planRestricted'] === true) {
                     $widgetData['isVisible'] = false;
                 } else {
                     $widgetData['isVisible'] = isset($widget['isVisible']) ? (bool) $widget['isVisible'] : ($planWidget['isVisible'] ?? false);
                 }
-                
+
                 $configurationData[] = $widgetData;
             }
         }
 
         $collectionName = 'users-' . strtolower($country);
         $query = DashboardConfiguration::forCountry($country);
-        
 
         // si es un restringido o personalizado, se busca en mongo por el id del usuario que creo el usuario adicional
         if (($userType === "B" || $userType === "C") && $additionalId !== null ) {
@@ -559,9 +558,8 @@ class DashboardController extends Controller
 
         if ($existingConfig) {
             $existingConfig->setTable($collectionName);
-            
+
             if (($userType === "A" || $userType === "B" || $userType === "C") && $additionalId !== null) {
-                // No cambiar el userId si el documento ya existe, solo actualizar otros campos
                 $existingConfig->userType = $userType;
                 $existingConfig->additionalId = $additionalId;
                 $existingConfig->parentId = $parentId;
@@ -574,21 +572,19 @@ class DashboardController extends Controller
                     }
                 }
             }
-            
+
             $existingConfig->configuration = $configurationData;
             $existingConfig->canSaveConfiguration = $canSaveConfig;
             if ($planId !== null) {
                 $existingConfig->planId = $planId;
             }
-            
+
             $saved = $existingConfig->save();
         } else {
             $dashboardConfig = new DashboardConfiguration();
             $dashboardConfig->setTable($collectionName);
             
             if (($userType === "A" || $userType === "B" || $userType === "C") && $additionalId !== null) {
-                // Para usuarios tipo B o C, usar el ID del padre real que creo el usuario adicional
-                // Para usuarios tipo A, usar el userId del token
                 $configUserId = ($userType === "B" || $userType === "C") && isset($realParentUserId) 
                     ? (int) $realParentUserId 
                     : $userId;
@@ -603,13 +599,13 @@ class DashboardController extends Controller
                     $dashboardConfig->parentId = $parentId;
                 }
             }
-            
+
             $dashboardConfig->configuration = $configurationData;
             $dashboardConfig->canSaveConfiguration = $canSaveConfig;
             if ($planId !== null) {
                 $dashboardConfig->planId = $planId;
             }
-            
+
             $saved = $dashboardConfig->save();
         }
 
@@ -640,7 +636,7 @@ class DashboardController extends Controller
             throw new ContabiliumException('DASHBOARD_CONFIG_SAVE_ERROR');
         }
     }
-    
+
     /**
      * Obtiene los canales de ventas para el filtro del dashboard
      *
@@ -714,7 +710,7 @@ class DashboardController extends Controller
         
                     if (isset($widget['grid']) && is_array($widget['grid'])) {
                         $widgetData['grid'] = $widget['grid'];
-                }
+                    }
 
                     if (isset($widget['filters']) && is_array($widget['filters']) && !empty($widget['filters'])) {
                         $widgetData['filters'] = $widget['filters'];
@@ -745,7 +741,7 @@ class DashboardController extends Controller
                             ];
                         }
                     }
-                    
+
                     $widgets[] = $widgetData;
                 }
 
@@ -764,7 +760,7 @@ class DashboardController extends Controller
         // Esto permite que el sistema continúe funcionando aunque no exista el plan en MongoDB
         return [];
     }
-    
+
     /**
      * Procesa la configuración de widgets para la respuesta, removiendo filters vacíos
      *
@@ -775,7 +771,7 @@ class DashboardController extends Controller
     private function processConfigurationForResponse(array $configuration, ?string $userType = null): array
     {
         $processedConfiguration = [];
-        
+
         if (empty($configuration)) {
             return $processedConfiguration;
         }
@@ -787,16 +783,16 @@ class DashboardController extends Controller
             $processedWidget = [
                 'widgetName' => $widget['widgetName'] ?? ''
             ];
-            
+
             if (isset($widget['grid'])) {
                 $processedWidget['grid'] = $widget['grid'];
-    }
-    
+            }
+
             // Solo incluir filters si existen y no están vacíos
             if (isset($widget['filters']) && is_array($widget['filters']) && !empty($widget['filters'])) {
                 $processedWidget['filters'] = $widget['filters'];
-    }
-    
+            }
+
             // Agregar isVisible y planRestricted
             $processedWidget['isVisible'] = $widget['isVisible'] ?? false;
             $processedWidget['planRestricted'] = $widget['planRestricted'] ?? false;
@@ -808,7 +804,7 @@ class DashboardController extends Controller
             
             $processedConfiguration[] = $processedWidget;
         }
-        
+
         return $processedConfiguration;
     }
 
@@ -839,7 +835,7 @@ class DashboardController extends Controller
 
         return array_merge($unrestrictedWidgets, $restrictedWidgets);
     }
-    
+
     /**
      * Verifica si el plan puede guardar configuración (solo planes Pro o superiores)
      *
@@ -851,7 +847,7 @@ class DashboardController extends Controller
         if ($planId === null) {
             return false;
         }
-        
+
         return in_array($planId, [
             Plans::Pro->value,         // 4
             Plans::Full->value,         // 5

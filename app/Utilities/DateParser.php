@@ -53,6 +53,9 @@ class DateParser
             }
         }
 
-        throw new \InvalidArgumentException("Invalid date format: $date");
+        throw new \InvalidArgumentException(sprintf(
+            'Fecha inválida: "%s". Formato válido: día/mes/año. Ejemplo: 31/12/2024.',
+            $date
+        ));
     }
 }

@@ -3,61 +3,61 @@
 namespace App\Http\Services;
 
 // Modelos
+use App\Enums\Plans;
+use App\Exceptions\ContabiliumException;
+use App\Models\City;
+use App\Models\ConfiguracionUsuario;
 use App\Models\FormulariosRoles;
 use App\Models\Permisos;
 use App\Models\PermisosUsuariosAdicionales;
+use App\Models\Province;
 use App\Models\RolesPersonalizadosUsuariosAdicionales;
 use App\Models\RolesUsuariosAdicionales;
+use App\Models\TokenV2;
 use App\Models\Usuario;
+use App\Models\UsuariosAdicionales;
 use App\Models\UsuariosEmpresa;
 use App\Models\UsuarioView;
-use App\Models\UsuariosAdicionales;
-use App\Models\TokenV2;
-use App\Models\City;
-use App\Models\Province;
-use App\Models\ConfiguracionUsuario;
-
-// Repositories MSSQL
+use App\Providers\Addons\Facades\JWTAuth;
+use App\Repositories\Mongo\LimitationsMongoRepository;
+use App\Repositories\Mssql\AdminTasksRepository;
 use App\Repositories\Mssql\BancosRepository;
 use App\Repositories\Mssql\CajasRepository;
+use App\Repositories\Mssql\CajasUsuariosAdicionalesRepository;
 use App\Repositories\Mssql\CategoriesRepository;
 use App\Repositories\Mssql\CodigoPromocionRepository;
 use App\Repositories\Mssql\CondicionesVentaRepository;
 use App\Repositories\Mssql\ConfiguracionUsuarioRepository;
 use App\Repositories\Mssql\CurrencyRepository;
+use App\Repositories\Mssql\HeadingRepository;
 use App\Repositories\Mssql\InventariosRepository;
+use App\Repositories\Mssql\InventoriesAdditionalUsersRepository;
 use App\Repositories\Mssql\MonedasRepository;
 use App\Repositories\Mssql\PersonaRepository;
 use App\Repositories\Mssql\PlanesPagosRepository;
 use App\Repositories\Mssql\PuntosDeVentaRepository;
+use App\Repositories\Mssql\SalePointsAdditionalUsersRepository;
 use App\Repositories\Mssql\UserRepository;
 use App\Repositories\Mssql\UsuarioAddinRepository;
+use App\Repositories\Mssql\UsuarioEmpresaRepository;
 use App\Repositories\Mssql\UsuariosAdicionalesRepository;
 use App\Repositories\Mssql\UsuariosConfirmacionRepository;
 use App\Repositories\Mssql\UsuariosRepository;
-use App\Repositories\Mssql\HeadingRepository;
-use App\Repositories\Mssql\UsuarioEmpresaRepository;
-use App\Repositories\Mssql\SalePointsAdditionalUsersRepository;
-use App\Repositories\Mssql\CajasUsuariosAdicionalesRepository;
-use App\Repositories\Mssql\InventoriesAdditionalUsersRepository;
-use App\Repositories\Mssql\AdminTasksRepository;
-use App\Providers\Addons\Facades\JWTAuth;
-
-// Repositories Mongo
-use App\Repositories\Mongo\LimitationsMongoRepository;
-
-// Servicios / Soportes
-use App\Http\Services\HubSpotApi;
-
-// Laravel Facades y Helpers
+use Exception;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\Support\Facades\App;
 use Illuminate\Support\Facades\DB;
-use App\Enums\Plans;
+use Illuminate\Support\Str;
+
+// Repositories MSSQL
+
+// Repositories Mongo
+
+// Servicios / Soportes
+
+// Laravel Facades y Helpers
 
 // Excepciones
-use App\Exceptions\ContabiliumException;
 
 class UserService
 {
@@ -100,14 +100,14 @@ class UserService
                 $city_id = 5003;
                 break;
         }
-        
+
         //$provincia_id = is_null($request->input('provincia')) ? 2 : $request->input('provincia');
         //$city_id = is_null($request->input('city')) ? 5003 : $request->input('city');
         $jurisdiccion_id = $provincia_id;
         $telefono = !is_null($request->input('phone')) ? $request->input('phone') : '';
 
         $activity = $request->activity;
-        
+
         $activity_service = new ActivityService();
 
         $debito_automatico = ($privado) ? 1 : 0;
@@ -119,7 +119,7 @@ class UserService
 
         $usa_prod = 0;
         $factura_electronica = 0;
-        
+
         if($privado && $request->promotion_code == 'BILYT.TREGGO')
         {
             $usa_prod = 1;
@@ -128,12 +128,12 @@ class UserService
 
         $promotionCode =
             [
-                "PDSAPI", 
-                "POPAPI", 
-                "PDSAPP", 
+                "PDSAPI",
+                "POPAPI",
+                "PDSAPP",
                 "POPAPP"
             ];
-        
+
         $plan_id = in_array($request->promotion_code, $promotionCode) ? SELF::PLAN_LITE : SELF::PLAN_PRUEBA;
 
         if($this->isFromLandingTelecom($request)) {
@@ -166,11 +166,11 @@ class UserService
         if($request->input('promotion_code') == 'santander') {
             $plan_end_date =  date('Y-m-d', strtotime(date('Y-m-d H:i:s') . ' + 30 days'));
         }
-        
+
         $discount = (isset($request->discount)) ? $request->discount : 0;
-        
+
         $condicionIva = '';
-        
+
         switch ($request->country){
             case 'cl':
                 $condicionIva = 'EMPCL';
@@ -259,7 +259,7 @@ class UserService
                     'PermitirPedidos' => 0
                 ]);
 
-                $plan_pago = new PlanesPagosRepository($user->IDUsuario, $request->input('country')); 
+                $plan_pago = new PlanesPagosRepository($user->IDUsuario, $request->input('country'));
                 $idPromotionCode = null;
                 $paymentType = '-';
 
@@ -273,13 +273,13 @@ class UserService
                 }
 
                 $plan_pago->create($plan_id, $paymentType, $idPromotionCode, $plan_end_date);
-                
+
                 $punto_venta = new PuntosDeVentaRepository($user->IDUsuario, $request->input('country'));
                 $sale_point = isset($request->sale_point) ? (int) $request->sale_point : 1;
                 $punto_venta = $punto_venta = $punto_venta->create($sale_point, $address, null, true, true);
 
                 //$punto_venta = $punto_venta->createInitial();
-   
+
                 $moneda = new MonedasRepository($user->IDUsuario, $request->input('country'));
                 $moneda = $moneda->createInitial();
 
@@ -316,7 +316,7 @@ class UserService
                     {
                         $banco_plan_cuenta_service->createDefaultCorporativo($banco);
                     }
-    
+
                     $caja_plan_cuenta_service = new CajaPlanDeCuentaService();
                     $caja_plan_cuenta_service->createDefaultCorporativo($caja);
                 }
@@ -333,7 +333,7 @@ class UserService
                     if($request->promotion_code == 'BILYT.TREGGO')
                     {
                         $persona_service = new PersonaService($request->country, $user->IDUsuario, new PersonaRepository($request->country, $user->IDUsuario));
-                        $persona_service->createBilytTreggo();    
+                        $persona_service->createBilytTreggo();
                     }
 
                     $email_service = new EmailService($_ENV['EMAIL_SUPPORT']);
@@ -348,7 +348,7 @@ class UserService
                     //Addin posoff
                     $userAddin->setUserAddin(23);
                 }
-            
+
 
                 if ( App::environment() != 'local' ) {
                     $hubSpotApi = new HubSpotApi;
@@ -357,7 +357,7 @@ class UserService
 
                 return $user;
             });
-        } catch(\Exception $e) {
+        } catch(Exception $e) {
             return ['code'=>'database_error','message'=> 'Error creating user in database'];
         }
 
@@ -365,7 +365,7 @@ class UserService
     }
 
     public function getUserById(string $dbCountry, $userId, $isAdditional)
-    {   
+    {
         if($isAdditional)
         {
             $user = UsuariosAdicionales::on($dbCountry)->where('IDUsuarioAdicional', $userId)->first();
@@ -377,10 +377,10 @@ class UserService
 
 
     public function getUserByIdEmail(int $user_id, string $database_country, $email)
-    {   
+    {
 
         $country = config('countries.name')[$database_country];
-        
+
         $user = Usuario::on($database_country)->where('IDUsuario', $user_id)->where('Email', $email)->first();
 
         if(!$user){
@@ -400,7 +400,7 @@ class UserService
 
     public function getUserByEmail(string $email, string $db_country)
     {
-        
+
         $user = Usuario::on($db_country)->where('Email', $email)->where('Activo', 1)->first();
 
         if(!$user){
@@ -424,7 +424,7 @@ class UserService
     public function getUser(string $db_country, string $email)
     {
         $country = config('countries.name')[$db_country];
-        
+
         return Usuario::on($db_country)->where('Email', $email)->where("Pais", $country)->first();
     }
 
@@ -439,7 +439,7 @@ class UserService
     }
 
     public function setLoginAttemps(string $database_country, $user, $amount)
-    {   
+    {
         if($user->IDUsuarioAdicional == 0)
         {
             $user = Usuario::on($database_country)->where('IDUsuario', $user->IDUsuario)->first();
@@ -477,7 +477,7 @@ class UserService
 
         return $isBlocked;
     }
-    
+
     public function isActive(UsuarioView $user)
     {
         return (int) $user->Activo;
@@ -510,7 +510,7 @@ class UserService
     }
 
     public function mailValidated($dbCountry, $userId, $isAdditional)
-    {   
+    {
         if($isAdditional)
         {
             return true;
@@ -518,18 +518,18 @@ class UserService
 
         $user = Usuario::on($dbCountry)->where('IDUsuario', $userId)->first();
 
-        
+
         return isset($user->usuarioconfirmacion) ? $user->usuarioconfirmacion->Confirmacion : true;
     }
 
 
     public function mailExists(string $email, string $db_country)
-    {   
+    {
         if(!in_array($db_country, config('app.countries')))
         {
             $db_country = config('countries.name_reverse')[$db_country];
         }
-        
+
         $user = Usuario::on($db_country)->where('Email', $email)->first();
 
         if(!$user){
@@ -571,7 +571,7 @@ class UserService
         if ($user->IDUsuarioAdicional == 0) {
             $userRepository = new UsuariosRepository( (int) $user->IDUsuario, (string) $dbCountry);
             return $userRepository->setLastLogin();
-        } 
+        }
     }
 
     public function getPermissions(int $user_id, $is_additional, string $db_country) {
@@ -606,54 +606,86 @@ class UserService
         return $permissions;
     }
 
-    public function getAdditionalUsers($userId, $isAdditional, $additionalId, $country, array $params)
+    public function getAdditionalUsers(Usuario $user, $isAdditional, $additionalId, $country, array $params)
     {
         try{
             $limit = isset($params['limit']) ? $params['limit']:null;
             $force = isset($params['force']) ? $params['force']:null;
 
-            $columns = ['IDUsuarioAdicional AS idUserAdditional', 'Email AS email', 'Tipo as type', 'Activo as active'];
-            
-            //Consulta lazy loading: No consume recursos hasta no ejecutarse (get, first, find)
-            $additionalUsers = UsuariosAdicionales::on($country)->select($columns)
-                    ->where('IDUsuario', $userId)
-                    ->where('Activo', true)
-                    ->orderBy('Email');
+            $columns = [
+                'UsuariosAdicionales.IDUsuarioAdicional AS idUserAdditional',
+                'UsuariosAdicionales.Email AS email',
+                'UsuariosAdicionales.Tipo as type',
+                'UsuariosAdicionales.Activo as active'
+            ];
+
+            // Determinar si es empresa padre (tiene hijos), empresa hija (tiene IDUsuarioPadre), o usuario admin
+            $isParentCompany = Usuario::on($country)->where('IDUsuarioPadre', $user->IDUsuario)->exists();
+            $isChildCompany = !empty($user->IDUsuarioPadre);
+            $isAdmin = !$isAdditional; // Usuario principal (no adicional) es admin
+
+            // Si es empresa padre, hija o admin: listar todos sin filtro de roles/permisos
+            $skipRoleFilter = $isParentCompany || $isChildCompany || $isAdmin;
+
+            // Condición para filtrar por tipo, rol y formulario (solo si no se omite el filtro)
+            $typeCondition = function ($query) use ($skipRoleFilter) {
+                if ($skipRoleFilter) {
+                    // Sin filtro de roles/permisos - todos los usuarios activos
+                    $query->whereIn('UsuariosAdicionales.Tipo', ['A', 'B', 'C', 'T']);
+                } else {
+                    $query->whereIn('UsuariosAdicionales.Tipo', ['A', 'T'])
+                        ->orWhere(function ($q) {
+                            $q->where('UsuariosAdicionales.Tipo', 'B')
+                                ->where('r.Nombre', 'Clientes y ventas');
+                        })
+                        ->orWhere(function ($q) {
+                            $q->where('UsuariosAdicionales.Tipo', 'C')
+                                ->where('f.Nombre', 'presupuestose');
+                        });
+                }
+            };
+
+            // Solo usuarios adicionales propios de la empresa actual (hija o padre)
+            $ownAdditionalUsers = UsuariosAdicionales::on($country)->select($columns)
+                ->leftJoin('RolesUsuariosAdicionales as rua', 'rua.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
+                ->leftJoin('Roles as r', 'r.IDRol', '=', 'rua.IDRol')
+                ->leftJoin('RolesPersonalizadosUsuariosAdicionales as rp', 'rp.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
+                ->leftJoin('Formularios as f', 'f.IDFormulario', '=', 'rp.IDFormulario')
+                ->where('UsuariosAdicionales.IDUsuario', $user->IDUsuario)
+                ->where('UsuariosAdicionales.Activo', true)
+                ->where($typeCondition)
+                ->distinct();
+
+            // Si es empresa hija, agregar usuarios del padre con acceso explícito
+            if ($isChildCompany) {
+                $parentAdditionalUsers = UsuariosAdicionales::on($country)->select($columns)
+                    ->join('UsuariosEmpresa', 'UsuariosAdicionales.IDUsuarioAdicional', '=', 'UsuariosEmpresa.IDUsuarioAdicional')
+                    ->leftJoin('RolesUsuariosAdicionales as rua', 'rua.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
+                    ->leftJoin('Roles as r', 'r.IDRol', '=', 'rua.IDRol')
+                    ->leftJoin('RolesPersonalizadosUsuariosAdicionales as rp', 'rp.IDUsuarioAdicional', '=', 'UsuariosAdicionales.IDUsuarioAdicional')
+                    ->leftJoin('Formularios as f', 'f.IDFormulario', '=', 'rp.IDFormulario')
+                    ->where('UsuariosAdicionales.IDUsuario', $user->IDUsuarioPadre)
+                    ->where('UsuariosEmpresa.IDUsuario', $user->IDUsuario)
+                    ->where('UsuariosAdicionales.Activo', true)
+                    ->where($typeCondition)
+                    ->distinct();
+
+                $additionalUsers = $ownAdditionalUsers->union($parentAdditionalUsers)->orderBy('email');
+            } else {
+                $additionalUsers = $ownAdditionalUsers->orderBy('email');
+            }
 
             if($isAdditional && !$force) {
-                
                 $additionalUser = UsuariosAdicionales::on($country)->select($columns)
-                        ->where('IDUsuarioAdicional', $additionalId)
-                        ->first();
+                    ->where('IDUsuarioAdicional', $additionalId)
+                    ->first();
 
-                if($additionalUser->type == 'A')
+                if($additionalUser && $additionalUser->type == 'A')
                     $result = $additionalUsers->get();
                 else
                     $result = $additionalUser;
-
             } else {
                 $result = $additionalUsers->get();
-            }
-
-            //Se agrega un parametro para traer los usuarios adicionales en las empresas hijas que tengan permisos
-            if (!$isAdditional || $additionalUser->type == 'A') {
-                $companies = UsuariosEmpresa::on($country)
-                    ->where('IDUsuario', $userId)
-                    ->select('IDUsuarioAdicional')
-                    ->pluck('IDUsuarioAdicional');
-
-                $additionalUsers = UsuariosAdicionales::on($country)->select($columns)
-                    ->whereIn('IDUsuarioAdicional', $companies)
-                    ->where('Activo', true)
-                    ->orderBy('Email')
-                    ->get();
-
-                $result = !$result->isEmpty() ?
-                    collect(...[$result, $additionalUsers])
-                        ->unique('idUserAdditional')
-                        ->sortBy('email')
-                        ->values()
-                    : $additionalUsers;
             }
 
             return !$limit ? $result : collect($result)->paginate($limit);
@@ -661,7 +693,7 @@ class UserService
             throw new ContabiliumException('INTERNAL_CODE_ERROR');
         }
     }
-    
+
     public function getObservations($country, $user){
 
         $columns = [
@@ -670,12 +702,12 @@ class UserService
             'ObservacionesPresupuestos as budgetObservation',
             'ObservacionesOrdenesPago as paymentOrderObservation'
             ];
-        
+
         return Usuario::on($country)->select($columns)
                 ->where('IDUsuario', $user)
                 ->first();
     }
-    
+
     public function createChildUser(object $payload)
     {
         //Validaciones
@@ -705,7 +737,7 @@ class UserService
             $user = $userRepository->createChildUser($payload, $currentUser);
 
             //Moneda
-            $currencyRepository = new CurrencyRepository(); 
+            $currencyRepository = new CurrencyRepository();
             $currencyBaseId = $currencyRepository->getCurrencies()->where('PorDefecto', true)->first()->IDMonedaBase;
             $currency = $currencyRepository->createCurrencyByUserId($user->IDUsuario, $currencyBaseId);
 
@@ -751,6 +783,7 @@ class UserService
 
             $limitations = new LimitationsMongoRepository($currentUser->IDUsuario, $payload->country);
             $limitations->addLimitationUsage('cuits', $payload->planId, 1, false, true);
+            $limitations->createUserLimitation($payload->planId, $user->IDUsuario);
 
             $categoriesRepository = new CategoriesRepository($user->IDUsuario, $payload->country);
             $categoriesRepository->createInitial();
@@ -860,24 +893,24 @@ class UserService
     public static function getMaxCompaniesByPlanAndCountry(int $planId, string $country): int
     {
         return match([$planId, $country]) {
-            [Plans::Full->value, 'ar'] => 2, // 2 hijas 
+            [Plans::Full->value, 'ar'] => 2, // 2 hijas
             [Plans::Full->value, 'cl'], [Plans::Full->value, 'uy'], [Plans::Full->value, 'py'] => 1, // 1 hija
             [Plans::Pro->value, 'ar'] => 1, // 1 hija
             [Plans::Free->value, 'ar'] => 1, // 1 hija
             [Plans::Contable->value, 'ar'] => 19, // 19 hijas
             [Plans::Free->value, 'cl'], [Plans::Free->value, 'uy'], [Plans::Free->value, 'py'] => 1, // 1 hija
-            [Plans::Contable->value, 'cl'], [Plans::Contable->value, 'uy'], [Plans::Contable->value, 'py'] => 19, // 19 hijas 
+            [Plans::Contable->value, 'cl'], [Plans::Contable->value, 'uy'], [Plans::Contable->value, 'py'] => 19, // 19 hijas
             default => 0
         };
     }
-    
+
     public function showAddin($user, $id)
     {
         $country = JWTAuth::country();
         $userId = is_object($user) ? $user->IDUsuario : $user;
-        
+
         $showAddin = (new UsuarioAddinRepository($userId, $country))->showAddin($user, $id);
-        
+
         if ($showAddin)
             return $showAddin;
         else
@@ -899,7 +932,7 @@ class UserService
                 'FAFechaUltimaOV'
             ])
             ->get();
-        
+
         $configArray = [
             "FADiasHastaOV" => null,
             "FAEstadoFacturacion" => "N",
@@ -944,9 +977,9 @@ class UserService
                 'pii.Valor'
             )
             ->get();
-            
+
         $configArray = [];
-    
+
         if(!$config->isEmpty()) {
             $integrations = [];
             foreach($config as $item) {
@@ -954,7 +987,7 @@ class UserService
                 $integrationConfig['Tipo'] = $item->Tipo;
                 $integrationConfig['Nombre'] = $item->NombreIntegracion;
                 $integrationConfig['FAIntegracionActivo'] = $item->ConfiguracionIntegracionValor ? 1 : 0;
-                
+
                 $configArray[] = $integrationConfig;
             }
         }

@@ -130,7 +130,20 @@ class DashboardDateHelper
                 ];
 
             case 'currentYear':
-                $firstDay = new \DateTime('first day of January this year', $timezone);
+                // Filtrar últimos 12 meses incluyendo el mes actual
+                $now = new \DateTime('now', $timezone);
+                $currentYear = (int)$now->format('Y');
+                $currentMonth = (int)$now->format('m');
+                
+                // Calcular el mes de inicio (12 meses atrás desde el mes actual)
+                $startMonth = $currentMonth - 11;
+                $startYear = $currentYear;
+                if ($startMonth <= 0) {
+                    $startMonth += 12;
+                    $startYear -= 1;
+                }
+                
+                $firstDay = new \DateTime(sprintf('%04d-%02d-01', $startYear, $startMonth), $timezone);
                 return [
                     'start' => $firstDay->format('Y-m-d 00:00:00'),
                     'end' => $yesterday->format('Y-m-d 23:59:59')

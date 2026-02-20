@@ -10,9 +10,10 @@ class DashboardDataFormatter
      * @param array $data
      * @param string|null $startDate
      * @param string|null $endDate
+     * @param string|null $period
      * @return array
      */
-    public static function formatPeriodData(array $data, ?string $startDate = null, ?string $endDate = null): array
+    public static function formatPeriodData(array $data, ?string $startDate = null, ?string $endDate = null, ?string $period = null): array
     {
         if (empty($startDate) || empty($endDate)) {
             $startDateObj = (new \DateTime('first day of -5 months'));
@@ -35,11 +36,15 @@ class DashboardDataFormatter
         $endYear = (int)$endMonth->format('Y');
         $endMonthNum = (int)$endMonth->format('m');
 
-        $totalMonths = ($endYear - $startYear) * 12 + ($endMonthNum - $startMonthNum) + 1;
+        // Si es currentYear, forzar exactamente 12 meses
+        if ($period === 'currentYear') {
+            $totalMonths = 12;
+        } else {
+            $totalMonths = ($endYear - $startYear) * 12 + ($endMonthNum - $startMonthNum) + 1;
+        }
 
         $interval = new \DateInterval('P1M');
-        $periods = new \DatePeriod($startMonth, $interval, $totalMonths);
-
+        
         $strMonths = [
             '01' => 'ENE', '02' => 'FEB', '03' => 'MAR', '04' => 'ABR',
             '05' => 'MAY', '06' => 'JUN', '07' => 'JUL', '08' => 'AGO',
@@ -47,11 +52,23 @@ class DashboardDataFormatter
         ];
 
         $periods_string = [];
-        $endDateLimit = $endDateObj->format('Y-m');
-        foreach($periods as $period) {
-            $periodString = date_format($period, "Y-m");
-            if ($periodString <= $endDateLimit) {
-                $periods_string[] = $periodString;
+        
+        // Si es currentYear, generar exactamente 12 meses desde el mes de inicio
+        if ($period === 'currentYear') {
+            $currentDate = clone $startMonth;
+            for ($i = 0; $i < 12; $i++) {
+                $periods_string[] = $currentDate->format('Y-m');
+                $currentDate->add($interval);
+            }
+        } else {
+            // Para otros periodos, usar la lógica normal
+            $datePeriods = new \DatePeriod($startMonth, $interval, $totalMonths);
+            $endDateLimit = $endDateObj->format('Y-m');
+            foreach($datePeriods as $datePeriod) {
+                $periodString = date_format($datePeriod, "Y-m");
+                if ($periodString <= $endDateLimit) {
+                    $periods_string[] = $periodString;
+                }
             }
         }
         

@@ -8,8 +8,7 @@ use App\Enums\ReceiptTypeEnum;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Rules\DecimalValidation;
-use App\Rules\Receipt\ValidateConceptParentRule;
-use App\Rules\Receipt\ValidateStockRule;
+use App\Rules\NumericPrecision;
 use App\Rules\StrictNumeric;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -38,14 +37,14 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 'min:1',
                 'bail',
                 "integer",
-                Rule::exists('ComprobantesDetalle', 'IDDetalle')->where('IDUsuario', $this->user->IDUsuario),
+                //Rule::exists('ComprobantesDetalle', 'IDDetalle')->where('IDUsuario', $this->user->IDUsuario),
             ],
             "items.*.receiptId" => [
                 "nullable",
                 'min:1',
                 'bail',
                 "integer",
-                Rule::exists('Comprobantes', 'IDComprobante')->where('IDUsuario', $this->user->IDUsuario),
+                //Rule::exists('Comprobantes', 'IDComprobante')->where('IDUsuario', $this->user->IDUsuario),
             ],
             "items.*.total" => [
                 "required",
@@ -62,6 +61,8 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 "required",
                 "numeric",
                 //"decimal:0,{$this->unitPriceDecimalPlaces}",
+                "bail",
+                new NumericPrecision,
                 new StrictNumeric
             ],
             "items.*.iva" => [
@@ -84,18 +85,18 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 "integer",
                 'min:1',
                 'bail',
-                Rule::exists('Conceptos', 'IDConcepto')
+                /*Rule::exists('Conceptos', 'IDConcepto')
                     ->where('Estado', 'A')
-                    ->where('IDUsuario', $this->user->IDUsuario),
-                new ValidateConceptParentRule,
-                new ValidateStockRule($data),
+                    ->where('IDUsuario', $this->user->IDUsuario),*/
+                //new ValidateConceptParentRule,
+                //new ValidateStockRule($data),
             ],
             "items.*.subscriptionId" => [
                 "nullable",
                 "integer",
                 'min:1',
                 'bail',
-                Rule::exists('Abonos', 'IDAbono')->where('IDUsuario', $this->user->IDUsuario),
+                //Rule::exists('Abonos', 'IDAbono')->where('IDUsuario', $this->user->IDUsuario),
             ],
             "items.*.accountPlanId" => [
                 "nullable",
@@ -103,32 +104,32 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
                 'min:1',
                 'bail',
                 Rule::requiredIf(JWTAuth::accountPlan()),
-                Rule::exists('PlanDeCuentas', 'IDPlanDeCuenta')->where('IDUsuario', $this->user->IDUsuario),
+                //Rule::exists('PlanDeCuentas', 'IDPlanDeCuenta')->where('IDUsuario', $this->user->IDUsuario),
             ],
             "items.*.currencyId" => [
                 "nullable",
                 "integer",
                 'min:1',
                 'bail',
-                Rule::exists('Monedas', 'IDMoneda')
+                /*Rule::exists('Monedas', 'IDMoneda')
                     ->where('IDUsuario', $this->user->IDUsuario)
-                    ->where('Activa', 1),
+                    ->where('Activa', 1),*/
             ],
             "items.*.categoryId" => [
                 "nullable",
                 "integer",
                 'min:1',
                 'bail',
-                Rule::exists('Categorias', 'IDCategoria')
+                /*Rule::exists('Categorias', 'IDCategoria')
                     ->whereNotNull('IDPadre')
-                    ->where('IDUsuario', $this->user->IDUsuario),
+                    ->where('IDUsuario', $this->user->IDUsuario),*/
             ],
             "items.*.inventoryId" => [
                 "nullable",
                 "integer",
                 'min:1',
                 'bail',
-                Rule::exists('Inventarios', 'IDInventario')->where('Activo', 1),
+                //Rule::exists('Inventarios', 'IDInventario')->where('Activo', 1),
             ],
         ];
     }
@@ -195,22 +196,17 @@ class ReceiptDetailValidationStrategy implements ReceiptValidationInterface
     {
         $request->merge([
             'items' => array_map(function ($item) {
-                $numericFields = ['iva', 'bonus', 'unitPrice'];
+                $numericFields = ['iva', 'bonus', 'unitPrice', 'total'];
                 foreach ($numericFields as $field) {
                     if (isset($item[$field]) && is_string($item[$field])) {
-                        $item[$field] = (float) str_replace(',', '.', $item[$field]);
+                        if (!preg_match('/^\d{1,3}(\.\d{3})*(,\d+)?$/', $item[$field])) {
+                            continue;
+                        }
+
+                        $cleanValue = str_replace(['.', ','], ['', '.'], $item[$field]);
+                        $item[$field] = (float) $cleanValue;
                     }
                 }
-
-                /*if (isset($item['unitPrice'])) {
-                    $parts = explode('.', (string) $item['unitPrice']);
-                    $decimalPart = $parts[1] ?? '';
-                    $decimalCount = strlen($decimalPart);
-
-                    if ($decimalCount > $this->unitPriceDecimalPlaces) {
-                        $item['unitPrice'] = round($item['unitPrice'], $this->unitPriceDecimalPlaces);
-                    }
-                }*/
 
                 if (isset($item['total']) && is_string($item['total'])) {
                     $item['total'] = (float) $item['total'];
