@@ -175,18 +175,13 @@ class DashboardService {
         string $planName,
         string $dbCountry
     ): array {
-        // if (!$this->canAccessTreasury($userType, $isAdditional, $additionalId, $planName, $dbCountry)) {
-        //     return ['Error'];
-        // }
 
         $allowedBankIds = $this->getAllowedBankIds($isAdditional, $additionalId, $dbCountry);
         $defaultCurrencyId = $this->getDefaultCurrencyId($userId, $dbCountry);
         $boxRepository = new CajasRepository($userId, $dbCountry);
 
-        // Obtener las cajas activas UNA SOLA VEZ
         $activeBanks = $boxRepository->getActiveSavingBanks();
 
-        // Construir el mapa de monedas y array de IDs en un solo loop
         $bankIds = [];
         $bankCurrencyMap = [];
         foreach ($activeBanks as $bank) {
