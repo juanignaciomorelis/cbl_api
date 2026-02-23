@@ -13,17 +13,7 @@ class LastUpdateRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        $jwtDecode = JWTAuth::decode();
-        
-        // Validar tipo de usuario - usuarios tipo C no tienen permisos
-        if ($jwtDecode->user_type === "C") {
-            throw new ContabiliumException('USER_NOT_ALLOWED');
-        }
-        
-        if (JWTAuth::hasRole(4)) { // ROL_REPORTS
-            return true;
-        }
-        throw new ContabiliumException('UNAUTHORIZED');
+        return true;
     }
 
     /**
