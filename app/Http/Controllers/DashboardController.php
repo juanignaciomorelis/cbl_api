@@ -987,7 +987,8 @@ class DashboardController extends Controller
                     $widgetsConfiguration,
                     $planId,
                     $country,
-                    $canSaveConfiguration
+                    $canSaveConfiguration,
+                    $userType
                 );
             } else {
                 return $this->createNewAdditionalUserConfiguration(
@@ -1017,6 +1018,7 @@ class DashboardController extends Controller
      * @param int|null $planId
      * @param string $country
      * @return \Illuminate\Http\JsonResponse
+     * @param string $userType
      */
     private function updateExistingAdditionalUserConfiguration(
         $existingConfig,
@@ -1024,7 +1026,8 @@ class DashboardController extends Controller
         array $widgetsConfiguration,
         ?int $planId,
         string $country,
-        bool $canSaveConfiguration
+        bool $canSaveConfiguration,
+        string $userType
     ) {
         $existingConfig->setTable($collectionName);
         $configuration = $existingConfig->configuration ?? [];
@@ -1048,6 +1051,7 @@ class DashboardController extends Controller
         }
 
         $configuration = DashboardGridHelper::generateOptimalGrid($configuration);
+        $existingConfig->userType = $userType;
         $existingConfig->configuration = $configuration;
         $saved = $existingConfig->save();
 
