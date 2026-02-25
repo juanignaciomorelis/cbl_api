@@ -35,7 +35,7 @@ class DashboardWidgetHelper
 
         $query = DashboardConfiguration::forCountry($country);
 
-        $configuration = $query->where('userId', (int) $realParentUserId)
+        $config = $query->where('userId', (int) $realParentUserId)
             ->where('additionalId', (int) $additionalId)
             ->first();
 
