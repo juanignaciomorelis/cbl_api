@@ -2,8 +2,6 @@
 
 namespace App\Http\Resources;
 
-use App\Http\Resources\ComboConceptResource;
-use App\Http\Resources\ConceptStockResource;
 use Illuminate\Http\Resources\Json\JsonResource;
 
 class ConceptResource extends JsonResource
@@ -71,6 +69,10 @@ class ConceptResource extends JsonResource
         foreach ($query as $key) {
             if ($key == 'IDConceptoPadre' && !$this->{$key}) continue;
 
+            if ($key === 'stock' && $this->Tipo === 'S') {
+                continue;
+            }
+
             if ($uniqueRelations->has($key)) {
                 $relationData = $this->{$key} ?? null;
                 $resource->put($map[$key] ?? $key, $this->processSingleRelation($relationData, $uniqueRelations[$key]));
@@ -122,21 +124,45 @@ class ConceptResource extends JsonResource
 
     private function processSingleRelation($relationData, $relationMappings): ?\Illuminate\Support\Collection
     {
+        if ($relationData === null) {
+            return null;
+        }
+
         $relatedObject = collect();
 
-        if ($relationData === null) return null;
-
+        // Manejar colecciones
         if (is_object($relationData) && method_exists($relationData, 'isNotEmpty')) {
-            if ($relationData->isNotEmpty()) {
-                $firstRecord = $relationData->first();
-                foreach ($relationMappings as $originalKey => $mappedKey) {
-                    $relatedObject->put($mappedKey, $firstRecord[$originalKey] ?? null);
-                }
+            if ($relationData->isEmpty()) {
+                return $relatedObject;
             }
-        } elseif (is_object($relationData)) {
-            foreach ($relationMappings as $originalKey => $mappedKey) {
-                $relatedObject->put($mappedKey, $relationData->{$originalKey} ?? null);
+
+            $firstRecord = $relationData->first();
+            return $this->mapRelationData($firstRecord, $relationMappings, $relatedObject);
+        }
+
+        if (is_object($relationData)) {
+            return $this->mapRelationData($relationData, $relationMappings, $relatedObject);
+        }
+
+        return $relatedObject;
+    }
+
+    private function mapRelationData($record, $relationMappings, $relatedObject): \Illuminate\Support\Collection
+    {
+        foreach ($relationMappings as $originalKey => $mappedKey) {
+            if ($mappedKey === 'stock') {
+                $value = (float)($this->stockTotal ?? null);
+            } elseif ($mappedKey === 'reserve') {
+                $value = (float)($this->reserveTotal ?? $record[$originalKey] ?? $record->{$originalKey} ?? 0);
+            } elseif ($mappedKey === 'availableStock') {
+                $stock = (float)($this->stockTotal ?? $record['Stock'] ?? $record->Stock ?? 0);
+                $reserva = (float)($this->reserveTotal ?? $record['Reserva'] ?? $record->Reserva ?? 0);
+                $value = $stock - $reserva;
+            } else {
+                $value = $record[$originalKey] ?? $record->{$originalKey} ?? null;
             }
+
+            $relatedObject->put($mappedKey, $value);
         }
 
         return $relatedObject;

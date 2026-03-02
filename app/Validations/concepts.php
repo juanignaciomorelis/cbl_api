@@ -82,6 +82,7 @@ return [
             'Stock' => 'stock',
             'StockMinimo' => 'minStock',
             'Reserva' => 'reserve',
+            'StockDisponible' => 'availableStock',
         ],
     ],
     "relations" => [
