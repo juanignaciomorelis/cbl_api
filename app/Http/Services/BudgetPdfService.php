@@ -302,11 +302,7 @@ class BudgetPdfService {
     public function htmlHeader($header){
 
         //Hay 3 tipos de datos [user], [person], [budget]
-        $logo = '';
-        if (!empty($header['user']['logo'])){
-            $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
-            $logo = $this->fileToBase64('image', '*', $fileLogo);
-        }
+        [$logo, $logoWidth, $logoHeight] = array_values($this->getHeaderLogo($header));
 
         $squareLetter = (JWTAuth::country() == 'cl') ? 'C' : 'X';
 
@@ -347,7 +343,7 @@ class BudgetPdfService {
                             <tr height="20" class="headerTableRow topHeaderTable">
                                 <td rowspan="2" width="242" height="35" class="noSpacing">
                                     <table><tr><td height="10" class="noSpacing"></td></tr></table>
-                                    <img width="180" height="35" src="'.$logo.'" alt="logo"  />
+                                    <img width="'.$logoWidth.'" height="'.$logoHeight.'" src="'.$logo.'" alt="logo" />
                                 </td>
                                 <td valign="middle" height="35" width="52" align="center" rowspan="3" class="codeCell" style="padding: 0; margin: 0;">
                                     <table align="center" width="52" cellspacing="0" cellpadding="0" padding="0" margin="0">
@@ -610,7 +606,6 @@ class BudgetPdfService {
         $noTable = isset($items['noTable']) ? $items['noTable'] : 0;
         unset($items['noTable']);
         foreach ($items as $item) {
-
             $code = $item['code'] ?? '';
 
             // 1. Calcular precio unitario (sin cantidad
@@ -898,4 +893,32 @@ class BudgetPdfService {
         return substr($observation, 0,500);
    }
 
+    private function getHeaderLogo(array $header): array
+    {
+        $logo = '';
+        $logoWidth = 180;
+        $logoHeight = 30;
+
+        if (empty($header['user']['logo'])) {
+            return compact('logo', 'logoWidth', 'logoHeight');
+        }
+
+        $fileLogo = $this->getUserLogo($header['user']['logo'], JWTAuth::country(), 'pdf');
+
+        [$origWidth, $origHeight] = getimagesize($fileLogo);
+
+        $maxWidth = 180;
+        $maxHeight = 30;
+
+        $scaleW = $maxWidth / $origWidth;
+        $scaleH = $maxHeight / $origHeight;
+        $scale = min($scaleW, $scaleH, 1);
+
+        $logoWidth = (int) floor($origWidth * $scale);
+        $logoHeight = (int) floor($origHeight * $scale);
+
+        $logo = $this->fileToBase64('image', '*', $fileLogo);
+
+        return compact('logo', 'logoWidth', 'logoHeight');
+    }
 }

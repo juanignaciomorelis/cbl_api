@@ -10,6 +10,7 @@ use App\Models\Receipt;
 use App\Models\Usuario;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\ConceptsRepository;
+use App\Repositories\Mssql\UsuarioAdicionalRepository;
 
 class SaleStockModifier extends StockModifier
 {
@@ -33,9 +34,12 @@ class SaleStockModifier extends StockModifier
         bool            $isNew = true
     ): void
     {
+        $model->load(['receiptDetails.conceptModel.combo.item']);
+        $operator = $this->getOperator($model, $isAddition);
+        $email = $this->resolveEmail($user);
+
         foreach ($model->receiptDetails as $receiptDetail) {
             $concept = $this->getConcept($receiptDetail);
-            $operator = $this->getOperator($model, $isAddition);
 
             if (!empty($concept)) {
                 $payloadConcept = $this->generatePayloadConcept($model->IDInventario, $receiptDetail, $concept, $operator, AffectedTypeEnum::STOCK);
@@ -44,6 +48,7 @@ class SaleStockModifier extends StockModifier
                 $this->operateStockForPayloads(
                     $user,
                     $model,
+                    $email,
                     $movementType->value,
                     $description,
                     $conceptChange,
@@ -75,9 +80,14 @@ class SaleStockModifier extends StockModifier
         }
         $conceptIds = array_column($concepts, 'IDConcepto');
         $conceptsAux = resolve(ConceptsRepository::class)->getNonSTypeConcepts($conceptIds);
+        $email = $this->resolveEmail($user);
         foreach ($concepts as $concept) {
             $conceptAux = $conceptsAux->where('IDConcepto', $concept['IDConcepto'])->first();
-            $operator = $this->getOperator($conceptAux, $isAddition);
+
+            $operator = null;
+            if (!empty($conceptAux)) {
+                $operator = $this->getOperator($conceptAux, $isAddition);
+            }
 
             $payloadConcept = $this->generatePayloadConcept($inventoryId, $concept, $conceptAux, $operator, AffectedTypeEnum::RESERVE);
             $payloadCombos = $this->generatePayloadCombos($inventoryId, $concept, $conceptAux, $operator, AffectedTypeEnum::RESERVE);
@@ -85,6 +95,7 @@ class SaleStockModifier extends StockModifier
             $this->operateStockForPayloads(
                 $user,
                 $conceptAux,
+                $email,
                 MoveType::Booking->value,
                 $description,
                 true,
@@ -97,7 +108,8 @@ class SaleStockModifier extends StockModifier
 
     private function getConcept($receiptDetail)
     {
-        return $receiptDetail->conceptModel()->where('Tipo', '!=', 'S')->first();
+        $concept = $receiptDetail->conceptModel;
+        return (!empty($concept) && $concept->Tipo !== 'S') ? $concept : null;
     }
 
     private function getOperator($model, bool $isAddition): string
@@ -111,6 +123,7 @@ class SaleStockModifier extends StockModifier
     private function operateStockForPayloads(
         Usuario $user,
                 $model,
+                $email,
         string  $movementType,
         string  $description,
         bool    $conceptChange,
@@ -119,7 +132,6 @@ class SaleStockModifier extends StockModifier
         array   $payloadCombos
     ): void
     {
-        $email = JWTAuth::isAditional() ? $user->usuariosAdicionales()->find(JWTAuth::aditionalId())->Email : $user->Email;
         if (!empty($payloadConcept)) {
             $this->operateStock($user->IDUsuario, $movementType, $description, $email, $payloadConcept, $conceptChange, $model, $salesOrderChange);
         }
@@ -129,5 +141,14 @@ class SaleStockModifier extends StockModifier
                 $this->operateStock($user->IDUsuario, $movementType, $description, $email, $combo, $conceptChange, $model, $salesOrderChange);
             }
         }
+    }
+
+    private function resolveEmail(Usuario $user): string
+    {
+        if (JWTAuth::isAditional()) {
+            return (new UsuarioAdicionalRepository)
+                ->getAdditionalUser(JWTAuth::aditionalId())->Email;
+        }
+        return $user->Email;
     }
 }

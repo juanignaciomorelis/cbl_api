@@ -3,7 +3,7 @@
 namespace App\Http\Requests\ClickHouse;
 
 use App\Exceptions\ContabiliumException;
-use App\Providers\Addons\Facades\JWTAuth;
+use App\Http\Helper\DashboardWidgetHelper;
 use Illuminate\Foundation\Http\FormRequest;
 
 class SalesRequest extends FormRequest
@@ -13,20 +13,7 @@ class SalesRequest extends FormRequest
      */
     public function authorize(): bool
     {
-        $jwtDecode = JWTAuth::decode();
-        
-        // Validar tipo de usuario - usuarios tipo C no tienen permisos
-        if ($jwtDecode->user_type === "C") {
-            throw new ContabiliumException('USER_NOT_ALLOWED');
-        }
-        
-        // Si es usuario adicional tipo B, debe tener el rol requerido
-        if ($jwtDecode->is_additional && $jwtDecode->user_type === "B") {
-            if (!JWTAuth::hasRole([2])) { // ROL_CUSTOMERS_SALES
-                throw new ContabiliumException('USER_NOT_ALLOWED');
-            }
-        }
-        
+        DashboardWidgetHelper::validateWidgetEnabled('getSales');
         return true;
     }
 

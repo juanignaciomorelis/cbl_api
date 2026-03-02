@@ -120,8 +120,8 @@ class DashboardRepository extends ClickHouseRepository
             } else {
                 $salesData = $this->getSalesDataForPeriod($userId, $reportCurrency, $startDate, $endDate);
                 $buysData = $this->getBuysDataForPeriod($userId, $reportCurrency, $startDate, $endDate);
-                $formattedSales = DashboardDataFormatter::formatPeriodData($salesData, $startDate, $endDate);
-                $formattedBuys = DashboardDataFormatter::formatPeriodData($buysData, $startDate, $endDate);
+                $formattedSales = DashboardDataFormatter::formatPeriodData($salesData, $startDate, $endDate, $period);
+                $formattedBuys = DashboardDataFormatter::formatPeriodData($buysData, $startDate, $endDate, $period);
             }
             
             return [

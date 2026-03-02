@@ -28,6 +28,7 @@ class CollectionService extends Service
         private readonly CollectionDetailRepository        $collectionDetailRepository,
         private readonly SeatRepository                    $seatRepository,
         private readonly ReceiptRepository                 $receiptRepository,
+        private readonly SeatService $seatService,
     )
     {
         parent::__construct();
@@ -41,16 +42,16 @@ class CollectionService extends Service
      * @param CollectionDTOInterface $collectionDTO Data transfer object containing the collection details.
      * @param int|null $collectionId An optional ID of the existing collection to be updated.
      *
-     * @return void
+     * @return CollectionModel|null The result returned by seat creation (or null).
      *
-     * @throws ValidationErrorProcessingException|\Throwable If validation of the collection data fails.
+     * @throws ValidationErrorProcessingException If validation of the collection data fails.
      */
     public function registerCollection(
         Usuario                $user,
         ?Receipt               $receipt,
         CollectionDTOInterface $collectionDTO,
         ?int                   $collectionId = null
-    ): void
+    ): ?CollectionModel
     {
         $payload = $collectionDTO->toArray();
         $this->validateCollectionDate($user, $receipt, $payload);
@@ -64,11 +65,10 @@ class CollectionService extends Service
             $collection->collectionDetails()->delete();
         }
 
-        $this->collectionRepository->createCollectionWithDetailsAndPaymentMethod(
+        return $this->collectionRepository->createCollectionWithDetailsAndPaymentMethod(
             $collectionDTO,
             $collection
         );
-
     }
 
     /**

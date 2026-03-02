@@ -8,7 +8,6 @@ use App\Models\Receipt;
 use App\Providers\Addons\Facades\Transactions;
 use App\Traits\DocumentNumberTrait;
 use App\Utilities\DateParser;
-use DateTime;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Throwable;
@@ -86,7 +85,20 @@ class ReceiptRepository
     }
 
     /**
+     * Get the inventory ID for a receipt without loading all relations.
+     * Optimized method to avoid N+1 queries in stock validation.
+     *
+     * @param int $receiptId The ID of the receipt.
+     * @return int|null The inventory ID or null if not found.
+     */
+    public function getInventoryIdByReceiptId(int $receiptId): ?int
+    {
+        return Receipt::where('IDComprobante', $receiptId)->value('IDInventario');
+    }
+
+    /**
      * Get the next receipt number for a given type, user ID, and sale point ID
+     * Uses a transaction with lockForUpdate to prevent race conditions
      *
      * @param string $type The type of the receipt
      * @param int $salePointId The ID of the sale point
@@ -94,12 +106,14 @@ class ReceiptRepository
      */
     public function getNextReceiptNumber(string $type, int $salePointId): int
     {
-        $maxNumero = Receipt::where('Tipo', $type)
-            ->where('IDPuntoVenta', $salePointId)
-            ->lockForUpdate()
-            ->max('Numero');
+        return DB::transaction(function () use ($type, $salePointId) {
+            $maxNumero = Receipt::where('Tipo', $type)
+                ->where('IDPuntoVenta', $salePointId)
+                ->lockForUpdate()
+                ->max('Numero');
 
-        return $maxNumero ? ($maxNumero + 1) : 1;
+            return $maxNumero ? ($maxNumero + 1) : 1;
+        });
     }
 
     /**

@@ -95,7 +95,8 @@ class Persona extends MasterModel
     {
         return $query->where('RazonSocial', 'like', "%{$search}%")
                     ->orWhere('Codigo', $search)
-                    ->orWhere('NroDocumento', 'like', "%{$search}%");
+                    ->orWhere('NroDocumento', 'like', "%{$search}%")
+                    ->orWhere('NombreFantansia', 'like', "%{$search}%");
     }
 
     public function scopePerson($q, $id){

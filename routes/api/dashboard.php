@@ -31,4 +31,6 @@ Route::controller(DashboardController::class)
         Route::get('/salesChannelFilter', 'getSalesChannelFilter');
         Route::get('/accountSetupProgress', 'getAccountSetupProgress');
         Route::get('/getPendingPaymentModal', 'getPendingPaymentModal');
+        Route::get('/getAdditionalUserConfiguration', 'getAdditionalUserConfiguration');
+        Route::post('/saveAdditionalUserConfiguration', 'saveAdditionalUserConfiguration');
     });

@@ -14,7 +14,7 @@ trait ExchangeRateTrait
      * @param int|null $currencyId
      * @param float|null $previousExchangeRate
      * @param bool $isMultiCurrency
-     * @return float
+     * @return ?float
      */
     public function getUpdatedExchangeRate(
         ?int $id,
@@ -22,7 +22,7 @@ trait ExchangeRateTrait
         ?int $currencyId,
         ?float $previousExchangeRate,
         bool $isMultiCurrency = false
-    ): float {
+    ): ?float {
         $defaultExchangeRate = 1;
 
         if (!$isMultiCurrency) {
