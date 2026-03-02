@@ -193,20 +193,16 @@
     "CANNOT_DELETE_COLLECTION_WITH_PAYMENT_METHOD": "It cannot be deleted because it contains collections from accounts used as payment methods.",
     "CANNOT_DELETE_COLLECTION_WITH_ARCHAEO_DATE": "The collection cannot be eliminated since it has been reconciled.",
     "CANNOT_DELETE_RECEIPT_WITH_MULTIPLE_COLLECTIONS": "It cannot be deleted because it has more than one associated collection.",
-<<<<<<< CBL-12543
     "BOX_ACCOUNT_NOT_CREATED": "Bank account not created",
     "USER_RUT_ALREADY_EXISTS": "The RUT already exists",
     "USER_CUIT_ALREADY_EXISTS": "The CUIT already exists",
     "USER_CI_ALREADY_EXISTS": "The CI already exists",
     "USER_RUC_ALREADY_EXISTS": "The RUC already exists",
-    "USER_DNI_ALREADY_EXISTS": "The DNI already exists"
-=======
+    "USER_DNI_ALREADY_EXISTS": "The DNI already exists",
     "ADDITIONAL_USER_NOT_BELONGS_TO_PARENT": "The additional user does not exist or does not belong to the parent user.",
     "ADDITIONAL_USER_NOT_RELATED_TO_CHILD": "The additional user is not related to the child user.",
     "DASHBOARD_CONFIG_SAVE_ERROR": "Error saving dashboard configuration",
     "DASHBOARD_CONFIG_NOT_FOUND": "Configuration saved but not found",
     "PLAN_CONFIGURATION_NOT_FOUND": "Plan configuration not found",
-    "BOX_ACCOUNT_NOT_CREATED": "No se encuentra creada la cuenta contable del banco. Revise la configuración de la entidad desde el Tesorería -> Bancos"
->>>>>>> master
 }
 
