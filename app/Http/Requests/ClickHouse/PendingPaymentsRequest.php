@@ -3,39 +3,22 @@
 namespace App\Http\Requests\ClickHouse;
 
 use App\Exceptions\ContabiliumException;
+use App\Http\Helper\DashboardWidgetHelper;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Enums\Plans;
 use Illuminate\Foundation\Http\FormRequest;
 
 class PendingPaymentsRequest extends FormRequest
 {
-
-    const ROL_PROVIDERS_SALES   = 1;
-    const ROL_CUSTOMERS_SALES   = 2;
-    const ROL_REPORTS           = 4;
     /**
      * Determine if the user is authorized to make this request.
      */
     public function authorize(): bool
     {
-        $jwtDecode = JWTAuth::decode();
-        
-        // Validar tipo de usuario - usuarios tipo C no tienen permisos
-        if ($jwtDecode->user_type === "C") {
-            throw new ContabiliumException('USER_NOT_ALLOWED');
-        }
-        
-        // Si es usuario adicional tipo B, debe tener TODOS los roles requeridos
-        if ($jwtDecode->is_additional && $jwtDecode->user_type === "B") {
-            $requiredRoles = [self::ROL_CUSTOMERS_SALES, self::ROL_PROVIDERS_SALES, self::ROL_REPORTS];
-            foreach ($requiredRoles as $role) {
-                if (!JWTAuth::hasRole([$role])) {
-                    throw new ContabiliumException('USER_NOT_ALLOWED');
-                }
-            }
-        }
+        DashboardWidgetHelper::validateWidgetEnabled('pendingPayments');
         
         // Validar plan - no permitir planes básicos
+        $jwtDecode = JWTAuth::decode();
         if (isset($jwtDecode->plan_id) && (
             $jwtDecode->plan_id == Plans::Freemium->value || 
             $jwtDecode->plan_id == Plans::Basic->value || 
