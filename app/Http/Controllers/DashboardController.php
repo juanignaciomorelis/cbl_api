@@ -987,7 +987,8 @@ class DashboardController extends Controller
                     $widgetsConfiguration,
                     $planId,
                     $country,
-                    $canSaveConfiguration
+                    $canSaveConfiguration,
+                    $userType
                 );
             } else {
                 return $this->createNewAdditionalUserConfiguration(
@@ -1017,6 +1018,7 @@ class DashboardController extends Controller
      * @param int|null $planId
      * @param string $country
      * @return \Illuminate\Http\JsonResponse
+     * @param string $userType
      */
     private function updateExistingAdditionalUserConfiguration(
         $existingConfig,
@@ -1024,13 +1026,17 @@ class DashboardController extends Controller
         array $widgetsConfiguration,
         ?int $planId,
         string $country,
-        bool $canSaveConfiguration
+        bool $canSaveConfiguration,
+        string $userType
     ) {
         $existingConfig->setTable($collectionName);
         $configuration = $existingConfig->configuration ?? [];
-        
-        // Si no hay cambios en los estados enabled, retornar sin actualizar la grilla
+
         if (!$this->hasEnabledChanges($configuration, $widgetsConfiguration)) {
+            if ($existingConfig->userType !== $userType) {
+                $existingConfig->userType = $userType;
+                $saved = $existingConfig->save();
+            }
             return response(null, 200);
         }
         
@@ -1048,6 +1054,7 @@ class DashboardController extends Controller
         }
 
         $configuration = DashboardGridHelper::generateOptimalGrid($configuration);
+        $existingConfig->userType = $userType;
         $existingConfig->configuration = $configuration;
         $saved = $existingConfig->save();
 
@@ -1067,7 +1074,6 @@ class DashboardController extends Controller
      */
     private function hasEnabledChanges(array $existingConfiguration, array $requestWidgetsConfiguration): bool
     {
-        // Crear mapa de enabled de la configuración existente
         $existingEnabledMap = [];
         foreach ($existingConfiguration as $widget) {
             $widgetName = $widget['widgetName'] ?? '';
@@ -1076,7 +1082,6 @@ class DashboardController extends Controller
             }
         }
         
-        // Crear mapa de enabled del request
         $requestEnabledMap = [];
         foreach ($requestWidgetsConfiguration as $widgetConfig) {
             $widgetName = $widgetConfig['widgetName'] ?? '';
@@ -1085,7 +1090,6 @@ class DashboardController extends Controller
             }
         }
         
-        // Comparar si hay cambios en los estados enabled
         foreach ($requestEnabledMap as $widgetName => $enabled) {
             if (!isset($existingEnabledMap[$widgetName]) || $existingEnabledMap[$widgetName] !== $enabled) {
                 return true;

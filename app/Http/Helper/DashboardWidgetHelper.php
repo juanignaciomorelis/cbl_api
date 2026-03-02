@@ -5,6 +5,7 @@ namespace App\Http\Helper;
 use App\Exceptions\ContabiliumException;
 use App\Models\DashboardConfiguration;
 use App\Providers\Addons\Facades\JWTAuth;
+use App\Models\UsuariosAdicionales;
 
 class DashboardWidgetHelper
 {
@@ -18,23 +19,26 @@ class DashboardWidgetHelper
     public static function validateWidgetEnabled(string $widgetName): void
     {
         $jwtDecode = JWTAuth::decode();
-        
-        if (!isset($jwtDecode->is_additional) || !$jwtDecode->is_additional) {
-            return;
-        }
-        
         $userType = $jwtDecode->user_type ?? null;
-        
         $userId = (int) ($jwtDecode->userId ?? 0);
         $additionalId = isset($jwtDecode->additional_id) ? (int) $jwtDecode->additional_id : null;
         $country = $jwtDecode->country ?? 'ar';
         
+        if (!isset($jwtDecode->is_additional) || !$jwtDecode->is_additional || $userType === "A") {
+            return;
+        }
         
+        $realParentUserId = UsuariosAdicionales::on($country)
+                ->where('IDUsuarioAdicional', $additionalId)
+                ->where('Activo', true)
+                ->value('IDUsuario');
+
         $query = DashboardConfiguration::forCountry($country);
-        $config = $query->where('userId', $userId)
-            ->where('additionalId', $additionalId)
+
+        $config = $query->where('userId', (int) $realParentUserId)
+            ->where('additionalId', (int) $additionalId)
             ->first();
-        
+
         if (!$config || !isset($config->configuration) || !is_array($config->configuration)) {
             return;
         }
@@ -46,10 +50,6 @@ class DashboardWidgetHelper
                 $widgetData = $widget;
                 break;
             }
-        }
-        
-        if ($widgetData === null) {
-            throw new ContabiliumException('USER_NOT_ALLOWED');
         }
         
         $planRestricted = (bool) ($widgetData['planRestricted'] ?? false);
