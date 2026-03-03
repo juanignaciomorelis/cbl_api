@@ -41,7 +41,7 @@ class TrainingRepository
 
     private function baseQuery()
     {
-        return Training::where('FechaInicio', '>=', now())
+        return Training::where('FechaInicio', '>=', now()->startOfDay())
             ->where('Activo', 1);
     }
 }
