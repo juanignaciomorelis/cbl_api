@@ -27,7 +27,9 @@ class ContabiliumException extends Exception
            $this->code_error === 'USER_NOT_ALLOWED' || 
            $this->code_error === 'USER_PLAN_NOT_ALLOWED' ||
            $this->code_error === 'DASHBOARD_CONFIG_SAVE_NOT_ALLOWED' ||
-           $this->code_error === 'DASHBOARD_WIDGET_NOT_ALLOWED')
+           $this->code_error === 'DASHBOARD_WIDGET_NOT_ALLOWED' ||
+           $this->code_error === 'ADDITIONAL_USER_NOT_BELONGS_TO_PARENT' ||
+           $this->code_error === 'ADDITIONAL_USER_NOT_RELATED_TO_CHILD')
             return response()->json(["code" => $this->code_error, "message" => $this->message ?? ''], 403);
         return response()->json(["error" => $error], 400);       
     }

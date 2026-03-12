@@ -2,11 +2,11 @@
 
 namespace App\Http\Services;
 
-use App\Traits\PreviewPDFTrait;
-use App\Traits\fileManagementTrait;
-use setasign\Fpdi\Tcpdf\Fpdi;
 use App\Providers\Addons\Facades\JWTAuth;
 use App\Repositories\Mssql\BudgetRepository;
+use App\Traits\fileManagementTrait;
+use App\Traits\PreviewPDFTrait;
+use setasign\Fpdi\Tcpdf\Fpdi;
 
 class ExportPdfService
 {
@@ -19,6 +19,7 @@ class ExportPdfService
     protected int $conceptWidth;
     protected int $descriptionWidth;
     protected int $tableHeight;
+    protected string $ivaCondition = '';
 
     public function __construct(){
         $this->budgetHeight = config('previewpdf.budget.itemsHeight');
@@ -51,11 +52,10 @@ class ExportPdfService
         $budgetPreview = new BudgetPdfService;
 
         $data = $id ? $budgetPreview->makeBudget($id) : $budgetPreview->makeBudgetBody($body);
-
         $personalized = isset($data['personalized']) ? $data['personalized'] : false;
-
+        $ivaCondition = $data['header']['person']['ivaConditionCode'];
         $header = $budgetPreview->htmlHeader($data['header']);
-        $footer = $budgetPreview->htmlFooter($data['footer'], $personalized);
+        $footer = $budgetPreview->htmlFooter($data['footer'], $personalized, $ivaCondition);
 
         $budgets = $this->arrayChunky($data['budgets'], ($personalized ? $this->personalizedBudgetHeight : $this->budgetHeight), $this->conceptWidth, $this->descriptionWidth);
         $this->tableHeight = $budgets[1];
@@ -65,24 +65,24 @@ class ExportPdfService
         $last = 0;
         foreach ($budgets as $budget){
             $this->pdf->AddPage('P', 'A4');
-            
+
             $html = $budgetPreview->htmlTitle($personalized);
             $html .= $header;
-            
+
             if ($budget == end($budgets))$budget['noTable'] = 1;
-            $html .= $budgetPreview->htmlItems($budget, $personalized);
+            $html .= $budgetPreview->htmlItems($budget, $personalized, $ivaCondition);
             array_pop($budgets);
-            
+
             if(!$budgets) $last = 1;
             if($personalized) $this->personalizedPreview($last, $data['template']);
-            
+
             if($last){
                 $html .= $budgetPreview->lastTable($this->tableHeight).'</tbody></table>';
                 $html .= $footer;
             } else {
                 $html .= '</tbody></table>';
             }
-            
+
             $html = preg_replace("/[\r\n|\n|\r]+/", '', $html);
             $this->pdf->writeHTML($html);
         }
@@ -93,7 +93,7 @@ class ExportPdfService
         match ($type) {
             default => $this->budgetHtml(null,$request),
         };
-        
+
         return $this->pdf->Output('', 'S');
     }
 
@@ -101,7 +101,7 @@ class ExportPdfService
     public function remittancesHtml($id) {
         $remittancePreview = new RemittancesPdfService;
         $data = $remittancePreview->makeRemittance($id);
-        
+
         $header = $remittancePreview->htmlHeader($data['header']);
         $footer = $remittancePreview->htmlFooter($data['footer']);
 
@@ -109,7 +109,7 @@ class ExportPdfService
         $this->tableHeight = $budgets[1];
         unset($budgets[1]);
         $budgets = $budgets[0];
-        
+
         foreach ($budgets as $budget){
             $this->pdf->AddPage('P', 'A4');
             $html = $remittancePreview->htmlTitle();
@@ -119,14 +119,14 @@ class ExportPdfService
             if ($budget == end($budgets))$budget['noTable'] = 1;
             $html .= $remittancePreview->htmlItems($budget);
             array_pop($budgets);
-            
+
             if(!$budgets){
                 $html .= $remittancePreview->lastTable($this->tableHeight).'</tbody></table>';
                 $html .= $footer;
             } else {
                 $html .= '</tbody></table>';
             }
-            
+
             $html = preg_replace("/[\r\n|\n|\r]+/", '', $html);
             $this->pdf->writeHTML($html);
         }
@@ -167,7 +167,7 @@ class ExportPdfService
 
         // Usar la plantilla con tamaño A4
         $this->pdf->useTemplate($tplId, 0, 0, $widthA4, $heightA4);
-        
+
         unlink($tempFile); //Elimina el archivo temporal
     }
 

@@ -23,7 +23,7 @@ class BudgetRepository
             'saleCondition',
             'person'
         ]);
-        
+
         if (isset($queryParams['type']) && $queryParams['type'] == 'detailed') {
             $query->with([
                 'budgetDetails.concept',
@@ -36,16 +36,16 @@ class BudgetRepository
         if ($queryParams['status'] ?? null) $query->where('Presupuestos.Estado', $queryParams['status']);
 
         if ($queryParams['userRegister'] ?? null) $query->where('Presupuestos.UsuarioAlta', $queryParams['userRegister']);
-        
+
         if ($queryParams['sellerId'] ?? null) $query->where('Presupuestos.IdVendedor', $queryParams['sellerId']);
-        
+
         if(!($queryParams['toDate'] ?? null)) $queryParams['toDate'] = Carbon::now()->format('Y-m-d H:i:s');
-        
+
         if (($queryParams['fromDate'] ?? null) && ($queryParams['toDate'] ?? null))
             $query->whereBetween('Presupuestos.FechaAlta', [$queryParams['fromDate'], $queryParams['toDate']]);
-        
+
         if ($queryParams['dateValidity'] ?? null) $query->whereDate('Presupuestos.FechaValidez', '<=', $queryParams['dateValidity']);
-        
+
         if (($queryParams['condition'] ?? null)) {
             $condition = str_replace('-', '', $queryParams['condition']);
             $query->where(fn($q) => $q->Where('Presupuestos.Numero', (integer)$condition)
@@ -72,8 +72,8 @@ class BudgetRepository
             'person.city',
             'person.province',
             'person.country',
-            'budgetDetails',
-            'budgetDetails.concept',
+            'budgetDetails.concept.combo',
+            'budgetDetails.concept.stock',
             'budgetDetails.currency',
             'budgetDetails.currency.currencybase'
         ])->find($id);
@@ -164,7 +164,7 @@ class BudgetRepository
         BudgetDetail::where('IDPresupuesto', $budget->IDPresupuesto)->delete();
         foreach ($items as $item) {
             $concept = Concept::find($item['IDConcepto']);
-            
+
             //Cambio de divisas si no hay cambios en el precio
             if (!is_null($item['IDConcepto'])) {
                 //Moneda dif entre presupuesto e item se realiza la modif
@@ -179,11 +179,11 @@ class BudgetRepository
                     }
                 }
             }
-            
+
             $netoGravado = $item['Cantidad'] * ($item['PrecioUnitario'] - ($item['PrecioUnitario'] * $item['Bonificacion'] / 100));
             $totalNetAmount += $netoGravado + ($netoGravado * $item['Iva'] / 100);
             $grossTotalAmount += $netoGravado;
-            
+
             BudgetDetail::create([
                 "IDPresupuesto" => $budget->IDPresupuesto,
                 "Cantidad" => $item['Cantidad'],
