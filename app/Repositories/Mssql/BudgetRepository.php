@@ -186,14 +186,37 @@ class BudgetRepository
             $bonificacion = (float) $item['Bonificacion'];
             $iva = (float) $item['Iva'];
             $itemUseFinalPriceWithIva = (int) ($item['UseFinalPriceWithIva'] ?? $item['useFinalPriceWithIva'] ?? $useFinalPriceWithIva);
+            $precioUnitarioPersist = $precioUnitario;
 
             if ($itemUseFinalPriceWithIva === 1) {
-                // Flujo B: el precio unitario viene con IVA.
-                $precioBaseSinIva = $iva > 0 ? $precioUnitario / (1 + ($iva / 100)) : $precioUnitario;
+                // Flujo B: trabaja con precio final, pero persiste precio unitario neto (sin IVA).
+                $precioFinal = (float) ($item['PrecioFinal'] ?? $item['precioFinal'] ?? $precioUnitario);
+
+                // Si llegó precio base en lugar de precio final, lo normalizamos a final para evitar sub-totales menores.
+                if ($concept && $iva > 0) {
+                    $conceptPrecioUnitario = (float) $concept->PrecioUnitario;
+                    $conceptPrecioFinal = (float) $concept->PrecioFinal;
+
+                    if ($budget->IDMoneda != $concept->IDMoneda) {
+                        $isUsdConcept = $currencyConcept->currencybase->CodigoMoneda == 'U$S';
+                        $factor = (float) $budget->TipoDeCambio;
+                        $conceptPrecioUnitario = $isUsdConcept ? ($conceptPrecioUnitario * $factor) : ($conceptPrecioUnitario / $factor);
+                        $conceptPrecioFinal = $isUsdConcept ? ($conceptPrecioFinal * $factor) : ($conceptPrecioFinal / $factor);
+                    }
+
+                    $diffToUnit = abs($precioUnitario - $conceptPrecioUnitario);
+                    $diffToFinal = abs($precioUnitario - $conceptPrecioFinal);
+                    if ($diffToUnit < $diffToFinal) {
+                        $precioFinal = $precioUnitario * (1 + ($iva / 100));
+                    }
+                }
+
+                $precioBaseSinIva = $iva > 0 ? $precioFinal / (1 + ($iva / 100)) : $precioFinal;
                 $precioBaseConBonif = $precioBaseSinIva - ($precioBaseSinIva * $bonificacion / 100);
                 $netoItem = $cantidad * $precioBaseConBonif;
                 $ivaItem = $netoItem * $iva / 100;
                 $subtotalItem = $netoItem + $ivaItem;
+                $precioUnitarioPersist = $precioBaseSinIva;
             } else {
                 // Flujo A: el precio unitario viene sin IVA.
                 $precioNetoConBonif = $precioUnitario - ($precioUnitario * $bonificacion / 100);
@@ -210,7 +233,7 @@ class BudgetRepository
                 "IDPresupuesto" => $budget->IDPresupuesto,
                 "Cantidad" => $item['Cantidad'],
                 "Concepto" => $item['Concepto'],
-                "PrecioUnitario" => $item['PrecioUnitario'],
+                "PrecioUnitario" => $precioUnitarioPersist,
                 "Iva" => $item['Iva'],
                 "Bonificacion" => $item['Bonificacion'],
                 "IDConcepto" => $item['IDConcepto'],
