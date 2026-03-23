@@ -161,6 +161,7 @@ class BudgetRepository
     {
         $totalNetAmount = 0;
         $grossTotalAmount = 0;
+        $useFinalPriceWithIva = (int) (JWTAuth::user()?->UsaPrecioFinalConIVA ?? 0);
         BudgetDetail::where('IDPresupuesto', $budget->IDPresupuesto)->delete();
         foreach ($items as $item) {
             $concept = Concept::find($item['IDConcepto']);
@@ -180,9 +181,30 @@ class BudgetRepository
                 }
             }
 
-            $netoGravado = $item['Cantidad'] * ($item['PrecioUnitario'] - ($item['PrecioUnitario'] * $item['Bonificacion'] / 100));
-            $totalNetAmount += $netoGravado + ($netoGravado * $item['Iva'] / 100);
-            $grossTotalAmount += $netoGravado;
+            $cantidad = (float) $item['Cantidad'];
+            $precioUnitario = (float) $item['PrecioUnitario'];
+            $bonificacion = (float) $item['Bonificacion'];
+            $iva = (float) $item['Iva'];
+            $itemUseFinalPriceWithIva = (int) ($item['UseFinalPriceWithIva'] ?? $item['useFinalPriceWithIva'] ?? $useFinalPriceWithIva);
+
+            if ($itemUseFinalPriceWithIva === 1) {
+                // Flujo B: el precio unitario viene con IVA.
+                $precioBaseSinIva = $iva > 0 ? $precioUnitario / (1 + ($iva / 100)) : $precioUnitario;
+                $precioBaseConBonif = $precioBaseSinIva - ($precioBaseSinIva * $bonificacion / 100);
+                $netoItem = $cantidad * $precioBaseConBonif;
+                $ivaItem = $netoItem * $iva / 100;
+                $subtotalItem = $netoItem + $ivaItem;
+            } else {
+                // Flujo A: el precio unitario viene sin IVA.
+                $precioNetoConBonif = $precioUnitario - ($precioUnitario * $bonificacion / 100);
+                $precioUnitarioConIva = $precioNetoConBonif + ($precioNetoConBonif * $iva / 100);
+                $subtotalItem = $cantidad * $precioUnitarioConIva;
+                $netoItem = $cantidad * $precioNetoConBonif;
+                $ivaItem = $netoItem * $iva / 100;
+            }
+
+            $totalNetAmount += $subtotalItem;
+            $grossTotalAmount += $netoItem;
 
             BudgetDetail::create([
                 "IDPresupuesto" => $budget->IDPresupuesto,
