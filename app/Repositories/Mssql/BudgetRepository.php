@@ -165,6 +165,7 @@ class BudgetRepository
         BudgetDetail::where('IDPresupuesto', $budget->IDPresupuesto)->delete();
         foreach ($items as $item) {
             $concept = Concept::find($item['IDConcepto']);
+            $currencyConcept = null;
 
             //Cambio de divisas si no hay cambios en el precio
             if (!is_null($item['IDConcepto'])) {
@@ -190,24 +191,21 @@ class BudgetRepository
 
             if ($itemUseFinalPriceWithIva === 1) {
                 // Flujo B: trabaja con precio final, pero persiste precio unitario neto (sin IVA).
-                $precioFinal = (float) ($item['PrecioFinal'] ?? $item['precioFinal'] ?? $precioUnitario);
+                $precioFinal = (float) ($item['PrecioFinal'] ?? $item['precioFinal'] ?? 0);
 
-                // Si llegó precio base en lugar de precio final, lo normalizamos a final para evitar sub-totales menores.
-                if ($concept && $iva > 0) {
-                    $conceptPrecioUnitario = (float) $concept->PrecioUnitario;
-                    $conceptPrecioFinal = (float) $concept->PrecioFinal;
-
-                    if ($budget->IDMoneda != $concept->IDMoneda) {
-                        $isUsdConcept = $currencyConcept->currencybase->CodigoMoneda == 'U$S';
-                        $factor = (float) $budget->TipoDeCambio;
-                        $conceptPrecioUnitario = $isUsdConcept ? ($conceptPrecioUnitario * $factor) : ($conceptPrecioUnitario / $factor);
-                        $conceptPrecioFinal = $isUsdConcept ? ($conceptPrecioFinal * $factor) : ($conceptPrecioFinal / $factor);
-                    }
-
-                    $diffToUnit = abs($precioUnitario - $conceptPrecioUnitario);
-                    $diffToFinal = abs($precioUnitario - $conceptPrecioFinal);
-                    if ($diffToUnit < $diffToFinal) {
-                        $precioFinal = $precioUnitario * (1 + ($iva / 100));
+                // Si no viene precio final explícito, usar el del concepto para evitar errores por redondeo
+                // al reconstruir desde precio unitario neto.
+                if ($precioFinal <= 0) {
+                    if ($concept) {
+                        $precioFinal = (float) $concept->PrecioFinal;
+                        if ($budget->IDMoneda != $concept->IDMoneda) {
+                            $currencyConcept = $currencyConcept ?: Currency::with('currencybase')->find($concept->IDMoneda);
+                            $isUsdConcept = $currencyConcept->currencybase->CodigoMoneda == 'U$S';
+                            $factor = (float) $budget->TipoDeCambio;
+                            $precioFinal = $isUsdConcept ? ($precioFinal * $factor) : ($precioFinal / $factor);
+                        }
+                    } else {
+                        $precioFinal = $precioUnitario;
                     }
                 }
 
