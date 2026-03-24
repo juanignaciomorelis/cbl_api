@@ -166,7 +166,6 @@ class BudgetRepository
         foreach ($items as $item) {
             $concept = Concept::find($item['IDConcepto']);
             $currencyConcept = null;
-            $precioUnitarioOriginal = (float) $item['PrecioUnitario'];
 
             //Cambio de divisas si no hay cambios en el precio
             if (!is_null($item['IDConcepto'])) {
@@ -191,26 +190,8 @@ class BudgetRepository
             $precioUnitarioPersist = $precioUnitario;
 
             if ($itemUseFinalPriceWithIva === 1) {
-                // Flujo B: trabaja con precio final, pero persiste precio unitario neto (sin IVA).
-                // El front no envía PrecioFinal.
-                // Si el precio del item coincide con el del concepto (con tolerancia), usamos PrecioFinal del concepto
-                // para evitar diferencias por redondeo. Si no coincide, respetamos edición manual del front.
-                $precioFinal = $iva > 0 ? $precioUnitario * (1 + ($iva / 100)) : $precioUnitario;
-                if ($concept) {
-                    $conceptPrecioUnitarioOriginal = (float) $concept->PrecioUnitario;
-                    $conceptPrecioFinal = (float) $concept->PrecioFinal;
-                    $matchesConceptNetPrice = abs($precioUnitarioOriginal - $conceptPrecioUnitarioOriginal) <= 0.01;
-
-                    if ($matchesConceptNetPrice) {
-                        if ($budget->IDMoneda != $concept->IDMoneda) {
-                            $currencyConcept = $currencyConcept ?: Currency::with('currencybase')->find($concept->IDMoneda);
-                            $isUsdConcept = $currencyConcept->currencybase->CodigoMoneda == 'U$S';
-                            $factor = (float) $budget->TipoDeCambio;
-                            $conceptPrecioFinal = $isUsdConcept ? ($conceptPrecioFinal * $factor) : ($conceptPrecioFinal / $factor);
-                        }
-                        $precioFinal = $conceptPrecioFinal;
-                    }
-                }
+                // Flujo B: precioFinal viene en PrecioUnitario (ya convertido a moneda del presupuesto).
+                $precioFinal = $precioUnitario;
 
                 $precioBaseSinIva = $iva > 0 ? $precioFinal / (1 + ($iva / 100)) : $precioFinal;
                 $precioBaseConBonif = $precioBaseSinIva - ($precioBaseSinIva * $bonificacion / 100);
