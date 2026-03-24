@@ -191,7 +191,8 @@ class BudgetRepository
 
             if ($itemUseFinalPriceWithIva === 1) {
                 // Flujo B: trabaja con precio final, pero persiste precio unitario neto (sin IVA).
-                $precioFinal = (float) ($item['PrecioFinal'] ?? $item['precioFinal'] ?? $precioUnitario);
+                // El front no envía PrecioFinal: se asume unitPrice neto y se calcula final con IVA.
+                $precioFinal = $iva > 0 ? $precioUnitario * (1 + ($iva / 100)) : $precioUnitario;
 
                 $precioBaseSinIva = $iva > 0 ? $precioFinal / (1 + ($iva / 100)) : $precioFinal;
                 $precioBaseConBonif = $precioBaseSinIva - ($precioBaseSinIva * $bonificacion / 100);
