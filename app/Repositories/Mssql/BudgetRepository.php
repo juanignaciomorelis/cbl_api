@@ -191,23 +191,7 @@ class BudgetRepository
 
             if ($itemUseFinalPriceWithIva === 1) {
                 // Flujo B: trabaja con precio final, pero persiste precio unitario neto (sin IVA).
-                $precioFinal = (float) ($item['PrecioFinal'] ?? $item['precioFinal'] ?? 0);
-
-                // Si no viene precio final explícito, usar el del concepto para evitar errores por redondeo
-                // al reconstruir desde precio unitario neto.
-                if ($precioFinal <= 0) {
-                    if ($concept) {
-                        $precioFinal = (float) $concept->PrecioFinal;
-                        if ($budget->IDMoneda != $concept->IDMoneda) {
-                            $currencyConcept = $currencyConcept ?: Currency::with('currencybase')->find($concept->IDMoneda);
-                            $isUsdConcept = $currencyConcept->currencybase->CodigoMoneda == 'U$S';
-                            $factor = (float) $budget->TipoDeCambio;
-                            $precioFinal = $isUsdConcept ? ($precioFinal * $factor) : ($precioFinal / $factor);
-                        }
-                    } else {
-                        $precioFinal = $precioUnitario;
-                    }
-                }
+                $precioFinal = (float) ($item['PrecioFinal'] ?? $item['precioFinal'] ?? $precioUnitario);
 
                 $precioBaseSinIva = $iva > 0 ? $precioFinal / (1 + ($iva / 100)) : $precioFinal;
                 $precioBaseConBonif = $precioBaseSinIva - ($precioBaseSinIva * $bonificacion / 100);
