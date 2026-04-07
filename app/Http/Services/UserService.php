@@ -788,6 +788,13 @@ class UserService
             $categoriesRepository = new CategoriesRepository($user->IDUsuario, $payload->country);
             $categoriesRepository->createInitial();
 
+            $usuarioConfirmacionRepository = new UsuariosConfirmacionRepository($user->IDUsuario, $payload->country);
+            $usuarioConfirmacion = $usuarioConfirmacionRepository->createInitial();
+            $usuarioConfirmacion->update([
+                'Confirmacion' => 1,
+                'FechaConfirmacion' => date('Y-m-d H:i:s'),
+            ]);
+
             // Plan Corporativo - Configurar plan de cuentas si el usuario padre usa plan corporativo
             if($currentUser->UsaPlanCorporativo) {
                 DB::connection($payload->country)->statement('exec ConfigurarPlanCorporativo ' . $user->IDUsuario);
