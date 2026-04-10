@@ -66,7 +66,7 @@ class BudgetPdfRequest extends FormRequest
             'budgets' => 'required|array',
             'budgets.*.quantity' => 'required|numeric|min:0|decimal:0,4',
             'budgets.*.description' => 'required|string|max:500',
-            'budgets.*.unitPrice' => 'required|numeric|decimal:0,3',
+            'budgets.*.unitPrice' => 'required|numeric|min:0',
             'budgets.*.code' => 'nullable|string|max:50',
             'budgets.*.bonus' => 'nullable|numeric|min:0',
             'budgets.*.iva' => ['required','numeric','min:0',Rule::in(config('iva.'.JWTAuth::country())),],
