@@ -40,11 +40,10 @@ class ChildUserCreateRequest extends FormRequest
     {
         $country = JWTAuth::country() ?? $this->input('country');
         
-        // Reglas específicas para CUIT/RUT/CI según país
         $cuitRules = '';
         switch ($country) {
             case 'cl':
-                $cuitRules = 'required|digits_between:7,10';
+                $cuitRules = 'required|regex:/^\d{7,8}[0-9Kk]$/';
                 break;
             case 'uy':
             case 'Uruguay':
@@ -58,7 +57,6 @@ class ChildUserCreateRequest extends FormRequest
                 break;
         }
         
-        // Reglas base comunes
         $rules = [
             'bussinesName' => 'required|string|max:128',
             'cuit' => $cuitRules,
@@ -77,27 +75,21 @@ class ChildUserCreateRequest extends FormRequest
 
     public function passedValidation()
     {
-        // Get country from JWT or request
         $country = JWTAuth::country() ?? $this->input('country');
         
-        // Validate CUIT/RUT based on country
         if ($country === 'cl') {
-            // Chile: Validate RUT
             if (!$this->chileRutValidation($this->cuit)) {
                 throw new ContabiliumException('INVALID_CHILE_RUT');
             }
         } elseif ($country === 'uy' || $country === 'Uruguay') {
-            // Uruguay: Validate CI
             if (!$this->uruguayCiValidation($this->cuit)) {
                 throw new ContabiliumException('INVALID_URUGUAY_CI');
             }
         } elseif ($country === 'py') {
-            // Paraguay: Validate RUC
             if (!$this->paraguayRucValidation($this->cuit)) {
                 throw new ContabiliumException('CUIT_LENGTH_ERROR');
             }
         } else {
-            // Other countries: Validate CUIT
             if (!$this->cuitValidation($this->cuit)) {
                 throw new ContabiliumException('CUIT_LENGTH_ERROR');
             }
