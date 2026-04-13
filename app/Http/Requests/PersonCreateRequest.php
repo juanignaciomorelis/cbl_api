@@ -35,7 +35,7 @@ class PersonCreateRequest extends FormRequest
         $documentType = $this->input('documentType');
         $documentTypes = config("user.documentType.{$country}") ?? config('user.documentType.ar');
 
-        if ($documentType === 'DNI') {
+        if ($documentType === 'DNI' || $documentType === 'CI') {
             $documentNumberRules = 'nullable|digits_between:1,20';
         } else {
             $documentRules = 'required|';
