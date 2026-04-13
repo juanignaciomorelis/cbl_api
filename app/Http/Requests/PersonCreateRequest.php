@@ -33,7 +33,7 @@ class PersonCreateRequest extends FormRequest
     {
         $country = JWTAuth::country() ?? $this->input('countryId');
         $documentType = $this->input('documentType');
-        $documentRequired = $documentType === 'DNI';
+        $documentRequired = $documentType !== 'DNI';
 
         $documentRules = $documentRequired ? 'required|' : 'nullable|';
         switch ($country) {
