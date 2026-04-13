@@ -33,30 +33,33 @@ class PersonCreateRequest extends FormRequest
     {
         $country = JWTAuth::country() ?? $this->input('countryId');
         $documentType = $this->input('documentType');
-        $documentRequired = $documentType !== 'DNI';
-
-        $documentRules = $documentRequired ? 'required|' : 'nullable|';
-        switch ($country) {
-            case 'cl':
-                $documentRules .= 'regex:/^\d{7,8}[0-9Kk]$/';
-                break;
-            case 'uy':
-            case 'Uruguay':
-                $documentRules .= 'digits_between:8,12';
-                break;
-            case 'py':
-                $documentRules .= 'digits_between:8,9';
-                break;
-            default:
-                $documentRules .= $documentType === 'DNI' ? 'digits_between:1,20' : 'integer|digits:11';
-                break;
-        }
-        
         $documentTypes = config("user.documentType.{$country}") ?? config('user.documentType.ar');
-        
+
+        if ($documentType === 'DNI') {
+            $documentNumberRules = 'nullable|digits_between:1,20';
+        } else {
+            $documentRules = 'required|';
+            switch ($country) {
+                case 'cl':
+                    $documentRules .= 'regex:/^\d{7,8}[0-9Kk]$/';
+                    break;
+                case 'uy':
+                case 'Uruguay':
+                    $documentRules .= 'digits_between:8,12';
+                    break;
+                case 'py':
+                    $documentRules .= 'digits_between:8,9';
+                    break;
+                default:
+                    $documentRules .= 'integer|digits:11';
+                    break;
+            }
+            $documentNumberRules = $documentRules;
+        }
+
         $rules = [
             'socialReason' => 'required|string|max:200',
-            'documentNumber' => $documentRules,
+            'documentNumber' => $documentNumberRules,
             'ivaCondition' => [Rule::in(config('user.taxCategory')), 'required', 'string', 'max:5'],
             'personality' => [Rule::in(config('user.personality')), 'required', 'string', 'max:1'],
             'email' => 'nullable|string|email|max:128',
