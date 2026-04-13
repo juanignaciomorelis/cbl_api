@@ -203,6 +203,6 @@
     "ADDITIONAL_USER_NOT_RELATED_TO_CHILD": "The additional user is not related to the child user.",
     "DASHBOARD_CONFIG_SAVE_ERROR": "Error saving dashboard configuration",
     "DASHBOARD_CONFIG_NOT_FOUND": "Configuration saved but not found",
-    "PLAN_CONFIGURATION_NOT_FOUND": "Plan configuration not found",
+    "PLAN_CONFIGURATION_NOT_FOUND": "Plan configuration not found"
 }
 
