@@ -38,13 +38,19 @@ class AuthResource extends JsonResource
             'hasEInvoice' => $this->TieneFacturaElectronica ? true : false,
         ];
 
+        $rawWithBudgetIva = $this->config()->where("Nombre", "IVAPresup")->first()?->Valor;
+        $withBudgetIva = $rawWithBudgetIva === true
+            || $rawWithBudgetIva === 1
+            || $rawWithBudgetIva === '1'
+            || $rawWithBudgetIva === 'true';
+
         $originalPayload = [
             'ivaCondition' => $this->CondicionIva,
             'preferenceRounding' => $this?->rounding->Numero,
             'amountRounding' => $this->config()->where("Nombre", "CantidadDecimalesImporte")->first()?->Valor ?? 2,
             'stockRounding' => $this->config()->where("Nombre", "CantidadDecimalesStock")->first()?->Valor ?? 2,
             'useFinalPriceWithIva' => $this->UsaPrecioFinalConIVA,
-            'withBudgetIva' => $this->config()->where("Nombre", "IVAPresup")->first() ?->Valor ?? false
+            'withBudgetIva' => $withBudgetIva,
         ];
     
         return [

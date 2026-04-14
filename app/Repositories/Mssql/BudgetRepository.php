@@ -161,9 +161,11 @@ class BudgetRepository
     {
         $totalNetAmount = 0;
         $grossTotalAmount = 0;
+        $useFinalPriceWithIva = (int) (JWTAuth::user()?->UsaPrecioFinalConIVA ?? 0);
         BudgetDetail::where('IDPresupuesto', $budget->IDPresupuesto)->delete();
         foreach ($items as $item) {
             $concept = Concept::find($item['IDConcepto']);
+            $currencyConcept = null;
 
             //Cambio de divisas si no hay cambios en el precio
             if (!is_null($item['IDConcepto'])) {
@@ -174,21 +176,53 @@ class BudgetRepository
                     //Conversion a tipo de cambio
                     if ($currencyConcept->currencybase->CodigoMoneda == 'U$S') { //De Dolar a Peso
                         $item['PrecioUnitario'] = $item['PrecioUnitario'] * $budget->TipoDeCambio;
+                        if (isset($item['PrecioFinal']) && $item['PrecioFinal'] !== null) {
+                            $item['PrecioFinal'] = $item['PrecioFinal'] * $budget->TipoDeCambio;
+                        }
                     } else { //De Peso a Dolar
                         $item['PrecioUnitario'] = $item['PrecioUnitario'] / $budget->TipoDeCambio;
+                        if (isset($item['PrecioFinal']) && $item['PrecioFinal'] !== null) {
+                            $item['PrecioFinal'] = $item['PrecioFinal'] / $budget->TipoDeCambio;
+                        }
                     }
                 }
             }
 
-            $netoGravado = $item['Cantidad'] * ($item['PrecioUnitario'] - ($item['PrecioUnitario'] * $item['Bonificacion'] / 100));
-            $totalNetAmount += $netoGravado + ($netoGravado * $item['Iva'] / 100);
-            $grossTotalAmount += $netoGravado;
+            $cantidad = (float) $item['Cantidad'];
+            $precioUnitario = (float) $item['PrecioUnitario'];
+            $bonificacion = (float) $item['Bonificacion'];
+            $iva = (float) $item['Iva'];
+            $itemUseFinalPriceWithIva = (int) ($item['UseFinalPriceWithIva'] ?? $item['useFinalPriceWithIva'] ?? $useFinalPriceWithIva);
+            $precioUnitarioPersist = $precioUnitario;
+
+            if ($itemUseFinalPriceWithIva === 1) {
+                // Flujo B: precio final con IVA provisto por front (o fallback a cálculo desde unitPrice).
+                $precioFinal = isset($item['PrecioFinal']) && $item['PrecioFinal'] !== null
+                    ? (float) $item['PrecioFinal']
+                    : ($iva > 0 ? $precioUnitario * (1 + ($iva / 100)) : $precioUnitario);
+                $precioBaseSinIva = $iva > 0 ? $precioFinal / (1 + ($iva / 100)) : $precioFinal;
+                $precioBaseConBonif = $precioBaseSinIva - ($precioBaseSinIva * $bonificacion / 100);
+                $netoItem = $cantidad * $precioBaseConBonif;
+                $ivaItem = $netoItem * $iva / 100;
+                $subtotalItem = $netoItem + $ivaItem;
+                $precioUnitarioPersist = $precioBaseSinIva;
+            } else {
+                // Flujo A: el precio unitario viene sin IVA.
+                $precioNetoConBonif = $precioUnitario - ($precioUnitario * $bonificacion / 100);
+                $precioUnitarioConIva = $precioNetoConBonif + ($precioNetoConBonif * $iva / 100);
+                $subtotalItem = $cantidad * $precioUnitarioConIva;
+                $netoItem = $cantidad * $precioNetoConBonif;
+                $ivaItem = $netoItem * $iva / 100;
+            }
+
+            $totalNetAmount += $subtotalItem;
+            $grossTotalAmount += $netoItem;
 
             BudgetDetail::create([
                 "IDPresupuesto" => $budget->IDPresupuesto,
                 "Cantidad" => $item['Cantidad'],
                 "Concepto" => $item['Concepto'],
-                "PrecioUnitario" => $item['PrecioUnitario'],
+                "PrecioUnitario" => $precioUnitarioPersist,
                 "Iva" => $item['Iva'],
                 "Bonificacion" => $item['Bonificacion'],
                 "IDConcepto" => $item['IDConcepto'],
