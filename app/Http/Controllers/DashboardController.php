@@ -34,6 +34,10 @@ class DashboardController extends Controller
                 $jwt_decode->user_type,
                 $jwt_decode->country
         );
+    echo '<pre>';
+    print_r($pendingBills);
+    echo '</pre>';
+    exit;
 
         return $pendingBills;
     }

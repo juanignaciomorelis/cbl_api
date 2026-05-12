@@ -103,6 +103,15 @@ RUN apk update && apk add --no-cache \
     && rm -f mssql-tools_17.10.1.1-1_amd64.sig \
     && apk del .build-deps
 
+# Instalar dependencias necesarias para compilar extensiones
+RUN apk add --no-cache --virtual .build-deps $PHPIZE_DEPS linux-headers \
+    && pecl install xdebug \
+    && docker-php-ext-enable xdebug \
+    # Limpiar archivos temporales para ahorrar espacio
+    && apk del .build-deps
+
+COPY xdebug.ini /usr/local/etc/php/conf.d/docker-php-ext-xdebug.ini
+
 # Install Microsoft Drivers for PHP for SQL Server
 RUN pecl install sqlsrv-5.11.1 \
     && pecl install pdo_sqlsrv-5.11.1

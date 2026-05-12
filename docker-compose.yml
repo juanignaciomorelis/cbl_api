@@ -27,6 +27,8 @@ services:
     restart: always
     ports:
       - 9001:9001
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
     working_dir: /var/www
     volumes:
       - .:/var/www
